@@ -1,0 +1,1744 @@
+{
+  "schema_version": "1.0",
+  "source": {
+    "path": "QSL_Management_System_3.0.0_需求与设计工作稿_V0.48.md",
+    "version": "V0.48",
+    "document_status": "讨论稿",
+    "date": "2026-10-16",
+    "line_count": 988,
+    "sha256": "9ff155fdb5304254f1b2f47b5bb79958200b975453d6f032eb659dfc5a479646"
+  },
+  "notes": [
+    "本索引为工作包级追溯，不取代原文与无损拆分章节。statement 为归纳，source_lines 为原始文件的 1 基闭区间行号。",
+    "stage 表示交付边界，不表示已实现；所有 implementation_status 均为未验证。",
+    "D01–D14 在原文已明确；D07-A/B/C、D08-A/B/C 与 D14-A 为原文子项，本索引归到相应主决策。",
+    "AC-01–AC-27 对应原文第 12 章 27 个优先验证场景。含后续内容的场景不得整条判为首期必交。",
+    "ADIF 3.1.8 为原文在 2026-10-15 的核查结论；本次整理未联网复核。",
+    "容量条目仅为原文建议，十万条不是容量或性能承诺。"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "title": "单站点单团队及首期人工闭环",
+      "module": "项目定位",
+      "module_document": "requirements/01-project-scope.md",
+      "stage": "首期",
+      "statement": "系统作为 Halo 2 插件，每站点对应一个团队；第一次正式交付完成后台资料、日志、人工制卡和基本实物收发闭环。",
+      "decision_ids": [
+        "D14"
+      ],
+      "source_lines": [
+        {
+          "start": 3,
+          "end": 13
+        },
+        {
+          "start": 811,
+          "end": 817
+        }
+      ],
+      "acceptance_ids": [
+        "AC-24"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-002",
+      "title": "稳定实例 ID 与完整呼号",
+      "module": "呼号与身份",
+      "module_document": "requirements/02-business-requirements.md",
+      "stage": "首期",
+      "statement": "我方实例以 callsignId 标识；同名不同实例不自动合并、授权或继承。同一实例后缀不改变归属，QSO 保留实际完整呼号；对方共享档案另有稳定标识。",
+      "decision_ids": [
+        "D05"
+      ],
+      "source_lines": [
+        {
+          "start": 9,
+          "end": 20
+        },
+        {
+          "start": 38,
+          "end": 40
+        },
+        {
+          "start": 179,
+          "end": 181
+        }
+      ],
+      "acceptance_ids": [
+        "AC-01",
+        "AC-14",
+        "AC-27"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-003",
+      "title": "实例创建与默认私有",
+      "module": "呼号与身份",
+      "module_document": "requirements/02-business-requirements.md",
+      "stage": "首期",
+      "statement": "呼号管理员可创建自己的我方实例，初始仅创建者及超管可访问私有业务；其他用户须取得具体实例的有效授权。",
+      "decision_ids": [
+        "D05",
+        "D06"
+      ],
+      "source_lines": [
+        {
+          "start": 50,
+          "end": 56
+        }
+      ],
+      "acceptance_ids": [
+        "AC-14"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-004",
+      "title": "超管办理账号接续",
+      "module": "呼号与身份",
+      "module_document": "requirements/02-business-requirements.md",
+      "stage": "首期",
+      "statement": "经人工确认后，由超管设置新账号与既有 callsignId 的管理关联；不改实例主键、QSO 归属、原创建人或历史执行主体，同名不自动接续。",
+      "decision_ids": [
+        "D05",
+        "D06"
+      ],
+      "source_lines": [
+        {
+          "start": 52,
+          "end": 54
+        },
+        {
+          "start": 697,
+          "end": 701
+        }
+      ],
+      "acceptance_ids": [
+        "AC-14",
+        "AC-25",
+        "AC-27"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-005",
+      "title": "账户冻结与实例封锁分离",
+      "module": "呼号与身份",
+      "module_document": "requirements/02-business-requirements.md",
+      "stage": "首期",
+      "statement": "账户冻结仅阻止该账号登录。实例封锁由超管另行执行并留审计，封锁后仅超管后台受控访问，原授权和该实例公开确认入口停止生效，历史事实保留。",
+      "decision_ids": [
+        "D06",
+        "D11"
+      ],
+      "source_lines": [
+        {
+          "start": 22,
+          "end": 23
+        },
+        {
+          "start": 54,
+          "end": 54
+        },
+        {
+          "start": 699,
+          "end": 699
+        }
+      ],
+      "acceptance_ids": [
+        "AC-08",
+        "AC-14"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-006",
+      "title": "全站共享对方档案与私有来源隔离",
+      "module": "共享资料",
+      "module_document": "requirements/04-callsign-profiles.md",
+      "stage": "首期",
+      "statement": "操作员及以上可以共享读取、独立新增、编辑和软删除对方档案及资料，不限制创建者或要求来源实例授权；共享不开放来源 QSO、卡片或匿名整份档案访问。",
+      "decision_ids": [
+        "D03",
+        "D04",
+        "D06"
+      ],
+      "source_lines": [
+        {
+          "start": 42,
+          "end": 46
+        },
+        {
+          "start": 187,
+          "end": 195
+        },
+        {
+          "start": 217,
+          "end": 217
+        }
+      ],
+      "acceptance_ids": [
+        "AC-02"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-007",
+      "title": "四级 Halo 基础角色",
+      "module": "权限",
+      "module_document": "design/10-halo-architecture.md",
+      "stage": "首期",
+      "statement": "Halo RBAC 承担超级管理员、呼号管理员、操作员、访客四级基础能力；私有业务范围另由实例授权约束，访客身份不授予私有访问。",
+      "decision_ids": [
+        "D06"
+      ],
+      "source_lines": [
+        {
+          "start": 50,
+          "end": 60
+        },
+        {
+          "start": 695,
+          "end": 695
+        }
+      ],
+      "acceptance_ids": [
+        "AC-14",
+        "AC-15",
+        "AC-16"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-008",
+      "title": "CallsignGrant 与只读共享",
+      "module": "权限",
+      "module_document": "design/10-halo-architecture.md",
+      "stage": "首期",
+      "statement": "每个用户与实例最多一条有效授权；共享默认提供该实例业务只读，操作和管理在 P01–P03 节点授予。授权、调整、撤销由实例所有者或超管受控办理。",
+      "decision_ids": [
+        "D06"
+      ],
+      "source_lines": [
+        {
+          "start": 56,
+          "end": 58
+        },
+        {
+          "start": 151,
+          "end": 151
+        },
+        {
+          "start": 701,
+          "end": 714
+        }
+      ],
+      "acceptance_ids": [
+        "AC-14",
+        "AC-15"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-009",
+      "title": "操作管理层级及节点边界",
+      "module": "权限",
+      "module_document": "design/10-halo-architecture.md",
+      "stage": "首期",
+      "statement": "P01 管理实例资料，P02 管理活动与通联，P03 管理卡片业务；操作涵盖新增、编辑和流程，管理另含软删除，不限制记录创建者。节点不是菜单；P03 创建 QSL 可用共享只读读取 QSO，无须 P02 操作。",
+      "decision_ids": [
+        "D06"
+      ],
+      "source_lines": [
+        {
+          "start": 707,
+          "end": 725
+        }
+      ],
+      "acceptance_ids": [
+        "AC-15",
+        "AC-16"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-010",
+      "title": "站点公共资料与团队配置权限",
+      "module": "权限",
+      "module_document": "design/10-halo-architecture.md",
+      "stage": "首期",
+      "statement": "型号库、共享对方档案由操作员及以上维护，正式卡片局名录由呼号管理员及以上维护，团队配置仅超管维护；不通过 P01–P03 下放。",
+      "decision_ids": [
+        "D03",
+        "D04",
+        "D06",
+        "D12"
+      ],
+      "source_lines": [
+        {
+          "start": 60,
+          "end": 60
+        },
+        {
+          "start": 727,
+          "end": 727
+        }
+      ],
+      "acceptance_ids": [
+        "AC-02",
+        "AC-16"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-011",
+      "title": "全站与实例审计可见范围",
+      "module": "权限",
+      "module_document": "design/10-halo-architecture.md",
+      "stage": "首期",
+      "statement": "全站审计仅超管可见；实例审计仅对应呼号管理员及超管查看。业务只读不自动开放审计，节点管理不自动开放全站审计；同日文档包含其他实例时仍按实例过滤。",
+      "decision_ids": [
+        "D06",
+        "D14"
+      ],
+      "source_lines": [
+        {
+          "start": 66,
+          "end": 66
+        },
+        {
+          "start": 743,
+          "end": 747
+        }
+      ],
+      "acceptance_ids": [
+        "AC-23"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-012",
+      "title": "唯一默认活动",
+      "module": "活动与通联",
+      "module_document": "requirements/05-activities-and-qso.md",
+      "stage": "首期",
+      "statement": "每个我方实例创建时自动生成且仅有一个默认活动，不可重复创建或直接删除；未指定其他活动的新录入或导入 QSO 归入默认活动，不补造历史参数。",
+      "decision_ids": [
+        "D01"
+      ],
+      "source_lines": [
+        {
+          "start": 70,
+          "end": 72
+        },
+        {
+          "start": 247,
+          "end": 247
+        }
+      ],
+      "acceptance_ids": [
+        "AC-03"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-013",
+      "title": "单套活动模板与本次快照",
+      "module": "活动与通联",
+      "module_document": "requirements/05-activities-and-qso.md",
+      "stage": "首期",
+      "statement": "每个通联活动维护一套可修改台站模板；普通活动可按需创建。日志保存本次实际值，后续模板、型号库及档案变更不回写既往 QSO。",
+      "decision_ids": [
+        "D01",
+        "D02",
+        "D07"
+      ],
+      "source_lines": [
+        {
+          "start": 249,
+          "end": 257
+        },
+        {
+          "start": 263,
+          "end": 270
+        }
+      ],
+      "acceptance_ids": [
+        "AC-03",
+        "AC-17"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-014",
+      "title": "型号库维护及日志保存增量新增",
+      "module": "共享资料",
+      "module_document": "requirements/04-callsign-profiles.md",
+      "stage": "首期",
+      "statement": "型号库分类维护品牌、型号及别名，提供片段联想；有权保存日志时复用或新增最终填写型号并记录触发用户及来源。独立新增型号不产生呼号曾用记录。",
+      "decision_ids": [
+        "D04"
+      ],
+      "source_lines": [
+        {
+          "start": 76,
+          "end": 78
+        },
+        {
+          "start": 187,
+          "end": 195
+        },
+        {
+          "start": 219,
+          "end": 225
+        }
+      ],
+      "acceptance_ids": [
+        "AC-02",
+        "AC-16"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-015",
+      "title": "曾用候选逐字段累计与去重",
+      "module": "共享资料",
+      "module_document": "requirements/04-callsign-profiles.md",
+      "stage": "首期",
+      "statement": "对方设备、天馈、功率、QTH、网格按呼号主体逐字段累计去重，不推断整套配置搭配；不同后缀归同一主体，空值不清除候选，选用后保存本次事实。",
+      "decision_ids": [
+        "D03",
+        "D04",
+        "D05"
+      ],
+      "source_lines": [
+        {
+          "start": 189,
+          "end": 213
+        },
+        {
+          "start": 227,
+          "end": 231
+        }
+      ],
+      "acceptance_ids": [
+        "AC-01",
+        "AC-02"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-016",
+      "title": "多组邮寄资料及人工冲突处理",
+      "module": "共享资料",
+      "module_document": "requirements/04-callsign-profiles.md",
+      "stage": "首期",
+      "statement": "每个对方档案可保存多组完整邮寄资料，最多一组默认地址；寄送可选存量或临时资料，未设默认时须明确选取。冲突由有权人员人工处置并保存本次快照，地址不等同 QTH 或网格。",
+      "decision_ids": [
+        "D03",
+        "D12"
+      ],
+      "source_lines": [
+        {
+          "start": 233,
+          "end": 241
+        },
+        {
+          "start": 509,
+          "end": 509
+        }
+      ],
+      "acceptance_ids": [
+        "AC-11",
+        "AC-22"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-017",
+      "title": "QSO 当前数据与固定业务归属",
+      "module": "活动与通联",
+      "module_document": "requirements/05-activities-and-qso.md",
+      "stage": "首期",
+      "statement": "QSO 只保存当前事实，不建立完整历史版本；创建后 callsignId 固定，不因编辑、导入合并、账号接续或多实例授权改变。字段修改留原值、新值、用户、时间及来源审计。",
+      "decision_ids": [
+        "D06",
+        "D07"
+      ],
+      "source_lines": [
+        {
+          "start": 80,
+          "end": 86
+        },
+        {
+          "start": 261,
+          "end": 275
+        }
+      ],
+      "acceptance_ids": [
+        "AC-15",
+        "AC-17",
+        "AC-27"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-018",
+      "title": "最低通信字段与互补填写组",
+      "module": "活动与通联",
+      "module_document": "requirements/05-activities-and-qso.md",
+      "stage": "首期",
+      "statement": "支持规定的基础通信及现代字段，正常录入确定双方实际呼号、日期开始时间和模式；频率/波段、文本位置资料/网格按互补组要求填写，报告和功率未知可空，QTH、ADDRESS 和双方位置分别表达。",
+      "decision_ids": [
+        "D08"
+      ],
+      "source_lines": [
+        {
+          "start": 318,
+          "end": 378
+        }
+      ],
+      "acceptance_ids": [
+        "AC-18",
+        "AC-20"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-019",
+      "title": "历史导入缺项保留未知",
+      "module": "活动与通联",
+      "module_document": "requirements/05-activities-and-qso.md",
+      "stage": "首期",
+      "statement": "历史导入使用来源实际值，缺项保留未知与不完整提示；不得用当前模板或档案自动回填事实，不因新表单必填规则补造历史内容。",
+      "decision_ids": [
+        "D07",
+        "D08"
+      ],
+      "source_lines": [
+        {
+          "start": 84,
+          "end": 86
+        },
+        {
+          "start": 287,
+          "end": 287
+        },
+        {
+          "start": 345,
+          "end": 345
+        }
+      ],
+      "acceptance_ids": [
+        "AC-04",
+        "AC-18"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-020",
+      "title": "预览后批量补全空值",
+      "module": "活动与通联",
+      "module_document": "requirements/05-activities-and-qso.md",
+      "stage": "首期",
+      "statement": "具有 P02 操作或以上权限的用户可按导入批次、活动或选定 QSO 指定补全范围和字段，预览确认后只补空值；保留实际影响记录、补值、来源、用户和时间。",
+      "decision_ids": [
+        "D07"
+      ],
+      "source_lines": [
+        {
+          "start": 289,
+          "end": 291
+        }
+      ],
+      "acceptance_ids": [
+        "AC-04",
+        "AC-17"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-021",
+      "title": "可靠匹配后的字段合并",
+      "module": "活动与通联",
+      "module_document": "requirements/05-activities-and-qso.md",
+      "stage": "首期",
+      "statement": "只在所选实例内对可靠匹配的同一 QSO 合并：空值补入、导入空值不清空、相同值去重、非空冲突人工选择；不明确匹配进入待核对，不拼接标量冲突值或跨实例改归属。",
+      "decision_ids": [
+        "D07",
+        "D08"
+      ],
+      "source_lines": [
+        {
+          "start": 293,
+          "end": 308
+        },
+        {
+          "start": 384,
+          "end": 384
+        },
+        {
+          "start": 398,
+          "end": 398
+        }
+      ],
+      "acceptance_ids": [
+        "AC-04",
+        "AC-19",
+        "AC-27"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-022",
+      "title": "导入来源与任务结果追溯",
+      "module": "活动与通联",
+      "module_document": "requirements/05-activities-and-qso.md",
+      "stage": "首期",
+      "statement": "导入前展示完整呼号、所选实例、活动和字段映射，保存源文件、来源记录标识及批次，区分重试、修订和真实重复；大文件分批并显示进度、成功、重复、冲突与失败明细。",
+      "decision_ids": [
+        "D07",
+        "D08",
+        "D14"
+      ],
+      "source_lines": [
+        {
+          "start": 293,
+          "end": 308
+        },
+        {
+          "start": 397,
+          "end": 397
+        },
+        {
+          "start": 769,
+          "end": 769
+        }
+      ],
+      "acceptance_ids": [
+        "AC-04",
+        "AC-19"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-023",
+      "title": "ADIF 字段与交换格式基线",
+      "module": "数据交换",
+      "module_document": "requirements/06-adif-exchange.md",
+      "stage": "首期",
+      "statement": "以 ADIF 1.0 中仍适用字段检查内容覆盖，以原稿记录的 ADIF 3.1.8 作为格式、语义、类型及枚举依据；内部标准字段尽量同名同义同单位，不重复保存同义业务字段。",
+      "decision_ids": [
+        "D08"
+      ],
+      "source_lines": [
+        {
+          "start": 314,
+          "end": 368
+        },
+        {
+          "start": 936,
+          "end": 936
+        }
+      ],
+      "acceptance_ids": [
+        "AC-18",
+        "AC-19"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-024",
+      "title": "Unicode 与 ADI/ADX 字符输出",
+      "module": "数据交换",
+      "module_document": "requirements/06-adif-exchange.md",
+      "stage": "首期",
+      "statement": "内部保留 Unicode 及有效来源普通/国际文本；标准 ADI 适用中文文本转无声调 ASCII 拼音，ADX 以适用国际字段保留原文。支持本次导出预览修正并报告不可表达内容，转换不回写内部原文。",
+      "decision_ids": [
+        "D08"
+      ],
+      "source_lines": [
+        {
+          "start": 380,
+          "end": 391
+        }
+      ],
+      "acceptance_ids": [
+        "AC-04",
+        "AC-18",
+        "AC-19"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-025",
+      "title": "第三方扩展字段与定义保留",
+      "module": "数据交换",
+      "module_document": "requirements/06-adif-exchange.md",
+      "stage": "首期",
+      "statement": "保存有效 APP_ 和 USERDEFn 扩展字段的名称、值、类型、定义和来源；同名定义或值冲突人工选择。通用导出尽可能保留有效内容，无法输出时明确报告，未知语义不擅自映射。",
+      "decision_ids": [
+        "D07",
+        "D08"
+      ],
+      "source_lines": [
+        {
+          "start": 393,
+          "end": 402
+        }
+      ],
+      "acceptance_ids": [
+        "AC-19"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-026",
+      "title": "基本文件交换及目标兼容边界",
+      "module": "数据交换",
+      "module_document": "requirements/06-adif-exchange.md",
+      "stage": "首期",
+      "statement": "首期提供基本 ADI/ADX 文件交换并验证基础 N1MM 等交换路径；目标导出仅按实际验证能力筛选字段，保留未输出的内部值。专用竞赛映射与自动化另列后续。",
+      "decision_ids": [
+        "D08",
+        "D14"
+      ],
+      "source_lines": [
+        {
+          "start": 400,
+          "end": 418
+        },
+        {
+          "start": 837,
+          "end": 837
+        }
+      ],
+      "acceptance_ids": [
+        "AC-04",
+        "AC-18",
+        "AC-19",
+        "AC-24"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-027",
+      "title": "实例所属卡款与印刷批次",
+      "module": "卡款与库存",
+      "module_document": "requirements/07-card-workflows.md",
+      "stage": "首期",
+      "statement": "卡款、批次和初始可用库存按我方实例独立维护，同实例 QSL 与线上/线下眼球共用；P03 操作可新增编辑，正常检查数量并留审计，其他实例不共用批次。",
+      "decision_ids": [
+        "D09",
+        "D10",
+        "D14"
+      ],
+      "source_lines": [
+        {
+          "start": 62,
+          "end": 62
+        },
+        {
+          "start": 443,
+          "end": 447
+        },
+        {
+          "start": 569,
+          "end": 575
+        }
+      ],
+      "acceptance_ids": [
+        "AC-05",
+        "AC-12",
+        "AC-16"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-028",
+      "title": "换图新路径与旧图历史引用",
+      "module": "卡款与库存",
+      "module_document": "requirements/07-card-workflows.md",
+      "stage": "首期",
+      "statement": "卡款保存图片路径名称及附件引用，换图使用新 URL 和新路径；既有卡片快照继续引用旧路径，旧图不得随换图覆盖或删除。",
+      "decision_ids": [
+        "D09",
+        "D13",
+        "D14"
+      ],
+      "source_lines": [
+        {
+          "start": 445,
+          "end": 445
+        },
+        {
+          "start": 483,
+          "end": 493
+        },
+        {
+          "start": 675,
+          "end": 681
+        }
+      ],
+      "acceptance_ids": [
+        "AC-20",
+        "AC-26"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-029",
+      "title": "单 QSO 单有效卡与独立内容快照",
+      "module": "制卡",
+      "module_document": "requirements/07-card-workflows.md",
+      "stage": "首期",
+      "statement": "每条 QSO 最多关联一张未释放我方 QSL 卡；单卡多 QSO 必须属于同一实例，允许其不同后缀。建卡单向读取 QSO 当前值并保留标识，后续双方不互写。",
+      "decision_ids": [
+        "D02",
+        "D07",
+        "D09"
+      ],
+      "source_lines": [
+        {
+          "start": 102,
+          "end": 108
+        },
+        {
+          "start": 449,
+          "end": 453
+        }
+      ],
+      "acceptance_ids": [
+        "AC-06",
+        "AC-17",
+        "AC-20"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-030",
+      "title": "完整核对页同源接口与人工确认",
+      "module": "制卡",
+      "module_document": "requirements/07-card-workflows.md",
+      "stage": "首期",
+      "statement": "QSL 和眼球分别交付全部制卡内容核对页、同快照内容接口与人工确认完成按钮；显示多 QSO 的完整实际呼号及缺项，按实例授权取数。查看、生成输出或重复取数不建卡、不占库存、不自动完成。",
+      "decision_ids": [
+        "D02",
+        "D09",
+        "D14"
+      ],
+      "source_lines": [
+        {
+          "start": 471,
+          "end": 483
+        }
+      ],
+      "acceptance_ids": [
+        "AC-20",
+        "AC-24"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-031",
+      "title": "内容编辑阶段与交付后冻结",
+      "module": "制卡",
+      "module_document": "requirements/07-card-workflows.md",
+      "stage": "首期",
+      "statement": "未完成制卡时按 P03 编辑；已制卡但未交付须按退回流程更正并重新人工确认。已寄出或面交不改写制卡内容，只能补充独立说明及实物往来和收件事实。",
+      "decision_ids": [
+        "D02",
+        "D09"
+      ],
+      "source_lines": [
+        {
+          "start": 485,
+          "end": 507
+        }
+      ],
+      "acceptance_ids": [
+        "AC-17",
+        "AC-20",
+        "AC-21"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-032",
+      "title": "按未释放卡片派生可用库存",
+      "module": "卡款与库存",
+      "module_document": "requirements/07-card-workflows.md",
+      "stage": "首期",
+      "statement": "批次保存批次数量及初始可用库存，以 countBy(batchId, released=false) 统计占用，当前可用为初始量减占用；创建即占用，已制卡、寄出和未释放软删卡仍占用，备用差额不自动分配。",
+      "decision_ids": [
+        "D10",
+        "D14"
+      ],
+      "source_lines": [
+        {
+          "start": 529,
+          "end": 563
+        },
+        {
+          "start": 759,
+          "end": 759
+        }
+      ],
+      "acceptance_ids": [
+        "AC-05",
+        "AC-12",
+        "AC-21"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-033",
+      "title": "重复防护与低频并发容错",
+      "module": "卡款与库存",
+      "module_document": "requirements/07-card-workflows.md",
+      "stage": "首期",
+      "statement": "正常创建前检查库存，重复请求和重复释放不得重复生效；极少并发超额应发现、提示、暂停该批次创建并人工核对，不承诺严格零超额。单 QSO 单有效卡关系独立校验和验证。",
+      "decision_ids": [
+        "D09",
+        "D10",
+        "D14"
+      ],
+      "source_lines": [
+        {
+          "start": 565,
+          "end": 575
+        },
+        {
+          "start": 757,
+          "end": 763
+        }
+      ],
+      "acceptance_ids": [
+        "AC-05",
+        "AC-06",
+        "AC-12"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-034",
+      "title": "逐级退回与创建阶段释放",
+      "module": "制卡",
+      "module_document": "requirements/07-card-workflows.md",
+      "stage": "首期",
+      "statement": "未交付单卡可从包裹移出并退回制卡、再退回创建，沿用原记录且库存不变；创建阶段显式释放退出占用并解除当前 QSO、眼球来源和来卡关联，历史仍保留。",
+      "decision_ids": [
+        "D09",
+        "D10",
+        "D13"
+      ],
+      "source_lines": [
+        {
+          "start": 517,
+          "end": 527
+        },
+        {
+          "start": 547,
+          "end": 547
+        }
+      ],
+      "acceptance_ids": [
+        "AC-07",
+        "AC-13",
+        "AC-21"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-035",
+      "title": "软删除与历史引用保留",
+      "module": "业务共性",
+      "module_document": "requirements/05-activities-and-qso.md",
+      "stage": "首期",
+      "statement": "业务删除为软删除，保留 ID、内容、快照和历史引用，正常查询与默认导出排除软删记录；软删除不释放库存、不解除分配、不撤销制卡投递事实，默认活动不可删除。",
+      "decision_ids": [
+        "D01",
+        "D07",
+        "D09",
+        "D10"
+      ],
+      "source_lines": [
+        {
+          "start": 277,
+          "end": 283
+        },
+        {
+          "start": 573,
+          "end": 573
+        }
+      ],
+      "acceptance_ids": [
+        "AC-15",
+        "AC-21"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-036",
+      "title": "包裹归属及跨实例访问隔离",
+      "module": "打包与投递",
+      "module_document": "requirements/07-card-workflows.md",
+      "stage": "首期",
+      "statement": "普通用户只办理有权的单一我方实例包裹，跨实例混包仅超管建立和整体管理；非超管只能查看其有权实例明细及对应寄送信息，不能获取未授权实例内容或整包操作权。",
+      "decision_ids": [
+        "D06",
+        "D09",
+        "D11"
+      ],
+      "source_lines": [
+        {
+          "start": 64,
+          "end": 64
+        },
+        {
+          "start": 501,
+          "end": 517
+        },
+        {
+          "start": 705,
+          "end": 705
+        }
+      ],
+      "acceptance_ids": [
+        "AC-06",
+        "AC-08",
+        "AC-16"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-037",
+      "title": "按发起实例与最终接收呼号分组",
+      "module": "打包与投递",
+      "module_document": "requirements/07-card-workflows.md",
+      "stage": "首期",
+      "statement": "同一物理包裹按发起 callsignId 加最终接收呼号建立确认组，每组两方分别唯一；同名不同实例仍分组，同组 QSL 和线上眼球整体确认，不提供组内部分确认。",
+      "decision_ids": [
+        "D09",
+        "D11",
+        "D12"
+      ],
+      "source_lines": [
+        {
+          "start": 110,
+          "end": 114
+        },
+        {
+          "start": 513,
+          "end": 515
+        },
+        {
+          "start": 585,
+          "end": 587
+        }
+      ],
+      "acceptance_ids": [
+        "AC-06",
+        "AC-08",
+        "AC-22"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-038",
+      "title": "对方免登录收卡确认",
+      "module": "打包与投递",
+      "module_document": "requirements/07-card-workflows.md",
+      "stage": "首期",
+      "statement": "对方通过绑定单组的专属入口主动确认本组全部卡片，不改其他组或 QSO；入口仅公开必要卡片结果，实例封锁后停用。确认功能不因前台申请或自动邮件延期而取消，也不改成工作人员代确认。",
+      "decision_ids": [
+        "D06",
+        "D11",
+        "D12"
+      ],
+      "source_lines": [
+        {
+          "start": 579,
+          "end": 587
+        },
+        {
+          "start": 729,
+          "end": 731
+        },
+        {
+          "start": 815,
+          "end": 815
+        }
+      ],
+      "acceptance_ids": [
+        "AC-06",
+        "AC-08",
+        "AC-14",
+        "AC-22",
+        "AC-24"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-039",
+      "title": "人工完成物理投递与寄送快照",
+      "module": "打包与投递",
+      "module_document": "requirements/07-card-workflows.md",
+      "stage": "首期",
+      "statement": "只装入已制卡卡片，实际系统外交寄后人工确认物理包裹完成投递。直邮/卡片局按已定资料规则保存本次快照，无邮箱或未发邮件不构成投递失败，不强制人工通知。",
+      "decision_ids": [
+        "D09",
+        "D11",
+        "D12"
+      ],
+      "source_lines": [
+        {
+          "start": 499,
+          "end": 509
+        },
+        {
+          "start": 579,
+          "end": 585
+        },
+        {
+          "start": 611,
+          "end": 624
+        },
+        {
+          "start": 844,
+          "end": 844
+        }
+      ],
+      "acceptance_ids": [
+        "AC-07",
+        "AC-08",
+        "AC-11",
+        "AC-22",
+        "AC-24"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-040",
+      "title": "后台人工眼球登记及制卡",
+      "module": "眼球业务",
+      "module_document": "requirements/08-eyeball-exchange.md",
+      "stage": "首期",
+      "statement": "后台人工登记线上、线下或来卡回卡来源并制作眼球卡，不虚构真实前台申请；无需 QSO、通联活动或台站配置，使用所属实例共用库存，适用线上寄送或线下面交流程。",
+      "decision_ids": [
+        "D02",
+        "D12",
+        "D13",
+        "D14"
+      ],
+      "source_lines": [
+        {
+          "start": 118,
+          "end": 120
+        },
+        {
+          "start": 591,
+          "end": 607
+        },
+        {
+          "start": 840,
+          "end": 844
+        }
+      ],
+      "acceptance_ids": [
+        "AC-09",
+        "AC-13",
+        "AC-24"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-041",
+      "title": "线下交换双向事实与面交",
+      "module": "眼球业务",
+      "module_document": "requirements/08-eyeball-exchange.md",
+      "stage": "首期",
+      "statement": "线下眼球记录交换场合、双方呼号及两个给卡方向，历史未知可保留未知；我方建卡占库存，完成制卡后面交不再扣量，对方实物逐件收入，不强制创建邮寄包裹或通联活动。",
+      "decision_ids": [
+        "D10",
+        "D13"
+      ],
+      "source_lines": [
+        {
+          "start": 634,
+          "end": 638
+        }
+      ],
+      "acceptance_ids": [
+        "AC-07",
+        "AC-09",
+        "AC-12",
+        "AC-13"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-042",
+      "title": "实物逐件收入编号",
+      "module": "收卡与附件",
+      "module_document": "requirements/09-received-items.md",
+      "stage": "首期",
+      "statement": "收到 QSL 卡、眼球卡和其他纪念物均逐件建记录并编号，保存所属实例、物件资料和附件；纪念物可命名独立保留，收入与编号不创建我方卡片或改变发卡库存。",
+      "decision_ids": [
+        "D13"
+      ],
+      "source_lines": [
+        {
+          "start": 642,
+          "end": 646
+        }
+      ],
+      "acceptance_ids": [
+        "AC-10",
+        "AC-13"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-043",
+      "title": "人工关联及真实 QSO 回卡",
+      "module": "收卡与附件",
+      "module_document": "requirements/09-received-items.md",
+      "stage": "首期",
+      "statement": "收入后人工关联尚未释放的既有我方卡片，可一张我方卡关联多件实物；无卡且需要回卡才人工触发创建。回 QSL 必须选真实 QSO，无 QSO 挂起；眼球回卡不需 QSO。释放解除当前关联但保留来卡及附件。",
+      "decision_ids": [
+        "D09",
+        "D13"
+      ],
+      "source_lines": [
+        {
+          "start": 648,
+          "end": 671
+        }
+      ],
+      "acceptance_ids": [
+        "AC-13"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-044",
+      "title": "Halo 附件保存与业务引用",
+      "module": "收卡与附件",
+      "module_document": "requirements/09-received-items.md",
+      "stage": "首期",
+      "statement": "扫描件、照片、卡款图片等使用 Halo 附件体系，保留稳定标识、文件名、用途及路径；业务访问按实例授权，软删除和解除关联不丢引用，文件与记录需可恢复。首期不承诺文件直链私有化或撤权失效。",
+      "decision_ids": [
+        "D06",
+        "D13",
+        "D14"
+      ],
+      "source_lines": [
+        {
+          "start": 673,
+          "end": 681
+        }
+      ],
+      "acceptance_ids": [
+        "AC-10",
+        "AC-14",
+        "AC-26"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-045",
+      "title": "自然日审计保存与保留策略",
+      "module": "审计与存储",
+      "module_document": "design/10-halo-architecture.md",
+      "stage": "首期",
+      "statement": "所有业务写入和流程操作留执行人、时间、范围及必要前后值，QSO 变更逐字段记录；审计按每自然日一份文档组织，超管可配置保留时长，按完整日文档清理且不改业务数据。",
+      "decision_ids": [
+        "D06",
+        "D07",
+        "D14"
+      ],
+      "source_lines": [
+        {
+          "start": 733,
+          "end": 747
+        }
+      ],
+      "acceptance_ids": [
+        "AC-17",
+        "AC-23",
+        "AC-26"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-046",
+      "title": "重要读取审计与修改信息分离",
+      "module": "审计与存储",
+      "module_document": "design/10-halo-architecture.md",
+      "stage": "首期",
+      "statement": "导出、批量读取、完整制卡页面及接口取数记录发起人、时间和范围；普通翻页筛选联想不逐次记业务审计。所有读取仍鉴权，且不修改业务 updatedBy 或 updatedAt。",
+      "decision_ids": [
+        "D06",
+        "D14"
+      ],
+      "source_lines": [
+        {
+          "start": 66,
+          "end": 66
+        },
+        {
+          "start": 483,
+          "end": 483
+        },
+        {
+          "start": 735,
+          "end": 741
+        }
+      ],
+      "acceptance_ids": [
+        "AC-20",
+        "AC-23"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-047",
+      "title": "全业务 Extension 与受控接口",
+      "module": "审计与存储",
+      "module_document": "design/10-halo-architecture.md",
+      "stage": "首期",
+      "statement": "全部业务使用 Halo Extension，不建自有数据库或业务表；稳定 ID 关联对象并配置必要索引。私有读写统一受控校验角色、实例授权、封锁和业务状态，普通用户不得绕过通用 Extension 接口。",
+      "decision_ids": [
+        "D06",
+        "D14"
+      ],
+      "source_lines": [
+        {
+          "start": 703,
+          "end": 705
+        },
+        {
+          "start": 749,
+          "end": 765
+        }
+      ],
+      "acceptance_ids": [
+        "AC-05",
+        "AC-14",
+        "AC-15",
+        "AC-16",
+        "AC-27"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-048",
+      "title": "配置业务文件备份与真实恢复",
+      "module": "恢复与运行",
+      "module_document": "design/10-halo-architecture.md",
+      "stage": "首期",
+      "statement": "完整备份区别于 ADIF 日志导出，恢复配置、业务、必要文件及引用，保持实例和账号授权、软删除、快照旧图、库存释放、包裹确认组及备份仍存审计；验证索引和关联恢复，不扩展迁移功能。",
+      "decision_ids": [
+        "D13",
+        "D14"
+      ],
+      "source_lines": [
+        {
+          "start": 420,
+          "end": 424
+        },
+        {
+          "start": 773,
+          "end": 775
+        },
+        {
+          "start": 830,
+          "end": 830
+        }
+      ],
+      "acceptance_ids": [
+        "AC-10",
+        "AC-26"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-049",
+      "title": "基本数量状态查询与追溯",
+      "module": "恢复与运行",
+      "module_document": "design/10-halo-architecture.md",
+      "stage": "首期",
+      "statement": "首期提供卡款/批次可用量、场景净用卡量、办理状态及授权范围内审计查询；QSO 按实例、活动、时间、波段和模式查询，卡片包裹按收发状态查询，不提供 QSO 确认状态筛选。",
+      "decision_ids": [
+        "D10",
+        "D14"
+      ],
+      "source_lines": [
+        {
+          "start": 549,
+          "end": 549
+        },
+        {
+          "start": 769,
+          "end": 769
+        },
+        {
+          "start": 842,
+          "end": 842
+        }
+      ],
+      "acceptance_ids": [
+        "AC-05",
+        "AC-12",
+        "AC-21",
+        "AC-23",
+        "AC-24"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-050",
+      "title": "前台自助眼球申请",
+      "module": "后续交付",
+      "module_document": "delivery/12-release-boundary.md",
+      "stage": "后续",
+      "statement": "后续上线前台眼球自助申请、可选卡款、联系方式和寄送方式，以及对应受理衔接；后台登记不能冒充真实匿名申请，申请保存本身不占库存。",
+      "decision_ids": [
+        "D12",
+        "D14"
+      ],
+      "source_lines": [
+        {
+          "start": 597,
+          "end": 607
+        },
+        {
+          "start": 813,
+          "end": 813
+        },
+        {
+          "start": 840,
+          "end": 848
+        }
+      ],
+      "acceptance_ids": [
+        "AC-09",
+        "AC-11",
+        "AC-24"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-051",
+      "title": "匿名卡片局候选提交与审核",
+      "module": "后续交付",
+      "module_document": "delivery/12-release-boundary.md",
+      "stage": "后续",
+      "statement": "匿名新卡片局提交和配套候选审核入口后续上线；候选独立保存，呼号管理员及以上人工审核通过后才能进入正式名录，匿名不能修改正式名录或读取私有业务。",
+      "decision_ids": [
+        "D12",
+        "D14"
+      ],
+      "source_lines": [
+        {
+          "start": 628,
+          "end": 632
+        },
+        {
+          "start": 813,
+          "end": 813
+        },
+        {
+          "start": 848,
+          "end": 848
+        }
+      ],
+      "acceptance_ids": [
+        "AC-10",
+        "AC-24"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-052",
+      "title": "自动投递提醒与补发",
+      "module": "后续交付",
+      "module_document": "delivery/12-release-boundary.md",
+      "stage": "后续",
+      "statement": "后续自动邮件按团队开关、实际投递事件和确认组组织，只向有邮箱的组发送；保留邮箱快照、按事件和组去重、失败与重试记录，邮件失败不回滚投递事实。",
+      "decision_ids": [
+        "D11",
+        "D12",
+        "D14"
+      ],
+      "source_lines": [
+        {
+          "start": 577,
+          "end": 585
+        },
+        {
+          "start": 813,
+          "end": 813
+        },
+        {
+          "start": 848,
+          "end": 848
+        }
+      ],
+      "acceptance_ids": [
+        "AC-08",
+        "AC-11",
+        "AC-24"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-053",
+      "title": "打印排版及批量自动化",
+      "module": "后续交付",
+      "module_document": "delivery/12-release-boundary.md",
+      "stage": "后续",
+      "statement": "后续打印模板、排版、PDF/图片输出、批量打印和设备集成读取首期卡片内容接口，继续使用独立卡片快照，不以最新 QSO 覆盖历史卡或重复占库存。",
+      "decision_ids": [
+        "D02",
+        "D09",
+        "D14"
+      ],
+      "source_lines": [
+        {
+          "start": 483,
+          "end": 483
+        },
+        {
+          "start": 838,
+          "end": 838
+        },
+        {
+          "start": 850,
+          "end": 850
+        }
+      ],
+      "acceptance_ids": [
+        "AC-20",
+        "AC-24"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-054",
+      "title": "外部深度适配与自动资料获取",
+      "module": "后续交付",
+      "module_document": "delivery/12-release-boundary.md",
+      "stage": "后续",
+      "statement": "N1MM 实时接入和专用竞赛映射、LoTW 自动签名上传、QRZ.com 自动资料同步留后续增量适配，不改变 QSO 当前值和卡片快照关系；不隐含逐 QSO 确认建设。",
+      "decision_ids": [
+        "D03",
+        "D08",
+        "D14"
+      ],
+      "source_lines": [
+        {
+          "start": 235,
+          "end": 235
+        },
+        {
+          "start": 404,
+          "end": 418
+        },
+        {
+          "start": 850,
+          "end": 852
+        }
+      ],
+      "acceptance_ids": [
+        "AC-18",
+        "AC-19",
+        "AC-24"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-055",
+      "title": "附件私有化及授权下载",
+      "module": "后续交付",
+      "module_document": "delivery/12-release-boundary.md",
+      "stage": "后续",
+      "statement": "S3 等私有存储和私有文件读取在后续独立迭代，复用稳定引用；历史公开链接和副本处理届时细化。首期不要求私有桶、签名链接、文件代理或直链撤权失效。",
+      "decision_ids": [
+        "D13",
+        "D14"
+      ],
+      "source_lines": [
+        {
+          "start": 677,
+          "end": 681
+        },
+        {
+          "start": 852,
+          "end": 852
+        }
+      ],
+      "acceptance_ids": [
+        "AC-10",
+        "AC-14"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-056",
+      "title": "不建设 QSO 级确认业务",
+      "module": "范围排除",
+      "module_document": "delivery/12-release-boundary.md",
+      "stage": "当前范围外",
+      "statement": "不建设 LoTW 或纸卡逐 QSO 确认匹配、确认状态或确认结果业务导入；来源确认字段仅保留来源含义，实物收发不推导 QSO 确认。也不默认承诺下一期实现，需另行决策。",
+      "decision_ids": [
+        "D07",
+        "D08",
+        "D09",
+        "D11",
+        "D14"
+      ],
+      "source_lines": [
+        {
+          "start": 414,
+          "end": 418
+        },
+        {
+          "start": 587,
+          "end": 587
+        },
+        {
+          "start": 852,
+          "end": 852
+        }
+      ],
+      "acceptance_ids": [
+        "AC-09",
+        "AC-13",
+        "AC-18",
+        "AC-22"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-057",
+      "title": "不建设迁移功能",
+      "module": "范围排除",
+      "module_document": "delivery/12-release-boundary.md",
+      "stage": "当前范围外",
+      "statement": "当前恢复交付不包括跨站搬迁、跨系统、实例迁移或单实例选择性迁移；备份不得自动合并同名实例或重关联同名账号。",
+      "decision_ids": [
+        "D14"
+      ],
+      "source_lines": [
+        {
+          "start": 424,
+          "end": 424
+        },
+        {
+          "start": 775,
+          "end": 775
+        },
+        {
+          "start": 919,
+          "end": 919
+        }
+      ],
+      "acceptance_ids": [
+        "AC-26"
+      ],
+      "status": "原文已明确",
+      "implementation_status": "未验证"
+    },
+    {
+      "id": "REQ-058",
+      "title": "容量原型建议而非承诺",
+      "module": "恢复与运行",
+      "module_document": "design/10-halo-architecture.md",
+      "stage": "首期",
+      "statement": "建议先以十万条 QSO 作为原型样本，测量导入、查询、内存和重启恢复，再按目标规模扩大；该数量不是承诺容量、验收吞吐或 SLA。Halo 兼容版本与量级留实施验证。",
+      "decision_ids": [
+        "D14"
+      ],
+      "source_lines": [
+        {
+          "start": 771,
+          "end": 771
+        },
+        {
+          "start": 817,
+          "end": 817
+        },
+        {
+          "start": 952,
+          "end": 952
+        }
+      ],
+      "acceptance_ids": [
+        "AC-24"
+      ],
+      "status": "原文建议",
+      "implementation_status": "未验证"
+    }
+  ]
+}

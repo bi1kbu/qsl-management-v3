@@ -1,0 +1,398 @@
+{
+  "schema_version": 1,
+  "source_file": "QSL_Management_System_3.0.0_需求与设计工作稿_V0.48.md",
+  "source_version": "V0.48",
+  "source_status": "讨论稿",
+  "source_updated_at": "2026-10-16",
+  "structured_at": "2026-10-16",
+  "source_sha256_bytes": "9ff155fdb5304254f1b2f47b5bb79958200b975453d6f032eb659dfc5a479646",
+  "source_sha256_lf": "9ff155fdb5304254f1b2f47b5bb79958200b975453d6f032eb659dfc5a479646",
+  "source_line_count": 988,
+  "external_references_revalidated": false,
+  "preamble_path": "data/source-preamble.md",
+  "chapters": [
+    {
+      "chapter": 1,
+      "title": "1 项目定位与范围",
+      "path": "requirements/01-project-scope.md",
+      "source_start_line": 7,
+      "source_end_line": 31,
+      "body_sha256_lf": "03991e01071aeb3dd14ca0269a4396e26ccfdb74d728722932421e8b91ffb30d",
+      "sections": [
+        {
+          "title": "用语与边界",
+          "source_line": 15
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "title": "2 已明确的业务需求",
+      "path": "requirements/02-business-requirements.md",
+      "source_start_line": 32,
+      "source_end_line": 141,
+      "body_sha256_lf": "d9b0bdc1abdd63d9ffb552b507fd042e625b747344d2121349be52fedbdf7d15",
+      "sections": [
+        {
+          "title": "团队与呼号",
+          "source_line": 34
+        },
+        {
+          "title": "呼号归属与共享授权",
+          "source_line": 48
+        },
+        {
+          "title": "活动与台站",
+          "source_line": 68
+        },
+        {
+          "title": "资料维护与通联日志",
+          "source_line": 74
+        },
+        {
+          "title": "卡片管理与共用流程",
+          "source_line": 98
+        },
+        {
+          "title": "眼球申请与制卡",
+          "source_line": 116
+        },
+        {
+          "title": "共用收卡与附件",
+          "source_line": 136
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "title": "3 建议的业务对象与关系",
+      "path": "design/03-domain-model.md",
+      "source_start_line": 142,
+      "source_end_line": 182,
+      "body_sha256_lf": "fd431dd4b8127292dc2d8a2884a9542e1827eeabed9a7892a050c2416ee8bd78",
+      "sections": []
+    },
+    {
+      "chapter": 4,
+      "title": "4 呼号档案与联想录入",
+      "path": "requirements/04-callsign-profiles.md",
+      "source_start_line": 183,
+      "source_end_line": 242,
+      "body_sha256_lf": "bff5caa932a80ea39b57b222e488967a1b49fdb1fddf1cf2cf3b81d5de7a6b65",
+      "sections": [
+        {
+          "title": "型号库与呼号档案",
+          "source_line": 185
+        },
+        {
+          "title": "曾用台站资料的形成方式",
+          "source_line": 191
+        },
+        {
+          "title": "曾用台站资料的按字段联想",
+          "source_line": 201
+        },
+        {
+          "title": "型号库与曾用台站资料的维护规则",
+          "source_line": 215
+        },
+        {
+          "title": "联系资料与寄卡使用",
+          "source_line": 233
+        }
+      ]
+    },
+    {
+      "chapter": 5,
+      "title": "5 活动 台站配置与日志快照",
+      "path": "requirements/05-activities-and-qso.md",
+      "source_start_line": 243,
+      "source_end_line": 309,
+      "body_sha256_lf": "36707549d1d5896465ab0abdd2727efb82faac4e4391d4ddb585927e0be9e269",
+      "sections": [
+        {
+          "title": "活动归属与台站模板",
+          "source_line": 245
+        },
+        {
+          "title": "型号资料与实际参数",
+          "source_line": 253
+        },
+        {
+          "title": "日志保存规则",
+          "source_line": 259
+        },
+        {
+          "title": "软删除与快照引用",
+          "source_line": 277
+        },
+        {
+          "title": "历史导入与重复处理",
+          "source_line": 285
+        }
+      ]
+    },
+    {
+      "chapter": 6,
+      "title": "6 ADIF 与外部数据交换",
+      "path": "requirements/06-adif-exchange.md",
+      "source_start_line": 310,
+      "source_end_line": 425,
+      "body_sha256_lf": "58c6167e955af954b00135ac89e0d035cdebb6cdd4926e7827cb2476289a33a2",
+      "sections": [
+        {
+          "title": "标准范围",
+          "source_line": 312
+        },
+        {
+          "title": "最低日志与卡片内容范围（参考 ADIF 1.0 基础通信字段）",
+          "source_line": 318
+        },
+        {
+          "title": "标准 QSO 字段对齐",
+          "source_line": 347
+        },
+        {
+          "title": "频率 波段与位置",
+          "source_line": 370
+        },
+        {
+          "title": "中文与原始字段",
+          "source_line": 380
+        },
+        {
+          "title": "第三方扩展字段的保留与导出",
+          "source_line": 393
+        },
+        {
+          "title": "N1MM Logger+ 适配",
+          "source_line": 404
+        },
+        {
+          "title": "LoTW 等外部目标与确认字段的范围",
+          "source_line": 412
+        },
+        {
+          "title": "日志交换与完整备份",
+          "source_line": 420
+        }
+      ]
+    },
+    {
+      "chapter": 7,
+      "title": "7 卡片管理与共用流程",
+      "path": "requirements/07-card-workflows.md",
+      "source_start_line": 426,
+      "source_end_line": 588,
+      "body_sha256_lf": "64a7529d8a88480e22e062ac7967ea2120060650a57b4f1bc58c1583c6822967",
+      "sections": [
+        {
+          "title": "子模块划分",
+          "source_line": 428
+        },
+        {
+          "title": "卡片实物与呼号级卡款",
+          "source_line": 441
+        },
+        {
+          "title": "QSL 制卡与通联关系",
+          "source_line": 449
+        },
+        {
+          "title": "首期人工制卡的最低交付",
+          "source_line": 471
+        },
+        {
+          "title": "卡片内容的阶段性修改边界",
+          "source_line": 485
+        },
+        {
+          "title": "卡片创建、制卡与共用寄送流程",
+          "source_line": 495
+        },
+        {
+          "title": "卡片退回与释放",
+          "source_line": 519
+        },
+        {
+          "title": "批次库存与索引计数（D14-A 已确认）",
+          "source_line": 529
+        },
+        {
+          "title": "库存操作与基本安全检查",
+          "source_line": 565
+        },
+        {
+          "title": "共用投递通知与签收",
+          "source_line": 577
+        }
+      ]
+    },
+    {
+      "chapter": 8,
+      "title": "8 眼球申请与制卡",
+      "path": "requirements/08-eyeball-exchange.md",
+      "source_start_line": 589,
+      "source_end_line": 639,
+      "body_sha256_lf": "7cda33ad5100db4c66ae28c14706626238ca29231bbd458fc095776d5155d383",
+      "sections": [
+        {
+          "title": "可选卡款与所属呼号库存",
+          "source_line": 593
+        },
+        {
+          "title": "线上眼球申请入口",
+          "source_line": 597
+        },
+        {
+          "title": "联系方式与寄送快照",
+          "source_line": 609
+        },
+        {
+          "title": "卡片局选择",
+          "source_line": 626
+        },
+        {
+          "title": "线下眼球交换",
+          "source_line": 634
+        }
+      ]
+    },
+    {
+      "chapter": 9,
+      "title": "9 共用收卡与附件管理",
+      "path": "requirements/09-received-items.md",
+      "source_start_line": 640,
+      "source_end_line": 682,
+      "body_sha256_lf": "5fef7165f133903e57df6393a037a587a9a8497861ab7120e95903be0074e909",
+      "sections": [
+        {
+          "title": "收到实物的收入与编号",
+          "source_line": 642
+        },
+        {
+          "title": "人工关联与回卡创建",
+          "source_line": 648
+        },
+        {
+          "title": "附件保存与分期边界",
+          "source_line": 673
+        }
+      ]
+    },
+    {
+      "chapter": 10,
+      "title": "10 Halo 架构与 Extension 存储方案",
+      "path": "design/10-halo-architecture.md",
+      "source_start_line": 683,
+      "source_end_line": 776,
+      "body_sha256_lf": "d8268fa159263ad931ced89bf73fa2b820fc21ec54d0ac8f6ed6a92911fd2972",
+      "sections": [
+        {
+          "title": "基础能力",
+          "source_line": 685
+        },
+        {
+          "title": "用户权限与公开接口",
+          "source_line": 693
+        },
+        {
+          "title": "写入与重要读取审计",
+          "source_line": 733
+        },
+        {
+          "title": "业务存储架构（D14 已确认）",
+          "source_line": 749
+        },
+        {
+          "title": "Extension 索引统计与跨对象关联（D14-A 已确认）",
+          "source_line": 755
+        },
+        {
+          "title": "性能 任务与恢复",
+          "source_line": 767
+        }
+      ]
+    },
+    {
+      "chapter": 11,
+      "title": "11 开源项目对照与优缺点评价",
+      "path": "references/11-project-comparison.md",
+      "source_start_line": 777,
+      "source_end_line": 806,
+      "body_sha256_lf": "a902e0d6ec9383635828a943893efb0cd2c1858958542ddac7b4d4999127766e",
+      "sections": [
+        {
+          "title": "开源实现参考",
+          "source_line": 779
+        },
+        {
+          "title": "项目优点与代价",
+          "source_line": 792
+        }
+      ]
+    },
+    {
+      "chapter": 12,
+      "title": "12 第一次正式交付与后续迭代",
+      "path": "delivery/12-release-boundary.md",
+      "source_start_line": 807,
+      "source_end_line": 922,
+      "body_sha256_lf": "cce8a100bf67f93379995fede55dc9101e2c77078f6e4cf8e525bc5983329568",
+      "sections": [
+        {
+          "title": "已确认的交付边界",
+          "source_line": 809
+        },
+        {
+          "title": "A．第一次正式交付必须落实的架构与数据基础",
+          "source_line": 819
+        },
+        {
+          "title": "B．第一次正式交付的后台人工业务闭环",
+          "source_line": 832
+        },
+        {
+          "title": "C．后续迭代：保留已定业务规则，不改变核心数据",
+          "source_line": 846
+        },
+        {
+          "title": "建议的交付检查顺序",
+          "source_line": 854
+        },
+        {
+          "title": "优先验证场景",
+          "source_line": 858
+        }
+      ]
+    },
+    {
+      "chapter": 13,
+      "title": "13 决策与待确认事项",
+      "path": "decisions/13-decisions.md",
+      "source_start_line": 923,
+      "source_end_line": 953,
+      "body_sha256_lf": "fa55f0feb535706b1d4dae5be561d8e8723f296c576ca69fdb2a7e34f92b59a2",
+      "sections": [
+        {
+          "title": "总体决策收口状态",
+          "source_line": 944
+        },
+        {
+          "title": "已定原则下的实施验证",
+          "source_line": 950
+        }
+      ]
+    },
+    {
+      "chapter": 14,
+      "title": "14 主要参考资料",
+      "path": "references/14-external-sources.md",
+      "source_start_line": 954,
+      "source_end_line": 988,
+      "body_sha256_lf": "f47b1b613731b3d2ebbc243e7c158c96cda8023a5902743b4cb102395c08913c",
+      "sections": []
+    }
+  ],
+  "authority": "根目录V0.48为需求基线；派生索引不提升原文建议为已定需求；审查建议单列。"
+}
