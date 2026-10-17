@@ -1,0 +1,40 @@
+import type { QsoInput } from './api'
+
+export function emptyQso(stationCallsign: string): QsoInput {
+  return {
+    stationCallsign,
+    call: '',
+    qsoDate: '',
+    timeOn: '',
+    mode: '',
+    band: '',
+    freq: '',
+    myCity: '',
+    myGridsquare: '',
+    qth: '',
+    address: '',
+    gridsquare: '',
+  }
+}
+
+export function qsoFormErrors(input: QsoInput): string[] {
+  const errors: string[] = []
+  if (!input.stationCallsign.trim()) errors.push('请填写本次我方完整呼号。')
+  if (!input.call.trim()) errors.push('请填写对方完整呼号。')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.qsoDate)) errors.push('请填写通联日期（UTC）。')
+  if (!/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(input.timeOn)) {
+    errors.push('开始时间请填写 HH:mm 或 HH:mm:ss（UTC），保留已知精度。')
+  }
+  if (!input.mode.trim()) errors.push('请填写通联模式。')
+  if (!input.band.trim() && !input.freq.trim()) errors.push('波段与频率至少填写一项。')
+  if (input.freq && (!/^\d+(\.\d+)?$/.test(input.freq) || Number(input.freq) <= 0)) {
+    errors.push('频率应为大于 0 的十进制数，单位 MHz。')
+  }
+  if (!input.myCity.trim() && !input.myGridsquare.trim()) {
+    errors.push('我方位置至少填写通联地点（城市）或网格中的一项。')
+  }
+  if (!input.qth.trim() && !input.address.trim() && !input.gridsquare.trim()) {
+    errors.push('对方位置至少填写通联地点、邮寄地址或网格中的一项。')
+  }
+  return errors
+}

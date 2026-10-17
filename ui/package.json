@@ -1,0 +1,39 @@
+{
+  "name": "qsl-management-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "pnpm type-check && rsbuild build",
+    "dev": "rsbuild build --watch --env-mode=development",
+    "type-check": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "format:check": "prettier --check src *.ts *.json",
+    "check": "pnpm format:check && pnpm type-check && pnpm test"
+  },
+  "dependencies": {
+    "@halo-dev/api-client": "2.23.0",
+    "@halo-dev/components": "2.23.0",
+    "@halo-dev/ui-shared": "2.23.0",
+    "axios": "1.15.0",
+    "vue": "3.5.32",
+    "vue-router": "5.0.4"
+  },
+  "devDependencies": {
+    "@halo-dev/ui-plugin-bundler-kit": "2.23.0",
+    "@rsbuild/core": "1.7.5",
+    "@rsbuild/plugin-vue": "1.2.7",
+    "@types/node": "22.13.10",
+    "@vue/tsconfig": "0.7.0",
+    "prettier": "3.8.2",
+    "typescript": "5.8.3",
+    "vitest": "4.1.4",
+    "vue-tsc": "3.2.6"
+  },
+  "packageManager": "pnpm@10.13.1",
+  "prettier": {
+    "semi": false,
+    "singleQuote": true,
+    "printWidth": 100,
+    "trailingComma": "all"
+  }
+}

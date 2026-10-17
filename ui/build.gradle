@@ -1,0 +1,34 @@
+plugins {
+    id 'base'
+    id 'com.github.node-gradle.node' version '7.1.0'
+}
+
+node {
+    pnpmVersion = '10.13.1'
+    download = false
+}
+
+tasks.named('pnpmInstall') {
+    args = ['--frozen-lockfile']
+}
+
+tasks.register('pnpmBuild', com.github.gradle.node.pnpm.task.PnpmTask) {
+    dependsOn tasks.named('pnpmInstall')
+    args = ['build']
+    inputs.dir('src')
+    inputs.files('package.json', 'pnpm-lock.yaml', 'rsbuild.config.ts', 'tsconfig.json', 'env.d.ts')
+    outputs.dir(layout.buildDirectory.dir('dist'))
+}
+
+tasks.register('pnpmCheck', com.github.gradle.node.pnpm.task.PnpmTask) {
+    dependsOn tasks.named('pnpmInstall')
+    args = ['check']
+}
+
+tasks.named('assemble') {
+    dependsOn tasks.named('pnpmBuild')
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('pnpmCheck')
+}

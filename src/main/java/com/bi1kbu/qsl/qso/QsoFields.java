@@ -1,0 +1,14 @@
+package com.bi1kbu.qsl.qso;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+public record QsoFields(LocalDate qsoDate, String timeOn, String stationCallsign, String call,
+                        String mode, String band, BigDecimal freq, String myCity,
+                        String myGridsquare, String qth, String address, String gridsquare) {
+    public QsoFields {
+        // Frequency is an exact numeric value: JSON storage may remove insignificant zeros.
+        // Normalize at the value boundary so request retries do not depend on decimal scale.
+        freq = freq == null ? null : freq.stripTrailingZeros();
+    }
+}

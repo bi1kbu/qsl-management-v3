@@ -1,0 +1,14 @@
+apiVersion: v1alpha1
+kind: Role
+metadata:
+  name: qsl-management-callsign-admin
+  labels:
+    halo.run/role-template: "true"
+  annotations:
+    rbac.authorization.halo.run/module: "QSL 管理"
+    rbac.authorization.halo.run/display-name: "呼号管理员"
+    rbac.authorization.halo.run/ui-permissions: '["plugin:qsl-management:use"]'
+rules:
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances", "instances/qsos"]
+    verbs: ["get", "list", "create"]

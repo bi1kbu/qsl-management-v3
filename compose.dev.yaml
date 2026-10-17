@@ -1,0 +1,17 @@
+name: qsl-m0
+services:
+  halo:
+    image: halohub/halo:2.23.2@sha256:ebbfc44e6ce0cda4ab2c3cf2c76acc4f9911e380971ba91706695e848d55546f
+    container_name: qsl-m0-halo
+    ports:
+      - "127.0.0.1:8091:8090"
+    volumes:
+      - halo-data:/root/.halo2
+    environment:
+      JVM_OPTS: -Xms256m -Xmx768m
+    command:
+      - --halo.external-url=http://localhost:8091
+      - --spring.r2dbc.url=r2dbc:h2:file:////root/.halo2/db/halo?MODE=MySQL&DB_CLOSE_ON_EXIT=FALSE
+      - --spring.sql.init.platform=h2
+volumes:
+  halo-data:

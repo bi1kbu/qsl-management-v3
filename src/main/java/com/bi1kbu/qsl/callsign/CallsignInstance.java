@@ -1,0 +1,28 @@
+package com.bi1kbu.qsl.callsign;
+
+import java.time.Instant;
+import run.halo.app.extension.AbstractExtension;
+import run.halo.app.extension.GVK;
+
+@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "CallsignInstance",
+    plural = "callsigninstances", singular = "callsigninstance")
+public class CallsignInstance extends AbstractExtension {
+    private Spec spec;
+
+    public Spec getSpec() {
+        return spec;
+    }
+
+    public void setSpec(Spec spec) {
+        this.spec = spec;
+    }
+
+    public record Spec(String callsign, String ownerUsername, String defaultActivityId,
+                       boolean ready, boolean blocked, String createdBy, Instant createdAt,
+                       String updatedBy, Instant updatedAt) {
+        public Spec completed() {
+            return new Spec(callsign, ownerUsername, defaultActivityId, true, blocked,
+                createdBy, createdAt, updatedBy, updatedAt);
+        }
+    }
+}

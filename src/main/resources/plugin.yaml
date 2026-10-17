@@ -1,0 +1,12 @@
+apiVersion: plugin.halo.run/v1alpha1
+kind: Plugin
+metadata:
+  name: qsl-management
+spec:
+  enabled: true
+  version: 3.0.0-m0.2
+  requires: ">=2.23.2"
+  author:
+    name: bi1kbu
+  displayName: QSL 管理
+  description: 按呼号实例管理通联与 QSL 业务。M0 提供实例、默认活动和最小通联录入查询。

@@ -1,0 +1,24 @@
+package com.bi1kbu.qsl.api;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Instant;
+import org.junit.jupiter.api.Test;
+import run.halo.app.infra.utils.JsonUtils;
+
+class ApiModelsTest {
+    @Test
+    void unknownQsoValuesRemainExplicitNullWithHaloMapper() throws Exception {
+        var view = new ApiModels.QsoView("qso-a", "instance-a", "default-a", "2026-10-17",
+            "12:34", "BI1KBU", "BG4ABC", "SSB", "20m", null, "北京", null,
+            null, "通信地址", null, "alice", Instant.parse("2026-10-17T12:34:00Z"));
+
+        var json = JsonUtils.mapper().readTree(JsonUtils.objectToJson(view));
+
+        for (String field : new String[] {"freq", "myGridsquare", "qth", "gridsquare"}) {
+            assertThat(json.has(field)).as("response contains %s", field).isTrue();
+            assertThat(json.get(field).isNull()).as("unknown %s is null", field).isTrue();
+        }
+        assertThat(json.get("address").asText()).isEqualTo("通信地址");
+    }
+}

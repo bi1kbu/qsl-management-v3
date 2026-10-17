@@ -1,0 +1,9 @@
+apiVersion: plugin.halo.run/v1alpha1
+kind: ExtensionDefinition
+metadata:
+  name: qsl-management-storage-write-guard
+spec:
+  className: com.bi1kbu.qsl.security.StorageWriteGuard
+  extensionPointName: additional-webfilter
+  displayName: QSL 业务存储写入保护
+  description: 业务对象只能通过受控接口写入，超级管理员也不能绕过业务约束。
