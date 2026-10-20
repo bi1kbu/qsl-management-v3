@@ -13,23 +13,28 @@ import org.springframework.web.server.WebFilterChain;
 import reactor.core.publisher.Mono;
 import run.halo.app.security.AdditionalWebFilter;
 
-/** Business invariants apply to administrators too; direct Extension writes bypass them. */
+/** Direct storage access must not bypass business invariants or complete-content auditing. */
 @Component
 public class StorageWriteGuard implements AdditionalWebFilter {
     private static final Set<HttpMethod> READ_METHODS = Set.of(
         HttpMethod.GET, HttpMethod.HEAD, HttpMethod.OPTIONS);
     private static final byte[] REJECTION = ("{\"status\":403,\"message\":"
-        + "\"请通过 QSL 业务接口写入；禁止直接修改 Extension 存储\"}")
+        + "\"请通过 QSL 业务接口操作；禁止直接写入或绕过完整卡片内容审计\"}")
         .getBytes(StandardCharsets.UTF_8);
+    private final ServerWebExchangeMatcher privateContent = ServerWebExchangeMatchers.pathMatchers(
+        "/apis/qsl.halo.run/*/cards", "/apis/qsl.halo.run/*/cards/**",
+        "/apis/qsl.halo.run/*/parcels", "/apis/qsl.halo.run/*/parcels/**");
     private final ServerWebExchangeMatcher storage =
         ServerWebExchangeMatchers.pathMatchers("/apis/qsl.halo.run/**");
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
-        if (READ_METHODS.contains(exchange.getRequest().getMethod())) {
+        var method = exchange.getRequest().getMethod();
+        if (HttpMethod.OPTIONS.equals(method)) {
             return chain.filter(exchange);
         }
-        return storage.matches(exchange).flatMap(match -> {
+        var matcher = READ_METHODS.contains(method) ? privateContent : storage;
+        return matcher.matches(exchange).flatMap(match -> {
             if (!match.isMatch()) {
                 return chain.filter(exchange);
             }

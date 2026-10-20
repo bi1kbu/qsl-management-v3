@@ -1,0 +1,72 @@
+{
+  "checkedAt": "2026-10-19T08:40:21.536314+00:00",
+  "base": "http://127.0.0.1:8091",
+  "callsignId": "instance-7ff090b4-17f1-38e9-aa9a-3363cd2e77b8",
+  "passed": [
+    "full content reads expose the saved supported fields, audit each read and never alter Card facts or stock",
+    "QSO and Card edits are independent; exact field audit preserves creation, associations, image and inventory",
+    "minimum completeness and strict versions reject invalid or stale requests; no-op and original create preserve edited content",
+    "owner/admin controlled access remains scoped; anonymous, other owners and raw Extension bypasses are rejected",
+    "manual completion stores one original fact and audit; repeat, original create and forbidden post-completion actions never consume stock",
+    "external printing also requires an explicit human completion and uses the same saved content API",
+    "released and deleted Cards cannot be edited or made; only release changes derived stock and no completion is invented"
+  ],
+  "cardIds": [
+    "card-af996244-737f-320f-9f31-a4877e6f9278",
+    "card-f395c949-3d75-3059-aac8-12bf95e00db7",
+    "card-006617d2-513e-373f-a1f3-b6a62e4c569d",
+    "card-a214ff52-0c04-337e-bb1a-c60e39a108d0"
+  ],
+  "completion": {
+    "method": "HANDWRITTEN",
+    "actor": "m0-owner-a",
+    "at": "2026-10-19T08:40:20.491962126Z"
+  },
+  "inventory": {
+    "batchId": "card-batch-0a04ef1d-80c0-31bf-8b8e-b5ea94ca9c03",
+    "callsignId": "instance-7ff090b4-17f1-38e9-aa9a-3363cd2e77b8",
+    "version": 1,
+    "cardDesignId": "card-design-7e5b1ce7-70bc-3ee4-8abc-f7ebb9f9d6a4",
+    "name": "M1-03 验证批次",
+    "totalQuantity": 10,
+    "initialAvailable": 8,
+    "occupied": 3,
+    "available": 5,
+    "anomaly": false,
+    "createdBy": "m0-owner-a",
+    "createdAt": "2026-10-19T08:40:18.230243459Z",
+    "updatedBy": "m0-owner-a",
+    "updatedAt": "2026-10-19T08:40:18.230243459Z",
+    "auditPending": false
+  },
+  "eventIds": {
+    "card-af996244-737f-320f-9f31-a4877e6f9278": [
+      "card-af996244-737f-320f-9f31-a4877e6f9278:create",
+      "card-af996244-737f-320f-9f31-a4877e6f9278:read:628bf73a-a505-4962-b3c9-524326f12a57",
+      "card-af996244-737f-320f-9f31-a4877e6f9278:read:016ff3de-e8e7-484a-86e6-2ad46d52af13",
+      "card-af996244-737f-320f-9f31-a4877e6f9278:read:409116af-d730-4ec1-a83c-e7fde024640c",
+      "card-af996244-737f-320f-9f31-a4877e6f9278:edit:1",
+      "card-af996244-737f-320f-9f31-a4877e6f9278:read:beefb1f7-7863-409d-bc55-85198ffad19c",
+      "card-af996244-737f-320f-9f31-a4877e6f9278:read:81b2bb03-64e3-440c-aa00-92a22289c762",
+      "card-af996244-737f-320f-9f31-a4877e6f9278:read:fb3e4ef4-e2aa-4148-844b-2140e1e36437",
+      "card-af996244-737f-320f-9f31-a4877e6f9278:read:8537d663-adfb-4136-a87e-c8167ab7c208",
+      "card-af996244-737f-320f-9f31-a4877e6f9278:complete:3",
+      "card-af996244-737f-320f-9f31-a4877e6f9278:read:9600f72c-1a9b-45e1-afc5-6296cf577688",
+      "card-af996244-737f-320f-9f31-a4877e6f9278:read:e16cc83f-8b81-4171-a971-1accee80f6aa",
+      "card-af996244-737f-320f-9f31-a4877e6f9278:read:4b4f0cf1-b241-4851-b308-3aee8f4fc301"
+    ],
+    "card-f395c949-3d75-3059-aac8-12bf95e00db7": [
+      "card-f395c949-3d75-3059-aac8-12bf95e00db7:create",
+      "card-f395c949-3d75-3059-aac8-12bf95e00db7:complete:1",
+      "card-f395c949-3d75-3059-aac8-12bf95e00db7:read:519babd9-342f-4201-9b05-5912b5649d63"
+    ],
+    "card-006617d2-513e-373f-a1f3-b6a62e4c569d": [
+      "card-006617d2-513e-373f-a1f3-b6a62e4c569d:create",
+      "card-006617d2-513e-373f-a1f3-b6a62e4c569d:release"
+    ],
+    "card-a214ff52-0c04-337e-bb1a-c60e39a108d0": [
+      "card-a214ff52-0c04-337e-bb1a-c60e39a108d0:create",
+      "card-a214ff52-0c04-337e-bb1a-c60e39a108d0:soft-delete"
+    ]
+  }
+}

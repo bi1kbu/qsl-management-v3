@@ -1,0 +1,43 @@
+{
+  "checkedAt": "2026-10-20T09:23:40.550459+00:00",
+  "base": "http://127.0.0.1:8091",
+  "callsignId": "instance-93323a2a-e9df-3faf-89bd-67c3e238cc30",
+  "parcelId": "parcel-00e6a107-bd6f-36d1-aa29-66b7e1af633a",
+  "cardId": "card-1e168771-2681-3457-b8ff-2b29c209f5b9",
+  "dispatchAt": "2026-10-20T09:09:07.519421614Z",
+  "confirmedAt": "2026-10-20T09:16:55.986294379Z",
+  "noEmailWorkflow": true,
+  "uiConflictRetainsInputAndRequiresReload": true,
+  "uiConflictShowsBusinessReason": true,
+  "dispatchMethodInitiallyEmptyAndSubmitDisabled": true,
+  "recipientSnapshotReadOnlyAfterDispatch": true,
+  "publicViewAndDialogCancelDoNotConfirm": true,
+  "confirmationButtonAbsentAfterSuccess": true,
+  "publicFieldsLimitedToApprovedSummary": true,
+  "utcAndLocalDisplayObserved": true,
+  "displayPreferenceSurvivesReload": true,
+  "publicMobileViewport": {
+    "width": 390,
+    "height": 844,
+    "scrollWidth": 390
+  },
+  "anonymousHtmlAndDeclaredAssets200": true,
+  "htmlNoStoreNoReferrerAndCspVerified": true,
+  "ordinaryPackageActualRestart": true,
+  "originalLinkResultAndTimesPreserved": true,
+  "originalCardQsoStockAndVersionsEqualM103Baseline": true,
+  "originalImageBytesEqualM103Baseline": true,
+  "cardAndParcelListsReflectReceipt": true,
+  "backendNarrowScreenDeferredByUser": true,
+  "screenshots": [
+    "m1-04-ui-packing.jpg",
+    "m1-04-ui-conflict.jpg",
+    "m1-04-ui-dispatch.jpg",
+    "m1-04-ui-confirmed.jpg",
+    "m1-04-ui-list.jpg",
+    "m1-04-public-pending.jpg",
+    "m1-04-public-mobile-dialog.jpg",
+    "m1-04-public-mobile-confirmed.jpg",
+    "m1-04-public-confirmed.jpg"
+  ]
+}

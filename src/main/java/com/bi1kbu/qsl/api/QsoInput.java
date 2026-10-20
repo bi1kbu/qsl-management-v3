@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.api;
 
+import static com.bi1kbu.qsl.api.InputText.grid;
 import static com.bi1kbu.qsl.api.InputText.invalid;
 import static com.bi1kbu.qsl.api.InputText.optional;
 import static com.bi1kbu.qsl.api.InputText.required;
@@ -12,7 +13,7 @@ import java.time.format.DateTimeParseException;
 import java.util.Locale;
 import java.util.Set;
 
-/** Validates only new manual entries; historical imports have a different contract. */
+/** Manual creation and editing share the same fields and minimum completeness rules. */
 public final class QsoInput {
     // ADIF 3.1.8, III.B.4 and III.B.10. Import-only values belong to the later import adapter.
     private static final Set<String> MODES = Set.of("AM", "ARDOP", "ATV", "CHIP", "CLO",
@@ -29,7 +30,7 @@ public final class QsoInput {
     private QsoInput() {
     }
 
-    public static QsoFields validate(ApiModels.CreateQso input) {
+    public static QsoFields validate(Fields input) {
         String date = required(input.qsoDate(), "通联日期", 10);
         String time = required(input.timeOn(), "开始时间", 8);
         LocalDate qsoDate;
@@ -85,11 +86,18 @@ public final class QsoInput {
             myCity, myGridsquare, qth, address, gridsquare);
     }
 
-    private static String grid(String value, String label) {
-        String text = optional(value, label, 8);
-        if (text != null && !text.matches("(?i)[A-R]{2}([0-9]{2}([A-X]{2}([0-9]{2})?)?)?")) {
-            throw invalid(label + "须为 2、4、6 或 8 位 Maidenhead 网格");
-        }
-        return text;
+    public interface Fields {
+        String qsoDate();
+        String timeOn();
+        String stationCallsign();
+        String call();
+        String mode();
+        String band();
+        String freq();
+        String myCity();
+        String myGridsquare();
+        String qth();
+        String address();
+        String gridsquare();
     }
 }

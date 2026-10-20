@@ -1,0 +1,291 @@
+{
+  "startedAt": "2026-10-20T11:22:26.521099542Z",
+  "finishedAt": "2026-10-20T11:22:34.748149706Z",
+  "passed": true,
+  "checks": [
+    {
+      "name": "return-step-1-before-write",
+      "passed": true,
+      "evidence": {
+        "step": 1,
+        "afterCommit": false,
+        "parcelEvents": 1,
+        "cardEvents": 1,
+        "originalActorAndTimePreserved": true,
+        "intentSaved": false,
+        "callsignId": "instance-2e5f92ff-2fbb-3237-acbc-280f52ae7447",
+        "parcelId": "parcel-62138ad3-b037-3ea2-9ddd-b079949560a0",
+        "cardId": "card-cc4cf05b-918f-36ae-96c1-9c4808c4eade"
+      }
+    },
+    {
+      "name": "return-step-1-after-commit",
+      "passed": true,
+      "evidence": {
+        "step": 1,
+        "afterCommit": true,
+        "parcelEvents": 1,
+        "cardEvents": 1,
+        "originalActorAndTimePreserved": true,
+        "intentSaved": true,
+        "callsignId": "instance-2e5f92ff-2fbb-3237-acbc-280f52ae7447",
+        "parcelId": "parcel-c12a4943-5779-3cb8-b3d9-abb7df6ece9b",
+        "cardId": "card-7f15dc3c-4907-30d4-b853-bc649e988cbb"
+      }
+    },
+    {
+      "name": "return-step-2-before-write",
+      "passed": true,
+      "evidence": {
+        "step": 2,
+        "afterCommit": false,
+        "parcelEvents": 1,
+        "cardEvents": 1,
+        "originalActorAndTimePreserved": true,
+        "intentSaved": true,
+        "callsignId": "instance-2e5f92ff-2fbb-3237-acbc-280f52ae7447",
+        "parcelId": "parcel-ed3d0f35-5733-3337-ac14-28d596cbb903",
+        "cardId": "card-2a7c793e-e81a-3388-84e9-a0bd23c320a0"
+      }
+    },
+    {
+      "name": "return-step-2-after-commit",
+      "passed": true,
+      "evidence": {
+        "step": 2,
+        "afterCommit": true,
+        "parcelEvents": 1,
+        "cardEvents": 1,
+        "originalActorAndTimePreserved": true,
+        "intentSaved": true,
+        "callsignId": "instance-2e5f92ff-2fbb-3237-acbc-280f52ae7447",
+        "parcelId": "parcel-23f2fcbe-16d0-36e8-add6-4837555f583f",
+        "cardId": "card-6c5e86b5-b668-3f5f-ae18-c3ad7145ce96"
+      }
+    },
+    {
+      "name": "return-step-3-before-write",
+      "passed": true,
+      "evidence": {
+        "step": 3,
+        "afterCommit": false,
+        "parcelEvents": 1,
+        "cardEvents": 1,
+        "originalActorAndTimePreserved": true,
+        "intentSaved": true,
+        "callsignId": "instance-2e5f92ff-2fbb-3237-acbc-280f52ae7447",
+        "parcelId": "parcel-440b1c96-4139-3c87-a98b-b8758b0aad5a",
+        "cardId": "card-4d745f27-4468-3e16-85a5-354cd7b58e61"
+      }
+    },
+    {
+      "name": "return-step-3-after-commit",
+      "passed": true,
+      "evidence": {
+        "step": 3,
+        "afterCommit": true,
+        "parcelEvents": 1,
+        "cardEvents": 1,
+        "originalActorAndTimePreserved": true,
+        "intentSaved": true,
+        "callsignId": "instance-2e5f92ff-2fbb-3237-acbc-280f52ae7447",
+        "parcelId": "parcel-e529b961-6ca0-3b30-b998-e5e1878c673c",
+        "cardId": "card-a9c88742-b0c9-362f-8e5b-e9a40eade102"
+      }
+    },
+    {
+      "name": "return-step-4-before-write",
+      "passed": true,
+      "evidence": {
+        "step": 4,
+        "afterCommit": false,
+        "parcelEvents": 1,
+        "cardEvents": 1,
+        "originalActorAndTimePreserved": true,
+        "intentSaved": true,
+        "callsignId": "instance-2e5f92ff-2fbb-3237-acbc-280f52ae7447",
+        "parcelId": "parcel-31de2105-1db2-3d56-b09a-91d1bda2d2be",
+        "cardId": "card-9cc29fb1-3ba5-31fa-952a-e23b034ab1b7"
+      }
+    },
+    {
+      "name": "return-step-4-after-commit",
+      "passed": true,
+      "evidence": {
+        "step": 4,
+        "afterCommit": true,
+        "parcelEvents": 1,
+        "cardEvents": 1,
+        "originalActorAndTimePreserved": true,
+        "intentSaved": true,
+        "callsignId": "instance-2e5f92ff-2fbb-3237-acbc-280f52ae7447",
+        "parcelId": "parcel-726213fe-3368-31db-8eeb-184477ca57b4",
+        "cardId": "card-fd0017f1-9053-3a33-a8d2-b364a5b74601"
+      }
+    },
+    {
+      "name": "return-step-5-before-write",
+      "passed": true,
+      "evidence": {
+        "step": 5,
+        "afterCommit": false,
+        "parcelEvents": 1,
+        "cardEvents": 1,
+        "originalActorAndTimePreserved": true,
+        "intentSaved": true,
+        "callsignId": "instance-2e5f92ff-2fbb-3237-acbc-280f52ae7447",
+        "parcelId": "parcel-9e476bc1-b847-3cfd-bc0f-74d7cb539b18",
+        "cardId": "card-45763e84-edde-3df6-8bc7-f6e68833ead7"
+      }
+    },
+    {
+      "name": "return-step-5-after-commit",
+      "passed": true,
+      "evidence": {
+        "step": 5,
+        "afterCommit": true,
+        "parcelEvents": 1,
+        "cardEvents": 1,
+        "originalActorAndTimePreserved": true,
+        "intentSaved": true,
+        "callsignId": "instance-2e5f92ff-2fbb-3237-acbc-280f52ae7447",
+        "parcelId": "parcel-7c22c376-325e-314e-b888-71c8fa776658",
+        "cardId": "card-228ac442-b1da-3d7f-afe0-1d6143f1c770"
+      }
+    },
+    {
+      "name": "return-step-6-before-write",
+      "passed": true,
+      "evidence": {
+        "step": 6,
+        "afterCommit": false,
+        "parcelEvents": 1,
+        "cardEvents": 1,
+        "originalActorAndTimePreserved": true,
+        "intentSaved": true,
+        "callsignId": "instance-2e5f92ff-2fbb-3237-acbc-280f52ae7447",
+        "parcelId": "parcel-af4c6d6e-f261-31ff-b442-8e5599e1ebfd",
+        "cardId": "card-30373295-7ca5-389b-8c6c-6c65a4173703"
+      }
+    },
+    {
+      "name": "return-step-6-after-commit",
+      "passed": true,
+      "evidence": {
+        "step": 6,
+        "afterCommit": true,
+        "parcelEvents": 1,
+        "cardEvents": 1,
+        "originalActorAndTimePreserved": true,
+        "intentSaved": true,
+        "callsignId": "instance-2e5f92ff-2fbb-3237-acbc-280f52ae7447",
+        "parcelId": "parcel-565345fe-b6e6-3951-aa59-2c82ba3124f5",
+        "cardId": "card-f34c4fc2-5844-3dc8-ba29-d917b9e1637b"
+      }
+    },
+    {
+      "name": "return-step-7-before-write",
+      "passed": true,
+      "evidence": {
+        "step": 7,
+        "afterCommit": false,
+        "parcelEvents": 1,
+        "cardEvents": 1,
+        "originalActorAndTimePreserved": true,
+        "intentSaved": true,
+        "callsignId": "instance-2e5f92ff-2fbb-3237-acbc-280f52ae7447",
+        "parcelId": "parcel-f26ae9c9-b42f-326b-87a5-fcc79c42a67e",
+        "cardId": "card-abbb6f17-eff1-3945-a095-3e79c0a56364"
+      }
+    },
+    {
+      "name": "return-step-7-after-commit",
+      "passed": true,
+      "evidence": {
+        "step": 7,
+        "afterCommit": true,
+        "parcelEvents": 1,
+        "cardEvents": 1,
+        "originalActorAndTimePreserved": true,
+        "intentSaved": true,
+        "callsignId": "instance-2e5f92ff-2fbb-3237-acbc-280f52ae7447",
+        "parcelId": "parcel-f345983b-e667-39c4-a620-9d1682941b4a",
+        "cardId": "card-4be59848-6da1-306e-889a-91f4a868a5f5"
+      }
+    },
+    {
+      "name": "return-step-8-before-write",
+      "passed": true,
+      "evidence": {
+        "step": 8,
+        "afterCommit": false,
+        "parcelEvents": 1,
+        "cardEvents": 1,
+        "originalActorAndTimePreserved": true,
+        "intentSaved": true,
+        "callsignId": "instance-2e5f92ff-2fbb-3237-acbc-280f52ae7447",
+        "parcelId": "parcel-c25cfd71-821f-37d7-b8f0-8cd8037a895e",
+        "cardId": "card-6ed66654-c6b9-3ff3-946d-596e653d7cd1"
+      }
+    },
+    {
+      "name": "return-step-8-after-commit",
+      "passed": true,
+      "evidence": {
+        "step": 8,
+        "afterCommit": true,
+        "parcelEvents": 1,
+        "cardEvents": 1,
+        "originalActorAndTimePreserved": true,
+        "intentSaved": true,
+        "callsignId": "instance-2e5f92ff-2fbb-3237-acbc-280f52ae7447",
+        "parcelId": "parcel-892183a7-e17c-3176-bcca-b8ecc49b627c",
+        "cardId": "card-e1fe9c90-fc33-364b-b067-9ebfab62721b"
+      }
+    },
+    {
+      "name": "return-versus-dispatch-real-version",
+      "passed": true,
+      "evidence": {
+        "callsignId": "instance-2e5f92ff-2fbb-3237-acbc-280f52ae7447",
+        "successes": 1,
+        "conflicts": 1,
+        "dispatched": true,
+        "parcelId": "parcel-ba941c08-01f8-3648-8eef-f46980fc4d30"
+      }
+    },
+    {
+      "name": "restart-pending-return",
+      "passed": true,
+      "evidence": {
+        "samples": [
+          {
+            "occupied": 1,
+            "failedStep": 2,
+            "at": "2026-10-20T11:22:34.420348403Z",
+            "batchId": "card-batch-cf8cb6c5-74dc-39a7-af9f-760821472954",
+            "qsoId": "qso-beb8961b-d241-3a21-9611-2049bdb00f77",
+            "actor": "m0-owner-a",
+            "requestId": "83de27db-2139-42f8-b4d9-eec0f6a8f0f0",
+            "parcelId": "parcel-2a85f4f1-3571-3180-871b-bb61866f69d2",
+            "cardId": "card-574ca0cf-5bee-3c51-be58-0a617c92507a"
+          },
+          {
+            "occupied": 1,
+            "failedStep": 7,
+            "at": "2026-10-20T11:22:34.662176915Z",
+            "batchId": "card-batch-fedba67b-0a11-3f2e-bbac-7e9c8c04d3aa",
+            "qsoId": "qso-858910ee-7d2a-3481-890b-43304f679836",
+            "actor": "m0-owner-a",
+            "requestId": "aa84b45e-3ace-4507-ba6b-a5d8cde4c92e",
+            "parcelId": "parcel-449037b6-0610-389b-a8bc-c1c80f96802c",
+            "cardId": "card-3cb020f6-2162-3f45-93b3-e031b4711d39"
+          }
+        ],
+        "ownerUsername": "m0-owner-a",
+        "pendingLeftForActualRestart": true,
+        "callsignId": "instance-2e5f92ff-2fbb-3237-acbc-280f52ae7447"
+      }
+    }
+  ]
+}

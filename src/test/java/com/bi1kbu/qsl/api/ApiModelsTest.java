@@ -11,7 +11,8 @@ class ApiModelsTest {
     void unknownQsoValuesRemainExplicitNullWithHaloMapper() throws Exception {
         var view = new ApiModels.QsoView("qso-a", "instance-a", "default-a", "2026-10-17",
             "12:34", "BI1KBU", "BG4ABC", "SSB", "20m", null, "北京", null,
-            null, "通信地址", null, "alice", Instant.parse("2026-10-17T12:34:00Z"));
+            null, "通信地址", null, "alice", Instant.parse("2026-10-17T12:34:00Z"),
+            1L, "alice", Instant.parse("2026-10-17T12:34:00Z"), false);
 
         var json = JsonUtils.mapper().readTree(JsonUtils.objectToJson(view));
 

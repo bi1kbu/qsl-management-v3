@@ -1,0 +1,14 @@
+{
+  "checkedAt": "2026-10-18T17:01:22.273899+00:00",
+  "base": "http://127.0.0.1:8091",
+  "baselineCheckedAt": "2026-10-18T16:45:37.823660+00:00",
+  "callsignId": "instance-5dd71bad-f3c6-360e-b15f-3c8473c42cdb",
+  "originalFieldsUnchanged": [
+    "instance",
+    "qso",
+    "secondQso",
+    "inventory",
+    "card"
+  ],
+  "legacyBatchAuditPending": false
+}

@@ -1,0 +1,268 @@
+{
+  "callsignAndQso": {
+    "checkedAt": "2026-10-18T12:23:45.325439+00:00",
+    "passed": [
+      "concurrent instance retry retains stable ID and default activity",
+      "concurrent instance retry retains stable ID and default activity",
+      "same callsign text has independent instance and default activity IDs",
+      "owner list excludes other owners",
+      "concurrent identical QSO creates one record",
+      "UTF-8, exact MHz, minute precision and unknown location survive storage",
+      "instance list returns one stored QSO",
+      "same-name other instance remains empty",
+      "decimal trailing zeros do not break idempotent retry",
+      "new-entry required groups and invalid date/time/frequency rejected",
+      "anonymous, unprivileged and other-owner access denied; generic CRUD cannot bypass",
+      "registered write guard blocks superadmin generic POST/PUT/PATCH/DELETE",
+      "superadmin controlled query sees persisted record"
+    ],
+    "instanceId": "instance-84b2cd38-025a-3830-b728-6e4e572a9dcb",
+    "qsoId": "qso-7c70d702-9dc9-3198-bd7b-ca287b126e6c"
+  },
+  "cardHttp": {
+    "checkedAt": "2026-10-18T12:23:35.157727+00:00",
+    "base": "http://127.0.0.1:8091",
+    "passed": [
+      "design and batch identity, validation and instance isolation",
+      "concurrent identical request creates one card and consumes one blank",
+      "snapshot preserves Chinese, minute precision, null and separate postal address",
+      "two different requests for the same QSO yield one card and one explicit conflict",
+      "soft deletion hides the business row but retains stock and QSO ownership; stale release rejected",
+      "release preserves history, is idempotent, and permits only a new request to create another card",
+      "normal zero-stock rejection, single-instance ownership and version input enforced",
+      "concurrent release and soft-delete from the same version cannot overwrite each other",
+      "all new controlled endpoints reject unauthorized access; generic storage CRUD cannot bypass"
+    ],
+    "callsignId": "instance-74530b4d-9caf-3407-8ce0-3c7db34548a3",
+    "cards": [
+      "card-f229f976-22cc-3486-ae64-1bf292f29990",
+      "card-3d798af5-3c3f-30df-ad0a-c6e7514ae44d",
+      "card-4a1bb89f-a571-30fa-a767-a94423e48c03"
+    ]
+  },
+  "cardPlatform": {
+    "runId": "b9dbe965-4158-4e90-9bac-e8c7191214d0",
+    "scope": "Halo 2.23.2 single-instance real Extension probe; service restart is simulated",
+    "executedBy": "m0-admin",
+    "startedAt": "2026-10-18T12:20:54.933274547Z",
+    "finishedAt": "2026-10-18T12:20:55.864690873Z",
+    "passed": true,
+    "checks": [
+      {
+        "name": "platform-concurrent-unique",
+        "passed": true,
+        "startedAt": "2026-10-18T12:20:54.933417267Z",
+        "finishedAt": "2026-10-18T12:20:54.979040128Z",
+        "evidence": {
+          "successes": 1,
+          "uniqueConflicts": 1,
+          "callsignId": "instance-cb8fe8e8-cc8c-3a23-8a26-77079816fcda",
+          "batchId": "card-batch-4dca490d-d5fe-38e0-84b9-678e38552670",
+          "persistedCards": 1,
+          "currentAssociations": 1
+        }
+      },
+      {
+        "name": "platform-multiple-qso-rollback",
+        "passed": true,
+        "startedAt": "2026-10-18T12:20:54.979230854Z",
+        "finishedAt": "2026-10-18T12:20:55.024183623Z",
+        "evidence": {
+          "callsignId": "instance-d0a94635-abb7-3981-b5dc-ec3caa50dc0a",
+          "batchId": "card-batch-9aa751a8-f809-3c53-aee1-64fe97f9b43e",
+          "failedCardPersisted": false,
+          "candidateId": "m0-probe-card-7c6f717c-e22e-4077-b062-077146a9f01f",
+          "indexOrder": [
+            "qso-6ff7ea16-ec13-34bc-9e3b-13f03d3f805c",
+            "qso-c547622b-1053-3190-a692-d17855b3a6c4"
+          ],
+          "freeQsoReused": true,
+          "failureType": "org.springframework.dao.DuplicateKeyException"
+        }
+      },
+      {
+        "name": "platform-duplicate-name",
+        "passed": true,
+        "startedAt": "2026-10-18T12:20:55.024320042Z",
+        "finishedAt": "2026-10-18T12:20:55.056162612Z",
+        "evidence": {
+          "currentAssociations": 1,
+          "batchId": "card-batch-8199ff51-dc57-3849-a23e-1fd2e79b1aa9",
+          "failureType": "run.halo.app.infra.exception.DuplicateNameException",
+          "cardId": "m0-probe-card-f847d4f2-8d3b-4a98-b93c-d32f3525a9f9",
+          "callsignId": "instance-134bdef8-8a66-3e0f-9a62-6b7d589d5b27"
+        }
+      },
+      {
+        "name": "platform-stale-version",
+        "passed": true,
+        "startedAt": "2026-10-18T12:20:55.056287229Z",
+        "finishedAt": "2026-10-18T12:20:55.098293994Z",
+        "evidence": {
+          "callsignId": "instance-d4e89624-76aa-31e9-808a-d5fc8cc30c2b",
+          "batchId": "card-batch-80194718-82a4-3379-be3f-092f45b822b9",
+          "currentVersion": 1,
+          "cardId": "m0-probe-card-7b5cc064-16a8-431d-9e9d-22fe81070677",
+          "originalVersion": 0,
+          "staleUpdatePersisted": false,
+          "failureType": "org.springframework.dao.OptimisticLockingFailureException"
+        }
+      },
+      {
+        "name": "platform-missing-index",
+        "passed": true,
+        "startedAt": "2026-10-18T12:20:55.098478719Z",
+        "finishedAt": "2026-10-18T12:20:55.098733554Z",
+        "evidence": {
+          "failureType": "java.lang.IllegalArgumentException",
+          "returnedZero": false
+        }
+      },
+      {
+        "name": "service-index-not-ready",
+        "passed": true,
+        "startedAt": "2026-10-18T12:20:55.098819266Z",
+        "finishedAt": "2026-10-18T12:20:55.133993193Z",
+        "evidence": {
+          "returnedZero": false,
+          "inventoryStatus": 503,
+          "callsignId": "instance-2f889842-d7ef-39b3-aa6a-42b578950ac2",
+          "batchId": "card-batch-1f087a59-fba2-3839-ad28-dc6023211cb0"
+        }
+      },
+      {
+        "name": "service-soft-delete-release",
+        "passed": true,
+        "startedAt": "2026-10-18T12:20:55.134103709Z",
+        "finishedAt": "2026-10-18T12:20:55.292047584Z",
+        "evidence": {
+          "callsignId": "instance-c690c258-06fc-30e6-bab4-4410ed6d1c2e",
+          "batchId": "card-batch-0cba16db-8ec1-370e-a01e-27a4c21f3e47",
+          "occupiedAfterRelease": 0,
+          "deletedCardId": "card-3b7ca0bf-09d7-3272-837f-5b8b09b1fb41",
+          "replacementCardId": "card-2a424322-6fdf-3424-a888-7cf40ffa4b09",
+          "releaseRetrySameVersion": true,
+          "occupiedAfterDelete": 1
+        }
+      },
+      {
+        "name": "service-independent-snapshots",
+        "passed": true,
+        "startedAt": "2026-10-18T12:20:55.292255813Z",
+        "finishedAt": "2026-10-18T12:20:55.385079652Z",
+        "evidence": {
+          "callsignId": "instance-670a991d-f5c0-39fc-9ecb-ab0ae9393965",
+          "batchId": "card-batch-d0bda5ac-f14b-3563-8535-59a49e125b87",
+          "cardId": "card-5c2d957c-c149-3c24-8d3a-f93502f39762",
+          "snapshotMyCity": "北京",
+          "retrySameSnapshot": true,
+          "qsoId": "qso-08940b97-0c13-32a8-96df-24b0d3cb0b77",
+          "snapshotDesignName": "M0 平台探针卡款"
+        }
+      },
+      {
+        "name": "service-negative-inventory",
+        "passed": true,
+        "startedAt": "2026-10-18T12:20:55.385245075Z",
+        "finishedAt": "2026-10-18T12:20:55.445346023Z",
+        "evidence": {
+          "nextCreateStatus": 409,
+          "anomaly": true,
+          "callsignId": "instance-e588532e-a95c-37f2-ac33-825cf0e92335",
+          "available": -1,
+          "occupied": 2,
+          "batchId": "card-batch-105aaad9-9492-3f10-8078-26d4b318a583"
+        }
+      },
+      {
+        "name": "service-create-before_write",
+        "passed": true,
+        "startedAt": "2026-10-18T12:20:55.445586656Z",
+        "finishedAt": "2026-10-18T12:20:55.546640424Z",
+        "evidence": {
+          "cardId": "card-ef315f7c-069b-370a-858e-cf498f94fef3",
+          "callsignId": "instance-c431a1ab-1d0a-3a4b-a8a1-80082a03635f",
+          "inventoryPausedStatus": 503,
+          "serviceStatus": 503,
+          "batchId": "card-batch-c4dd2ad2-0da6-3a06-8142-62198797052d",
+          "retryCurrentAssociations": 1,
+          "recovery": "fresh service state; not a process restart",
+          "persistedAtFailure": false,
+          "directReadStatus": 404,
+          "fault": "BEFORE_WRITE"
+        }
+      },
+      {
+        "name": "service-release-before_write",
+        "passed": true,
+        "startedAt": "2026-10-18T12:20:55.546836851Z",
+        "finishedAt": "2026-10-18T12:20:55.666554681Z",
+        "evidence": {
+          "cardId": "card-de606981-d63d-3243-a19d-56803753e719",
+          "callsignId": "instance-0a3738af-b72a-3843-9dbe-ce3a042d9671",
+          "inventoryPausedStatus": 503,
+          "serviceStatus": 503,
+          "releasedAtFailure": false,
+          "batchId": "card-batch-24adf3ce-8e74-3f79-a6da-b9c4c2c6286c",
+          "retryOccupied": 0,
+          "recovery": "fresh service state; not a process restart",
+          "directReadStatus": 200,
+          "fault": "BEFORE_WRITE"
+        }
+      },
+      {
+        "name": "service-create-after_commit",
+        "passed": true,
+        "startedAt": "2026-10-18T12:20:55.666561382Z",
+        "finishedAt": "2026-10-18T12:20:55.753280983Z",
+        "evidence": {
+          "cardId": "card-ed865b70-d618-38cf-94e0-46162764f336",
+          "callsignId": "instance-2b4af03f-dddc-3ba1-a273-7b4c624b3768",
+          "inventoryPausedStatus": 503,
+          "serviceStatus": 503,
+          "batchId": "card-batch-46ccc4c2-b03c-3751-95ef-ce84090f0e58",
+          "retryCurrentAssociations": 1,
+          "recovery": "fresh service state; not a process restart",
+          "persistedAtFailure": true,
+          "directReadStatus": 200,
+          "fault": "AFTER_COMMIT"
+        }
+      },
+      {
+        "name": "service-release-after_commit",
+        "passed": true,
+        "startedAt": "2026-10-18T12:20:55.753288084Z",
+        "finishedAt": "2026-10-18T12:20:55.864686772Z",
+        "evidence": {
+          "cardId": "card-55607c32-c67f-3b99-b033-a286bfb69c6f",
+          "callsignId": "instance-f1e51097-f25c-3d72-8041-b9e081cae3e1",
+          "inventoryPausedStatus": 503,
+          "serviceStatus": 503,
+          "releasedAtFailure": true,
+          "batchId": "card-batch-0a82cf1f-bbfb-3aec-8459-a72b8d677141",
+          "retryOccupied": 0,
+          "recovery": "fresh service state; not a process restart",
+          "directReadStatus": 200,
+          "fault": "AFTER_COMMIT"
+        }
+      }
+    ]
+  },
+  "cardRestart": {
+    "checkedAt": "2026-10-18T12:24:28.699540+00:00",
+    "base": "http://127.0.0.1:8091",
+    "version": "3.0.0-m0.7",
+    "callsignId": "instance-74530b4d-9caf-3407-8ce0-3c7db34548a3",
+    "cardIds": [
+      "card-f229f976-22cc-3486-ae64-1bf292f29990",
+      "card-3d798af5-3c3f-30df-ad0a-c6e7514ae44d",
+      "card-4a1bb89f-a571-30fa-a767-a94423e48c03"
+    ],
+    "cardsUnchanged": true,
+    "inventoryUnchanged": true,
+    "batchId": "card-batch-6c103e30-3c72-3e92-a114-133e90f08230",
+    "occupied": 2,
+    "available": 2,
+    "probeEndpointStatus": 404
+  }
+}

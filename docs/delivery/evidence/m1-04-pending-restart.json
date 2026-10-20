@@ -1,0 +1,30 @@
+{
+  "checkedAt": "2026-10-20T08:59:24.961874+00:00",
+  "base": "http://127.0.0.1:8091",
+  "checks": [
+    {
+      "parcelId": "parcel-be0b81f9-1c47-3869-af17-f9e3a7f25f53",
+      "action": "DISPATCH",
+      "eventId": "parcel-be0b81f9-1c47-3869-af17-f9e3a7f25f53:dispatch",
+      "originalTimeAndActorPreserved": true,
+      "businessFactsUnchangedByRecovery": true,
+      "eventCount": 1
+    },
+    {
+      "parcelId": "parcel-24d7b02b-eaba-3374-a5e7-dee540f68609",
+      "action": "CONFIRM_RECEIPT",
+      "eventId": "parcel-24d7b02b-eaba-3374-a5e7-dee540f68609:confirm:8c4acd44-574e-4f50-a068-25f2d756ac23",
+      "originalTimeAndActorPreserved": true,
+      "businessFactsUnchangedByRecovery": true,
+      "eventCount": 1
+    }
+  ],
+  "probeEndpointStatuses": {
+    "qslprobe": 404,
+    "qslauditprobe": 404,
+    "qslqsoprobe": 404,
+    "qslstockprobe": 404,
+    "qslproductionprobe": 404,
+    "qslparcelprobe": 404
+  }
+}

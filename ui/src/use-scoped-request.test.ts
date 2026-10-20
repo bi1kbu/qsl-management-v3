@@ -15,9 +15,9 @@ describe('实例作用域读取', () => {
         }),
     )
     expect(request.data.value).toBeUndefined()
-    await request.run(async () => ['新实例记录'])
+    expect(await request.run(async () => ['新实例记录'])).toEqual(['新实例记录'])
     finishOld(['旧实例慢记录'])
-    await oldRead
+    expect(await oldRead).toBeUndefined()
     expect(request.data.value).toEqual(['新实例记录'])
     scope.stop()
   })
@@ -45,7 +45,7 @@ describe('实例作用域读取', () => {
     )
     scope.stop()
     finish('已离开的实例')
-    await reading
+    expect(await reading).toBeUndefined()
     expect(request.data.value).toBeUndefined()
     expect(request.loading.value).toBe(false)
   })

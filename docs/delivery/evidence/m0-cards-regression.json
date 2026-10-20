@@ -1,0 +1,20 @@
+{
+  "checkedAt": "2026-10-18T03:52:06.611976+00:00",
+  "passed": [
+    "concurrent instance retry retains stable ID and default activity",
+    "concurrent instance retry retains stable ID and default activity",
+    "same callsign text has independent instance and default activity IDs",
+    "owner list excludes other owners",
+    "concurrent identical QSO creates one record",
+    "UTF-8, exact MHz, minute precision and unknown location survive storage",
+    "instance list returns one stored QSO",
+    "same-name other instance remains empty",
+    "decimal trailing zeros do not break idempotent retry",
+    "new-entry required groups and invalid date/time/frequency rejected",
+    "anonymous, unprivileged and other-owner access denied; generic CRUD cannot bypass",
+    "registered write guard blocks superadmin generic POST/PUT/PATCH/DELETE",
+    "superadmin controlled query sees persisted record"
+  ],
+  "instanceId": "instance-f142d53e-9eba-3ad7-96e1-82ae8ba7f6af",
+  "qsoId": "qso-603f9e9b-3dc4-353f-b80f-0f53596ea011"
+}

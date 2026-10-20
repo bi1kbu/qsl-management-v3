@@ -26,6 +26,14 @@ public final class InputText {
         return text;
     }
 
+    public static String grid(String value, String label) {
+        String text = optional(value, label, 8);
+        if (text != null && !text.matches("(?i)[A-R]{2}([0-9]{2}([A-X]{2}([0-9]{2})?)?)?")) {
+            throw invalid(label + "须为 2、4、6 或 8 位 Maidenhead 网格");
+        }
+        return text;
+    }
+
     public static ResponseStatusException invalid(String message) {
         return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
     }

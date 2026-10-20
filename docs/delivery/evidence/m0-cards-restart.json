@@ -1,0 +1,17 @@
+{
+  "checkedAt": "2026-10-18T03:52:52.092292+00:00",
+  "base": "http://127.0.0.1:8091",
+  "version": "3.0.0-m0.6",
+  "callsignId": "instance-254d71e5-215c-3aa1-bb2e-e9bc5cdede5c",
+  "cardIds": [
+    "card-34e4d71a-acb5-3be7-b883-f8a7b70afe41",
+    "card-1cc25402-28db-339e-9717-022f4f2a61bd",
+    "card-3cc0f5a7-fa4f-3d64-9bf0-0de46ed5225f"
+  ],
+  "cardsUnchanged": true,
+  "inventoryUnchanged": true,
+  "batchId": "card-batch-2f684e8f-6298-384b-952e-3f310c5b7ead",
+  "occupied": 1,
+  "available": 3,
+  "probeEndpointStatus": 404
+}

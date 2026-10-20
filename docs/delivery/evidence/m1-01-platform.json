@@ -1,0 +1,172 @@
+{
+  "startedAt": "2026-10-18T16:12:27.447174719Z",
+  "finishedAt": "2026-10-18T16:12:30.123170905Z",
+  "passed": true,
+  "checks": [
+    {
+      "name": "profile-concurrent-cas-and-create-replay",
+      "passed": true,
+      "evidence": {
+        "successes": 1,
+        "callsignId": "instance-b2fffeb8-fb2b-3786-b8ce-022f6a167006",
+        "originalCreateReturnsCurrent": true,
+        "defaultActivityUnchanged": true,
+        "conflicts": 1
+      }
+    },
+    {
+      "name": "profile-pending-audit-recovery",
+      "passed": true,
+      "evidence": {
+        "pendingDiscovered": true,
+        "callsignId": "instance-f23ba4c1-bee6-34b7-86af-cb15afdedb8b",
+        "eventId": "instance-f23ba4c1-bee6-34b7-86af-cb15afdedb8b:edit:2",
+        "eventsAfterRetry": 1,
+        "businessTimeUnchanged": true
+      }
+    },
+    {
+      "name": "default-activity-audit-failure-resumes-original-create",
+      "passed": true,
+      "evidence": {
+        "callsignId": "instance-f808c114-f91b-30bf-b866-83d848fa0727",
+        "activityCount": 1,
+        "activityId": "default-instance-f808c114-f91b-30bf-b866-83d848fa0727",
+        "eventsAfterRetry": 1,
+        "originalCreateResumed": true
+      }
+    },
+    {
+      "name": "concurrent-edit-cas-and-create-replay",
+      "passed": true,
+      "evidence": {
+        "callsignId": "instance-19e31f46-c1eb-3935-a8fa-d3cf8066e32b",
+        "qsoId": "qso-489a65e8-389b-3750-b3d8-8fbaa3dda6bf",
+        "successes": 1,
+        "conflicts": 1,
+        "originalCreateReturnsCurrent": true,
+        "unchangedSavePreservesVersion": true,
+        "actualHaloStaleVersionRejected": true
+      }
+    },
+    {
+      "name": "qso-edit-keeps-card-snapshots-independent",
+      "passed": true,
+      "evidence": {
+        "callsignId": "instance-cea1d3be-1f71-374d-9407-0c2b9b964775",
+        "qsoId": "qso-4b4e6a19-77ee-3c85-9f7b-14935a43827c",
+        "oldCardId": "card-6e08d064-e3e6-31af-952d-c96e5bc241c6",
+        "newCardId": "card-ee406f50-8f09-3350-812c-9fc261d06760",
+        "oldSnapshotUnchanged": true,
+        "newSnapshotUsesCurrentQso": true
+      }
+    },
+    {
+      "name": "legacy-first-edit-preserves-original-command",
+      "passed": true,
+      "evidence": {
+        "callsignId": "instance-2f2c4ec8-7508-361a-8dae-a681d5847ca9",
+        "qsoId": "qso-7bf15a0a-9e3b-3ace-b98e-6da5fd4cbf4b",
+        "legacyCreateAuditInvented": false,
+        "originalCreateReturnsCurrent": true
+      }
+    },
+    {
+      "name": "qso-audit-before-write",
+      "passed": true,
+      "evidence": {
+        "callsignId": "instance-74d7581c-57f1-3e66-8df9-028bf0eb95ca",
+        "qsoId": "qso-84297c69-cd95-327b-aa5c-31c3ba189d8a",
+        "afterCommit": false,
+        "pendingDiscovered": true,
+        "eventsAfterRetry": 1
+      }
+    },
+    {
+      "name": "qso-ack-before-write",
+      "passed": true,
+      "evidence": {
+        "callsignId": "instance-c6dbd89b-8cd0-3cb4-bc98-1fb8a8045cae",
+        "qsoId": "qso-e1d8bb3f-d819-3f37-b46a-bb9b7d6f0523",
+        "afterCommit": false,
+        "indexUsePausedAfterFailure": true,
+        "eventsAfterRetry": 1
+      }
+    },
+    {
+      "name": "qso-write-before-write",
+      "passed": true,
+      "evidence": {
+        "callsignId": "instance-9db8ea07-83a6-3cd6-9ff7-92455bc7a5c5",
+        "indexUsePausedAfterFailure": true,
+        "recordsCreated": 0,
+        "afterCommit": false,
+        "qsoId": "qso-43d9e8ae-b26b-3115-9b58-42ba2347cbfd"
+      }
+    },
+    {
+      "name": "qso-audit-after-commit",
+      "passed": true,
+      "evidence": {
+        "callsignId": "instance-92e13094-7175-32be-91c9-d408a14718ad",
+        "qsoId": "qso-d51c5848-7c2a-38fe-a970-ccd66a091150",
+        "afterCommit": true,
+        "pendingDiscovered": true,
+        "eventsAfterRetry": 1
+      }
+    },
+    {
+      "name": "qso-ack-after-commit",
+      "passed": true,
+      "evidence": {
+        "callsignId": "instance-02407f95-d598-3071-8fa1-117a5cd9e265",
+        "qsoId": "qso-ec13ccf5-bbbe-34b8-b85a-241c89abaa6b",
+        "afterCommit": true,
+        "indexUsePausedAfterFailure": true,
+        "eventsAfterRetry": 1
+      }
+    },
+    {
+      "name": "qso-write-after-commit",
+      "passed": true,
+      "evidence": {
+        "callsignId": "instance-118c0d4f-a547-325c-b819-ef1323735579",
+        "qsoId": "qso-0994fca9-32e6-3568-8d9b-89cefbafd5ee",
+        "afterCommit": true,
+        "indexUsePausedAfterFailure": true,
+        "recordsCreated": 1
+      }
+    },
+    {
+      "name": "restart-pending-qso-fixture",
+      "passed": true,
+      "evidence": {
+        "callsignId": "instance-b070fbd9-c28e-31ce-8c7d-40a3bc9a672b",
+        "qsoId": "qso-0533d0b4-088c-37d2-a667-33e145c96abf",
+        "version": 0,
+        "eventId": "qso-0533d0b4-088c-37d2-a667-33e145c96abf:create",
+        "eventDate": "2026-10-18",
+        "createdBy": "m0-admin",
+        "createdAt": "2026-10-18T16:12:29.980656396Z",
+        "updatedBy": "m0-admin",
+        "updatedAt": "2026-10-18T16:12:29.980656396Z",
+        "pendingLeftForActualRestart": true
+      }
+    },
+    {
+      "name": "restart-incomplete-instance-fixture",
+      "passed": true,
+      "evidence": {
+        "instanceCreateEventId": "instance-4dccc01c-d82a-3e64-bc29-d87a9df555b4:create",
+        "eventDate": "2026-10-18",
+        "defaultActivityId": "default-instance-4dccc01c-d82a-3e64-bc29-d87a9df555b4",
+        "createdBy": "m0-owner-a",
+        "callsignId": "instance-4dccc01c-d82a-3e64-bc29-d87a9df555b4",
+        "ownerUsername": "m0-owner-a",
+        "createdAt": "2026-10-18T16:12:29.991382933Z",
+        "eventId": "default-instance-4dccc01c-d82a-3e64-bc29-d87a9df555b4:create",
+        "pendingLeftForActualRestart": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "checkedAt": "2026-10-18T14:56:27.467637+00:00",
+  "base": "http://127.0.0.1:8091",
+  "passed": [
+    "create records original actor, business time and field values in the UTC day",
+    "same create keeps one business event, audits returned content, and summary-only audit retry leaves version and events unchanged",
+    "normal list and status expose summaries without QSO content or read-audit side effects",
+    "each complete-content read is audited while card business time and version remain unchanged",
+    "soft delete and release record only changed fields and retain unrelated snapshots and metadata",
+    "repeated soft delete, release and old create each audit returned content without duplicating business events or changing card version",
+    "shared daily audit filters instance and object before pagination and totals; superuser can review both scopes",
+    "invalid dates, pagination and foreign-object requests fail without audit side effects",
+    "owner, another owner, outsider, anonymous and superuser enforce audit scope; raw audit writes are blocked for all",
+    "generic card get, list, watch and HEAD are blocked even for superuser to prevent unaudited snapshot access"
+  ],
+  "date": "2026-10-18",
+  "zone": "UTC",
+  "callsignId": "instance-a41d8947-19c0-3911-8e7f-4d23cbfaf8db",
+  "cardId": "card-88f75da8-bac7-3a25-af83-6dedeb8fc623",
+  "eventIds": [
+    "card-88f75da8-bac7-3a25-af83-6dedeb8fc623:create",
+    "card-88f75da8-bac7-3a25-af83-6dedeb8fc623:read:a3e8afd5-29c8-4c1f-9f15-d141c6573e62",
+    "card-88f75da8-bac7-3a25-af83-6dedeb8fc623:read:ef9c01d4-8a5c-4a71-9d66-4268ac02cb8b",
+    "card-88f75da8-bac7-3a25-af83-6dedeb8fc623:read:f332ef28-5fb0-41c5-b23b-1836c947650d",
+    "card-88f75da8-bac7-3a25-af83-6dedeb8fc623:soft-delete",
+    "card-88f75da8-bac7-3a25-af83-6dedeb8fc623:release",
+    "card-88f75da8-bac7-3a25-af83-6dedeb8fc623:read:94c4385d-d8e9-44f7-b49d-6f7df56fc3f6",
+    "card-88f75da8-bac7-3a25-af83-6dedeb8fc623:read:224c8097-720f-462d-bc2c-13dc35437aec",
+    "card-88f75da8-bac7-3a25-af83-6dedeb8fc623:read:b53c3a65-36a9-4fe4-9a18-6e98e816f5fd"
+  ]
+}

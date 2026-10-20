@@ -1,0 +1,91 @@
+package com.bi1kbu.qsl.card;
+
+import com.bi1kbu.qsl.api.IntegerInput;
+import com.bi1kbu.qsl.api.QsoInput;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+import tools.jackson.databind.annotation.JsonDeserialize;
+
+public final class CardModels {
+    private CardModels() {
+    }
+
+    public record CreateCard(String requestId, String batchId, List<String> qsoIds) {
+    }
+
+    public record ChangeCard(@JsonDeserialize(using = IntegerInput.class) Long version) {
+    }
+
+    public record ReturnCard(String requestId, @JsonDeserialize(using = IntegerInput.class) Long version) { }
+
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record CardActions(String cardId, Long version, Set<String> allowed, String blocking,
+                              String parcelId, boolean returnPending) { }
+
+    public record EditCard(@JsonDeserialize(using = IntegerInput.class) Long version,
+                           String qsoDate, String timeOn, String stationCallsign, String call,
+                           String mode, String band, String freq, String myCity,
+                           String myGridsquare, String qth, String address, String gridsquare)
+        implements QsoInput.Fields {
+    }
+
+    public record CompleteCard(@JsonDeserialize(using = IntegerInput.class) Long version,
+                               @JsonDeserialize(using = ProductionMethodInput.class) Card.ProductionMethod method) {
+    }
+
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record QsoSnapshotView(String qsoId, String activityId, String qsoDate, String timeOn,
+                                  String stationCallsign, String call, String mode, String band,
+                                  String freq, String myCity, String myGridsquare, String qth,
+                                  String address, String gridsquare) {
+        static QsoSnapshotView from(Card.QsoSnapshot snapshot) {
+            var fields = snapshot.fields();
+            return new QsoSnapshotView(snapshot.qsoId(), snapshot.activityId(),
+                fields.qsoDate().toString(), fields.timeOn(), fields.stationCallsign(), fields.call(),
+                fields.mode(), fields.band(), fields.freq() == null ? null : fields.freq().toPlainString(),
+                fields.myCity(), fields.myGridsquare(), fields.qth(), fields.address(), fields.gridsquare());
+        }
+    }
+
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record CardView(String cardId, Long version, String callsignId, String cardDesignId,
+                           String batchId, String designName, Card.Stage stage, boolean released,
+                           boolean deleted, List<String> currentQsoIds,
+                           List<QsoSnapshotView> qsoSnapshots, Card.Action release,
+                           Card.Action deletion, String createdBy, Instant createdAt,
+                           String updatedBy, Instant updatedAt, boolean auditPending,
+                           CardImageService.ImageView image, Card.Production production,
+                           List<Card.ReturnRecord> returnHistory) {
+        public static CardView from(Card card, CardImageService.ImageView image) {
+            var spec = card.getSpec();
+            return new CardView(card.getMetadata().getName(), card.getMetadata().getVersion(),
+                spec.callsignId(), spec.cardDesignId(), spec.batchId(), spec.designName(), spec.stage(),
+                spec.released(), spec.deleted(), spec.currentQsoIds().stream().sorted().toList(),
+                spec.qsoSnapshots().stream().map(QsoSnapshotView::from).toList(),
+                spec.release(), spec.deletion(), spec.createdBy(), spec.createdAt(),
+                spec.updatedBy(), spec.updatedAt(), card.getPendingAudit() != null, image,
+                card.getProduction(), card.getReturnHistory());
+        }
+    }
+
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record CardSummary(String cardId, Long version, String callsignId, String cardDesignId,
+                              String batchId, String designName, Card.Stage stage, boolean released,
+                              boolean deleted, int qsoCount, String createdBy, Instant createdAt,
+                              String updatedBy, Instant updatedAt, boolean auditPending,
+                              Card.Production production) {
+        public static CardSummary from(Card card) {
+            var spec = card.getSpec();
+            return new CardSummary(card.getMetadata().getName(), card.getMetadata().getVersion(),
+                spec.callsignId(), spec.cardDesignId(), spec.batchId(), spec.designName(), spec.stage(),
+                spec.released(), spec.deleted(), spec.qsoSnapshots().size(), spec.createdBy(),
+                spec.createdAt(), spec.updatedBy(), spec.updatedAt(), card.getPendingAudit() != null,
+                card.getProduction());
+        }
+    }
+
+    public record Cards(List<CardSummary> items, int page, int size, long total) {
+    }
+}

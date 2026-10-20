@@ -1,0 +1,37 @@
+{
+  "checkedAt": "2026-10-20T11:27:22.073389+00:00",
+  "base": "http://127.0.0.1:8091",
+  "checks": [
+    {
+      "parcelId": "parcel-2a85f4f1-3571-3180-871b-bb61866f69d2",
+      "cardId": "card-574ca0cf-5bee-3c51-be58-0a617c92507a",
+      "failedStep": 2,
+      "originalActorAndTimePreserved": true,
+      "factsAndVersionsPersisted": true,
+      "auditRetryRetainedTaskLock": true,
+      "returnCardEventCount": 1,
+      "returnParcelEventCount": 1,
+      "stockAndQsoUnchanged": true
+    },
+    {
+      "parcelId": "parcel-449037b6-0610-389b-a8bc-c1c80f96802c",
+      "cardId": "card-3cb020f6-2162-3f45-93b3-e031b4711d39",
+      "failedStep": 7,
+      "originalActorAndTimePreserved": true,
+      "factsAndVersionsPersisted": true,
+      "auditRetryRetainedTaskLock": true,
+      "returnCardEventCount": 1,
+      "returnParcelEventCount": 1,
+      "stockAndQsoUnchanged": true
+    }
+  ],
+  "probeEndpointStatuses": {
+    "qslprobe": 404,
+    "qslauditprobe": 404,
+    "qslqsoprobe": 404,
+    "qslstockprobe": 404,
+    "qslproductionprobe": 404,
+    "qslparcelprobe": 404,
+    "qslreturnprobe": 404
+  }
+}

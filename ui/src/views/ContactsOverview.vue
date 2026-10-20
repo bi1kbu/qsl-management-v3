@@ -1,47 +1,52 @@
 <script setup lang="ts">
-import { VCard } from '@halo-dev/components'
-import { onMounted } from 'vue'
+import { VButton, VCard, VEmpty } from '@halo-dev/components'
+import { onMounted, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { api, type CallsignInstance, type QsoPage } from '../api'
+import { api, type CallsignInstance, type QsoPage, type RequestFailure } from '../api'
 import RequestState from '../components/RequestState.vue'
 import QsoTable from '../components/QsoTable.vue'
 import { useScopedRequest } from '../use-scoped-request'
 
 const props = defineProps<{ instance: CallsignInstance }>()
+const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const { data, loading, failure, run } = useScopedRequest<QsoPage>()
 const load = () => run(() => api.qsos(props.instance.callsignId))
 onMounted(load)
+watch(failure, (value) => {
+  if (value?.forbidden) emit('access-denied', value)
+})
 </script>
 
 <template>
-  <div class="qsl-stack">
-    <header class="qsl-heading">
-      <div>
-        <h1>通联业务</h1>
-        <p class="qsl-muted">
-          {{ instance.callsign }} · 默认活动：{{ instance.defaultActivity.name }}
-        </p>
-      </div>
-      <RouterLink
-        v-if="instance.canWrite"
-        :to="{ name: 'QslQsoCreate', query: { callsignId: instance.callsignId } }"
-        class="qsl-link"
-        >录入日志 →</RouterLink
-      >
-    </header>
-    <VCard title="近期通联">
+  <div class="qsl-space-y-4">
+    <p class="qsl-text-xs qsl-text-gray-500">
+      {{ instance.callsign }} · 默认活动：{{ instance.defaultActivity.name }}
+    </p>
+    <VCard title="近期通联" :body-class="['!qsl-p-0']">
+      <template #actions>
+        <VButton
+          v-if="instance.canWrite"
+          type="secondary"
+          size="sm"
+          :route="{ name: 'QslQsoCreate', query: { callsignId: instance.callsignId } }"
+          >录入日志</VButton
+        >
+      </template>
       <RequestState :loading="loading" :failure="failure" @retry="load" />
       <template v-if="data">
-        <div v-if="data.items.length === 0" class="qsl-state">
-          <h2>尚无通联记录</h2>
-          <p>录入一条真实通联后，可在这里查看保存的记录。</p>
-        </div>
+        <VEmpty
+          v-if="data.items.length === 0"
+          title="尚无通联记录"
+          message="录入一条真实通联后，可在这里查看保存的记录。"
+        />
         <QsoTable v-else :items="data.items.slice(0, 5)" />
-        <div class="qsl-footer">
-          <span class="qsl-muted">共 {{ data.total }} 条通联</span
-          ><RouterLink
+      </template>
+      <template v-if="data" #footer>
+        <div class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-3">
+          <span class="qsl-text-xs qsl-text-gray-500">共 {{ data.total }} 条通联</span>
+          <RouterLink
             :to="{ name: 'QslQsoRecords', query: { callsignId: instance.callsignId } }"
-            class="qsl-link"
+            class="qsl-text-sm qsl-font-medium qsl-text-gray-700 hover:qsl-text-gray-900 hover:qsl-underline"
             >查看通联记录 →</RouterLink
           >
         </div>

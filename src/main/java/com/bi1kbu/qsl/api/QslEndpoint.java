@@ -1,6 +1,11 @@
 package com.bi1kbu.qsl.api;
 
+import com.bi1kbu.qsl.audit.AuditService;
 import com.bi1kbu.qsl.callsign.CallsignService;
+import com.bi1kbu.qsl.card.CardModels;
+import com.bi1kbu.qsl.card.CardService;
+import com.bi1kbu.qsl.card.StockModels;
+import com.bi1kbu.qsl.card.StockService;
 import com.bi1kbu.qsl.qso.QsoService;
 import com.bi1kbu.qsl.security.AccessControl;
 import org.springframework.http.HttpStatus;
@@ -20,11 +25,18 @@ public class QslEndpoint implements CustomEndpoint {
     private final AccessControl access;
     private final CallsignService callsigns;
     private final QsoService qsos;
+    private final CardService cards;
+    private final StockService stock;
+    private final AuditService audit;
 
-    public QslEndpoint(AccessControl access, CallsignService callsigns, QsoService qsos) {
+    public QslEndpoint(AccessControl access, CallsignService callsigns, QsoService qsos,
+                       CardService cards, StockService stock, AuditService audit) {
         this.access = access;
         this.callsigns = callsigns;
         this.qsos = qsos;
+        this.cards = cards;
+        this.stock = stock;
+        this.audit = audit;
     }
 
     @Override
@@ -35,14 +47,61 @@ public class QslEndpoint implements CustomEndpoint {
     @Override
     public RouterFunction<ServerResponse> endpoint() {
         return RouterFunctions.route()
+            .GET("/audit", request -> access.currentActor()
+                .flatMap(actor -> audit.forSite(actor, request.queryParam("date").orElse(null),
+                    request.queryParam("objectId").orElse(null), number(request, "page", 1),
+                    number(request, "size", 20)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .GET("/instances/{callsignId}/audit", request -> access.currentActor()
+                .flatMap(actor -> audit.forInstance(actor, request.pathVariable("callsignId"),
+                    request.queryParam("date").orElse(null), request.queryParam("objectId").orElse(null),
+                    number(request, "page", 1), number(request, "size", 20)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .GET("/instances/{callsignId}/audit-pending", request -> access.currentActor()
+                .flatMap(actor -> cards.pending(actor, request.pathVariable("callsignId"),
+                    number(request, "page", 1), number(request, "size", 20)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .GET("/instances/{callsignId}/cards/{cardId}/status", request -> access.currentActor()
+                .flatMap(actor -> cards.status(actor, request.pathVariable("callsignId"),
+                    request.pathVariable("cardId")))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .POST("/instances/{callsignId}/cards/{cardId}/retry-audit", request -> access.currentActor()
+                .flatMap(actor -> cards.retryAudit(actor, request.pathVariable("callsignId"),
+                    request.pathVariable("cardId")))
+                .flatMap(result -> json(HttpStatus.OK, result)))
             .GET("/instances", request -> access.currentActor().flatMap(callsigns::list)
                 .flatMap(result -> json(HttpStatus.OK, result)))
             .POST("/instances", request -> access.currentActor().flatMap(actor ->
                 body(request, ApiModels.CreateInstance.class)
                     .flatMap(input -> callsigns.create(actor, input)))
                 .flatMap(result -> json(HttpStatus.CREATED, result)))
+            .POST("/instances/{callsignId}/complete", request -> access.currentActor()
+                .flatMap(actor -> callsigns.complete(actor, request.pathVariable("callsignId")))
+                .flatMap(result -> json(HttpStatus.OK, result)))
             .GET("/instances/{callsignId}", request -> access.currentActor()
                 .flatMap(actor -> callsigns.get(actor, request.pathVariable("callsignId")))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .PUT("/instances/{callsignId}/profile", request -> access.currentActor()
+                .flatMap(actor -> body(request, ApiModels.EditProfile.class)
+                    .flatMap(input -> callsigns.editProfile(actor, request.pathVariable("callsignId"), input)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .POST("/instances/{callsignId}/retry-audit", request -> access.currentActor()
+                .flatMap(actor -> callsigns.retryAudit(actor, request.pathVariable("callsignId")))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .GET("/instances/{callsignId}/qsos/audit-pending", request -> access.currentActor()
+                .flatMap(actor -> qsos.pending(actor, request.pathVariable("callsignId"),
+                    number(request, "page", 1), number(request, "size", 20)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .GET("/instances/{callsignId}/qsos/{qsoId}", request -> access.currentActor()
+                .flatMap(actor -> qsos.get(actor, request.pathVariable("callsignId"), request.pathVariable("qsoId")))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .PUT("/instances/{callsignId}/qsos/{qsoId}", request -> access.currentActor()
+                .flatMap(actor -> body(request, ApiModels.EditQso.class)
+                    .flatMap(input -> qsos.edit(actor, request.pathVariable("callsignId"),
+                        request.pathVariable("qsoId"), input)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .POST("/instances/{callsignId}/qsos/{qsoId}/retry-audit", request -> access.currentActor()
+                .flatMap(actor -> qsos.retryAudit(actor, request.pathVariable("callsignId"), request.pathVariable("qsoId")))
                 .flatMap(result -> json(HttpStatus.OK, result)))
             .GET("/instances/{callsignId}/qsos", request -> access.currentActor()
                 .flatMap(actor -> qsos.list(actor, request.pathVariable("callsignId"),
@@ -52,6 +111,98 @@ public class QslEndpoint implements CustomEndpoint {
                 .flatMap(actor -> body(request, ApiModels.CreateQso.class)
                     .flatMap(input -> qsos.create(actor, request.pathVariable("callsignId"), input)))
                 .flatMap(result -> json(HttpStatus.CREATED, result)))
+            .POST("/instances/{callsignId}/carddesigns", request -> access.currentActor()
+                .flatMap(actor -> body(request, StockModels.CreateDesign.class)
+                    .flatMap(input -> stock.createDesign(actor, request.pathVariable("callsignId"), input)))
+                .flatMap(result -> json(HttpStatus.CREATED, result)))
+            .GET("/instances/{callsignId}/carddesigns", request -> access.currentActor()
+                .flatMap(actor -> stock.listDesigns(actor, request.pathVariable("callsignId"),
+                    number(request, "page", 1), number(request, "size", 20)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .GET("/instances/{callsignId}/carddesigns/audit-pending", request -> access.currentActor()
+                .flatMap(actor -> stock.pendingDesigns(actor, request.pathVariable("callsignId"),
+                    number(request, "page", 1), number(request, "size", 20)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .POST("/instances/{callsignId}/carddesigns/{designId}/retry-audit", request -> access.currentActor()
+                .flatMap(actor -> stock.retryDesignAudit(actor, request.pathVariable("callsignId"),
+                    request.pathVariable("designId")))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .GET("/instances/{callsignId}/carddesigns/{designId}", request -> access.currentActor()
+                .flatMap(actor -> stock.getDesign(actor, request.pathVariable("callsignId"),
+                    request.pathVariable("designId")))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .POST("/instances/{callsignId}/cardbatches", request -> access.currentActor()
+                .flatMap(actor -> body(request, StockModels.CreateBatch.class)
+                    .flatMap(input -> stock.createBatch(actor, request.pathVariable("callsignId"), input)))
+                .flatMap(result -> json(HttpStatus.CREATED, result)))
+            .GET("/instances/{callsignId}/cardbatches", request -> access.currentActor()
+                .flatMap(actor -> stock.listBatches(actor, request.pathVariable("callsignId"),
+                    request.queryParam("cardDesignId").orElse(null), number(request, "page", 1),
+                    number(request, "size", 20)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .GET("/instances/{callsignId}/cardbatches/audit-pending", request -> access.currentActor()
+                .flatMap(actor -> stock.pendingBatches(actor, request.pathVariable("callsignId"),
+                    request.queryParam("cardDesignId").orElse(null), number(request, "page", 1),
+                    number(request, "size", 20)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .POST("/instances/{callsignId}/cardbatches/{batchId}/retry-audit", request -> access.currentActor()
+                .flatMap(actor -> stock.retryBatchAudit(actor, request.pathVariable("callsignId"),
+                    request.pathVariable("batchId")))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .GET("/instances/{callsignId}/cardbatches/{batchId}", request -> access.currentActor()
+                .flatMap(actor -> stock.getBatch(actor, request.pathVariable("callsignId"),
+                    request.pathVariable("batchId")))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .GET("/instances/{callsignId}/cards/deleted", request -> access.currentActor()
+                .flatMap(actor -> cards.deleted(actor, request.pathVariable("callsignId"),
+                    number(request, "page", 1), number(request, "size", 20)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .GET("/instances/{callsignId}/cards", request -> access.currentActor()
+                .flatMap(actor -> cards.list(actor, request.pathVariable("callsignId"),
+                    number(request, "page", 1), number(request, "size", 20)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .POST("/instances/{callsignId}/cards", request -> access.currentActor()
+                .flatMap(actor -> body(request, CardModels.CreateCard.class)
+                    .flatMap(input -> cards.create(actor, request.pathVariable("callsignId"), input)))
+                .flatMap(result -> json(HttpStatus.CREATED, result)))
+            .GET("/instances/{callsignId}/cards/{cardId}", request -> access.currentActor()
+                .flatMap(actor -> cards.get(actor, request.pathVariable("callsignId"),
+                    request.pathVariable("cardId")))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .PUT("/instances/{callsignId}/cards/{cardId}", request -> access.currentActor()
+                .flatMap(actor -> body(request, CardModels.EditCard.class)
+                    .flatMap(input -> cards.edit(actor, request.pathVariable("callsignId"),
+                        request.pathVariable("cardId"), input)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .POST("/instances/{callsignId}/cards/{cardId}/complete", request -> access.currentActor()
+                .flatMap(actor -> body(request, CardModels.CompleteCard.class)
+                    .flatMap(input -> cards.complete(actor, request.pathVariable("callsignId"),
+                        request.pathVariable("cardId"), input)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .GET("/instances/{callsignId}/cards/{cardId}/actions", request -> access.currentActor()
+                .flatMap(actor -> cards.actions(actor, request.pathVariable("callsignId"),
+                    request.pathVariable("cardId")))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .POST("/instances/{callsignId}/cards/{cardId}/return-to-production", request -> access.currentActor()
+                .flatMap(actor -> body(request, CardModels.ReturnCard.class)
+                    .flatMap(input -> cards.returnToProduction(actor, request.pathVariable("callsignId"),
+                        request.pathVariable("cardId"), input)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .POST("/instances/{callsignId}/cards/{cardId}/return-to-creation", request -> access.currentActor()
+                .flatMap(actor -> body(request, CardModels.ReturnCard.class)
+                    .flatMap(input -> cards.returnToCreation(actor, request.pathVariable("callsignId"),
+                        request.pathVariable("cardId"), input)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .POST("/instances/{callsignId}/cards/{cardId}/release", request -> access.currentActor()
+                .flatMap(actor -> body(request, CardModels.ChangeCard.class)
+                    .flatMap(input -> cards.release(actor, request.pathVariable("callsignId"),
+                        request.pathVariable("cardId"), input)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .POST("/instances/{callsignId}/cards/{cardId}/soft-delete", request -> access.currentActor()
+                .flatMap(actor -> body(request, CardModels.ChangeCard.class)
+                    .flatMap(input -> cards.softDelete(actor, request.pathVariable("callsignId"),
+                        request.pathVariable("cardId"), input)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
             .filter((request, next) -> Mono.defer(() -> next.handle(request))
                 .onErrorResume(ResponseStatusException.class, error ->
                     ServerResponse.status(error.getStatusCode())

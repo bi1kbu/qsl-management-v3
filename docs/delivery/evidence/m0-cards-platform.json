@@ -1,0 +1,208 @@
+{
+  "runId": "3e16d45c-534d-44ae-8e38-3f011be3d667",
+  "scope": "Halo 2.23.2 single-instance real Extension probe; service restart is simulated",
+  "executedBy": "m0-admin",
+  "startedAt": "2026-10-18T03:48:05.092542212Z",
+  "finishedAt": "2026-10-18T03:48:05.591331056Z",
+  "passed": true,
+  "checks": [
+    {
+      "name": "platform-concurrent-unique",
+      "passed": true,
+      "startedAt": "2026-10-18T03:48:05.092700537Z",
+      "finishedAt": "2026-10-18T03:48:05.155673660Z",
+      "evidence": {
+        "callsignId": "instance-6171da35-6d58-377f-a7ad-f4d85aa1a0f5",
+        "uniqueConflicts": 1,
+        "successes": 1,
+        "currentAssociations": 1,
+        "persistedCards": 1,
+        "batchId": "card-batch-627d68fb-a4db-30db-852b-6c30926dd837"
+      }
+    },
+    {
+      "name": "platform-multiple-qso-rollback",
+      "passed": true,
+      "startedAt": "2026-10-18T03:48:05.155853489Z",
+      "finishedAt": "2026-10-18T03:48:05.194010862Z",
+      "evidence": {
+        "candidateId": "m0-probe-card-a12180c5-7a46-4b26-afc3-f9868a60d38d",
+        "failedCardPersisted": false,
+        "batchId": "card-batch-64af70f2-48be-3ef6-9338-d043441a794b",
+        "callsignId": "instance-302c85b8-07c9-3ad1-9597-8737523b2dce",
+        "failureType": "org.springframework.dao.DuplicateKeyException",
+        "freeQsoReused": true,
+        "indexOrder": [
+          "qso-91ac8f1e-546d-33f4-8a4e-6ed87c8526fd",
+          "qso-7ecd20c4-2226-3032-9888-43161e6e06e4"
+        ]
+      }
+    },
+    {
+      "name": "platform-duplicate-name",
+      "passed": true,
+      "startedAt": "2026-10-18T03:48:05.194223496Z",
+      "finishedAt": "2026-10-18T03:48:05.240148705Z",
+      "evidence": {
+        "failureType": "run.halo.app.infra.exception.DuplicateNameException",
+        "batchId": "card-batch-028f247d-ee4e-3655-b991-835f36e3546c",
+        "currentAssociations": 1,
+        "callsignId": "instance-7a5d068d-fc86-3654-98eb-c56a629ab75a",
+        "cardId": "m0-probe-card-a050be68-0ca7-428a-a7e0-dd1519e46976"
+      }
+    },
+    {
+      "name": "platform-stale-version",
+      "passed": true,
+      "startedAt": "2026-10-18T03:48:05.240481958Z",
+      "finishedAt": "2026-10-18T03:48:05.285670751Z",
+      "evidence": {
+        "cardId": "m0-probe-card-f2202377-8872-47d7-b16e-b5bfc513ad7b",
+        "currentVersion": 1,
+        "batchId": "card-batch-c92fc1ae-fe9c-3a83-9589-91a0932a3384",
+        "callsignId": "instance-64ba57da-1f15-3264-8a57-2f40d361c3b8",
+        "failureType": "org.springframework.dao.OptimisticLockingFailureException",
+        "staleUpdatePersisted": false,
+        "originalVersion": 0
+      }
+    },
+    {
+      "name": "platform-missing-index",
+      "passed": true,
+      "startedAt": "2026-10-18T03:48:05.285853380Z",
+      "finishedAt": "2026-10-18T03:48:05.291701310Z",
+      "evidence": {
+        "failureType": "java.lang.IllegalArgumentException",
+        "returnedZero": false
+      }
+    },
+    {
+      "name": "service-index-not-ready",
+      "passed": true,
+      "startedAt": "2026-10-18T03:48:05.292105175Z",
+      "finishedAt": "2026-10-18T03:48:05.318266139Z",
+      "evidence": {
+        "inventoryStatus": 503,
+        "returnedZero": false,
+        "batchId": "card-batch-e7333380-a19c-3d9d-95eb-0c42637c944d",
+        "callsignId": "instance-d6284983-3a19-3379-8ca7-4dea895989f1"
+      }
+    },
+    {
+      "name": "service-soft-delete-release",
+      "passed": true,
+      "startedAt": "2026-10-18T03:48:05.318380857Z",
+      "finishedAt": "2026-10-18T03:48:05.371222867Z",
+      "evidence": {
+        "occupiedAfterRelease": 0,
+        "batchId": "card-batch-fd74d947-af48-3559-9b3c-47c8194b3b08",
+        "callsignId": "instance-546d6cef-8d85-3e4b-8738-f7b9273d6f45",
+        "occupiedAfterDelete": 1,
+        "releaseRetrySameVersion": true,
+        "replacementCardId": "card-3b5c559e-e9d8-34ae-88d5-c4a07122d707",
+        "deletedCardId": "card-bb52ab7b-2c9c-332c-8d38-9abf3d675894"
+      }
+    },
+    {
+      "name": "service-independent-snapshots",
+      "passed": true,
+      "startedAt": "2026-10-18T03:48:05.371396195Z",
+      "finishedAt": "2026-10-18T03:48:05.411920745Z",
+      "evidence": {
+        "snapshotMyCity": "北京",
+        "cardId": "card-97f0b816-058c-3d1d-b4c4-ba989b7859cc",
+        "batchId": "card-batch-f55f171a-21fd-3061-948d-ce7661fc0aa5",
+        "callsignId": "instance-688c75ae-8176-3595-9396-18aff9a7cd4a",
+        "snapshotDesignName": "M0 平台探针卡款",
+        "qsoId": "qso-3b63016d-4850-309e-9924-ec6053a4bf84",
+        "retrySameSnapshot": true
+      }
+    },
+    {
+      "name": "service-negative-inventory",
+      "passed": true,
+      "startedAt": "2026-10-18T03:48:05.412033663Z",
+      "finishedAt": "2026-10-18T03:48:05.452892242Z",
+      "evidence": {
+        "available": -1,
+        "callsignId": "instance-4007c184-b591-3da8-a619-63b1d66f71c4",
+        "anomaly": true,
+        "nextCreateStatus": 409,
+        "batchId": "card-batch-c0ceb5e6-d112-3494-afc0-34e9c645eb84",
+        "occupied": 2
+      }
+    },
+    {
+      "name": "service-create-before_write",
+      "passed": true,
+      "startedAt": "2026-10-18T03:48:05.453154284Z",
+      "finishedAt": "2026-10-18T03:48:05.487954092Z",
+      "evidence": {
+        "retryCurrentAssociations": 1,
+        "batchId": "card-batch-e8102e91-ac87-37b2-ade1-c28eb297391a",
+        "serviceStatus": 503,
+        "inventoryPausedStatus": 503,
+        "callsignId": "instance-b1805d98-6f18-385d-ab36-9d1e57c78d0a",
+        "cardId": "card-75aaaf70-1374-3306-8936-81c98e7ae057",
+        "fault": "BEFORE_WRITE",
+        "directReadStatus": 404,
+        "persistedAtFailure": false,
+        "recovery": "fresh service state; not a process restart"
+      }
+    },
+    {
+      "name": "service-release-before_write",
+      "passed": true,
+      "startedAt": "2026-10-18T03:48:05.488140622Z",
+      "finishedAt": "2026-10-18T03:48:05.524406862Z",
+      "evidence": {
+        "retryOccupied": 0,
+        "batchId": "card-batch-0a71fd2f-56c6-34b3-b727-24280153f862",
+        "releasedAtFailure": false,
+        "serviceStatus": 503,
+        "inventoryPausedStatus": 503,
+        "callsignId": "instance-2d92947e-35e6-38f8-949e-d70b2e668b58",
+        "cardId": "card-d21d3d9a-7bc2-3b77-a513-8b0b5c16e109",
+        "fault": "BEFORE_WRITE",
+        "directReadStatus": 200,
+        "recovery": "fresh service state; not a process restart"
+      }
+    },
+    {
+      "name": "service-create-after_commit",
+      "passed": true,
+      "startedAt": "2026-10-18T03:48:05.524416364Z",
+      "finishedAt": "2026-10-18T03:48:05.556693973Z",
+      "evidence": {
+        "retryCurrentAssociations": 1,
+        "batchId": "card-batch-eb5175f2-11f3-3e4d-8e40-e311790c63cd",
+        "serviceStatus": 503,
+        "inventoryPausedStatus": 503,
+        "callsignId": "instance-cea95dd0-4427-3663-bf8b-2290eba6f387",
+        "cardId": "card-68882efa-9217-3527-9ef9-3e840c50eb0f",
+        "fault": "AFTER_COMMIT",
+        "directReadStatus": 200,
+        "persistedAtFailure": true,
+        "recovery": "fresh service state; not a process restart"
+      }
+    },
+    {
+      "name": "service-release-after_commit",
+      "passed": true,
+      "startedAt": "2026-10-18T03:48:05.556713676Z",
+      "finishedAt": "2026-10-18T03:48:05.591326955Z",
+      "evidence": {
+        "retryOccupied": 0,
+        "batchId": "card-batch-b6e701e9-0c96-3479-9e5d-dbb4c8be394e",
+        "releasedAtFailure": true,
+        "serviceStatus": 503,
+        "inventoryPausedStatus": 503,
+        "callsignId": "instance-6ddaa388-a997-3b20-a751-4da42593972b",
+        "cardId": "card-bc89b4ef-5815-3d43-8cd2-2ef0a7b23845",
+        "fault": "AFTER_COMMIT",
+        "directReadStatus": 200,
+        "recovery": "fresh service state; not a process restart"
+      }
+    }
+  ]
+}

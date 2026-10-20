@@ -1,0 +1,22 @@
+{
+  "checkedAt": "2026-10-20T09:07:12.936687+00:00",
+  "base": "http://127.0.0.1:8091",
+  "callsignId": "instance-d552b170-fe7d-3f9e-b14c-1b8f778c6686",
+  "sameNameCallsignId": "instance-1c306b4e-688b-32ec-b93c-d93576083ac3",
+  "passed": [
+    "pre-dispatch public access rejects a format-valid fake token; no real token exists to test here",
+    "anonymous repeat views expose only allowed QSO summary fields and never confirm automatically",
+    "explicit acknowledgement records one immutable receipt time and repeated confirmation adds no business event",
+    "parcel, dispatch and receipt facts leave Card, QSO, versions and derived inventory unchanged"
+  ],
+  "parcelId": "parcel-ace9691a-ce61-32b6-a8ad-84c62554bb7c",
+  "cardId": "card-3ce427cb-e8a0-3285-bbc3-84243219c946",
+  "qsoId": "qso-bfec4a31-5f1d-344f-a80f-d061cf13e1d3",
+  "confirmedAt": "2026-10-20T09:07:11.999523928Z",
+  "dispatchAt": "2026-10-20T09:07:10.217062266Z",
+  "parcelBusinessEvents": 1,
+  "cardAndQsoVersionsUnchanged": true,
+  "inventoryUnchanged": true,
+  "linkMaterialExcluded": true,
+  "publicContactFieldsExcluded": true
+}

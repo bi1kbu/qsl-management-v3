@@ -1,0 +1,97 @@
+{
+  "checkedAt": "2026-10-18T14:13:55.143040+00:00",
+  "runId": "20261018T140922Z-78fe5b34",
+  "source": {
+    "container": "qsl-m0-halo",
+    "volume": "qsl-m0_halo-data",
+    "image": "halohub/halo:2.23.2@sha256:ebbfc44e6ce0cda4ab2c3cf2c76acc4f9911e380971ba91706695e848d55546f",
+    "imageId": "sha256:ebbfc44e6ce0cda4ab2c3cf2c76acc4f9911e380971ba91706695e848d55546f",
+    "command": [
+      "--halo.external-url=http://localhost:8091",
+      "--spring.r2dbc.url=r2dbc:h2:file:////root/.halo2/db/halo?MODE=MySQL&DB_CLOSE_ON_EXIT=FALSE",
+      "--spring.sql.init.platform=h2"
+    ],
+    "entrypoint": [
+      "sh",
+      "-c",
+      "exec java ${JVM_OPTS} org.springframework.boot.loader.launch.JarLauncher \"${0}\" \"${@}\""
+    ],
+    "jvmOptions": "-Xms256m -Xmx768m",
+    "base": "http://127.0.0.1:8091"
+  },
+  "restore": {
+    "base": "http://127.0.0.1:8092",
+    "container": "qsl-m0-restore-20261018t140922z-78fe5b34",
+    "volume": "qsl-m0-restore-20261018t140922z-78fe5b34",
+    "freshEmptyVolume": true,
+    "fileHashesMatchBeforeStartup": true,
+    "stoppedState": {
+      "Status": "exited",
+      "Running": false,
+      "ExitCode": 0,
+      "OOMKilled": false,
+      "FinishedAt": "2026-10-18T14:12:58.280885877Z"
+    }
+  },
+  "backup": {
+    "createdAt": "2026-10-18T14:09:28.958242+00:00",
+    "archiveSha256": "e982b0358f6d3727db37ab17c606f16bdbdf756302cc2437c784913eeed73572",
+    "archiveBytes": 11042255,
+    "snapshotSha256": "0eb0016054ebf54f5d64d8322907ae46c95a7e0bcf0b34c1bb342da1e3c8e021",
+    "composeSha256": "b472f705075a4466c99a8713e4ecde4e802abad1914fe5b945b8cf1590d5e90b",
+    "stoppedState": {
+      "Status": "exited",
+      "Running": false,
+      "ExitCode": 0,
+      "OOMKilled": false,
+      "FinishedAt": "2026-10-18T14:09:25.553076777Z"
+    },
+    "sourceReadyAt": "2026-10-18T14:09:38.339589+00:00"
+  },
+  "fileCount": 76,
+  "fileBytes": 14584962,
+  "qslPlugin": {
+    "plugins/qsl-management-3.0.0-m0.7.jar": {
+      "bytes": 127508,
+      "sha256": "b4a4c39fbed761283879fca16c231f8b7e14206db5bc58e195150fb223f18eff"
+    }
+  },
+  "failedInitialStop": {
+    "exitCode": 137,
+    "oomKilled": false,
+    "backupCreated": false,
+    "sourceRestarted": true,
+    "cause": "Image shell entrypoint did not forward TERM to JVM; explicit exec entrypoint fixes source and restore profiles"
+  },
+  "validation": {
+    "buildCommand": ".\\gradlew.bat build --console=plain",
+    "javaTests": 119,
+    "javaFailures": 0,
+    "javaErrors": 0,
+    "javaSkipped": 0,
+    "uiTests": 13,
+    "uiChecksPassed": [
+      "format",
+      "type-check",
+      "test"
+    ],
+    "auditFixtureProbeChecks": 14,
+    "originalApiRegressionGroups": 13,
+    "recoveryHttpChecks": 33,
+    "documentationBaselinePassed": true,
+    "utf8WithoutBomFiles": 132,
+    "pythonSyntaxPassed": true,
+    "gitDiffCheckPassed": true,
+    "backupAndCredentialsGitIgnored": true
+  },
+  "sourceFixtureRepair": {
+    "checkedAt": "2026-10-18T14:12:50.215739+00:00",
+    "source": "http://127.0.0.1:8091",
+    "eventId": "card-3cc96c20-d8de-31d1-bfc7-ffa8c204b363:create",
+    "originalActorAndTimePreserved": true,
+    "eventCountAfterRepeatedRetry": 1,
+    "pendingAfterRetry": 0
+  },
+  "finalSourceRunning": true,
+  "scope": "Same Halo 2.23.2 image, H2, local attachment, stopped whole-volume backup; all six non-Card collections and eight selected complete Cards via HTTP; not full release recovery acceptance"
+}

@@ -1,0 +1,270 @@
+{
+  "startedAt": "2026-10-20T08:56:30.969388879Z",
+  "finishedAt": "2026-10-20T08:56:34.279016187Z",
+  "passed": true,
+  "checks": [
+    {
+      "name": "concurrent-pack-real-unique-index",
+      "passed": true,
+      "evidence": {
+        "cardId": "card-4fc4ef19-7ed2-3d2e-bb61-7248e1522f91",
+        "currentAssociations": 1,
+        "bothObservedZero": true,
+        "successes": 1,
+        "conflicts": 1,
+        "parcelId": "parcel-497d2125-3dcc-3a34-ad03-6db02b6ad41f",
+        "dependenciesUnchanged": true,
+        "callsignId": "instance-fdf2cfb9-47c2-37d4-9c95-799b0cddc757"
+      }
+    },
+    {
+      "name": "concurrent-confirm-real-cas",
+      "passed": true,
+      "evidence": {
+        "receiptAt": "2026-10-20T08:56:31.492165233Z",
+        "successes": 1,
+        "conflicts": 1,
+        "receiptEvents": 1,
+        "parcelId": "parcel-c7b65ac2-bc28-3bdc-a262-23c239f4d8ff",
+        "dependenciesUnchanged": true,
+        "callsignId": "instance-fdf2cfb9-47c2-37d4-9c95-799b0cddc757",
+        "retryPreservedReceipt": true
+      }
+    },
+    {
+      "name": "CREATE-business-before-write",
+      "passed": true,
+      "evidence": {
+        "businessSavedBeforeRecovery": false,
+        "parcelId": "parcel-074c8617-a28e-314c-a4fe-78408a06f283",
+        "eventId": "parcel-074c8617-a28e-314c-a4fe-78408a06f283:create",
+        "phase": "business",
+        "afterCommit": false,
+        "eventCountAfterTwoRetries": 1,
+        "action": "CREATE",
+        "dependenciesUnchanged": true,
+        "callsignId": "instance-fdf2cfb9-47c2-37d4-9c95-799b0cddc757",
+        "occurredAt": "2026-10-20T08:56:31.693476862Z"
+      }
+    },
+    {
+      "name": "CREATE-business-after-commit",
+      "passed": true,
+      "evidence": {
+        "businessSavedBeforeRecovery": true,
+        "parcelId": "parcel-05dd2dd4-ff58-3862-b4eb-55a4a2ff415a",
+        "eventId": "parcel-05dd2dd4-ff58-3862-b4eb-55a4a2ff415a:create",
+        "phase": "business",
+        "afterCommit": true,
+        "eventCountAfterTwoRetries": 1,
+        "action": "CREATE",
+        "dependenciesUnchanged": true,
+        "callsignId": "instance-fdf2cfb9-47c2-37d4-9c95-799b0cddc757",
+        "occurredAt": "2026-10-20T08:56:31.859387565Z"
+      }
+    },
+    {
+      "name": "CREATE-audit-before-write",
+      "passed": true,
+      "evidence": {
+        "businessSavedBeforeRecovery": true,
+        "parcelId": "parcel-01ad64e8-bb3a-31e8-ab58-250f6d59d6c1",
+        "eventId": "parcel-01ad64e8-bb3a-31e8-ab58-250f6d59d6c1:create",
+        "phase": "audit",
+        "afterCommit": false,
+        "eventCountAfterTwoRetries": 1,
+        "action": "CREATE",
+        "dependenciesUnchanged": true,
+        "callsignId": "instance-fdf2cfb9-47c2-37d4-9c95-799b0cddc757",
+        "occurredAt": "2026-10-20T08:56:32.020236636Z"
+      }
+    },
+    {
+      "name": "CREATE-ack-before-write",
+      "passed": true,
+      "evidence": {
+        "businessSavedBeforeRecovery": true,
+        "parcelId": "parcel-192e9cfa-2795-3d02-bd37-8f398ba75534",
+        "eventId": "parcel-192e9cfa-2795-3d02-bd37-8f398ba75534:create",
+        "phase": "ack",
+        "afterCommit": false,
+        "eventCountAfterTwoRetries": 1,
+        "action": "CREATE",
+        "dependenciesUnchanged": true,
+        "callsignId": "instance-fdf2cfb9-47c2-37d4-9c95-799b0cddc757",
+        "occurredAt": "2026-10-20T08:56:32.178222918Z"
+      }
+    },
+    {
+      "name": "DISPATCH-business-before-write",
+      "passed": true,
+      "evidence": {
+        "businessSavedBeforeRecovery": false,
+        "parcelId": "parcel-de4b83c4-9d10-35ec-aa43-329e360a820f",
+        "eventId": "parcel-de4b83c4-9d10-35ec-aa43-329e360a820f:dispatch",
+        "phase": "business",
+        "afterCommit": false,
+        "eventCountAfterTwoRetries": 1,
+        "action": "DISPATCH",
+        "dependenciesUnchanged": true,
+        "callsignId": "instance-fdf2cfb9-47c2-37d4-9c95-799b0cddc757",
+        "occurredAt": "2026-10-20T08:56:32.350314127Z"
+      }
+    },
+    {
+      "name": "DISPATCH-business-after-commit",
+      "passed": true,
+      "evidence": {
+        "businessSavedBeforeRecovery": true,
+        "parcelId": "parcel-7f231dd9-df62-36c7-a4d4-e04ab7987aa1",
+        "eventId": "parcel-7f231dd9-df62-36c7-a4d4-e04ab7987aa1:dispatch",
+        "phase": "business",
+        "afterCommit": true,
+        "eventCountAfterTwoRetries": 1,
+        "action": "DISPATCH",
+        "dependenciesUnchanged": true,
+        "callsignId": "instance-fdf2cfb9-47c2-37d4-9c95-799b0cddc757",
+        "occurredAt": "2026-10-20T08:56:32.513463348Z"
+      }
+    },
+    {
+      "name": "DISPATCH-audit-before-write",
+      "passed": true,
+      "evidence": {
+        "businessSavedBeforeRecovery": true,
+        "parcelId": "parcel-d8a990ed-1af7-371e-8b7a-83a13ef45956",
+        "eventId": "parcel-d8a990ed-1af7-371e-8b7a-83a13ef45956:dispatch",
+        "phase": "audit",
+        "afterCommit": false,
+        "eventCountAfterTwoRetries": 1,
+        "action": "DISPATCH",
+        "dependenciesUnchanged": true,
+        "callsignId": "instance-fdf2cfb9-47c2-37d4-9c95-799b0cddc757",
+        "occurredAt": "2026-10-20T08:56:32.674809451Z"
+      }
+    },
+    {
+      "name": "DISPATCH-ack-before-write",
+      "passed": true,
+      "evidence": {
+        "businessSavedBeforeRecovery": true,
+        "parcelId": "parcel-a3d2ed26-dd09-3b2a-a6d7-545768072f8c",
+        "eventId": "parcel-a3d2ed26-dd09-3b2a-a6d7-545768072f8c:dispatch",
+        "phase": "ack",
+        "afterCommit": false,
+        "eventCountAfterTwoRetries": 1,
+        "action": "DISPATCH",
+        "dependenciesUnchanged": true,
+        "callsignId": "instance-fdf2cfb9-47c2-37d4-9c95-799b0cddc757",
+        "occurredAt": "2026-10-20T08:56:32.837748374Z"
+      }
+    },
+    {
+      "name": "CONFIRM_RECEIPT-business-before-write",
+      "passed": true,
+      "evidence": {
+        "businessSavedBeforeRecovery": false,
+        "parcelId": "parcel-de8b6b9c-4c14-36bb-8f91-d7044d868f89",
+        "eventId": "parcel-de8b6b9c-4c14-36bb-8f91-d7044d868f89:confirm:cbddc867-9325-44fb-baf3-474e122708f7",
+        "phase": "business",
+        "afterCommit": false,
+        "eventCountAfterTwoRetries": 1,
+        "action": "CONFIRM_RECEIPT",
+        "dependenciesUnchanged": true,
+        "callsignId": "instance-fdf2cfb9-47c2-37d4-9c95-799b0cddc757",
+        "occurredAt": "2026-10-20T08:56:33.026281564Z"
+      }
+    },
+    {
+      "name": "CONFIRM_RECEIPT-business-after-commit",
+      "passed": true,
+      "evidence": {
+        "businessSavedBeforeRecovery": true,
+        "parcelId": "parcel-8d518676-9083-32b9-895d-967218e868c3",
+        "eventId": "parcel-8d518676-9083-32b9-895d-967218e868c3:confirm:e1d04419-81f8-472a-8434-72e5fd6a58fd",
+        "phase": "business",
+        "afterCommit": true,
+        "eventCountAfterTwoRetries": 1,
+        "action": "CONFIRM_RECEIPT",
+        "dependenciesUnchanged": true,
+        "callsignId": "instance-fdf2cfb9-47c2-37d4-9c95-799b0cddc757",
+        "occurredAt": "2026-10-20T08:56:33.211602742Z"
+      }
+    },
+    {
+      "name": "CONFIRM_RECEIPT-audit-before-write",
+      "passed": true,
+      "evidence": {
+        "businessSavedBeforeRecovery": true,
+        "parcelId": "parcel-b22dbffc-fec0-3546-8df2-cc5edbc1afac",
+        "eventId": "parcel-b22dbffc-fec0-3546-8df2-cc5edbc1afac:confirm:4dc98204-0364-4d73-b205-3d929fc4859b",
+        "phase": "audit",
+        "afterCommit": false,
+        "eventCountAfterTwoRetries": 1,
+        "action": "CONFIRM_RECEIPT",
+        "dependenciesUnchanged": true,
+        "callsignId": "instance-fdf2cfb9-47c2-37d4-9c95-799b0cddc757",
+        "occurredAt": "2026-10-20T08:56:33.391688777Z"
+      }
+    },
+    {
+      "name": "CONFIRM_RECEIPT-ack-before-write",
+      "passed": true,
+      "evidence": {
+        "businessSavedBeforeRecovery": true,
+        "parcelId": "parcel-c52e4a65-29b2-36ae-84de-305f750820fe",
+        "eventId": "parcel-c52e4a65-29b2-36ae-84de-305f750820fe:confirm:6cfd6fc5-b844-454a-8af4-0d34f152244d",
+        "phase": "ack",
+        "afterCommit": false,
+        "eventCountAfterTwoRetries": 1,
+        "action": "CONFIRM_RECEIPT",
+        "dependenciesUnchanged": true,
+        "callsignId": "instance-fdf2cfb9-47c2-37d4-9c95-799b0cddc757",
+        "occurredAt": "2026-10-20T08:56:33.586038848Z"
+      }
+    },
+    {
+      "name": "blocked-instance-invalidates-original-link",
+      "passed": true,
+      "evidence": {
+        "parcelId": "parcel-a1d1f7f3-35f2-3bf8-8025-7249052e42af",
+        "blockedGetStatus": 404,
+        "blockedConfirmStatus": 404,
+        "originalTokenWorksAfterUnblock": true,
+        "callsignId": "instance-52239e49-710f-3494-9b54-c3ef800ea8cd"
+      }
+    },
+    {
+      "name": "restart-pending-dispatch-and-receipt",
+      "passed": true,
+      "evidence": {
+        "pendingLeftForActualRestart": true,
+        "dispatch": {
+          "groupId": "9832720f-e225-440b-b3a1-009588b66f98",
+          "eventDate": "2026-10-20",
+          "cardId": "card-472538c6-c047-31b6-853c-ccad6dff00dc",
+          "dispatchAt": "2026-10-20T08:56:34.081175586Z",
+          "parcelId": "parcel-be0b81f9-1c47-3869-af17-f9e3a7f25f53",
+          "eventId": "parcel-be0b81f9-1c47-3869-af17-f9e3a7f25f53:dispatch",
+          "actor": "m0-owner-a",
+          "occurredAt": "2026-10-20T08:56:34.081175586Z",
+          "action": "DISPATCH"
+        },
+        "ownerUsername": "m0-owner-a",
+        "receipt": {
+          "parcelId": "parcel-24d7b02b-eaba-3374-a5e7-dee540f68609",
+          "dispatchAt": "2026-10-20T08:56:34.235874252Z",
+          "groupId": "8c4acd44-574e-4f50-a068-25f2d756ac23",
+          "eventId": "parcel-24d7b02b-eaba-3374-a5e7-dee540f68609:confirm:8c4acd44-574e-4f50-a068-25f2d756ac23",
+          "actor": "receipt-link:8c4acd44-574e-4f50-a068-25f2d756ac23",
+          "action": "CONFIRM_RECEIPT",
+          "receiptAt": "2026-10-20T08:56:34.262454399Z",
+          "eventDate": "2026-10-20",
+          "cardId": "card-5be7169a-1ff1-37b2-ab20-6d9c809ad057",
+          "occurredAt": "2026-10-20T08:56:34.262454399Z"
+        },
+        "callsignId": "instance-70943d7a-bdd4-3bf2-9e7a-ec722ca41ebb"
+      }
+    }
+  ]
+}

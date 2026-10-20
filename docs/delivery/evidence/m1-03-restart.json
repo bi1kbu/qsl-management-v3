@@ -1,0 +1,15 @@
+{
+  "checkedAt": "2026-10-19T08:43:10.793654+00:00",
+  "base": "http://127.0.0.1:8091",
+  "callsignId": "instance-7ff090b4-17f1-38e9-aa9a-3363cd2e77b8",
+  "contentProductionVersionsUnchanged": true,
+  "qsoAndStockUnchanged": true,
+  "auditsUnchanged": true,
+  "probeEndpointStatuses": {
+    "qslprobe": 404,
+    "qslauditprobe": 404,
+    "qslqsoprobe": 404,
+    "qslstockprobe": 404,
+    "qslproductionprobe": 404
+  }
+}

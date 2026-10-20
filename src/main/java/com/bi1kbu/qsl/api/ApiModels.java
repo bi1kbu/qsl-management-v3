@@ -1,6 +1,7 @@
 package com.bi1kbu.qsl.api;
 
 import com.bi1kbu.qsl.qso.Qso;
+import com.bi1kbu.qsl.callsign.CallsignProfile;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.List;
@@ -15,17 +16,36 @@ public final class ApiModels {
     public record DefaultActivity(String activityId, String name) {
     }
 
-    public record Instance(String callsignId, String callsign, String ownerUsername,
-                           Instant createdAt, DefaultActivity defaultActivity, boolean canWrite) {
+    public record EditProfile(
+        @tools.jackson.databind.annotation.JsonDeserialize(using = IntegerInput.class) Long version,
+        String callsign, String grid, String address, String recipient, String postalCode,
+        String country, String phone, String email) {
     }
 
-    public record Instances(List<Instance> items, boolean canCreate) {
+    public record Instance(String callsignId, String callsign, String ownerUsername,
+                           Instant createdAt, DefaultActivity defaultActivity, boolean canWrite,
+                           long version, CallsignProfile profile, String updatedBy,
+                           Instant updatedAt, boolean auditPending) {
+    }
+
+    public record IncompleteInstance(String callsignId, String callsign, String ownerUsername,
+                                     Instant createdAt) {
+    }
+
+    public record Instances(List<Instance> items, List<IncompleteInstance> incompleteItems, boolean canCreate) {
     }
 
     public record CreateQso(String requestId, String qsoDate, String timeOn,
                             String stationCallsign, String call, String mode, String band,
                             String freq, String myCity, String myGridsquare, String qth,
-                            String address, String gridsquare) {
+                            String address, String gridsquare) implements QsoInput.Fields {
+    }
+
+    public record EditQso(
+        @tools.jackson.databind.annotation.JsonDeserialize(using = IntegerInput.class) Long version,
+        String qsoDate, String timeOn, String stationCallsign, String call, String mode, String band,
+        String freq, String myCity, String myGridsquare, String qth, String address, String gridsquare)
+        implements QsoInput.Fields {
     }
 
     @JsonInclude(JsonInclude.Include.ALWAYS)
@@ -33,7 +53,8 @@ public final class ApiModels {
                           String timeOn, String stationCallsign, String call, String mode,
                           String band, String freq, String myCity, String myGridsquare,
                           String qth, String address, String gridsquare, String createdBy,
-                          Instant createdAt) {
+                          Instant createdAt, long version, String updatedBy, Instant updatedAt,
+                          boolean auditPending) {
         public static QsoView from(Qso qso) {
             var spec = qso.getSpec();
             var fields = spec.fields();
@@ -41,7 +62,8 @@ public final class ApiModels {
                 fields.qsoDate().toString(), fields.timeOn(), fields.stationCallsign(), fields.call(),
                 fields.mode(), fields.band(), fields.freq() == null ? null : fields.freq().toPlainString(), fields.myCity(),
                 fields.myGridsquare(), fields.qth(), fields.address(), fields.gridsquare(),
-                spec.createdBy(), spec.createdAt());
+                spec.createdBy(), spec.createdAt(), qso.getMetadata().getVersion(),
+                spec.updatedBy(), spec.updatedAt(), qso.getPendingAudit() != null);
         }
     }
 

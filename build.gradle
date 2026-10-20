@@ -37,6 +37,37 @@ test {
     systemProperty 'file.encoding', 'UTF-8'
 }
 
+// Explicitly opt-in, isolated-Halo probes. These classes never enter the ordinary plugin JAR.
+sourceSets {
+    haloTest {
+        compileClasspath += sourceSets.main.output + configurations.testCompileClasspath
+        runtimeClasspath += output + compileClasspath
+    }
+}
+
+tasks.register('generateHaloTestComponents') {
+    dependsOn tasks.named('generatePluginComponentsIdx')
+    def sourceIndex = layout.buildDirectory.file('tmp/META-INF/plugin-components.idx')
+    def probeIndex = layout.buildDirectory.file('haloTestResources/META-INF/plugin-components.idx')
+    inputs.file(sourceIndex)
+    outputs.file(probeIndex)
+    doLast {
+        def target = probeIndex.get().asFile
+        target.parentFile.mkdirs()
+        target.setText(sourceIndex.get().asFile.getText('UTF-8').replace('\r\n', '\n').strip() +
+            '\ncom.bi1kbu.qsl.card.M0CardProbeEndpoint\ncom.bi1kbu.qsl.audit.M0AuditProbeEndpoint\ncom.bi1kbu.qsl.qso.M1QsoProbeEndpoint\ncom.bi1kbu.qsl.card.M1StockProbeEndpoint\ncom.bi1kbu.qsl.card.M1ProductionProbeEndpoint\ncom.bi1kbu.qsl.parcel.M1ParcelProbeEndpoint\ncom.bi1kbu.qsl.parcel.M1ReturnProbeEndpoint\n', 'UTF-8')
+    }
+}
+
+tasks.register('haloTestJar', Jar) {
+    dependsOn tasks.named('classes'), tasks.named('haloTestClasses'), tasks.named('generateHaloTestComponents')
+    archiveClassifier = 'halo-test'
+    from sourceSets.main.output
+    from sourceSets.haloTest.output
+    from layout.buildDirectory.dir('haloTestResources')
+    manifest.from(tasks.named('jar').get().manifest)
+}
+
 tasks.register('processUiResources', Sync) {
     from project(':ui').layout.buildDirectory.dir('dist')
     into layout.buildDirectory.dir('resources/main/console')

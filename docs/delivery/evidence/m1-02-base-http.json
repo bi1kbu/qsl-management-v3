@@ -1,0 +1,44 @@
+{
+  "checkedAt": "2026-10-18T16:53:46.098358+00:00",
+  "base": "http://127.0.0.1:8091",
+  "passed": [
+    "card design pagination, UTF-8, strict inputs and idempotent creation with one audit event",
+    "batch pagination filters by design, preserves independent quantity baselines and audits creation once",
+    "same-name instances remain isolated and cross-instance stock references are rejected",
+    "single-QSO creation consumes exactly one Card; shortage, foreign data, replay and conflicts cannot duplicate stock use",
+    "Card content uses saved QSO snapshot; important reads are audited without updating business values or stock",
+    "stock audit recovery endpoints are idempotent after acknowledgement and do not invent new events",
+    "anonymous, outsider and other-owner access is denied; raw Extension endpoints cannot bypass protected writes or Card audit"
+  ],
+  "callsignId": "instance-ef53ffee-76ea-3189-9018-d36b18b4357b",
+  "cardDesignId": "card-design-4fdcc861-3601-3ca7-80ee-e5440176a754",
+  "batchId": "card-batch-81413def-06b1-3d24-95ab-b5fd62a40df7",
+  "qsoId": "qso-06f55047-7f4b-31b6-988e-9fe333a62226",
+  "cardId": "card-ce002528-23fb-365d-9008-c7bd2934afc4",
+  "eventIds": {
+    "card-design-4fdcc861-3601-3ca7-80ee-e5440176a754": [
+      "card-design-4fdcc861-3601-3ca7-80ee-e5440176a754:create"
+    ],
+    "card-design-0d243a71-e927-3d42-b7ac-cf9951edda84": [
+      "card-design-0d243a71-e927-3d42-b7ac-cf9951edda84:create"
+    ],
+    "card-batch-81413def-06b1-3d24-95ab-b5fd62a40df7": [
+      "card-batch-81413def-06b1-3d24-95ab-b5fd62a40df7:create"
+    ],
+    "card-batch-aed20249-d089-39ff-b962-a0cad691c239": [
+      "card-batch-aed20249-d089-39ff-b962-a0cad691c239:create"
+    ],
+    "card-batch-a3d22e3c-ff1a-3441-9be0-310d515d359b": [
+      "card-batch-a3d22e3c-ff1a-3441-9be0-310d515d359b:create"
+    ],
+    "qso-06f55047-7f4b-31b6-988e-9fe333a62226": [
+      "qso-06f55047-7f4b-31b6-988e-9fe333a62226:create",
+      "qso-06f55047-7f4b-31b6-988e-9fe333a62226:edit:1"
+    ],
+    "card-ce002528-23fb-365d-9008-c7bd2934afc4": [
+      "card-ce002528-23fb-365d-9008-c7bd2934afc4:create",
+      "card-ce002528-23fb-365d-9008-c7bd2934afc4:read:d9dfc534-2864-43bd-afbf-5676ddb2b14c",
+      "card-ce002528-23fb-365d-9008-c7bd2934afc4:read:78c99445-6013-4de0-8fec-3faea3591855"
+    ]
+  }
+}

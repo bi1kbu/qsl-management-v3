@@ -1,5 +1,10 @@
 import { onScopeDispose, type Ref } from 'vue'
-import { onBeforeRouteUpdate, useRouter } from 'vue-router'
+import {
+  onBeforeRouteLeave,
+  onBeforeRouteUpdate,
+  useRouter,
+  type RouteLocationNormalized,
+} from 'vue-router'
 
 export function useInstanceRouteScope(hasValidatedInstance: Ref<boolean>) {
   const router = useRouter()
@@ -15,9 +20,10 @@ export function useInstanceRouteScope(hasValidatedInstance: Ref<boolean>) {
   })
 
   // 只为主动导航保留已验证的实例；前进/后退严格恢复历史 URL。
-  onBeforeRouteUpdate((to, from) => {
+  const preserveScope = (to: RouteLocationNormalized, from: RouteLocationNormalized) => {
     if (
       !restoringHistory &&
+      to.meta.qslInstance === true &&
       !to.query.callsignId &&
       typeof from.query.callsignId === 'string' &&
       hasValidatedInstance.value
@@ -28,7 +34,9 @@ export function useInstanceRouteScope(hasValidatedInstance: Ref<boolean>) {
         query: { ...to.query, callsignId: from.query.callsignId },
       }
     }
-  })
+  }
+  onBeforeRouteUpdate(preserveScope)
+  onBeforeRouteLeave(preserveScope)
 
   onScopeDispose(() => {
     stopHistory()

@@ -1,0 +1,10 @@
+{
+  "checkedAt": "2026-10-19T08:41:52.712623+00:00",
+  "base": "http://127.0.0.1:8091",
+  "baselineCheckedAt": "2026-10-19T08:28:38.099355+00:00",
+  "callsignId": "instance-5a4aaed6-173f-34e9-ba10-68861edb0a75",
+  "businessOriginalFieldsUnchanged": true,
+  "oldCardsKeepNullProduction": true,
+  "objectsChecked": 10,
+  "cardsChecked": 2
+}

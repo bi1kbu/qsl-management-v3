@@ -1,0 +1,31 @@
+{
+  "checkedAt": "2026-10-18T12:23:08.300195+00:00",
+  "base": "http://127.0.0.1:8091",
+  "passed": [
+    "create records original actor, business time and field values in the Shanghai day",
+    "same create keeps one business event, audits returned content, and summary-only audit retry leaves version and events unchanged",
+    "normal list and status expose summaries without QSO content or read-audit side effects",
+    "each complete-content read is audited while card business time and version remain unchanged",
+    "soft delete and release record only changed fields and retain unrelated snapshots and metadata",
+    "repeated soft delete, release and old create each audit returned content without duplicating business events or changing card version",
+    "shared daily audit filters instance and object before pagination and totals; superuser can review both scopes",
+    "invalid dates, pagination and foreign-object requests fail without audit side effects",
+    "owner, another owner, outsider, anonymous and superuser enforce audit scope; raw audit writes are blocked for all",
+    "generic card get, list, watch and HEAD are blocked even for superuser to prevent unaudited snapshot access"
+  ],
+  "date": "2026-10-18",
+  "zone": "Asia/Shanghai",
+  "callsignId": "instance-8176d4c5-7ff1-39da-aa9a-3d306839c137",
+  "cardId": "card-9dfc96c9-7d50-30cc-ac1b-d18c99c8d78e",
+  "eventIds": [
+    "card-9dfc96c9-7d50-30cc-ac1b-d18c99c8d78e:create",
+    "card-9dfc96c9-7d50-30cc-ac1b-d18c99c8d78e:read:4862cc18-d283-46d9-ae33-9c43031d4aae",
+    "card-9dfc96c9-7d50-30cc-ac1b-d18c99c8d78e:read:5ccf3f73-3be8-4747-a5be-8ddb44c48ea3",
+    "card-9dfc96c9-7d50-30cc-ac1b-d18c99c8d78e:read:c0aeb2d8-81a8-43b5-b2f0-eedfdf5a79c2",
+    "card-9dfc96c9-7d50-30cc-ac1b-d18c99c8d78e:soft-delete",
+    "card-9dfc96c9-7d50-30cc-ac1b-d18c99c8d78e:release",
+    "card-9dfc96c9-7d50-30cc-ac1b-d18c99c8d78e:read:735a8d57-2e65-4fcd-a30f-c20cdeb499c1",
+    "card-9dfc96c9-7d50-30cc-ac1b-d18c99c8d78e:read:8921b2a7-c745-4a5a-9453-244ac694480c",
+    "card-9dfc96c9-7d50-30cc-ac1b-d18c99c8d78e:read:55bb6366-2316-46e9-a0ad-539e641ac065"
+  ]
+}

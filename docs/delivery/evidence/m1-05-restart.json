@@ -1,0 +1,10 @@
+{
+  "checkedAt": "2026-10-20T11:27:41.094308+00:00",
+  "base": "http://127.0.0.1:8091",
+  "callsignId": "instance-9dbc20af-b031-389c-9f5c-24b88adb0f41",
+  "cardsChecked": 4,
+  "parcelsChecked": 4,
+  "sourceQsosChecked": 4,
+  "eventsStable": true,
+  "inventoryStable": true
+}

@@ -1,4 +1,4 @@
-import type { QsoInput } from './api'
+import type { Qso, QsoInput } from './api'
 
 export function emptyQso(stationCallsign: string): QsoInput {
   return {
@@ -14,6 +14,23 @@ export function emptyQso(stationCallsign: string): QsoInput {
     qth: '',
     address: '',
     gridsquare: '',
+  }
+}
+
+export function qsoToForm(qso: Pick<Qso, keyof QsoInput>): QsoInput {
+  return {
+    stationCallsign: qso.stationCallsign,
+    call: qso.call,
+    qsoDate: qso.qsoDate,
+    timeOn: qso.timeOn,
+    mode: qso.mode,
+    band: qso.band ?? '',
+    freq: qso.freq ?? '',
+    myCity: qso.myCity ?? '',
+    myGridsquare: qso.myGridsquare ?? '',
+    qth: qso.qth ?? '',
+    address: qso.address ?? '',
+    gridsquare: qso.gridsquare ?? '',
   }
 }
 

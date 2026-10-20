@@ -1,0 +1,64 @@
+{
+  "checkedAt": "2026-10-18T15:04:23.555020+00:00",
+  "base": "http://localhost:8091",
+  "version": "3.0.0-m0.9",
+  "browserTimeZone": "Asia/Shanghai",
+  "callsignId": "instance-6a27a8b6-985e-38b1-b4ec-36aa8c8c391f",
+  "inputRemainsUtcInLocalDisplay": true,
+  "qsoResponseUnchangedAfterDisplaySwitchAndReload": true,
+  "qsoResponse": {
+    "items": [
+      {
+        "qsoId": "qso-93162e29-adc8-38ba-9a99-199cbdf28c73",
+        "callsignId": "instance-6a27a8b6-985e-38b1-b4ec-36aa8c8c391f",
+        "activityId": "default-instance-6a27a8b6-985e-38b1-b4ec-36aa8c8c391f",
+        "qsoDate": "2026-10-18",
+        "timeOn": "23:34:56",
+        "stationCallsign": "TEST-UTC-UI",
+        "call": "TEST-SECOND",
+        "mode": "CW",
+        "band": "20m",
+        "freq": null,
+        "myCity": "UTC测试地点",
+        "myGridsquare": null,
+        "qth": "跨日测试地点",
+        "address": null,
+        "gridsquare": null,
+        "createdBy": "m0-owner-a",
+        "createdAt": "2026-10-18T15:02:25.456105375Z"
+      },
+      {
+        "qsoId": "qso-983ca2e7-57ed-318f-9766-f0d73bef6990",
+        "callsignId": "instance-6a27a8b6-985e-38b1-b4ec-36aa8c8c391f",
+        "activityId": "default-instance-6a27a8b6-985e-38b1-b4ec-36aa8c8c391f",
+        "qsoDate": "2026-10-18",
+        "timeOn": "23:34",
+        "stationCallsign": "TEST-UTC-UI",
+        "call": "TEST-MINUTE",
+        "mode": "SSB",
+        "band": "20m",
+        "freq": null,
+        "myCity": "UTC测试地点",
+        "myGridsquare": null,
+        "qth": "跨日测试地点",
+        "address": null,
+        "gridsquare": null,
+        "createdBy": "m0-owner-a",
+        "createdAt": "2026-10-18T15:02:15.032528316Z"
+      }
+    ],
+    "page": 1,
+    "size": 20,
+    "total": 2
+  },
+  "uiObservations": [
+    "initial UTC before choosing",
+    "shared local display between team and contacts",
+    "unsaved UTC form values unchanged after switching",
+    "local minute 2026-10-19 07:34 UTC+08:00",
+    "local second 2026-10-19 07:34:56 UTC+08:00",
+    "local choice survived reload",
+    "UTC choice survived reload",
+    "local choice survived navigation back to team"
+  ]
+}

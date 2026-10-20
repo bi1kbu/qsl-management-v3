@@ -1,0 +1,36 @@
+{
+  "checkedAt": "2026-10-18T16:11:53.565002+00:00",
+  "base": "http://127.0.0.1:8091",
+  "passed": [
+    "main callsign validation, unique default activity, unknown profile and one creation audit per object",
+    "one current contact set preserves UTF-8 and free text; no-op, invalid input and stale version have no effects",
+    "QSO detail preserves UTC minute precision, complete callsigns, exact frequency and nullable independent locations",
+    "main callsign correction and optional clearing retain identity, original ownership, default activity and historical QSO",
+    "QSO editing enforces new-entry completeness and versions; no-op and rejected edits preserve data and audit",
+    "actual changed fields alone are audited; nullable edits preserve valid groups; original create retry returns current QSO",
+    "profile and QSO corrections leave original Card snapshot, association, state, version and stock unchanged",
+    "existing creation order and pagination remain unchanged, independent of edited or historical QSO time",
+    "scope, role and raw Extension protections cover new APIs; completed audit retries have no effects"
+  ],
+  "callsignId": "instance-5dd71bad-f3c6-360e-b15f-3c8473c42cdb",
+  "qsoId": "qso-8c368e66-9f36-32fb-9f62-c170cafe5a2c",
+  "cardId": "card-6aefceca-34b6-327e-ae15-9ce65edad0ea",
+  "eventIds": {
+    "instance-5dd71bad-f3c6-360e-b15f-3c8473c42cdb": [
+      "instance-5dd71bad-f3c6-360e-b15f-3c8473c42cdb:create",
+      "instance-5dd71bad-f3c6-360e-b15f-3c8473c42cdb:edit:2",
+      "instance-5dd71bad-f3c6-360e-b15f-3c8473c42cdb:edit:4"
+    ],
+    "default-instance-5dd71bad-f3c6-360e-b15f-3c8473c42cdb": [
+      "default-instance-5dd71bad-f3c6-360e-b15f-3c8473c42cdb:create"
+    ],
+    "qso-8c368e66-9f36-32fb-9f62-c170cafe5a2c": [
+      "qso-8c368e66-9f36-32fb-9f62-c170cafe5a2c:create",
+      "qso-8c368e66-9f36-32fb-9f62-c170cafe5a2c:edit:1",
+      "qso-8c368e66-9f36-32fb-9f62-c170cafe5a2c:edit:3"
+    ],
+    "qso-6b8346be-3601-3ef1-ac34-6f6fc7060ef9": [
+      "qso-6b8346be-3601-3ef1-ac34-6f6fc7060ef9:create"
+    ]
+  }
+}

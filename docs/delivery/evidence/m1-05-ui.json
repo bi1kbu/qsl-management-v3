@@ -1,0 +1,14 @@
+{
+  "checkedAt": "2026-10-20T11:32:07.007621+00:00",
+  "callsignId": "instance-3ca900fd-f970-3730-8854-87269aa72092",
+  "cardId": "card-f05625fe-d7a1-3981-b5e9-c44e971d2db5",
+  "parcelId": "parcel-1a332760-e9e9-393a-9349-d1cd4f155e91",
+  "continuedPersistedTask": true,
+  "originalReturnActorAndTimePreserved": true,
+  "deletedListAndQueryContextVerified": true,
+  "softDeleteAndReturnsRetainedStock": true,
+  "releaseChangedOccupancyOnce": true,
+  "qsoAndCardSnapshotUnchanged": true,
+  "desktopViewport": "1280x720",
+  "backendNarrowScreen": "deferred-by-user"
+}

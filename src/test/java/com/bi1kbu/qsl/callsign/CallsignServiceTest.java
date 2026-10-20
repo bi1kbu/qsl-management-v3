@@ -9,107 +9,739 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.bi1kbu.qsl.api.ApiModels;
+import com.bi1kbu.qsl.api.RequestIdentity;
+import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.data.domain.Sort;
 import org.springframework.web.server.ResponseStatusException;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import run.halo.app.extension.ListOptions;
 import run.halo.app.extension.ReactiveExtensionClient;
+import run.halo.app.extension.index.query.Queries;
+import run.halo.app.infra.utils.JsonUtils;
 
 class CallsignServiceTest {
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
-    private final CallsignService service = new CallsignService(client);
+    private final AuditWriter audit = mock(AuditWriter.class);
+    private CallsignOperations operations;
+    private CallsignService service;
     private final Map<String, CallsignInstance> instances = new HashMap<>();
     private final Map<String, Activity> activities = new HashMap<>();
+    private final Map<String, AuditEvent> events = new LinkedHashMap<>();
     private final Actor alice = new Actor("alice", false, true);
+    private final Actor bob = new Actor("bob", false, true);
+    private final Actor admin = new Actor("administrator", true, false);
 
     @BeforeEach
     void storage() {
+        restartAfterIndexRebuild();
         when(client.fetch(eq(CallsignInstance.class), anyString())).thenAnswer(invocation ->
-            Mono.defer(() -> Mono.justOrEmpty(instances.get(invocation.getArgument(1)))));
+            Mono.fromSupplier(() -> copy(instances.get(invocation.getArgument(1)))));
         when(client.fetch(eq(Activity.class), anyString())).thenAnswer(invocation ->
-            Mono.defer(() -> Mono.justOrEmpty(activities.get(invocation.getArgument(1)))));
-        when(client.create(any(CallsignInstance.class))).thenAnswer(invocation -> Mono.fromSupplier(() -> {
-            CallsignInstance instance = invocation.getArgument(0);
-            instances.put(instance.getMetadata().getName(), instance);
-            return instance;
-        }));
-        when(client.create(any(Activity.class))).thenAnswer(invocation -> Mono.fromSupplier(() -> {
-            Activity activity = invocation.getArgument(0);
-            activities.put(activity.getMetadata().getName(), activity);
-            return activity;
-        }));
-        when(client.update(any(CallsignInstance.class))).thenAnswer(invocation ->
-            Mono.just(invocation.getArgument(0)));
+            Mono.fromSupplier(() -> copy(activities.get(invocation.getArgument(1)))));
+        when(client.listAll(eq(CallsignInstance.class), any(ListOptions.class),
+            any(Sort.class))).thenAnswer(invocation ->
+                Flux.defer(() -> listedInstances(invocation.getArgument(1))));
+        successfulCreates();
+        successfulUpdates();
+        successfulAudit();
     }
 
     @Test
-    void sameTextCreatesIsolatedInstancesAndDefaultActivities() {
-        var one = service.create(alice, request("BI1KBU")).block();
-        var two = service.create(alice, request("BI1KBU")).block();
+    void sameTextAndRequestKeyRemainIsolatedBetweenOwners() {
+        var input = request("BI1KBU");
+        var one = service.create(alice, input).block();
+        var two = service.create(bob, input).block();
         assertThat(one.callsignId()).isNotEqualTo(two.callsignId());
         assertThat(one.defaultActivity().activityId()).isNotEqualTo(two.defaultActivity().activityId());
+        assertThat(instances).hasSize(2);
         assertThat(activities).hasSize(2);
+        assertThat(events).hasSize(4);
+        assertThat(one.profile()).isEqualTo(CallsignProfile.empty());
+        assertThat(one.auditPending()).isFalse();
     }
 
     @Test
-    void repeatRequestReturnsOriginalInstanceAndRejectsChangedContent() {
-        var request = request("BI1KBU");
-        var original = service.create(alice, request).block();
-        assertThat(service.create(alice, request).block()).isEqualTo(original);
-        assertThat(activities).hasSize(1);
-        assertThatThrownBy(() -> service.create(alice,
-            new ApiModels.CreateInstance(request.requestId(), "BG4ABC")).block())
-            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("409");
-    }
-
-    @Test
-    void failedDefaultCreationIsNotUsableAndSameRequestResumesIt() {
-        var failOnce = new AtomicBoolean(true);
-        when(client.create(any(Activity.class))).thenAnswer(invocation -> Mono.defer(() -> {
-            if (failOnce.getAndSet(false)) {
-                return Mono.error(new IllegalStateException("storage unavailable"));
-            }
-            Activity activity = invocation.getArgument(0);
-            activities.put(activity.getMetadata().getName(), activity);
-            return Mono.just(activity);
-        }));
-        var request = request("BI1KBU");
-        assertThatThrownBy(() -> service.create(alice, request).block())
-            .hasMessageContaining("storage unavailable");
-        var partial = instances.values().iterator().next();
-        assertThat(partial.getSpec().ready()).isFalse();
-        assertThatThrownBy(() -> service.requireAccessible(alice, partial.getMetadata().getName()).block())
-            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("409");
-        var result = service.create(alice, request).block();
-        assertThat(result.callsignId()).isEqualTo(partial.getMetadata().getName());
+    void repeatCreationKeepsOneDefaultActivityAndTwoOriginalEvents() {
+        var input = request("BI1KBU");
+        var original = service.create(alice, input).block();
+        assertThat(service.create(alice, input).block()).isEqualTo(original);
         assertThat(instances).hasSize(1);
         assertThat(activities).hasSize(1);
-        assertThat(partial.getSpec().ready()).isTrue();
+        assertThat(events).hasSize(2);
+        var creation = events.get(original.callsignId() + ":create");
+        assertThat(creation.actor()).isEqualTo("alice");
+        assertThat(creation.occurredAt()).isEqualTo(original.createdAt());
+        assertThat(creation.changes()).containsExactly(
+            new AuditEvent.Change("callsign", null, "BI1KBU"),
+            new AuditEvent.Change("ownerUsername", null, "alice"),
+            new AuditEvent.Change("defaultActivityId", null, original.defaultActivity().activityId()));
+        var activity = events.get(original.defaultActivity().activityId() + ":create");
+        assertThat(activity.actor()).isEqualTo(creation.actor());
+        assertThat(activity.occurredAt()).isEqualTo(creation.occurredAt());
+        assertThat(activity.resource()).isEqualTo("Activity");
+        assertThat(activity.action()).isEqualTo("CREATE");
+        assertStatus(409, () -> service.create(alice,
+            new ApiModels.CreateInstance(input.requestId(), "BG4ABC")).block());
     }
 
     @Test
-    void deniedOtherOwnerAndBlockedOwnerButSuperuserCanInspect() {
-        var result = service.create(alice, request("BI1KBU")).block();
-        assertThatThrownBy(() -> service.requireAccessible(new Actor("bob", false, true),
-            result.callsignId()).block()).hasMessageContaining("403");
-        var instance = instances.get(result.callsignId());
-        var spec = instance.getSpec();
-        instance.setSpec(new CallsignInstance.Spec(spec.callsign(), spec.ownerUsername(),
-            spec.defaultActivityId(), true, true, spec.createdBy(), spec.createdAt(),
-            "administrator", Instant.now()));
-        assertThatThrownBy(() -> service.requireAccessible(alice, result.callsignId()).block())
-            .hasMessageContaining("403");
-        assertThat(service.requireAccessible(new Actor("administrator", true, false),
-            result.callsignId()).block()).isSameAs(instance);
+    void profileCorrectionPreservesIdentityAndOriginalCreateReplaysCurrentValues() {
+        var input = request("BI1KBU");
+        var original = service.create(alice, input).block();
+        var profile = contact();
+        var edited = service.editProfile(admin, original.callsignId(),
+            edit(original.version(), "BG4ABC", profile)).block();
+        assertThat(edited.callsign()).isEqualTo("BG4ABC");
+        assertThat(edited.profile()).isEqualTo(profile);
+        assertThat(edited.callsignId()).isEqualTo(original.callsignId());
+        assertThat(edited.defaultActivity()).isEqualTo(original.defaultActivity());
+        assertThat(edited.ownerUsername()).isEqualTo("alice");
+        assertThat(edited.createdAt()).isEqualTo(original.createdAt());
+        assertThat(edited.updatedBy()).isEqualTo(admin.username());
+        assertThat(instances.get(edited.callsignId()).getSpec().createdBy()).isEqualTo("alice");
+        assertThat(service.create(alice, input).block()).isEqualTo(edited);
+        assertStatus(409, () -> service.create(alice,
+            new ApiModels.CreateInstance(input.requestId(), "BG4ABC")).block());
+        var event = events.get(original.callsignId() + ":edit:" + original.version());
+        assertThat(event.actor()).isEqualTo(admin.username());
+        assertThat(event.occurredAt()).isEqualTo(edited.updatedAt());
+        assertThat(event.changes()).containsExactly(
+            new AuditEvent.Change("callsign", "BI1KBU", "BG4ABC"),
+            new AuditEvent.Change("grid", null, profile.grid()),
+            new AuditEvent.Change("address", null, profile.address()),
+            new AuditEvent.Change("recipient", null, profile.recipient()),
+            new AuditEvent.Change("postalCode", null, profile.postalCode()),
+            new AuditEvent.Change("country", null, profile.country()),
+            new AuditEvent.Change("phone", null, profile.phone()),
+            new AuditEvent.Change("email", null, profile.email()));
+        assertThat(events).hasSize(3);
+    }
+
+    @Test
+    void optionalProfileValuesCanBeClearedWithoutInventingDefaults() {
+        var original = service.create(alice, request("BI1KBU")).block();
+        var populated = service.editProfile(alice, original.callsignId(),
+            edit(original.version(), "BI1KBU", contact())).block();
+        var empty = service.editProfile(alice, original.callsignId(),
+            edit(populated.version(), "BI1KBU", CallsignProfile.empty())).block();
+        assertThat(empty.profile()).isEqualTo(CallsignProfile.empty());
+        assertThat(empty.createdAt()).isEqualTo(original.createdAt());
+        assertThat(events.get(empty.callsignId() + ":edit:" + populated.version()).changes())
+            .hasSize(7).allSatisfy(change -> {
+                assertThat(change.before()).isNotNull();
+                assertThat(change.after()).isNull();
+            });
+    }
+
+    @Test
+    void noChangeReadsAndCompletedRetryDoNotWriteOrRecordAudit() {
+        var original = service.create(alice, request("BI1KBU")).block();
+        assertThat(service.editProfile(admin, original.callsignId(),
+            edit(original.version(), " BI1KBU ", CallsignProfile.empty())).block()).isEqualTo(original);
+        assertThat(service.get(admin, original.callsignId()).block()).isEqualTo(original);
+        assertThat(service.retryAudit(admin, original.callsignId()).block()).isEqualTo(original);
+        assertThat(events).hasSize(2);
+    }
+
+    @Test
+    void invalidProfileAndVersionCannotMutateStoredRecord() {
+        var original = service.create(alice, request("BI1KBU")).block();
+        for (Long version : new Long[] {null, -1L}) {
+            assertStatus(400, () -> service.editProfile(alice, original.callsignId(),
+                edit(version, "BG4ABC", contact())).block());
+        }
+        assertStatus(409, () -> service.editProfile(alice, original.callsignId(),
+            edit(original.version() - 1, "BG4ABC", contact())).block());
+        for (String callsign : new String[] {null, " ", "BI1KBU/P"}) {
+            assertStatus(400, () -> service.editProfile(alice, original.callsignId(),
+                edit(original.version(), callsign, contact())).block());
+        }
+        var invalid = new CallsignProfile("ZZ99", null, null, null, null, null, "invalid");
+        assertStatus(400, () -> service.editProfile(alice, original.callsignId(),
+            edit(original.version(), "BG4ABC", invalid)).block());
+        assertThat(service.get(alice, original.callsignId()).block()).isEqualTo(original);
+        assertThat(events).hasSize(2);
+    }
+
+    @Test
+    void otherOwnerAndBlockedOwnerCannotReadEditOrRetryButSuperuserCan() {
+        var original = service.create(alice, request("BI1KBU")).block();
+        var id = original.callsignId();
+        assertStatus(403, () -> service.get(bob, id).block());
+        assertStatus(403, () -> service.editProfile(bob, id, edit(original.version(), "BG4ABC", contact())).block());
+        assertStatus(403, () -> service.retryAudit(bob, id).block());
+        var stored = copy(instances.get(id));
+        var spec = stored.getSpec();
+        stored.setSpec(new CallsignInstance.Spec(spec.callsign(), spec.ownerUsername(), spec.defaultActivityId(),
+            true, true, spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt()));
+        instances.put(id, copy(stored));
+        assertStatus(403, () -> service.get(alice, id).block());
+        assertStatus(403, () -> service.editProfile(alice, id, edit(original.version(), "BG4ABC", contact())).block());
+        assertStatus(403, () -> service.retryAudit(alice, id).block());
+        assertThat(service.get(admin, id).block()).isEqualTo(original);
+        assertThat(service.editProfile(admin, id, edit(original.version(), "BG4ABC", contact())).block()
+            .updatedBy()).isEqualTo(admin.username());
+        assertThat(instances.get(id).getSpec().blocked()).isTrue();
+    }
+
+    @Test
+    void missingOrForeignDefaultActivityIsReportedInsteadOfFabricated() {
+        var original = service.create(alice, request("BI1KBU")).block();
+        String activityId = original.defaultActivity().activityId();
+        var activity = activities.remove(activityId);
+        assertStatus(409, () -> service.get(alice, original.callsignId()).block());
+        var spec = activity.getSpec();
+        activity.setSpec(new Activity.Spec("another-instance", spec.name(), true,
+            spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt()));
+        activities.put(activityId, copy(activity));
+        assertStatus(409, () -> service.get(alice, original.callsignId()).block());
+        assertStatus(404, () -> service.get(alice, "missing").block());
+        assertThat(events).hasSize(2);
+    }
+
+    @Test
+    void actualCasConflictReturns409WithoutPausingLaterEdits() {
+        var original = service.create(alice, request("BI1KBU")).block();
+        var replacement = edit(original.version(), "BG4ABC", contact());
+        when(client.update(any(CallsignInstance.class)))
+            .thenReturn(Mono.error(new OptimisticLockingFailureException("concurrent write")));
+        assertStatus(409, () -> service.editProfile(alice, original.callsignId(), replacement).block());
+        assertThat(service.get(alice, original.callsignId()).block()).isEqualTo(original);
+        successfulUpdates();
+        assertThat(service.editProfile(alice, original.callsignId(), replacement).block().callsign()).isEqualTo("BG4ABC");
+        assertThat(events).hasSize(3);
+    }
+
+    @Test
+    void duplicateStorageCreateIsAConflictAndDoesNotPauseNewRequests() {
+        when(client.create(any(CallsignInstance.class))).thenReturn(Mono.error(new DuplicateKeyException("race")));
+        assertStatus(409, () -> service.create(alice, request("BI1KBU")).block());
+        assertThat(instances).isEmpty();
+        successfulCreates();
+        assertThat(service.create(alice, request("BI1KBU")).block().auditPending()).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"CallsignInstance", "Activity"})
+    void creationAuditFailureResumesDefaultActivityWithOriginalEvents(String failedResource) {
+        var input = request("BI1KBU");
+        when(audit.append(any(AuditEvent.class))).thenAnswer(invocation -> Mono.fromRunnable(() -> {
+            AuditEvent event = invocation.getArgument(0);
+            if (event.resource().equals(failedResource)) throw new IllegalStateException("audit offline");
+            append(event);
+        }));
+        assertStatus(503, () -> service.create(alice, input).block());
+        String id = instanceId(input);
+        var partial = copy(instances.get(id));
+        var activity = copy(activities.get(partial.getSpec().defaultActivityId()));
+        assertThat(partial.getSpec().ready()).isFalse();
+        assertThat(activity.getPendingAudit()).isNotNull();
+        assertStatus(409, () -> service.requireAccessible(alice, id).block());
+        assertStatus(409, () -> service.retryAudit(admin, id).block());
+        var originalActivityEvent = activity.getPendingAudit();
+        successfulAudit();
+        var recovered = service.create(alice, input).block();
+        assertThat(recovered.callsignId()).isEqualTo(id);
+        assertThat(recovered.createdAt()).isEqualTo(partial.getSpec().createdAt());
+        assertThat(recovered.updatedBy()).isEqualTo("alice");
+        assertThat(recovered.auditPending()).isFalse();
+        assertThat(events.get(originalActivityEvent.id())).isEqualTo(originalActivityEvent);
+        assertThat(events.values()).allSatisfy(event -> assertThat(event.actor()).isEqualTo("alice"));
+        assertThat(service.create(alice, input).block()).isEqualTo(recovered);
+        assertThat(instances).hasSize(1);
+        assertThat(activities).hasSize(1);
+        assertThat(events).hasSize(2);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"instance,false", "instance,true", "activity,false", "activity,true"})
+    void uncertainCreationPausesIndexesUntilRebuildAndOriginalRequestRecovers(String target, boolean afterCommit) {
+        var input = request("BI1KBU");
+        if (target.equals("instance")) {
+            when(client.create(any(CallsignInstance.class))).thenAnswer(invocation -> Mono.defer(() -> {
+                if (afterCommit) persist(invocation.getArgument(0), true);
+                return Mono.error(new IllegalStateException("instance write outcome unknown"));
+            }));
+        } else {
+            when(client.create(any(Activity.class))).thenAnswer(invocation -> Mono.defer(() -> {
+                if (afterCommit) persistActivity(invocation.getArgument(0), true);
+                return Mono.error(new IllegalStateException("activity write outcome unknown"));
+            }));
+        }
+        assertStatus(503, () -> service.create(alice, input).block());
+        assertStatus(503, () -> service.create(alice, input).block());
+        assertStatus(503, () -> service.list(alice).block());
+        assertThat(events).isEmpty();
+        assertThat(instances).hasSize(target.equals("activity") || afterCommit ? 1 : 0);
+        assertThat(activities).hasSize(target.equals("activity") && afterCommit ? 1 : 0);
+        Instant originalTime = instances.isEmpty() ? null : instances.get(instanceId(input)).getSpec().createdAt();
+        successfulCreates();
+        restartAfterIndexRebuild();
+        var recovered = service.create(alice, input).block();
+        if (originalTime != null) assertThat(recovered.createdAt()).isEqualTo(originalTime);
+        assertThat(recovered.auditPending()).isFalse();
+        assertThat(instances).hasSize(1);
+        assertThat(activities).hasSize(1);
+        assertThat(events).hasSize(2);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"instance,false", "instance,true", "activity,false", "activity,true"})
+    void lostCreationAuditAcknowledgementRecoversWithoutDuplicatingEvents(String target, boolean afterCommit) {
+        var failOnce = new AtomicBoolean(true);
+        if (target.equals("instance")) {
+            when(client.update(any(CallsignInstance.class))).thenAnswer(invocation -> Mono.fromSupplier(() -> {
+                CallsignInstance value = invocation.getArgument(0);
+                if (!value.getSpec().ready() && value.getPendingAudit() == null && failOnce.getAndSet(false)) {
+                    if (afterCommit) persist(value, false);
+                    throw new IllegalStateException("instance ack unknown");
+                }
+                return persist(value, false);
+            }));
+        } else {
+            when(client.update(any(Activity.class))).thenAnswer(invocation -> Mono.fromSupplier(() -> {
+                Activity value = invocation.getArgument(0);
+                if (value.getPendingAudit() == null && failOnce.getAndSet(false)) {
+                    if (afterCommit) persistActivity(value, false);
+                    throw new IllegalStateException("activity ack unknown");
+                }
+                return persistActivity(value, false);
+            }));
+        }
+        var input = request("BI1KBU");
+        assertStatus(503, () -> service.create(alice, input).block());
+        assertStatus(503, () -> service.create(alice, input).block());
+        var original = copy(instances.get(instanceId(input)));
+        var preservedEvents = new LinkedHashMap<>(events);
+        assertThat(original.getSpec().ready()).isFalse();
+        restartAfterIndexRebuild();
+        var recovered = service.create(alice, input).block();
+        assertThat(recovered.createdAt()).isEqualTo(original.getSpec().createdAt());
+        assertThat(recovered.updatedBy()).isEqualTo(original.getSpec().updatedBy());
+        assertThat(events).containsAllEntriesOf(preservedEvents).hasSize(2);
+        assertThat(activities).hasSize(1);
+        assertThat(activities.get(recovered.defaultActivity().activityId()).getPendingAudit()).isNull();
+        assertThat(service.create(alice, input).block()).isEqualTo(recovered);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void finalReadyWriteUnknownIsNotSuccessAndRecoveryDoesNotRecreateAnything(boolean afterCommit) {
+        var failOnce = new AtomicBoolean(true);
+        when(client.update(any(CallsignInstance.class))).thenAnswer(invocation -> Mono.fromSupplier(() -> {
+            CallsignInstance value = invocation.getArgument(0);
+            if (value.getSpec().ready() && failOnce.getAndSet(false)) {
+                if (afterCommit) persist(value, false);
+                throw new IllegalStateException("final ready unknown");
+            }
+            return persist(value, false);
+        }));
+        var input = request("BI1KBU");
+        assertStatus(503, () -> service.create(alice, input).block());
+        var before = copy(instances.get(instanceId(input)));
+        assertThat(before.getSpec().ready()).isEqualTo(afterCommit);
+        assertThat(events).hasSize(2);
+        assertStatus(503, () -> service.create(alice, input).block());
+        restartAfterIndexRebuild();
+        var recovered = service.create(alice, input).block();
+        assertThat(recovered.createdAt()).isEqualTo(before.getSpec().createdAt());
+        assertThat(activities).hasSize(1);
+        assertThat(events).hasSize(2);
+    }
+
+    @Test
+    void pendingProfileEditIsDiscoverableAndCannotBeOverwrittenOrReattributed() {
+        var input = request("BI1KBU");
+        var original = service.create(alice, input).block();
+        when(audit.append(any())).thenReturn(Mono.error(new IllegalStateException("audit offline")));
+        assertStatus(503, () -> service.editProfile(admin, original.callsignId(),
+            edit(original.version(), "BG4ABC", contact())).block());
+        var pendingView = service.get(alice, original.callsignId()).block();
+        var pending = instances.get(original.callsignId()).getPendingAudit();
+        assertThat(pendingView.auditPending()).isTrue();
+        assertThat(pendingView.callsign()).isEqualTo("BG4ABC");
+        assertThat(service.create(alice, input).block()).isEqualTo(pendingView);
+        assertStatus(409, () -> service.editProfile(alice, original.callsignId(),
+            edit(pendingView.version(), "BI1KBU", CallsignProfile.empty())).block());
+        successfulAudit();
+        var recovered = service.retryAudit(alice, original.callsignId()).block();
+        assertThat(recovered.auditPending()).isFalse();
+        assertThat(recovered.profile()).isEqualTo(pendingView.profile());
+        assertThat(recovered.updatedBy()).isEqualTo(admin.username());
+        assertThat(recovered.updatedAt()).isEqualTo(pendingView.updatedAt());
+        assertThat(recovered.createdAt()).isEqualTo(original.createdAt());
+        assertThat(events.get(pending.id())).isEqualTo(pending);
+        assertThat(service.retryAudit(alice, original.callsignId()).block()).isEqualTo(recovered);
+        assertThat(events).hasSize(3);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void unknownProfileCommitPreservesDurableStateAndRequiresIndexRecovery(boolean afterCommit) {
+        var input = request("BI1KBU");
+        var original = service.create(alice, input).block();
+        when(client.update(any(CallsignInstance.class))).thenAnswer(invocation -> Mono.defer(() -> {
+            if (afterCommit) persist(invocation.getArgument(0), false);
+            return Mono.error(new IllegalStateException("profile commit unknown"));
+        }));
+        var change = edit(original.version(), "BG4ABC", contact());
+        assertStatus(503, () -> service.editProfile(admin, original.callsignId(), change).block());
+        var current = service.get(alice, original.callsignId()).block();
+        assertThat(current.auditPending()).isEqualTo(afterCommit);
+        assertThat(current.callsign()).isEqualTo(afterCommit ? "BG4ABC" : "BI1KBU");
+        assertStatus(503, () -> service.retryAudit(alice, original.callsignId()).block());
+        assertStatus(503, () -> service.list(alice).block());
+        successfulUpdates();
+        restartAfterIndexRebuild();
+        var recovered = afterCommit ? service.retryAudit(alice, original.callsignId()).block()
+            : service.editProfile(admin, original.callsignId(), change).block();
+        assertThat(recovered.callsign()).isEqualTo("BG4ABC");
+        assertThat(recovered.updatedBy()).isEqualTo(admin.username());
+        if (afterCommit) assertThat(recovered.updatedAt()).isEqualTo(current.updatedAt());
+        assertThat(recovered.createdAt()).isEqualTo(original.createdAt());
+        assertThat(service.create(alice, input).block()).isEqualTo(recovered);
+        assertThat(events).hasSize(3);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void lostProfileAuditAcknowledgementRecoversOnceWithOriginalActorAndTime(boolean afterCommit) {
+        var original = service.create(alice, request("BI1KBU")).block();
+        var failOnce = new AtomicBoolean(true);
+        when(client.update(any(CallsignInstance.class))).thenAnswer(invocation -> Mono.fromSupplier(() -> {
+            CallsignInstance value = invocation.getArgument(0);
+            if (value.getPendingAudit() == null && failOnce.getAndSet(false)) {
+                if (afterCommit) persist(value, false);
+                throw new IllegalStateException("profile ack unknown");
+            }
+            return persist(value, false);
+        }));
+        assertStatus(503, () -> service.editProfile(admin, original.callsignId(),
+            edit(original.version(), "BG4ABC", contact())).block());
+        var before = service.get(alice, original.callsignId()).block();
+        assertThat(before.auditPending()).isEqualTo(!afterCommit);
+        var originalEvents = new LinkedHashMap<>(events);
+        assertStatus(503, () -> service.retryAudit(alice, original.callsignId()).block());
+        restartAfterIndexRebuild();
+        var recovered = service.retryAudit(alice, original.callsignId()).block();
+        assertThat(recovered.auditPending()).isFalse();
+        assertThat(recovered.updatedBy()).isEqualTo(admin.username());
+        assertThat(recovered.updatedAt()).isEqualTo(before.updatedAt());
+        assertThat(events).isEqualTo(originalEvents).hasSize(3);
+        assertThat(service.retryAudit(alice, original.callsignId()).block()).isEqualTo(recovered);
+    }
+
+
+    @Test
+    void legacyFirstActualEditCapturesCreationDigestWithoutInventingOldCreationEvents() {
+        var input = request("BI1KBU/P");
+        var id = instanceId(input);
+        Instant created = Instant.parse("2026-10-18T01:00:00Z");
+        seedLegacy(id, "BI1KBU/P", created);
+        var unchanged = service.create(alice, input).block();
+        assertThat(unchanged.version()).isEqualTo(7L);
+        assertThat(instances.get(id).getCreationDigest()).isNull();
+        assertThat(events).isEmpty();
+        var edited = service.editProfile(admin, id, edit(7L, "BG4ABC", contact())).block();
+        assertThat(instances.get(id).getCreationDigest()).isEqualTo(RequestIdentity.digest("BI1KBU/P"));
+        assertThat(service.create(alice, input).block()).isEqualTo(edited);
+        assertThat(edited.createdAt()).isEqualTo(created);
+        assertThat(events.values()).extracting(AuditEvent::action).containsExactly("MANUAL_UPDATE");
+    }
+
+    @Test
+    void legacyCallsignSuffixIsNotSilentlySplitOrRewrittenOnRead() {
+        String id = "legacy-instance";
+        seedLegacy(id, "BI1KBU/P", Instant.parse("2026-10-18T01:00:00Z"));
+        var view = service.get(alice, id).block();
+        assertThat(view.callsign()).isEqualTo("BI1KBU/P");
+        assertThat(view.profile()).isEqualTo(CallsignProfile.empty());
+        assertThat(view.version()).isEqualTo(7L);
+        assertThat(events).isEmpty();
+    }
+
+    @Test
+    void stoppedIndexesRejectWritesAndListButDirectReadRemainsAvailable() {
+        var original = service.create(alice, request("BI1KBU")).block();
+        operations.indexesStopped();
+        assertStatus(503, () -> service.list(alice).block());
+        assertStatus(503, () -> service.create(alice, request("BG4ABC")).block());
+        assertStatus(503, () -> service.editProfile(alice, original.callsignId(),
+            edit(original.version(), "BG4ABC", contact())).block());
+        assertThat(service.get(alice, original.callsignId()).block()).isEqualTo(original);
+        restartAfterIndexRebuild();
+        assertThat(service.editProfile(alice, original.callsignId(),
+            edit(original.version(), "BG4ABC", contact())).block().callsign()).isEqualTo("BG4ABC");
+    }
+
+    private void seedLegacy(String id, String callsign, Instant created) {
+        var instance = new CallsignInstance();
+        instance.setMetadata(RequestIdentity.metadata(id));
+        instance.getMetadata().setVersion(7L);
+        instance.setSpec(new CallsignInstance.Spec(callsign, "alice", "default-" + id,
+            true, false, "alice", created, "alice", created));
+        instances.put(id, copy(instance));
+        var activity = new Activity();
+        activity.setMetadata(RequestIdentity.metadata("default-" + id));
+        activity.getMetadata().setVersion(3L);
+        activity.setSpec(new Activity.Spec(id, "默认活动", true, "alice", created, "alice", created));
+        activities.put("default-" + id, copy(activity));
+    }
+
+    private void restartAfterIndexRebuild() {
+        operations = new CallsignOperations();
+        operations.indexesReady();
+        service = new CallsignService(client, audit, operations);
+    }
+
+    private void successfulCreates() {
+        when(client.create(any(CallsignInstance.class))).thenAnswer(invocation ->
+            Mono.fromSupplier(() -> persist(invocation.getArgument(0), true)));
+        when(client.create(any(Activity.class))).thenAnswer(invocation ->
+            Mono.fromSupplier(() -> persistActivity(invocation.getArgument(0), true)));
+    }
+
+    private void successfulUpdates() {
+        when(client.update(any(CallsignInstance.class))).thenAnswer(invocation ->
+            Mono.fromSupplier(() -> persist(invocation.getArgument(0), false)));
+        when(client.update(any(Activity.class))).thenAnswer(invocation ->
+            Mono.fromSupplier(() -> persistActivity(invocation.getArgument(0), false)));
+    }
+
+    private void successfulAudit() {
+        when(audit.append(any(AuditEvent.class))).thenAnswer(invocation ->
+            Mono.fromRunnable(() -> append(invocation.getArgument(0))));
+    }
+
+    private void append(AuditEvent event) {
+        var previous = events.putIfAbsent(event.id(), event);
+        assertThat(previous == null || previous.equals(event)).isTrue();
+    }
+
+    private CallsignInstance persist(CallsignInstance value, boolean creating) {
+        var saved = copy(value);
+        var id = saved.getMetadata().getName();
+        var previous = instances.get(id);
+        if (creating) {
+            if (previous != null) throw new DuplicateKeyException("existing instance");
+            saved.getMetadata().setVersion(1L);
+        } else {
+            if (previous == null || !previous.getMetadata().getVersion().equals(saved.getMetadata().getVersion())) {
+                throw new OptimisticLockingFailureException("stale instance storage version");
+            }
+            saved.getMetadata().setVersion(previous.getMetadata().getVersion() + 1);
+        }
+        instances.put(id, copy(saved));
+        return copy(saved);
+    }
+
+    private Activity persistActivity(Activity value, boolean creating) {
+        var saved = copy(value);
+        var id = saved.getMetadata().getName();
+        var previous = activities.get(id);
+        if (creating) {
+            if (previous != null) throw new DuplicateKeyException("existing activity");
+            saved.getMetadata().setVersion(1L);
+        } else {
+            if (previous == null || !previous.getMetadata().getVersion().equals(saved.getMetadata().getVersion())) {
+                throw new OptimisticLockingFailureException("stale activity storage version");
+            }
+            saved.getMetadata().setVersion(previous.getMetadata().getVersion() + 1);
+        }
+        activities.put(id, copy(saved));
+        return copy(saved);
+    }
+
+    private static CallsignInstance copy(CallsignInstance value) {
+        return value == null ? null : JsonUtils.jsonToObject(JsonUtils.objectToJson(value), CallsignInstance.class);
+    }
+
+    private static Activity copy(Activity value) {
+        return value == null ? null : JsonUtils.jsonToObject(JsonUtils.objectToJson(value), Activity.class);
+    }
+
+    private static String instanceId(ApiModels.CreateInstance input) {
+        return RequestIdentity.name("instance", "alice", input.requestId());
+    }
+
+    private static ApiModels.EditProfile edit(Long version, String callsign, CallsignProfile profile) {
+        return new ApiModels.EditProfile(version, callsign, profile.grid(), profile.address(), profile.recipient(),
+            profile.postalCode(), profile.country(), profile.phone(), profile.email());
+    }
+
+    private static CallsignProfile contact() {
+        return new CallsignProfile("OM89EX", "北京市测试路18号", "测试收件人", "100000",
+            "中国 / 测试地区", "分机 010-1234 #8", "test@example.invalid");
     }
 
     private static ApiModels.CreateInstance request(String callsign) {
         return new ApiModels.CreateInstance(UUID.randomUUID().toString(), callsign);
     }
+
+    private static void assertStatus(int status, Runnable operation) {
+        assertThatThrownBy(operation::run).isInstanceOfSatisfying(ResponseStatusException.class,
+            error -> assertThat(error.getStatusCode().value()).isEqualTo(status));
+    }
+
+
+    @Test
+    void incompleteCreationIsDiscoverableWithoutExposingForeignOrBlockedInstances() {
+        var ready = service.create(alice, request("BI1KBU")).block();
+        when(audit.append(any())).thenReturn(Mono.error(new IllegalStateException("audit offline")));
+        var ownRequest = request("BI1KBU");
+        var foreignRequest = request("BI1KBU");
+        var blockedRequest = request("BI1KBU");
+        assertStatus(503, () -> service.create(alice, ownRequest).block());
+        assertStatus(503, () -> service.create(bob, foreignRequest).block());
+        assertStatus(503, () -> service.create(alice, blockedRequest).block());
+        var blocked = instances.get(instanceId(blockedRequest));
+        var spec = blocked.getSpec();
+        blocked.setSpec(new CallsignInstance.Spec(spec.callsign(), spec.ownerUsername(), spec.defaultActivityId(),
+            false, true, spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt()));
+        String foreignId = RequestIdentity.name("instance", "bob", foreignRequest.requestId());
+        var mine = service.list(alice).block();
+        assertThat(mine.items()).containsExactly(ready);
+        assertThat(mine.incompleteItems()).extracting(ApiModels.IncompleteInstance::callsignId)
+            .containsExactly(instanceId(ownRequest));
+        assertThat(mine.incompleteItems().getFirst().createdAt())
+            .isEqualTo(instances.get(instanceId(ownRequest)).getSpec().createdAt());
+        assertThat(service.list(bob).block().incompleteItems())
+            .extracting(ApiModels.IncompleteInstance::callsignId).containsExactly(foreignId);
+        var site = service.list(admin).block();
+        assertThat(site.items()).containsExactly(ready);
+        assertThat(site.incompleteItems()).extracting(ApiModels.IncompleteInstance::callsignId)
+            .containsExactlyInAnyOrder(instanceId(ownRequest), foreignId, instanceId(blockedRequest));
+        assertThat(events).hasSize(2);
+        assertThat(instances.get(instanceId(ownRequest)).getPendingAudit()).isNotNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"CallsignInstance", "Activity"})
+    void completeByDiscoveredIdPreservesOriginalAuditAndRepeatedCompletionDoesNothing(String failedResource) {
+        var input = request("BI1KBU");
+        when(audit.append(any(AuditEvent.class))).thenAnswer(invocation -> Mono.fromRunnable(() -> {
+            AuditEvent event = invocation.getArgument(0);
+            if (event.resource().equals(failedResource)) throw new IllegalStateException("audit offline");
+            append(event);
+        }));
+        assertStatus(503, () -> service.create(alice, input).block());
+        var summary = service.list(alice).block().incompleteItems().getFirst();
+        assertThat(service.list(alice).block().items()).isEmpty();
+        var original = copy(instances.get(summary.callsignId()));
+        var activity = copy(activities.get(original.getSpec().defaultActivityId()));
+        var originalActivityEvent = activity.getPendingAudit();
+        successfulAudit();
+        var completed = service.complete(admin, summary.callsignId()).block();
+        assertThat(completed.callsignId()).isEqualTo(summary.callsignId());
+        assertThat(completed.createdAt()).isEqualTo(summary.createdAt());
+        assertThat(completed.updatedAt()).isEqualTo(original.getSpec().updatedAt());
+        assertThat(completed.updatedBy()).isEqualTo("alice");
+        assertThat(events.get(originalActivityEvent.id())).isEqualTo(originalActivityEvent);
+        assertThat(events.values()).hasSize(2).allSatisfy(event -> {
+            assertThat(event.actor()).isEqualTo("alice");
+            assertThat(event.occurredAt()).isEqualTo(original.getSpec().createdAt());
+        });
+        var completedEvents = new LinkedHashMap<>(events);
+        assertThat(service.complete(admin, summary.callsignId()).block()).isEqualTo(completed);
+        assertThat(service.complete(alice, summary.callsignId()).block()).isEqualTo(completed);
+        assertThat(events).isEqualTo(completedEvents);
+        assertThat(activities).hasSize(1);
+        assertThat(service.list(alice).block().items()).containsExactly(completed);
+        assertThat(service.list(alice).block().incompleteItems()).isEmpty();
+    }
+
+    @Test
+    void completeCanCreateMissingDefaultActivityAfterFailedWriteAndIndexRebuild() {
+        var input = request("BI1KBU");
+        when(client.create(any(Activity.class))).thenReturn(Mono.error(new IllegalStateException("write unavailable")));
+        assertStatus(503, () -> service.create(alice, input).block());
+        var partial = copy(instances.get(instanceId(input)));
+        assertThat(activities).isEmpty();
+        assertStatus(503, () -> service.complete(alice, partial.getMetadata().getName()).block());
+        successfulCreates();
+        restartAfterIndexRebuild();
+        var discovered = service.list(alice).block().incompleteItems().getFirst();
+        var completed = service.complete(alice, discovered.callsignId()).block();
+        assertThat(completed.createdAt()).isEqualTo(partial.getSpec().createdAt());
+        assertThat(activities).hasSize(1);
+        assertThat(events).hasSize(2);
+        assertThat(service.complete(alice, discovered.callsignId()).block()).isEqualTo(completed);
+    }
+
+    @Test
+    void completeUsesCurrentOwnerAndBlockedRulesAndRejectsUnknownId() {
+        var input = request("BI1KBU");
+        when(audit.append(any())).thenReturn(Mono.error(new IllegalStateException("audit offline")));
+        assertStatus(503, () -> service.create(alice, input).block());
+        String id = instanceId(input);
+        assertStatus(403, () -> service.complete(bob, id).block());
+        assertStatus(404, () -> service.complete(admin, "missing-instance").block());
+        var instance = instances.get(id);
+        var spec = instance.getSpec();
+        instance.setSpec(new CallsignInstance.Spec(spec.callsign(), spec.ownerUsername(), spec.defaultActivityId(),
+            false, true, spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt()));
+        assertStatus(403, () -> service.complete(alice, id).block());
+        assertThat(events).isEmpty();
+        successfulAudit();
+        var completed = service.complete(admin, id).block();
+        assertThat(completed.ownerUsername()).isEqualTo("alice");
+        assertThat(instances.get(id).getSpec().blocked()).isTrue();
+        assertStatus(403, () -> service.complete(alice, id).block());
+        assertThat(service.complete(admin, id).block()).isEqualTo(completed);
+    }
+
+    @Test
+    void completeReadyInstanceDoesNotAcknowledgePendingProfileEdit() {
+        var original = service.create(alice, request("BI1KBU")).block();
+        when(audit.append(any())).thenReturn(Mono.error(new IllegalStateException("audit offline")));
+        assertStatus(503, () -> service.editProfile(admin, original.callsignId(),
+            edit(original.version(), "BG4ABC", contact())).block());
+        var pending = service.get(alice, original.callsignId()).block();
+        assertThat(pending.auditPending()).isTrue();
+        assertThat(service.complete(alice, original.callsignId()).block()).isEqualTo(pending);
+        assertThat(service.complete(admin, original.callsignId()).block()).isEqualTo(pending);
+        assertThat(events).hasSize(2);
+    }
+
+    private Flux<CallsignInstance> listedInstances(ListOptions query) {
+        // Evaluate the supported equality conjunctions against stored facts; wrong/missing
+        // owner or blocked clauses must expose wrong rows and fail the observable list tests.
+        for (boolean ready : new boolean[] {false, true}) {
+            for (String owner : new String[] {null, "alice", "bob"}) {
+                for (String blocked : new String[] {null, "false", "true"}) {
+                    var candidate = ListOptions.builder().andQuery(
+                        Queries.equal("spec.ready", Boolean.toString(ready)));
+                    if (owner != null) candidate.andQuery(
+                        Queries.equal("spec.ownerUsername", owner));
+                    if (blocked != null) candidate.andQuery(
+                        Queries.equal("spec.blocked", blocked));
+                    if (query.equals(candidate.build())) {
+                        return Flux.fromStream(instances.values().stream()
+                            .filter(value -> value.getSpec().ready() == ready)
+                            .filter(value -> owner == null || owner.equals(value.getSpec().ownerUsername()))
+                            .filter(value -> blocked == null || Boolean.parseBoolean(blocked) == value.getSpec().blocked())
+                            .map(CallsignServiceTest::copy));
+                    }
+                }
+            }
+        }
+        throw new AssertionError("Unsupported instance lookup query: " + query);
+    }
+
 }

@@ -1,0 +1,11 @@
+{
+  "checkedAt": "2026-10-18T16:14:21.687035+00:00",
+  "base": "http://127.0.0.1:8091",
+  "callsignId": "instance-5dd71bad-f3c6-360e-b15f-3c8473c42cdb",
+  "qsoId": "qso-8c368e66-9f36-32fb-9f62-c170cafe5a2c",
+  "profileAndDefaultActivityUnchanged": true,
+  "qsoFieldsAndVersionsUnchanged": true,
+  "auditEventsUnchanged": true,
+  "cardSnapshotAndStockUnchanged": true,
+  "probeEndpointStatus": 404
+}

@@ -1,0 +1,17 @@
+{
+  "checkedAt": "2026-10-18T16:13:48.003250+00:00",
+  "callsignId": "instance-b070fbd9-c28e-31ce-8c7d-40a3bc9a672b",
+  "qsoId": "qso-0533d0b4-088c-37d2-a667-33e145c96abf",
+  "version": 0,
+  "eventId": "qso-0533d0b4-088c-37d2-a667-33e145c96abf:create",
+  "eventDate": "2026-10-18",
+  "createdBy": "m0-admin",
+  "createdAt": "2026-10-18T16:12:29.980656396Z",
+  "updatedBy": "m0-admin",
+  "updatedAt": "2026-10-18T16:12:29.980656396Z",
+  "pendingLeftForActualRestart": true,
+  "discoveredAfterRestart": true,
+  "originalActorAndTimePreserved": true,
+  "eventCountAfterRepeatedRetry": 1,
+  "pendingAfterRetry": 0
+}

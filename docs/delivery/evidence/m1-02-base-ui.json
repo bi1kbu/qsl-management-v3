@@ -1,0 +1,41 @@
+{
+  "recordedOn": "2026-10-19",
+  "recordedZone": "Asia/Shanghai",
+  "base": "http://localhost:8091",
+  "version": "3.0.0-m1.3",
+  "scope": "Image-free development slice; not complete M1-02 acceptance",
+  "actor": "m0-owner-a",
+  "viewport": {"width": 1744, "height": 1252},
+  "displayZone": "Asia/Shanghai",
+  "narrowViewportVerified": false,
+  "narrowVerificationDeferredByUser": true,
+  "callsignId": "instance-93323a2a-e9df-3faf-89bd-67c3e238cc30",
+  "cardDesignId": "card-design-0304a52d-59f7-3e64-9692-9d634835b053",
+  "batchId": "card-batch-61263a5b-20a2-36ab-90a6-dfb8617d7ffa",
+  "cardId": "card-cba983d3-0b92-33ad-b0e4-500f0a800e0d",
+  "passed": [
+    "Card management navigation exposes stock, QSL creation and Card records within the selected callsign instance",
+    "Native form creates a Chinese-named design and a batch with total quantity 20 and initial available 18",
+    "Before creation the batch shows occupied 0 and available 18, as distinct values",
+    "A real QSO can be selected from the paginated source list and reviewed with the selected design and batch",
+    "Review preserves actual complete callsigns, CW, 20m, unknown frequency, separate locations and mailing address",
+    "UTC 2026-10-18 23:45:56 displays as local 2026-10-19 07:45:56 UTC+08:00",
+    "Creating once opens the saved Card in CREATION with its independent QSO snapshot",
+    "Card records resolves the same Card ID and does not create another record",
+    "After installing the ordinary package and actually restarting Halo, the same batch shows total 20, initial 18, occupied 1 and available 17",
+    "The owner-a remembered login session remains available after the restart"
+  ],
+  "stockBeforeCreation": {"totalQuantity": 20, "initialAvailable": 18, "occupied": 0, "available": 18},
+  "stockAfterOrdinaryPackageRestart": {"totalQuantity": 20, "initialAvailable": 18, "occupied": 1, "available": 17},
+  "screenshots": [
+    "m1-02-base-ui-stock.png",
+    "m1-02-base-ui-review.png",
+    "m1-02-base-ui-card.png",
+    "m1-02-base-ui-stock-after.png"
+  ],
+  "limitations": [
+    "These screenshots and operations do not verify images or the subsequently confirmed QSO-detail shortcut",
+    "No narrow viewport evidence was collected",
+    "Completion of card production, card content editing, packing, dispatch and release UI remain later tasks"
+  ]
+}

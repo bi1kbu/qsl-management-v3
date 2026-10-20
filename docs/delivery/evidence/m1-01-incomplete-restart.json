@@ -1,0 +1,19 @@
+{
+  "checkedAt": "2026-10-18T16:14:54.888666+00:00",
+  "instanceCreateEventId": "instance-4dccc01c-d82a-3e64-bc29-d87a9df555b4:create",
+  "eventDate": "2026-10-18",
+  "defaultActivityId": "default-instance-4dccc01c-d82a-3e64-bc29-d87a9df555b4",
+  "createdBy": "m0-owner-a",
+  "callsignId": "instance-4dccc01c-d82a-3e64-bc29-d87a9df555b4",
+  "ownerUsername": "m0-owner-a",
+  "createdAt": "2026-10-18T16:12:29.991382933Z",
+  "eventId": "default-instance-4dccc01c-d82a-3e64-bc29-d87a9df555b4:create",
+  "pendingLeftForActualRestart": true,
+  "readyAfterBrowserCompletion": true,
+  "incompleteListingCleared": true,
+  "singleOriginalDefaultActivity": true,
+  "originalActorAndTimePreserved": true,
+  "eventCountPerObject": 1,
+  "repeatedCompleteUnchanged": true,
+  "unauthorizedAccessRejected": true
+}

@@ -5,8 +5,13 @@ import static run.halo.app.extension.index.query.Queries.equal;
 import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.api.RequestIdentity;
+import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -18,69 +23,88 @@ import run.halo.app.extension.ReactiveExtensionClient;
 @Component
 public class CallsignService {
     private final ReactiveExtensionClient client;
+    private final AuditWriter audit;
+    private final CallsignOperations operations;
 
-    public CallsignService(ReactiveExtensionClient client) {
+    public CallsignService(ReactiveExtensionClient client, AuditWriter audit, CallsignOperations operations) {
         this.client = client;
+        this.audit = audit;
+        this.operations = operations;
     }
 
     public Mono<ApiModels.Instances> list(Actor actor) {
-        var query = ListOptions.builder().andQuery(equal("spec.ready", "true"));
+        return operations.run(() -> {
+            var sort = Sort.by(Sort.Order.desc("metadata.creationTimestamp"), Sort.Order.asc("metadata.name"));
+            return client.listAll(CallsignInstance.class, instanceListOptions(actor, true), sort)
+                .concatMap(this::view).collectList()
+                .flatMap(items -> client.listAll(CallsignInstance.class, instanceListOptions(actor, false), sort)
+                    .map(instance -> new ApiModels.IncompleteInstance(instance.getMetadata().getName(),
+                        instance.getSpec().callsign(), instance.getSpec().ownerUsername(), instance.getSpec().createdAt()))
+                    .collectList().map(incomplete -> new ApiModels.Instances(items, incomplete, true)));
+        });
+    }
+
+    private static ListOptions instanceListOptions(Actor actor, boolean ready) {
+        var query = ListOptions.builder().andQuery(equal("spec.ready", Boolean.toString(ready)));
         if (!actor.superuser()) {
             query.andQuery(equal("spec.ownerUsername", actor.username()))
                 .andQuery(equal("spec.blocked", "false"));
         }
-        return client.listAll(CallsignInstance.class, query.build(),
-                Sort.by(Sort.Order.desc("metadata.creationTimestamp"),
-                    Sort.Order.asc("metadata.name")))
-            .concatMap(this::view)
-            .collectList()
-            .map(items -> new ApiModels.Instances(items, true));
+        return query.build();
     }
 
     public Mono<ApiModels.Instance> create(Actor actor, ApiModels.CreateInstance input) {
-        String callsign = InputText.required(input.callsign(), "呼号", 64);
-        String id = RequestIdentity.name("instance", actor.username(), input.requestId());
-        return client.fetch(CallsignInstance.class, id)
-            .switchIfEmpty(Mono.defer(() -> {
+        return operations.run(() -> {
+            String callsign = InputText.required(input.callsign(), "主呼号", 64);
+            String id = RequestIdentity.name("instance", actor.username(), input.requestId());
+            String digest = RequestIdentity.digest(callsign);
+            return client.fetch(CallsignInstance.class, id).switchIfEmpty(Mono.defer(() -> {
+                CallsignProfile.mainCallsign(callsign);
                 Instant now = Instant.now();
                 var instance = new CallsignInstance();
                 instance.setMetadata(RequestIdentity.metadata(id));
-                instance.setSpec(new CallsignInstance.Spec(callsign, actor.username(),
-                    "default-" + id, false, false, actor.username(), now, actor.username(), now));
-                // A failed acknowledgement can still mean the object was persisted. Re-read once;
-                // only an existing object with this request's identity can complete the request.
-                return client.create(instance).onErrorResume(error ->
-                    client.fetch(CallsignInstance.class, id).switchIfEmpty(Mono.error(error)));
-            }))
-            .flatMap(instance -> {
+                instance.setSpec(new CallsignInstance.Spec(callsign, actor.username(), "default-" + id,
+                    false, false, actor.username(), now, actor.username(), now));
+                instance.setCreationDigest(digest);
+                instance.setPendingAudit(event(instance, actor, now, "CREATE", "create", List.of(
+                    new AuditEvent.Change("callsign", null, callsign),
+                    new AuditEvent.Change("ownerUsername", null, actor.username()),
+                    new AuditEvent.Change("defaultActivityId", null, "default-" + id))));
+                return operations.write(client.create(instance));
+            })).flatMap(instance -> {
                 var spec = instance.getSpec();
-                if (!spec.callsign().equals(callsign) || !spec.ownerUsername().equals(actor.username())) {
-                    return Mono.error(new ResponseStatusException(HttpStatus.CONFLICT,
-                        "此请求编号已用于其他实例创建内容，请重新发起"));
+                String original = instance.getCreationDigest() == null
+                    ? RequestIdentity.digest(spec.callsign()) : instance.getCreationDigest();
+                if (!original.equals(digest) || !spec.ownerUsername().equals(actor.username())) {
+                    return Mono.error(conflict("此请求编号已用于其他实例创建内容，请重新发起"));
                 }
-                if (spec.blocked() && !actor.superuser()) {
-                    return Mono.error(forbidden());
-                }
-                return completeDefaultActivity(instance);
-            })
-            .flatMap(this::view);
+                checkOwner(actor, instance);
+                return spec.ready() ? Mono.just(instance) : completeDefaultActivity(instance);
+            }).flatMap(this::view);
+        });
+    }
+
+    public Mono<ApiModels.Instance> complete(Actor actor, String callsignId) {
+        return operations.run(() -> requireVisible(actor, callsignId)
+            .flatMap(instance -> instance.getSpec().ready() ? Mono.just(instance) : completeDefaultActivity(instance))
+            .flatMap(this::view));
     }
 
     public Mono<CallsignInstance> requireAccessible(Actor actor, String callsignId) {
+        return requireVisible(actor, callsignId).map(instance -> {
+            if (!instance.getSpec().ready()) {
+                throw conflict("呼号实例尚未完成创建，请从团队总览继续创建");
+            }
+            return instance;
+        });
+    }
+
+    private Mono<CallsignInstance> requireVisible(Actor actor, String callsignId) {
         return client.fetch(CallsignInstance.class, callsignId)
-            .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND,
-                "呼号实例不存在")))
-            .flatMap(instance -> {
-                var spec = instance.getSpec();
-                if (!actor.superuser()
-                    && (spec.blocked() || !spec.ownerUsername().equals(actor.username()))) {
-                    return Mono.error(forbidden());
-                }
-                if (!spec.ready()) {
-                    return Mono.error(new ResponseStatusException(HttpStatus.CONFLICT,
-                        "呼号实例尚未完成创建，请重试原创建请求"));
-                }
-                return Mono.just(instance);
+            .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "呼号实例不存在")))
+            .map(instance -> {
+                checkOwner(actor, instance);
+                return instance;
             });
     }
 
@@ -88,53 +112,144 @@ public class CallsignService {
         return requireAccessible(actor, callsignId).flatMap(this::view);
     }
 
+    public Mono<ApiModels.Instance> editProfile(Actor actor, String callsignId, ApiModels.EditProfile input) {
+        return operations.run(() -> requireAccessible(actor, callsignId).flatMap(instance -> {
+            if (input.version() == null || input.version() < 0) {
+                return Mono.error(InputText.invalid("须提供当前基本资料版本"));
+            }
+            if (instance.getPendingAudit() != null) {
+                return Mono.error(conflict("基本资料尚有审计待补记，请先补记后再编辑"));
+            }
+            if (!input.version().equals(instance.getMetadata().getVersion())) {
+                return Mono.error(conflict("基本资料已被修改，请重新读取后操作"));
+            }
+            String callsign = CallsignProfile.mainCallsign(input.callsign());
+            var profile = CallsignProfile.validate(input);
+            var spec = instance.getSpec();
+            var changes = profileChanges(spec.callsign(), profileOf(instance), callsign, profile);
+            if (changes.isEmpty()) {
+                return Mono.just(instance);
+            }
+            // M0 had no profile edit. Capture the original command before its first correction.
+            if (instance.getCreationDigest() == null) {
+                instance.setCreationDigest(RequestIdentity.digest(spec.callsign()));
+            }
+            Instant now = Instant.now();
+            instance.setSpec(new CallsignInstance.Spec(callsign, spec.ownerUsername(), spec.defaultActivityId(),
+                spec.ready(), spec.blocked(), spec.createdBy(), spec.createdAt(), actor.username(), now));
+            instance.setProfile(profile);
+            instance.setPendingAudit(event(instance, actor, now, "MANUAL_UPDATE", "edit:" + input.version(), changes));
+            return operations.write(client.update(instance)).flatMap(this::savePendingAudit);
+        }).flatMap(this::view));
+    }
+
+    public Mono<ApiModels.Instance> retryAudit(Actor actor, String callsignId) {
+        return operations.run(() -> requireAccessible(actor, callsignId)
+            .flatMap(this::savePendingAudit).flatMap(this::view));
+    }
+
     private Mono<CallsignInstance> completeDefaultActivity(CallsignInstance instance) {
         var spec = instance.getSpec();
-        return client.fetch(Activity.class, spec.defaultActivityId())
-            .switchIfEmpty(Mono.defer(() -> {
-                var activity = new Activity();
-                activity.setMetadata(RequestIdentity.metadata(spec.defaultActivityId()));
-                activity.setSpec(new Activity.Spec(instance.getMetadata().getName(), "默认活动",
-                    true, spec.createdBy(), spec.createdAt(), spec.createdBy(), spec.createdAt()));
-                return client.create(activity).onErrorResume(error ->
-                    client.fetch(Activity.class, spec.defaultActivityId())
-                        .switchIfEmpty(Mono.error(error)));
-            }))
-            .flatMap(activity -> {
-                verifyDefaultActivity(instance, activity);
-                if (spec.ready()) {
-                    return Mono.just(instance);
-                }
-                instance.setSpec(spec.completed());
-                return client.update(instance).onErrorResume(error ->
-                    client.fetch(CallsignInstance.class, instance.getMetadata().getName())
-                        .filter(current -> current.getSpec().equals(spec.completed()))
-                        .switchIfEmpty(Mono.error(error)));
-            });
+        return client.fetch(Activity.class, spec.defaultActivityId()).switchIfEmpty(Mono.defer(() -> {
+            var activity = new Activity();
+            activity.setMetadata(RequestIdentity.metadata(spec.defaultActivityId()));
+            activity.setSpec(new Activity.Spec(instance.getMetadata().getName(), "默认活动", true,
+                spec.createdBy(), spec.createdAt(), spec.createdBy(), spec.createdAt()));
+            activity.setPendingAudit(new AuditEvent(spec.defaultActivityId() + ":create", spec.createdAt(),
+                spec.createdBy(), instance.getMetadata().getName(), "Activity", spec.defaultActivityId(), "CREATE",
+                List.of(new AuditEvent.Change("name", null, "默认活动"),
+                    new AuditEvent.Change("callsignId", null, instance.getMetadata().getName()),
+                    new AuditEvent.Change("defaultActivity", null, "true"))));
+            return operations.write(client.create(activity));
+        })).flatMap(activity -> {
+            verifyDefaultActivity(instance, activity);
+            return savePendingAudit(instance).flatMap(saved -> saveActivityAudit(activity).then(Mono.defer(() -> {
+                saved.setSpec(saved.getSpec().completed());
+                return operations.write(client.update(saved));
+            })));
+        });
+    }
+
+    private Mono<CallsignInstance> savePendingAudit(CallsignInstance instance) {
+        if (instance.getPendingAudit() == null) {
+            return Mono.just(instance);
+        }
+        return audit.append(instance.getPendingAudit()).then(Mono.defer(() -> {
+            instance.setPendingAudit(null);
+            return operations.write(client.update(instance));
+        })).onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+            "呼号业务已保存，审计追加或确认失败；请查询资料并补记，创建未完成时请从团队总览继续创建", error));
+    }
+
+    private Mono<Activity> saveActivityAudit(Activity activity) {
+        if (activity.getPendingAudit() == null) {
+            return Mono.just(activity);
+        }
+        return audit.append(activity.getPendingAudit()).then(Mono.defer(() -> {
+            activity.setPendingAudit(null);
+            return operations.write(client.update(activity));
+        })).onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+            "默认活动已保存，审计追加或确认失败；请从团队总览继续创建", error));
     }
 
     private Mono<ApiModels.Instance> view(CallsignInstance instance) {
         var spec = instance.getSpec();
         return client.fetch(Activity.class, spec.defaultActivityId())
-            .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.CONFLICT,
-                "默认活动缺失，需要核对实例数据")))
+            .switchIfEmpty(Mono.error(conflict("默认活动缺失，需要核对实例数据")))
             .map(activity -> {
                 verifyDefaultActivity(instance, activity);
-                return new ApiModels.Instance(instance.getMetadata().getName(), spec.callsign(),
-                    spec.ownerUsername(), spec.createdAt(),
-                    new ApiModels.DefaultActivity(activity.getMetadata().getName(),
-                        activity.getSpec().name()), true);
+                return new ApiModels.Instance(instance.getMetadata().getName(), spec.callsign(), spec.ownerUsername(),
+                    spec.createdAt(), new ApiModels.DefaultActivity(activity.getMetadata().getName(), activity.getSpec().name()),
+                    true, instance.getMetadata().getVersion(), profileOf(instance), spec.updatedBy(), spec.updatedAt(),
+                    instance.getPendingAudit() != null);
             });
+    }
+
+    private static CallsignProfile profileOf(CallsignInstance instance) {
+        return instance.getProfile() == null ? CallsignProfile.empty() : instance.getProfile();
+    }
+
+    private static List<AuditEvent.Change> profileChanges(String oldCallsign, CallsignProfile before,
+                                                         String callsign, CallsignProfile after) {
+        var changes = new ArrayList<AuditEvent.Change>();
+        change(changes, "callsign", oldCallsign, callsign);
+        change(changes, "grid", before.grid(), after.grid());
+        change(changes, "address", before.address(), after.address());
+        change(changes, "recipient", before.recipient(), after.recipient());
+        change(changes, "postalCode", before.postalCode(), after.postalCode());
+        change(changes, "country", before.country(), after.country());
+        change(changes, "phone", before.phone(), after.phone());
+        change(changes, "email", before.email(), after.email());
+        return changes;
+    }
+
+    private static void change(List<AuditEvent.Change> changes, String field, String before, String after) {
+        if (!Objects.equals(before, after)) {
+            changes.add(new AuditEvent.Change(field, before, after));
+        }
+    }
+
+    private static AuditEvent event(CallsignInstance instance, Actor actor, Instant now, String action,
+                                    String suffix, List<AuditEvent.Change> changes) {
+        String id = instance.getMetadata().getName();
+        return new AuditEvent(id + ":" + suffix, now, actor.username(), id, "CallsignInstance", id, action, changes);
     }
 
     private static void verifyDefaultActivity(CallsignInstance instance, Activity activity) {
         if (!activity.getSpec().defaultActivity()
             || !activity.getSpec().callsignId().equals(instance.getMetadata().getName())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "默认活动关联不一致，需要核对实例数据");
+            throw conflict("默认活动关联不一致，需要核对实例数据");
         }
     }
 
-    private static ResponseStatusException forbidden() {
-        return new ResponseStatusException(HttpStatus.FORBIDDEN, "无权访问此呼号实例或实例已被封锁");
+    private static void checkOwner(Actor actor, CallsignInstance instance) {
+        var spec = instance.getSpec();
+        if (!actor.superuser() && (spec.blocked() || !spec.ownerUsername().equals(actor.username()))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "无权访问此呼号实例或实例已被封锁");
+        }
+    }
+
+    private static ResponseStatusException conflict(String message) {
+        return new ResponseStatusException(HttpStatus.CONFLICT, message);
     }
 }

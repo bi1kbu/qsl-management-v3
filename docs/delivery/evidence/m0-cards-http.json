@@ -1,0 +1,21 @@
+{
+  "checkedAt": "2026-10-18T03:51:34.245455+00:00",
+  "base": "http://127.0.0.1:8091",
+  "passed": [
+    "design and batch identity, validation and instance isolation",
+    "concurrent identical request creates one card and consumes one blank",
+    "snapshot preserves Chinese, minute precision, null and separate postal address",
+    "two different requests for the same QSO yield one card and one explicit conflict",
+    "soft deletion hides the business row but retains stock and QSO ownership; stale release rejected",
+    "release preserves history, is idempotent, and permits only a new request to create another card",
+    "normal zero-stock rejection, single-instance ownership and version input enforced",
+    "concurrent release and soft-delete from the same version cannot overwrite each other",
+    "all new controlled endpoints reject unauthorized access; generic storage CRUD cannot bypass"
+  ],
+  "callsignId": "instance-254d71e5-215c-3aa1-bb2e-e9bc5cdede5c",
+  "cards": [
+    "card-34e4d71a-acb5-3be7-b883-f8a7b70afe41",
+    "card-1cc25402-28db-339e-9717-022f4f2a61bd",
+    "card-3cc0f5a7-fa4f-3d64-9bf0-0de46ed5225f"
+  ]
+}

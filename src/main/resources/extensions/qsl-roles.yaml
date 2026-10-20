@@ -10,5 +10,70 @@ metadata:
     rbac.authorization.halo.run/ui-permissions: '["plugin:qsl-management:use"]'
 rules:
   - apiGroups: ["console.api.qsl.halo.run"]
-    resources: ["instances", "instances/qsos"]
+    resources:
+      - "instances"
+      - "instances/qsos"
+      - "instances/qsos/audit-pending"
+      - "instances/qsos/retry-audit"
+      - "instances/retry-audit"
+      - "instances/carddesigns"
+      - "instances/carddesigns/audit-pending"
+      - "instances/carddesigns/retry-audit"
+      - "instances/cardbatches"
+      - "instances/cardbatches/audit-pending"
+      - "instances/cardbatches/retry-audit"
+      - "instances/cards"
+      - "instances/cards/complete"
+      - "instances/cards/deleted"
+      - "instances/cards/actions"
+      - "instances/cards/return-to-production"
+      - "instances/cards/return-to-creation"
+      - "instances/cards/release"
+      - "instances/cards/soft-delete"
+      - "instances/cards/status"
+      - "instances/cards/retry-audit"
+      - "instances/cards/delivery"
+      - "instances/parcels"
+      - "instances/parcels/audit-pending"
+      - "instances/parcels/status"
+      - "instances/parcels/dispatch"
+      - "instances/parcels/return-card"
+      - "instances/parcels/resume-return"
+      - "instances/parcels/retry-audit"
+      - "instances/parcels/receipt-link"
+      - "instances/audit"
+      - "instances/audit-pending"
     verbs: ["get", "list", "create"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/complete"]
+    verbs: ["create"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/profile", "instances/qsos", "instances/cards", "instances/parcels"]
+    verbs: ["update"]
+  - apiGroups: ["uc.api.storage.halo.run"]
+    resources: ["attachments"]
+    verbs: ["list"]
+  - apiGroups: ["uc.api.storage.halo.run"]
+    resources: ["attachments/upload"]
+    verbs: ["create"]
+---
+apiVersion: v1alpha1
+kind: Role
+metadata:
+  name: qsl-management-public-receipt
+  labels:
+    halo.run/hidden: "true"
+    halo.run/role-template: "true"
+    rbac.authorization.halo.run/aggregate-to-anonymous: "true"
+  annotations:
+    rbac.authorization.halo.run/module: "QSL 收件确认"
+    rbac.authorization.halo.run/display-name: "专属链接收件确认"
+rules:
+  - apiGroups: ["api.qsl.halo.run"]
+    resources: ["receipt"]
+    verbs: ["list", "get"]
+  # Halo treats POST /resource/name (without a subresource) as a non-resource request.
+  - nonResourceURLs:
+      - "/apis/api.qsl.halo.run/v1alpha1/receipt/view"
+      - "/apis/api.qsl.halo.run/v1alpha1/receipt/confirm"
+    verbs: ["create"]

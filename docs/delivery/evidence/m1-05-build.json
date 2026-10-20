@@ -1,0 +1,29 @@
+{
+  "checkedAt": "2026-10-20T11:32:48.901971+00:00",
+  "command": ".\\gradlew.bat build haloTestJar --console=plain",
+  "result": "BUILD SUCCESSFUL",
+  "java": {
+    "tests": 303,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "ui": {
+    "testFiles": 12,
+    "tests": 60,
+    "format": "passed",
+    "types": "passed"
+  },
+  "artifacts": [
+    {
+      "name": "qsl-management-3.0.0-m1.7-halo-test.jar",
+      "bytes": 499087,
+      "sha256": "a6cc1c96030e4ab030103c24f66429bb523d4db8259904a792fd2ceffcfa09ea"
+    },
+    {
+      "name": "qsl-management-3.0.0-m1.7.jar",
+      "bytes": 342709,
+      "sha256": "1a9696e721075f4007fd3e266af6ddc5e28b3d02ab7a2b00b474d85844ced932"
+    }
+  ]
+}

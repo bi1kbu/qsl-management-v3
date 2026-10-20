@@ -1,0 +1,63 @@
+{
+  "recordedOn": "2026-10-19",
+  "recordedZone": "Asia/Shanghai",
+  "base": "http://localhost:8091",
+  "version": "3.0.0-m1.4",
+  "scope": "M1-02 functional verification; narrow viewport acceptance deferred by user",
+  "actor": "m0-owner-a",
+  "viewport": {
+    "width": 1744,
+    "height": 1252
+  },
+  "displayZone": "Asia/Shanghai",
+  "narrowViewportVerified": false,
+  "narrowVerificationDeferredByUser": true,
+  "callsignId": "instance-93323a2a-e9df-3faf-89bd-67c3e238cc30",
+  "cardDesignId": "card-design-75058977-bd24-3812-a3f8-1264c1d169af",
+  "batchId": "card-batch-e891fe1a-315e-3b51-a374-c3e8ca2e1db5",
+  "qsoId": "qso-bd6afcd4-4d7d-3638-a159-1a4a97705b23",
+  "cardId": "card-7093b405-5813-3704-8f95-040e259dba10",
+  "cardStatus": "CREATION",
+  "imagePath": "/upload/m1-02-ui-card.svg",
+  "passed": [
+    "The owner uploads an SVG through native Uppy, selects it from the own-image list and saves a card design",
+    "A new batch shows total quantity 12, initial available 10, occupied 0 and available 10 before creation",
+    "A real QSO detail shortcut opens creation at step 2 within the same callsign instance",
+    "Review displays the selected design image, batch availability and the current QSO",
+    "Review and saved Card preserve TEST-M1-UI-EDIT/P to TEST-M102-IMAGE, SSB, 20m and unknown values",
+    "UTC 2026-10-18 17:15 displays as local 2026-10-19 01:15 UTC+08:00, preserving minute precision",
+    "Creating once opens Card card-7093b405-5813-3704-8f95-040e259dba10 in CREATION with its saved QSO and image snapshot",
+    "After installing the ordinary m1.4 package and actually restarting Halo, the same image and batch show total 12, initial 10, occupied 1 and available 9",
+    "The remembered owner-a login session and local display preference remain after restart"
+  ],
+  "stockBeforeCreation": {
+    "totalQuantity": 12,
+    "initialAvailable": 10,
+    "occupied": 0,
+    "available": 10
+  },
+  "stockAfterCreation": {
+    "totalQuantity": 12,
+    "initialAvailable": 10,
+    "occupied": 1,
+    "available": 9
+  },
+  "stockAfterOrdinaryPackageRestart": {
+    "totalQuantity": 12,
+    "initialAvailable": 10,
+    "occupied": 1,
+    "available": 9
+  },
+  "pageErrorsObserved": [],
+  "screenshots": [
+    "m1-02-ui-attachment.png",
+    "m1-02-ui-review.png",
+    "m1-02-ui-card.png",
+    "m1-02-ui-stock-after.png"
+  ],
+  "limitations": [
+    "No narrow viewport evidence was collected",
+    "An actual process restart does not replace backup restoration to an empty volume",
+    "Completion of card production, content editing, packing, dispatch and release UI remain later tasks"
+  ]
+}

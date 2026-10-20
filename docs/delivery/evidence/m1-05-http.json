@@ -1,0 +1,67 @@
+{
+  "checkedAt": "2026-10-20T11:25:03.928104+00:00",
+  "base": "http://127.0.0.1:8091",
+  "callsignId": "instance-9dbc20af-b031-389c-9f5c-24b88adb0f41",
+  "passed": [
+    "same-name instances receive independent callsignId scopes",
+    "creation card exposes completion action",
+    "manual completion produces MADE",
+    "unpacked MADE card can return to production but cannot release",
+    "return to production enters REWORK",
+    "reworked Card can return to CREATION",
+    "both return stages retain inventory occupancy",
+    "release exits current QSO association",
+    "one release changes derived inventory occupancy exactly once",
+    "released QSO can receive a new Card",
+    "repeated release preserves the original release result",
+    "repeated release does not change inventory again",
+    "soft deletion retains QSO association",
+    "soft deletion retains inventory occupancy",
+    "soft-deleted Card is hidden from normal list and visible in controlled list",
+    "returned single-card parcel terminates empty",
+    "completed return task retains original request, actor and time",
+    "returning deleted Card preserves deletion, occupancy and association",
+    "deleted returned Card exposes no edit or completion action",
+    "replaying original parcel return is inert",
+    "unpacking soft-deleted Card retains inventory occupancy",
+    "Card return does not alter source QSO",
+    "soft-deleted Card can be returned to creation and released without editing",
+    "old return replay cannot affect reworked Card or newly created parcel",
+    "reworked Card enters a new parcel",
+    "delivered Card actions explain the blocking state",
+    "QSO facts remain unchanged by card lifecycle actions"
+  ],
+  "cardIds": [
+    "card-3935c915-82b9-36d5-9499-d2f386b97c2c",
+    "card-5c590cc7-dc29-3c2a-ab17-ecdd8d3d3b44",
+    "card-fe66a436-d196-3fc7-8af8-d67c68af4681",
+    "card-103b60e8-9925-3641-a9ad-fe7322996edc"
+  ],
+  "parcelIds": [
+    "parcel-4a93949e-29d4-36f5-96a1-76bfe05a5891",
+    "parcel-f4ff855d-4eda-3c61-859c-64659c099b99",
+    "parcel-e77eec74-b326-3334-b478-9e508c1668aa",
+    "parcel-438ef77d-672d-32be-b48c-a4b4b33796d2"
+  ],
+  "auditCounts": {
+    "cards": {
+      "card-3935c915-82b9-36d5-9499-d2f386b97c2c": 5,
+      "card-5c590cc7-dc29-3c2a-ab17-ecdd8d3d3b44": 6,
+      "card-fe66a436-d196-3fc7-8af8-d67c68af4681": 5,
+      "card-103b60e8-9925-3641-a9ad-fe7322996edc": 3
+    },
+    "parcels": {
+      "parcel-4a93949e-29d4-36f5-96a1-76bfe05a5891": 2,
+      "parcel-f4ff855d-4eda-3c61-859c-64659c099b99": 2,
+      "parcel-e77eec74-b326-3334-b478-9e508c1668aa": 1,
+      "parcel-438ef77d-672d-32be-b48c-a4b4b33796d2": 2
+    }
+  },
+  "inventoryAfter": {
+    "totalQuantity": 30,
+    "initialAvailable": 30,
+    "occupied": 5,
+    "available": 25,
+    "anomaly": false
+  }
+}

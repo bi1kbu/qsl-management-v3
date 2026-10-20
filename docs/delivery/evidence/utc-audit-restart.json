@@ -1,0 +1,31 @@
+{
+  "checkedAt": "2026-10-18T15:00:18.174209+00:00",
+  "base": "http://127.0.0.1:8091",
+  "version": "3.0.0-m0.9",
+  "callsignId": "instance-a41d8947-19c0-3911-8e7f-4d23cbfaf8db",
+  "cardId": "card-88f75da8-bac7-3a25-af83-6dedeb8fc623",
+  "cardUnchanged": true,
+  "auditEventsUnchangedBeforeContentRead": true,
+  "eventIds": [
+    "card-88f75da8-bac7-3a25-af83-6dedeb8fc623:create",
+    "card-88f75da8-bac7-3a25-af83-6dedeb8fc623:read:a3e8afd5-29c8-4c1f-9f15-d141c6573e62",
+    "card-88f75da8-bac7-3a25-af83-6dedeb8fc623:read:ef9c01d4-8a5c-4a71-9d66-4268ac02cb8b",
+    "card-88f75da8-bac7-3a25-af83-6dedeb8fc623:read:f332ef28-5fb0-41c5-b23b-1836c947650d",
+    "card-88f75da8-bac7-3a25-af83-6dedeb8fc623:soft-delete",
+    "card-88f75da8-bac7-3a25-af83-6dedeb8fc623:release",
+    "card-88f75da8-bac7-3a25-af83-6dedeb8fc623:read:94c4385d-d8e9-44f7-b49d-6f7df56fc3f6",
+    "card-88f75da8-bac7-3a25-af83-6dedeb8fc623:read:224c8097-720f-462d-bc2c-13dc35437aec",
+    "card-88f75da8-bac7-3a25-af83-6dedeb8fc623:read:b53c3a65-36a9-4fe4-9a18-6e98e816f5fd"
+  ],
+  "probeEndpointStatus": 404,
+  "pendingRecovery": {
+    "callsignId": "instance-d4f9cf53-481c-3659-88ff-643fc1c71934",
+    "cardId": "card-0e014175-2a0d-3310-832b-a3f599faac23",
+    "eventId": "card-0e014175-2a0d-3310-832b-a3f599faac23:create",
+    "eventDate": "2026-10-18",
+    "discoveredAfterRestart": true,
+    "originalActorAndTimePreserved": true,
+    "eventCountAfterRepeatedRetry": 1,
+    "pendingAfterRetry": 0
+  }
+}

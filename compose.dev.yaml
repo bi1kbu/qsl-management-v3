@@ -9,6 +9,11 @@ services:
       - halo-data:/root/.halo2
     environment:
       JVM_OPTS: -Xms256m -Xmx768m
+    # Let Docker's stop signal reach the JVM so H2 can close before cold backup.
+    entrypoint:
+      - sh
+      - -c
+      - exec java $${JVM_OPTS} org.springframework.boot.loader.launch.JarLauncher "$${0}" "$${@}"
     command:
       - --halo.external-url=http://localhost:8091
       - --spring.r2dbc.url=r2dbc:h2:file:////root/.halo2/db/halo?MODE=MySQL&DB_CLOSE_ON_EXIT=FALSE

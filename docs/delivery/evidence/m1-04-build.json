@@ -1,0 +1,28 @@
+{
+  "checkedAt": "2026-10-20T09:23:40.550967+00:00",
+  "java": {
+    "tests": 280,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "ui": {
+    "tests": 54,
+    "typeCheckPassed": true,
+    "formatCheckPassed": true
+  },
+  "artifacts": [
+    {
+      "file": "qsl-management-3.0.0-m1.6-halo-test.jar",
+      "bytes": 448890,
+      "sha256": "f90a55e462fd314f75d00219a9aa463752404d14d16d98d699e9588084c09ff9"
+    },
+    {
+      "file": "qsl-management-3.0.0-m1.6.jar",
+      "bytes": 313678,
+      "sha256": "2799437b581344bc6d3dda764adbeb0ccc95649cafc64174cd013a42f43d793f"
+    }
+  ],
+  "platformPackageNote": "Probe package precedes the private endpoint error-format and public asset fixes. Parcel business logic did not change afterward.",
+  "ordinaryPackageNote": "Final ordinary package includes both fixes. HTTP business checks ran after error-format fix; declared assets, browser workflow and actual-restart checks ran after asset fix."
+}

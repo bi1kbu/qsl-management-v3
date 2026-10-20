@@ -21,7 +21,10 @@ export function useScopedRequest<T>() {
     loading.value = true
     try {
       const result = await load()
-      if (current === revision) data.value = result
+      if (current === revision) {
+        data.value = result
+        return result
+      }
     } catch (error) {
       if (current === revision) failure.value = requestFailure(error)
     } finally {

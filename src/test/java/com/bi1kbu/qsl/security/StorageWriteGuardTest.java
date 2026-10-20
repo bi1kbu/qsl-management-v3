@@ -29,6 +29,28 @@ class StorageWriteGuardTest {
         assertThat(called).isFalse();
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "/apis/qsl.halo.run/v1alpha1/cards",
+        "/apis/qsl.halo.run/v1alpha1/cards/card-id",
+        "/apis/qsl.halo.run/v1alpha1/cards?watch=true",
+        "/apis/qsl.halo.run/v1alpha1/parcels",
+        "/apis/qsl.halo.run/v1alpha1/parcels/parcel-id",
+        "/apis/qsl.halo.run/v1alpha1/parcels?watch=true"
+    })
+    void completeCardStorageReadsCannotBypassAudit(String path) {
+        for (HttpMethod method : new HttpMethod[] {HttpMethod.GET, HttpMethod.HEAD}) {
+            var exchange = MockServerWebExchange.from(MockServerHttpRequest.method(method, path).build());
+            var called = new AtomicBoolean();
+            guard.filter(exchange, next -> {
+                called.set(true);
+                return Mono.empty();
+            }).block();
+            assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+            assertThat(called).isFalse();
+        }
+    }
+
     @Test
     void keepsControlledApiWritesAndRbacProtectedReads() {
         var called = new AtomicBoolean();

@@ -1,0 +1,30 @@
+{
+  "checkedAt": "2026-10-19T08:40:33.650986+00:00",
+  "base": "http://127.0.0.1:8091",
+  "callsignId": "instance-24df0fe9-6600-3e2b-bb72-b061b3ce8614",
+  "objects": {
+    "edit": {
+      "objectId": "card-7735d4ed-2535-38b7-84f1-65d1e64c2761",
+      "eventId": "card-7735d4ed-2535-38b7-84f1-65d1e64c2761:edit:1",
+      "originalActorAndTimePreserved": true,
+      "contentAndProductionUnchanged": true,
+      "eventCountAfterRepeatedRetry": 1,
+      "unauthorizedRecoveryRejected": true
+    },
+    "complete": {
+      "objectId": "card-d246d140-031a-3943-aa44-b8122e4bb08e",
+      "eventId": "card-d246d140-031a-3943-aa44-b8122e4bb08e:complete:1",
+      "originalActorAndTimePreserved": true,
+      "contentAndProductionUnchanged": true,
+      "eventCountAfterRepeatedRetry": 1,
+      "unauthorizedRecoveryRejected": true
+    }
+  },
+  "probeEndpointStatuses": {
+    "qslprobe": 404,
+    "qslauditprobe": 404,
+    "qslqsoprobe": 404,
+    "qslstockprobe": 404,
+    "qslproductionprobe": 404
+  }
+}

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <title>收卡确认</title>
+  <link rel="stylesheet" href="/plugins/qsl-management/assets/receipt.css?v=3.0.0-m1.6">
+  <script src="/plugins/qsl-management/assets/receipt.js?v=3.0.0-m1.6" defer></script>
+</head>
+<body>
+  <main>
+    <h1>收卡确认</h1>
+    <p id="message" role="status" aria-live="polite">正在读取本次卡片…</p>
+    <button id="retry" type="button" hidden>重新读取</button>
+    <section id="content" hidden>
+      <dl><dt>来自</dt><dd id="sender"></dd><dt>收件主呼号</dt><dd id="recipient"></dd></dl>
+      <h2>本次卡片 <span id="count"></span></h2>
+      <div id="cards"></div>
+      <div id="result" role="status" aria-live="polite"></div>
+      <div id="time-settings" hidden>
+        <label for="time-mode">确认时间显示</label>
+        <select id="time-mode"><option value="utc">UTC</option><option value="local">浏览器本地时区</option></select>
+      </div>
+      <div id="action">
+        <p>请在实际收到上述全部卡片后确认。</p>
+        <button id="confirm" class="primary" type="button">我已收到以上全部卡片</button>
+      </div>
+    </section>
+    <dialog id="confirmation">
+      <h2>确认已收到全部卡片？</h2>
+      <p id="confirmation-summary"></p>
+      <p>此次操作将记录你的收件确认。</p>
+      <div class="actions">
+        <button id="submit" class="primary" type="button">已全部收到，确认</button>
+        <button id="cancel" type="button">返回核对</button>
+      </div>
+    </dialog>
+  </main>
+</body>
+</html>

@@ -28,7 +28,7 @@ export function useUnsavedForm(dirty: Ref<boolean>, saving: Ref<boolean>) {
     return new Promise<boolean>((resolve) => {
       Dialog.warning({
         title: '放弃尚未保存的修改？',
-        description: '离开后将放弃这些修改，已保存的通联不会受影响。',
+        description: '离开后将放弃这些修改，已保存的数据不会受影响。',
         confirmText: '放弃并离开',
         cancelText: '继续填写',
         showCancel: true,

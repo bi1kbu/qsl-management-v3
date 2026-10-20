@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-10-20T09:18:25.143059+00:00",
+  "base": "http://127.0.0.1:8091",
+  "callsignId": "instance-d552b170-fe7d-3f9e-b14c-1b8f778c6686",
+  "parcelId": "parcel-ace9691a-ce61-32b6-a8ad-84c62554bb7c",
+  "objectsChecked": 12,
+  "originalConfirmationTimePreserved": true,
+  "oneConfirmationBusinessEvent": true,
+  "publicFieldsRemainScoped": true,
+  "inventoryAndSourceFactsPreserved": true,
+  "linkMaterialExcluded": true
+}

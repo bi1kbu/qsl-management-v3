@@ -1,0 +1,13 @@
+apiVersion: plugin.halo.run/v1alpha1
+kind: ReverseProxy
+metadata:
+  name: qsl-management-receipt-assets
+rules:
+  - path: /receipt.js
+    file:
+      directory: static
+      filename: receipt.js
+  - path: /receipt.css
+    file:
+      directory: static
+      filename: receipt.css

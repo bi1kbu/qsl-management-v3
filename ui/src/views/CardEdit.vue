@@ -1,0 +1,280 @@
+<script setup lang="ts">
+import {
+  Dialog,
+  Toast,
+  VAlert,
+  VButton,
+  VCard,
+  VDescription,
+  VDescriptionItem,
+} from '@halo-dev/components'
+import { computed, nextTick, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { writeFailure, type CallsignInstance, type QsoInput, type RequestFailure } from '../api'
+import { cardApi, type Card, type CardSummary, type CardActions } from '../card-api'
+import { cardActionAllowed, cardStageText, cardSummary } from '../card-presentation'
+import AuditPendingNotice from '../components/AuditPendingNotice.vue'
+import QsoFieldsForm from '../components/QsoFieldsForm.vue'
+import RequestState from '../components/RequestState.vue'
+import { qsoFormErrors, qsoToForm } from '../qso-form'
+import { cardListQuery } from '../card-navigation'
+import { useScopedRequest } from '../use-scoped-request'
+import { useUnsavedForm } from '../use-unsaved-form'
+
+const props = defineProps<{ instance: CallsignInstance }>()
+const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
+const route = useRoute()
+const router = useRouter()
+const cardId = computed(() => String(route.params.cardId))
+const content = useScopedRequest<Card>()
+const status = useScopedRequest<CardSummary>()
+const actions = useScopedRequest<CardActions>()
+const form = ref<QsoInput>()
+const baseline = ref('')
+const dirty = computed(() => !!form.value && JSON.stringify(form.value) !== baseline.value)
+const saving = ref(false)
+const retrying = ref(false)
+const needsReload = ref(false)
+const errors = ref<string[]>([])
+const errorsElement = ref<HTMLElement>()
+const busy = computed(() => saving.value || retrying.value)
+const loading = computed(
+  () => content.loading.value || status.loading.value || actions.loading.value,
+)
+const canEdit = computed(
+  () =>
+    props.instance.canWrite &&
+    !!status.data.value &&
+    cardActionAllowed(actions.data.value, 'EDIT', status.data.value.version) &&
+    !needsReload.value &&
+    !loading.value &&
+    !busy.value,
+)
+useUnsavedForm(dirty, busy)
+watch([content.failure, status.failure, actions.failure], (values) => {
+  for (const value of values) {
+    if (value?.forbidden) emit('access-denied', value)
+  }
+})
+
+function accept(card: Card) {
+  content.data.value = card
+  status.data.value = cardSummary(card)
+  const snapshot = card.qsoSnapshots[0]
+  form.value = card.qsoSnapshots.length === 1 && snapshot ? qsoToForm(snapshot) : undefined
+  baseline.value = JSON.stringify(form.value)
+  needsReload.value = false
+}
+
+async function load() {
+  form.value = undefined
+  status.clear()
+  actions.clear()
+  const record = await content.run(() => cardApi.card(props.instance.callsignId, cardId.value))
+  if (record) {
+    accept(record)
+    errors.value = []
+    await actions.run(() => cardApi.actions(props.instance.callsignId, cardId.value))
+  } else if (content.failure.value && !content.failure.value.forbidden) {
+    await status.run(() => cardApi.cardStatus(props.instance.callsignId, cardId.value))
+  }
+}
+watch(cardId, load, { immediate: true })
+
+function reload() {
+  if (dirty.value) {
+    Dialog.warning({
+      title: '重新读取已保存卡片？',
+      description: '将以服务器当前卡片替换尚未保存的输入，请先保留需要核对的内容。',
+      confirmText: '重新读取',
+      cancelText: '保留输入',
+      showCancel: true,
+      onConfirm: load,
+    })
+  } else void load()
+}
+
+async function showErrors(messages: string[]) {
+  errors.value = messages
+  await nextTick()
+  errorsElement.value?.focus()
+}
+
+async function fail(cause: unknown) {
+  const failure = writeFailure(cause)
+  needsReload.value =
+    failure.status === 409 || failure.status === undefined || failure.status >= 500
+  await showErrors([
+    failure.status === 409
+      ? `${failure.message} 输入已保留，请重新读取后再核对。`
+      : failure.message,
+  ])
+  if (failure.forbidden) emit('access-denied', failure)
+  else if (failure.status === undefined || failure.status >= 500) {
+    await status.run(() => cardApi.cardStatus(props.instance.callsignId, cardId.value))
+  }
+}
+
+async function save() {
+  if (!canEdit.value || !form.value || !content.data.value) return
+  const validation = qsoFormErrors(form.value)
+  if (validation.length) {
+    await showErrors(validation)
+    return
+  }
+  saving.value = true
+  let saved = false
+  try {
+    accept(
+      await cardApi.updateCard(props.instance.callsignId, cardId.value, {
+        ...form.value,
+        version: content.data.value.version,
+      }),
+    )
+    saved = true
+  } catch (cause) {
+    await fail(cause)
+  } finally {
+    saving.value = false
+  }
+  if (saved) {
+    Toast.success('卡片内容已保存，原始通联保持不变。')
+    await router.push({
+      name: 'QslCardDetail',
+      params: { cardId: cardId.value },
+      query: { callsignId: props.instance.callsignId, ...cardListQuery(route.query) },
+    })
+  }
+}
+
+async function retryAudit() {
+  if (busy.value || loading.value || !props.instance.canWrite) return
+  retrying.value = true
+  try {
+    status.data.value = await cardApi.retryCardAudit(props.instance.callsignId, cardId.value)
+    Toast.success('审计已补记。')
+    if (dirty.value) {
+      needsReload.value = true
+      await showErrors(['审计已补记，输入仍保留。请重新读取实际卡片并核对后再继续。'])
+    } else await load()
+  } catch (cause) {
+    await fail(cause)
+  } finally {
+    retrying.value = false
+  }
+}
+</script>
+
+<template>
+  <div class="qsl-max-w-5xl qsl-space-y-4">
+    <RequestState
+      :loading="content.loading.value"
+      :failure="content.failure.value"
+      @retry="reload"
+    />
+    <RequestState :loading="status.loading.value" :failure="status.failure.value" @retry="reload" />
+    <RequestState
+      :loading="actions.loading.value"
+      :failure="actions.failure.value"
+      @retry="reload"
+    />
+    <AuditPendingNotice
+      v-if="status.data.value"
+      :pending="status.data.value.auditPending"
+      :retrying="retrying"
+      :can-retry="instance.canWrite && !saving && !loading"
+      @retry="retryAudit"
+    />
+    <div v-if="errors.length" ref="errorsElement" tabindex="-1">
+      <VAlert :closable="false" type="error" title="请核对后继续" role="alert">
+        <template #description>
+          <ul class="qsl-list-disc qsl-pl-4">
+            <li v-for="error in errors" :key="error">{{ error }}</li>
+          </ul>
+        </template>
+        <template #actions>
+          <VButton :disabled="busy || loading" @click="reload">重新读取并核对</VButton>
+        </template>
+      </VAlert>
+    </div>
+    <template v-if="content.data.value">
+      <p class="qsl-text-xs qsl-text-gray-500">
+        {{ instance.callsign }} · {{ cardId }} · 编辑始终使用
+        UTC。保存只更正这张卡的制卡内容，不回写原始通联。
+      </p>
+      <VCard title="固定的来源与归属">
+        <VDescription>
+          <VDescriptionItem label="卡款" :content="content.data.value.designName" />
+          <VDescriptionItem label="批次 ID" :content="content.data.value.batchId" />
+          <VDescriptionItem
+            label="原始 QSO ID"
+            :content="content.data.value.qsoSnapshots.map((qso) => qso.qsoId).join('、')"
+          />
+        </VDescription>
+        <p class="qsl-mt-3 qsl-text-xs qsl-text-gray-500">
+          所属实例、原始通联与活动、卡款、批次及图片保持不变。
+        </p>
+      </VCard>
+      <VAlert
+        v-if="needsReload"
+        :closable="false"
+        type="warning"
+        title="输入已保留，请先核对实际保存结果"
+        :description="
+          status.data.value
+            ? `当前查到的状态：${cardStageText(status.data.value)}。重新读取后才能继续编辑。`
+            : '重新读取实际卡片后才能继续编辑。'
+        "
+      />
+      <VAlert
+        v-else-if="!instance.canWrite"
+        :closable="false"
+        type="info"
+        title="当前实例只读"
+        description="可以查看卡片内容，不能编辑。"
+      />
+      <VAlert
+        v-else-if="
+          status.data.value &&
+          actions.data.value &&
+          !cardActionAllowed(actions.data.value, 'EDIT', status.data.value.version) &&
+          !status.data.value.auditPending
+        "
+        :closable="false"
+        type="info"
+        title="当前卡片不可编辑"
+        :description="
+          actions.data.value?.blocking ||
+          `状态：${cardStageText(status.data.value)}${status.data.value.deleted ? '；已软删除' : ''}。当前没有编辑权限。`
+        "
+      />
+      <form v-if="form" class="qsl-space-y-4" novalidate @submit.prevent="save">
+        <QsoFieldsForm v-model="form" :disabled="!canEdit" />
+        <VButton
+          v-if="instance.canWrite"
+          type="secondary"
+          :loading="saving"
+          :disabled="!canEdit || !dirty"
+          @click="save"
+          >保存卡片更正</VButton
+        >
+      </form>
+      <VAlert
+        v-else
+        :closable="false"
+        type="info"
+        title="本页仅支持单条通联卡片"
+        description="请返回详情查看这张卡的全部已保存内容。"
+      />
+    </template>
+    <VButton
+      :disabled="busy || loading"
+      :route="{
+        name: 'QslCardDetail',
+        params: { cardId },
+        query: { callsignId: instance.callsignId, ...cardListQuery(route.query) },
+      }"
+      >返回卡片详情</VButton
+    >
+  </div>
+</template>

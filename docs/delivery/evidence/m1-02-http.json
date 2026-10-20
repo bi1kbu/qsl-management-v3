@@ -1,0 +1,69 @@
+{
+  "checkedAt": "2026-10-18T17:07:30.192082+00:00",
+  "base": "http://127.0.0.1:8091",
+  "passed": [
+    "card design pagination, UTF-8, strict inputs and idempotent creation with one audit event",
+    "batch pagination filters by design, preserves independent quantity baselines and audits creation once",
+    "same-name instances remain isolated and cross-instance stock references are rejected",
+    "single-QSO creation consumes exactly one Card; shortage, foreign data, replay and conflicts cannot duplicate stock use",
+    "Card content uses saved QSO snapshot; important reads are audited without updating business values or stock",
+    "stock audit recovery endpoints are idempotent after acknowledgement and do not invent new events",
+    "anonymous, outsider and other-owner access is denied; raw Extension endpoints cannot bypass protected writes or Card audit",
+    "native UC uploads and lists remain owner-scoped; invalid images and foreign instances are rejected without granting global attachment access",
+    "image design keeps the selected attachment and raw path; retries preserve one original audit and reject image changes",
+    "new Card stores an independent image and QSO snapshot, with audited content reads and exactly one stock use"
+  ],
+  "callsignId": "instance-5a4aaed6-173f-34e9-ba10-68861edb0a75",
+  "cardDesignId": "card-design-b513335d-d84c-3577-b4da-768daf183814",
+  "batchId": "card-batch-43b00bec-926e-3126-9ca0-7a1c710f2936",
+  "qsoId": "qso-0f82a1a3-021b-3bed-8659-69eeff5cb3ed",
+  "cardId": "card-5275bcdd-90ad-39d5-b494-01bbb73506a3",
+  "imageCardId": "card-e86b9ab3-0e97-3753-9a05-01f2e626457b",
+  "image": {
+    "attachmentName": "748958e4-c135-41d4-85f8-9edb76d908ce",
+    "path": "/upload/m1-02-90eee238-8bde-4eda-964a-ba9475f45266.png",
+    "sha256": "636fe576694914aed973426f9e65077b0068ef09858426227635ea2e0e7280d4",
+    "owner": "m0-owner-a"
+  },
+  "eventIds": {
+    "card-design-b513335d-d84c-3577-b4da-768daf183814": [
+      "card-design-b513335d-d84c-3577-b4da-768daf183814:create"
+    ],
+    "card-design-dcb77228-1af4-3b22-b7f8-fd02d6ce1ea1": [
+      "card-design-dcb77228-1af4-3b22-b7f8-fd02d6ce1ea1:create"
+    ],
+    "card-batch-43b00bec-926e-3126-9ca0-7a1c710f2936": [
+      "card-batch-43b00bec-926e-3126-9ca0-7a1c710f2936:create"
+    ],
+    "card-batch-f8202819-f224-3d66-b246-cb5794932e8a": [
+      "card-batch-f8202819-f224-3d66-b246-cb5794932e8a:create"
+    ],
+    "card-batch-ef32894a-f52f-31c5-a845-316ef9dde078": [
+      "card-batch-ef32894a-f52f-31c5-a845-316ef9dde078:create"
+    ],
+    "qso-0f82a1a3-021b-3bed-8659-69eeff5cb3ed": [
+      "qso-0f82a1a3-021b-3bed-8659-69eeff5cb3ed:create",
+      "qso-0f82a1a3-021b-3bed-8659-69eeff5cb3ed:edit:1"
+    ],
+    "card-design-3b1b276b-fb24-3f69-a105-120b7d8c66aa": [
+      "card-design-3b1b276b-fb24-3f69-a105-120b7d8c66aa:create"
+    ],
+    "card-batch-fe4a8a4e-4724-3958-8fc6-d9ab16c22e51": [
+      "card-batch-fe4a8a4e-4724-3958-8fc6-d9ab16c22e51:create"
+    ],
+    "qso-2229cfe8-a0cb-38a0-a6c7-c313509be2af": [
+      "qso-2229cfe8-a0cb-38a0-a6c7-c313509be2af:create",
+      "qso-2229cfe8-a0cb-38a0-a6c7-c313509be2af:edit:1"
+    ],
+    "card-5275bcdd-90ad-39d5-b494-01bbb73506a3": [
+      "card-5275bcdd-90ad-39d5-b494-01bbb73506a3:create",
+      "card-5275bcdd-90ad-39d5-b494-01bbb73506a3:read:4111f2a4-b618-4c9d-a79a-d13658a4a950",
+      "card-5275bcdd-90ad-39d5-b494-01bbb73506a3:read:17bcf163-71b3-49c4-8800-8fa2b12ac1ca"
+    ],
+    "card-e86b9ab3-0e97-3753-9a05-01f2e626457b": [
+      "card-e86b9ab3-0e97-3753-9a05-01f2e626457b:create",
+      "card-e86b9ab3-0e97-3753-9a05-01f2e626457b:read:a7c6cfc5-4033-407f-870f-e791a3bda8f7",
+      "card-e86b9ab3-0e97-3753-9a05-01f2e626457b:read:06a0871e-16e2-411e-993c-a310c54d2978"
+    ]
+  }
+}

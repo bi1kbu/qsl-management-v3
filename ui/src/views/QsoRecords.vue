@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { VButton, VCard } from '@halo-dev/components'
+import { VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, watch } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { api, type CallsignInstance, type QsoPage } from '../api'
+import { useRoute, useRouter } from 'vue-router'
+import { api, type CallsignInstance, type QsoPage, type RequestFailure } from '../api'
 import QsoTable from '../components/QsoTable.vue'
 import RequestState from '../components/RequestState.vue'
 import { useScopedRequest } from '../use-scoped-request'
 
 const props = defineProps<{ instance: CallsignInstance }>()
+const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const route = useRoute()
 const router = useRouter()
 const page = computed(() => {
@@ -17,43 +18,47 @@ const page = computed(() => {
 const { data, loading, failure, run } = useScopedRequest<QsoPage>()
 const load = () => run(() => api.qsos(props.instance.callsignId, page.value))
 watch(page, load, { immediate: true })
+watch(failure, (value) => {
+  if (value?.forbidden) emit('access-denied', value)
+})
 const turnPage = (value: number) =>
   router.push({ query: { callsignId: props.instance.callsignId, page: value } })
 </script>
 
 <template>
-  <div class="qsl-stack">
-    <header class="qsl-heading">
-      <h1>通联记录</h1>
-      <RouterLink
+  <VCard :title="`${instance.callsign} · 通联记录`" :body-class="['!qsl-p-0']">
+    <template #actions>
+      <VButton
         v-if="instance.canWrite"
-        :to="{ name: 'QslQsoCreate', query: { callsignId: instance.callsignId } }"
-        class="qsl-link"
-        >录入日志 →</RouterLink
+        type="secondary"
+        size="sm"
+        :route="{ name: 'QslQsoCreate', query: { callsignId: instance.callsignId } }"
+        >录入日志</VButton
       >
-    </header>
-    <VCard>
-      <RequestState :loading="loading" :failure="failure" @retry="load" />
-      <template v-if="data">
-        <div v-if="data.items.length === 0" class="qsl-state">
-          <h2>{{ page === 1 ? '尚无通联记录' : '此页没有记录' }}</h2>
-          <p>
-            {{ page === 1 ? '从录入日志开始保存本实例的真实通联。' : '可返回上一页查看已有记录。' }}
-          </p>
-        </div>
-        <QsoTable v-else :items="data.items" />
-        <div class="qsl-footer">
-          <span class="qsl-muted"
-            >共 {{ data.total }} 条 · 第 {{ page }} 页 · 每页 {{ data.size }} 条</span
+    </template>
+    <RequestState :loading="loading" :failure="failure" @retry="load" />
+    <template v-if="data">
+      <VEmpty
+        v-if="data.items.length === 0"
+        :title="page === 1 ? '尚无通联记录' : '此页没有记录'"
+        :message="
+          page === 1 ? '从录入日志开始保存本实例的真实通联。' : '可返回上一页查看已有记录。'
+        "
+      />
+      <QsoTable v-else :items="data.items" :page="page" />
+    </template>
+    <template v-if="data" #footer>
+      <div class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-3">
+        <span class="qsl-text-xs qsl-text-gray-500"
+          >共 {{ data.total }} 条 · 第 {{ page }} 页 · 每页 {{ data.size }} 条</span
+        >
+        <div class="qsl-flex qsl-items-center qsl-gap-2">
+          <VButton size="sm" :disabled="page <= 1" @click="turnPage(page - 1)">上一页</VButton>
+          <VButton size="sm" :disabled="page * data.size >= data.total" @click="turnPage(page + 1)"
+            >下一页</VButton
           >
-          <div class="qsl-actions">
-            <VButton :disabled="page <= 1" @click="turnPage(page - 1)">上一页</VButton
-            ><VButton :disabled="page * data.size >= data.total" @click="turnPage(page + 1)"
-              >下一页</VButton
-            >
-          </div>
         </div>
-      </template>
-    </VCard>
-  </div>
+      </div>
+    </template>
+  </VCard>
 </template>

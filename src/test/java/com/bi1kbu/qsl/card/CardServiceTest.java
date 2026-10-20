@@ -1,0 +1,1030 @@
+package com.bi1kbu.qsl.card;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.bi1kbu.qsl.api.RequestIdentity;
+import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.audit.AuditWriter;
+import com.bi1kbu.qsl.callsign.CallsignInstance;
+import com.bi1kbu.qsl.callsign.CallsignService;
+import com.bi1kbu.qsl.qso.Qso;
+import com.bi1kbu.qsl.parcel.Parcel;
+import com.bi1kbu.qsl.qso.QsoFields;
+import com.bi1kbu.qsl.security.AccessControl.Actor;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.Sort;
+import org.springframework.web.server.ResponseStatusException;
+import reactor.core.publisher.Mono;
+import reactor.core.publisher.Flux;
+import run.halo.app.extension.ListOptions;
+import run.halo.app.extension.ReactiveExtensionClient;
+import run.halo.app.infra.utils.JsonUtils;
+
+class CardServiceTest {
+    private static final String INSTANCE = "instance-a";
+    private static final String BATCH = "batch-a";
+    private static final String DESIGN = "design-a";
+    private static final String QSO = "qso-a";
+    private static final Instant CREATED_AT = Instant.parse("2026-10-18T01:00:00Z");
+
+    private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
+    private final CallsignService callsigns = mock(CallsignService.class);
+    private final StockService stock = mock(StockService.class);
+    private final CardOperations operations = new CardOperations();
+    private final AuditWriter audit = mock(AuditWriter.class);
+    private final CardImageService images = new CardImageService(client);
+    private final CardService service = new CardService(client, callsigns, stock, operations, audit, images);
+    private final Actor alice = new Actor("alice", false, true);
+    private final Map<String, Card> cards = new HashMap<>();
+    private final Map<String, Qso> qsos = new HashMap<>();
+    private final Map<String, AuditEvent> events = new LinkedHashMap<>();
+    private CardBatch batch;
+    private CardDesign design;
+
+    @BeforeEach
+    void storage() {
+        operations.indexesReady();
+        when(client.listAll(eq(Parcel.class), any(ListOptions.class), any(Sort.class)))
+            .thenReturn(Flux.empty());
+        successfulAudit();
+        var instance = new CallsignInstance();
+        instance.setMetadata(RequestIdentity.metadata(INSTANCE));
+        instance.setSpec(new CallsignInstance.Spec("BI1KBU", "alice", "activity-a", true,
+            false, "alice", CREATED_AT, "alice", CREATED_AT));
+        when(callsigns.requireAccessible(alice, INSTANCE)).thenReturn(Mono.just(instance));
+
+        design = new CardDesign();
+        design.setMetadata(RequestIdentity.metadata(DESIGN));
+        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", "alice", CREATED_AT,
+            "alice", CREATED_AT));
+        when(stock.requireDesign(INSTANCE, DESIGN)).thenAnswer(invocation ->
+            Mono.fromSupplier(() -> copy(design, CardDesign.class)));
+        batch = new CardBatch();
+        batch.setMetadata(RequestIdentity.metadata(BATCH));
+        batch.getMetadata().setVersion(1L);
+        batch.setSpec(new CardBatch.Spec(INSTANCE, DESIGN, "首批", 200, 180,
+            "alice", CREATED_AT, "alice", CREATED_AT));
+        when(stock.requireBatch(INSTANCE, BATCH)).thenReturn(Mono.just(batch));
+        when(stock.inventory(any(CardBatch.class))).thenAnswer(invocation ->
+            Mono.fromSupplier(() -> inventory(180)));
+        qsos.put(QSO, qso(INSTANCE, QSO, "BG4ABC/P"));
+
+        when(client.fetch(eq(Card.class), anyString())).thenAnswer(invocation -> Mono.defer(() -> {
+            Card card = cards.get(invocation.getArgument(1));
+            return card == null ? Mono.empty() : Mono.just(copy(card, Card.class));
+        }));
+        when(client.fetch(eq(Qso.class), anyString())).thenAnswer(invocation -> Mono.defer(() -> {
+            Qso qso = qsos.get(invocation.getArgument(1));
+            return qso == null ? Mono.empty() : Mono.just(copy(qso, Qso.class));
+        }));
+        // This fixture has one selectable QSO. Real Halo index behavior has separate probes.
+        when(client.countBy(eq(Card.class), any(ListOptions.class))).thenAnswer(invocation ->
+            Mono.fromSupplier(() -> cards.values().stream()
+                .filter(card -> card.getSpec().currentQsoIds().contains(QSO)).count()));
+        when(client.create(any(Card.class))).thenAnswer(invocation ->
+            Mono.fromSupplier(() -> persist(invocation.getArgument(0), 1L)));
+        successfulUpdates();
+    }
+
+    @Test
+    void createCopiesKnownFieldsAndUnknownsWithoutWritingBackToQso() {
+        var created = service.create(alice, INSTANCE, request()).block();
+
+        assertThat(created.callsignId()).isEqualTo(INSTANCE);
+        assertThat(created.stage()).isEqualTo(Card.Stage.CREATION);
+        assertThat(created.released()).isFalse();
+        assertThat(created.deleted()).isFalse();
+        assertThat(created.currentQsoIds()).containsExactly(QSO);
+        assertThat(created.designName()).isEqualTo("测试卡款");
+        assertThat(created.qsoSnapshots()).singleElement().satisfies(snapshot -> {
+            assertThat(snapshot.stationCallsign()).isEqualTo("BI1KBU/P");
+            assertThat(snapshot.call()).isEqualTo("BG4ABC/P");
+            assertThat(snapshot.timeOn()).isEqualTo("12:34");
+            assertThat(snapshot.freq()).isEqualTo("14.074");
+            assertThat(snapshot.address()).isEqualTo("上海邮寄地址");
+            assertThat(snapshot.qth()).isNull();
+            assertThat(snapshot.gridsquare()).isNull();
+        });
+        verify(client, never()).update(any(Qso.class));
+        assertThat(service.get(alice, INSTANCE, created.cardId()).block()).isEqualTo(created);
+    }
+
+    @Test
+    void retryUsesOriginalCommandAndSnapshotAfterQsoAndDesignChanged() {
+        var request = request();
+        var original = service.create(alice, INSTANCE, request).block();
+        qsos.put(QSO, qso(INSTANCE, QSO, "BG5XYZ"));
+        design.setSpec(new CardDesign.Spec(INSTANCE, "新卡款名称", "alice", CREATED_AT,
+            "alice", CREATED_AT.plusSeconds(60)));
+
+        assertThat(service.create(alice, INSTANCE, request).block()).isEqualTo(original);
+        assertThat(service.get(alice, INSTANCE, original.cardId()).block()).isEqualTo(original);
+        assertThat(cards).hasSize(1);
+        assertStatus(409, () -> service.create(alice, INSTANCE,
+            new CardModels.CreateCard(request.requestId(), "another-batch", List.of(QSO))).block());
+        assertStatus(409, () -> service.create(alice, INSTANCE,
+            new CardModels.CreateCard(request.requestId(), BATCH, List.of("another-qso"))).block());
+    }
+
+    @Test
+    void cardKeepsOriginalImageWhenDesignChangesAndSourceDisappears() {
+        var image = new CardImage("image-a", "/upload/original.png");
+        design.setImage(image);
+        var attachment = CardImageServiceTest.attachment("alice", "image/png", image.path());
+        when(client.fetch(run.halo.app.core.extension.attachment.Attachment.class, "image-a"))
+            .thenReturn(Mono.just(attachment));
+        var request = request();
+        var created = service.create(alice, INSTANCE, request).block();
+        assertThat(created.image().path()).isEqualTo(image.path());
+        assertThat(cards.get(created.cardId()).getImage()).isEqualTo(image);
+        assertThat(events.get(created.cardId() + ":create").changes()).contains(
+            new AuditEvent.Change("imageAttachmentName", null, "image-a"),
+            new AuditEvent.Change("imagePath", null, image.path()));
+
+        design.setImage(new CardImage("image-b", "/upload/new.png"));
+        assertThat(service.create(alice, INSTANCE, request).block()).isEqualTo(created);
+        var deleted = service.softDelete(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(created.version())).block();
+        assertThat(deleted.image()).isEqualTo(created.image());
+        var released = service.release(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(deleted.version())).block();
+        assertThat(released.image()).isEqualTo(created.image());
+
+        when(client.fetch(run.halo.app.core.extension.attachment.Attachment.class, "image-a"))
+            .thenReturn(Mono.empty());
+        var missing = service.get(alice, INSTANCE, created.cardId()).block();
+        assertThat(missing.image().attachmentName()).isEqualTo("image-a");
+        assertThat(missing.image().path()).isEqualTo(image.path());
+        assertThat(missing.image().url()).isNull();
+        assertThat(missing.image().unavailableReason()).isNotBlank();
+    }
+
+    @Test
+    void softDeletionKeepsCurrentAssociationAndBlocksAnotherCard() {
+        var created = service.create(alice, INSTANCE, request()).block();
+        var deleted = service.softDelete(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(created.version())).block();
+
+        assertThat(deleted.deleted()).isTrue();
+        assertThat(deleted.released()).isFalse();
+        assertThat(deleted.currentQsoIds()).containsExactly(QSO);
+        assertThat(deleted.qsoSnapshots()).isEqualTo(created.qsoSnapshots());
+        assertThat(deleted.deletion().actor()).isEqualTo("alice");
+        assertThat(service.softDelete(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(created.version())).block()).isEqualTo(deleted);
+        assertStatus(409, () -> service.create(alice, INSTANCE, request()).block());
+        assertThat(cards).hasSize(1);
+    }
+
+    @Test
+    void releaseClearsOnlyCurrentAssociationAndOldCreateRetryCannotReviveIt() {
+        var request = request();
+        var created = service.create(alice, INSTANCE, request).block();
+        var deleted = service.softDelete(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(created.version())).block();
+        var released = service.release(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(deleted.version())).block();
+
+        assertThat(released.released()).isTrue();
+        assertThat(released.deleted()).isTrue();
+        assertThat(released.currentQsoIds()).isEmpty();
+        assertThat(released.qsoSnapshots()).isEqualTo(created.qsoSnapshots());
+        assertThat(released.deletion()).isEqualTo(deleted.deletion());
+        assertThat(released.release().actor()).isEqualTo("alice");
+        assertThat(service.release(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(deleted.version())).block()).isEqualTo(released);
+        assertThat(service.create(alice, INSTANCE, request).block()).isEqualTo(released);
+        var replacement = service.create(alice, INSTANCE, request()).block();
+        assertThat(replacement.cardId()).isNotEqualTo(created.cardId());
+        assertThat(replacement.currentQsoIds()).containsExactly(QSO);
+        assertThat(cards).hasSize(2);
+    }
+
+    @Test
+    void staleClientVersionCannotReleaseOrOverwriteNewerDeletion() {
+        var created = service.create(alice, INSTANCE, request()).block();
+        var deleted = service.softDelete(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(created.version())).block();
+
+        assertStatus(409, () -> service.release(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(created.version())).block());
+        assertThat(service.get(alice, INSTANCE, created.cardId()).block()).isEqualTo(deleted);
+        assertStatus(400, () -> service.release(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(null)).block());
+    }
+
+    @Test
+    void foreignQsoBatchAndCardCannotEnterCurrentInstance() {
+        qsos.put("foreign-qso", qso("instance-b", "foreign-qso", "BG4ABC/P"));
+        assertStatus(404, () -> service.create(alice, INSTANCE,
+            new CardModels.CreateCard(UUID.randomUUID().toString(), BATCH,
+                List.of("foreign-qso"))).block());
+        when(stock.requireBatch(INSTANCE, "foreign-batch")).thenReturn(Mono.error(
+            new ResponseStatusException(HttpStatus.NOT_FOUND, "当前实例中不存在此批次")));
+        assertStatus(404, () -> service.create(alice, INSTANCE,
+            new CardModels.CreateCard(UUID.randomUUID().toString(), "foreign-batch",
+                List.of(QSO))).block());
+        verify(client, never()).create(any(Card.class));
+
+        var foreign = new Card();
+        foreign.setMetadata(RequestIdentity.metadata("foreign-card"));
+        foreign.getMetadata().setVersion(1L);
+        foreign.setSpec(new Card.Spec("instance-b", DESIGN, BATCH, "他人卡款",
+            List.of(new Card.QsoSnapshot("foreign-qso", "activity-b",
+                qsos.get("foreign-qso").getSpec().fields())), Card.Stage.CREATION, false,
+            false, null, null, "bob", CREATED_AT, "bob", CREATED_AT));
+        cards.put("foreign-card", copy(foreign, Card.class));
+        assertStatus(404, () -> service.get(alice, INSTANCE, "foreign-card").block());
+        assertStatus(404, () -> service.release(alice, INSTANCE, "foreign-card",
+            new CardModels.ChangeCard(1L)).block());
+        assertStatus(404, () -> service.softDelete(alice, INSTANCE, "foreign-card",
+            new CardModels.ChangeCard(1L)).block());
+        assertStatus(404, () -> service.edit(alice, INSTANCE, "foreign-card", edit(1L, changedFields())).block());
+        assertStatus(404, () -> service.complete(alice, INSTANCE, "foreign-card",
+            new CardModels.CompleteCard(1L, Card.ProductionMethod.HANDWRITTEN)).block());
+        verify(client, never()).update(any(Card.class));
+    }
+
+    @Test
+    void authorizationFailureCannotReadCardOrWrite() {
+        when(callsigns.requireAccessible(alice, INSTANCE)).thenReturn(Mono.error(
+            new ResponseStatusException(HttpStatus.FORBIDDEN, "无权访问")));
+
+        assertStatus(403, () -> service.create(alice, INSTANCE, request()).block());
+        assertStatus(403, () -> service.get(alice, INSTANCE, "card-id").block());
+        assertStatus(403, () -> service.release(alice, INSTANCE, "card-id",
+            new CardModels.ChangeCard(1L)).block());
+        assertStatus(403, () -> service.edit(alice, INSTANCE, "card-id", edit(1L, changedFields())).block());
+        assertStatus(403, () -> service.complete(alice, INSTANCE, "card-id",
+            new CardModels.CompleteCard(1L, Card.ProductionMethod.HANDWRITTEN)).block());
+        verify(client, never()).fetch(eq(Card.class), anyString());
+        verify(client, never()).create(any(Card.class));
+        verify(client, never()).update(any(Card.class));
+    }
+
+    @Test
+    void zeroOrNegativeAvailableStockRejectsCreateWithoutUsingReserveQuantity() {
+        when(stock.inventory(any(CardBatch.class))).thenReturn(Mono.just(inventory(0)));
+        assertStatus(409, () -> service.create(alice, INSTANCE, request()).block());
+        when(stock.inventory(any(CardBatch.class))).thenReturn(Mono.just(inventory(-1)));
+        assertStatus(409, () -> service.create(alice, INSTANCE, request()).block());
+        verify(client, never()).create(any(Card.class));
+    }
+
+    @Test
+    void missingOrFailedAssociationCountNeverCreatesCard() {
+        when(client.countBy(eq(Card.class), any(ListOptions.class)))
+            .thenReturn(Mono.empty(), Mono.error(new IllegalStateException("index unavailable")));
+        assertStatus(503, () -> service.create(alice, INSTANCE, request()).block());
+        assertStatus(503, () -> service.create(alice, INSTANCE, request()).block());
+        verify(client, never()).create(any(Card.class));
+        assertThat(cards).isEmpty();
+    }
+
+    @Test
+    void inventoryFailureCannotBecomeZeroOccupancyOrCreateSuccess() {
+        when(stock.inventory(any(CardBatch.class))).thenReturn(Mono.error(
+            new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "库存统计不可用")));
+
+        assertStatus(503, () -> service.create(alice, INSTANCE, request()).block());
+        verify(client, never()).create(any(Card.class));
+        assertThat(cards).isEmpty();
+    }
+
+    @Test
+    void createWriteFailureBeforePersistencePausesUntilIndexReinitialization() {
+        var request = request();
+        when(client.create(any(Card.class))).thenReturn(Mono.error(
+            new IllegalStateException("storage unavailable")));
+
+        assertStatus(503, () -> service.create(alice, INSTANCE, request).block());
+        assertThat(cards).isEmpty();
+        assertStatus(503, () -> service.create(alice, INSTANCE, request).block());
+        assertStatus(503, () -> service.list(alice, INSTANCE, 1, 20).block());
+
+        when(client.create(any(Card.class))).thenAnswer(invocation ->
+            Mono.fromSupplier(() -> persist(invocation.getArgument(0), 1L)));
+        var afterRestart = serviceAfterIndexRebuild();
+        var recovered = afterRestart.create(alice, INSTANCE, request).block();
+        assertThat(recovered.cardId()).isEqualTo(RequestIdentity.name("card",
+            INSTANCE + ":alice", request.requestId()));
+        assertThat(cards).hasSize(1);
+    }
+
+    @Test
+    void lostCreateAcknowledgementRemainsReadableAndRetryAfterRebuildReturnsOriginalCard() {
+        var request = request();
+        when(client.create(any(Card.class))).thenAnswer(invocation -> Mono.defer(() -> {
+            persist(invocation.getArgument(0), 1L);
+            return Mono.error(new IllegalStateException("acknowledgement lost"));
+        }));
+
+        assertStatus(503, () -> service.create(alice, INSTANCE, request).block());
+        assertThat(cards).hasSize(1);
+        String id = RequestIdentity.name("card", INSTANCE + ":alice", request.requestId());
+        var persisted = service.get(alice, INSTANCE, id).block();
+        assertThat(persisted.auditPending()).isTrue();
+        assertStatus(503, () -> service.create(alice, INSTANCE, request).block());
+        assertStatus(503, () -> service.release(alice, INSTANCE, id,
+            new CardModels.ChangeCard(persisted.version())).block());
+        var recovered = serviceAfterIndexRebuild().create(alice, INSTANCE, request).block();
+        assertThat(recovered).usingRecursiveComparison().ignoringFields("version", "auditPending")
+            .isEqualTo(persisted);
+        assertThat(recovered.auditPending()).isFalse();
+        assertThat(cards).hasSize(1);
+    }
+
+    @Test
+    void releaseWriteFailureBeforePersistenceKeepsSnapshotAndCurrentAssociation() {
+        var created = service.create(alice, INSTANCE, request()).block();
+        when(client.update(any(Card.class))).thenReturn(Mono.error(
+            new IllegalStateException("storage unavailable")));
+
+        assertStatus(503, () -> service.release(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(created.version())).block());
+        assertThat(service.get(alice, INSTANCE, created.cardId()).block()).isEqualTo(created);
+        assertStatus(503, () -> service.create(alice, INSTANCE, request()).block());
+    }
+
+    @Test
+    void lostReleaseAcknowledgementKeepsOneReleaseAndRebuildRetryOnlyAcknowledgesAudit() {
+        var request = request();
+        var created = service.create(alice, INSTANCE, request).block();
+        when(client.update(any(Card.class))).thenAnswer(invocation -> Mono.defer(() -> {
+            persist(invocation.getArgument(0), created.version() + 1);
+            return Mono.error(new IllegalStateException("acknowledgement lost"));
+        }));
+
+        assertStatus(503, () -> service.release(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(created.version())).block());
+        var persisted = service.get(alice, INSTANCE, created.cardId()).block();
+        assertThat(persisted.released()).isTrue();
+        assertThat(persisted.currentQsoIds()).isEmpty();
+        assertThat(persisted.qsoSnapshots()).isEqualTo(created.qsoSnapshots());
+        assertStatus(503, () -> service.release(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(created.version())).block());
+        successfulUpdates();
+        var recovered = serviceAfterIndexRebuild();
+        var complete = recovered.release(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(created.version())).block();
+        assertThat(complete).usingRecursiveComparison().ignoringFields("version", "auditPending")
+            .isEqualTo(persisted);
+        assertThat(complete.auditPending()).isFalse();
+        assertThat(recovered.create(alice, INSTANCE, request).block()).isEqualTo(complete);
+    }
+
+    @Test
+    void writesRecordActualChangesAndAcknowledgementPreservesBusinessActorAndTime() {
+        var created = service.create(alice, INSTANCE, request()).block();
+        var creation = events.get(created.cardId() + ":create");
+        assertThat(creation.actor()).isEqualTo("alice");
+        assertThat(creation.occurredAt()).isEqualTo(created.createdAt());
+        assertThat(creation.callsignId()).isEqualTo(INSTANCE);
+        assertThat(creation.resource()).isEqualTo("Card");
+        assertThat(creation.objectId()).isEqualTo(created.cardId());
+        assertThat(creation.action()).isEqualTo("CREATE");
+        assertThat(creation.changes()).contains(new AuditEvent.Change("batchId", null, BATCH));
+        assertThat(created.auditPending()).isFalse();
+        assertThat(created.updatedAt()).isEqualTo(created.createdAt());
+
+        var deleted = service.softDelete(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(created.version())).block();
+        var deletion = events.get(created.cardId() + ":soft-delete");
+        assertThat(deletion.changes()).containsExactly(new AuditEvent.Change("deleted", "false", "true"));
+        assertThat(deletion.occurredAt()).isEqualTo(deleted.updatedAt());
+        assertThat(deleted.createdAt()).isEqualTo(created.createdAt());
+        assertThat(deleted.createdBy()).isEqualTo(created.createdBy());
+
+        var released = service.release(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(deleted.version())).block();
+        assertThat(events.get(created.cardId() + ":release").changes()).containsExactly(
+            new AuditEvent.Change("released", "false", "true"),
+            new AuditEvent.Change("currentQsoIds", QSO, ""));
+        assertThat(released.updatedAt()).isEqualTo(released.release().at());
+        assertThat(events).hasSize(3);
+    }
+
+    @Test
+    void failedCreateAuditIsDurableAndOriginalRequestCompletesWithoutAnotherBusinessWrite() {
+        var request = request();
+        when(audit.append(any(AuditEvent.class))).thenReturn(Mono.error(
+            new IllegalStateException("audit storage unavailable")));
+
+        assertStatus(503, () -> service.create(alice, INSTANCE, request).block());
+        String cardId = RequestIdentity.name("card", INSTANCE + ":alice", request.requestId());
+        var pending = service.status(alice, INSTANCE, cardId).block();
+        var pendingEvent = cards.get(cardId).getPendingAudit();
+        assertThat(pending.auditPending()).isTrue();
+        assertThat(pendingEvent.action()).isEqualTo("CREATE");
+        assertThat(cards).hasSize(1);
+        assertStatus(409, () -> service.release(alice, INSTANCE, cardId,
+            new CardModels.ChangeCard(pending.version())).block());
+        assertStatus(409, () -> service.softDelete(alice, INSTANCE, cardId,
+            new CardModels.ChangeCard(pending.version())).block());
+
+        successfulAudit();
+        var recovered = service.create(alice, INSTANCE, request).block();
+        assertThat(recovered.auditPending()).isFalse();
+        assertThat(recovered.createdAt()).isEqualTo(pending.createdAt());
+        assertThat(recovered.updatedAt()).isEqualTo(pending.updatedAt());
+        assertThat(events.values().stream().filter(event -> event.action().equals("CREATE"))).hasSize(1);
+        assertThat(events.values().stream().filter(event -> event.action().equals("READ_CONTENT"))).hasSize(1);
+        assertThat(events.get(pendingEvent.id())).isEqualTo(pendingEvent);
+        assertThat(cards).hasSize(1);
+    }
+
+    @Test
+    void pendingDeletionCannotBeOverwrittenAndRetryKeepsOriginalActor() {
+        var request = request();
+        var created = service.create(alice, INSTANCE, request).block();
+        when(audit.append(any(AuditEvent.class))).thenReturn(Mono.error(new IllegalStateException("offline")));
+        assertStatus(503, () -> service.softDelete(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(created.version())).block());
+        var pending = service.status(alice, INSTANCE, created.cardId()).block();
+        assertThat(pending.deleted()).isTrue();
+        assertThat(pending.released()).isFalse();
+        assertStatus(409, () -> service.create(alice, INSTANCE, request).block());
+        assertStatus(409, () -> service.release(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(pending.version())).block());
+
+        Actor admin = new Actor("site-admin", true, false);
+        var accessible = callsigns.requireAccessible(alice, INSTANCE);
+        when(callsigns.requireAccessible(admin, INSTANCE)).thenReturn(accessible);
+        successfulAudit();
+        var complete = service.retryAudit(admin, INSTANCE, created.cardId()).block();
+        assertThat(complete.auditPending()).isFalse();
+        assertThat(complete.updatedBy()).isEqualTo("alice");
+        assertThat(complete.updatedAt()).isEqualTo(pending.updatedAt());
+        assertThat(events.get(created.cardId() + ":soft-delete").actor()).isEqualTo("alice");
+    }
+
+    @Test
+    void sameReleaseRetryCompletesPendingAuditWithoutRepeatingRelease() {
+        var created = service.create(alice, INSTANCE, request()).block();
+        when(audit.append(any(AuditEvent.class))).thenReturn(Mono.error(new IllegalStateException("offline")));
+        assertStatus(503, () -> service.release(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(created.version())).block());
+        var pending = service.status(alice, INSTANCE, created.cardId()).block();
+        var originalRelease = cards.get(created.cardId()).getSpec().release();
+
+        successfulAudit();
+        var complete = service.release(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(created.version())).block();
+        assertThat(complete.release()).isEqualTo(originalRelease);
+        assertThat(complete.updatedAt()).isEqualTo(pending.updatedAt());
+        assertThat(complete.auditPending()).isFalse();
+        assertThat(events.values().stream().filter(event -> event.action().equals("RELEASE"))).hasSize(1);
+    }
+
+    @Test
+    void failedAuditAcknowledgementRetainsPendingUntilIndexRebuildAndSafeRetry() {
+        when(client.update(any(Card.class))).thenReturn(Mono.error(new IllegalStateException("ack failed")));
+        var request = request();
+        assertStatus(503, () -> service.create(alice, INSTANCE, request).block());
+        String cardId = RequestIdentity.name("card", INSTANCE + ":alice", request.requestId());
+        var pending = service.status(alice, INSTANCE, cardId).block();
+        assertThat(pending.auditPending()).isTrue();
+        assertThat(events).containsOnlyKeys(cardId + ":create");
+        assertStatus(503, () -> service.retryAudit(alice, INSTANCE, cardId).block());
+
+        successfulUpdates();
+        var complete = serviceAfterIndexRebuild().retryAudit(alice, INSTANCE, cardId).block();
+        assertThat(complete.auditPending()).isFalse();
+        assertThat(complete.updatedAt()).isEqualTo(pending.updatedAt());
+        assertThat(events).containsOnlyKeys(cardId + ":create");
+    }
+
+    @Test
+    void completeContentReadsAreAuditedWithoutChangingCardAndStatusDoesNotReadContent() {
+        var created = service.create(alice, INSTANCE, request()).block();
+        var before = copy(cards.get(created.cardId()), Card.class);
+        var summary = service.status(alice, INSTANCE, created.cardId()).block();
+        assertThat(summary.qsoCount()).isEqualTo(1);
+        assertThat(events).hasSize(1);
+
+        assertThat(service.get(alice, INSTANCE, created.cardId()).block()).isEqualTo(created);
+        assertThat(service.get(alice, INSTANCE, created.cardId()).block()).isEqualTo(created);
+        assertThat(events.values().stream().filter(event -> event.action().equals("READ_CONTENT")))
+            .hasSize(2).allSatisfy(event -> {
+                assertThat(event.actor()).isEqualTo("alice");
+                assertThat(event.callsignId()).isEqualTo(INSTANCE);
+                assertThat(event.objectId()).isEqualTo(created.cardId());
+                assertThat(event.changes()).isEmpty();
+            });
+        assertThat(cards.get(created.cardId())).usingRecursiveComparison().isEqualTo(before);
+    }
+
+    @Test
+    void contentReadAuditFailureReturnsNoContentButStatusRemainsReadable() {
+        var created = service.create(alice, INSTANCE, request()).block();
+        when(audit.append(any(AuditEvent.class))).thenReturn(Mono.error(new IllegalStateException("offline")));
+        assertStatus(503, () -> service.get(alice, INSTANCE, created.cardId()).block());
+        var summary = service.status(alice, INSTANCE, created.cardId()).block();
+        assertThat(summary.version()).isEqualTo(created.version());
+        assertThat(summary.updatedAt()).isEqualTo(created.updatedAt());
+        assertThat(summary.auditPending()).isFalse();
+    }
+
+    @Test
+    void replayedCommandsAuditTheirCompleteContentWithoutRepeatingBusinessChanges() {
+        var request = request();
+        var created = service.create(alice, INSTANCE, request).block();
+        assertThat(service.create(alice, INSTANCE, request).block()).isEqualTo(created);
+        var released = service.release(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(created.version())).block();
+        assertThat(service.release(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(0L)).block()).isEqualTo(released);
+        var deleted = service.softDelete(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(released.version())).block();
+        assertThat(service.softDelete(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(0L)).block()).isEqualTo(deleted);
+
+        assertThat(events.values().stream().filter(event -> event.action().equals("READ_CONTENT"))).hasSize(3);
+        assertThat(events.values().stream().filter(event -> event.action().equals("CREATE"))).hasSize(1);
+        assertThat(events.values().stream().filter(event -> event.action().equals("RELEASE"))).hasSize(1);
+        assertThat(events.values().stream().filter(event -> event.action().equals("SOFT_DELETE"))).hasSize(1);
+        assertThat(service.status(alice, INSTANCE, created.cardId()).block().version()).isEqualTo(deleted.version());
+    }
+
+    @Test
+    void replayCannotReturnCompleteContentWhenReadAuditFails() {
+        var request = request();
+        var created = service.create(alice, INSTANCE, request).block();
+        var released = service.release(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(created.version())).block();
+        var deleted = service.softDelete(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(released.version())).block();
+        when(audit.append(any(AuditEvent.class))).thenReturn(Mono.error(new IllegalStateException("offline")));
+
+        assertStatus(503, () -> service.create(alice, INSTANCE, request).block());
+        assertStatus(503, () -> service.release(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(0L)).block());
+        assertStatus(503, () -> service.softDelete(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(0L)).block());
+        var unchanged = service.status(alice, INSTANCE, created.cardId()).block();
+        assertThat(unchanged.version()).isEqualTo(deleted.version());
+        assertThat(unchanged.updatedAt()).isEqualTo(deleted.updatedAt());
+        assertThat(unchanged.auditPending()).isFalse();
+        assertThat(events).hasSize(3);
+    }
+
+    @Test
+    void historicalCardWithoutPendingDoesNotCreateSyntheticPastAudit() {
+        var created = service.create(alice, INSTANCE, request()).block();
+        events.clear();
+        assertThat(service.retryAudit(alice, INSTANCE, created.cardId()).block().auditPending()).isFalse();
+        assertThat(events).isEmpty();
+    }
+
+    @Test
+    void missingRoleCannotReadAuditStatusRetryOrBusinessContent() {
+        Actor downgraded = new Actor("alice", false, false);
+        assertStatus(403, () -> service.status(downgraded, INSTANCE, "card-id").block());
+        assertStatus(403, () -> service.retryAudit(downgraded, INSTANCE, "card-id").block());
+        assertStatus(403, () -> service.get(downgraded, INSTANCE, "card-id").block());
+        assertStatus(403, () -> service.pending(downgraded, INSTANCE, 1, 20).block());
+        verify(client, never()).fetch(eq(Card.class), anyString());
+        verify(audit, never()).append(any(AuditEvent.class));
+    }
+
+    @Test
+    void newCardWaitsForStockCreationAuditsButReplayKeepsOriginalCard() {
+        var command = request();
+        var original = service.create(alice, INSTANCE, command).block();
+        var pending = new AuditEvent("stock:create", CREATED_AT, "alice", INSTANCE,
+            "CardDesign", DESIGN, "CREATE", List.of());
+        design.setPendingAudit(pending);
+        assertThat(service.create(alice, INSTANCE, command).block()).isEqualTo(original);
+        service.release(alice, INSTANCE, original.cardId(), new CardModels.ChangeCard(original.version())).block();
+        assertThat(cards.get(original.cardId()).getSpec().currentQsoIds()).isEmpty();
+        assertStatus(409, () -> service.create(alice, INSTANCE, request()).block());
+        design.setPendingAudit(null);
+        batch.setPendingAudit(pending);
+        assertStatus(409, () -> service.create(alice, INSTANCE, request()).block());
+        assertThat(cards).hasSize(1);
+    }
+
+    @Test
+    void manualCardEditChangesOnlySnapshotFieldsAndRecordsFieldPaths() {
+        var image = new CardImage("image-a", "/upload/original.png");
+        design.setImage(image);
+        when(client.fetch(run.halo.app.core.extension.attachment.Attachment.class, "image-a"))
+            .thenReturn(Mono.just(CardImageServiceTest.attachment("alice", "image/png", image.path())));
+        var request = request();
+        var original = service.create(alice, INSTANCE, request).block();
+        var originalQso = copy(qsos.get(QSO), Qso.class);
+        var edited = service.edit(alice, INSTANCE, original.cardId(), edit(original.version(), changedFields())).block();
+        var snapshot = edited.qsoSnapshots().getFirst();
+        assertThat(snapshot.qsoId()).isEqualTo(QSO);
+        assertThat(snapshot.activityId()).isEqualTo(original.qsoSnapshots().getFirst().activityId());
+        assertThat(snapshot.qsoDate()).isEqualTo("2026-10-19");
+        assertThat(snapshot.timeOn()).isEqualTo("00:00:01");
+        assertThat(snapshot.stationCallsign()).isEqualTo("BI1KBU");
+        assertThat(snapshot.call()).isEqualTo("BG5XYZ");
+        assertThat(snapshot.band()).isNull();
+        assertThat(snapshot.myCity()).isNull();
+        assertThat(snapshot.address()).isNull();
+        assertThat(edited.callsignId()).isEqualTo(original.callsignId());
+        assertThat(edited.cardDesignId()).isEqualTo(original.cardDesignId());
+        assertThat(edited.batchId()).isEqualTo(original.batchId());
+        assertThat(edited.designName()).isEqualTo(original.designName());
+        assertThat(edited.image()).isEqualTo(original.image());
+        assertThat(edited.createdBy()).isEqualTo(original.createdBy());
+        assertThat(edited.createdAt()).isEqualTo(original.createdAt());
+        assertThat(edited.production()).isNull();
+        assertThat(edited.currentQsoIds()).containsExactly(QSO);
+        assertThat(qsos.get(QSO)).usingRecursiveComparison().isEqualTo(originalQso);
+        var event = events.get(original.cardId() + ":edit:" + original.version());
+        assertThat(event.action()).isEqualTo("MANUAL_UPDATE");
+        assertThat(event.actor()).isEqualTo("alice");
+        assertThat(event.occurredAt()).isEqualTo(edited.updatedAt());
+        assertThat(event.changes()).contains(new AuditEvent.Change("qsoSnapshots[" + QSO + "].address",
+            "上海邮寄地址", null));
+        assertThat(event.changes()).allSatisfy(change -> assertThat(change.field())
+            .startsWith("qsoSnapshots[" + QSO + "]."));
+        assertThat(service.create(alice, INSTANCE, request).block()).isEqualTo(edited);
+        assertThat(cards).hasSize(1);
+        verify(client, never()).update(any(Qso.class));
+    }
+
+    @Test
+    void unchangedCardEditAuditsReadWithoutChangingBusinessFacts() {
+        var original = service.create(alice, INSTANCE, request()).block();
+        var noChange = edit(original.version(), cards.get(original.cardId()).getSpec().qsoSnapshots().getFirst().fields());
+        assertThat(service.edit(alice, INSTANCE, original.cardId(), noChange).block()).isEqualTo(original);
+        assertThat(events.values().stream().filter(event -> event.action().equals("MANUAL_UPDATE"))).isEmpty();
+        assertThat(events.values().stream().filter(event -> event.action().equals("READ_CONTENT"))).hasSize(1);
+        when(audit.append(any())).thenReturn(Mono.error(new IllegalStateException("audit offline")));
+        assertStatus(503, () -> service.edit(alice, INSTANCE, original.cardId(), noChange).block());
+        assertThat(service.status(alice, INSTANCE, original.cardId()).block().version()).isEqualTo(original.version());
+    }
+
+    @Test
+    void invalidCardEditsAndCompletionDoNotChangeFacts() {
+        var original = service.create(alice, INSTANCE, request()).block();
+        var before = copy(cards.get(original.cardId()), Card.class);
+        for (Long version : new Long[] {null, -1L}) {
+            assertStatus(400, () -> service.edit(alice, INSTANCE, original.cardId(), edit(version, changedFields())).block());
+            assertStatus(400, () -> service.complete(alice, INSTANCE, original.cardId(),
+                new CardModels.CompleteCard(version, Card.ProductionMethod.HANDWRITTEN)).block());
+        }
+        assertStatus(409, () -> service.edit(alice, INSTANCE, original.cardId(), edit(0L, changedFields())).block());
+        assertStatus(409, () -> service.complete(alice, INSTANCE, original.cardId(),
+            new CardModels.CompleteCard(0L, Card.ProductionMethod.HANDWRITTEN)).block());
+        assertStatus(400, () -> service.complete(alice, INSTANCE, original.cardId(),
+            new CardModels.CompleteCard(original.version(), null)).block());
+        var incomplete = new QsoFields(LocalDate.of(2026, 10, 19), "00:00", "BI1KBU", "BG5XYZ", "CW",
+            "20m", null, null, null, "南京", null, null);
+        assertStatus(400, () -> service.edit(alice, INSTANCE, original.cardId(), edit(original.version(), incomplete)).block());
+        assertThat(cards.get(original.cardId())).usingRecursiveComparison().isEqualTo(before);
+        assertThat(events).hasSize(1);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Card.ProductionMethod.class)
+    void completionIsExplicitAndReplayKeepsOriginalMethodActorTimeAndContent(Card.ProductionMethod method) {
+        var create = request();
+        var original = service.create(alice, INSTANCE, create).block();
+        assertThat(service.get(alice, INSTANCE, original.cardId()).block().stage()).isEqualTo(Card.Stage.CREATION);
+        assertThat(service.get(alice, INSTANCE, original.cardId()).block().production()).isNull();
+        var command = new CardModels.CompleteCard(original.version(), method);
+        var completed = service.complete(alice, INSTANCE, original.cardId(), command).block();
+        assertThat(completed.stage()).isEqualTo(Card.Stage.MADE);
+        assertThat(completed.production()).isEqualTo(new Card.Production(method, "alice", completed.updatedAt()));
+        assertThat(completed.qsoSnapshots()).isEqualTo(original.qsoSnapshots());
+        assertThat(completed.currentQsoIds()).isEqualTo(original.currentQsoIds());
+        assertThat(completed.createdAt()).isEqualTo(original.createdAt());
+        assertThat(completed.createdBy()).isEqualTo(original.createdBy());
+        assertThat(service.status(alice, INSTANCE, original.cardId()).block().production()).isEqualTo(completed.production());
+        var admin = new Actor("site-admin", true, false);
+        var accessible = callsigns.requireAccessible(alice, INSTANCE);
+        when(callsigns.requireAccessible(admin, INSTANCE)).thenReturn(accessible);
+        assertThat(service.complete(admin, INSTANCE, original.cardId(), command).block()).isEqualTo(completed);
+        assertThat(service.create(alice, INSTANCE, create).block()).isEqualTo(completed);
+        var other = method == Card.ProductionMethod.HANDWRITTEN
+            ? Card.ProductionMethod.EXTERNAL_PRINT : Card.ProductionMethod.HANDWRITTEN;
+        assertStatus(409, () -> service.complete(alice, INSTANCE, original.cardId(),
+            new CardModels.CompleteCard(completed.version(), other)).block());
+        assertStatus(409, () -> service.edit(alice, INSTANCE, original.cardId(), edit(completed.version(), changedFields())).block());
+        assertStatus(409, () -> service.release(alice, INSTANCE, original.cardId(),
+            new CardModels.ChangeCard(completed.version())).block());
+        assertThat(events.values().stream().filter(event -> event.action().equals("COMPLETE"))).hasSize(1);
+        assertThat(events.get(original.cardId() + ":complete:" + original.version()).changes()).containsExactly(
+            new AuditEvent.Change("stage", "CREATION", "MADE"),
+            new AuditEvent.Change("production.method", null, method.name()),
+            new AuditEvent.Change("production.actor", null, "alice"),
+            new AuditEvent.Change("production.at", null, completed.production().at().toString()));
+        assertThat(cards).hasSize(1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void deletedOrReleasedCardsCannotEditOrComplete(boolean release) {
+        var original = service.create(alice, INSTANCE, request()).block();
+        var change = new CardModels.ChangeCard(original.version());
+        var inactive = release ? service.release(alice, INSTANCE, original.cardId(), change).block()
+            : service.softDelete(alice, INSTANCE, original.cardId(), change).block();
+        assertStatus(409, () -> service.edit(alice, INSTANCE, inactive.cardId(), edit(inactive.version(), changedFields())).block());
+        assertStatus(409, () -> service.complete(alice, INSTANCE, inactive.cardId(),
+            new CardModels.CompleteCard(inactive.version(), Card.ProductionMethod.HANDWRITTEN)).block());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void pendingEditOrCompletionMustBeAcknowledgedWithOriginalFacts(boolean complete) {
+        var create = request();
+        var original = service.create(alice, INSTANCE, create).block();
+        when(audit.append(any())).thenReturn(Mono.error(new IllegalStateException("audit offline")));
+        assertStatus(503, () -> changeCard(service, original, complete));
+        var pending = service.status(alice, INSTANCE, original.cardId()).block();
+        var pendingEvent = cards.get(original.cardId()).getPendingAudit();
+        assertThat(pending.auditPending()).isTrue();
+        assertThat(pendingEvent.action()).isEqualTo(complete ? "COMPLETE" : "MANUAL_UPDATE");
+        assertStatus(409, () -> service.create(alice, INSTANCE, create).block());
+        assertStatus(409, () -> service.edit(alice, INSTANCE, original.cardId(), edit(pending.version(), changedFields())).block());
+        if (!complete) {
+            assertStatus(409, () -> service.complete(alice, INSTANCE, original.cardId(),
+                new CardModels.CompleteCard(pending.version(), Card.ProductionMethod.HANDWRITTEN)).block());
+        }
+        var admin = new Actor("site-admin", true, false);
+        var accessible = callsigns.requireAccessible(alice, INSTANCE);
+        when(callsigns.requireAccessible(admin, INSTANCE)).thenReturn(accessible);
+        successfulAudit();
+        var recovered = service.retryAudit(admin, INSTANCE, original.cardId()).block();
+        assertThat(recovered.updatedAt()).isEqualTo(pending.updatedAt());
+        assertThat(recovered.updatedBy()).isEqualTo("alice");
+        assertThat(recovered.production()).isEqualTo(pending.production());
+        assertThat(recovered.auditPending()).isFalse();
+        assertThat(events.get(pendingEvent.id())).isEqualTo(pendingEvent);
+        assertThat(service.create(alice, INSTANCE, create).block().production()).isEqualTo(pending.production());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void completionRetryCompletesOnlyItsPendingAuditAndReadFailureNeverRepeatsCompletion(boolean failRead) {
+        var original = service.create(alice, INSTANCE, request()).block();
+        var command = new CardModels.CompleteCard(original.version(), Card.ProductionMethod.HANDWRITTEN);
+        when(audit.append(any())).thenReturn(Mono.error(new IllegalStateException("audit offline")));
+        assertStatus(503, () -> service.complete(alice, INSTANCE, original.cardId(), command).block());
+        var pending = copy(cards.get(original.cardId()), Card.class);
+        successfulAudit();
+        if (failRead) {
+            when(audit.append(any())).thenAnswer(invocation -> {
+                AuditEvent event = invocation.getArgument(0);
+                return event.action().equals("READ_CONTENT") ? Mono.error(new IllegalStateException("read audit offline"))
+                    : Mono.fromRunnable(() -> events.putIfAbsent(event.id(), event));
+            });
+            assertStatus(503, () -> service.complete(alice, INSTANCE, original.cardId(), command).block());
+        } else {
+            assertThat(service.complete(alice, INSTANCE, original.cardId(), command).block().production())
+                .isEqualTo(pending.getProduction());
+        }
+        assertThat(cards.get(original.cardId()).getProduction()).isEqualTo(pending.getProduction());
+        assertThat(cards.get(original.cardId()).getSpec().updatedAt()).isEqualTo(pending.getSpec().updatedAt());
+        assertThat(cards.get(original.cardId()).getPendingAudit()).isNull();
+        assertThat(events.values().stream().filter(event -> event.action().equals("COMPLETE"))).hasSize(1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void uncertainEditOrCompletionWriteRequiresRecoveryWithoutInventingSuccess(boolean complete) {
+        var original = service.create(alice, INSTANCE, request()).block();
+        when(client.update(any(Card.class))).thenAnswer(invocation -> Mono.fromSupplier(() -> {
+            Card changed = invocation.getArgument(0);
+            persist(changed, changed.getMetadata().getVersion() + 1);
+            throw new IllegalStateException("lost business write acknowledgement");
+        }));
+        assertStatus(503, () -> changeCard(service, original, complete));
+        var pending = service.status(alice, INSTANCE, original.cardId()).block();
+        assertThat(pending.auditPending()).isTrue();
+        assertStatus(503, () -> service.retryAudit(alice, INSTANCE, original.cardId()).block());
+        successfulUpdates();
+        var recovered = serviceAfterIndexRebuild().retryAudit(alice, INSTANCE, original.cardId()).block();
+        assertThat(recovered.auditPending()).isFalse();
+        assertThat(recovered.updatedAt()).isEqualTo(pending.updatedAt());
+        assertThat(recovered.production()).isEqualTo(pending.production());
+    }
+
+    @Test
+    void oldCardHasExplicitNullProductionInContentAndSummary() {
+        var original = service.create(alice, INSTANCE, request()).block();
+        var mapper = JsonUtils.mapper();
+        assertThat(mapper.valueToTree(original).get("production").isNull()).isTrue();
+        var summary = service.status(alice, INSTANCE, original.cardId()).block();
+        assertThat(mapper.valueToTree(summary).get("production").isNull()).isTrue();
+        assertThat(cards.get(original.cardId()).getProduction()).isNull();
+    }
+
+    private CardModels.CardView changeCard(CardService target, CardModels.CardView original, boolean complete) {
+        return complete ? target.complete(alice, INSTANCE, original.cardId(),
+            new CardModels.CompleteCard(original.version(), Card.ProductionMethod.HANDWRITTEN)).block()
+            : target.edit(alice, INSTANCE, original.cardId(), edit(original.version(), changedFields())).block();
+    }
+
+    private static QsoFields changedFields() {
+        return new QsoFields(LocalDate.of(2026, 10, 19), "00:00:01", "BI1KBU", "BG5XYZ", "CW", null,
+            new BigDecimal("14.100"), null, "OM89", "南京", null, null);
+    }
+
+    private static CardModels.EditCard edit(Long version, QsoFields fields) {
+        return new CardModels.EditCard(version, fields.qsoDate().toString(), fields.timeOn(),
+            fields.stationCallsign(), fields.call(), fields.mode(), fields.band(),
+            fields.freq() == null ? null : fields.freq().toPlainString(), fields.myCity(), fields.myGridsquare(),
+            fields.qth(), fields.address(), fields.gridsquare());
+    }
+
+    @Test
+    void reworkIsEditableAndReconfirmationPreservesPreviousProductionAndOldRequestReceipt() {
+        var created = service.create(alice, INSTANCE, request()).block();
+        var made = service.complete(alice, INSTANCE, created.cardId(),
+            new CardModels.CompleteCard(created.version(), Card.ProductionMethod.HANDWRITTEN)).block();
+        var command = new CardModels.ReturnCard(UUID.randomUUID().toString(), made.version());
+        var returned = service.returnToProduction(alice, INSTANCE, made.cardId(), command).block();
+        assertThat(returned.stage()).isEqualTo(Card.Stage.REWORK);
+        assertThat(returned.production()).isEqualTo(made.production());
+        assertThat(returned.returnHistory()).singleElement().satisfies(item -> {
+            assertThat(item.production()).isEqualTo(made.production());
+            assertThat(item.actor()).isEqualTo("alice");
+        });
+        assertThat(service.actions(alice, INSTANCE, made.cardId()).block().allowed())
+            .contains("EDIT", "COMPLETE", "RETURN_TO_CREATION").doesNotContain("RELEASE", "PACK");
+        assertStatus(409, () -> service.release(alice, INSTANCE, made.cardId(),
+            new CardModels.ChangeCard(returned.version())).block());
+        var edited = service.edit(alice, INSTANCE, made.cardId(), edit(returned.version(), changedFields())).block();
+        var remade = service.complete(alice, INSTANCE, made.cardId(),
+            new CardModels.CompleteCard(edited.version(), Card.ProductionMethod.EXTERNAL_PRINT)).block();
+        var replayed = service.returnToProduction(alice, INSTANCE, made.cardId(), command).block();
+        assertThat(replayed).isEqualTo(remade);
+        var again = service.returnToProduction(alice, INSTANCE, made.cardId(),
+            new CardModels.ReturnCard(UUID.randomUUID().toString(), remade.version())).block();
+        assertThat(again.returnHistory()).hasSize(2);
+        assertThat(again.returnHistory().getLast().production()).isEqualTo(remade.production());
+        assertThat(events.values().stream().filter(event -> event.action().equals("COMPLETE")))
+            .anySatisfy(event -> assertThat(event.changes()).contains(new AuditEvent.Change(
+                "production.method", "HANDWRITTEN", "EXTERNAL_PRINT")));
+        assertThat(cards.get(made.cardId()).getSpec().currentQsoIds()).containsExactly(QSO);
+        assertThat(qsos.get(QSO).getSpec().fields().call()).isEqualTo("BG4ABC/P");
+    }
+
+    @Test
+    void deletedMadeCardCanOnlyReturnThroughReworkAndCreationBeforeRelease() {
+        var created = service.create(alice, INSTANCE, request()).block();
+        var made = service.complete(alice, INSTANCE, created.cardId(),
+            new CardModels.CompleteCard(created.version(), Card.ProductionMethod.HANDWRITTEN)).block();
+        var deleted = service.softDelete(alice, INSTANCE, made.cardId(),
+            new CardModels.ChangeCard(made.version())).block();
+        var returned = service.returnToProduction(alice, INSTANCE, made.cardId(),
+            new CardModels.ReturnCard(UUID.randomUUID().toString(), deleted.version())).block();
+        assertStatus(409, () -> service.edit(alice, INSTANCE, made.cardId(),
+            edit(returned.version(), changedFields())).block());
+        assertStatus(409, () -> service.complete(alice, INSTANCE, made.cardId(),
+            new CardModels.CompleteCard(returned.version(), Card.ProductionMethod.HANDWRITTEN)).block());
+        var creation = service.returnToCreation(alice, INSTANCE, made.cardId(),
+            new CardModels.ReturnCard(UUID.randomUUID().toString(), returned.version())).block();
+        var released = service.release(alice, INSTANCE, made.cardId(),
+            new CardModels.ChangeCard(creation.version())).block();
+        assertThat(released.deleted()).isTrue();
+        assertThat(released.released()).isTrue();
+        assertThat(released.currentQsoIds()).isEmpty();
+        assertThat(released.returnHistory()).hasSize(2);
+    }
+
+    @Test
+    void returnAuditRetryByAnotherOperatorKeepsOriginalActorAndTime() {
+        var created = service.create(alice, INSTANCE, request()).block();
+        var made = service.complete(alice, INSTANCE, created.cardId(),
+            new CardModels.CompleteCard(created.version(), Card.ProductionMethod.HANDWRITTEN)).block();
+        var command = new CardModels.ReturnCard(UUID.randomUUID().toString(), made.version());
+        when(audit.append(any())).thenReturn(Mono.error(new IllegalStateException("audit unavailable")));
+        assertStatus(503, () -> service.returnToProduction(alice, INSTANCE, made.cardId(), command).block());
+        var pending = copy(cards.get(made.cardId()), Card.class);
+        var original = pending.getPendingAudit();
+        var bob = new Actor("bob", false, true);
+        var accessible = callsigns.requireAccessible(alice, INSTANCE);
+        when(callsigns.requireAccessible(bob, INSTANCE)).thenReturn(accessible);
+        successfulAudit();
+        var recovered = service.returnToProduction(bob, INSTANCE, made.cardId(), command).block();
+        assertThat(recovered.updatedBy()).isEqualTo("alice");
+        assertThat(recovered.updatedAt()).isEqualTo(pending.getSpec().updatedAt());
+        assertThat(recovered.returnHistory()).isEqualTo(pending.getReturnHistory());
+        assertThat(events.get(original.id())).isEqualTo(original);
+        assertThat(recovered.auditPending()).isFalse();
+    }
+
+    @Test
+    void actionsFailsOnUnavailableParcelIndexWhileDirectStatusRemainsReadable() {
+        var created = service.create(alice, INSTANCE, request()).block();
+        when(client.listAll(eq(Parcel.class), any(ListOptions.class), any(Sort.class)))
+            .thenReturn(Flux.error(new IllegalStateException("parcel index unavailable")));
+        assertStatus(503, () -> service.actions(alice, INSTANCE, created.cardId()).block());
+        assertThat(service.status(alice, INSTANCE, created.cardId()).block().cardId()).isEqualTo(created.cardId());
+    }
+
+    @Test
+    void returnsRejectInvalidStaleAndWrongStageCommandsWithoutChangingTheCard() {
+        var created = service.create(alice, INSTANCE, request()).block();
+        var wrongStage = new CardModels.ReturnCard(UUID.randomUUID().toString(), created.version());
+        assertStatus(409, () -> service.returnToProduction(alice, INSTANCE, created.cardId(), wrongStage).block());
+        assertStatus(409, () -> service.returnToCreation(alice, INSTANCE, created.cardId(), wrongStage).block());
+        assertStatus(400, () -> service.returnToProduction(alice, INSTANCE, created.cardId(),
+            new CardModels.ReturnCard("not-a-uuid", created.version())).block());
+        assertStatus(400, () -> service.returnToProduction(alice, INSTANCE, created.cardId(),
+            new CardModels.ReturnCard(UUID.randomUUID().toString(), null)).block());
+        var made = service.complete(alice, INSTANCE, created.cardId(),
+            new CardModels.CompleteCard(created.version(), Card.ProductionMethod.HANDWRITTEN)).block();
+        assertStatus(409, () -> service.returnToProduction(alice, INSTANCE, created.cardId(), wrongStage).block());
+        var command = new CardModels.ReturnCard(UUID.randomUUID().toString(), made.version());
+        var returned = service.returnToProduction(alice, INSTANCE, made.cardId(), command).block();
+        assertStatus(409, () -> service.returnToCreation(alice, INSTANCE, made.cardId(), command).block());
+        assertStatus(409, () -> service.returnToProduction(alice, INSTANCE, made.cardId(),
+            new CardModels.ReturnCard(command.requestId(), returned.version())).block());
+        assertThat(service.status(alice, INSTANCE, made.cardId()).block().version()).isEqualTo(returned.version());
+        assertThat(returned.returnHistory()).hasSize(1);
+    }
+
+    private CardService serviceAfterIndexRebuild() {
+        var restarted = new CardOperations();
+        restarted.indexesReady();
+        return new CardService(client, callsigns, stock, restarted, audit, images);
+    }
+
+    private void successfulUpdates() {
+        when(client.update(any(Card.class))).thenAnswer(invocation -> Mono.fromSupplier(() -> {
+            Card changed = invocation.getArgument(0);
+            Card current = cards.get(changed.getMetadata().getName());
+            if (!current.getMetadata().getVersion().equals(changed.getMetadata().getVersion())) {
+                throw new OptimisticLockingFailureException("stale version");
+            }
+            return persist(changed, current.getMetadata().getVersion() + 1);
+        }));
+    }
+
+    private void successfulAudit() {
+        when(audit.append(any(AuditEvent.class))).thenAnswer(invocation -> Mono.fromRunnable(() -> {
+            AuditEvent event = invocation.getArgument(0);
+            events.putIfAbsent(event.id(), event);
+        }));
+    }
+
+    private StockModels.BatchView inventory(long available) {
+        return new StockModels.BatchView(BATCH, INSTANCE, 1L, DESIGN, "首批", 200, 180,
+            180 - available, available, available < 0, "alice", CREATED_AT, "alice", CREATED_AT, false);
+    }
+
+    private Card persist(Card input, long version) {
+        Card stored = copy(input, Card.class);
+        stored.getMetadata().setVersion(version);
+        cards.put(stored.getMetadata().getName(), stored);
+        return copy(stored, Card.class);
+    }
+
+    private static CardModels.CreateCard request() {
+        return new CardModels.CreateCard(UUID.randomUUID().toString(), BATCH, List.of(QSO));
+    }
+
+    private static Qso qso(String callsignId, String id, String counterpart) {
+        var qso = new Qso();
+        qso.setMetadata(RequestIdentity.metadata(id));
+        qso.setSpec(new Qso.Spec(callsignId, "activity-a",
+            new QsoFields(LocalDate.of(2026, 10, 18), "12:34", "BI1KBU/P", counterpart,
+                "FT8", "20m", new BigDecimal("14.074000"), "北京", null, null,
+                "上海邮寄地址", null), "alice", CREATED_AT, "alice", CREATED_AT));
+        return qso;
+    }
+
+    private static <T> T copy(T value, Class<T> type) {
+        try {
+            var mapper = JsonUtils.mapper();
+            return mapper.treeToValue(mapper.valueToTree(value), type);
+        } catch (Exception error) {
+            throw new IllegalStateException("Test storage JSON round trip failed", error);
+        }
+    }
+
+    private static void assertStatus(int expected, org.assertj.core.api.ThrowableAssert.ThrowingCallable action) {
+        assertThatThrownBy(action).isInstanceOfSatisfying(ResponseStatusException.class,
+            error -> assertThat(error.getStatusCode().value()).isEqualTo(expected));
+    }
+}

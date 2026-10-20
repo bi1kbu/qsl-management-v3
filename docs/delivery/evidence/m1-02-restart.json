@@ -1,0 +1,15 @@
+{
+  "checkedAt": "2026-10-18T17:17:59.486723+00:00",
+  "base": "http://127.0.0.1:8091",
+  "callsignId": "instance-5a4aaed6-173f-34e9-ba10-68861edb0a75",
+  "stockAndQsoUnchanged": true,
+  "cardSnapshotAndVersionsUnchanged": true,
+  "auditEventsUnchanged": true,
+  "imageReferencesAndFileBytesUnchanged": true,
+  "probeEndpointStatuses": {
+    "qslprobe": 404,
+    "qslauditprobe": 404,
+    "qslqsoprobe": 404,
+    "qslstockprobe": 404
+  }
+}

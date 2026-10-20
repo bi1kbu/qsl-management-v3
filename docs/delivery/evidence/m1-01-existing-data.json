@@ -1,0 +1,19 @@
+{
+  "checkedAt": "2026-10-18T16:10:29.337309+00:00",
+  "checks": [
+    {
+      "callsignId": "instance-728263b1-b33a-38b8-bd29-7b55122723cb",
+      "originalInstanceFieldsUnchanged": true,
+      "originalQsoFieldsUnchanged": true,
+      "profileRemainsUnknown": true,
+      "qsoCount": 1
+    },
+    {
+      "callsignId": "instance-6a27a8b6-985e-38b1-b4ec-36aa8c8c391f",
+      "originalInstanceFieldsUnchanged": true,
+      "originalQsoFieldsUnchanged": true,
+      "profileRemainsUnknown": true,
+      "qsoCount": 2
+    }
+  ]
+}

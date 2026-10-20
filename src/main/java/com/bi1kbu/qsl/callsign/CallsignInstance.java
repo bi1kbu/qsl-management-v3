@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.callsign;
 
+import com.bi1kbu.qsl.audit.AuditEvent;
 import java.time.Instant;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
@@ -8,6 +9,16 @@ import run.halo.app.extension.GVK;
     plural = "callsigninstances", singular = "callsigninstance")
 public class CallsignInstance extends AbstractExtension {
     private Spec spec;
+    private CallsignProfile profile;
+    private String creationDigest;
+    private AuditEvent pendingAudit;
+
+    public CallsignProfile getProfile() { return profile; }
+    public void setProfile(CallsignProfile profile) { this.profile = profile; }
+    public String getCreationDigest() { return creationDigest; }
+    public void setCreationDigest(String creationDigest) { this.creationDigest = creationDigest; }
+    public AuditEvent getPendingAudit() { return pendingAudit; }
+    public void setPendingAudit(AuditEvent pendingAudit) { this.pendingAudit = pendingAudit; }
 
     public Spec getSpec() {
         return spec;

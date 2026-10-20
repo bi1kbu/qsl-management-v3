@@ -1,0 +1,49 @@
+{
+  "checkedAt": "2026-10-18T16:21:16.752397+00:00",
+  "browser": "Codex in-app browser",
+  "origin": "http://localhost:8091",
+  "viewport": {
+    "width": 1744,
+    "height": 1252
+  },
+  "narrowViewportVerified": false,
+  "versions": {
+    "profileQsoFlow": "3.0.0-m1.1",
+    "restartAndCreationRecovery": "3.0.0-m1.2 ordinary",
+    "mainCallsignCorrection": "3.0.0-m1.2 ordinary"
+  },
+  "actor": "m0-owner-a",
+  "callsignId": "instance-93323a2a-e9df-3faf-89bd-67c3e238cc30",
+  "qsoId": "qso-e149105d-12e9-3fa2-bea3-5847579ee3bf",
+  "resumedCallsignId": "instance-4dccc01c-d82a-3e64-bc29-d87a9df555b4",
+  "passed": [
+    "team create persists one instance and default activity",
+    "full optional contact profile saves Chinese text and appears in first-level overview",
+    "active cross-module navigation keeps validated callsignId",
+    "QSO creation links to separate detail and edit pages",
+    "local display 2026-10-19 07:45 corresponds to UTC input 2026-10-18 23:45 without fabricated seconds",
+    "editing UTC seconds 23:45:56 and separate qth preserves mailing address",
+    "display switch leaves unsaved UTC input unchanged",
+    "cancel navigation preserves unsaved edits",
+    "stale version produces 409 and preserves form input",
+    "reload requires confirmation then shows saved CW and original Shanghai rather than unsaved Guangzhou",
+    "local preference and edited data survive page refresh",
+    "remember-me session survives Halo restarts",
+    "incomplete instance is visible after real restart with only continue-creation action",
+    "owner continues original ID; entry moves to accessible instances and opens business overview",
+    "main callsign correction to TEST-M1-UI-EDIT synchronizes selector, page title and profile while preserving instance ID"
+  ],
+  "screenshots": [
+    "m1-01-ui-profile.png",
+    "m1-01-ui-edit-utc.png",
+    "m1-01-ui-detail-local.png",
+    "m1-01-ui-conflict.png",
+    "m1-01-ui-incomplete.png",
+    "m1-01-ui-resumed.png",
+    "m1-01-ui-profile-renamed.png"
+  ],
+  "limitations": [
+    "No documented viewport resize API was available for actual narrow-screen testing.",
+    "Incomplete GET 409 and other-owner denial were checked by platform/API tests, not browser impersonation."
+  ]
+}

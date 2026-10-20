@@ -15,6 +15,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,20 +50,24 @@ process.stdin.on('end', () => {
     }), capture_output=True, text=True, encoding="utf-8", check=True).stdout
 
 
-def session(user):
-    if user["name"] not in SESSIONS:
-        cookie_file = ROOT / ".dev" / (user["name"] + ".cookies")
+def session(user, base=BASE):
+    if base not in (BASE, "http://127.0.0.1:8092"):
+        raise ValueError("Only the isolated source and recovery Halo origins are supported")
+    session_key = (base, user["name"])
+    if session_key not in SESSIONS:
+        prefix = "m0-restore-" if base.endswith(":8092") else ""
+        cookie_file = ROOT / ".dev" / (prefix + user["name"] + ".cookies")
         jar = http.cookiejar.LWPCookieJar(str(cookie_file))
         if cookie_file.exists():
             jar.load(ignore_discard=True, ignore_expires=False)
         opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar), NoRedirect())
         if cookie_file.exists():
-            status, principal = request("GET", CONSOLE + "/users/-", opener=opener)
+            status, principal = request("GET", CONSOLE + "/users/-", opener=opener, base=base)
             if (status == 200 and isinstance(principal, dict)
                     and principal.get("user", {}).get("metadata", {}).get("name") == user["name"]):
-                SESSIONS[user["name"]] = opener
+                SESSIONS[session_key] = opener
                 return opener
-        page = expect(request("GET", "/login", opener=opener), [200], "login form")
+        page = expect(request("GET", "/login", opener=opener, base=base), [200], "login form")
         csrf = re.search(r'name="_csrf"[^>]*value="([^"]+)"', page)
         if not csrf:
             raise AssertionError("Halo login CSRF field not found")
@@ -70,30 +75,41 @@ def session(user):
             "username": user["name"], "password": encrypt_password(user["password"], page),
             "_csrf": csrf.group(1),
         })
-        logged_in = expect(request("POST", "/login", data,
-                                   content_type="application/x-www-form-urlencoded", opener=opener),
-                           [200], "native session login")
+        login_result = request("POST", "/login", data,
+                               content_type="application/x-www-form-urlencoded", opener=opener, base=base)
+        if (login_result[0] == 401 and isinstance(login_result[1], dict)
+                and login_result[1].get("detail") == "Too many requests."):
+            # Halo 2.23.2 permits three login attempts per IP per minute. A restart invalidates
+            # all four smoke users' sessions; wait once instead of weakening that host setting.
+            print("WAIT: Halo login rate limit; retrying once after its one-minute window", flush=True)
+            for delay in (30, 31):
+                time.sleep(delay)
+            login_result = request("POST", "/login", data,
+                                   content_type="application/x-www-form-urlencoded", opener=opener, base=base)
+        logged_in = expect(login_result, [200], "native session login")
         if not isinstance(logged_in, dict):
             raise AssertionError("Login returned HTML rather than an authenticated principal")
-        identity = expect(request("GET", CONSOLE + "/users/-", opener=opener), [200], "session identity")
+        identity = expect(request("GET", CONSOLE + "/users/-", opener=opener, base=base), [200], "session identity")
         if identity.get("user", {}).get("metadata", {}).get("name") != user["name"]:
             raise AssertionError("Session identity does not match the requested test user")
         jar.save(ignore_discard=True, ignore_expires=True)
-        SESSIONS[user["name"]] = opener
-    return SESSIONS[user["name"]]
+        SESSIONS[session_key] = opener
+    return SESSIONS[session_key]
 
 
-def request(method, path, data=None, user=None, content_type="application/json", opener=None):
+def request(method, path, data=None, user=None, content_type="application/json", opener=None, base=BASE):
+    if base not in (BASE, "http://127.0.0.1:8092"):
+        raise ValueError("Only the isolated source and recovery Halo origins are supported")
     headers = {"Accept": "application/json", "X-Requested-With": "XMLHttpRequest"}
     if user:
-        opener = session(user)
+        opener = session(user, base)
     if data is not None:
         headers["Content-Type"] = content_type
         if content_type == "application/json":
             data = json.dumps(data, ensure_ascii=False).encode("utf-8")
         elif isinstance(data, str):
             data = data.encode("utf-8")
-    req = urllib.request.Request(BASE + path, data=data, headers=headers, method=method)
+    req = urllib.request.Request(base + path, data=data, headers=headers, method=method)
     try:
         with (opener or urllib.request.build_opener(NoRedirect())).open(req, timeout=30) as response:
             status, payload = response.status, response.read()
@@ -149,9 +165,14 @@ def initialize():
 
 def install(state, jar):
     admin = state["admin"]
-    status, _ = request("GET", "/apis/plugin.halo.run/v1alpha1/plugins/qsl-management", user=admin)
+    plugin_path = "/apis/plugin.halo.run/v1alpha1/plugins/qsl-management"
+    status, previous = request("GET", plugin_path, user=admin)
     if status not in [200, 404]:
         raise AssertionError(f"plugin lookup failed: {status}")
+    previous_start = previous.get("status", {}).get("lastStartTime") if status == 200 else None
+    with zipfile.ZipFile(jar) as archive:
+        descriptor = archive.read("plugin.yaml").decode("utf-8")
+    version = re.search(r"(?m)^  version:\s*(\S+)", descriptor).group(1).strip('"')
     action = "/plugins/qsl-management/upgrade" if status == 200 else "/plugins/install"
     boundary = "qsl-m0-" + secrets.token_hex(16)
     payload = (
@@ -161,13 +182,20 @@ def install(state, jar):
     ).encode("utf-8") + jar.read_bytes() + f"\r\n--{boundary}--\r\n".encode("utf-8")
     expect(request("POST", CONSOLE + action, payload, admin,
                    "multipart/form-data; boundary=" + boundary), [200, 201], "install plugin")
-    expect(request("PUT", CONSOLE + "/plugins/qsl-management/plugin-state", {"enable": True}, admin),
-           [200], "enable plugin")
+    current = expect(request("GET", plugin_path, user=admin), [200], "uploaded plugin")
+    # Upgrading an enabled plugin already starts it. A redundant state update can interrupt
+    # Halo's in-progress startup and leave partially initialized routes until a process restart.
+    if not current["spec"].get("enabled"):
+        expect(request("PUT", CONSOLE + "/plugins/qsl-management/plugin-state", {"enable": True}, admin),
+               [200], "enable plugin")
     deadline = time.monotonic() + 40
     while time.monotonic() < deadline:
+        plugin = expect(request("GET", plugin_path, user=admin), [200], "plugin startup state")
+        ready = (plugin["spec"]["version"] == version and plugin.get("status", {}).get("phase") == "STARTED"
+                 and plugin["status"].get("lastStartTime") != previous_start)
         status, _ = request("GET", API + "/instances", user=admin)
-        if status == 200:
-            print("PASS: built plugin installed and controlled API ready")
+        if ready and status == 200:
+            print("PASS: plugin installed and startup reported ready; restart isolated Halo before integration checks")
             return
         time.sleep(1)
     raise AssertionError(f"plugin API not ready, last status {status}")
@@ -314,7 +342,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["init", "install", "test", "verify-restart"])
-    parser.add_argument("--jar", type=Path, default=ROOT / "build/libs/qsl-management-3.0.0-m0.2.jar")
+    parser.add_argument("--jar", type=Path, default=ROOT / "build/libs/qsl-management-3.0.0-m1.5.jar")
     args = parser.parse_args()
     if args.command == "init":
         initialize()

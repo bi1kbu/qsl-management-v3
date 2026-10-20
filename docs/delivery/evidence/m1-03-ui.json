@@ -1,0 +1,38 @@
+{
+  "checkedAt": "2026-10-19T08:41:45.130895+00:00",
+  "base": "http://127.0.0.1:8091",
+  "callsignId": "instance-93323a2a-e9df-3faf-89bd-67c3e238cc30",
+  "cardId": "card-1e168771-2681-3457-b8ff-2b29c209f5b9",
+  "qsoId": "qso-d4cbc4d7-c697-3eff-b759-a0900958b05e",
+  "production": {
+    "method": "EXTERNAL_PRINT",
+    "actor": "m0-owner-a",
+    "at": "2026-10-19T08:40:16.225204459Z"
+  },
+  "stock": {
+    "occupied": 2,
+    "available": 8
+  },
+  "image": {
+    "path": "/upload/m1-02-ui-card.svg",
+    "sha256": "b758ec37901526d4711aa391f43201e6b1fd09a33e3848d934f394a30c3becd6"
+  },
+  "cardQsoMode": "CW",
+  "sourceQsoMode": "SSB",
+  "sourceQsoFieldsAndVersionUnchanged": true,
+  "stockFieldsAndVersionUnchanged": true,
+  "imageReferenceAndBytesUnchanged": true,
+  "associationAndCreationUnchanged": true,
+  "uiConflictRetainsInputAndRequiresReload": true,
+  "uiMethodInitiallyEmptyAndConfirmDisabled": true,
+  "uiMadeReadonly": true,
+  "utcAndLocalDisplayObserved": true,
+  "invalidMethodCasesRejected": 14,
+  "screenshots": [
+    "m1-03-ui-conflict.jpg",
+    "m1-03-ui-confirm.jpg",
+    "m1-03-ui-made.jpg"
+  ],
+  "actualRestartVerifiedAt": "2026-10-19T08:43:17.493478+00:00",
+  "madeCardAndDependenciesUnchangedAfterRestart": true
+}

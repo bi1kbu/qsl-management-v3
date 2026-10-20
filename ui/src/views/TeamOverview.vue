@@ -1,120 +1,290 @@
 <script setup lang="ts">
-import { VButton, VCard, VPageHeader } from '@halo-dev/components'
+import {
+  IconTeam,
+  VAlert,
+  VButton,
+  VCard,
+  VEmpty,
+  VEntity,
+  VEntityContainer,
+  VEntityField,
+  VPageHeader,
+} from '@halo-dev/components'
 import { computed, onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
-import { api, requestFailure } from '../api'
+import { api, requestFailure, writeFailure, type CallsignInstance } from '../api'
 import RequestState from '../components/RequestState.vue'
+import TimeDisplaySwitch from '../components/TimeDisplaySwitch.vue'
 import { createSubmission } from '../submission'
+import { displayInstant, displayTimeText } from '../time-display'
 import { useScopedRequest } from '../use-scoped-request'
+import { useTimeDisplay } from '../use-time-display'
 import { useUnsavedForm } from '../use-unsaved-form'
 
 const { data, loading, failure, run } =
   useScopedRequest<Awaited<ReturnType<typeof api.instances>>>()
 const callsign = ref('')
+const { timeZone } = useTimeDisplay()
 const saving = ref(false)
 const saveError = ref('')
 const createdId = ref('')
+const completingId = ref('')
+const completionError = ref('')
 const submission = createSubmission()
 const dirty = computed(() => callsign.value.trim().length > 0)
 useUnsavedForm(dirty, saving)
-const load = () => run(api.instances)
 onMounted(load)
 
+async function load() {
+  if (saving.value || loading.value) return
+  const previous = data.value
+  await run(api.instances)
+  if (failure.value && !failure.value.forbidden) data.value = previous
+}
+
+async function refreshAfterWrite() {
+  try {
+    data.value = await api.instances()
+    failure.value = undefined
+  } catch (error) {
+    const result = requestFailure(error)
+    failure.value = result
+    if (result.forbidden) data.value = undefined
+  }
+}
+
+function acceptCompleted(instance: CallsignInstance) {
+  createdId.value = instance.callsignId
+  if (data.value) {
+    data.value = {
+      ...data.value,
+      items: [
+        instance,
+        ...data.value.items.filter((item) => item.callsignId !== instance.callsignId),
+      ],
+      incompleteItems: data.value.incompleteItems.filter(
+        (item) => item.callsignId !== instance.callsignId,
+      ),
+    }
+  }
+}
+
 async function createInstance() {
-  if (saving.value || !callsign.value.trim()) return
+  if (saving.value || loading.value || !callsign.value.trim()) return
+  if (callsign.value.includes('/')) {
+    saveError.value = '请填写不含 /P、/MM 等后缀的主呼号。'
+    return
+  }
   saving.value = true
   saveError.value = ''
+  createdId.value = ''
   try {
     const input = { callsign: callsign.value.trim() }
     const created = await api.createInstance({ ...input, requestId: submission.forBody(input) })
     callsign.value = ''
     submission.reset()
-    createdId.value = created.callsignId
-    await load()
+    acceptCompleted(created)
+    await refreshAfterWrite()
   } catch (error) {
-    saveError.value = requestFailure(error).message
+    const result = writeFailure(error)
+    saveError.value = result.message
+    if (result.forbidden) {
+      data.value = undefined
+      failure.value = result
+    } else {
+      await refreshAfterWrite()
+    }
   } finally {
     saving.value = false
   }
 }
 
+async function completeInstance(callsignId: string) {
+  if (saving.value || loading.value) return
+  saving.value = true
+  completingId.value = callsignId
+  completionError.value = ''
+  createdId.value = ''
+  try {
+    acceptCompleted(await api.completeInstance(callsignId))
+    await refreshAfterWrite()
+  } catch (error) {
+    const result = writeFailure(error)
+    completionError.value = result.message
+    if (result.forbidden) {
+      data.value = undefined
+      failure.value = result
+    }
+  } finally {
+    saving.value = false
+    completingId.value = ''
+  }
+}
+
 function createdAt(value: string) {
-  return new Date(value).toLocaleString('zh-CN', { hour12: false })
+  return displayTimeText(displayInstant(value, timeZone.value))
 }
 </script>
 
 <template>
-  <section class="qsl-page">
-    <VPageHeader title="团队管理" />
-    <div class="qsl-content">
-      <p class="qsl-muted">范围：团队（站点） · 只显示当前账号有权访问的呼号实例</p>
+  <section class="qsl-min-w-0">
+    <VPageHeader title="团队管理">
+      <template #icon><IconTeam /></template>
+    </VPageHeader>
+    <div class="qsl-space-y-4 qsl-p-4">
+      <TimeDisplaySwitch />
+      <p class="qsl-text-xs qsl-text-gray-500">
+        范围：团队（站点） · 只显示当前账号有权访问的呼号实例
+      </p>
       <RequestState :loading="loading" :failure="failure" @retry="load" />
+      <p v-if="failure && data" class="qsl-text-xs qsl-text-gray-500">
+        下方保留上次已读取的实例结果，请重新读取确认最新状态。
+      </p>
+      <VAlert v-if="saveError" :closable="false" type="error" title="请核对创建结果" role="alert">
+        <template #description>
+          <p>{{ saveError }}</p>
+          <p class="qsl-mt-2">
+            原输入仍保留。可重新读取实例列表，在“未完成的实例创建”中核对并继续，或在可访问实例中查看实际结果。
+          </p>
+        </template>
+        <template #actions
+          ><VButton :disabled="saving || loading" @click="load">重新读取实例列表</VButton></template
+        >
+      </VAlert>
+      <VAlert
+        v-if="completionError"
+        :closable="false"
+        type="error"
+        title="请核对继续创建的结果"
+        :description="completionError"
+        role="alert"
+      >
+        <template #actions
+          ><VButton :disabled="saving || loading" @click="load">重新读取实例列表</VButton></template
+        >
+      </VAlert>
+      <VAlert
+        v-if="createdId"
+        :closable="false"
+        type="success"
+        title="实例与默认活动已保存。请在可访问实例中选择进入。"
+        role="status"
+      />
       <template v-if="data">
         <VCard v-if="data.canCreate" title="创建我方呼号">
-          <form class="qsl-create-instance" @submit.prevent="createInstance">
-            <label class="qsl-field">
-              <span>呼号 <span aria-label="必填">*</span></span>
-              <input
+          <form
+            class="qsl-flex qsl-flex-col qsl-items-start qsl-gap-3 sm:qsl-flex-row sm:qsl-gap-4"
+            @submit.prevent="createInstance"
+          >
+            <div class="qsl-w-full sm:qsl-max-w-lg">
+              <FormKit
                 v-model="callsign"
+                type="text"
+                label="主呼号 *"
                 required
                 maxlength="64"
-                placeholder="例如 BI1KBU/P"
+                placeholder="例如 BI1KBU"
                 :disabled="saving"
+                :delay="0"
+                help="相同呼号可以创建独立实例；创建时同时建立唯一默认活动。"
               />
-              <span class="qsl-help">相同呼号可以创建独立实例；创建时同时建立唯一默认活动。</span>
-            </label>
+            </div>
             <VButton
               type="secondary"
-              :loading="saving"
-              :disabled="saving || !dirty"
+              :loading="saving && !completingId"
+              :disabled="saving || loading || !dirty"
+              class="sm:qsl-mt-9"
               @click="createInstance"
               >创建实例</VButton
             >
           </form>
-          <p v-if="saveError" class="qsl-error" role="alert">{{ saveError }}</p>
-          <p v-if="createdId" class="qsl-success" role="status">
-            实例与默认活动已保存。请在下方选择进入。
-          </p>
         </VCard>
-        <VCard title="可访问实例">
-          <div v-if="data.items.length === 0" class="qsl-state">
-            <h2>尚无可访问的呼号实例</h2>
-            <p>{{ data.canCreate ? '创建我方呼号后即可开始录入通联。' : '请联系呼号管理员。' }}</p>
-          </div>
-          <div v-else class="qsl-table-scroll">
-            <table class="qsl-table">
-              <thead>
-                <tr>
-                  <th>呼号 / 实例标识</th>
-                  <th>创建时间</th>
-                  <th>管理者</th>
-                  <th>默认活动</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="instance in data.items" :key="instance.callsignId">
-                  <td>
-                    <strong>{{ instance.callsign }}</strong>
-                    <div class="qsl-id">{{ instance.callsignId }}</div>
-                  </td>
-                  <td>{{ createdAt(instance.createdAt) }}</td>
-                  <td>{{ instance.ownerUsername }}</td>
-                  <td>{{ instance.defaultActivity.name }}</td>
-                  <td>
-                    <RouterLink
-                      :to="{
-                        name: 'QslContactsOverview',
-                        query: { callsignId: instance.callsignId },
-                      }"
-                      class="qsl-link"
-                      >进入通联业务</RouterLink
-                    >
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+        <VCard
+          v-if="data.incompleteItems.length"
+          title="未完成的实例创建"
+          :body-class="['!qsl-p-0']"
+        >
+          <p class="qsl-px-4 qsl-py-3 qsl-text-xs qsl-text-gray-500">
+            继续完成原实例与默认活动，保留原 ID 和创建记录；完成后才能进入业务页面。
+          </p>
+          <VEntityContainer>
+            <VEntity v-for="instance in data.incompleteItems" :key="instance.callsignId">
+              <template #start
+                ><VEntityField>
+                  <template #title
+                    ><span class="qsl-whitespace-normal qsl-break-all">{{
+                      instance.callsign
+                    }}</span></template
+                  >
+                  <template #description
+                    ><div class="qsl-space-y-1 qsl-whitespace-normal qsl-text-xs qsl-text-gray-500">
+                      <p class="qsl-break-all">{{ instance.callsignId }}</p>
+                      <p>创建于 {{ createdAt(instance.createdAt) }}</p>
+                      <p>管理者：{{ instance.ownerUsername }} · 创建尚未完成</p>
+                    </div></template
+                  >
+                </VEntityField></template
+              >
+              <template #end
+                ><VButton
+                  size="sm"
+                  :loading="completingId === instance.callsignId"
+                  :disabled="saving || loading"
+                  @click="completeInstance(instance.callsignId)"
+                  >继续创建</VButton
+                ></template
+              >
+            </VEntity>
+          </VEntityContainer>
+        </VCard>
+        <VCard title="可访问实例" :body-class="['!qsl-p-0']">
+          <VEmpty
+            v-if="data.items.length === 0"
+            title="尚无可访问的呼号实例"
+            :message="data.canCreate ? '创建我方呼号后即可开始录入通联。' : '请联系呼号管理员。'"
+          />
+          <VEntityContainer v-else>
+            <VEntity v-for="instance in data.items" :key="instance.callsignId">
+              <template #start>
+                <VEntityField>
+                  <template #title
+                    ><span
+                      class="qsl-whitespace-normal qsl-break-all qsl-text-sm qsl-font-medium qsl-text-gray-900"
+                      >{{ instance.callsign }}</span
+                    ></template
+                  >
+                  <template #description>
+                    <div class="qsl-space-y-1 qsl-whitespace-normal qsl-text-xs qsl-text-gray-500">
+                      <p class="qsl-break-all">{{ instance.callsignId }}</p>
+                      <p>创建于 {{ createdAt(instance.createdAt) }}</p>
+                      <p>
+                        管理者：{{ instance.ownerUsername }} · 默认活动：{{
+                          instance.defaultActivity.name
+                        }}
+                      </p>
+                    </div>
+                  </template>
+                </VEntityField>
+              </template>
+              <template #end>
+                <VButton
+                  size="sm"
+                  :route="{
+                    name: 'QslCallsignProfile',
+                    query: { callsignId: instance.callsignId },
+                  }"
+                  >基本资料</VButton
+                >
+                <VButton
+                  size="sm"
+                  :route="{
+                    name: 'QslContactsOverview',
+                    query: { callsignId: instance.callsignId },
+                  }"
+                  >进入通联业务</VButton
+                >
+              </template>
+            </VEntity>
+          </VEntityContainer>
         </VCard>
       </template>
     </div>
