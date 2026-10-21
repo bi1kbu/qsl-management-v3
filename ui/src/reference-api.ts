@@ -1,0 +1,233 @@
+import { axiosInstance } from '@halo-dev/api-client'
+
+const base = '/apis/console.api.qsl.halo.run/v1alpha1'
+const profilePath = (id: string) => `${base}/shared-profiles/${encodeURIComponent(id)}`
+const equipmentPath = (id: string) => `${base}/equipment-models/${encodeURIComponent(id)}`
+
+export type EquipmentCategory = 'RIG' | 'ANTENNA' | 'FEEDLINE'
+export type CandidateField = EquipmentCategory | 'POWER' | 'QTH' | 'GRID'
+export const candidateLabels: Record<CandidateField, string> = {
+  RIG: '设备',
+  ANTENNA: '天线',
+  FEEDLINE: '馈线',
+  POWER: '功率（W）',
+  QTH: 'QTH',
+  GRID: '网格',
+}
+export const equipmentLabels: Record<EquipmentCategory, string> = {
+  RIG: '设备',
+  ANTENNA: '天线',
+  FEEDLINE: '馈线',
+}
+export interface ReferenceHistory {
+  createdBy: string
+  createdAt: string
+  updatedBy: string
+  updatedAt: string
+}
+export interface ProfileCandidate extends ReferenceHistory {
+  id: string
+  field: CandidateField
+  value: string
+  modelId: string | null
+  source: string | null
+  deleted: boolean
+}
+export interface AddressInput {
+  recipient: string
+  country: string | null
+  address: string
+  postalCode: string | null
+  phone: string | null
+  email: string | null
+  instructions: string | null
+  source: string | null
+  verifiedAt: string | null
+}
+export interface ProfileAddress extends AddressInput, ReferenceHistory {
+  id: string
+  deleted: boolean
+}
+export interface SharedProfile extends ReferenceHistory {
+  id: string
+  subject: string
+  note: string | null
+  email: string | null
+  deleted: boolean
+  version: number
+  auditPending: boolean
+  candidates: ProfileCandidate[]
+  addresses: ProfileAddress[]
+  defaultAddressId: string | null
+}
+export interface EquipmentInput {
+  category: EquipmentCategory
+  brand: string | null
+  model: string
+  aliases: string[]
+  ratedPower: string | null
+  source: string | null
+}
+export interface EquipmentModel extends EquipmentInput, ReferenceHistory {
+  id: string
+  version: number
+  deleted: boolean
+  auditPending: boolean
+}
+export interface ReferencePage<T> {
+  items: T[]
+  page: number
+  size: number
+  total: number
+}
+export type ProposalStatus = 'PENDING' | 'IGNORED' | 'LINKED' | 'APPROVED'
+export interface EquipmentProposal extends ReferenceHistory {
+  id: string
+  category: EquipmentCategory
+  name: string
+  status: ProposalStatus
+  linkedModelId: string | null
+  version: number
+  auditPending: boolean
+}
+const proposalPath = (id: string) => `${base}/equipment-proposals/${encodeURIComponent(id)}`
+export const referenceApi = {
+  async lookupProfile(subject: string) {
+    return (
+      await axiosInstance.get<SharedProfile>(`${base}/shared-profiles/lookup`, {
+        params: { subject },
+      })
+    ).data
+  },
+  async proposals(params: { query: string; status: ProposalStatus; page: number; size: number }) {
+    return (
+      await axiosInstance.get<ReferencePage<EquipmentProposal>>(`${base}/equipment-proposals`, {
+        params,
+      })
+    ).data
+  },
+  async adoptProposal(id: string, input: EquipmentInput & { version: number }) {
+    return (await axiosInstance.post<EquipmentModel>(`${proposalPath(id)}/adopt`, input)).data
+  },
+  async linkProposal(id: string, version: number, modelId: string) {
+    return (
+      await axiosInstance.post<EquipmentProposal>(`${proposalPath(id)}/link`, { version, modelId })
+    ).data
+  },
+  async proposalState(id: string, version: number, ignored: boolean) {
+    return (
+      await axiosInstance.post<EquipmentProposal>(`${proposalPath(id)}/state`, { version, ignored })
+    ).data
+  },
+  async retryProposalAudit(id: string) {
+    return (await axiosInstance.post<EquipmentProposal>(`${proposalPath(id)}/retry-audit`)).data
+  },
+  async profiles(params: { query: string; deleted: boolean; page: number; size: number }) {
+    return (
+      await axiosInstance.get<ReferencePage<SharedProfile>>(`${base}/shared-profiles`, { params })
+    ).data
+  },
+  async createProfile(input: {
+    requestId: string
+    subject: string
+    note: string | null
+    email: string | null
+  }) {
+    return (await axiosInstance.post<SharedProfile>(`${base}/shared-profiles`, input)).data
+  },
+  async profile(id: string) {
+    return (await axiosInstance.get<SharedProfile>(profilePath(id))).data
+  },
+  async updateProfile(
+    id: string,
+    input: { version: number; note: string | null; email: string | null },
+  ) {
+    return (await axiosInstance.put<SharedProfile>(profilePath(id), input)).data
+  },
+  async profileState(id: string, version: number, deleted: boolean) {
+    return (
+      await axiosInstance.post<SharedProfile>(`${profilePath(id)}/state`, { version, deleted })
+    ).data
+  },
+  async retryProfileAudit(id: string) {
+    return (await axiosInstance.post<SharedProfile>(`${profilePath(id)}/retry-audit`)).data
+  },
+  async saveCandidate(
+    profileId: string,
+    id: string | undefined,
+    input: { version: number; field: CandidateField; value: string; source: string | null },
+  ) {
+    const path = `${profilePath(profileId)}/candidates`
+    return id
+      ? (
+          await axiosInstance.put<SharedProfile>(`${path}/${encodeURIComponent(id)}`, {
+            version: input.version,
+            value: input.value,
+            source: input.source,
+          })
+        ).data
+      : (await axiosInstance.post<SharedProfile>(path, input)).data
+  },
+  async candidateState(profileId: string, id: string, version: number, deleted: boolean) {
+    return (
+      await axiosInstance.post<SharedProfile>(
+        `${profilePath(profileId)}/candidates/${encodeURIComponent(id)}/state`,
+        { version, deleted },
+      )
+    ).data
+  },
+  async saveAddress(
+    profileId: string,
+    id: string | undefined,
+    input: AddressInput & { version: number },
+  ) {
+    const path = `${profilePath(profileId)}/addresses`
+    return id
+      ? (await axiosInstance.put<SharedProfile>(`${path}/${encodeURIComponent(id)}`, input)).data
+      : (await axiosInstance.post<SharedProfile>(path, input)).data
+  },
+  async addressState(profileId: string, id: string, version: number, deleted: boolean) {
+    return (
+      await axiosInstance.post<SharedProfile>(
+        `${profilePath(profileId)}/addresses/${encodeURIComponent(id)}/state`,
+        { version, deleted },
+      )
+    ).data
+  },
+  async defaultAddress(profileId: string, version: number, addressId: string | null) {
+    return (
+      await axiosInstance.put<SharedProfile>(`${profilePath(profileId)}/default-address`, {
+        version,
+        addressId,
+      })
+    ).data
+  },
+  async equipment(params: {
+    query: string
+    category: string
+    deleted: boolean
+    page: number
+    size: number
+  }) {
+    return (
+      await axiosInstance.get<ReferencePage<EquipmentModel>>(`${base}/equipment-models`, { params })
+    ).data
+  },
+  async model(id: string) {
+    return (await axiosInstance.get<EquipmentModel>(equipmentPath(id))).data
+  },
+  async createModel(input: EquipmentInput & { requestId: string }) {
+    return (await axiosInstance.post<EquipmentModel>(`${base}/equipment-models`, input)).data
+  },
+  async updateModel(id: string, input: EquipmentInput & { version: number }) {
+    return (await axiosInstance.put<EquipmentModel>(equipmentPath(id), input)).data
+  },
+  async modelState(id: string, version: number, deleted: boolean) {
+    return (
+      await axiosInstance.post<EquipmentModel>(`${equipmentPath(id)}/state`, { version, deleted })
+    ).data
+  },
+  async retryModelAudit(id: string) {
+    return (await axiosInstance.post<EquipmentModel>(`${equipmentPath(id)}/retry-audit`)).data
+  },
+}

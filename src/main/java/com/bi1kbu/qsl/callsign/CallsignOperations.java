@@ -10,7 +10,7 @@ import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
 import run.halo.app.extension.AbstractExtension;
 
-/** Keeps instance and default-activity writes consistent in the supported single Halo process. */
+/** Serializes instance, default-activity and grant writes in the supported single Halo process. */
 @Component
 public class CallsignOperations {
     private Mono<Void> tail = Mono.empty();

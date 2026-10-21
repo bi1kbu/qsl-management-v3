@@ -1,3 +1,4 @@
+import type { InstancePermissions } from './api'
 import type { Card, CardAction, CardActions, CardSummary, ProductionMethod } from './card-api'
 
 export function cardStageText(card: Pick<CardSummary, 'stage' | 'released'>): string {
@@ -16,6 +17,18 @@ export function cardActionAllowed(
   version: number | undefined,
 ): boolean {
   return !!actions && actions.version === version && actions.allowed.includes(action)
+}
+
+export function cardActionVisible(
+  permissions: Pick<InstancePermissions, 'p03Operate' | 'p03Manage'>,
+  actions: CardActions | undefined,
+  action: CardAction,
+  version: number | undefined,
+): boolean {
+  return (
+    (action === 'SOFT_DELETE' ? permissions.p03Manage : permissions.p03Operate) &&
+    cardActionAllowed(actions, action, version)
+  )
 }
 
 // 完整读取和写入响应是本次内容的依据，不能只同步审计标记而留下旧状态、旧版本。

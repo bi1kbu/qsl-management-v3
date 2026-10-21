@@ -47,12 +47,16 @@ describe('已保存 QSO 回填表单', () => {
     qsoId: 'qso-1',
     callsignId: 'instance-1',
     activityId: 'activity-1',
+    activityName: null,
     createdBy: 'operator-1',
     createdAt: '2026-10-17T12:35:01Z',
     version: 1,
     updatedBy: 'operator-1',
     updatedAt: '2026-10-17T12:35:01Z',
     auditPending: false,
+    referencePending: false,
+    referenceWarnings: [],
+    contactProfileId: null,
     freq: null,
     myGridsquare: null,
     qth: null,
@@ -71,6 +75,15 @@ describe('已保存 QSO 回填表单', () => {
       band: null,
       myCity: null,
       address: null,
+      callSubject: null,
+      myRig: null,
+      myAntenna: null,
+      myFeedline: null,
+      txPwr: null,
+      rig: null,
+      antenna: null,
+      feedline: null,
+      rxPwr: null,
     })
     expect(input.band).toBe('')
     expect(input.freq).toBe('')
@@ -79,6 +92,19 @@ describe('已保存 QSO 回填表单', () => {
     expect(input.qth).toBe('')
     expect(input.address).toBe('')
     expect(input.gridsquare).toBe('')
+    for (const field of [
+      'callSubject',
+      'myRig',
+      'myAntenna',
+      'myFeedline',
+      'txPwr',
+      'rig',
+      'antenna',
+      'feedline',
+      'rxPwr',
+    ] as const) {
+      expect(input[field]).toBe('')
+    }
   })
 
   it.each(['23:59', '23:59:00', '23:59:42'])('原样回填 UTC 及已知精度 %s', (timeOn) => {
@@ -103,5 +129,21 @@ describe('已保存 QSO 回填表单', () => {
     input.call = 'BA2DEF'
     input.address = ''
     expect(record).toEqual(before)
+  })
+})
+
+describe('双方设备和功率', () => {
+  it('未知留空、零功率有效且不改变原始输入', () => {
+    const input = { ...valid(), txPwr: '0', rxPwr: '0.0', rig: '自制电台', myAntenna: '自制天线' }
+    expect(qsoFormErrors(input)).toEqual([])
+    expect(qsoToForm(input)).toEqual(input)
+  })
+  it.each(['-1', '1e2', 'unknown', '1 W'])('拒绝非标准功率 %s', (value) => {
+    expect(qsoFormErrors({ ...valid(), txPwr: value })).toContain(
+      '我方发射功率应为大于或等于 0 的十进制数，单位 W；未知请留空。',
+    )
+    expect(qsoFormErrors({ ...valid(), rxPwr: value })).toContain(
+      '对方发射功率应为大于或等于 0 的十进制数，单位 W；未知请留空。',
+    )
   })
 })

@@ -4,7 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -17,14 +20,24 @@ import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignService;
+import com.bi1kbu.qsl.callsign.Activity;
+import com.bi1kbu.qsl.callsign.ActivityService;
+import com.bi1kbu.qsl.callsign.CallsignOperations;
+import com.bi1kbu.qsl.callsign.PermissionNode;
+import com.bi1kbu.qsl.reference.ReferenceContribution;
+import com.bi1kbu.qsl.reference.ReferenceModels;
+import com.bi1kbu.qsl.reference.ReferenceService;
+import com.bi1kbu.qsl.reference.SharedProfile;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -41,21 +54,49 @@ class QsoServiceTest {
     private final CallsignService callsigns = mock(CallsignService.class);
     private final AuditWriter audit = mock(AuditWriter.class);
     private final QsoOperations operations = new QsoOperations();
-    private final QsoService service = new QsoService(client, callsigns, audit, operations);
-    private final Actor alice = new Actor("alice", false, true);
-    private final Actor admin = new Actor("admin", true, false);
+    private final ReferenceService shared = mock(ReferenceService.class);
+    private final QsoReferences references = new QsoReferences(shared);
+    private final CallsignOperations activityOperations = new CallsignOperations();
+    private final ActivityService activities = new ActivityService(client, callsigns, activityOperations, audit);
+    private final QsoService service = new QsoService(client, callsigns, audit, operations, references, activities);
+    private final Actor alice = new Actor("alice", false, true, true);
+    private final Actor admin = new Actor("admin", true, false, true);
     private final Map<String, Qso> records = new HashMap<>();
+    private final Map<String, Activity> activityRecords = new HashMap<>();
     private final Map<String, AuditEvent> events = new LinkedHashMap<>();
+    private final Map<String, ReferenceContribution> completed = new LinkedHashMap<>();
 
     @BeforeEach
     void storage() {
+        when(callsigns.requireAccessible(any(Actor.class), any(String.class))).thenReturn(
+            Mono.error(new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.FORBIDDEN, "无权访问此呼号实例")));
+        when(callsigns.requireOperation(any(Actor.class), any(String.class), any(PermissionNode.class)))
+            .thenAnswer(call -> callsigns.requireAccessible(call.getArgument(0), call.getArgument(1)));
+        when(callsigns.requireAuditRecovery(any(Actor.class), any(String.class), any(PermissionNode.class)))
+            .thenAnswer(call -> callsigns.requireOperation(call.getArgument(0), call.getArgument(1), call.getArgument(2)));
+        when(callsigns.requireManagement(any(Actor.class), any(String.class), any(PermissionNode.class)))
+            .thenAnswer(call -> callsigns.requireAccessible(call.getArgument(0), call.getArgument(1)));
         operations.indexesReady();
+        activityOperations.indexesReady();
+        when(client.fetch(eq(Activity.class), anyString())).thenAnswer(call ->
+            Mono.justOrEmpty(activityRecords.get(call.getArgument(1))));
         successfulAudit();
         when(client.fetch(eq(Qso.class), anyString())).thenAnswer(invocation ->
             Mono.fromSupplier(() -> copy(records.get(invocation.getArgument(1)))));
         when(client.create(any(Qso.class))).thenAnswer(invocation ->
             Mono.fromSupplier(() -> persist(invocation.getArgument(0), true)));
         successfulUpdates();
+        when(shared.prepare(anyString(), anyString(), anyString(), any(Instant.class), anyList(), anyMap(), anyList()))
+            .thenAnswer(call -> {
+                List<ReferenceModels.EquipmentInput> inputs = call.getArgument(4);
+                Map<SharedProfile.Field, String> values = call.getArgument(5);
+                return Mono.just(new ReferenceContribution(call.getArgument(0), call.getArgument(1),
+                    call.getArgument(2), call.getArgument(3), inputs.stream().filter(item -> item.value() != null)
+                    .map(item -> new ReferenceContribution.Equipment(item.category(), item.value(), null,
+                        item.counterpart(), false)).toList(), values));
+            });
+        successfulReferences();
         for (String id : new String[] {"instance-a", "instance-b"}) {
             var instance = mock(CallsignInstance.class);
             var spec = mock(CallsignInstance.Spec.class);
@@ -63,7 +104,50 @@ class QsoServiceTest {
             when(spec.defaultActivityId()).thenReturn("default-" + id);
             when(callsigns.requireAccessible(alice, id)).thenReturn(Mono.just(instance));
             when(callsigns.requireAccessible(admin, id)).thenReturn(Mono.just(instance));
+            var activity = new Activity();
+            activity.setMetadata(RequestIdentity.metadata("default-" + id));
+            activity.setSpec(new Activity.Spec(id, "默认活动", true, "alice", Instant.EPOCH, "alice", Instant.EPOCH));
+            activityRecords.put("default-" + id, activity);
         }
+    }
+
+    @Test
+    void selectedActivityIsFrozenAndCreateReplayDoesNotDependOnLaterDeletion() {
+        var activity = new Activity();
+        activity.setMetadata(RequestIdentity.metadata("field-a"));
+        activity.setSpec(new Activity.Spec("instance-a", "野外活动原名", false,
+            "alice", Instant.EPOCH, "alice", Instant.EPOCH));
+        activityRecords.put("field-a", activity);
+        var request = inActivity(request(UUID.randomUUID().toString(), "BG4ABC"), "field-a");
+        var created = service.create(alice, "instance-a", request).block();
+        assertThat(created.activityName()).isEqualTo("野外活动原名");
+        assertThat(created.activityId()).isEqualTo("field-a");
+        activity.setSpec(new Activity.Spec("instance-a", "活动新名", false,
+            "alice", Instant.EPOCH, "alice", Instant.now()));
+        activity.setDetails(new Activity.Details(null, null, null, null, Activity.Template.empty(), true));
+        var edited = service.edit(alice, "instance-a", created.qsoId(),
+            edit(created.version(), request(UUID.randomUUID().toString(), "BG5XYZ"))).block();
+        assertThat(edited.activityName()).isEqualTo("野外活动原名");
+        assertThat(service.create(alice, "instance-a", request).block()).isEqualTo(edited);
+        assertStatus(409, () -> service.create(alice, "instance-a",
+            inActivity(request, "default-instance-a")).block());
+        assertStatus(409, () -> service.create(alice, "instance-a",
+            inActivity(request(UUID.randomUUID().toString(), "BG4ABC"), "field-a")).block());
+        assertStatus(404, () -> service.create(alice, "instance-b", request).block());
+    }
+
+    @Test
+    void legacyFieldDigestRemainsReplayableButCannotChangeActivity() {
+        var request = request(UUID.randomUUID().toString(), "BG4ABC");
+        var created = service.create(alice, "instance-a", request).block();
+        var legacy = records.get(created.qsoId());
+        legacy.setCreationDigest(QsoChanges.creationDigest(QsoInput.validate(request)));
+        legacy.setActivityName(null);
+        var edited = service.edit(alice, "instance-a", created.qsoId(),
+            edit(created.version(), request(UUID.randomUUID().toString(), "BG5XYZ"))).block();
+        assertThat(service.create(alice, "instance-a", request).block()).isEqualTo(edited);
+        assertThat(edited.activityName()).isNull();
+        assertStatus(409, () -> service.create(alice, "instance-a", inActivity(request, "different")).block());
     }
 
     @Test
@@ -123,6 +207,7 @@ class QsoServiceTest {
         assertStatus(403, () -> service.get(alice, "private-instance", "qso").block());
         assertStatus(403, () -> service.edit(alice, "private-instance", "qso", edit(1L, input)).block());
         assertStatus(403, () -> service.retryAudit(alice, "private-instance", "qso").block());
+        assertStatus(403, () -> service.resumeReference(alice, "private-instance", "qso").block());
         assertStatus(403, () -> service.list(alice, "private-instance", 1, 20).block());
         assertStatus(403, () -> service.pending(alice, "private-instance", 1, 20).block());
         verify(client, never()).fetch(eq(Qso.class), anyString());
@@ -138,6 +223,7 @@ class QsoServiceTest {
         assertStatus(404, () -> service.edit(alice, "instance-b", original.qsoId(),
             edit(original.version(), input)).block());
         assertStatus(404, () -> service.retryAudit(alice, "instance-b", original.qsoId()).block());
+        assertStatus(404, () -> service.resumeReference(alice, "instance-b", original.qsoId()).block());
         assertThat(service.get(alice, "instance-a", original.qsoId()).block()).isEqualTo(original);
         assertThat(events).hasSize(1);
     }
@@ -148,7 +234,8 @@ class QsoServiceTest {
         var original = service.create(alice, "instance-a", input).block();
         var replacement = new ApiModels.EditQso(original.version(), "2026-10-18", "00:00:01",
             "BI1KBU/M", "BG4ABC", "FT8", "20m", null, "北京", null, null,
-            "新通信地址", null);
+            "新通信地址", null,
+            null, null, null, null, null, null, null, null, null);
         var edited = service.edit(admin, "instance-a", original.qsoId(), replacement).block();
         assertThat(edited.callsignId()).isEqualTo(original.callsignId());
         assertThat(edited.activityId()).isEqualTo(original.activityId());
@@ -196,7 +283,9 @@ class QsoServiceTest {
             edit(original.version() - 1, input)).block());
         var incomplete = new ApiModels.EditQso(original.version(), input.qsoDate(), input.timeOn(),
             input.stationCallsign(), input.call(), input.mode(), input.band(), input.freq(),
-            null, null, input.qth(), input.address(), input.gridsquare());
+            null, null, input.qth(), input.address(), input.gridsquare(),
+            input.callSubject(), input.myRig(), input.myAntenna(), input.myFeedline(), input.txPwr(),
+            input.rig(), input.antenna(), input.feedline(), input.rxPwr());
         assertStatus(400, () -> service.edit(alice, "instance-a", original.qsoId(), incomplete).block());
         assertThat(service.get(alice, "instance-a", original.qsoId()).block()).isEqualTo(original);
         assertThat(events).hasSize(1);
@@ -252,6 +341,11 @@ class QsoServiceTest {
         var pending = records.get(id).getPendingAudit();
         assertStatus(409, () -> service.edit(alice, "instance-a", id, edit(before.version(), input)).block());
         successfulAudit();
+        var permittedRecovery = callsigns.requireAccessible(admin, "instance-a");
+        doReturn(Mono.error(new ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, "业务写入暂停")))
+            .when(callsigns).requireOperation(admin, "instance-a", PermissionNode.P02);
+        doReturn(permittedRecovery).when(callsigns).requireAuditRecovery(admin, "instance-a", PermissionNode.P02);
+        assertStatus(403, () -> service.edit(admin, "instance-a", id, edit(before.version(), input)).block());
         var recovered = service.retryAudit(admin, "instance-a", id).block();
         assertThat(recovered.auditPending()).isFalse();
         assertThat(recovered.createdAt()).isEqualTo(before.createdAt());
@@ -259,7 +353,12 @@ class QsoServiceTest {
         assertThat(recovered.updatedBy()).isEqualTo(before.updatedBy());
         assertThat(events.values()).containsExactly(pending);
         assertThat(service.retryAudit(admin, "instance-a", id).block()).isEqualTo(recovered);
-        assertThat(service.create(alice, "instance-a", input).block()).isEqualTo(recovered);
+        assertThat(recovered.referencePending()).isTrue();
+        assertStatus(403, () -> service.resumeReference(admin, "instance-a", id).block());
+        var completedCreate = service.create(alice, "instance-a", input).block();
+        assertThat(completedCreate.referencePending()).isFalse();
+        assertThat(completedCreate.call()).isEqualTo(recovered.call());
+        assertThat(completedCreate.updatedAt()).isEqualTo(recovered.updatedAt());
     }
 
     @ParameterizedTest
@@ -350,15 +449,136 @@ class QsoServiceTest {
         legacy.setSpec(new Qso.Spec("instance-a", "default-instance-a", QsoInput.validate(input),
             "alice", created, "alice", created));
         records.put(id, copy(legacy));
-        var unchanged = service.edit(admin, "instance-a", id, edit(5L, input)).block();
-        assertThat(unchanged.version()).isEqualTo(5L);
+        var passiveRead = service.get(admin, "instance-a", id).block();
+        assertThat(passiveRead.callSubject()).isNull();
+        assertThat(passiveRead.contactProfileId()).isNull();
+        assertThat(passiveRead.version()).isEqualTo(5L);
+        assertThat(service.create(alice, "instance-a", input).block()).isEqualTo(passiveRead);
         assertThat(records.get(id).getCreationDigest()).isNull();
+        var associated = service.edit(admin, "instance-a", id, edit(5L, input)).block();
+        assertThat(associated.callSubject()).isEqualTo("BG4ABC");
+        assertThat(associated.contactProfileId()).isEqualTo("profile-BG4ABC");
+        assertThat(associated.version()).isGreaterThan(5L);
         var changed = service.edit(admin, "instance-a", id,
-            edit(5L, request(input.requestId(), "BG5XYZ"))).block();
+            edit(associated.version(), request(input.requestId(), "BG5XYZ"))).block();
         assertThat(records.get(id).getCreationDigest()).isNotBlank();
         assertThat(service.create(alice, "instance-a", input).block()).isEqualTo(changed);
-        assertThat(events.values()).extracting(AuditEvent::action).containsExactly("MANUAL_UPDATE");
+        assertThat(events.values()).extracting(AuditEvent::action).containsExactly("MANUAL_UPDATE", "MANUAL_UPDATE");
         assertThat(changed.createdAt()).isEqualTo(created);
+    }
+
+    @Test
+    void frozenContributionUsesSavedSubjectAndAllFinalNonEmptyFacts() {
+        var input = new ApiModels.CreateQso(UUID.randomUUID().toString(), "2026-10-20", "12:34",
+            "BI1KBU/P", "BG4ABC/P", "SSB", "20m", null, "北京", "OM89", "上海", null, "PM01",
+            null, "我方自制设备", "我方天线", "我方馈线", "0.0", "对方设备", "对方天线", "对方馈线", "0.00", null);
+        var saved = service.create(alice, "instance-a", input).block();
+        var command = completed.get(saved.qsoId() + ":create");
+        assertThat(saved.call()).isEqualTo("BG4ABC/P");
+        assertThat(saved.callSubject()).isEqualTo("BG4ABC");
+        assertThat(saved.referencePending()).isFalse();
+        assertThat(command.subject()).isEqualTo("BG4ABC");
+        assertThat(command.actor()).isEqualTo("alice");
+        assertThat(command.occurredAt()).isEqualTo(saved.createdAt());
+        assertThat(command.values()).containsExactlyInAnyOrderEntriesOf(Map.of(
+            SharedProfile.Field.QTH, "上海", SharedProfile.Field.GRID, "PM01", SharedProfile.Field.POWER, "0"));
+        assertThat(command.equipment()).extracting(ReferenceContribution.Equipment::value)
+            .containsExactly("我方自制设备", "我方天线", "我方馈线", "对方设备", "对方天线", "对方馈线");
+        assertThat(command.equipment()).extracting(ReferenceContribution.Equipment::counterpart)
+            .containsExactly(false, false, false, true, true, true);
+        assertThat(saved.txPwr()).isEqualTo("0");
+        assertThat(saved.rxPwr()).isEqualTo("0");
+    }
+
+    @Test
+    void sharedFailureIsPersistentAndRecoveryRequiresCurrentP02OperationPermission() {
+        var input = request(UUID.randomUUID().toString(), "BG4ABC");
+        when(shared.complete(any(ReferenceContribution.class))).thenReturn(Mono.error(new IllegalStateException("shared offline")));
+        assertStatus(503, () -> service.create(alice, "instance-a", input).block());
+        String id = RequestIdentity.name("qso", "instance-a:alice", input.requestId());
+        var pending = service.get(alice, "instance-a", id).block();
+        var command = records.get(id).getPendingReference();
+        assertThat(pending.auditPending()).isFalse();
+        assertThat(pending.referencePending()).isTrue();
+        assertThat(pending.contactProfileId()).isNull();
+        assertThat(command.actor()).isEqualTo("alice");
+        assertThat(command.occurredAt()).isEqualTo(pending.createdAt());
+        assertStatus(409, () -> service.edit(alice, "instance-a", id, edit(pending.version(), input)).block());
+        assertThat(service.retryAudit(admin, "instance-a", id).block()).isEqualTo(pending);
+        doReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "封锁中不允许业务补充")))
+            .when(callsigns).requireOperation(admin, "instance-a", PermissionNode.P02);
+        assertStatus(403, () -> service.resumeReference(admin, "instance-a", id).block());
+        assertThat(service.get(admin, "instance-a", id).block()).isEqualTo(pending);
+        successfulReferences();
+        var recovered = service.resumeReference(alice, "instance-a", id).block();
+        assertThat(recovered.referencePending()).isFalse();
+        assertThat(recovered.contactProfileId()).isEqualTo("profile-BG4ABC");
+        assertThat(recovered.updatedAt()).isEqualTo(pending.updatedAt());
+        assertThat(recovered.updatedBy()).isEqualTo("alice");
+        assertThat(completed.values()).containsExactly(command);
+        assertThat(service.resumeReference(alice, "instance-a", id).block()).isEqualTo(recovered);
+    }
+
+    @Test
+    void originalCreateReplayCannotFinishALaterEditsContribution() {
+        var input = request(UUID.randomUUID().toString(), "BG4ABC");
+        var original = service.create(alice, "instance-a", input).block();
+        var attempts = new AtomicInteger();
+        when(shared.complete(any(ReferenceContribution.class))).thenAnswer(call -> {
+            attempts.incrementAndGet();
+            return Mono.error(new IllegalStateException("later contribution not complete"));
+        });
+        assertStatus(503, () -> service.edit(admin, "instance-a", original.qsoId(),
+            edit(original.version(), request(input.requestId(), "BG5XYZ"))).block());
+        var pending = service.get(alice, "instance-a", original.qsoId()).block();
+        var command = records.get(original.qsoId()).getPendingReference();
+        assertThat(command.id()).isEqualTo(original.qsoId() + ":edit:" + original.version());
+        assertThat(command.actor()).isEqualTo("admin");
+        assertThat(pending.referencePending()).isTrue();
+        assertThat(pending.auditPending()).isFalse();
+        assertThat(service.create(alice, "instance-a", input).block()).isEqualTo(pending);
+        assertThat(attempts).hasValue(1);
+        successfulReferences();
+        var recovered = service.resumeReference(alice, "instance-a", original.qsoId()).block();
+        assertThat(recovered.call()).isEqualTo("BG5XYZ");
+        assertThat(recovered.callSubject()).isEqualTo("BG5XYZ");
+        assertThat(recovered.contactProfileId()).isEqualTo("profile-BG5XYZ");
+        assertThat(recovered.updatedBy()).isEqualTo("admin");
+        assertThat(recovered.updatedAt()).isEqualTo(pending.updatedAt());
+        assertThat(completed.get(command.id())).isEqualTo(command);
+        assertThat(service.create(alice, "instance-a", input).block()).isEqualTo(recovered);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void uncertainReferenceAcknowledgementPreservesDiscoverableOutcomeAndFrozenCommand(boolean afterCommit) {
+        var input = request(UUID.randomUUID().toString(), "BG4ABC");
+        var fail = new AtomicBoolean(true);
+        when(client.update(any(Qso.class))).thenAnswer(call -> Mono.fromSupplier(() -> {
+            Qso qso = call.getArgument(0);
+            if (qso.getPendingAudit() == null && qso.getPendingReference() == null && fail.getAndSet(false)) {
+                if (afterCommit) { persist(qso, false); }
+                throw new IllegalStateException("shared completion acknowledgement unknown");
+            }
+            return persist(qso, false);
+        }));
+        assertStatus(503, () -> service.create(alice, "instance-a", input).block());
+        String id = RequestIdentity.name("qso", "instance-a:alice", input.requestId());
+        var current = service.get(admin, "instance-a", id).block();
+        assertThat(current.referencePending()).isEqualTo(!afterCommit);
+        assertThat(current.auditPending()).isFalse();
+        assertThat(completed).hasSize(1);
+        var command = completed.values().iterator().next();
+        assertStatus(503, () -> service.resumeReference(admin, "instance-a", id).block());
+        operations.indexesReady();
+        successfulUpdates();
+        var recovered = service.resumeReference(admin, "instance-a", id).block();
+        assertThat(recovered.referencePending()).isFalse();
+        assertThat(recovered.contactProfileId()).isEqualTo("profile-BG4ABC");
+        assertThat(recovered.updatedAt()).isEqualTo(current.updatedAt());
+        assertThat(recovered.updatedBy()).isEqualTo(current.updatedBy());
+        assertThat(completed.values()).containsExactly(command);
+        assertThat(events).hasSize(1);
     }
 
     private void successfulUpdates() {
@@ -371,6 +591,15 @@ class QsoServiceTest {
             AuditEvent event = invocation.getArgument(0);
             var previous = events.putIfAbsent(event.id(), event);
             assertThat(previous == null || previous.equals(event)).isTrue();
+        }));
+    }
+
+    private void successfulReferences() {
+        when(shared.complete(any(ReferenceContribution.class))).thenAnswer(call -> Mono.fromSupplier(() -> {
+            ReferenceContribution contribution = call.getArgument(0);
+            var previous = completed.putIfAbsent(contribution.id(), contribution);
+            assertThat(previous == null || previous.equals(contribution)).isTrue();
+            return new ReferenceModels.Completion("profile-" + contribution.subject(), List.of());
         }));
     }
 
@@ -396,7 +625,17 @@ class QsoServiceTest {
     private static ApiModels.EditQso edit(Long version, ApiModels.CreateQso input) {
         return new ApiModels.EditQso(version, input.qsoDate(), input.timeOn(), input.stationCallsign(),
             input.call(), input.mode(), input.band(), input.freq(), input.myCity(), input.myGridsquare(),
-            input.qth(), input.address(), input.gridsquare());
+            input.qth(), input.address(), input.gridsquare(),
+            input.callSubject(), input.myRig(), input.myAntenna(), input.myFeedline(), input.txPwr(),
+            input.rig(), input.antenna(), input.feedline(), input.rxPwr());
+    }
+
+    private static ApiModels.CreateQso inActivity(ApiModels.CreateQso input, String activityId) {
+        return new ApiModels.CreateQso(input.requestId(), input.qsoDate(), input.timeOn(), input.stationCallsign(),
+            input.call(), input.mode(), input.band(), input.freq(), input.myCity(), input.myGridsquare(),
+            input.qth(), input.address(), input.gridsquare(), input.callSubject(), input.myRig(),
+            input.myAntenna(), input.myFeedline(), input.txPwr(), input.rig(), input.antenna(),
+            input.feedline(), input.rxPwr(), activityId);
     }
 
     private static ApiModels.CreateQso request(String requestId, String call) {
@@ -405,7 +644,8 @@ class QsoServiceTest {
 
     private static ApiModels.CreateQso request(String requestId, String call, String frequency) {
         return new ApiModels.CreateQso(requestId, "2026-10-17", "12:34", "BI1KBU/P", call,
-            "FT8", "20m", frequency, "北京", "OM89", "上海", null, "PM01");
+            "FT8", "20m", frequency, "北京", "OM89", "上海", null, "PM01",
+            null, null, null, null, null, null, null, null, null, null);
     }
 
     private static void assertStatus(int status, Runnable operation) {

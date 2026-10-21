@@ -1,0 +1,106 @@
+{
+  "base": "http://127.0.0.1:8091",
+  "recordedAt": "2026-10-20T15:24:39.281408+00:00",
+  "checks": [
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "ordinary package restart preserves all shared and private snapshots",
+      "passed": true
+    },
+    {
+      "check": "ordinary package excludes qslprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslauditprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslstockprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslqsoprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslproductionprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslparcelprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslreturnprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslgrantprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslgovernanceprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslreferenceprobe",
+      "status": 404
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "pre-M2-03 QSO retains all existing fields",
+      "passed": true
+    },
+    {
+      "check": "passive reads do not invent legacy subject or equipment",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "legacy parcel and dispatch facts unchanged",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "legacy card state unchanged",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "original receipt link and confirmed result unchanged",
+      "passed": true
+    }
+  ]
+}

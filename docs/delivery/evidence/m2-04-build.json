@@ -1,0 +1,37 @@
+{
+  "recordedAt": "2026-10-21T03:10:00.094494+00:00",
+  "command": "gradlew.bat build --console=plain",
+  "passed": true,
+  "version": "3.0.0-m2.4.1",
+  "java": {
+    "classes": 36,
+    "tests": 561,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "ui": {
+    "files": 15,
+    "tests": 79,
+    "format": true,
+    "types": true
+  },
+  "ordinaryJar": {
+    "path": "build/libs/qsl-management-3.0.0-m2.4.1.jar",
+    "bytes": 652454,
+    "sha256": "db7165c5edb3634f6882f64f773851b832b8ee835cd9d70117b703846f9b94ad",
+    "probeClasses": []
+  },
+  "previousVerifiedPackage": {
+    "version": "3.0.0-m2.4",
+    "recordedAt": "2026-10-21T02:57:39.193250+00:00",
+    "command": "gradlew.bat -g C:/Users/bi1kbu/.gradle --offline build haloTestJar --console=plain",
+    "ordinaryJar": {
+      "path": "build/libs/qsl-management-3.0.0-m2.4.jar",
+      "bytes": 652451,
+      "sha256": "52357c87031f4a43d7c7bb134dd4e778d0df4d466548fe9751c4345da2d16754",
+      "probeClasses": []
+    }
+  },
+  "changeScope": "Only gradle.properties and plugin.yaml version fields changed from verified m2.4."
+}

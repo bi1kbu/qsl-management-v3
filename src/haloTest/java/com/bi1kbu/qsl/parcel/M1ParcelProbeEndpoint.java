@@ -18,6 +18,7 @@ import com.bi1kbu.qsl.card.StockModels;
 import com.bi1kbu.qsl.card.StockService;
 import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.qso.QsoOperations;
+import com.bi1kbu.qsl.qso.QsoProbeSupport;
 import com.bi1kbu.qsl.qso.QsoService;
 import com.bi1kbu.qsl.security.AccessControl;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
@@ -258,7 +259,7 @@ public class M1ParcelProbeEndpoint implements CustomEndpoint {
         var original = instance.getSpec();
         instance.setSpec(new CallsignInstance.Spec(original.callsign(), original.ownerUsername(),
             original.defaultActivityId(), original.ready(), true, original.createdBy(), original.createdAt(),
-            actor.username(), Instant.now()));
+            actor.username(), Instant.now(), original.ownerAccountCreatedAt(), original.grantGeneration()));
         await(client.update(instance));
         try {
             expectStatus(404, () -> await(service.publicView(credentials)));
@@ -276,7 +277,7 @@ public class M1ParcelProbeEndpoint implements CustomEndpoint {
     }
 
     private Map<String, Object> restartFixtures() {
-        var owner = new Actor("m0-owner-a", false, true);
+        var owner = new Actor("m0-owner-a", false, true, true);
         String instanceId = instance(owner);
         var dispatchFixture = fixture(owner, instanceId);
         var parcel = await(parcels(client).create(owner, instanceId, dispatchFixture.command()));
@@ -333,9 +334,12 @@ public class M1ParcelProbeEndpoint implements CustomEndpoint {
     private Fixture fixture(Actor actor, String instanceId) {
         var qsoOperations = new QsoOperations();
         qsoOperations.indexesReady();
-        var qsoService = new QsoService(client, callsigns, new AuditWriter(client), qsoOperations);
+        var qsoService = new QsoService(client, callsigns, new AuditWriter(client), qsoOperations,
+            QsoProbeSupport.createReferences(client, access),
+            com.bi1kbu.qsl.qso.QsoProbeSupport.createActivities(client, callsigns));
         var qso = await(qsoService.create(actor, instanceId, new ApiModels.CreateQso(key(), "2026-10-20", "00:00",
-            "TEST-M104/P", "TEST-DX/P", "SSB", "20m", null, "北京", null, null, "测试原卡通信地址", null)));
+            "TEST-M104/P", "BG4ABC/P", "SSB", "20m", null, "北京", null, null, "测试原卡通信地址", null,
+            null, null, null, null, null, null, null, null, null, null)));
         var stock = stock(client);
         var design = await(stock.createDesign(actor, instanceId, new StockModels.CreateDesign(key(), "寄送测试卡款", null)));
         var batch = await(stock.createBatch(actor, instanceId,
@@ -349,7 +353,7 @@ public class M1ParcelProbeEndpoint implements CustomEndpoint {
     }
 
     private static ParcelModels.CreateParcel command(CardModels.CardView card) {
-        return new ParcelModels.CreateParcel(key(), card.cardId(), card.version(), "TEST-DX", "寄送测试接收人",
+        return new ParcelModels.CreateParcel(key(), card.cardId(), card.version(), "BG4ABC", "寄送测试接收人",
             "本次独立寄送地址", null, null, null, null);
     }
 

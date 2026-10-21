@@ -55,7 +55,7 @@ tasks.register('generateHaloTestComponents') {
         def target = probeIndex.get().asFile
         target.parentFile.mkdirs()
         target.setText(sourceIndex.get().asFile.getText('UTF-8').replace('\r\n', '\n').strip() +
-            '\ncom.bi1kbu.qsl.card.M0CardProbeEndpoint\ncom.bi1kbu.qsl.audit.M0AuditProbeEndpoint\ncom.bi1kbu.qsl.qso.M1QsoProbeEndpoint\ncom.bi1kbu.qsl.card.M1StockProbeEndpoint\ncom.bi1kbu.qsl.card.M1ProductionProbeEndpoint\ncom.bi1kbu.qsl.parcel.M1ParcelProbeEndpoint\ncom.bi1kbu.qsl.parcel.M1ReturnProbeEndpoint\n', 'UTF-8')
+            '\ncom.bi1kbu.qsl.card.M0CardProbeEndpoint\ncom.bi1kbu.qsl.audit.M0AuditProbeEndpoint\ncom.bi1kbu.qsl.qso.M1QsoProbeEndpoint\ncom.bi1kbu.qsl.card.M1StockProbeEndpoint\ncom.bi1kbu.qsl.card.M1ProductionProbeEndpoint\ncom.bi1kbu.qsl.parcel.M1ParcelProbeEndpoint\ncom.bi1kbu.qsl.parcel.M1ReturnProbeEndpoint\ncom.bi1kbu.qsl.callsign.M2GrantProbeEndpoint\ncom.bi1kbu.qsl.callsign.M2GovernanceProbeEndpoint\ncom.bi1kbu.qsl.reference.M2ReferenceProbeEndpoint\ncom.bi1kbu.qsl.reference.M2BureauProbeEndpoint\ncom.bi1kbu.qsl.callsign.M2ActivityProbeEndpoint\ncom.bi1kbu.qsl.audit.M2AuditQueryProbeEndpoint\n', 'UTF-8')
     }
 }
 

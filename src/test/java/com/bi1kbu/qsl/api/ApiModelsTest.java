@@ -3,6 +3,7 @@ package com.bi1kbu.qsl.api;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import run.halo.app.infra.utils.JsonUtils;
 
@@ -12,11 +13,13 @@ class ApiModelsTest {
         var view = new ApiModels.QsoView("qso-a", "instance-a", "default-a", "2026-10-17",
             "12:34", "BI1KBU", "BG4ABC", "SSB", "20m", null, "北京", null,
             null, "通信地址", null, "alice", Instant.parse("2026-10-17T12:34:00Z"),
-            1L, "alice", Instant.parse("2026-10-17T12:34:00Z"), false);
+            1L, "alice", Instant.parse("2026-10-17T12:34:00Z"), false,
+            null, null, null, null, null, null, null, null, null, false, List.of(), null, null);
 
         var json = JsonUtils.mapper().readTree(JsonUtils.objectToJson(view));
 
-        for (String field : new String[] {"freq", "myGridsquare", "qth", "gridsquare"}) {
+        for (String field : new String[] {"freq", "myGridsquare", "qth", "gridsquare", "callSubject",
+            "myRig", "myAntenna", "myFeedline", "txPwr", "rig", "antenna", "feedline", "rxPwr", "contactProfileId", "activityName"}) {
             assertThat(json.has(field)).as("response contains %s", field).isTrue();
             assertThat(json.get(field).isNull()).as("unknown %s is null", field).isTrue();
         }

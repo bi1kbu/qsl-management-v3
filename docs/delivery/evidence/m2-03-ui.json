@@ -1,0 +1,30 @@
+{
+  "recordedAt": "2026-10-20T15:25:18.397740+00:00",
+  "version": "3.0.0-m2.3.1",
+  "viewportScreenshot": {
+    "width": 1743,
+    "height": 1252,
+    "format": "JPEG"
+  },
+  "checks": [
+    "native public reference navigation and detail",
+    "QSO official model and simple subject selection",
+    "subject change banner and original profile navigation",
+    "manual soft deletion and recovery entry",
+    "UTC minute address verification time",
+    "default address requires explicit selection",
+    "contact conflict confirmation and parcel saved",
+    "unknown model adopted through UI and visible in official library",
+    "m2.3.1 subject-change notice focused and visible after saving at bottom"
+  ],
+  "screenshots": [
+    "m2-03-ui-address-conflict.jpg",
+    "m2-03-ui-adopted.jpg",
+    "m2-03-ui-manual-cleanup.jpg",
+    "m2-03-ui-parcel.jpg",
+    "m2-03-ui-profile.jpg",
+    "m2-03-ui-subject-change.jpg"
+  ],
+  "narrowScreen": "deferred by user",
+  "linkAndIgnoreDesktopPaths": "adopt flow verified; link and ignore covered by automated service tests"
+}

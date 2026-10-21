@@ -1,0 +1,31 @@
+{
+  "checkedAt": "2026-10-20T12:46:38.621942+00:00",
+  "version": "3.0.0-m2.1",
+  "java": {
+    "tests": 337,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "ui": {
+    "files": 12,
+    "tests": 61,
+    "format": "passed",
+    "types": "passed",
+    "bundle": "passed"
+  },
+  "buildCommand": "gradlew.bat -g C:/Users/bi1kbu/.gradle --offline build haloTestJar --console=plain",
+  "probeRebuild": "haloTestJar after correcting test-only after-commit injection timing",
+  "artifacts": [
+    {
+      "name": "qsl-management-3.0.0-m2.1.jar",
+      "bytes": 395969,
+      "sha256": "a3fd922e0ce61a89dd586ec17a9c29ca4ddd0f9b3b491b7049d9051bed18c28c"
+    },
+    {
+      "name": "qsl-management-3.0.0-m2.1-halo-test.jar",
+      "bytes": 573870,
+      "sha256": "02060937dec5d3af4849a20350e8367951dc82b3604a288d59793c6f900ce40f"
+    }
+  ]
+}

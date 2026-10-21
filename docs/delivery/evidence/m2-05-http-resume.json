@@ -1,0 +1,626 @@
+{
+  "origin": "http://127.0.0.1:8091",
+  "recordedAt": "2026-10-21T04:19:40.441775+00:00",
+  "mode": "resume",
+  "passed": true,
+  "checks": [
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "owner and superadmin see identical instance events and filtered totals",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "same UTC day has separate instance events and totals",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "exact actor filter applies before count and pagination",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "nonmatching actor returns no approximate matches",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "exact resource filter applies before count and pagination",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "nonmatching resource returns no approximate matches",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "exact action filter applies before count and pagination",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "nonmatching action returns no approximate matches",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "exact objectId filter applies before count and pagination",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "nonmatching objectId returns no approximate matches",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "combined exact filters identify the original QSO edit event",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "small pages preserve filtered total and descending order",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "published legacy single-day protocol retains ascending order and date shape",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "last seven/thirty days and custom range beyond thirty-one days accepted",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit query is read-only and does not generate new business audit events",
+      "passed": true
+    },
+    {
+      "check": "invalid range or pagination rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid range or pagination rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid range or pagination rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid range or pagination rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid range or pagination rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid range or pagination rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "full legal UTC date range has no arbitrary span limit",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filtering and pagination preserve QSO content, versions and modification fields",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "owner succession changes only dedicated M205 instance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "former owner loses audit after succession",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "former owner loses audit after succession",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "current eligible owner reads historical instance audit after succession",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "block state changes only dedicated M205 instance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "blocked instance denies ordinary owner audit",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "blocked instance denies ordinary owner audit",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "superadmin retains read-only audit access to blocked instance",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "block state changes only dedicated M205 instance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "owner succession changes only dedicated M205 instance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "later succession does not restore old shared audit permission",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "later succession does not restore old shared audit permission",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "succession preserves ineffective historical shared grants",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "upgrade/restart preserves m2.4.1 business fields, versions and original receipt result",
+      "passed": true
+    }
+  ]
+}

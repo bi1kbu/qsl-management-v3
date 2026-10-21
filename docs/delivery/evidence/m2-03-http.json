@@ -1,0 +1,311 @@
+{
+  "origin": "http://127.0.0.1:8091",
+  "recordedAt": "2026-10-20T15:04:31.491099+00:00",
+  "source": "m2-03-smoke.json",
+  "commandExitCode": 0,
+  "verificationScope": "Controlled HTTP API assertions only; no raw Extension equality claimed.",
+  "statusAssertions": 54,
+  "businessAssertions": 21,
+  "checks": [
+    {
+      "check": "HTTP",
+      "status": 201
+    },
+    {
+      "check": "shared operator has no private instance access",
+      "status": 403
+    },
+    {
+      "check": "generic Extension access denied",
+      "status": 403
+    },
+    {
+      "check": "generic Extension access denied",
+      "status": 403
+    },
+    {
+      "check": "viewer and anonymous shared reads denied",
+      "status": 403
+    },
+    {
+      "check": "viewer and anonymous shared writes denied",
+      "status": 403
+    },
+    {
+      "check": "viewer and anonymous shared reads denied",
+      "status": 401
+    },
+    {
+      "check": "viewer and anonymous shared writes denied",
+      "status": 401
+    },
+    {
+      "check": "lookup requires subject",
+      "status": 400
+    },
+    {
+      "check": "missing boolean does not silently restore",
+      "status": 400
+    },
+    {
+      "check": "formal names and aliases unique",
+      "status": 409
+    },
+    {
+      "check": "own equipment search independent of counterpart subject",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 201
+    },
+    {
+      "check": "subject, exact watts and reference completion",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "formal counterpart enters used profile",
+      "passed": true
+    },
+    {
+      "check": "QSO ADDRESS does not invent complete contact",
+      "passed": true
+    },
+    {
+      "check": "shared profile excludes private QSO and instance identifiers",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "formal and used suggestions deduplicated",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 201
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "subject correction links correct profile and keeps old candidates",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "QSO correction never changes card snapshot",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 201
+    },
+    {
+      "check": "original create replay returns current corrected QSO",
+      "passed": true
+    },
+    {
+      "check": "complex callsign requires explicit subject",
+      "status": 400
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "exact lookup follows new subject",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 201
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "unknown counterpart never enters used",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "same unknown name from either side creates one proposal",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "adoption does not backfill used",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "old unknown remains frozen across unrelated edit and whitespace changes",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 201
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "later new QSO can accumulate adopted official model",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 201
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "automatic contribution never restores deleted used item",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "manual restore preserves candidate identity",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "concurrent default updates use real object version",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "deleting default never silently chooses another",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "restoring address does not restore default",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 201
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "deleted profile stays deleted and QSO exposes warning",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "manual profile restore does not retroactively supplement",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    }
+  ]
+}

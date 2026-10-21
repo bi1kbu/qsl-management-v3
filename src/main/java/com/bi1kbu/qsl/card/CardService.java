@@ -9,6 +9,7 @@ import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignService;
+import com.bi1kbu.qsl.callsign.PermissionNode;
 import com.bi1kbu.qsl.parcel.ParcelCardRelations;
 import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.qso.QsoChanges;
@@ -51,7 +52,8 @@ public class CardService {
     }
 
     public Mono<CardModels.CardView> create(Actor actor, String callsignId, CardModels.CreateCard input) {
-        return requireAccessible(actor, callsignId).flatMap(instance -> operations.run(() -> {
+        return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
+            .flatMap(instance -> {
             String id = RequestIdentity.name("card", callsignId + ":" + actor.username(), input.requestId());
             String batchId = InputText.required(input.batchId(), "批次编号", 128);
             if (input.qsoIds() == null || input.qsoIds().size() != 1) {
@@ -105,7 +107,7 @@ public class CardService {
                     card.setMetadata(RequestIdentity.metadata(id));
                     card.setSpec(new Card.Spec(callsignId, design.getMetadata().getName(), batchId,
                         design.getSpec().name(), List.of(new Card.QsoSnapshot(qsoId,
-                            qso.getSpec().activityId(), qso.getSpec().fields())), Card.Stage.CREATION,
+                            qso.getSpec().activityId(), qso.getSpec().fields(), qso.getActivityName())), Card.Stage.CREATION,
                         false, false, null, null, actor.username(), now, actor.username(), now));
                     card.setImage(design.getImage());
                     var changes = new ArrayList<>(List.of(
@@ -126,20 +128,21 @@ public class CardService {
     }
 
     public Mono<CardModels.CardView> get(Actor actor, String callsignId, String cardId) {
-        return requireAccessible(actor, callsignId)
-            .then(Mono.defer(() -> requireCard(callsignId, cardId)))
+        return callsigns.requireAccessible(actor, callsignId)
+            .flatMap(instance -> requireReadableCard(actor, callsignId, cardId))
             .flatMap(card -> readContent(actor, card)).flatMap(this::cardView);
     }
 
     public Mono<CardModels.CardSummary> status(Actor actor, String callsignId, String cardId) {
         // A direct summary remains readable when an index or audit write failed.
-        return requireAccessible(actor, callsignId)
-            .then(Mono.defer(() -> requireCard(callsignId, cardId)))
+        return callsigns.requireAccessible(actor, callsignId)
+            .flatMap(instance -> requireReadableCard(actor, callsignId, cardId))
             .map(CardModels.CardSummary::from);
     }
 
     public Mono<CardModels.CardSummary> retryAudit(Actor actor, String callsignId, String cardId) {
-        return requireAccessible(actor, callsignId).flatMap(instance -> operations.run(() ->
+        return operations.run(() -> callsigns.requireAuditRecovery(actor, callsignId, PermissionNode.P03)
+            .flatMap(instance ->
             requireCard(callsignId, cardId).flatMap(this::savePendingAudit)
                 .map(CardModels.CardSummary::from)));
     }
@@ -156,7 +159,9 @@ public class CardService {
         if (page < 1 || size < 1 || size > 100) {
             return Mono.error(InputText.invalid("页码须大于 0，每页条数须为 1–100"));
         }
-        return requireAccessible(actor, callsignId).flatMap(instance -> operations.run(() ->
+        return operations.run(() -> (deleted
+            ? requireDeletedCardAccess(actor, callsignId)
+            : callsigns.requireAccessible(actor, callsignId)).flatMap(instance ->
             client.listBy(Card.class, ListOptions.builder()
                     .andQuery(equal("spec.callsignId", callsignId))
                     .andQuery(equal("spec.deleted", Boolean.toString(deleted))).build(),
@@ -170,19 +175,25 @@ public class CardService {
         if (page < 1 || size < 1 || size > 100) {
             return Mono.error(InputText.invalid("页码须大于 0，每页条数须为 1–100"));
         }
-        return requireAccessible(actor, callsignId).flatMap(instance -> operations.run(() ->
-            client.listBy(Card.class, ListOptions.builder()
-                    .andQuery(equal("spec.callsignId", callsignId))
-                    .andQuery(equal("auditPending", "true")).build(),
-                PageRequestImpl.of(page, size, Sort.by(Sort.Order.desc("metadata.creationTimestamp"),
-                    Sort.Order.asc("metadata.name"))))
-                .map(result -> new CardModels.Cards(result.getItems().stream()
-                    .map(CardModels.CardSummary::from).toList(), page, size, result.getTotal()))));
+        return operations.run(() -> callsigns.requireAccessible(actor, callsignId).flatMap(instance ->
+            callsigns.permissions(actor, instance).flatMap(permissions -> {
+                var options = ListOptions.builder().andQuery(equal("spec.callsignId", callsignId))
+                    .andQuery(equal("auditPending", "true"));
+                if (!permissions.viewDeletedCards()) {
+                    options.andQuery(equal("spec.deleted", "false"));
+                }
+                return client.listBy(Card.class, options.build(),
+                    PageRequestImpl.of(page, size, Sort.by(Sort.Order.desc("metadata.creationTimestamp"),
+                        Sort.Order.asc("metadata.name"))))
+                    .map(result -> new CardModels.Cards(result.getItems().stream()
+                        .map(CardModels.CardSummary::from).toList(), page, size, result.getTotal()));
+            })));
     }
 
     public Mono<CardModels.CardView> edit(Actor actor, String callsignId, String cardId,
                                         CardModels.EditCard input) {
-        return requireAccessible(actor, callsignId).flatMap(instance -> operations.run(() ->
+        return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
+            .flatMap(instance ->
             requireCard(callsignId, cardId).flatMap(card -> parcels.forCard(callsignId, cardId).flatMap(relation -> {
                 relation.requireNoReturn();
                 requireVersion(input.version());
@@ -214,7 +225,8 @@ public class CardService {
 
     public Mono<CardModels.CardView> complete(Actor actor, String callsignId, String cardId,
                                             CardModels.CompleteCard input) {
-        return requireAccessible(actor, callsignId).flatMap(instance -> operations.run(() ->
+        return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
+            .flatMap(instance ->
             requireCard(callsignId, cardId).flatMap(card -> parcels.forCard(callsignId, cardId).flatMap(relation -> {
                 relation.requireNoReturn();
                 requireVersion(input.version());
@@ -250,7 +262,8 @@ public class CardService {
 
     public Mono<CardModels.CardView> release(Actor actor, String callsignId, String cardId,
                                            CardModels.ChangeCard input) {
-        return requireAccessible(actor, callsignId).flatMap(instance -> operations.run(() ->
+        return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
+            .flatMap(instance ->
             requireCard(callsignId, cardId).flatMap(card -> parcels.forCard(callsignId, cardId).flatMap(relation -> {
                 relation.requireNoReturn();
                 requireVersion(input.version());
@@ -275,7 +288,8 @@ public class CardService {
 
     public Mono<CardModels.CardView> softDelete(Actor actor, String callsignId, String cardId,
                                               CardModels.ChangeCard input) {
-        return requireAccessible(actor, callsignId).flatMap(instance -> operations.run(() ->
+        return operations.run(() -> callsigns.requireManagement(actor, callsignId, PermissionNode.P03)
+            .flatMap(instance ->
             requireCard(callsignId, cardId).flatMap(card -> parcels.forCard(callsignId, cardId).flatMap(relation -> {
                 relation.requireNoReturn();
                 requireVersion(input.version());
@@ -293,8 +307,9 @@ public class CardService {
     }
 
     public Mono<CardModels.CardActions> actions(Actor actor, String callsignId, String cardId) {
-        return requireAccessible(actor, callsignId).flatMap(instance -> operations.run(() ->
-            requireCard(callsignId, cardId).flatMap(card -> parcels.forCard(callsignId, cardId)
+        return operations.run(() -> callsigns.requireAccessible(actor, callsignId).flatMap(instance ->
+            callsigns.permissions(actor, instance).flatMap(permissions ->
+            requireReadableCard(actor, callsignId, cardId).flatMap(card -> parcels.forCard(callsignId, cardId)
                 .map(relation -> {
                     var allowed = new java.util.LinkedHashSet<String>();
                     String blocking = null;
@@ -322,9 +337,13 @@ public class CardService {
                             } else { blocking = "卡片仍在包裹中，须从原包裹退回制卡"; }
                         }
                     }
+                    if (!permissions.p03Operate()) {
+                        allowed.clear();
+                        blocking = "当前仅有卡片业务只读权限";
+                    } else if (!permissions.p03Manage()) { allowed.remove("SOFT_DELETE"); }
                     return new CardModels.CardActions(cardId, card.getMetadata().getVersion(),
                         java.util.Set.copyOf(allowed), blocking, relation.parcelId(), relation.returnPending());
-                }))));
+                })))));
     }
 
     public Mono<CardModels.CardView> returnToProduction(Actor actor, String callsignId, String cardId,
@@ -339,7 +358,8 @@ public class CardService {
 
     private Mono<CardModels.CardView> returnTo(Actor actor, String callsignId, String cardId,
                                               CardModels.ReturnCard input, Card.Stage target) {
-        return requireAccessible(actor, callsignId).flatMap(instance -> operations.run(() -> {
+        return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
+            .flatMap(instance -> {
             RequestIdentity.name("return", cardId, input.requestId());
             requireVersion(input.version());
             return requireCard(callsignId, cardId).flatMap(card -> {
@@ -370,18 +390,24 @@ public class CardService {
         }));
     }
 
+    private Mono<Card> requireReadableCard(Actor actor, String callsignId, String cardId) {
+        return requireCard(callsignId, cardId).flatMap(card -> card.getSpec().deleted()
+            ? requireDeletedCardAccess(actor, callsignId).thenReturn(card)
+            : Mono.just(card));
+    }
+
+    private Mono<CallsignInstance> requireDeletedCardAccess(Actor actor, String callsignId) {
+        return callsigns.requireAccessible(actor, callsignId).flatMap(instance ->
+            callsigns.permissions(actor, instance).flatMap(permissions -> permissions.viewDeletedCards()
+                ? Mono.just(instance) : Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "无权查看已软删除的卡片"))));
+    }
+
     private Mono<CardModels.CardView> cardView(Card card) {
         return images.view(card.getImage()).map(image -> CardModels.CardView.from(card, image))
             .defaultIfEmpty(CardModels.CardView.from(card, null));
     }
 
-    private Mono<CallsignInstance> requireAccessible(Actor actor, String callsignId) {
-        if (!actor.superuser() && !actor.callsignAdmin()) {
-            return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN,
-                "需要对应实例的呼号管理员权限"));
-        }
-        return callsigns.requireAccessible(actor, callsignId);
-    }
 
     private Mono<Card> completePending(Card card, String action) {
         if (card.getPendingAudit() != null && !card.getPendingAudit().action().equals(action)) {

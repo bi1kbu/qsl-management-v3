@@ -124,7 +124,13 @@ async function review() {
 }
 
 async function save() {
-  if (busy.value || !props.instance.canWrite || !selectedQso.value || !selectedBatch.value) return
+  if (
+    busy.value ||
+    !props.instance.permissions.p03Operate ||
+    !selectedQso.value ||
+    !selectedBatch.value
+  )
+    return
   saving.value = true
   error.value = ''
   try {
@@ -151,10 +157,10 @@ async function save() {
 <template>
   <div class="qsl-space-y-4">
     <VAlert
-      v-if="!instance.canWrite"
+      v-if="!instance.permissions.p03Operate"
       :closable="false"
       type="info"
-      title="当前实例只读"
+      title="当前业务无操作权限"
       description="当前账号不能创建卡片，可从卡片记录查看已有卡片。"
     />
     <template v-else>

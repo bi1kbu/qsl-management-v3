@@ -1,0 +1,65 @@
+{
+  "recordedAt": "2026-10-21T03:16:57.243335+00:00",
+  "origin": "http://localhost:8091",
+  "version": "3.0.0-m2.4.1",
+  "passed": true,
+  "scope": "Desktop browser interaction on isolated test data; administrator session",
+  "instanceId": "instance-63265b04-0250-3f22-9812-f3110ac5971d",
+  "activityId": "activity-0dd7c690-5d54-318a-bdd5-df0d8b3ffbf8",
+  "qsoId": "qso-4ee51a88-708c-3c85-b3a1-17e2abee0b9d",
+  "bureauId": "bureau-24f12e17-961f-3262-aadd-ac9fe111023c",
+  "checks": [
+    {
+      "label": "Native activity menu, current-instance list and stable default visible",
+      "passed": true
+    },
+    {
+      "label": "Create activity with optional unknown fields, freeform P/QRP suffix and basic station template; saved suffix /P/QRP",
+      "passed": true
+    },
+    {
+      "label": "Selecting activity fills empty grid OM89 and power 5; dialog identifies existing callsign and city differences",
+      "passed": true
+    },
+    {
+      "label": "Cancel overwrite keeps manual city and actual callsign while retaining new activity and auto-filled empty fields",
+      "passed": true
+    },
+    {
+      "label": "Reapply and confirm overwrite uses BI1M204/P/QRP and template city",
+      "passed": true
+    },
+    {
+      "label": "Second browser tab changes template power from 5 to 10; in-progress QSO actual power stays 5",
+      "passed": true
+    },
+    {
+      "label": "Save QSO succeeds; next entry retains activity, clears QSO facts and refreshes power to 10",
+      "passed": true
+    },
+    {
+      "label": "Saved QSO detail retains power 5 W and activity name M204桌面模板验证",
+      "passed": true
+    },
+    {
+      "label": "Formal bureau created through UI, reload after upgrade retains mandatory fields and UTC verification; edit service area succeeds in final version",
+      "passed": true
+    },
+    {
+      "label": "Version bump loads local FormKit spacing classes; activity and bureau grid padding zero with native components",
+      "passed": true
+    }
+  ],
+  "screenshots": [
+    "m2-04-ui-activity.png",
+    "m2-04-ui-template-confirm.png",
+    "m2-04-ui-qso.png",
+    "m2-04-ui-bureau.png"
+  ],
+  "notExecuted": [
+    "Backend narrow-screen acceptance deferred by user",
+    "Separate read-only user browser session (permissions verified by HTTP/platform)",
+    "Browser fault injection for template refresh failure (code/rule validation only)"
+  ],
+  "cacheObservation": "Same-version Halo merged console script remained cached after reload and restart; existing project version-bump workflow resolved it with m2.4.1."
+}

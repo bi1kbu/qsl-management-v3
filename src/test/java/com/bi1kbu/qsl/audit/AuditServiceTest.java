@@ -3,6 +3,7 @@ package com.bi1kbu.qsl.audit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -19,10 +20,13 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
+import reactor.core.publisher.Flux;
 import run.halo.app.extension.ReactiveExtensionClient;
+import run.halo.app.extension.ListOptions;
 import run.halo.app.infra.utils.JsonUtils;
 
 class AuditServiceTest {
@@ -30,8 +34,8 @@ class AuditServiceTest {
     private final CallsignService callsigns = mock(CallsignService.class);
     private final AuditService service = new AuditService(client, callsigns);
     private final Map<String, DailyAudit> days = new HashMap<>();
-    private final Actor owner = new Actor("alice", false, true);
-    private final Actor admin = new Actor("admin", true, false);
+    private final Actor owner = new Actor("alice", false, true, true);
+    private final Actor admin = new Actor("admin", true, false, true);
     private static final String DATE = "2026-10-18";
     private static final Instant TIME = Instant.parse("2026-10-18T00:00:00Z");
 
@@ -39,8 +43,8 @@ class AuditServiceTest {
     void storage() {
         when(client.fetch(eq(DailyAudit.class), anyString())).thenAnswer(invocation ->
             Mono.fromSupplier(() -> copy(days.get(invocation.getArgument(1)))));
-        when(callsigns.requireAccessible(owner, "a")).thenReturn(Mono.just(new CallsignInstance()));
-        when(callsigns.requireAccessible(owner, "b")).thenReturn(Mono.error(
+        when(callsigns.requireAuditAccess(owner, "a")).thenReturn(Mono.just(new CallsignInstance()));
+        when(callsigns.requireAuditAccess(owner, "b")).thenReturn(Mono.error(
             new ResponseStatusException(HttpStatus.FORBIDDEN, "other instance")));
     }
 
@@ -63,7 +67,7 @@ class AuditServiceTest {
     void administratorRoleAloneDoesNotAuthorizeOtherInstanceOrSiteAudit() {
         assertStatus(403, () -> service.forSite(owner, DATE, null, 1, 20).block());
         assertStatus(403, () -> service.forInstance(owner, "b", DATE, null, 1, 20).block());
-        assertStatus(403, () -> service.forInstance(new Actor("alice", false, false),
+        assertStatus(403, () -> service.forInstance(new Actor("alice", false, false, false),
             "a", DATE, null, 1, 20).block());
         verify(client, never()).fetch(eq(DailyAudit.class), anyString());
     }
@@ -85,6 +89,84 @@ class AuditServiceTest {
             new IllegalStateException("storage unavailable")));
         assertThatThrownBy(() -> service.forSite(admin, DATE, null, 1, 20).block())
             .isInstanceOf(IllegalStateException.class).hasMessage("storage unavailable");
+    }
+
+    @Test
+    void rangeFiltersBeforeTotalsAndKeepsDescendingPageAcrossDays() {
+        var at = TIME.plusSeconds(5);
+        putDay(DATE, List.of(event("1", "a", at), event("2", "b", at),
+            new AuditEvent("3", at, "alice", "a", "Qso", "shared-id", "CREATE", List.of()),
+            new AuditEvent("4", at, "alice", "a", "Card", "shared-id", "CREATE", List.of())));
+        putDay("2026-10-19", List.of(
+            new AuditEvent("6", at.plusSeconds(86400), "alice", "a", "Card", "shared-id", "CREATE", List.of()),
+            new AuditEvent("5", at.plusSeconds(86400), "alice", "a", "Card", "shared-id", "CREATE", List.of()),
+            new AuditEvent("7", at.plusSeconds(86400), "bob", "a", "Card", "shared-id", "CREATE", List.of()),
+            new AuditEvent("8", at.plusSeconds(86400), "alice", "b", "Card", "shared-id", "CREATE", List.of()),
+            new AuditEvent("9", at.plusSeconds(86400), "alice", null, "Card", "shared-id", "CREATE", List.of())));
+        rangeStorage();
+        var query = AuditQuery.of(DATE, "2026-10-19", null, "alice", "Card", "CREATE", "shared-id", 2, 2);
+        var result = service.forInstance(owner, "a", query).block();
+        assertThat(result.items()).extracting(AuditEvent::id).containsExactly("4");
+        assertThat(result.total()).isEqualTo(3);
+        assertThat(result.zone()).isEqualTo("UTC");
+        assertThat(service.forSite(admin, query).block().total()).isEqualTo(5);
+        var siteScope = AuditQuery.of(DATE, "2026-10-19", "b", "alice", "Card", "CREATE", "shared-id", 1, 20);
+        assertThat(service.forSite(admin, siteScope).block().items()).extracting(AuditEvent::id).containsExactly("8");
+        var hugePage = AuditQuery.of(DATE, "2026-10-19", null, null, null, null, null, Integer.MAX_VALUE, 100);
+        assertThat(service.forInstance(owner, "a", hugePage).block().items()).isEmpty();
+    }
+
+    @Test
+    void rangeDenialsNeverReadAuditAndInstanceFilterCannotExpandScope() {
+        var query = AuditQuery.of(DATE, DATE, null, null, null, null, null, 1, 20);
+        assertStatus(403, () -> service.forSite(owner, query).block());
+        assertStatus(403, () -> service.forInstance(owner, "b", query).block());
+        assertStatus(403, () -> service.forInstance(new Actor("alice", false, false, true), "a", query).block());
+        var extraScope = AuditQuery.of(DATE, DATE, "b", null, null, null, null, 1, 20);
+        assertStatus(400, () -> service.forInstance(owner, "a", extraScope).block());
+        verify(client, never()).listAllNames(eq(DailyAudit.class), any(ListOptions.class), any(Sort.class));
+        verify(client, never()).get(eq(DailyAudit.class), anyString());
+    }
+
+    @Test
+    void emptyAndUnknownRangeFiltersAreEmptyButNameAndDocumentFailuresPropagate() {
+        rangeStorage();
+        var query = AuditQuery.of("0000-01-01", "9999-12-31", null, "unknown", "Unknown", null, null, 1, 20);
+        assertThat(service.forSite(admin, query).block().total()).isZero();
+        putDay(DATE, List.of(event("1", "a", TIME)));
+        assertThat(service.forSite(admin, query).block().total()).isZero();
+        when(client.get(eq(DailyAudit.class), anyString())).thenReturn(Mono.error(new IllegalStateException("day failed")));
+        assertThatThrownBy(() -> service.forSite(admin, query).block()).hasMessage("day failed");
+        when(client.listAllNames(eq(DailyAudit.class), any(ListOptions.class), any(Sort.class)))
+            .thenReturn(Flux.error(new IllegalStateException("index failed")));
+        assertThatThrownBy(() -> service.forSite(admin, query).block()).hasMessage("index failed");
+    }
+
+    @Test
+    void rangeValidatesDatesPagingAndFilterLengthsWithoutArbitraryRangeCap() {
+        assertThat(AuditQuery.of("1900-01-01", "9999-12-31", null, null, null, null, null, 1, 100).to())
+            .isEqualTo(LocalDate.of(9999, 12, 31));
+        assertStatus(400, () -> AuditQuery.of(DATE, null, null, null, null, null, null, 1, 20));
+        assertStatus(400, () -> AuditQuery.of("2026-10-19", DATE, null, null, null, null, null, 1, 20));
+        assertStatus(400, () -> AuditQuery.of("2026-02-29", DATE, null, null, null, null, null, 1, 20));
+        assertStatus(400, () -> AuditQuery.of(DATE, DATE, null, null, null, null, null, 0, 20));
+        assertStatus(400, () -> AuditQuery.of(DATE, DATE, null, null, null, null, null, 1, 101));
+        assertStatus(400, () -> AuditQuery.of(DATE, DATE, null, "a".repeat(254), null, null, null, 1, 20));
+        assertStatus(400, () -> AuditQuery.of(DATE, DATE, null, null, "r".repeat(101), null, null, 1, 20));
+        assertStatus(400, () -> AuditQuery.of(DATE, DATE, null, null, null, "a".repeat(101), null, 1, 20));
+        assertStatus(400, () -> AuditQuery.of(DATE, DATE, null, null, null, null, "o".repeat(254), 1, 20));
+    }
+
+    private void putDay(String date, List<AuditEvent> entries) {
+        var day = new DailyAudit();
+        day.setSpec(new DailyAudit.Spec(LocalDate.parse(date), entries));
+        days.put("audit-" + date, day);
+    }
+
+    private void rangeStorage() {
+        when(client.listAllNames(eq(DailyAudit.class), any(ListOptions.class), any(Sort.class)))
+            .thenAnswer(call -> Flux.fromStream(days.keySet().stream().sorted(java.util.Comparator.reverseOrder())));
+        when(client.get(eq(DailyAudit.class), anyString())).thenAnswer(call -> Mono.fromSupplier(() -> copy(days.get(call.getArgument(1)))));
     }
 
     private static AuditEvent event(String id, String scope, Instant at) {

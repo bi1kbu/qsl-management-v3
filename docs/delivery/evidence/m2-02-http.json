@@ -1,0 +1,380 @@
+{
+  "base": "http://127.0.0.1:8091",
+  "recordedAt": "2026-10-20T13:23:05.471767+00:00",
+  "checks": [
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "frozen owner's old session denied",
+      "status": 401
+    },
+    {
+      "check": "collaborator survives owner freeze",
+      "status": 200
+    },
+    {
+      "check": "original public link survives owner freeze",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "enabled owner resumes implicit rights",
+      "passed": true
+    },
+    {
+      "check": "non-super governance list denied",
+      "status": 403
+    },
+    {
+      "check": "non-super assignment denied",
+      "status": 403
+    },
+    {
+      "check": "non-super block denied",
+      "status": 403
+    },
+    {
+      "check": "non-super governance list denied",
+      "status": 403
+    },
+    {
+      "check": "non-super assignment denied",
+      "status": 403
+    },
+    {
+      "check": "non-super block denied",
+      "status": 403
+    },
+    {
+      "check": "non-super governance list denied",
+      "status": 403
+    },
+    {
+      "check": "non-super assignment denied",
+      "status": 403
+    },
+    {
+      "check": "non-super block denied",
+      "status": 403
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "operator cannot receive ownership",
+      "passed": true
+    },
+    {
+      "check": "changed account identity rejected",
+      "status": 409
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "assignment preserves instance and original creator",
+      "passed": true
+    },
+    {
+      "check": "old implicit and explicit rights revoked",
+      "status": 403
+    },
+    {
+      "check": "all old collaboration revoked",
+      "status": 403
+    },
+    {
+      "check": "original create replay cannot undo assignment",
+      "status": 403
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "recipient keeps independent owned instance B",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "QSO content and actors preserved",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "dispatch and parcel history preserved",
+      "passed": true
+    },
+    {
+      "check": "new owner reads original and transfer audit",
+      "passed": true
+    },
+    {
+      "check": "old owner loses instance audit",
+      "status": 403
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "old grant history retained but entirely ineffective",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "new owner explicitly regrants collaborator",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "same identity assignment does not revoke new grants",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "blocked ordinary private access denied",
+      "status": 403
+    },
+    {
+      "check": "blocked ordinary private access denied",
+      "status": 403
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "blocked superuser reads and recovers audit without business writes",
+      "passed": true
+    },
+    {
+      "check": "blocked superuser business write denied",
+      "status": 403
+    },
+    {
+      "check": "blocked superuser business write denied",
+      "status": 403
+    },
+    {
+      "check": "blocked superuser business write denied",
+      "status": 403
+    },
+    {
+      "check": "blocked superuser business write denied",
+      "status": 403
+    },
+    {
+      "check": "blocked superuser business write denied",
+      "status": 403
+    },
+    {
+      "check": "blocked superuser business write denied",
+      "status": 403
+    },
+    {
+      "check": "blocked superuser business write denied",
+      "status": 403
+    },
+    {
+      "check": "blocked superuser business write denied",
+      "status": 403
+    },
+    {
+      "check": "blocked superuser business write denied",
+      "status": 403
+    },
+    {
+      "check": "blocked superuser audit recovery",
+      "status": 200
+    },
+    {
+      "check": "blocked original public link denied",
+      "status": 404
+    },
+    {
+      "check": "blocked receipt confirmation denied",
+      "status": 404
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "unblock restores still valid shared rights",
+      "status": 200
+    },
+    {
+      "check": "unblock does not revive transfer-revoked rights",
+      "status": 403
+    },
+    {
+      "check": "original link confirms after unblock",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "account succession never silently unblocks",
+      "passed": true
+    },
+    {
+      "check": "blocked confirmed result unavailable",
+      "status": 404
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "unblock preserves original confirmed receipt result",
+      "passed": true
+    },
+    {
+      "check": "second assignment revokes later grants",
+      "status": 403
+    },
+    {
+      "check": "second assignment removes former owner",
+      "status": 403
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "restart baseline saved privately",
+      "passed": true
+    }
+  ],
+  "verifiedAt": "2026-10-20T13:34:31.152513+00:00",
+  "passed": true
+}

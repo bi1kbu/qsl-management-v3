@@ -4,12 +4,29 @@ export type { RequestFailure } from './request-failure'
 
 const base = '/apis/console.api.qsl.halo.run/v1alpha1'
 
+export interface InstancePermissions {
+  p01Operate: boolean
+  p01Manage: boolean
+  p02Operate: boolean
+  p02Manage: boolean
+  p03Operate: boolean
+  p03Manage: boolean
+  manageGrants: boolean
+  readAudit: boolean
+  viewDeletedCards: boolean
+  readReceiptLink: boolean
+  p01AuditRecovery: boolean
+  p02AuditRecovery: boolean
+  p03AuditRecovery: boolean
+}
+
 export interface CallsignInstance {
   callsignId: string
   callsign: string
   ownerUsername: string
+  blocked: boolean
   createdAt: string
-  canWrite: boolean
+  permissions: InstancePermissions
   version: number
   updatedBy: string
   updatedAt: string
@@ -49,6 +66,7 @@ export interface ProfileInput {
 export interface QsoInput {
   stationCallsign: string
   call: string
+  callSubject: string
   qsoDate: string
   timeOn: string
   mode: string
@@ -59,12 +77,44 @@ export interface QsoInput {
   qth: string
   address: string
   gridsquare: string
+  myRig: string
+  myAntenna: string
+  myFeedline: string
+  txPwr: string
+  rig: string
+  antenna: string
+  feedline: string
+  rxPwr: string
 }
 
 export interface Qso extends Omit<
   QsoInput,
-  'band' | 'freq' | 'myCity' | 'myGridsquare' | 'qth' | 'address' | 'gridsquare'
+  | 'band'
+  | 'freq'
+  | 'myCity'
+  | 'myGridsquare'
+  | 'qth'
+  | 'address'
+  | 'gridsquare'
+  | 'callSubject'
+  | 'myRig'
+  | 'myAntenna'
+  | 'myFeedline'
+  | 'txPwr'
+  | 'rig'
+  | 'antenna'
+  | 'feedline'
+  | 'rxPwr'
 > {
+  callSubject: string | null
+  myRig: string | null
+  myAntenna: string | null
+  myFeedline: string | null
+  txPwr: string | null
+  rig: string | null
+  antenna: string | null
+  feedline: string | null
+  rxPwr: string | null
   band: string | null
   freq: string | null
   myCity: string | null
@@ -75,12 +125,16 @@ export interface Qso extends Omit<
   qsoId: string
   callsignId: string
   activityId: string
+  activityName: string | null
   createdBy: string
   createdAt: string
   version: number
   updatedBy: string
   updatedAt: string
   auditPending: boolean
+  referencePending: boolean
+  referenceWarnings: string[]
+  contactProfileId: string | null
 }
 
 export interface QsoPage {
@@ -90,13 +144,33 @@ export interface QsoPage {
   total: number
 }
 
+export type ReferenceField = 'RIG' | 'ANTENNA' | 'FEEDLINE' | 'POWER' | 'QTH' | 'GRID'
+export interface ReferenceSuggestions {
+  subject: string | null
+  requiresSubject: boolean
+  items: { id: string; value: string; source: 'USED' | 'MODEL' }[]
+}
+
 export const api = {
+  async referenceSuggestions(params: {
+    call: string
+    subject?: string
+    field?: ReferenceField
+    query?: string
+    scope?: 'models'
+  }) {
+    return (
+      await axiosInstance.get<ReferenceSuggestions>(`${base}/reference-suggestions`, { params })
+    ).data
+  },
   async instances() {
     return (
       await axiosInstance.get<{
         items: CallsignInstance[]
         incompleteItems: IncompleteInstance[]
         canCreate: boolean
+        canManageSiteGrants: boolean
+        canManageSiteGovernance: boolean
       }>(`${base}/instances`)
     ).data
   },
@@ -139,7 +213,10 @@ export const api = {
       })
     ).data
   },
-  async createQso(callsignId: string, input: QsoInput & { requestId: string }) {
+  async createQso(
+    callsignId: string,
+    input: QsoInput & { requestId: string; activityId?: string },
+  ) {
     return (
       await axiosInstance.post<Qso>(
         `${base}/instances/${encodeURIComponent(callsignId)}/qsos`,
@@ -168,5 +245,11 @@ export const api = {
         `${base}/instances/${encodeURIComponent(callsignId)}/qsos/${encodeURIComponent(qsoId)}/retry-audit`,
       )
     ).data
+  },
+  async resumeQsoReference(callsignId: string, qsoId: string) {
+    await axiosInstance.post(
+      `${base}/instances/${encodeURIComponent(callsignId)}/qsos/${encodeURIComponent(qsoId)}/resume-reference`,
+    )
+    return this.qso(callsignId, qsoId)
   },
 }

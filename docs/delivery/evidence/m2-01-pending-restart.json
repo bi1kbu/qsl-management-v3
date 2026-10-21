@@ -1,0 +1,124 @@
+{
+  "checkedAt": "2026-10-20T12:46:31.086058+00:00",
+  "base": "http://127.0.0.1:8091",
+  "passed": true,
+  "scope": "Final ordinary 3.0.0-m2.1 package after actual Halo process restart; all eight probe endpoints absent; original pending revocation audit recovered exactly once.",
+  "originalActor": "m0-owner-a",
+  "originalAt": "2026-10-20T12:43:59.105984101Z",
+  "checks": [
+    {
+      "label": "actual restart retained revoked grant facts and exact version",
+      "passed": true
+    },
+    {
+      "label": "actual restart retained instance and owner permissions",
+      "passed": true
+    },
+    {
+      "label": "restart did not silently finish pending audit",
+      "passed": true
+    },
+    {
+      "label": "actual restart kept revoked target out of private business",
+      "passed": true
+    },
+    {
+      "label": "ordinary package excludes all eight test endpoints",
+      "passed": true
+    },
+    {
+      "label": "administrator audit recovery preserved original owner facts and timestamps",
+      "passed": true
+    },
+    {
+      "label": "repeated audit recovery retained stable result",
+      "passed": true
+    },
+    {
+      "label": "original revocation audit was appended exactly once after actual restart",
+      "passed": true
+    },
+    {
+      "label": "recovered audit retained the actual revocation change",
+      "passed": true
+    },
+    {
+      "label": "grant actual-restart recovery completed without reactivating access",
+      "passed": true
+    }
+  ],
+  "httpChecks": [
+    {
+      "label": "grant history listing",
+      "status": 200
+    },
+    {
+      "label": "instance after actual restart",
+      "status": 200
+    },
+    {
+      "label": "instance-filtered grant audit",
+      "status": 200
+    },
+    {
+      "label": "revoked target instance read denied",
+      "status": 403
+    },
+    {
+      "label": "revoked target QSO listing denied",
+      "status": 403
+    },
+    {
+      "label": "ordinary package excludes qslprobe",
+      "status": 404
+    },
+    {
+      "label": "ordinary package excludes qslauditprobe",
+      "status": 404
+    },
+    {
+      "label": "ordinary package excludes qslqsoprobe",
+      "status": 404
+    },
+    {
+      "label": "ordinary package excludes qslstockprobe",
+      "status": 404
+    },
+    {
+      "label": "ordinary package excludes qslproductionprobe",
+      "status": 404
+    },
+    {
+      "label": "ordinary package excludes qslparcelprobe",
+      "status": 404
+    },
+    {
+      "label": "ordinary package excludes qslreturnprobe",
+      "status": 404
+    },
+    {
+      "label": "ordinary package excludes qslgrantprobe",
+      "status": 404
+    },
+    {
+      "label": "administrator retries original owner audit",
+      "status": 200
+    },
+    {
+      "label": "repeat audit recovery",
+      "status": 200
+    },
+    {
+      "label": "instance-filtered grant audit",
+      "status": 200
+    },
+    {
+      "label": "revoked target instance read denied",
+      "status": 403
+    },
+    {
+      "label": "revoked target QSO listing denied",
+      "status": 403
+    }
+  ]
+}

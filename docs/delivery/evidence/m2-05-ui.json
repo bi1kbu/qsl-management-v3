@@ -1,0 +1,70 @@
+{
+  "origin": "http://localhost:8091",
+  "date": "2026-10-21",
+  "versions": [
+    "3.0.0-m2.5",
+    "3.0.0-m2.5.1"
+  ],
+  "session": "superadministrator",
+  "viewport": {
+    "width": 1744,
+    "height": 1252
+  },
+  "passed": true,
+  "checks": [
+    {
+      "check": "全站审计原生一级总览及三个二级入口",
+      "passed": true
+    },
+    {
+      "check": "QSO业务详情点击展开审计，30天切换后保留展开、固定实例与对象",
+      "passed": true
+    },
+    {
+      "check": "事件前后值点击展开，null与实际值分开展示",
+      "passed": true
+    },
+    {
+      "check": "全站1900-01-01至1900-02-15跨45天查询6条合成事件，含站点公共事件",
+      "passed": true
+    },
+    {
+      "check": "分呼号QSO/Card核查需显式选择实例，不继承业务区实例",
+      "passed": true
+    },
+    {
+      "check": "核查QSO详情只读，提供业务详情跳转和对象审计",
+      "passed": true
+    },
+    {
+      "check": "核查Card显示状态、独立快照、寄送收件摘要和READ_CONTENT审计，无办理按钮",
+      "passed": true
+    },
+    {
+      "check": "呼号日志仅从有权总览按钮进入，侧栏不设呼号日志",
+      "passed": true
+    },
+    {
+      "check": "实例日志资源Qso准确筛选3条并展开MANUAL_UPDATE前后值",
+      "passed": true
+    },
+    {
+      "check": "本地Asia/Shanghai显示+08换算，不改变UTC日期范围，已恢复UTC",
+      "passed": true
+    }
+  ],
+  "screenshots": [
+    "m2-05-ui-object-audit.png",
+    "m2-05-ui-site-audit.png",
+    "m2-05-ui-readonly-qso.png",
+    "m2-05-ui-readonly-card.png",
+    "m2-05-ui-overview-entry.png",
+    "m2-05-ui-instance-audit.png"
+  ],
+  "notExecuted": [
+    "后台窄屏按用户决定暂缓",
+    "单独所有者或共享账号浏览器会话（权限由真实HTTP覆盖）",
+    "浏览器403竞态与网络故障注入"
+  ],
+  "note": "前两张截图为m2.5；其余为实际重启后的m2.5.1。最终仅局部FormKit间距及可空响应类型修正，界面证据不代替HTTP权限断言。"
+}

@@ -1,0 +1,17 @@
+{
+  "origin": "http://127.0.0.1:8091",
+  "recordedAt": "2026-10-21T04:19:54.344697+00:00",
+  "mode": "seed-probe",
+  "passed": false,
+  "checks": [
+    {
+      "check": "explicit platform probe creates isolated synthetic events",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "real audit platform probe assertions passed",
+      "passed": true
+    }
+  ]
+}

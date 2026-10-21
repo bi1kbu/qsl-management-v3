@@ -43,7 +43,7 @@ const loading = computed(
 )
 const canEdit = computed(
   () =>
-    props.instance.canWrite &&
+    props.instance.permissions.p03Operate &&
     !!status.data.value &&
     cardActionAllowed(actions.data.value, 'EDIT', status.data.value.version) &&
     !needsReload.value &&
@@ -148,7 +148,7 @@ async function save() {
 }
 
 async function retryAudit() {
-  if (busy.value || loading.value || !props.instance.canWrite) return
+  if (busy.value || loading.value || !props.instance.permissions.p03AuditRecovery) return
   retrying.value = true
   try {
     status.data.value = await cardApi.retryCardAudit(props.instance.callsignId, cardId.value)
@@ -182,7 +182,7 @@ async function retryAudit() {
       v-if="status.data.value"
       :pending="status.data.value.auditPending"
       :retrying="retrying"
-      :can-retry="instance.canWrite && !saving && !loading"
+      :can-retry="instance.permissions.p03AuditRecovery && !saving && !loading"
       @retry="retryAudit"
     />
     <div v-if="errors.length" ref="errorsElement" tabindex="-1">
@@ -227,10 +227,10 @@ async function retryAudit() {
         "
       />
       <VAlert
-        v-else-if="!instance.canWrite"
+        v-else-if="!instance.permissions.p03Operate"
         :closable="false"
         type="info"
-        title="当前实例只读"
+        title="当前业务无操作权限"
         description="可以查看卡片内容，不能编辑。"
       />
       <VAlert
@@ -251,7 +251,7 @@ async function retryAudit() {
       <form v-if="form" class="qsl-space-y-4" novalidate @submit.prevent="save">
         <QsoFieldsForm v-model="form" :disabled="!canEdit" />
         <VButton
-          v-if="instance.canWrite"
+          v-if="instance.permissions.p03Operate"
           type="secondary"
           :loading="saving"
           :disabled="!canEdit || !dirty"

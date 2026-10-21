@@ -12,6 +12,7 @@ import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
+import com.bi1kbu.qsl.security.AccessControl;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
 import java.util.HashMap;
@@ -30,25 +31,38 @@ import org.springframework.data.domain.Sort;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import run.halo.app.core.extension.User;
 import run.halo.app.extension.ListOptions;
 import run.halo.app.extension.ReactiveExtensionClient;
 import run.halo.app.extension.index.query.Queries;
 import run.halo.app.infra.utils.JsonUtils;
 
 class CallsignServiceTest {
+    private static final Instant ACCOUNT_CREATED = Instant.parse("2026-10-01T00:00:00Z");
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
     private final AuditWriter audit = mock(AuditWriter.class);
     private CallsignOperations operations;
     private CallsignService service;
+    private final AccessControl roles = mock(AccessControl.class);
     private final Map<String, CallsignInstance> instances = new HashMap<>();
     private final Map<String, Activity> activities = new HashMap<>();
     private final Map<String, AuditEvent> events = new LinkedHashMap<>();
-    private final Actor alice = new Actor("alice", false, true);
-    private final Actor bob = new Actor("bob", false, true);
-    private final Actor admin = new Actor("administrator", true, false);
+    private final Actor alice = new Actor("alice", false, true, true);
+    private final Actor bob = new Actor("bob", false, true, true);
+    private final Actor admin = new Actor("administrator", true, false, true);
 
     @BeforeEach
     void storage() {
+        when(client.fetch(eq(User.class), anyString())).thenAnswer(call -> {
+            var user = new User();
+            user.setMetadata(RequestIdentity.metadata(call.getArgument(1)));
+            user.getMetadata().setCreationTimestamp(ACCOUNT_CREATED);
+            user.setSpec(new User.UserSpec());
+            return Mono.just(user);
+        });
+        when(roles.actorFor(anyString())).thenAnswer(call -> Mono.just(switch ((String) call.getArgument(0)) {
+            case "alice" -> alice; case "bob" -> bob; default -> admin;
+        }));
         restartAfterIndexRebuild();
         when(client.fetch(eq(CallsignInstance.class), anyString())).thenAnswer(invocation ->
             Mono.fromSupplier(() -> copy(instances.get(invocation.getArgument(1)))));
@@ -57,6 +71,8 @@ class CallsignServiceTest {
         when(client.listAll(eq(CallsignInstance.class), any(ListOptions.class),
             any(Sort.class))).thenAnswer(invocation ->
                 Flux.defer(() -> listedInstances(invocation.getArgument(1))));
+        when(client.fetch(eq(CallsignGrant.class), anyString())).thenReturn(Mono.empty());
+        when(client.listAll(eq(CallsignGrant.class), any(ListOptions.class), any(Sort.class))).thenReturn(Flux.empty());
         successfulCreates();
         successfulUpdates();
         successfulAudit();
@@ -98,6 +114,88 @@ class CallsignServiceTest {
         assertThat(activity.action()).isEqualTo("CREATE");
         assertStatus(409, () -> service.create(alice,
             new ApiModels.CreateInstance(input.requestId(), "BG4ABC")).block());
+    }
+
+    @Test
+    void missingOwnerAccountIdentityRequiresExplicitGrantWithoutRestoringImplicitRights() {
+        var original = service.create(alice, request("BI1KBU")).block();
+        var stored = instances.get(original.callsignId());
+        var spec = stored.getSpec();
+        stored.setSpec(new CallsignInstance.Spec(spec.callsign(), spec.ownerUsername(), spec.defaultActivityId(),
+            spec.ready(), spec.blocked(), spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt(),
+            null, spec.grantGeneration()));
+        assertStatus(403, () -> service.get(alice, original.callsignId()).block());
+        assertStatus(403, () -> service.requireGrantManager(alice, original.callsignId()).block());
+        assertStatus(403, () -> service.requireAuditAccess(alice, original.callsignId()).block());
+        assertThat(service.list(alice).block().items()).isEmpty();
+        grantAliceReadAccess(stored);
+        var shared = service.get(alice, original.callsignId()).block();
+        assertThat(shared.callsignId()).isEqualTo(original.callsignId());
+        assertThat(shared.permissions().p01Operate()).isFalse();
+        assertThat(shared.permissions().manageGrants()).isFalse();
+        assertThat(shared.permissions().readAudit()).isFalse();
+        assertStatus(403, () -> service.requireGrantManager(alice, original.callsignId()).block());
+        assertStatus(403, () -> service.requireAuditAccess(alice, original.callsignId()).block());
+        assertThat(instances.get(original.callsignId()).getSpec().ownerAccountCreatedAt()).isNull();
+        assertThat(events).hasSize(2);
+    }
+
+    @Test
+    void recreatedAccountWithSameUsernameDoesNotInheritImplicitOwnership() {
+        var original = service.create(alice, request("BI1KBU")).block();
+        var recreated = new User();
+        recreated.setMetadata(RequestIdentity.metadata("alice"));
+        recreated.getMetadata().setCreationTimestamp(ACCOUNT_CREATED.plusSeconds(3600));
+        recreated.setSpec(new User.UserSpec());
+        when(client.fetch(User.class, "alice")).thenReturn(Mono.just(recreated));
+        assertStatus(403, () -> service.get(alice, original.callsignId()).block());
+        assertStatus(403, () -> service.requireGrantManager(alice, original.callsignId()).block());
+        assertStatus(403, () -> service.requireAuditAccess(alice, original.callsignId()).block());
+        assertStatus(403, () -> service.editProfile(alice, original.callsignId(),
+            edit(original.version(), "BG4ABC", contact())).block());
+        assertThat(service.list(alice).block().items()).isEmpty();
+        assertThat(service.get(admin, original.callsignId()).block()).isEqualTo(original);
+        assertThat(instances.get(original.callsignId()).getSpec().ownerAccountCreatedAt()).isEqualTo(ACCOUNT_CREATED);
+        assertThat(events).hasSize(2);
+    }
+
+    @Test
+    void originalCreationReplayAfterReassignmentCannotRestoreFormerOwnerOrRewriteCreationFacts() {
+        var input = request("BI1KBU");
+        var original = service.create(alice, input).block();
+        var originalEvents = new LinkedHashMap<>(events);
+        var stored = instances.get(original.callsignId());
+        var spec = stored.getSpec();
+        stored.setSpec(new CallsignInstance.Spec(spec.callsign(), "bob", spec.defaultActivityId(),
+            spec.ready(), spec.blocked(), spec.createdBy(), spec.createdAt(), "administrator", spec.updatedAt().plusSeconds(1),
+            ACCOUNT_CREATED, spec.grantGeneration() + 1));
+        var assignedSpec = stored.getSpec();
+        assertStatus(403, () -> service.create(alice, input).block());
+        assertThat(instances.get(original.callsignId()).getSpec()).isEqualTo(assignedSpec);
+        grantAliceReadAccess(stored);
+        var replay = service.create(alice, input).block();
+        assertThat(replay.ownerUsername()).isEqualTo("bob");
+        assertThat(replay.createdAt()).isEqualTo(original.createdAt());
+        assertThat(replay.defaultActivity()).isEqualTo(original.defaultActivity());
+        assertThat(replay.permissions().manageGrants()).isFalse();
+        assertThat(replay.permissions().readAudit()).isFalse();
+        assertThat(instances.get(original.callsignId()).getSpec()).isEqualTo(assignedSpec);
+        assertThat(instances.get(original.callsignId()).getSpec().createdBy()).isEqualTo("alice");
+        assertThat(instances).hasSize(1);
+        assertThat(activities).hasSize(1);
+        assertThat(events).isEqualTo(originalEvents);
+    }
+
+    private void grantAliceReadAccess(CallsignInstance instance) {
+        var spec = instance.getSpec();
+        var grant = new CallsignGrant();
+        String id = instance.getMetadata().getName();
+        grant.setMetadata(RequestIdentity.metadata(CallsignGrant.name(id, "alice")));
+        grant.setSpec(new CallsignGrant.Spec(id, "alice", ACCOUNT_CREATED, "roles-current", true,
+            CallsignGrant.Level.READ, CallsignGrant.Level.READ, CallsignGrant.Level.READ,
+            "administrator", spec.createdAt(), "administrator", spec.createdAt(), spec.grantGeneration()));
+        when(client.fetch(CallsignGrant.class, grant.getMetadata().getName())).thenReturn(Mono.just(grant));
+        when(roles.roleRevision("alice")).thenReturn(Mono.just("roles-current"));
     }
 
     @Test
@@ -189,14 +287,27 @@ class CallsignServiceTest {
         var stored = copy(instances.get(id));
         var spec = stored.getSpec();
         stored.setSpec(new CallsignInstance.Spec(spec.callsign(), spec.ownerUsername(), spec.defaultActivityId(),
-            true, true, spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt()));
+            true, true, spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt(), spec.ownerAccountCreatedAt(), spec.grantGeneration()));
         instances.put(id, copy(stored));
         assertStatus(403, () -> service.get(alice, id).block());
         assertStatus(403, () -> service.editProfile(alice, id, edit(original.version(), "BG4ABC", contact())).block());
         assertStatus(403, () -> service.retryAudit(alice, id).block());
-        assertThat(service.get(admin, id).block()).isEqualTo(original);
-        assertThat(service.editProfile(admin, id, edit(original.version(), "BG4ABC", contact())).block()
-            .updatedBy()).isEqualTo(admin.username());
+        var readOnly = service.get(admin, id).block();
+        assertThat(readOnly.blocked()).isTrue();
+        assertThat(readOnly.profile()).isEqualTo(original.profile());
+        assertThat(readOnly.permissions().readAudit()).isTrue();
+        assertThat(readOnly.permissions().viewDeletedCards()).isTrue();
+        assertThat(readOnly.permissions().manageGrants()).isFalse();
+        assertThat(readOnly.permissions().readReceiptLink()).isFalse();
+        for (var node : PermissionNode.values()) {
+            assertStatus(403, () -> service.requireOperation(admin, id, node).block());
+            assertStatus(403, () -> service.requireManagement(admin, id, node).block());
+            assertThat(service.requireAuditRecovery(admin, id, node).block()).isNotNull();
+        }
+        assertStatus(403, () -> service.editProfile(admin, id, edit(original.version(), "BG4ABC", contact())).block());
+        assertStatus(403, () -> service.requireGrantManager(admin, id).block());
+        assertThat(service.requireGrantRead(admin, id).block()).isNotNull();
+        assertThat(service.retryAudit(admin, id).block()).isEqualTo(readOnly);
         assertThat(instances.get(id).getSpec().blocked()).isTrue();
     }
 
@@ -495,7 +606,7 @@ class CallsignServiceTest {
         instance.setMetadata(RequestIdentity.metadata(id));
         instance.getMetadata().setVersion(7L);
         instance.setSpec(new CallsignInstance.Spec(callsign, "alice", "default-" + id,
-            true, false, "alice", created, "alice", created));
+            true, false, "alice", created, "alice", created, ACCOUNT_CREATED, 0));
         instances.put(id, copy(instance));
         var activity = new Activity();
         activity.setMetadata(RequestIdentity.metadata("default-" + id));
@@ -507,7 +618,7 @@ class CallsignServiceTest {
     private void restartAfterIndexRebuild() {
         operations = new CallsignOperations();
         operations.indexesReady();
-        service = new CallsignService(client, audit, operations);
+        service = new CallsignService(client, audit, operations, roles);
     }
 
     private void successfulCreates() {
@@ -613,7 +724,7 @@ class CallsignServiceTest {
         var blocked = instances.get(instanceId(blockedRequest));
         var spec = blocked.getSpec();
         blocked.setSpec(new CallsignInstance.Spec(spec.callsign(), spec.ownerUsername(), spec.defaultActivityId(),
-            false, true, spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt()));
+            false, true, spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt(), spec.ownerAccountCreatedAt(), spec.grantGeneration()));
         String foreignId = RequestIdentity.name("instance", "bob", foreignRequest.requestId());
         var mine = service.list(alice).block();
         assertThat(mine.items()).containsExactly(ready);
@@ -695,15 +806,14 @@ class CallsignServiceTest {
         var instance = instances.get(id);
         var spec = instance.getSpec();
         instance.setSpec(new CallsignInstance.Spec(spec.callsign(), spec.ownerUsername(), spec.defaultActivityId(),
-            false, true, spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt()));
+            false, true, spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt(), spec.ownerAccountCreatedAt(), spec.grantGeneration()));
         assertStatus(403, () -> service.complete(alice, id).block());
         assertThat(events).isEmpty();
         successfulAudit();
-        var completed = service.complete(admin, id).block();
-        assertThat(completed.ownerUsername()).isEqualTo("alice");
+        assertStatus(403, () -> service.complete(admin, id).block());
         assertThat(instances.get(id).getSpec().blocked()).isTrue();
-        assertStatus(403, () -> service.complete(alice, id).block());
-        assertThat(service.complete(admin, id).block()).isEqualTo(completed);
+        assertThat(instances.get(id).getSpec().ready()).isFalse();
+        assertThat(events).isEmpty();
     }
 
     @Test
@@ -722,18 +832,18 @@ class CallsignServiceTest {
     private Flux<CallsignInstance> listedInstances(ListOptions query) {
         // Evaluate the supported equality conjunctions against stored facts; wrong/missing
         // owner or blocked clauses must expose wrong rows and fail the observable list tests.
-        for (boolean ready : new boolean[] {false, true}) {
+        for (Boolean ready : new Boolean[] {null, false, true}) {
             for (String owner : new String[] {null, "alice", "bob"}) {
                 for (String blocked : new String[] {null, "false", "true"}) {
-                    var candidate = ListOptions.builder().andQuery(
-                        Queries.equal("spec.ready", Boolean.toString(ready)));
+                    var candidate = ListOptions.builder();
+                    if (ready != null) candidate.andQuery(Queries.equal("spec.ready", Boolean.toString(ready)));
                     if (owner != null) candidate.andQuery(
                         Queries.equal("spec.ownerUsername", owner));
                     if (blocked != null) candidate.andQuery(
                         Queries.equal("spec.blocked", blocked));
                     if (query.equals(candidate.build())) {
                         return Flux.fromStream(instances.values().stream()
-                            .filter(value -> value.getSpec().ready() == ready)
+                            .filter(value -> ready == null || value.getSpec().ready() == ready)
                             .filter(value -> owner == null || owner.equals(value.getSpec().ownerUsername()))
                             .filter(value -> blocked == null || Boolean.parseBoolean(blocked) == value.getSpec().blocked())
                             .map(CallsignServiceTest::copy));

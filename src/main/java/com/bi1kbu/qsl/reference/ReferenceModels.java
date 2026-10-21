@@ -1,0 +1,73 @@
+package com.bi1kbu.qsl.reference;
+
+import com.bi1kbu.qsl.api.IntegerInput;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import java.time.Instant;
+import java.util.List;
+import tools.jackson.databind.annotation.JsonDeserialize;
+
+public final class ReferenceModels {
+    private ReferenceModels() { }
+    public record Page<T>(List<T> items, int page, int size, long total) { }
+    public record State(@JsonDeserialize(using = IntegerInput.class) Long version, boolean deleted) { }
+    public record ProposalState(@JsonDeserialize(using = IntegerInput.class) Long version, boolean ignored) { }
+    public record Link(@JsonDeserialize(using = IntegerInput.class) Long version, String modelId) { }
+    public record ModelInput(String requestId, @JsonDeserialize(using = IntegerInput.class) Long version,
+                             EquipmentModel.Category category, String brand, String model,
+                             List<String> aliases, String ratedPower, String source) { }
+    public record ProfileInput(String requestId, @JsonDeserialize(using = IntegerInput.class) Long version,
+                               String subject, String note, String email) { }
+    public record CandidateInput(@JsonDeserialize(using = IntegerInput.class) Long version,
+                                 SharedProfile.Field field, String value, String source) { }
+    public record AddressInput(@JsonDeserialize(using = IntegerInput.class) Long version,
+                               String recipient, String country, String address, String postalCode,
+                               String phone, String email, String instructions, String source,
+                               Instant verifiedAt) { }
+    public record DefaultAddress(@JsonDeserialize(using = IntegerInput.class) Long version, String addressId) { }
+
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record EquipmentView(String id, long version, EquipmentModel.Category category,
+                                 String brand, String model, List<String> aliases, String ratedPower,
+                                 String source, boolean deleted, String createdBy, Instant createdAt,
+                                 String updatedBy, Instant updatedAt, boolean auditPending) {
+        public static EquipmentView from(EquipmentModel value) {
+            var s = value.getSpec();
+            return new EquipmentView(value.getMetadata().getName(), value.getMetadata().getVersion(),
+                s.category(), s.brand(), s.model(), s.aliases(), s.ratedPower(), s.source(), s.deleted(),
+                s.createdBy(), s.createdAt(), s.updatedBy(), s.updatedAt(), value.getPendingAudit() != null);
+        }
+    }
+
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record ProposalView(String id, long version, EquipmentModel.Category category, String name,
+                                EquipmentModel.Review status, String linkedModelId, String createdBy,
+                                Instant createdAt, String updatedBy, Instant updatedAt, boolean auditPending) {
+        public static ProposalView from(EquipmentModel value) {
+            var s = value.getSpec();
+            return new ProposalView(value.getMetadata().getName(), value.getMetadata().getVersion(),
+                s.category(), s.originalName(), s.review(), s.linkedModelId(), s.createdBy(), s.createdAt(),
+                s.updatedBy(), s.updatedAt(), value.getPendingAudit() != null);
+        }
+    }
+
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record ProfileView(String id, long version, String subject, String note, String email,
+                               boolean deleted, List<SharedProfile.Candidate> candidates,
+                               List<SharedProfile.Address> addresses, String defaultAddressId,
+                               String createdBy, Instant createdAt, String updatedBy, Instant updatedAt,
+                               boolean auditPending) {
+        public static ProfileView from(SharedProfile value) {
+            var s = value.getSpec();
+            return new ProfileView(value.getMetadata().getName(), value.getMetadata().getVersion(),
+                s.subject(), s.note(), s.email(), s.deleted(), s.candidates(), s.addresses(),
+                s.defaultAddressId(), s.createdBy(), s.createdAt(), s.updatedBy(), s.updatedAt(),
+                value.getPendingAudit() != null);
+        }
+    }
+
+    public record EquipmentInput(EquipmentModel.Category category, String value, boolean counterpart) { }
+    public record Completion(String profileId, List<String> warnings) { }
+    public record Suggestion(String id, String value, String source) { }
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record Suggestions(String subject, boolean requiresSubject, List<Suggestion> items) { }
+}

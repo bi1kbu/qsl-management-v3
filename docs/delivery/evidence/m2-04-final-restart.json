@@ -1,0 +1,135 @@
+{
+  "origin": "http://127.0.0.1:8091",
+  "recordedAt": "2026-10-21T03:10:00.094494+00:00",
+  "passed": true,
+  "version": "3.0.0-m2.4.1",
+  "phase": "STARTED",
+  "dockerRestart": {
+    "containerIdBefore": "54bb859c9d99bc46a07d76df4bb46888be6c49573e12cb10dd13029e89a76293",
+    "containerIdAfter": "54bb859c9d99bc46a07d76df4bb46888be6c49573e12cb10dd13029e89a76293",
+    "startedAtBefore": "2026-10-21T02:56:48.781015343Z",
+    "startedAtAfter": "2026-10-21T03:08:18.68327852Z"
+  },
+  "ordinaryJar": {
+    "path": "build/libs/qsl-management-3.0.0-m2.4.1.jar",
+    "bytes": 652454,
+    "sha256": "db7165c5edb3634f6882f64f773851b832b8ee835cd9d70117b703846f9b94ad",
+    "probeClasses": []
+  },
+  "snapshotVerification": {
+    "origin": "http://127.0.0.1:8091",
+    "recordedAt": "2026-10-21T03:09:09.825309+00:00",
+    "mode": "restart",
+    "passed": true,
+    "checks": [
+      {
+        "check": "controlled HTTP",
+        "status": 200
+      },
+      {
+        "check": "controlled HTTP",
+        "status": 200
+      },
+      {
+        "check": "controlled HTTP",
+        "status": 200
+      },
+      {
+        "check": "controlled HTTP",
+        "status": 200
+      },
+      {
+        "check": "controlled HTTP",
+        "status": 200
+      },
+      {
+        "check": "ordinary restart preserves all M204 controlled snapshots",
+        "passed": true
+      },
+      {
+        "check": "controlled HTTP",
+        "status": 200
+      },
+      {
+        "check": "controlled HTTP",
+        "status": 200
+      },
+      {
+        "check": "controlled HTTP",
+        "status": 200
+      },
+      {
+        "check": "controlled HTTP",
+        "status": 200
+      },
+      {
+        "check": "controlled HTTP",
+        "status": 200
+      },
+      {
+        "check": "controlled HTTP",
+        "status": 200
+      },
+      {
+        "check": "ordinary restart preserves legacy business and original receipt result",
+        "passed": true
+      }
+    ]
+  },
+  "checks": [
+    {
+      "check": "installed final plugin version and phase",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "final ordinary package excludes qslprobe",
+      "status": 404
+    },
+    {
+      "check": "final ordinary package excludes qslauditprobe",
+      "status": 404
+    },
+    {
+      "check": "final ordinary package excludes qslqsoprobe",
+      "status": 404
+    },
+    {
+      "check": "final ordinary package excludes qslstockprobe",
+      "status": 404
+    },
+    {
+      "check": "final ordinary package excludes qslproductionprobe",
+      "status": 404
+    },
+    {
+      "check": "final ordinary package excludes qslparcelprobe",
+      "status": 404
+    },
+    {
+      "check": "final ordinary package excludes qslreturnprobe",
+      "status": 404
+    },
+    {
+      "check": "final ordinary package excludes qslgrantprobe",
+      "status": 404
+    },
+    {
+      "check": "final ordinary package excludes qslgovernanceprobe",
+      "status": 404
+    },
+    {
+      "check": "final ordinary package excludes qslreferenceprobe",
+      "status": 404
+    },
+    {
+      "check": "final ordinary package excludes qslbureauprobe",
+      "status": 404
+    },
+    {
+      "check": "final ordinary package excludes qslactivityprobe",
+      "status": 404
+    }
+  ],
+  "scope": "Final m2.4.1 ordinary-package deployment and actual restart; no new fixtures, fault injection or pending recovery repeated. Earlier m2.4 pending-restart evidence remains separate."
+}

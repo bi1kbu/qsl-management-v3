@@ -1,0 +1,7 @@
+{
+  "version": "3.0.0-m2.5.1",
+  "phase": "STARTED",
+  "dockerStartedBefore": "2026-10-21T04:16:33.6540808Z",
+  "dockerStartedAfter": "2026-10-21T04:25:00.874770949Z",
+  "actualJvmRestartVerified": true
+}

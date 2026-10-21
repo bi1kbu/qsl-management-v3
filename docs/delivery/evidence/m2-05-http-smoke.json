@@ -1,0 +1,527 @@
+{
+  "origin": "http://127.0.0.1:8091",
+  "recordedAt": "2026-10-21T04:17:08.176021+00:00",
+  "mode": "smoke",
+  "passed": false,
+  "checks": [
+    {
+      "check": "controlled HTTP",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "all-site audit and selector require superadmin",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "all-site audit and selector require superadmin",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "all-site audit and selector require superadmin",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "all-site audit and selector require superadmin",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "all-site audit and selector require superadmin",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "all-site audit and selector require superadmin",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "all-site audit and selector require superadmin",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "all-site audit and selector require superadmin",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "superadmin audit selector retains existing controlled instance list shape",
+      "passed": true
+    },
+    {
+      "check": "create grant only on dedicated M205 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "shared READ has no audit permission regardless of native role",
+      "passed": true
+    },
+    {
+      "check": "shared READ cannot access old or range instance audit",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "shared READ cannot access old or range instance audit",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "adjust grant only on dedicated M205 instance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "shared OPERATE has no audit permission regardless of native role",
+      "passed": true
+    },
+    {
+      "check": "shared OPERATE cannot access old or range instance audit",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "shared OPERATE cannot access old or range instance audit",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "adjust grant only on dedicated M205 instance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "shared MANAGE has no audit permission regardless of native role",
+      "passed": true
+    },
+    {
+      "check": "shared MANAGE cannot access old or range instance audit",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "shared MANAGE cannot access old or range instance audit",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "create grant only on dedicated M205 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "shared READ has no audit permission regardless of native role",
+      "passed": true
+    },
+    {
+      "check": "shared READ cannot access old or range instance audit",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "shared READ cannot access old or range instance audit",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "adjust grant only on dedicated M205 instance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "shared OPERATE has no audit permission regardless of native role",
+      "passed": true
+    },
+    {
+      "check": "shared OPERATE cannot access old or range instance audit",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "shared OPERATE cannot access old or range instance audit",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "adjust grant only on dedicated M205 instance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "shared MANAGE has no audit permission regardless of native role",
+      "passed": true
+    },
+    {
+      "check": "shared MANAGE cannot access old or range instance audit",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "shared MANAGE cannot access old or range instance audit",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "anonymous/visitor audit denied",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "anonymous/visitor audit denied",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "anonymous/visitor audit denied",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "anonymous/visitor audit denied",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit collection/item/watch cannot bypass visibility",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit write cannot bypass controlled APIs",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit write cannot bypass controlled APIs",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit write cannot bypass controlled APIs",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "generic DailyAudit write cannot bypass controlled APIs",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "owner and superadmin see identical instance events and filtered totals",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "same UTC day has separate instance events and totals",
+      "passed": true
+    }
+  ]
+}

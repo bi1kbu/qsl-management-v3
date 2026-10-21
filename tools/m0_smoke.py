@@ -73,7 +73,7 @@ def session(user, base=BASE):
             raise AssertionError("Halo login CSRF field not found")
         data = urllib.parse.urlencode({
             "username": user["name"], "password": encrypt_password(user["password"], page),
-            "_csrf": csrf.group(1),
+            "_csrf": csrf.group(1), "remember-me": "true",
         })
         login_result = request("POST", "/login", data,
                                content_type="application/x-www-form-urlencoded", opener=opener, base=base)

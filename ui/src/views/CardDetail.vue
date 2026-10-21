@@ -1,13 +1,5 @@
 <script setup lang="ts">
-import {
-  Toast,
-  VAlert,
-  VButton,
-  VCard,
-  VDescription,
-  VDescriptionItem,
-  VModal,
-} from '@halo-dev/components'
+import { Toast, VAlert, VButton, VCard, VModal } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { writeFailure, type CallsignInstance, type RequestFailure } from '../api'
@@ -18,22 +10,16 @@ import {
   type CardActions,
   type ProductionMethod,
 } from '../card-api'
-import {
-  cardActionAllowed,
-  cardStageText,
-  cardSummary,
-  productionMethodText,
-} from '../card-presentation'
+import { cardActionAllowed, cardSummary } from '../card-presentation'
 import AuditPendingNotice from '../components/AuditPendingNotice.vue'
 import CardDelivery from '../components/CardDelivery.vue'
 import CardLifecycleActions from '../components/CardLifecycleActions.vue'
 import { cardListQuery } from '../card-navigation'
-import QsoFacts from '../components/QsoFacts.vue'
-import ImagePreview from '../components/ImagePreview.vue'
+import CardStatusDetails from '../components/CardStatusDetails.vue'
+import CardSnapshotDetails from '../components/CardSnapshotDetails.vue'
+import AuditObjectPanel from '../components/AuditObjectPanel.vue'
 import RequestState from '../components/RequestState.vue'
-import { displayInstant, displayTimeText } from '../time-display'
 import { useScopedRequest } from '../use-scoped-request'
-import { useTimeDisplay } from '../use-time-display'
 import { useUnsavedForm } from '../use-unsaved-form'
 
 const props = defineProps<{ instance: CallsignInstance }>()
@@ -57,7 +43,7 @@ const loading = computed(
 )
 const canAct = computed(
   () =>
-    props.instance.canWrite &&
+    props.instance.permissions.p03Operate &&
     !!content.data.value &&
     !!status.data.value &&
     !!actions.data.value &&
@@ -67,7 +53,6 @@ const canAct = computed(
     !busy.value &&
     !loading.value,
 )
-const { timeZone } = useTimeDisplay()
 useUnsavedForm(ref(false), busy)
 
 function accept(card: Card) {
@@ -105,7 +90,7 @@ watch([content.failure, status.failure, actions.failure], (values) => {
 })
 
 async function retryAudit() {
-  if (busy.value || loading.value || !props.instance.canWrite) return
+  if (busy.value || loading.value || !props.instance.permissions.p03AuditRecovery) return
   retrying.value = true
   error.value = ''
   try {
@@ -189,39 +174,11 @@ async function complete() {
       <AuditPendingNotice
         :pending="status.data.value.auditPending"
         :retrying="retrying"
-        :can-retry="instance.canWrite && !completing && !loading"
+        :can-retry="instance.permissions.p03AuditRecovery && !completing && !loading"
         @retry="retryAudit"
       />
       <VCard title="卡片状态">
-        <VDescription>
-          <VDescriptionItem label="卡片编号" :content="cardId" />
-          <VDescriptionItem label="卡款" :content="status.data.value.designName" />
-          <VDescriptionItem label="状态" :content="cardStageText(status.data.value)" />
-          <VDescriptionItem
-            label="软删除"
-            :content="status.data.value.deleted ? '是；未释放时仍占用库存及 QSO' : '否'"
-          />
-          <VDescriptionItem label="批次 ID" :content="status.data.value.batchId" />
-          <VDescriptionItem
-            label="创建"
-            :content="`${status.data.value.createdBy} · ${displayTimeText(displayInstant(status.data.value.createdAt, timeZone))}`"
-          />
-          <VDescriptionItem
-            label="最近业务修改"
-            :content="`${status.data.value.updatedBy} · ${displayTimeText(displayInstant(status.data.value.updatedAt, timeZone))}`"
-          />
-          <template v-if="status.data.value.production">
-            <VDescriptionItem
-              label="最近一次制作方式"
-              :content="productionMethodText(status.data.value.production.method)"
-            />
-            <VDescriptionItem label="确认人" :content="status.data.value.production.actor" />
-            <VDescriptionItem
-              label="最近一次确认完成时间"
-              :content="displayTimeText(displayInstant(status.data.value.production.at, timeZone))"
-            />
-          </template>
-        </VDescription>
+        <CardStatusDetails :card="status.data.value" />
       </VCard>
     </template>
     <RequestState :loading="content.loading.value" :failure="content.failure.value" @retry="load" />
@@ -234,55 +191,16 @@ async function complete() {
         description="请重新读取实际记录后再核对；当前不允许继续编辑或确认完成制卡。"
       />
       <VAlert
-        v-else-if="!instance.canWrite"
+        v-else-if="!instance.permissions.p03Operate"
         :closable="false"
         type="info"
-        title="当前实例只读"
+        title="当前业务无操作权限"
         description="可以查看卡片内容，不能编辑或确认完成制卡。"
       />
-      <VCard v-if="content.data.value.release || content.data.value.deletion" title="办理历史">
-        <VDescription>
-          <VDescriptionItem
-            v-if="content.data.value.release"
-            label="释放"
-            :content="`${content.data.value.release.actor} · ${displayTimeText(displayInstant(content.data.value.release.at, timeZone))}`"
-          />
-          <VDescriptionItem
-            v-if="content.data.value.deletion"
-            label="软删除"
-            :content="`${content.data.value.deletion.actor} · ${displayTimeText(displayInstant(content.data.value.deletion.at, timeZone))}`"
-          />
-        </VDescription>
-      </VCard>
-      <VCard title="卡款图片快照">
-        <ImagePreview
-          :image="content.data.value.image"
-          :alt="`${content.data.value.designName} · 卡片图片`"
-        />
-        <p
-          v-if="content.data.value.image"
-          class="qsl-mt-3 qsl-break-all qsl-text-xs qsl-text-gray-500"
-        >
-          保存的图片路径：{{ content.data.value.image.path }}
-        </p>
-      </VCard>
-      <p class="qsl-text-xs qsl-text-gray-500">
-        以下是这张卡独立保存的制卡内容，更正不回写原始通联。查看不会再次占用库存，也不会标记完成制卡。
-      </p>
-      <VCard
-        v-for="qso in content.data.value.qsoSnapshots"
-        :key="qso.qsoId"
-        :title="`通联内容 · ${qso.call}`"
-      >
-        <QsoFacts :qso="qso" />
-        <VDescription>
-          <VDescriptionItem label="原始 QSO ID" :content="qso.qsoId" />
-          <VDescriptionItem label="活动 ID" :content="qso.activityId" />
-        </VDescription>
-      </VCard>
+      <CardSnapshotDetails :card="content.data.value" />
       <div
         v-if="
-          instance.canWrite &&
+          instance.permissions.p03Operate &&
           (cardActionAllowed(actions.data.value, 'COMPLETE', status.data.value?.version) ||
             cardActionAllowed(actions.data.value, 'EDIT', status.data.value?.version))
         "
@@ -346,7 +264,7 @@ async function complete() {
       :card="status.data.value"
       :actions="actions.data.value"
       :disabled="
-        !instance.canWrite ||
+        !instance.permissions.p03Operate ||
         busy ||
         loading ||
         needsReload ||
@@ -364,6 +282,13 @@ async function complete() {
       :refresh-token="deliveryRevision"
       :disabled="!canAct"
       @access-denied="emit('access-denied', $event)"
+    />
+    <AuditObjectPanel
+      v-if="content.data.value"
+      :callsign-id="instance.callsignId"
+      resource="Card"
+      :object-id="cardId"
+      :can-read="instance.permissions.readAudit"
     />
     <VButton
       :disabled="busy"

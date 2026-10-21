@@ -1,0 +1,576 @@
+{
+  "origin": "http://127.0.0.1:8091",
+  "completedAt": "2026-10-20T12:40:58.010912+00:00",
+  "passed": true,
+  "scope": "Final role semantics, native assignment and profile regression",
+  "httpAssertions": 111,
+  "businessAssertions": 29,
+  "httpStatuses": {
+    "200": 95,
+    "403": 11,
+    "404": 3,
+    "201": 2
+  },
+  "checks": [
+    {
+      "check": "capture existing synthetic grant effectiveness",
+      "status": 200
+    },
+    {
+      "check": "read synthetic role reconciliation",
+      "status": 200
+    },
+    {
+      "check": "read synthetic role reconciliation",
+      "status": 200
+    },
+    {
+      "check": "read existing dedicated RoleBinding",
+      "status": 200
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "adjust instance grant",
+      "status": 200
+    },
+    {
+      "check": "explicit grant renewal is effective",
+      "passed": true
+    },
+    {
+      "check": "explicit renewal restores existing account access",
+      "status": 200
+    },
+    {
+      "check": "read dedicated Role",
+      "status": 200
+    },
+    {
+      "check": "adjust dedicated Role metadata",
+      "status": 200
+    },
+    {
+      "check": "read synthetic role reconciliation",
+      "status": 200
+    },
+    {
+      "check": "read synthetic role reconciliation",
+      "status": 200
+    },
+    {
+      "check": "Role metadata edit advances its real native version",
+      "passed": true
+    },
+    {
+      "check": "Role metadata version alone preserves shared access",
+      "status": 200
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "grant effectiveness matches current native role identity",
+      "passed": true
+    },
+    {
+      "check": "read dedicated RoleBinding",
+      "status": 200
+    },
+    {
+      "check": "adjust dedicated RoleBinding metadata",
+      "status": 200
+    },
+    {
+      "check": "read adjusted dedicated RoleBinding",
+      "status": 200
+    },
+    {
+      "check": "RoleBinding metadata edit advances its real native version",
+      "passed": true
+    },
+    {
+      "check": "RoleBinding version invalidates old shared grant",
+      "status": 403
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "grant effectiveness matches current native role identity",
+      "passed": true
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "adjust instance grant",
+      "status": 200
+    },
+    {
+      "check": "explicit grant renewal is effective",
+      "passed": true
+    },
+    {
+      "check": "explicit renewal restores existing account access",
+      "status": 200
+    },
+    {
+      "check": "read synthetic role reconciliation",
+      "status": 200
+    },
+    {
+      "check": "read synthetic role reconciliation",
+      "status": 200
+    },
+    {
+      "check": "adjust dedicated Role declared policy rule",
+      "status": 200
+    },
+    {
+      "check": "read synthetic role reconciliation",
+      "status": 200
+    },
+    {
+      "check": "read synthetic role reconciliation",
+      "status": 200
+    },
+    {
+      "check": "declared Role policy change invalidates old grant",
+      "status": 403
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "grant effectiveness matches current native role identity",
+      "passed": true
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "adjust instance grant",
+      "status": 200
+    },
+    {
+      "check": "explicit grant renewal is effective",
+      "passed": true
+    },
+    {
+      "check": "explicit renewal restores existing account access",
+      "status": 200
+    },
+    {
+      "check": "read Role for dependency adjustment",
+      "status": 200
+    },
+    {
+      "check": "adjust dedicated Role declared dependency",
+      "status": 200
+    },
+    {
+      "check": "read synthetic role reconciliation",
+      "status": 200
+    },
+    {
+      "check": "read synthetic role reconciliation",
+      "status": 200
+    },
+    {
+      "check": "declared Role dependency change invalidates old grant",
+      "status": 403
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "grant effectiveness matches current native role identity",
+      "passed": true
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "adjust instance grant",
+      "status": 200
+    },
+    {
+      "check": "explicit grant renewal is effective",
+      "passed": true
+    },
+    {
+      "check": "explicit renewal restores existing account access",
+      "status": 200
+    },
+    {
+      "check": "read dedicated Role for semantic restoration",
+      "status": 200
+    },
+    {
+      "check": "restore dedicated Role declared permissions",
+      "status": 200
+    },
+    {
+      "check": "read synthetic role reconciliation",
+      "status": 200
+    },
+    {
+      "check": "read synthetic role reconciliation",
+      "status": 200
+    },
+    {
+      "check": "restoring declared permissions invalidates last renewed configuration",
+      "status": 403
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "grant effectiveness matches current native role identity",
+      "passed": true
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "adjust instance grant",
+      "status": 200
+    },
+    {
+      "check": "explicit grant renewal is effective",
+      "passed": true
+    },
+    {
+      "check": "explicit renewal restores existing account access",
+      "status": 200
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "adjust instance grant",
+      "status": 200
+    },
+    {
+      "check": "explicit grant renewal is effective",
+      "passed": true
+    },
+    {
+      "check": "explicit renewal restores existing account access",
+      "status": 200
+    },
+    {
+      "check": "read synthetic role reconciliation",
+      "status": 200
+    },
+    {
+      "check": "read synthetic role reconciliation",
+      "status": 200
+    },
+    {
+      "check": "delete dedicated custom Role",
+      "status": 200
+    },
+    {
+      "check": "wait for dedicated Role removal",
+      "status": 200
+    },
+    {
+      "check": "wait for dedicated Role removal",
+      "status": 200
+    },
+    {
+      "check": "wait for dedicated Role removal",
+      "status": 404
+    },
+    {
+      "check": "missing Role keeps existing direct binding",
+      "status": 200
+    },
+    {
+      "check": "missing direct Role remains referenced by the dedicated account",
+      "passed": true
+    },
+    {
+      "check": "missing direct Role cannot retain shared permissions",
+      "status": 403
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "grant effectiveness matches current native role identity",
+      "passed": true
+    },
+    {
+      "check": "missing Role preserves stored active configuration but makes it ineffective",
+      "passed": true
+    },
+    {
+      "check": "restore first missing custom Role identity",
+      "status": 201
+    },
+    {
+      "check": "read synthetic role reconciliation",
+      "status": 200
+    },
+    {
+      "check": "read synthetic role reconciliation",
+      "status": 200
+    },
+    {
+      "check": "recreated Role cannot revive an active old grant",
+      "status": 403
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "grant effectiveness matches current native role identity",
+      "passed": true
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "adjust instance grant",
+      "status": 200
+    },
+    {
+      "check": "explicit grant renewal is effective",
+      "passed": true
+    },
+    {
+      "check": "explicit renewal restores existing account access",
+      "status": 200
+    },
+    {
+      "check": "remove dedicated Role for missing-root revoke",
+      "status": 200
+    },
+    {
+      "check": "wait for second dedicated Role removal",
+      "status": 200
+    },
+    {
+      "check": "wait for second dedicated Role removal",
+      "status": 200
+    },
+    {
+      "check": "wait for second dedicated Role removal",
+      "status": 404
+    },
+    {
+      "check": "second missing Role invalidates renewed grant",
+      "status": 403
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "grant effectiveness matches current native role identity",
+      "passed": true
+    },
+    {
+      "check": "revoke grant while direct Role is missing",
+      "status": 200
+    },
+    {
+      "check": "missing direct Role still permits owner revoke and returned grant view",
+      "passed": true
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "grant effectiveness matches current native role identity",
+      "passed": true
+    },
+    {
+      "check": "inspect dedicated Role before restoration",
+      "status": 404
+    },
+    {
+      "check": "restore dedicated custom Role definition",
+      "status": 201
+    },
+    {
+      "check": "read synthetic role reconciliation",
+      "status": 200
+    },
+    {
+      "check": "read synthetic role reconciliation",
+      "status": 200
+    },
+    {
+      "check": "restored custom Role cannot revive revoked grant",
+      "status": 403
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "grant effectiveness matches current native role identity",
+      "passed": true
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "adjust instance grant",
+      "status": 200
+    },
+    {
+      "check": "explicit grant renewal is effective",
+      "passed": true
+    },
+    {
+      "check": "explicit renewal restores existing account access",
+      "status": 200
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "adjust instance grant",
+      "status": 200
+    },
+    {
+      "check": "restore previously effective synthetic shared grant",
+      "passed": true
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "adjust instance grant",
+      "status": 200
+    },
+    {
+      "check": "explicit grant renewal is effective",
+      "passed": true
+    },
+    {
+      "check": "explicit renewal restores existing account access",
+      "status": 200
+    },
+    {
+      "check": "change dedicated account native roles",
+      "status": 200
+    },
+    {
+      "check": "native role revision invalidates previous grant",
+      "status": 403
+    },
+    {
+      "check": "change dedicated account native roles",
+      "status": 200
+    },
+    {
+      "check": "native role revision invalidates previous grant",
+      "status": 403
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "role-changed grant reports ineffective",
+      "passed": true
+    },
+    {
+      "check": "adjust instance grant",
+      "status": 200
+    },
+    {
+      "check": "explicit renewal restores access",
+      "status": 200
+    },
+    {
+      "check": "change dedicated account native roles",
+      "status": 200
+    },
+    {
+      "check": "native role revision invalidates previous grant",
+      "status": 403
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "role-changed grant reports ineffective",
+      "passed": true
+    },
+    {
+      "check": "adjust instance grant",
+      "status": 200
+    },
+    {
+      "check": "explicit renewal restores access",
+      "status": 200
+    },
+    {
+      "check": "read dedicated operator for ordinary nickname edit",
+      "status": 200
+    },
+    {
+      "check": "change dedicated operator nickname without changing roles",
+      "status": 200
+    },
+    {
+      "check": "ordinary nickname edit preserves existing shared access",
+      "status": 200
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "grant effectiveness matches current native role identity",
+      "passed": true
+    },
+    {
+      "check": "ordinary nickname edit needs no stored grant mutation or renewal",
+      "passed": true
+    }
+  ]
+}

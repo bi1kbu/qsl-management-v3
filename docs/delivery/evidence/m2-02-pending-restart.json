@@ -1,0 +1,51 @@
+{
+  "base": "http://127.0.0.1:8091",
+  "checks": [
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "pending assignment survives actual restart unchanged",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "new owner permissions and historical instance survive restart",
+      "passed": true
+    },
+    {
+      "check": "former owner remains denied after restart",
+      "status": 403
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "ordinary package restores pending governance audit",
+      "passed": true
+    },
+    {
+      "check": "restored audit appears exactly once with original actor and UTC time",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "repeated audit recovery does not replay assignment",
+      "passed": true
+    },
+    {
+      "check": "audit recovery never restores former ownership",
+      "status": 403
+    }
+  ],
+  "verifiedAt": "2026-10-20T13:34:31.153906+00:00",
+  "passed": true
+}

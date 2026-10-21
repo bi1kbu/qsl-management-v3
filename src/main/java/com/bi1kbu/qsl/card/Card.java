@@ -67,7 +67,7 @@ public class Card extends AbstractExtension {
     public record Production(ProductionMethod method, String actor, Instant at) {
     }
 
-    public record QsoSnapshot(String qsoId, String activityId, QsoFields fields) {
+    public record QsoSnapshot(String qsoId, String activityId, QsoFields fields, String activityName) {
     }
 
     public record Action(String actor, Instant at) {
@@ -90,7 +90,7 @@ public class Card extends AbstractExtension {
 
         public Spec editedContentBy(QsoFields fields, String actor, Instant at) {
             var previous = qsoSnapshots.getFirst();
-            var snapshot = new QsoSnapshot(previous.qsoId(), previous.activityId(), fields);
+            var snapshot = new QsoSnapshot(previous.qsoId(), previous.activityId(), fields, previous.activityName());
             return new Spec(callsignId, cardDesignId, batchId, designName, List.of(snapshot), stage,
                 released, deleted, release, deletion, createdBy, createdAt, actor, at);
         }

@@ -74,7 +74,12 @@ function reload() {
 }
 
 async function save() {
-  if (saving.value || reading.value || !props.instance.canWrite || props.instance.auditPending)
+  if (
+    saving.value ||
+    reading.value ||
+    !props.instance.permissions.p01Operate ||
+    props.instance.auditPending
+  )
     return
   errors.value = []
   if (!form.value.callsign.trim()) errors.value.push('请填写主呼号。')
@@ -100,7 +105,7 @@ async function save() {
 }
 
 async function retryAudit() {
-  if (saving.value || reading.value) return
+  if (saving.value || reading.value || !props.instance.permissions.p01AuditRecovery) return
   saving.value = true
   success.value = ''
   try {
@@ -124,7 +129,7 @@ async function retryAudit() {
     <AuditPendingNotice
       :pending="instance.auditPending"
       :retrying="saving"
-      :can-retry="instance.canWrite"
+      :can-retry="instance.permissions.p01AuditRecovery"
       @retry="retryAudit"
     />
     <div v-if="errors.length" ref="errorElement" tabindex="-1">
@@ -142,11 +147,11 @@ async function retryAudit() {
       </VAlert>
     </div>
     <VAlert v-if="success" :closable="false" type="success" :title="success" role="status" />
-    <template v-if="!instance.canWrite">
+    <template v-if="!instance.permissions.p01Operate">
       <VAlert
         :closable="false"
         type="info"
-        title="当前实例只读"
+        title="当前业务无操作权限"
         description="可以查看资料，不能修改。"
       />
       <VCard title="基本资料"><CallsignSummary :instance="instance" /></VCard>

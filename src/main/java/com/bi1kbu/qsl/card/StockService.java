@@ -7,6 +7,7 @@ import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.callsign.CallsignService;
+import com.bi1kbu.qsl.callsign.PermissionNode;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -41,8 +42,8 @@ public class StockService {
 
     public Mono<StockModels.DesignView> createDesign(Actor actor, String callsignId,
                                                     StockModels.CreateDesign input) {
-        return callsigns.requireAccessible(actor, callsignId)
-            .flatMap(instance -> operations.run(() -> {
+        return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
+            .flatMap(instance -> {
                 String name = InputText.required(input.name(), "卡款名称", 128);
                 String imageAttachmentName = InputText.optional(input.imageAttachmentName(), "图片附件编号", 253);
                 String id = RequestIdentity.name("card-design",
@@ -103,7 +104,7 @@ public class StockService {
     private Mono<StockModels.Designs> designsPage(Actor actor, String callsignId, int page, int size,
                                                   boolean pendingOnly) {
         validatePage(page, size);
-        return callsigns.requireAccessible(actor, callsignId).flatMap(instance -> operations.run(() -> {
+        return operations.run(() -> callsigns.requireAccessible(actor, callsignId).flatMap(instance -> {
             var options = ListOptions.builder().andQuery(equal("spec.callsignId", callsignId));
             if (pendingOnly) {
                 options.andQuery(equal("auditPending", "true"));
@@ -115,7 +116,8 @@ public class StockService {
     }
 
     public Mono<StockModels.DesignView> retryDesignAudit(Actor actor, String callsignId, String designId) {
-        return callsigns.requireAccessible(actor, callsignId).flatMap(instance -> operations.run(() ->
+        return operations.run(() -> callsigns.requireAuditRecovery(actor, callsignId, PermissionNode.P03)
+            .flatMap(instance ->
             requireDesign(callsignId, designId).flatMap(this::savePendingAudit)
                 .flatMap(this::designView)));
     }
@@ -127,8 +129,8 @@ public class StockService {
 
     public Mono<StockModels.BatchView> createBatch(Actor actor, String callsignId,
                                                   StockModels.CreateBatch input) {
-        return callsigns.requireAccessible(actor, callsignId)
-            .flatMap(instance -> operations.run(() -> {
+        return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
+            .flatMap(instance -> {
                 String name = InputText.required(input.name(), "批次名称", 128);
                 String designId = InputText.required(input.cardDesignId(), "卡款编号", 128);
                 validateQuantities(input.totalQuantity(), input.initialAvailable());
@@ -169,8 +171,7 @@ public class StockService {
     }
 
     public Mono<StockModels.BatchView> getBatch(Actor actor, String callsignId, String batchId) {
-        return callsigns.requireAccessible(actor, callsignId)
-            .flatMap(instance -> operations.run(() -> requireBatch(callsignId, batchId)
+        return operations.run(() -> callsigns.requireAccessible(actor, callsignId).flatMap(instance -> requireBatch(callsignId, batchId)
                 .flatMap(this::inventory)));
     }
 
@@ -188,7 +189,7 @@ public class StockService {
                                                   int page, int size, boolean pendingOnly) {
         validatePage(page, size);
         String selectedDesign = InputText.optional(designId, "卡款编号", 128);
-        return callsigns.requireAccessible(actor, callsignId).flatMap(instance -> operations.run(() -> {
+        return operations.run(() -> callsigns.requireAccessible(actor, callsignId).flatMap(instance -> {
             var options = ListOptions.builder().andQuery(equal("spec.callsignId", callsignId));
             if (pendingOnly) {
                 options.andQuery(equal("auditPending", "true"));
@@ -206,7 +207,8 @@ public class StockService {
     }
 
     public Mono<StockModels.BatchView> retryBatchAudit(Actor actor, String callsignId, String batchId) {
-        return callsigns.requireAccessible(actor, callsignId).flatMap(instance -> operations.run(() ->
+        return operations.run(() -> callsigns.requireAuditRecovery(actor, callsignId, PermissionNode.P03)
+            .flatMap(instance ->
             requireBatch(callsignId, batchId).flatMap(this::savePendingAudit).flatMap(this::inventory)));
     }
 

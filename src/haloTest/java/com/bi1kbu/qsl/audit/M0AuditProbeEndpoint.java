@@ -11,6 +11,7 @@ import com.bi1kbu.qsl.card.StockModels;
 import com.bi1kbu.qsl.card.StockService;
 import com.bi1kbu.qsl.qso.QsoService;
 import com.bi1kbu.qsl.qso.QsoOperations;
+import com.bi1kbu.qsl.qso.QsoProbeSupport;
 import com.bi1kbu.qsl.security.AccessControl;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.lang.reflect.InvocationTargetException;
@@ -92,7 +93,9 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
     private QsoService qsoService() {
         var operations = new QsoOperations();
         operations.indexesReady();
-        return new QsoService(client, callsigns, new com.bi1kbu.qsl.audit.AuditWriter(client), operations);
+        return new QsoService(client, callsigns, new com.bi1kbu.qsl.audit.AuditWriter(client), operations,
+            QsoProbeSupport.createReferences(client, access),
+            com.bi1kbu.qsl.qso.QsoProbeSupport.createActivities(client, callsigns));
     }
 
     private Mono<Actor> administrator() {
@@ -438,8 +441,9 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
 
     private CardModels.CreateCard command(Fixture fixture) {
         var qso = await(qsoService().create(fixture.actor(), fixture.callsignId(),
-            new ApiModels.CreateQso(requestId(), "2026-10-18", "12:00", "M0-AUDIT", "TEST-DX",
-                "SSB", "20m", null, "北京", null, null, "审计探针原始邮寄地址", null)));
+            new ApiModels.CreateQso(requestId(), "2026-10-18", "12:00", "M0-AUDIT", "BG4ABC",
+                "SSB", "20m", null, "北京", null, null, "审计探针原始邮寄地址", null,
+            null, null, null, null, null, null, null, null, null, null)));
         return new CardModels.CreateCard(requestId(), fixture.batchId(), List.of(qso.qsoId()));
     }
 

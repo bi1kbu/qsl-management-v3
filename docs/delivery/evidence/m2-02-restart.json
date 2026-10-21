@@ -1,0 +1,92 @@
+{
+  "base": "http://127.0.0.1:8091",
+  "recordedAt": "2026-10-20T13:30:53.654597+00:00",
+  "checks": [
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "ordinary package restart preserves complete governance and business snapshot",
+      "passed": true
+    },
+    {
+      "check": "HTTP",
+      "status": 200
+    },
+    {
+      "check": "current owner remains effective after restart",
+      "passed": true
+    },
+    {
+      "check": "revoked permissions remain denied after restart",
+      "status": 403
+    },
+    {
+      "check": "revoked permissions remain denied after restart",
+      "status": 403
+    },
+    {
+      "check": "ordinary package excludes qslprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslauditprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslstockprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslqsoprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslproductionprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslparcelprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslreturnprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslgrantprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslgovernanceprobe",
+      "status": 404
+    }
+  ],
+  "verifiedAt": "2026-10-20T13:34:31.153263+00:00",
+  "passed": true
+}

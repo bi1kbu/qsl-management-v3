@@ -1,0 +1,240 @@
+<script setup lang="ts">
+import { Dialog, VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
+import { computed, ref } from 'vue'
+import {
+  referenceApi,
+  type AddressInput,
+  type ProfileAddress,
+  type SharedProfile,
+} from '../reference-api'
+import { displayInstant, displayTimeText } from '../time-display'
+import { useTimeDisplay } from '../use-time-display'
+import { useUnsavedForm } from '../use-unsaved-form'
+import { verifiedAtUtc } from '../reference-form'
+
+const props = defineProps<{
+  profile: SharedProfile
+  busy: boolean
+  perform: (action: () => Promise<SharedProfile>) => Promise<boolean>
+}>()
+function empty() {
+  return {
+    recipient: '',
+    country: '',
+    address: '',
+    postalCode: '',
+    phone: '',
+    email: '',
+    instructions: '',
+    source: '',
+    verifiedAt: '',
+  }
+}
+const form = ref(empty())
+const timeError = ref('')
+const baseline = ref(JSON.stringify(form.value))
+const editing = ref<string>()
+const open = ref(false)
+const showDeleted = ref(false)
+const dirty = computed(() => open.value && JSON.stringify(form.value) !== baseline.value)
+const busy = computed(() => props.busy)
+const disabled = computed(() => props.busy || props.profile.deleted || props.profile.auditPending)
+const visible = computed(() =>
+  props.profile.addresses.filter((item) => item.deleted === showDeleted.value),
+)
+const { timeZone } = useTimeDisplay()
+useUnsavedForm(dirty, busy)
+function begin(item?: ProfileAddress) {
+  timeError.value = ''
+  editing.value = item?.id
+  form.value = item
+    ? {
+        recipient: item.recipient,
+        country: item.country || '',
+        address: item.address,
+        postalCode: item.postalCode || '',
+        phone: item.phone || '',
+        email: item.email || '',
+        instructions: item.instructions || '',
+        source: item.source || '',
+        verifiedAt: item.verifiedAt?.replace(/Z$/, '') || '',
+      }
+    : empty()
+  baseline.value = JSON.stringify(form.value)
+  open.value = true
+}
+function edit(item?: ProfileAddress) {
+  if (dirty.value)
+    Dialog.warning({
+      title: '放弃地址的未保存修改？',
+      description: '切换编辑对象将放弃本次输入。',
+      confirmText: '放弃并切换',
+      cancelText: '继续填写',
+      showCancel: true,
+      onConfirm: () => begin(item),
+    })
+  else begin(item)
+}
+async function save() {
+  if (disabled.value || !form.value.recipient.trim() || !form.value.address.trim()) return
+  let verifiedAt: string | null
+  timeError.value = ''
+  try {
+    verifiedAt = verifiedAtUtc(form.value.verifiedAt)
+  } catch (cause) {
+    timeError.value = cause instanceof Error ? cause.message : '核实时间无效。'
+    return
+  }
+  const input: AddressInput = {
+    ...form.value,
+    country: form.value.country || null,
+    postalCode: form.value.postalCode || null,
+    phone: form.value.phone || null,
+    email: form.value.email || null,
+    instructions: form.value.instructions || null,
+    source: form.value.source || null,
+    verifiedAt,
+  }
+  if (
+    await props.perform(() =>
+      referenceApi.saveAddress(props.profile.id, editing.value, {
+        ...input,
+        version: props.profile.version,
+      }),
+    )
+  )
+    open.value = false
+}
+function state(item: ProfileAddress) {
+  Dialog.warning({
+    title: item.deleted ? '恢复地址组？' : '软删除地址组？',
+    description: `${item.recipient}：${item.address}。${item.deleted ? '恢复后可重新选为默认地址，不自动设为默认。' : '退出正常地址候选；若为默认地址，将清除默认选择。历史寄送快照不变。'}`,
+    confirmText: item.deleted ? '恢复地址' : '软删除',
+    cancelText: '取消',
+    showCancel: true,
+    onConfirm: () =>
+      props.perform(() =>
+        referenceApi.addressState(props.profile.id, item.id, props.profile.version, !item.deleted),
+      ),
+  })
+}
+</script>
+<template>
+  <VCard title="完整地址组">
+    <template #actions
+      ><VButton size="sm" :disabled="disabled" @click="edit()">新增地址组</VButton></template
+    >
+    <p class="qsl-mb-3 qsl-text-xs qsl-text-gray-500">
+      收件人和地址必填，其余资料按实际填写；最多一组默认地址，也可不设默认。不会从QTH或单个地址文本自动补全。
+    </p>
+    <label class="qsl-mb-4 qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm"
+      ><input v-model="showDeleted" type="checkbox" />已软删除地址</label
+    >
+    <VButton
+      v-if="profile.defaultAddressId"
+      size="sm"
+      class="qsl-mb-3"
+      :disabled="disabled || dirty"
+      @click="perform(() => referenceApi.defaultAddress(profile.id, profile.version, null))"
+      >清除默认地址</VButton
+    >
+    <VEmpty
+      v-if="!visible.length"
+      title="没有此状态的地址组"
+      message="可切换删除筛选或新增完整地址组。"
+    />
+    <ul v-else class="qsl-divide-y qsl-divide-gray-100">
+      <li v-for="item in visible" :key="item.id" class="qsl-space-y-2 qsl-py-4">
+        <p class="qsl-break-words qsl-text-sm">
+          <strong>{{ item.recipient }}</strong> ·
+          {{
+            item.deleted
+              ? '已软删除'
+              : profile.defaultAddressId === item.id
+                ? '默认地址'
+                : '普通地址'
+          }}
+        </p>
+        <p class="qsl-whitespace-pre-wrap qsl-break-words qsl-text-sm">{{ item.address }}</p>
+        <dl class="qsl-grid qsl-gap-2 qsl-text-xs qsl-text-gray-500 sm:qsl-grid-cols-2">
+          <div>国家/地区：{{ item.country || '未填写' }}</div>
+          <div>邮编：{{ item.postalCode || '未填写' }}</div>
+          <div>电话：{{ item.phone || '未填写' }}</div>
+          <div>邮箱：{{ item.email || '未填写' }}</div>
+          <div class="qsl-break-words">说明：{{ item.instructions || '未填写' }}</div>
+          <div class="qsl-break-words">来源：{{ item.source || '未填写' }}</div>
+          <div>
+            核实时间：{{
+              item.verifiedAt
+                ? displayTimeText(displayInstant(item.verifiedAt, timeZone))
+                : '未核实'
+            }}
+          </div>
+        </dl>
+        <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
+          <template v-if="!item.deleted"
+            ><VButton size="sm" :disabled="disabled" @click="edit(item)">编辑整组</VButton
+            ><VButton
+              v-if="profile.defaultAddressId !== item.id"
+              size="sm"
+              :disabled="disabled || dirty"
+              @click="
+                perform(() => referenceApi.defaultAddress(profile.id, profile.version, item.id))
+              "
+              >设为默认</VButton
+            ></template
+          ><VButton size="sm" :disabled="disabled || dirty" @click="state(item)">{{
+            item.deleted ? '人工恢复' : '软删除'
+          }}</VButton>
+        </div>
+      </li>
+    </ul>
+    <form v-if="open" class="qsl-mt-4 qsl-max-w-3xl qsl-space-y-4" @submit.prevent="save">
+      <VAlert
+        v-if="timeError"
+        :closable="false"
+        type="error"
+        title="请核对核实时间"
+        :description="timeError"
+      />
+      <fieldset :disabled="disabled" class="qsl-space-y-4">
+        <div class="qsl-grid qsl-gap-4 sm:qsl-grid-cols-2">
+          <FormKit
+            v-model="form.recipient"
+            type="text"
+            label="收件人 *"
+            required
+            :delay="0"
+          /><FormKit v-model="form.country" type="text" label="国家/地区" :delay="0" />
+        </div>
+        <FormKit v-model="form.address" type="textarea" label="完整地址 *" required :delay="0" />
+        <div class="qsl-grid qsl-gap-4 sm:qsl-grid-cols-2">
+          <FormKit v-model="form.postalCode" type="text" label="邮编" :delay="0" /><FormKit
+            v-model="form.phone"
+            type="tel"
+            label="电话"
+            :delay="0"
+          /><FormKit v-model="form.email" type="email" label="邮箱" :delay="0" /><FormKit
+            v-model="form.verifiedAt"
+            type="text"
+            label="核实时间（UTC）"
+            help="格式：YYYY-MM-DDTHH:mm，可附:ss及小数秒；可直接粘贴UTC ISO时间。保留已有秒和小数精度。"
+            :delay="0"
+          />
+        </div>
+        <FormKit v-model="form.instructions" type="textarea" label="邮寄说明" :delay="0" /><FormKit
+          v-model="form.source"
+          type="text"
+          label="公共来源说明"
+          :delay="0"
+        />
+        <VButton
+          type="secondary"
+          :disabled="!dirty || !form.recipient.trim() || !form.address.trim()"
+          @click="save"
+          >保存完整地址组</VButton
+        >
+      </fieldset>
+    </form>
+  </VCard>
+</template>

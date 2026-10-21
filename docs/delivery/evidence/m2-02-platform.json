@@ -1,0 +1,61 @@
+{
+  "base": "http://127.0.0.1:8091",
+  "status": 200,
+  "startedAt": "2026-10-20T13:23:19.122146571Z",
+  "finishedAt": "2026-10-20T13:23:21.896072750Z",
+  "passed": true,
+  "checks": [
+    {
+      "label": "fixture-accounts-current-native-roles",
+      "passed": true
+    },
+    {
+      "label": "owner-identity-grant-generations-and-history",
+      "passed": true
+    },
+    {
+      "label": "change-owner-instance_write-before-write",
+      "passed": true
+    },
+    {
+      "label": "change-owner-instance_write-after-commit",
+      "passed": true
+    },
+    {
+      "label": "change-owner-audit_write-before-write",
+      "passed": true
+    },
+    {
+      "label": "change-owner-audit_write-after-commit",
+      "passed": true
+    },
+    {
+      "label": "change-owner-ack_write-before-write",
+      "passed": true
+    },
+    {
+      "label": "change-owner-ack_write-after-commit",
+      "passed": true
+    },
+    {
+      "label": "block-audit_write-before-write",
+      "passed": true
+    },
+    {
+      "label": "block-audit_write-after-commit",
+      "passed": true
+    },
+    {
+      "label": "block-ack_write-before-write",
+      "passed": true
+    },
+    {
+      "label": "block-ack_write-after-commit",
+      "passed": true
+    },
+    {
+      "label": "owner-pending-audit-left-for-actual-restart",
+      "passed": true
+    }
+  ]
+}

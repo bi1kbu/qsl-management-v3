@@ -4,7 +4,9 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api, writeFailure, type CallsignInstance, type Qso, type RequestFailure } from '../api'
 import AuditPendingNotice from '../components/AuditPendingNotice.vue'
+import AuditObjectPanel from '../components/AuditObjectPanel.vue'
 import QsoDetails from '../components/QsoDetails.vue'
+import ReferencePendingNotice from '../components/ReferencePendingNotice.vue'
 import RequestState from '../components/RequestState.vue'
 import { useScopedRequest } from '../use-scoped-request'
 import { useUnsavedForm } from '../use-unsaved-form'
@@ -24,12 +26,27 @@ watch(failure, (value) => {
 useUnsavedForm(ref(false), retrying)
 
 async function retryAudit() {
-  if (retrying.value) return
+  if (retrying.value || !props.instance.permissions.p02AuditRecovery) return
   retrying.value = true
   auditError.value = ''
   try {
     data.value = await api.retryQsoAudit(props.instance.callsignId, qsoId.value)
     Toast.success('审计已补记。')
+  } catch (error) {
+    const result = writeFailure(error)
+    auditError.value = result.message
+    if (result.forbidden) emit('access-denied', result)
+  } finally {
+    retrying.value = false
+  }
+}
+
+async function resumeReference() {
+  if (retrying.value || !props.instance.permissions.p02Operate || props.instance.blocked) return
+  retrying.value = true
+  auditError.value = ''
+  try {
+    data.value = await api.resumeQsoReference(props.instance.callsignId, qsoId.value)
   } catch (error) {
     const result = writeFailure(error)
     auditError.value = result.message
@@ -47,8 +64,15 @@ async function retryAudit() {
       <AuditPendingNotice
         :pending="data.auditPending"
         :retrying="retrying"
-        :can-retry="instance.canWrite"
+        :can-retry="instance.permissions.p02AuditRecovery"
         @retry="retryAudit"
+      />
+      <ReferencePendingNotice
+        :pending="data.referencePending"
+        :warnings="data.referenceWarnings"
+        :retrying="retrying"
+        :can-retry="instance.permissions.p02Operate && !instance.blocked"
+        @retry="resumeReference"
       />
       <VAlert
         v-if="auditError"
@@ -64,15 +88,15 @@ async function retryAudit() {
         <template #actions>
           <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
             <VButton
-              v-if="instance.canWrite"
+              v-if="instance.permissions.p03Operate"
               :disabled="retrying || data.auditPending"
               :route="{ name: 'QslCardCreate', query: { callsignId: instance.callsignId, qsoId } }"
               >为此通联创建 QSL 卡片</VButton
             >
             <VButton
-              v-if="instance.canWrite"
+              v-if="instance.permissions.p02Operate"
               type="secondary"
-              :disabled="retrying || data.auditPending"
+              :disabled="retrying || data.auditPending || data.referencePending"
               :route="{
                 name: 'QslQsoEdit',
                 params: { qsoId },
@@ -89,6 +113,12 @@ async function retryAudit() {
           </p></template
         >
       </VCard>
+      <AuditObjectPanel
+        :callsign-id="instance.callsignId"
+        resource="Qso"
+        :object-id="qsoId"
+        :can-read="instance.permissions.readAudit"
+      />
     </template>
     <VButton
       :disabled="retrying"

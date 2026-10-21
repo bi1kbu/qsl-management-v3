@@ -1,0 +1,30 @@
+{
+  "startedAt": "2026-10-21T04:19:54.047828315Z",
+  "finishedAt": "2026-10-21T04:19:54.335040860Z",
+  "passed": true,
+  "checks": [
+    {
+      "label": "real-index-inclusive-range-and-stable-descending-order",
+      "passed": true
+    },
+    {
+      "label": "same-day-instance-filter-before-page-and-total",
+      "passed": true
+    },
+    {
+      "label": "exact-event-filters-and-public-site-only-events",
+      "passed": true
+    },
+    {
+      "label": "legacy-date-keeps-ascending-response",
+      "passed": true
+    },
+    {
+      "label": "native-owner-site-and-foreign-denials-and-empty-results",
+      "passed": true
+    }
+  ],
+  "origin": "http://127.0.0.1:8091",
+  "version": "3.0.0-m2.5",
+  "actualJvmRestartVerified": false
+}

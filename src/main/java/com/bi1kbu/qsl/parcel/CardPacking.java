@@ -34,8 +34,8 @@ public class CardPacking {
         });
     }
 
-    public Mono<Void> requireOwned(String callsignId, String cardId) {
-        return requireCard(callsignId, cardId).then();
+    public Mono<Card> requireOwned(String callsignId, String cardId) {
+        return requireCard(callsignId, cardId);
     }
 
     public Mono<Card> requireReturnable(String callsignId, String cardId, Long version) {

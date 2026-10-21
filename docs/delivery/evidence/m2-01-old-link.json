@@ -1,0 +1,27 @@
+{
+  "base": "http://127.0.0.1:8091",
+  "checkedAt": "2026-10-20T12:36:56.110527+00:00",
+  "passed": true,
+  "checks": [
+    {
+      "label": "original-confirmed-link-view",
+      "passed": true,
+      "httpStatus": 200
+    },
+    {
+      "label": "original-confirmed-link-confirm",
+      "passed": true,
+      "httpStatus": 200
+    },
+    {
+      "label": "anonymous-html-script-style-and-security-headers",
+      "passed": true,
+      "httpStatus": 200
+    }
+  ],
+  "originalResultPreserved": true,
+  "confirmationTimePreserved": true,
+  "repeatedConfirmIdempotent": true,
+  "publicResponseFieldsScoped": true,
+  "linkMaterialExcluded": true
+}

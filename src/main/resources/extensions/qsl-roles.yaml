@@ -5,16 +5,53 @@ metadata:
   labels:
     halo.run/role-template: "true"
   annotations:
+    rbac.authorization.halo.run/dependencies: '["qsl-management-operator"]'
     rbac.authorization.halo.run/module: "QSL 管理"
     rbac.authorization.halo.run/display-name: "呼号管理员"
     rbac.authorization.halo.run/ui-permissions: '["plugin:qsl-management:use"]'
 rules:
   - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances", "instances/complete"]
+    verbs: ["create"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/audit", "instances/audit-pending", "instances/grants"]
+    verbs: ["get", "list"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/grants", "instances/grants/revoke", "instances/grants/retry-audit", "instances/grant-target"]
+    verbs: ["create"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/grants"]
+    verbs: ["update"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["bureaus", "bureaus/state", "bureaus/retry-audit"]
+    verbs: ["create"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["bureaus"]
+    verbs: ["update"]
+---
+apiVersion: v1alpha1
+kind: Role
+metadata:
+  name: qsl-management-operator
+  labels:
+    halo.run/role-template: "true"
+  annotations:
+    rbac.authorization.halo.run/module: "QSL 管理"
+    rbac.authorization.halo.run/display-name: "操作员"
+    rbac.authorization.halo.run/ui-permissions: '["plugin:qsl-management:use"]'
+rules:
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances"]
+    verbs: ["get", "list"]
+  - apiGroups: ["console.api.qsl.halo.run"]
     resources:
-      - "instances"
       - "instances/qsos"
       - "instances/qsos/audit-pending"
       - "instances/qsos/retry-audit"
+      - "instances/qsos/resume-reference"
+      - "instances/activities"
+      - "instances/activities/state"
+      - "instances/activities/retry-audit"
       - "instances/retry-audit"
       - "instances/carddesigns"
       - "instances/carddesigns/audit-pending"
@@ -41,14 +78,32 @@ rules:
       - "instances/parcels/resume-return"
       - "instances/parcels/retry-audit"
       - "instances/parcels/receipt-link"
-      - "instances/audit"
-      - "instances/audit-pending"
     verbs: ["get", "list", "create"]
   - apiGroups: ["console.api.qsl.halo.run"]
-    resources: ["instances/complete"]
+    resources: ["instances/profile", "instances/qsos", "instances/cards", "instances/parcels", "instances/activities"]
+    verbs: ["update"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["shared-profiles", "shared-profiles/lookup", "equipment-models", "equipment-proposals", "reference-suggestions", "bureaus", "bureaus/choices"]
+    verbs: ["get", "list"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources:
+      - "shared-profiles"
+      - "shared-profiles/state"
+      - "shared-profiles/retry-audit"
+      - "shared-profiles/candidates"
+      - "shared-profiles/candidates/state"
+      - "shared-profiles/addresses"
+      - "shared-profiles/addresses/state"
+      - "equipment-models"
+      - "equipment-models/state"
+      - "equipment-models/retry-audit"
+      - "equipment-proposals/adopt"
+      - "equipment-proposals/link"
+      - "equipment-proposals/state"
+      - "equipment-proposals/retry-audit"
     verbs: ["create"]
   - apiGroups: ["console.api.qsl.halo.run"]
-    resources: ["instances/profile", "instances/qsos", "instances/cards", "instances/parcels"]
+    resources: ["shared-profiles", "shared-profiles/candidates", "shared-profiles/addresses", "shared-profiles/default-address", "equipment-models"]
     verbs: ["update"]
   - apiGroups: ["uc.api.storage.halo.run"]
     resources: ["attachments"]

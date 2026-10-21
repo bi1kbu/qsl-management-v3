@@ -1,0 +1,68 @@
+{
+  "startedAt": "2026-10-20T12:43:53.851446662Z",
+  "finishedAt": "2026-10-20T12:43:59.128479188Z",
+  "passed": true,
+  "scope": "Final 3.0.0-m2.1 halo-test probe run after role authorization repairs and commit-boundary injection correction.",
+  "checks": [
+    {
+      "label": "fixture-accounts-current-native-roles",
+      "passed": true
+    },
+    {
+      "label": "grant-business-key-version-and-node-boundaries",
+      "passed": true
+    },
+    {
+      "label": "create-grant_write-before-write",
+      "passed": true
+    },
+    {
+      "label": "create-grant_write-after-commit",
+      "passed": true
+    },
+    {
+      "label": "create-audit_write-before-write",
+      "passed": true
+    },
+    {
+      "label": "create-audit_write-after-commit",
+      "passed": true
+    },
+    {
+      "label": "create-ack_write-before-write",
+      "passed": true
+    },
+    {
+      "label": "create-ack_write-after-commit",
+      "passed": true
+    },
+    {
+      "label": "revoke-grant_write-before-write",
+      "passed": true
+    },
+    {
+      "label": "revoke-grant_write-after-commit",
+      "passed": true
+    },
+    {
+      "label": "revoke-audit_write-before-write",
+      "passed": true
+    },
+    {
+      "label": "revoke-audit_write-after-commit",
+      "passed": true
+    },
+    {
+      "label": "revoke-ack_write-before-write",
+      "passed": true
+    },
+    {
+      "label": "revoke-ack_write-after-commit",
+      "passed": true
+    },
+    {
+      "label": "revoked-pending-audit-left-for-actual-restart",
+      "passed": true
+    }
+  ]
+}

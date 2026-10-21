@@ -8,6 +8,7 @@ import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignService;
+import com.bi1kbu.qsl.callsign.PermissionNode;
 import com.bi1kbu.qsl.card.CardOperations;
 import com.bi1kbu.qsl.card.Card;
 import com.bi1kbu.qsl.card.CardReturns;
@@ -54,7 +55,8 @@ public class ParcelService {
 
     public Mono<ParcelModels.ParcelView> create(Actor actor, String callsignId,
                                                 ParcelModels.CreateParcel input) {
-        return requireAccessible(actor, callsignId).flatMap(instance -> operations.run(() -> {
+        return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
+            .flatMap(instance -> {
             String id = RequestIdentity.name("parcel", callsignId + ":" + actor.username(), input.requestId());
             String cardId = InputText.required(input.cardId(), "卡片编号", 128);
             requireVersion(input.cardVersion());
@@ -96,17 +98,18 @@ public class ParcelService {
     }
 
     public Mono<ParcelModels.ParcelView> get(Actor actor, String callsignId, String parcelId) {
-        return requireAccessible(actor, callsignId).then(Mono.defer(() -> requireParcel(callsignId, parcelId)))
+        return callsigns.requireAccessible(actor, callsignId).then(Mono.defer(() -> requireParcel(callsignId, parcelId)))
             .flatMap(parcel -> read(actor, parcel, "READ_CONTACT")).map(ParcelModels.ParcelView::from);
     }
 
     public Mono<ParcelModels.ParcelSummary> status(Actor actor, String callsignId, String parcelId) {
-        return requireAccessible(actor, callsignId).then(Mono.defer(() -> requireParcel(callsignId, parcelId)))
+        return callsigns.requireAccessible(actor, callsignId).then(Mono.defer(() -> requireParcel(callsignId, parcelId)))
             .map(ParcelModels.ParcelSummary::from);
     }
 
     public Mono<ParcelModels.ParcelSummary> retryAudit(Actor actor, String callsignId, String parcelId) {
-        return requireAccessible(actor, callsignId).flatMap(instance -> operations.run(() ->
+        return operations.run(() -> callsigns.requireAuditRecovery(actor, callsignId, PermissionNode.P03)
+            .flatMap(instance ->
             requireParcel(callsignId, parcelId).flatMap(this::savePendingAudit)
                 .map(ParcelModels.ParcelSummary::from)));
     }
@@ -124,7 +127,7 @@ public class ParcelService {
         if (page < 1 || size < 1 || size > 100) {
             return Mono.error(InputText.invalid("页码须大于 0，每页条数须为 1–100"));
         }
-        return requireAccessible(actor, callsignId).flatMap(instance -> operations.run(() -> {
+        return operations.run(() -> callsigns.requireAccessible(actor, callsignId).flatMap(instance -> {
             var options = ListOptions.builder().andQuery(equal("spec.callsignId", callsignId));
             if (pendingOnly) {
                 options.andQuery(equal("operationPending", "true"));
@@ -138,7 +141,8 @@ public class ParcelService {
 
     public Mono<ParcelModels.ParcelView> edit(Actor actor, String callsignId, String parcelId,
                                               ParcelModels.EditParcel input) {
-        return requireAccessible(actor, callsignId).flatMap(instance -> operations.run(() ->
+        return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
+            .flatMap(instance ->
             requireParcel(callsignId, parcelId).flatMap(parcel -> {
                 requireUsable(parcel);
                 requireVersion(input.version());
@@ -163,7 +167,8 @@ public class ParcelService {
 
     public Mono<ParcelModels.ParcelView> dispatch(Actor actor, String callsignId, String parcelId,
                                                   ParcelModels.DispatchParcel input) {
-        return requireAccessible(actor, callsignId).flatMap(instance -> operations.run(() ->
+        return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
+            .flatMap(instance ->
             requireParcel(callsignId, parcelId).flatMap(parcel -> {
                 requireUsable(parcel);
                 requireVersion(input.version());
@@ -190,7 +195,7 @@ public class ParcelService {
     }
 
     public Mono<ParcelModels.ReceiptLink> link(Actor actor, String callsignId, String parcelId) {
-        return requireAccessible(actor, callsignId).then(Mono.defer(() -> requireParcel(callsignId, parcelId)))
+        return callsigns.requireOperation(actor, callsignId, PermissionNode.P03).then(Mono.defer(() -> requireParcel(callsignId, parcelId)))
             .flatMap(parcel -> {
                 requireUsable(parcel);
                 requireNoPending(parcel);
@@ -206,8 +211,14 @@ public class ParcelService {
     }
 
     public Mono<ParcelModels.DeliveryView> forCard(Actor actor, String callsignId, String cardId) {
-        return requireAccessible(actor, callsignId).flatMap(instance -> operations.run(() ->
-            cards.requireOwned(callsignId, cardId).then(client.listBy(Parcel.class,
+        return operations.run(() -> callsigns.requireAccessible(actor, callsignId).flatMap(instance ->
+            cards.requireOwned(callsignId, cardId)
+                .flatMap(card -> card.getSpec().deleted()
+                    ? callsigns.permissions(actor, instance).flatMap(permissions -> permissions.viewDeletedCards()
+                        ? Mono.just(card) : Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN,
+                            "无权查看已软删除卡片的寄送信息")))
+                    : Mono.just(card))
+                .then(client.listBy(Parcel.class,
                     ListOptions.builder().andQuery(equal("relatedCardIds", cardId)).build(),
                     PageRequestImpl.of(1, 2, Sort.by("metadata.name"))))
                 .map(result -> {
@@ -289,16 +300,11 @@ public class ParcelService {
                 items, group.receipt() == null ? null : group.receipt().at()));
     }
 
-    private Mono<CallsignInstance> requireAccessible(Actor actor, String callsignId) {
-        if (!actor.superuser() && !actor.callsignAdmin()) {
-            return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "需要对应实例的呼号管理员权限"));
-        }
-        return callsigns.requireAccessible(actor, callsignId);
-    }
 
     public Mono<ParcelModels.ParcelView> returnCard(Actor actor, String callsignId, String parcelId,
                                                     ParcelModels.ReturnCard input) {
-        return requireAccessible(actor, callsignId).flatMap(instance -> operations.run(() -> {
+        return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
+            .flatMap(instance -> {
             RequestIdentity.name("return", parcelId, input.requestId());
             requireVersion(input.version());
             requireVersion(input.cardVersion());
@@ -332,7 +338,8 @@ public class ParcelService {
     }
 
     public Mono<ParcelModels.ParcelView> resumeReturn(Actor actor, String callsignId, String parcelId) {
-        return requireAccessible(actor, callsignId).flatMap(instance -> operations.run(() ->
+        return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
+            .flatMap(instance ->
             requireParcel(callsignId, parcelId).flatMap(parcel -> {
                 if (parcel.getReturnTask() == null) {
                     return Mono.error(conflict("此包裹没有退回任务"));

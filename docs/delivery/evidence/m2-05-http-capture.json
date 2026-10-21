@@ -1,0 +1,106 @@
+{
+  "origin": "http://127.0.0.1:8091",
+  "recordedAt": "2026-10-21T04:06:18.437553+00:00",
+  "mode": "capture",
+  "passed": true,
+  "checks": [
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "m2.4.1 controlled business and original receipt views captured privately",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled reads preserve business versions and modification fields; card content reads may add READ_CONTENT",
+      "passed": true
+    }
+  ]
+}

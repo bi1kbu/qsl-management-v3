@@ -45,13 +45,22 @@ const receiptLink = ref('')
 const loading = computed(() => content.loading.value || status.loading.value)
 const canAct = computed(
   () =>
-    props.instance.canWrite &&
+    props.instance.permissions.p03Operate &&
     !anyBusy.value &&
     !loading.value &&
     !needsReload.value &&
     !!content.data.value &&
     !!status.data.value &&
     content.data.value.version === status.data.value.version &&
+    parcelCanOperate(status.data.value),
+)
+const canReadLink = computed(
+  () =>
+    props.instance.permissions.readReceiptLink &&
+    !anyBusy.value &&
+    !loading.value &&
+    !needsReload.value &&
+    !!status.data.value &&
     parcelCanOperate(status.data.value),
 )
 const dirty = computed(
@@ -157,7 +166,7 @@ async function dispatch() {
 }
 
 async function retryAudit() {
-  if (anyBusy.value || !props.instance.canWrite) return
+  if (anyBusy.value || !props.instance.permissions.p03AuditRecovery) return
   busy.value = true
   retrying.value = true
   try {
@@ -173,7 +182,7 @@ async function retryAudit() {
 }
 
 async function showLink() {
-  if (!canAct.value) return
+  if (!canReadLink.value) return
   busy.value = true
   error.value = ''
   try {
@@ -212,7 +221,7 @@ async function copyLink() {
       <AuditPendingNotice
         :pending="status.data.value.auditPending"
         :retrying="retrying"
-        :can-retry="instance.canWrite && !anyBusy && !loading"
+        :can-retry="instance.permissions.p03AuditRecovery && !anyBusy && !loading"
         @retry="retryAudit"
       />
       <VCard title="包裹状态">
@@ -329,7 +338,7 @@ async function copyLink() {
         <div
           v-if="
             !content.data.value.dispatch &&
-            instance.canWrite &&
+            instance.permissions.p03Operate &&
             !content.data.value.terminated &&
             !parcelReturnPending(content.data.value)
           "
@@ -344,19 +353,23 @@ async function copyLink() {
       v-if="status.data.value"
       :instance="instance"
       :parcel="status.data.value"
-      :disabled="!instance.canWrite || anyBusy || loading || needsReload || editing"
+      :disabled="!instance.permissions.p03Operate || anyBusy || loading || needsReload || editing"
       @busy="returning = $event"
       @refresh="refreshLifecycle"
       @access-denied="emit('access-denied', $event)"
     />
     <VCard
-      v-if="status.data.value?.dispatch && instance.canWrite && parcelCanOperate(status.data.value)"
+      v-if="
+        status.data.value?.dispatch &&
+        instance.permissions.readReceiptLink &&
+        parcelCanOperate(status.data.value)
+      "
       title="收件确认链接"
     >
       <p class="qsl-mb-4 qsl-text-sm qsl-text-gray-600">
         请将此链接提供给最终收卡人，由对方实际收到本次全部卡片后主动确认。
       </p>
-      <VButton :disabled="!canAct" @click="showLink">获取本次确认链接</VButton>
+      <VButton :disabled="!canReadLink" @click="showLink">获取本次确认链接</VButton>
       <div v-if="receiptLink" class="qsl-mt-3 qsl-space-y-2">
         <FormKit type="textarea" label="专属确认链接" :model-value="receiptLink" readonly />
         <VButton @click="copyLink">复制链接</VButton>

@@ -1,0 +1,197 @@
+{
+  "origin": "http://127.0.0.1:8091",
+  "completedAt": "2026-10-20T15:08:14.229723+00:00",
+  "passed": true,
+  "callsignId": "instance-453b156c-8c02-3e1e-a4a3-a11097c97130",
+  "qsoId": "qso-479d17ee-22c6-3bc1-86a9-39127e6aba3d",
+  "profileId": "profile-efbb7c53-a396-3315-8714-15fa8c9f11d4",
+  "preparedJvmStart": 1792508560865,
+  "dockerRestart": {
+    "containerIdBefore": "54bb859c9d99bc46a07d76df4bb46888be6c49573e12cb10dd13029e89a76293",
+    "containerIdAfter": "54bb859c9d99bc46a07d76df4bb46888be6c49573e12cb10dd13029e89a76293",
+    "startedAtBefore": "2026-10-20T15:02:40.474867417Z",
+    "startedAtAfter": "2026-10-20T15:07:53.51699587Z"
+  },
+  "beforeVersion": 1,
+  "afterVersion": 2,
+  "originalActor": "m203-owner-57c5fe35",
+  "originalAt": "2026-10-20T15:04:52.796377272Z",
+  "candidateCounts": {
+    "GRID": 1,
+    "POWER": 1,
+    "QTH": 1
+  },
+  "unknownEquipmentUsage": 0,
+  "profileAuditCount": 2,
+  "verificationScope": {
+    "compared": [
+      "controlled QSO/Profile/Proposal API snapshots",
+      "object versions and pending flags",
+      "original actor/time business audit",
+      "pre-restart probe pending-task evidence"
+    ],
+    "limitation": "Raw Extension reads are forbidden; no full internal object equality is claimed."
+  },
+  "checks": [
+    {
+      "check": "actual Docker start moved past captured pending QSO and its prior JVM start",
+      "passed": true
+    },
+    {
+      "check": "pending QSO after actual restart",
+      "status": 200
+    },
+    {
+      "check": "actual restart preserves every controlled QSO field, exact version and pending flag",
+      "passed": true
+    },
+    {
+      "check": "frozen unknown proposal lookup",
+      "status": 200
+    },
+    {
+      "check": "actual restart preserves controlled pending proposal fields and original version",
+      "passed": true
+    },
+    {
+      "check": "site-filtered synthetic object audit",
+      "status": 200
+    },
+    {
+      "check": "site-filtered synthetic object audit",
+      "status": 200
+    },
+    {
+      "check": "actual restart did not silently complete shared work or rewrite original audit",
+      "passed": true
+    },
+    {
+      "check": "ordinary package excludes qslprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslauditprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslqsoprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslstockprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslproductionprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslparcelprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslreturnprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslgrantprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslgovernanceprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslreferenceprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes all ten platform probe endpoints",
+      "passed": true
+    },
+    {
+      "check": "ordinary API resumes persisted shared work",
+      "status": 200
+    },
+    {
+      "check": "controlled QSO reread after ordinary recovery",
+      "status": 200
+    },
+    {
+      "check": "ordinary recovery clears pending flags and the saved QSO rereads consistently",
+      "passed": true
+    },
+    {
+      "check": "ordinary recovery preserves all controlled QSO content and original actors/times",
+      "passed": true
+    },
+    {
+      "check": "recovery links the expected original target profile",
+      "passed": true
+    },
+    {
+      "check": "shared profile after recovery",
+      "status": 200
+    },
+    {
+      "check": "recovery accumulates each known field exactly once and never adds unknown equipment usage",
+      "passed": true
+    },
+    {
+      "check": "recovered candidates retain original triggering operator and UTC occurrence",
+      "passed": true
+    },
+    {
+      "check": "recovered profile records original actor and time instead of administrator retry identity",
+      "passed": true
+    },
+    {
+      "check": "frozen unknown proposal lookup",
+      "status": 200
+    },
+    {
+      "check": "recovery reuses one unknown proposal without rewriting or adopting it",
+      "passed": true
+    },
+    {
+      "check": "site-filtered synthetic object audit",
+      "status": 200
+    },
+    {
+      "check": "site-filtered synthetic object audit",
+      "status": 200
+    },
+    {
+      "check": "site-filtered synthetic object audit",
+      "status": 200
+    },
+    {
+      "check": "ordinary recovery neither duplicates nor rewrites original QSO and proposal audit",
+      "passed": true
+    },
+    {
+      "check": "shared audit appends one create and one supplement with original actor and UTC time",
+      "passed": true
+    },
+    {
+      "check": "repeat ordinary reference recovery",
+      "status": 200
+    },
+    {
+      "check": "controlled QSO after repeated recovery",
+      "status": 200
+    },
+    {
+      "check": "controlled profile after repeated recovery",
+      "status": 200
+    },
+    {
+      "check": "site-filtered synthetic object audit",
+      "status": 200
+    },
+    {
+      "check": "repeated recovery preserves controlled versions, candidates and audit events",
+      "passed": true
+    }
+  ]
+}

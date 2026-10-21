@@ -13,6 +13,9 @@ import {
 import { computed, onMounted, ref } from 'vue'
 import { api, requestFailure, writeFailure, type CallsignInstance } from '../api'
 import RequestState from '../components/RequestState.vue'
+import InstanceBlockActions from '../components/InstanceBlockActions.vue'
+import { governanceApi, type InstanceGovernanceView } from '../governance-api'
+import type { RequestFailure } from '../api'
 import TimeDisplaySwitch from '../components/TimeDisplaySwitch.vue'
 import { createSubmission } from '../submission'
 import { displayInstant, displayTimeText } from '../time-display'
@@ -22,6 +25,7 @@ import { useUnsavedForm } from '../use-unsaved-form'
 
 const { data, loading, failure, run } =
   useScopedRequest<Awaited<ReturnType<typeof api.instances>>>()
+const governance = useScopedRequest<Awaited<ReturnType<typeof governanceApi.list>>>()
 const callsign = ref('')
 const { timeZone } = useTimeDisplay()
 const saving = ref(false)
@@ -39,12 +43,36 @@ async function load() {
   const previous = data.value
   await run(api.instances)
   if (failure.value && !failure.value.forbidden) data.value = previous
+  await loadGovernance()
+}
+
+async function loadGovernance() {
+  if (data.value?.canManageSiteGovernance && !failure.value?.forbidden) {
+    await governance.run(governanceApi.list)
+  } else {
+    governance.clear()
+  }
+}
+
+function governanceUpdated(instance: InstanceGovernanceView) {
+  if (!governance.data.value) return
+  governance.data.value = {
+    items: governance.data.value.items.map((item) =>
+      item.callsignId === instance.callsignId ? instance : item,
+    ),
+  }
+}
+
+function governanceDenied(result: RequestFailure) {
+  governance.clear()
+  governance.failure.value = result
 }
 
 async function refreshAfterWrite() {
   try {
     data.value = await api.instances()
     failure.value = undefined
+    await loadGovernance()
   } catch (error) {
     const result = requestFailure(error)
     failure.value = result
@@ -170,6 +198,61 @@ function createdAt(value: string) {
         role="status"
       />
       <template v-if="data">
+        <VCard v-if="data.canManageSiteGovernance" title="实例治理">
+          <p class="qsl-mb-3 qsl-text-sm qsl-text-gray-600">
+            分配既有实例所有者，或手动封锁、解封。封锁暂停普通后台访问和原收件确认链接，不改变库存和寄送事实；解封恢复当前有效授权和原链接。
+          </p>
+          <VButton :route="{ name: 'QslCallsignAssignment' }">呼号分配</VButton>
+          <RequestState
+            :loading="governance.loading.value"
+            :failure="governance.failure.value"
+            @retry="loadGovernance"
+          />
+          <template v-if="governance.data.value">
+            <VEmpty
+              v-if="!governance.data.value.items.length"
+              title="尚无呼号实例"
+              message="创建实例后可在此治理。"
+            />
+            <VEntityContainer v-else>
+              <VEntity v-for="instance in governance.data.value.items" :key="instance.callsignId">
+                <template #start
+                  ><VEntityField>
+                    <template #title
+                      ><span class="qsl-whitespace-normal qsl-break-all">{{
+                        instance.callsign
+                      }}</span></template
+                    >
+                    <template #description
+                      ><div
+                        class="qsl-space-y-1 qsl-whitespace-normal qsl-text-xs qsl-text-gray-500"
+                      >
+                        <p class="qsl-break-all">{{ instance.callsignId }}</p>
+                        <p>
+                          当前所有者：{{ instance.ownerUsername }} ·
+                          {{ instance.ready ? '已就绪' : '创建未完成' }} ·
+                          {{ instance.blocked ? '已封锁' : '未封锁' }}
+                        </p>
+                        <p v-if="instance.ownerBindingRequired">
+                          所有者账号身份尚未绑定，需超管明确接续。
+                        </p>
+                      </div></template
+                    >
+                  </VEntityField></template
+                >
+                <template #end
+                  ><InstanceBlockActions
+                    :instance="instance"
+                    @updated="governanceUpdated"
+                    @access-denied="governanceDenied"
+                /></template>
+              </VEntity>
+            </VEntityContainer>
+          </template>
+        </VCard>
+        <VCard v-if="data.canManageSiteGrants" title="团队授权"
+          ><VButton :route="{ name: 'QslTeamGrants' }">授权管理</VButton></VCard
+        >
         <VCard v-if="data.canCreate" title="创建我方呼号">
           <form
             class="qsl-flex qsl-flex-col qsl-items-start qsl-gap-3 sm:qsl-flex-row sm:qsl-gap-4"

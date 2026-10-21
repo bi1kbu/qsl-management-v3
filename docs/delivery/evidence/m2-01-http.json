@@ -1,0 +1,1781 @@
+{
+  "origin": "http://127.0.0.1:8091",
+  "completedAt": "2026-10-20T12:24:01.553917+00:00",
+  "passed": true,
+  "scope": "MVP HTTP coverage before role-template stability fix",
+  "httpAssertions": 415,
+  "businessAssertions": 26,
+  "httpStatuses": {
+    "201": 16,
+    "200": 64,
+    "403": 331,
+    "400": 2,
+    "409": 2
+  },
+  "checks": [
+    {
+      "check": "create synthetic native role",
+      "status": 201
+    },
+    {
+      "check": "create synthetic native role",
+      "status": 201
+    },
+    {
+      "check": "create dedicated owner",
+      "status": 200
+    },
+    {
+      "check": "create dedicated operator",
+      "status": 200
+    },
+    {
+      "check": "create dedicated readonly",
+      "status": 200
+    },
+    {
+      "check": "create dedicated custom",
+      "status": 200
+    },
+    {
+      "check": "create dedicated raw",
+      "status": 200
+    },
+    {
+      "check": "create dedicated guest",
+      "status": 200
+    },
+    {
+      "check": "create dedicated manager",
+      "status": 200
+    },
+    {
+      "check": "create primary instance",
+      "status": 201
+    },
+    {
+      "check": "create same-name instance",
+      "status": 201
+    },
+    {
+      "check": "same-name instance IDs are distinct",
+      "passed": true
+    },
+    {
+      "check": "instance exposes exactly ten action permissions",
+      "passed": true
+    },
+    {
+      "check": "ungranted private instance forbidden",
+      "status": 403
+    },
+    {
+      "check": "ungranted instance list",
+      "status": 200
+    },
+    {
+      "check": "ungranted list discloses no instances",
+      "passed": true
+    },
+    {
+      "check": "ungranted private instance forbidden",
+      "status": 403
+    },
+    {
+      "check": "ungranted instance list",
+      "status": 200
+    },
+    {
+      "check": "ungranted list discloses no instances",
+      "passed": true
+    },
+    {
+      "check": "ungranted private instance forbidden",
+      "status": 403
+    },
+    {
+      "check": "ungranted instance list",
+      "status": 200
+    },
+    {
+      "check": "ungranted list discloses no instances",
+      "passed": true
+    },
+    {
+      "check": "ungranted private instance forbidden",
+      "status": 403
+    },
+    {
+      "check": "ungranted instance list",
+      "status": 200
+    },
+    {
+      "check": "ungranted list discloses no instances",
+      "passed": true
+    },
+    {
+      "check": "ungranted private instance forbidden",
+      "status": 403
+    },
+    {
+      "check": "ungranted instance list",
+      "status": 200
+    },
+    {
+      "check": "ungranted list discloses no instances",
+      "passed": true
+    },
+    {
+      "check": "create instance grant",
+      "status": 201
+    },
+    {
+      "check": "create instance grant",
+      "status": 201
+    },
+    {
+      "check": "create instance grant",
+      "status": 201
+    },
+    {
+      "check": "create instance grant",
+      "status": 201
+    },
+    {
+      "check": "create instance grant",
+      "status": 201
+    },
+    {
+      "check": "shared instance list",
+      "status": 200
+    },
+    {
+      "check": "sharing exposes only exact instance ID",
+      "passed": true
+    },
+    {
+      "check": "same-name foreign instance forbidden",
+      "status": 403
+    },
+    {
+      "check": "shared instance list",
+      "status": 200
+    },
+    {
+      "check": "sharing exposes only exact instance ID",
+      "passed": true
+    },
+    {
+      "check": "same-name foreign instance forbidden",
+      "status": 403
+    },
+    {
+      "check": "shared instance list",
+      "status": 200
+    },
+    {
+      "check": "sharing exposes only exact instance ID",
+      "passed": true
+    },
+    {
+      "check": "same-name foreign instance forbidden",
+      "status": 403
+    },
+    {
+      "check": "shared instance list",
+      "status": 200
+    },
+    {
+      "check": "sharing exposes only exact instance ID",
+      "passed": true
+    },
+    {
+      "check": "same-name foreign instance forbidden",
+      "status": 403
+    },
+    {
+      "check": "shared instance list",
+      "status": 200
+    },
+    {
+      "check": "sharing exposes only exact instance ID",
+      "passed": true
+    },
+    {
+      "check": "same-name foreign instance forbidden",
+      "status": 403
+    },
+    {
+      "check": "minimal grant target lookup",
+      "status": 200
+    },
+    {
+      "check": "grant target reveals minimal eligible identity only",
+      "passed": true
+    },
+    {
+      "check": "unknown target rejected",
+      "status": 400
+    },
+    {
+      "check": "guest eligibility lookup",
+      "status": 200
+    },
+    {
+      "check": "guest identified as ineligible",
+      "passed": true
+    },
+    {
+      "check": "guest grant rejected",
+      "status": 400
+    },
+    {
+      "check": "create owner card design",
+      "status": 201
+    },
+    {
+      "check": "create owner batch",
+      "status": 201
+    },
+    {
+      "check": "create owner QSO",
+      "status": 201
+    },
+    {
+      "check": "create Card from owner QSO",
+      "status": 201
+    },
+    {
+      "check": "READ full Card",
+      "status": 200
+    },
+    {
+      "check": "READ receives complete owner-created Card snapshot",
+      "passed": true
+    },
+    {
+      "check": "READ QSO detail",
+      "status": 200
+    },
+    {
+      "check": "READ cannot mutate profile QSO or Card",
+      "status": 403
+    },
+    {
+      "check": "READ cannot mutate profile QSO or Card",
+      "status": 403
+    },
+    {
+      "check": "READ cannot mutate profile QSO or Card",
+      "status": 403
+    },
+    {
+      "check": "READ cannot mutate profile QSO or Card",
+      "status": 403
+    },
+    {
+      "check": "READ cannot mutate profile QSO or Card",
+      "status": 403
+    },
+    {
+      "check": "READ full Card",
+      "status": 200
+    },
+    {
+      "check": "READ receives complete owner-created Card snapshot",
+      "passed": true
+    },
+    {
+      "check": "READ QSO detail",
+      "status": 200
+    },
+    {
+      "check": "READ cannot mutate profile QSO or Card",
+      "status": 403
+    },
+    {
+      "check": "READ cannot mutate profile QSO or Card",
+      "status": 403
+    },
+    {
+      "check": "READ cannot mutate profile QSO or Card",
+      "status": 403
+    },
+    {
+      "check": "READ cannot mutate profile QSO or Card",
+      "status": 403
+    },
+    {
+      "check": "READ cannot mutate profile QSO or Card",
+      "status": 403
+    },
+    {
+      "check": "adjust instance grant",
+      "status": 200
+    },
+    {
+      "check": "P01 shared profile edit",
+      "status": 200
+    },
+    {
+      "check": "P01 cannot edit QSO",
+      "status": 403
+    },
+    {
+      "check": "P01 cannot produce Card",
+      "status": 403
+    },
+    {
+      "check": "adjust instance grant",
+      "status": 200
+    },
+    {
+      "check": "P02 edits owner-created QSO",
+      "status": 200
+    },
+    {
+      "check": "shared QSO edit preserves creator and records current actor",
+      "passed": true
+    },
+    {
+      "check": "P02 cannot edit profile",
+      "status": 403
+    },
+    {
+      "check": "adjust instance grant",
+      "status": 200
+    },
+    {
+      "check": "create owner QSO",
+      "status": 201
+    },
+    {
+      "check": "create Card from owner QSO",
+      "status": 201
+    },
+    {
+      "check": "P03 OPERATE cannot soft delete",
+      "status": 403
+    },
+    {
+      "check": "P03 flow complete",
+      "status": 200
+    },
+    {
+      "check": "P03 flow return-to-production",
+      "status": 200
+    },
+    {
+      "check": "P03 flow return-to-creation",
+      "status": 200
+    },
+    {
+      "check": "P03 flow release",
+      "status": 200
+    },
+    {
+      "check": "P03 creates and releases Card without P02 OPERATE",
+      "passed": true
+    },
+    {
+      "check": "P03 completes owner Card",
+      "status": 200
+    },
+    {
+      "check": "READ cannot retrieve public receipt link",
+      "status": 403
+    },
+    {
+      "check": "shared P03 MANAGE soft deletes Card",
+      "status": 200
+    },
+    {
+      "check": "READ cannot access deleted Card ",
+      "status": 403
+    },
+    {
+      "check": "P03 OPERATE reads deleted Card ",
+      "status": 200
+    },
+    {
+      "check": "READ cannot access deleted Card /status",
+      "status": 403
+    },
+    {
+      "check": "P03 OPERATE reads deleted Card /status",
+      "status": 200
+    },
+    {
+      "check": "READ cannot access deleted Card /delivery",
+      "status": 403
+    },
+    {
+      "check": "P03 OPERATE reads deleted Card /delivery",
+      "status": 200
+    },
+    {
+      "check": "READ cannot list deleted Cards",
+      "status": 403
+    },
+    {
+      "check": "P03 deleted Card list",
+      "status": 200
+    },
+    {
+      "check": "P03 OPERATE discovers deleted Card",
+      "passed": true
+    },
+    {
+      "check": "shared account cannot read instance audit",
+      "status": 403
+    },
+    {
+      "check": "shared account cannot list grants",
+      "status": 403
+    },
+    {
+      "check": "shared account cannot grant others",
+      "status": 403
+    },
+    {
+      "check": "shared account cannot read instance audit",
+      "status": 403
+    },
+    {
+      "check": "shared account cannot list grants",
+      "status": 403
+    },
+    {
+      "check": "shared account cannot grant others",
+      "status": 403
+    },
+    {
+      "check": "shared account cannot read instance audit",
+      "status": 403
+    },
+    {
+      "check": "shared account cannot list grants",
+      "status": 403
+    },
+    {
+      "check": "shared account cannot grant others",
+      "status": 403
+    },
+    {
+      "check": "stale grant version conflicts",
+      "status": 409
+    },
+    {
+      "check": "repeat original grant creation",
+      "status": 201
+    },
+    {
+      "check": "repeated create preserves subsequent grant adjustment",
+      "passed": true
+    },
+    {
+      "check": "revoke reader",
+      "status": 200
+    },
+    {
+      "check": "revocation applies to next request in existing session",
+      "status": 403
+    },
+    {
+      "check": "repeat revoke",
+      "status": 200
+    },
+    {
+      "check": "repeated revoke does not mutate grant",
+      "passed": true
+    },
+    {
+      "check": "adjust instance grant",
+      "status": 200
+    },
+    {
+      "check": "old revoke cannot overwrite renewed grant",
+      "status": 409
+    },
+    {
+      "check": "change dedicated account native roles",
+      "status": 200
+    },
+    {
+      "check": "native role revision invalidates previous grant",
+      "status": 403
+    },
+    {
+      "check": "change dedicated account native roles",
+      "status": 200
+    },
+    {
+      "check": "native role revision invalidates previous grant",
+      "status": 403
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "role-changed grant reports ineffective",
+      "passed": true
+    },
+    {
+      "check": "adjust instance grant",
+      "status": 200
+    },
+    {
+      "check": "explicit renewal restores access",
+      "status": 200
+    },
+    {
+      "check": "change dedicated account native roles",
+      "status": 200
+    },
+    {
+      "check": "native role revision invalidates previous grant",
+      "status": 403
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "role-changed grant reports ineffective",
+      "passed": true
+    },
+    {
+      "check": "adjust instance grant",
+      "status": 200
+    },
+    {
+      "check": "explicit renewal restores access",
+      "status": 200
+    },
+    {
+      "check": "read dedicated user for display-name correction",
+      "status": 200
+    },
+    {
+      "check": "change dedicated account display name",
+      "status": 200
+    },
+    {
+      "check": "display-name correction preserves grant",
+      "status": 200
+    },
+    {
+      "check": "change dedicated account native roles",
+      "status": 200
+    },
+    {
+      "check": "owner implicit access pauses below callsign admin",
+      "status": 403
+    },
+    {
+      "check": "change dedicated account native roles",
+      "status": 200
+    },
+    {
+      "check": "owner implicit access resumes with callsign admin",
+      "status": 200
+    },
+    {
+      "check": "superuser manages instance grants",
+      "status": 200
+    },
+    {
+      "check": "superuser reads instance audit",
+      "status": 200
+    },
+    {
+      "check": "generic Extension GET denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "controlled instance API remains available",
+      "status": 200
+    },
+    {
+      "check": "generic Extension GET denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "controlled instance API remains available",
+      "status": 200
+    },
+    {
+      "check": "generic Extension GET denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "controlled instance API remains available",
+      "status": 200
+    },
+    {
+      "check": "generic Extension GET denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for callsigninstances",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for qsos",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for cards",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for callsigngrants",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for dailyaudits",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for activities",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for carddesigns",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for cardbatches",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension GET denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension HEAD denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension POST denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PUT denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension PATCH denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "generic Extension DELETE denied for parcels",
+      "status": 403
+    },
+    {
+      "check": "controlled instance API remains available",
+      "status": 200
+    },
+    {
+      "check": "grant audit actions retain owner actor",
+      "passed": true
+    },
+    {
+      "check": "grant revoke is audited once with original actor",
+      "passed": true
+    },
+    {
+      "check": "completed grant audit retry",
+      "status": 200
+    },
+    {
+      "check": "list instance grants",
+      "status": 200
+    },
+    {
+      "check": "audit retry does not change completed grant",
+      "passed": true
+    }
+  ]
+}

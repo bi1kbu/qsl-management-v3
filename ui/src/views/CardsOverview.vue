@@ -25,13 +25,13 @@ watch(failure, (value) => {
         >库存管理</VButton
       >
       <VButton
-        v-if="instance.canWrite"
+        v-if="instance.permissions.p03Operate"
         type="secondary"
         :route="{ name: 'QslCardCreate', query: { callsignId: instance.callsignId } }"
         >创建 QSL 卡片</VButton
       >
       <VButton
-        v-if="instance.canWrite"
+        v-if="instance.permissions.p03Operate"
         :route="{ name: 'QslParcelCreate', query: { callsignId: instance.callsignId } }"
         >卡片打包</VButton
       >

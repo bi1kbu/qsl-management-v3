@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import type { CallsignInstance, RequestFailure } from '../api'
 import { writeFailure } from '../api'
 import { cardApi, type CardAction, type CardActions, type CardSummary } from '../card-api'
-import { cardActionAllowed } from '../card-presentation'
+import { cardActionVisible } from '../card-presentation'
 import { parcelApi } from '../parcel-api'
 import { createSubmission } from '../submission'
 
@@ -49,7 +49,9 @@ const choices = [
   },
 ] satisfies { action: CardAction; label: string; description: string }[]
 const visibleChoices = computed(() =>
-  choices.filter((choice) => cardActionAllowed(props.actions, choice.action, props.card.version)),
+  choices.filter((choice) =>
+    cardActionVisible(props.instance.permissions, props.actions, choice.action, props.card.version),
+  ),
 )
 const currentChoice = computed(() => choices.find((choice) => choice.action === selected.value))
 
@@ -57,7 +59,7 @@ async function run(action: CardAction) {
   if (
     props.disabled ||
     saving.value ||
-    !cardActionAllowed(props.actions, action, props.card.version)
+    !cardActionVisible(props.instance.permissions, props.actions, action, props.card.version)
   )
     return
   saving.value = true
@@ -139,7 +141,7 @@ async function run(action: CardAction) {
         >{{ choice.label }}</VButton
       >
       <VButton
-        v-if="cardActionAllowed(actions, 'RESUME_RETURN', card.version)"
+        v-if="cardActionVisible(instance.permissions, actions, 'RESUME_RETURN', card.version)"
         type="secondary"
         :disabled="disabled || saving"
         :loading="saving"

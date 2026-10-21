@@ -13,12 +13,133 @@ export default definePlugin({
       route: {
         path: '/qsl-team',
         name: 'QslTeam',
-        component: () => import('./views/TeamOverview.vue'),
+        component: RouterView,
+        children: [
+          {
+            path: '',
+            name: 'QslTeamOverview',
+            component: () => import('./views/TeamOverview.vue'),
+          },
+          {
+            path: 'assignment',
+            name: 'QslCallsignAssignment',
+            component: () => import('./views/CallsignAssignment.vue'),
+            meta: {
+              title: '呼号分配',
+              permissions: ['plugin:qsl-management:site-governance'],
+              menu: { name: '呼号分配', priority: 10 },
+            },
+          },
+          {
+            path: 'grants',
+            name: 'QslTeamGrants',
+            component: () => import('./views/TeamGrants.vue'),
+            meta: {
+              title: '授权管理',
+              permissions: ['plugin:qsl-management:site-grants'],
+              menu: { name: '授权管理', priority: 20 },
+            },
+          },
+        ],
         meta: {
           title: '团队管理',
           permissions,
           menu: { name: '团队管理', group: '团队（站点）', priority: 10, icon: markRaw(IconTeam) },
         },
+      },
+    },
+    {
+      parentName: 'Root',
+      route: {
+        path: '/qsl-reference',
+        name: 'QslReference',
+        component: RouterView,
+        meta: {
+          title: '公共资料',
+          permissions,
+          menu: {
+            name: '公共资料',
+            group: '团队（站点）',
+            priority: 20,
+            icon: markRaw(IconBookRead),
+          },
+        },
+        children: [
+          {
+            path: '',
+            name: 'QslReferenceOverview',
+            component: () => import('./views/ReferenceOverview.vue'),
+          },
+          {
+            path: 'profiles',
+            name: 'QslSharedProfilesSection',
+            component: RouterView,
+            meta: { title: '呼号档案', permissions, menu: { name: '呼号档案', priority: 10 } },
+            children: [
+              {
+                path: '',
+                name: 'QslSharedProfiles',
+                component: () => import('./views/SharedProfiles.vue'),
+              },
+              {
+                path: ':profileId',
+                name: 'QslSharedProfileDetail',
+                component: () => import('./views/SharedProfileDetail.vue'),
+                meta: { title: '呼号档案详情' },
+              },
+            ],
+          },
+          {
+            path: 'equipment',
+            name: 'QslEquipmentModelsSection',
+            component: RouterView,
+            meta: { title: '电台设备库', permissions, menu: { name: '电台设备库', priority: 20 } },
+            children: [
+              {
+                path: '',
+                name: 'QslEquipmentModels',
+                component: () => import('./views/EquipmentModels.vue'),
+              },
+              {
+                path: 'proposals',
+                name: 'QslEquipmentProposals',
+                component: () => import('./views/EquipmentProposals.vue'),
+                meta: { title: '待整理型号' },
+              },
+              {
+                path: ':modelId',
+                name: 'QslEquipmentModelDetail',
+                component: () => import('./views/EquipmentModelDetail.vue'),
+                meta: { title: '正式型号详情' },
+              },
+            ],
+          },
+          {
+            path: 'bureaus',
+            name: 'QslBureausSection',
+            component: RouterView,
+            meta: { title: '卡片局名录', permissions, menu: { name: '卡片局名录', priority: 30 } },
+            children: [
+              {
+                path: '',
+                name: 'QslBureaus',
+                component: () => import('./views/Bureaus.vue'),
+              },
+              {
+                path: 'new',
+                name: 'QslBureauCreate',
+                component: () => import('./views/BureauDetail.vue'),
+                meta: { title: '新增卡片局' },
+              },
+              {
+                path: ':bureauId',
+                name: 'QslBureauDetail',
+                component: () => import('./views/BureauDetail.vue'),
+                meta: { title: '卡片局详情' },
+              },
+            ],
+          },
+        ],
       },
     },
     {
@@ -68,6 +189,31 @@ export default definePlugin({
                 name: 'QslQsoEdit',
                 component: () => import('./views/QsoEdit.vue'),
                 meta: { title: '编辑通联' },
+              },
+            ],
+          },
+          {
+            path: 'activities',
+            name: 'QslActivitiesSection',
+            component: RouterView,
+            meta: { title: '活动管理', permissions, menu: { name: '活动管理', priority: 30 } },
+            children: [
+              {
+                path: '',
+                name: 'QslActivities',
+                component: () => import('./views/Activities.vue'),
+              },
+              {
+                path: 'new',
+                name: 'QslActivityCreate',
+                component: () => import('./views/ActivityDetail.vue'),
+                meta: { title: '新建活动' },
+              },
+              {
+                path: ':activityId',
+                name: 'QslActivityDetail',
+                component: () => import('./views/ActivityDetail.vue'),
+                meta: { title: '活动详情' },
               },
             ],
           },
@@ -176,6 +322,79 @@ export default definePlugin({
     {
       parentName: 'Root',
       route: {
+        path: '/qsl-audit',
+        name: 'QslSiteAudit',
+        component: () => import('./views/SiteAuditLayout.vue'),
+        meta: {
+          title: '全站审计',
+          permissions: ['plugin:qsl-management:site-audit'],
+          menu: {
+            name: '全站审计',
+            group: '团队（站点）',
+            priority: 40,
+            icon: markRaw(IconBookRead),
+          },
+        },
+        children: [
+          {
+            path: '',
+            name: 'QslSiteAuditOverview',
+            component: () => import('./views/SiteAuditOverview.vue'),
+          },
+          {
+            path: 'logs',
+            name: 'QslSiteAuditLog',
+            component: () => import('./views/SiteAuditLog.vue'),
+            meta: { title: '全站系统日志', menu: { name: '全站系统日志', priority: 10 } },
+          },
+          {
+            path: 'qsos',
+            name: 'QslSiteQsosSection',
+            component: RouterView,
+            meta: { title: '分呼号通联记录', menu: { name: '分呼号通联记录', priority: 20 } },
+            children: [
+              {
+                path: '',
+                name: 'QslSiteQsos',
+                component: () => import('./views/SiteBusinessRecords.vue'),
+                props: { resource: 'Qso' },
+              },
+              {
+                path: ':qsoId',
+                name: 'QslSiteQsoDetail',
+                component: () => import('./views/SiteBusinessDetail.vue'),
+                props: { resource: 'Qso' },
+                meta: { title: '通联记录核查' },
+              },
+            ],
+          },
+          {
+            path: 'cards',
+            name: 'QslSiteCardsSection',
+            component: RouterView,
+            meta: { title: '分呼号卡片纪录', menu: { name: '分呼号卡片纪录', priority: 30 } },
+            children: [
+              {
+                path: '',
+                name: 'QslSiteCards',
+                component: () => import('./views/SiteBusinessRecords.vue'),
+                props: { resource: 'Card' },
+              },
+              {
+                path: ':cardId',
+                name: 'QslSiteCardDetail',
+                component: () => import('./views/SiteBusinessDetail.vue'),
+                props: { resource: 'Card' },
+                meta: { title: '卡片记录核查' },
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      parentName: 'Root',
+      route: {
         path: '/qsl-callsign',
         name: 'QslCallsign',
         component: () => import('./views/InstanceLayout.vue'),
@@ -191,6 +410,18 @@ export default definePlugin({
             path: '',
             name: 'QslCallsignOverview',
             component: () => import('./views/CallsignOverview.vue'),
+          },
+          {
+            path: 'audit',
+            name: 'QslCallsignAudit',
+            component: () => import('./views/InstanceAudit.vue'),
+            meta: { title: '呼号日志', permissions },
+          },
+          {
+            path: 'grants',
+            name: 'QslCallsignGrants',
+            component: () => import('./views/CallsignGrants.vue'),
+            meta: { title: '共享授权', permissions, menu: { name: '共享授权', priority: 30 } },
           },
           {
             path: 'profile',

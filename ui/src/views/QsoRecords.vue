@@ -29,7 +29,7 @@ const turnPage = (value: number) =>
   <VCard :title="`${instance.callsign} · 通联记录`" :body-class="['!qsl-p-0']">
     <template #actions>
       <VButton
-        v-if="instance.canWrite"
+        v-if="instance.permissions.p02Operate"
         type="secondary"
         size="sm"
         :route="{ name: 'QslQsoCreate', query: { callsignId: instance.callsignId } }"

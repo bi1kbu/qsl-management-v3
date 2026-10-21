@@ -17,6 +17,16 @@ defineProps<{ instance: CallsignInstance }>()
     />
     <VCard :title="`${instance.callsign} · 基本资料摘要`">
       <template #actions>
+        <VButton
+          v-if="instance.permissions.readAudit"
+          :route="{ name: 'QslCallsignAudit', query: { callsignId: instance.callsignId } }"
+          >呼号日志</VButton
+        >
+        <VButton
+          v-if="instance.permissions.manageGrants"
+          :route="{ name: 'QslCallsignGrants', query: { callsignId: instance.callsignId } }"
+          >共享授权</VButton
+        >
         <VButton :route="{ name: 'QslCallsignProfile', query: { callsignId: instance.callsignId } }"
           >基本资料</VButton
         >

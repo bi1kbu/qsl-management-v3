@@ -18,7 +18,7 @@ import run.halo.app.extension.ReactiveExtensionClient;
 class CardImageServiceTest {
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
     private final CardImageService images = new CardImageService(client);
-    private final Actor alice = new Actor("alice", false, true);
+    private final Actor alice = new Actor("alice", false, true, true);
 
     @Test
     void selectionKeepsEncodedPathWithoutDomainAndResolvesCurrentDomain() {
@@ -41,7 +41,7 @@ class CardImageServiceTest {
     void personalSelectionRejectsForeignOwnerEvenForSuperuser() {
         when(client.fetch(Attachment.class, "image-a"))
             .thenReturn(Mono.just(attachment("bob", "image/png", "/upload/card.png")));
-        for (Actor actor : List.of(alice, new Actor("admin", true, false))) {
+        for (Actor actor : List.of(alice, new Actor("admin", true, false, true))) {
             invalid(() -> images.select(actor, "image-a").block());
         }
     }

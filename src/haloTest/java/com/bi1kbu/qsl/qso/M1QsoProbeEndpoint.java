@@ -209,7 +209,7 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
     private CallsignService callsignService(ReactiveExtensionClient target) {
         var operations = new CallsignOperations();
         operations.indexesReady();
-        return new CallsignService(target, new AuditWriter(target), operations);
+        return new CallsignService(target, new AuditWriter(target), operations, access);
     }
 
     private static ApiModels.EditProfile profile(Long version, String callsign, String address) {
@@ -234,9 +234,9 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
         });
         var results = await(Mono.zip(
             service(target).edit(actor, fixture.callsignId(), original.qsoId(),
-                edit(original.version(), "TEST-DX-A")).materialize(),
+                edit(original.version(), "BG4AAA")).materialize(),
             service(target).edit(actor, fixture.callsignId(), original.qsoId(),
-                edit(original.version(), "TEST-DX-B")).materialize()));
+                edit(original.version(), "BG4BBB")).materialize()));
         var signals = List.of(results.getT1(), results.getT2());
         ensure(signals.stream().filter(signal -> signal.isOnNext()).count() == 1, "同版本编辑应只有一个成功");
         var failed = signals.stream().filter(signal -> signal.isOnError()).findFirst().orElseThrow().getThrowable();
@@ -270,7 +270,7 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
         var card = await(cards.create(actor, fixture.callsignId(),
             new CardModels.CreateCard(key(), batch.batchId(), List.of(original.qsoId()))));
         var before = await(client.get(Card.class, card.cardId()));
-        var edited = await(qsos.edit(actor, fixture.callsignId(), original.qsoId(), edit(original.version(), "TEST-DX-NEW")));
+        var edited = await(qsos.edit(actor, fixture.callsignId(), original.qsoId(), edit(original.version(), "BG4NEW")));
         var after = await(client.get(Card.class, card.cardId()));
         ensure(before.getSpec().equals(after.getSpec())
             && before.getMetadata().getVersion().equals(after.getMetadata().getVersion()),
@@ -294,7 +294,7 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
             actor.username(), createdAt, actor.username(), createdAt));
         var saved = await(client.create(legacy));
         var edited = await(service(client).edit(actor, fixture.callsignId(), id,
-            edit(saved.getMetadata().getVersion(), "TEST-DX-LEGACY")));
+            edit(saved.getMetadata().getVersion(), "BG4LEG")));
         ensure(await(service(client).create(actor, fixture.callsignId(), fixture.input())).equals(edited),
             "旧记录首次编辑后原请求不能识别");
         ensure(edited.createdAt().equals(createdAt), "旧记录创建时间被重写");
@@ -314,7 +314,7 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
         ensure(events(before).size() == (afterCommit ? 1 : 0), "审计失败注入点与持久结果不一致");
         var page = await(failing.pending(actor, fixture.callsignId(), 1, 20));
         ensure(page.total() == 1 && page.items().equals(List.of(before)), "待补索引未找回 QSO");
-        expectStatus(409, () -> await(failing.edit(actor, fixture.callsignId(), id, edit(before.version(), "TEST-OTHER"))));
+        expectStatus(409, () -> await(failing.edit(actor, fixture.callsignId(), id, edit(before.version(), "BG4OTHER"))));
         var repaired = await(service(client).retryAudit(actor, fixture.callsignId(), id));
         ensure(!repaired.auditPending() && repaired.updatedAt().equals(before.updatedAt())
             && repaired.updatedBy().equals(before.updatedBy()), "补记改变了原业务信息");
@@ -371,7 +371,7 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
 
     private Map<String, Object> incompleteInstanceFixture(Actor administrator) {
         // The superuser-only probe deliberately creates an owner fixture for ordinary HTTP/UI recovery checks.
-        var owner = new Actor("m0-owner-a", false, true);
+        var owner = new Actor("m0-owner-a", false, true, true);
         var command = new ApiModels.CreateInstance(key(), "TEST-M101-INCOMPLETE");
         String id = RequestIdentity.name("instance", owner.username(), command.requestId());
         String activityId = "default-" + id;
@@ -392,9 +392,9 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
             "未完成实例未正确分入恢复列表或泄漏到可用实例选择器");
         ensure(await(callsigns.list(administrator)).incompleteItems().contains(incomplete),
             "超管无法发现未完成实例");
-        ensure(await(callsigns.list(new Actor("m0-owner-b", false, true))).incompleteItems().stream()
+        ensure(await(callsigns.list(new Actor("m0-owner-b", false, true, true))).incompleteItems().stream()
             .noneMatch(item -> item.callsignId().equals(id)), "未完成实例泄漏给其他所有者");
-        expectStatus(403, () -> await(callsigns.complete(new Actor("m0-owner-b", false, true), id)));
+        expectStatus(403, () -> await(callsigns.complete(new Actor("m0-owner-b", false, true, true), id)));
         expectStatus(409, () -> await(callsigns.requireAccessible(owner, id)));
         var entries = await(client.get(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(pending.occurredAt()))))
             .getSpec().entries();
@@ -408,13 +408,15 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
     private Fixture fixture(Actor actor) {
         var instance = await(callsigns.create(actor, new ApiModels.CreateInstance(key(), "TEST-M101")));
         return new Fixture(actor, instance.callsignId(), instance.defaultActivity().activityId(),
-            input(key(), "TEST-DX"));
+            input(key(), "BG4ABC"));
     }
 
     private QsoService service(ReactiveExtensionClient target) {
         var operations = new QsoOperations();
         operations.indexesReady();
-        return new QsoService(target, callsigns, new AuditWriter(target), operations);
+        return new QsoService(target, callsigns, new AuditWriter(target), operations,
+            QsoProbeSupport.createReferences(target, access),
+            com.bi1kbu.qsl.qso.QsoProbeSupport.createActivities(target, callsigns));
     }
 
     private ReactiveExtensionClient failing(Predicate<Object> match, boolean afterCommit) {
@@ -447,14 +449,17 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
 
     private static ApiModels.CreateQso input(String requestId, String call) {
         return new ApiModels.CreateQso(requestId, "2026-10-18", "00:00", "TEST-M101/P", call,
-            "SSB", "20m", null, "北京", null, null, "M1 测试通信地址", null);
+            "SSB", "20m", null, "北京", null, null, "M1 测试通信地址", null,
+            null, null, null, null, null, null, null, null, null, null);
     }
 
     private static ApiModels.EditQso edit(Long version, String call) {
         var fields = input(key(), call);
         return new ApiModels.EditQso(version, fields.qsoDate(), fields.timeOn(), fields.stationCallsign(),
             fields.call(), fields.mode(), fields.band(), fields.freq(), fields.myCity(), fields.myGridsquare(),
-            fields.qth(), fields.address(), fields.gridsquare());
+            fields.qth(), fields.address(), fields.gridsquare(),
+            fields.callSubject(), fields.myRig(), fields.myAntenna(), fields.myFeedline(), fields.txPwr(),
+            fields.rig(), fields.antenna(), fields.feedline(), fields.rxPwr());
     }
 
     private static String id(Fixture fixture) {

@@ -1,0 +1,35 @@
+{
+  "version": "3.0.0-m2.5.1",
+  "command": ".\\gradlew.bat -g C:/Users/bi1kbu/.gradle --offline build --console=plain",
+  "buildPassed": true,
+  "java": {
+    "classes": 37,
+    "tests": 577,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "ui": {
+    "files": 18,
+    "tests": 91,
+    "format": true,
+    "typecheck": true,
+    "productionBuild": true
+  },
+  "jar": {
+    "path": "build/libs/qsl-management-3.0.0-m2.5.1.jar",
+    "bytes": 683398,
+    "sha256": "b377174f0188d839a6a5b1b1b8ab3d7a5e5db1e492876f017e14205bf806cb68",
+    "probeClasses": []
+  },
+  "initialBuild": {
+    "version": "3.0.0-m2.5",
+    "jar": {
+      "path": "build/libs/qsl-management-3.0.0-m2.5.jar",
+      "bytes": 683376,
+      "sha256": "522fa70bdbfb9798a1c8fbc3cd6bee38ee32d68828fb0a7ffb5fc53e42ba1130",
+      "probeClasses": []
+    },
+    "command": ".\\gradlew.bat -g C:/Users/bi1kbu/.gradle --offline build haloTestJar --console=plain"
+  }
+}

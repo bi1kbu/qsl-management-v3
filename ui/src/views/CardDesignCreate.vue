@@ -25,7 +25,7 @@ const submission = createSubmission()
 useUnsavedForm(dirty, saving)
 
 async function save() {
-  if (saving.value || !props.instance.canWrite) return
+  if (saving.value || !props.instance.permissions.p03Operate) return
   if (!name.value.trim()) {
     error.value = '请填写卡款名称。'
     return
@@ -58,10 +58,10 @@ async function save() {
 <template>
   <div class="qsl-max-w-3xl qsl-space-y-4">
     <VAlert
-      v-if="!instance.canWrite"
+      v-if="!instance.permissions.p03Operate"
       :closable="false"
       type="info"
-      title="当前实例只读"
+      title="当前业务无操作权限"
       description="当前账号不能新建卡款。"
     />
     <form v-else class="qsl-space-y-4" @submit.prevent="save">

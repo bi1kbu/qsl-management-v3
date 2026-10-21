@@ -17,6 +17,7 @@ import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignService;
+import com.bi1kbu.qsl.callsign.PermissionNode;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
 import java.util.HashMap;
@@ -46,12 +47,21 @@ class StockServiceTest {
     private final CardImageService images = mock(CardImageService.class);
     private final StockService service = new StockService(client, callsigns, operations, audit, images);
     private final Map<String, AuditEvent> events = new LinkedHashMap<>();
-    private final Actor alice = new Actor("alice", false, true);
+    private final Actor alice = new Actor("alice", false, true, true);
     private final Map<String, CardDesign> designs = new HashMap<>();
     private final Map<String, CardBatch> batches = new HashMap<>();
 
     @BeforeEach
     void storage() {
+        when(callsigns.requireAccessible(any(Actor.class), any(String.class))).thenReturn(
+            Mono.error(new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.FORBIDDEN, "无权访问此呼号实例")));
+        when(callsigns.requireOperation(any(Actor.class), any(String.class), any(PermissionNode.class)))
+            .thenAnswer(call -> callsigns.requireAccessible(call.getArgument(0), call.getArgument(1)));
+        when(callsigns.requireAuditRecovery(any(Actor.class), any(String.class), any(PermissionNode.class)))
+            .thenAnswer(call -> callsigns.requireOperation(call.getArgument(0), call.getArgument(1), call.getArgument(2)));
+        when(callsigns.requireManagement(any(Actor.class), any(String.class), any(PermissionNode.class)))
+            .thenAnswer(call -> callsigns.requireAccessible(call.getArgument(0), call.getArgument(1)));
         operations.indexesReady();
         successfulAudit();
         when(images.view(null)).thenReturn(Mono.empty());
@@ -77,7 +87,7 @@ class StockServiceTest {
             var instance = new CallsignInstance();
             instance.setMetadata(RequestIdentity.metadata(id));
             instance.setSpec(new CallsignInstance.Spec("BI1KBU", "alice", "default-" + id,
-                true, false, "alice", Instant.now(), "alice", Instant.now()));
+                true, false, "alice", Instant.now(), "alice", Instant.now(), null, 0));
             when(callsigns.requireAccessible(alice, id)).thenReturn(Mono.just(instance));
         }
     }

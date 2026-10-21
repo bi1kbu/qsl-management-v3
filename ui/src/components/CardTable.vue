@@ -5,7 +5,13 @@ import { cardStageText } from '../card-presentation'
 import { displayInstant, displayTimeText } from '../time-display'
 import { useTimeDisplay } from '../use-time-display'
 
-defineProps<{ items: CardSummary[]; page?: number; pending?: boolean; deleted?: boolean }>()
+defineProps<{
+  items: CardSummary[]
+  page?: number
+  pending?: boolean
+  deleted?: boolean
+  detailRoute?: string
+}>()
 const { timeZone } = useTimeDisplay()
 </script>
 
@@ -41,7 +47,7 @@ const { timeZone } = useTimeDisplay()
             <RouterLink
               class="qsl-whitespace-nowrap qsl-underline qsl-underline-offset-2"
               :to="{
-                name: 'QslCardDetail',
+                name: detailRoute || 'QslCardDetail',
                 params: { cardId: card.cardId },
                 query: {
                   callsignId: card.callsignId,

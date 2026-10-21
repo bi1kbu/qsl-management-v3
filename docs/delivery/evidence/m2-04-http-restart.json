@@ -1,0 +1,60 @@
+{
+  "origin": "http://127.0.0.1:8091",
+  "recordedAt": "2026-10-21T03:09:09.825309+00:00",
+  "mode": "restart",
+  "passed": true,
+  "checks": [
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "ordinary restart preserves all M204 controlled snapshots",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "ordinary restart preserves legacy business and original receipt result",
+      "passed": true
+    }
+  ]
+}

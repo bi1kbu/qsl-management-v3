@@ -4,6 +4,7 @@ export function emptyQso(stationCallsign: string): QsoInput {
   return {
     stationCallsign,
     call: '',
+    callSubject: '',
     qsoDate: '',
     timeOn: '',
     mode: '',
@@ -14,6 +15,14 @@ export function emptyQso(stationCallsign: string): QsoInput {
     qth: '',
     address: '',
     gridsquare: '',
+    myRig: '',
+    myAntenna: '',
+    myFeedline: '',
+    txPwr: '',
+    rig: '',
+    antenna: '',
+    feedline: '',
+    rxPwr: '',
   }
 }
 
@@ -21,6 +30,7 @@ export function qsoToForm(qso: Pick<Qso, keyof QsoInput>): QsoInput {
   return {
     stationCallsign: qso.stationCallsign,
     call: qso.call,
+    callSubject: qso.callSubject ?? '',
     qsoDate: qso.qsoDate,
     timeOn: qso.timeOn,
     mode: qso.mode,
@@ -31,6 +41,14 @@ export function qsoToForm(qso: Pick<Qso, keyof QsoInput>): QsoInput {
     qth: qso.qth ?? '',
     address: qso.address ?? '',
     gridsquare: qso.gridsquare ?? '',
+    myRig: qso.myRig ?? '',
+    myAntenna: qso.myAntenna ?? '',
+    myFeedline: qso.myFeedline ?? '',
+    txPwr: qso.txPwr ?? '',
+    rig: qso.rig ?? '',
+    antenna: qso.antenna ?? '',
+    feedline: qso.feedline ?? '',
+    rxPwr: qso.rxPwr ?? '',
   }
 }
 
@@ -46,6 +64,14 @@ export function qsoFormErrors(input: QsoInput): string[] {
   if (!input.band.trim() && !input.freq.trim()) errors.push('波段与频率至少填写一项。')
   if (input.freq && (!/^\d+(\.\d+)?$/.test(input.freq) || Number(input.freq) <= 0)) {
     errors.push('频率应为大于 0 的十进制数，单位 MHz。')
+  }
+  for (const [label, value] of [
+    ['我方发射功率', input.txPwr],
+    ['对方发射功率', input.rxPwr],
+  ]) {
+    if (value && !/^\d+(\.\d+)?$/.test(value)) {
+      errors.push(`${label}应为大于或等于 0 的十进制数，单位 W；未知请留空。`)
+    }
   }
   if (!input.myCity.trim() && !input.myGridsquare.trim()) {
     errors.push('我方位置至少填写通联地点（城市）或网格中的一项。')

@@ -7,6 +7,7 @@ import com.bi1kbu.qsl.audit.DailyAudit;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.qso.QsoOperations;
+import com.bi1kbu.qsl.qso.QsoProbeSupport;
 import com.bi1kbu.qsl.qso.QsoService;
 import com.bi1kbu.qsl.security.AccessControl;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
@@ -185,9 +186,9 @@ public class M1ProductionProbeEndpoint implements CustomEndpoint {
         var other = completion
             ? second.complete(actor, fixture.callsignId(), original.cardId(),
                 new CardModels.CompleteCard(original.version(), Card.ProductionMethod.HANDWRITTEN))
-            : second.edit(actor, fixture.callsignId(), original.cardId(), edit(original.version(), "TEST-DX-B"));
+            : second.edit(actor, fixture.callsignId(), original.cardId(), edit(original.version(), "BG4BBB"));
         var results = await(Mono.zip(first.edit(actor, fixture.callsignId(), original.cardId(),
-            edit(original.version(), "TEST-DX-A")).materialize(), other.materialize()));
+            edit(original.version(), "BG4AAA")).materialize(), other.materialize()));
         var signals = List.of(results.getT1(), results.getT2());
         ensure(signals.stream().filter(signal -> signal.isOnNext()).count() == 1, "同版本卡片写入应只有一个成功");
         var failure = signals.stream().filter(signal -> signal.isOnError()).findFirst().orElseThrow().getThrowable();
@@ -212,7 +213,7 @@ public class M1ProductionProbeEndpoint implements CustomEndpoint {
     }
 
     private Map<String, Object> restartFixture() {
-        var owner = new Actor("m0-owner-a", false, true);
+        var owner = new Actor("m0-owner-a", false, true, true);
         String instanceId = instance(owner);
         var edit = fixture(owner, instanceId);
         var complete = fixture(owner, instanceId);
@@ -246,9 +247,12 @@ public class M1ProductionProbeEndpoint implements CustomEndpoint {
     private Fixture fixture(Actor actor, String instanceId) {
         var qsoOperations = new QsoOperations();
         qsoOperations.indexesReady();
-        var qsoService = new QsoService(client, callsigns, new AuditWriter(client), qsoOperations);
+        var qsoService = new QsoService(client, callsigns, new AuditWriter(client), qsoOperations,
+            QsoProbeSupport.createReferences(client, access),
+            com.bi1kbu.qsl.qso.QsoProbeSupport.createActivities(client, callsigns));
         var qso = await(qsoService.create(actor, instanceId, new ApiModels.CreateQso(key(), "2026-10-19", "00:00",
-            "TEST-M103/P", "TEST-DX", "SSB", "20m", null, "北京", null, null, "制卡测试通信地址", null)));
+            "TEST-M103/P", "BG4ABC", "SSB", "20m", null, "北京", null, null, "制卡测试通信地址", null,
+            null, null, null, null, null, null, null, null, null, null)));
         var stock = stock(client);
         var design = await(stock.createDesign(actor, instanceId, new StockModels.CreateDesign(key(), "制卡测试卡款", null)));
         var batch = await(stock.createBatch(actor, instanceId,
@@ -268,7 +272,8 @@ public class M1ProductionProbeEndpoint implements CustomEndpoint {
 
     private static CardModels.EditCard edit(Long version, String call) {
         return new CardModels.EditCard(version, "2026-10-19", "00:00", "TEST-M103/P", call,
-            "SSB", "20m", null, "北京", null, null, "制卡测试通信地址", null);
+            "SSB", "20m", null, "北京", null, null, "制卡测试通信地址", null,
+            null, null, null, null, null, null, null, null, null);
     }
 
     private String instance(Actor actor) {

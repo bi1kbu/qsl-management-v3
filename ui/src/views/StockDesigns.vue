@@ -32,7 +32,7 @@ watch(failure, (value) => {
   <VCard :title="`${instance.callsign} · 卡款与库存`" :body-class="['!qsl-p-0']">
     <template #actions
       ><VButton
-        v-if="instance.canWrite"
+        v-if="instance.permissions.p03Operate"
         type="secondary"
         size="sm"
         :route="{ name: 'QslDesignCreate', query: { callsignId: instance.callsignId } }"

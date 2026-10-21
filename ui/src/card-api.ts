@@ -51,7 +51,16 @@ export interface CardBatch {
 
 export type QsoSnapshot = Omit<
   Qso,
-  'callsignId' | 'version' | 'createdBy' | 'createdAt' | 'updatedBy' | 'updatedAt' | 'auditPending'
+  | 'callsignId'
+  | 'version'
+  | 'createdBy'
+  | 'createdAt'
+  | 'updatedBy'
+  | 'updatedAt'
+  | 'auditPending'
+  | 'referencePending'
+  | 'referenceWarnings'
+  | 'contactProfileId'
 >
 
 export type ProductionMethod = 'HANDWRITTEN' | 'EXTERNAL_PRINT'

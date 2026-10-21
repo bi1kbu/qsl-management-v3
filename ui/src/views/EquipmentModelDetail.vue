@@ -1,0 +1,152 @@
+<script setup lang="ts">
+import { Dialog, IconBookRead, VAlert, VButton, VCard, VPageHeader } from '@halo-dev/components'
+import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { referenceApi } from '../reference-api'
+import { useReferenceDetail } from '../use-reference-detail'
+import { useUnsavedForm } from '../use-unsaved-form'
+import { useTimeDisplay } from '../use-time-display'
+import { displayInstant, displayTimeText } from '../time-display'
+import EquipmentFields, { type EquipmentForm } from '../components/EquipmentFields.vue'
+import AuditPendingNotice from '../components/AuditPendingNotice.vue'
+import RequestState from '../components/RequestState.vue'
+import TimeDisplaySwitch from '../components/TimeDisplaySwitch.vue'
+const route = useRoute()
+const id = computed(() => String(route.params.modelId))
+const detail = useReferenceDetail(() => referenceApi.model(id.value))
+const form = ref<EquipmentForm>({
+  category: 'RIG',
+  brand: '',
+  model: '',
+  aliases: '',
+  ratedPower: '',
+  source: '',
+})
+const baseline = ref(JSON.stringify(form.value))
+const dirty = computed(() => JSON.stringify(form.value) !== baseline.value)
+const { timeZone } = useTimeDisplay()
+useUnsavedForm(dirty, detail.busy)
+function reset() {
+  const item = detail.data.value
+  if (!item) return
+  form.value = {
+    category: item.category,
+    brand: item.brand || '',
+    model: item.model,
+    aliases: item.aliases.join('\n'),
+    ratedPower: item.ratedPower || '',
+    source: item.source || '',
+  }
+  baseline.value = JSON.stringify(form.value)
+}
+async function load() {
+  const preserve = dirty.value
+  await detail.load()
+  if (!preserve) reset()
+}
+watch(id, load, { immediate: true })
+async function save() {
+  const item = detail.data.value
+  if (!item || item.auditPending || item.deleted || !form.value.model.trim()) return
+  if (
+    await detail.perform(() =>
+      referenceApi.updateModel(item.id, {
+        ...form.value,
+        version: item.version,
+        brand: form.value.brand || null,
+        aliases: form.value.aliases
+          .split('\n')
+          .map((value) => value.trim())
+          .filter(Boolean),
+        ratedPower: form.value.ratedPower || null,
+        source: form.value.source || null,
+      }),
+    )
+  )
+    reset()
+}
+function state() {
+  const item = detail.data.value
+  if (!item) return
+  Dialog.warning({
+    title: item.deleted ? '恢复正式型号？' : '软删除正式型号？',
+    description: `${item.model}：${item.deleted ? '恢复后重新进入正式型号候选。' : '退出正常型号联想，保留原ID，不改变既有QSO、呼号曾用资料、卡片和寄送快照。'}`,
+    confirmText: item.deleted ? '恢复型号' : '软删除',
+    cancelText: '取消',
+    showCancel: true,
+    onConfirm: () =>
+      detail.perform(() => referenceApi.modelState(item.id, item.version, !item.deleted)),
+  })
+}
+</script>
+<template>
+  <section class="qsl-min-w-0">
+    <VPageHeader title="正式型号详情"
+      ><template #icon><IconBookRead /></template
+    ></VPageHeader>
+    <div class="qsl-space-y-4 qsl-p-4">
+      <TimeDisplaySwitch />
+      <p class="qsl-text-xs qsl-text-gray-500">范围：团队（站点）</p>
+      <RequestState
+        :loading="detail.loading.value"
+        :failure="detail.failure.value"
+        @retry="load"
+      /><VAlert
+        v-if="detail.error.value"
+        :closable="false"
+        type="error"
+        title="请核对处理结果"
+        :description="detail.error.value"
+        ><template #actions
+          ><VButton :disabled="detail.busy.value" @click="detail.refresh"
+            >重新读取并核对</VButton
+          ></template
+        ></VAlert
+      >
+      <template v-if="detail.data.value"
+        ><AuditPendingNotice
+          :pending="detail.data.value.auditPending"
+          :retrying="detail.busy.value"
+          :can-retry="!detail.busy.value"
+          @retry="detail.perform(() => referenceApi.retryModelAudit(id))"
+        /><VCard :title="detail.data.value.model"
+          ><p class="qsl-mb-4 qsl-text-xs qsl-text-gray-500">
+            {{ detail.data.value.deleted ? '已软删除' : '正常' }} · 更新人：{{
+              detail.data.value.updatedBy
+            }}
+            · {{ displayTimeText(displayInstant(detail.data.value.updatedAt, timeZone)) }}
+          </p>
+          <form class="qsl-max-w-3xl qsl-space-y-4" @submit.prevent="save">
+            <EquipmentFields
+              v-model="form"
+              :disabled="
+                detail.busy.value || detail.data.value.deleted || detail.data.value.auditPending
+              "
+            />
+            <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
+              <VButton
+                type="secondary"
+                :disabled="
+                  !dirty ||
+                  detail.busy.value ||
+                  detail.data.value.deleted ||
+                  detail.data.value.auditPending
+                "
+                :loading="detail.busy.value"
+                @click="save"
+                >保存型号</VButton
+              ><VButton
+                :disabled="dirty || detail.busy.value || detail.data.value.auditPending"
+                @click="state"
+                >{{ detail.data.value.deleted ? '人工恢复型号' : '软删除型号' }}</VButton
+              >
+            </div>
+          </form></VCard
+        ></template
+      >
+      <VButton :disabled="detail.busy.value" :route="{ name: 'QslEquipmentModels' }"
+        >返回电台设备库</VButton
+      >
+    </div>
+  </section>
+</template>

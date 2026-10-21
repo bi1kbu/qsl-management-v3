@@ -227,7 +227,7 @@ public class M1StockProbeEndpoint implements CustomEndpoint {
     }
 
     private Map<String, Object> restartFixture() {
-        var owner = new Actor("m0-owner-a", false, true);
+        var owner = new Actor("m0-owner-a", false, true, true);
         String instanceId = instance(owner);
         var ready = service(client);
         var batchDesign = await(ready.createDesign(owner, instanceId, new StockModels.CreateDesign(key(), "重启批次依赖卡款", null)));

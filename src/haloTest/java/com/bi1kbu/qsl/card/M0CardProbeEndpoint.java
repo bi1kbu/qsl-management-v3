@@ -9,6 +9,7 @@ import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.qso.QsoFields;
 import com.bi1kbu.qsl.qso.QsoService;
 import com.bi1kbu.qsl.qso.QsoOperations;
+import com.bi1kbu.qsl.qso.QsoProbeSupport;
 import com.bi1kbu.qsl.security.AccessControl;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.lang.reflect.InvocationTargetException;
@@ -90,7 +91,9 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
     private QsoService qsoService() {
         var operations = new QsoOperations();
         operations.indexesReady();
-        return new QsoService(client, callsigns, new com.bi1kbu.qsl.audit.AuditWriter(client), operations);
+        return new QsoService(client, callsigns, new com.bi1kbu.qsl.audit.AuditWriter(client), operations,
+            QsoProbeSupport.createReferences(client, access),
+            com.bi1kbu.qsl.qso.QsoProbeSupport.createActivities(client, callsigns));
     }
 
     private Mono<Actor> administrator() {
@@ -267,7 +270,9 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
         var f = before.fields();
         var changedFields = new QsoFields(f.qsoDate(), f.timeOn(), f.stationCallsign(), f.call(),
             f.mode(), f.band(), f.freq(), "快照之后更正的地点", f.myGridsquare(), f.qth(),
-            f.address(), f.gridsquare());
+            f.address(), f.gridsquare(),
+            f.callSubject(), f.myRig(), f.myAntenna(), f.myFeedline(), f.txPwr(),
+            f.rig(), f.antenna(), f.feedline(), f.rxPwr());
         qso.setSpec(new Qso.Spec(before.callsignId(), before.activityId(), changedFields,
             before.createdBy(), before.createdAt(), actor.username(), Instant.now()));
         await(client.update(qso));
@@ -388,8 +393,9 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
 
     private Qso qso(Fixture fixture) {
         var created = await(qsoService().create(fixture.actor(), fixture.callsignId(),
-            new ApiModels.CreateQso(requestId(), "2026-10-18", "12:00", "M0-PROBE", "TEST-DX",
-                "SSB", "20m", null, "北京", null, null, "探针原始邮寄地址", null)));
+            new ApiModels.CreateQso(requestId(), "2026-10-18", "12:00", "M0-PROBE", "BG4ABC",
+                "SSB", "20m", null, "北京", null, null, "探针原始邮寄地址", null,
+            null, null, null, null, null, null, null, null, null, null)));
         return await(client.get(Qso.class, created.qsoId()));
     }
 
@@ -399,7 +405,7 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
         card.setMetadata(RequestIdentity.metadata("m0-probe-card-" + UUID.randomUUID()));
         card.setSpec(new Card.Spec(fixture.callsignId(), fixture.designId(), fixture.batchId(),
             "M0 平台探针卡款", qsos.stream().map(qso -> new Card.QsoSnapshot(qso.getMetadata().getName(),
-                qso.getSpec().activityId(), qso.getSpec().fields())).toList(), Card.Stage.CREATION,
+                qso.getSpec().activityId(), qso.getSpec().fields(), null)).toList(), Card.Stage.CREATION,
             false, false, null, null, fixture.actor().username(), now, fixture.actor().username(), now));
         return card;
     }

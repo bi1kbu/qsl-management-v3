@@ -53,7 +53,7 @@ function turnPage(value: number) {
           >{{ pending ? '全部包裹' : '待处理' }}</VButton
         >
         <VButton
-          v-if="instance.canWrite"
+          v-if="instance.permissions.p03Operate"
           type="secondary"
           size="sm"
           :route="{ name: 'QslParcelCreate', query: { callsignId: instance.callsignId } }"

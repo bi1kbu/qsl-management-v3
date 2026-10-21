@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router'
 import { displayQsoTime, displayTimeText } from '../time-display'
 import { useTimeDisplay } from '../use-time-display'
 
-defineProps<{ items: Qso[]; page?: number }>()
+defineProps<{ items: Qso[]; page?: number; detailRoute?: string }>()
 const { timeZone, label } = useTimeDisplay()
 </script>
 
@@ -31,6 +31,7 @@ const { timeZone, label } = useTimeDisplay()
           <td class="qsl-break-words qsl-px-4 qsl-py-3 qsl-align-top">
             <strong class="qsl-font-medium qsl-text-gray-900">{{ qso.call }}</strong>
             <p v-if="qso.auditPending" class="qsl-mt-1 qsl-text-gray-500">审计待补记</p>
+            <p v-if="qso.referencePending" class="qsl-mt-1 qsl-text-gray-500">共享资料补充未完成</p>
           </td>
           <td class="qsl-px-4 qsl-py-3 qsl-align-top">{{ qso.mode }}</td>
           <td class="qsl-px-4 qsl-py-3 qsl-align-top">
@@ -66,7 +67,7 @@ const { timeZone, label } = useTimeDisplay()
             <RouterLink
               class="qsl-whitespace-nowrap qsl-underline qsl-underline-offset-2"
               :to="{
-                name: 'QslQsoDetail',
+                name: detailRoute || 'QslQsoDetail',
                 params: { qsoId: qso.qsoId },
                 query: { callsignId: qso.callsignId, page: page || 1 },
               }"

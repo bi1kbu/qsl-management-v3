@@ -1,0 +1,172 @@
+{
+  "origin": "http://127.0.0.1:8091",
+  "recordedAt": "2026-10-21T02:55:43.061160+00:00",
+  "probes": {
+    "bureau": {
+      "status": 200,
+      "passed": true,
+      "preparedJvmStart": 1792551239363,
+      "checks": [
+        {
+          "label": "native-current-roles-and-service-permissions",
+          "passed": true,
+          "evidence": {
+            "bureauId": "bureau-e357a3a9-a896-37fb-a86a-d132e9aaa684",
+            "forgedRolesIgnored": true,
+            "permissionScope": "current-native-role-service-checks",
+            "rolesResolvedFromHalo": true
+          }
+        },
+        {
+          "label": "real-search-enabled-deleted-pending-indexes",
+          "passed": true,
+          "evidence": {
+            "finalPendingCount": 0,
+            "initialChoiceCount": 1,
+            "finalChoiceCount": 2,
+            "disabledId": "bureau-fb1663c1-0805-3fe3-a52d-c0c9352d9e2c",
+            "pendingId": "bureau-e27536ea-d99d-3cdf-a781-4066f550bbbb",
+            "restoredId": "bureau-9e9d76c1-e2c4-341b-b68c-244b94960587",
+            "activeId": "bureau-db104c7a-eda4-37e4-901f-53cf32bc09fb"
+          }
+        },
+        {
+          "label": "real-halo-object-version-cas",
+          "passed": true,
+          "evidence": {
+            "staleVersion": 1,
+            "bureauId": "bureau-3bd2b63a-dbd3-3e15-8f76-f4d07c145eca",
+            "platformCasRejected": true,
+            "currentVersion": 3
+          }
+        },
+        {
+          "label": "audit-failure-before-append-and-same-jvm-idempotent-recovery",
+          "passed": true,
+          "evidence": {
+            "recoveryScope": "fresh-collaborators-same-jvm",
+            "auditCountAfterRecovery": 1,
+            "auditCountBeforeRecovery": 0,
+            "occurredAt": "2026-10-21T02:55:41.773304828Z",
+            "actualJvmRestartVerified": false,
+            "afterAuditCommit": false,
+            "bureauId": "bureau-0c30e250-57b3-36ed-9710-f3412b6c43f9",
+            "originalActor": "m203-owner-57c5fe35"
+          }
+        },
+        {
+          "label": "audit-failure-after-append-and-same-jvm-idempotent-recovery",
+          "passed": true,
+          "evidence": {
+            "recoveryScope": "fresh-collaborators-same-jvm",
+            "auditCountAfterRecovery": 1,
+            "auditCountBeforeRecovery": 1,
+            "occurredAt": "2026-10-21T02:55:41.823440810Z",
+            "actualJvmRestartVerified": false,
+            "afterAuditCommit": true,
+            "bureauId": "bureau-4776daef-bc1b-3c12-882b-c2705a2efe8e",
+            "originalActor": "m203-owner-57c5fe35"
+          }
+        },
+        {
+          "label": "pending-fixture-left-for-actual-halo-restart",
+          "passed": true,
+          "evidence": {
+            "bureauId": "bureau-fad2fb28-6e9d-3da9-b87c-5f4dcbcd90e4",
+            "version": 0,
+            "createdAt": "2026-10-21T02:55:41.880266955Z",
+            "auditPending": true,
+            "eventId": "bureau-fad2fb28-6e9d-3da9-b87c-5f4dcbcd90e4:create",
+            "originalActor": "m203-owner-57c5fe35",
+            "occurredAt": "2026-10-21T02:55:41.880266955Z",
+            "preparedJvmStart": 1792551239363,
+            "pendingLeftForActualRestart": true
+          }
+        }
+      ]
+    },
+    "activity": {
+      "status": 200,
+      "passed": true,
+      "preparedJvmStart": 1792551239363,
+      "checks": [
+        {
+          "label": "stable-default-and-default-delete-denial",
+          "passed": true,
+          "evidence": {
+            "defaultDeleteDenied": true,
+            "templateEditable": true,
+            "callsignId": "instance-298a9621-f1b6-3281-86a8-822681932aee",
+            "defaultActivityId": "default-instance-298a9621-f1b6-3281-86a8-822681932aee",
+            "defaultCount": 1
+          }
+        },
+        {
+          "label": "native-p02-grants-instance-isolation-and-list-indexes",
+          "passed": true,
+          "evidence": {
+            "nativeGrantId": "grant-68d9c117fff45237003595870cfb96d5e518a929dcd4d2a96ae2006cdb8c88f5",
+            "operatorCreatedActivityId": "activity-c68e42d9-58cd-39ed-8d7b-3f6aefd1bd19",
+            "activityId": "activity-7f9d5820-e77a-3e62-8ea9-d3e36dbe7551",
+            "secondCallsignId": "instance-4e6b038b-70f6-3f86-9501-d8ce3b95d57e",
+            "indexedDeletionChecked": true,
+            "firstCallsignId": "instance-c86fb410-6cd0-3ff0-90fd-6f7ec9f46c33",
+            "readOperateManageChecked": true,
+            "crossInstanceRejected": true
+          }
+        },
+        {
+          "label": "activity-edits-deletion-keep-qso-and-card-snapshots-and-create-replay",
+          "passed": true,
+          "evidence": {
+            "activityId": "activity-56f2f9ed-09be-380a-9e2b-ad9d48938b64",
+            "deletedActivityCreateReplayReturnsCurrentQso": true,
+            "qsoId": "qso-68a102ac-6fe7-3684-a8e4-8e537ba6bae5",
+            "qsoAndCardBytesUnchangedAfterActivityChanges": true,
+            "cardId": "card-d813aa74-dca4-31de-b68b-4086f6bc2cee",
+            "callsignId": "instance-3aba91d4-2ba1-31a7-bd6b-f90ea30fa379"
+          }
+        },
+        {
+          "label": "pending-audit-original-identity-time-and-same-jvm-recovery",
+          "passed": true,
+          "evidence": {
+            "occurredAt": "2026-10-21T02:55:42.955872540Z",
+            "createAuditCount": 1,
+            "originalActor": "m203-owner-57c5fe35",
+            "activityId": "activity-0953dd58-b8ff-3fd7-8518-1165f9110228",
+            "callsignId": "instance-2d318ade-ae69-37c8-b31c-fe7c6b9b2c0f",
+            "recoveryScope": "same-jvm-production-service",
+            "actualJvmRestartVerified": false
+          }
+        },
+        {
+          "label": "pending-fixture-left-for-actual-restart",
+          "passed": true,
+          "evidence": {
+            "callsignId": "instance-13307a06-9664-3417-8502-890417bfcae4",
+            "activityId": "activity-47a99dc0-a80e-31c1-a40f-9b8d294b6e64",
+            "version": 0,
+            "originalActor": "m203-owner-57c5fe35",
+            "occurredAt": "2026-10-21T02:55:43.046516534Z",
+            "eventId": "activity-47a99dc0-a80e-31c1-a40f-9b8d294b6e64:create",
+            "auditPending": true,
+            "createAuditCount": 0,
+            "preparedJvmStart": 1792551239363,
+            "pendingLeftForActualRestart": true
+          }
+        }
+      ]
+    }
+  },
+  "passed": true,
+  "verificationScope": {
+    "compared": [
+      "controlled activity/bureau API values, versions and pending flags",
+      "original UTC business audit",
+      "actual Docker start timestamps",
+      "existing synthetic QSO/Card/parcel/receipt snapshots"
+    ],
+    "limitation": "Raw Extension reads are forbidden; full internal object equality and cold restore are not claimed."
+  }
+}

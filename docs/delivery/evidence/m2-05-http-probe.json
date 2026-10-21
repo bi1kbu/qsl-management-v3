@@ -1,0 +1,459 @@
+{
+  "origin": "http://127.0.0.1:8091",
+  "recordedAt": "2026-10-21T04:20:29.407816+00:00",
+  "mode": "probe",
+  "passed": true,
+  "checks": [
+    {
+      "check": "platform probe supplied cross-day public audit fixture",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "real platform cross-day audit fixtures survive controlled HTTP without changed values",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "cross-day HTTP pagination keeps tie order and complete filtered total",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "cross-day instance filter excludes public and other-instance events before total",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "all-site callsign filter matches exact cross-day instance rows and total",
+      "passed": true
+    },
+    {
+      "check": "probe ordinary-owner visibility has explicit controlled status",
+      "passed": true
+    },
+    {
+      "check": "other probe instance remains private to its owner",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "other probe instance remains private to its owner",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "cross-day instance filter excludes public and other-instance events before total",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "all-site callsign filter matches exact cross-day instance rows and total",
+      "passed": true
+    },
+    {
+      "check": "probe ordinary-owner visibility has explicit controlled status",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "eligible owner has the same cross-day bounded results as superadmin",
+      "passed": true
+    },
+    {
+      "check": "cross-day fixture includes an eligible ordinary owner instance",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "cross-day exact actor filter precedes pagination and total",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "cross-day exact actor filter precedes pagination and total",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "cross-day exact resource filter precedes pagination and total",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "cross-day exact resource filter precedes pagination and total",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "cross-day exact resource filter precedes pagination and total",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "cross-day exact action filter precedes pagination and total",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "cross-day exact action filter precedes pagination and total",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "cross-day exact objectId filter precedes pagination and total",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "inclusive UTC single-day bounds keep midnight and end-of-day events",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "inclusive UTC single-day bounds keep midnight and end-of-day events",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "inclusive UTC single-day bounds keep midnight and end-of-day events",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "inclusive UTC single-day bounds keep midnight and end-of-day events",
+      "passed": true
+    },
+    {
+      "check": "controlled audit query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "range response has explicit inclusive UTC bounds and pagination",
+      "passed": true
+    },
+    {
+      "check": "range count matches all pages without duplicate events",
+      "passed": true
+    },
+    {
+      "check": "range orders occurredAt and event ID descending",
+      "passed": true
+    },
+    {
+      "check": "inclusive UTC single-day bounds keep midnight and end-of-day events",
+      "passed": true
+    }
+  ]
+}

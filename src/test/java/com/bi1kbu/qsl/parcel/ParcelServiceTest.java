@@ -16,6 +16,7 @@ import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignService;
+import com.bi1kbu.qsl.callsign.PermissionNode;
 import com.bi1kbu.qsl.card.Card;
 import com.bi1kbu.qsl.card.CardOperations;
 import com.bi1kbu.qsl.card.CardService;
@@ -57,7 +58,7 @@ class ParcelServiceTest {
     private final CardOperations operations = new CardOperations();
     private final ParcelService service = new ParcelService(client, callsigns, operations, audit,
         new CardPacking(client));
-    private final Actor alice = new Actor("alice", false, true);
+    private final Actor alice = new Actor("alice", false, true, true);
     private final Map<String, Parcel> parcels = new HashMap<>();
     private final Map<String, AuditEvent> events = new LinkedHashMap<>();
     private CallsignInstance instance;
@@ -65,12 +66,24 @@ class ParcelServiceTest {
 
     @BeforeEach
     void storage() {
+        when(callsigns.permissions(any(Actor.class), any(CallsignInstance.class))).thenReturn(
+            Mono.just(new com.bi1kbu.qsl.api.ApiModels.InstancePermissions(
+                true, true, true, true, true, true, true, true, true, true, true, true, true)));
+        when(callsigns.requireAccessible(any(Actor.class), any(String.class))).thenReturn(
+            Mono.error(new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.FORBIDDEN, "无权访问此呼号实例")));
+        when(callsigns.requireOperation(any(Actor.class), any(String.class), any(PermissionNode.class)))
+            .thenAnswer(call -> callsigns.requireAccessible(call.getArgument(0), call.getArgument(1)));
+        when(callsigns.requireAuditRecovery(any(Actor.class), any(String.class), any(PermissionNode.class)))
+            .thenAnswer(call -> callsigns.requireOperation(call.getArgument(0), call.getArgument(1), call.getArgument(2)));
+        when(callsigns.requireManagement(any(Actor.class), any(String.class), any(PermissionNode.class)))
+            .thenAnswer(call -> callsigns.requireAccessible(call.getArgument(0), call.getArgument(1)));
         operations.indexesReady();
         successfulAudit();
         instance = new CallsignInstance();
         instance.setMetadata(RequestIdentity.metadata(INSTANCE));
         instance.setSpec(new CallsignInstance.Spec("BI1KBU", "alice", "activity-a", true,
-            false, "alice", ORIGINAL, "alice", ORIGINAL));
+            false, "alice", ORIGINAL, "alice", ORIGINAL, null, 0));
         when(callsigns.requireAccessible(alice, INSTANCE)).thenAnswer(value -> Mono.just(instance));
         when(client.fetch(eq(CallsignInstance.class), eq(INSTANCE))).thenAnswer(value -> Mono.just(instance));
         card = new Card();
@@ -79,7 +92,8 @@ class ParcelServiceTest {
         card.setSpec(new Card.Spec(INSTANCE, "design-a", "batch-a", "卡款", List.of(
             new Card.QsoSnapshot("qso-a", "activity-a", new QsoFields(LocalDate.of(2026, 10, 19),
                 "12:34", "BI1KBU/P", "BG4ABC/P", "FT8", "20m", new BigDecimal("14.074"),
-                "北京", "OM89", "上海", "原卡私人地址", "PM01"))), Card.Stage.MADE,
+                "北京", "OM89", "上海", "原卡私人地址", "PM01",
+            null, null, null, null, null, null, null, null, null), null)), Card.Stage.MADE,
             false, false, null, null, "alice", ORIGINAL, "alice", ORIGINAL));
         card.setProduction(new Card.Production(Card.ProductionMethod.HANDWRITTEN, "alice", ORIGINAL));
         when(client.fetch(eq(Card.class), anyString())).thenAnswer(value ->
@@ -228,7 +242,7 @@ class ParcelServiceTest {
         service.publicView(access).block();
         var spec = instance.getSpec();
         instance.setSpec(new CallsignInstance.Spec(spec.callsign(), spec.ownerUsername(),
-            spec.defaultActivityId(), true, true, spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt()));
+            spec.defaultActivityId(), true, true, spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt(), spec.ownerAccountCreatedAt(), spec.grantGeneration()));
         assertStatus(404, () -> service.publicView(access).block());
         assertStatus(404, () -> service.confirm(access).block());
     }
@@ -321,7 +335,7 @@ class ParcelServiceTest {
 
     @Test
     void ordinaryUserAndOtherInstanceCannotAccessParcel() {
-        assertStatus(403, () -> service.create(new Actor("visitor", false, false), INSTANCE, request()).block());
+        assertStatus(403, () -> service.create(new Actor("visitor", false, false, false), INSTANCE, request()).block());
         var created = create();
         when(callsigns.requireAccessible(alice, "other-instance")).thenReturn(Mono.just(instance));
         assertStatus(404, () -> service.get(alice, "other-instance", created.parcelId()).block());
@@ -393,7 +407,7 @@ class ParcelServiceTest {
             new ParcelModels.ReturnCard(command.requestId(), created.version(), "card-a", 0L)).block());
         assertStatus(409, () -> service.returnCard(alice, INSTANCE, created.parcelId(),
             new ParcelModels.ReturnCard(command.requestId(), created.version(), "other-card", 1L)).block());
-        var visitor = new Actor("visitor", false, false);
+        var visitor = new Actor("visitor", false, false, false);
         assertStatus(403, () -> service.returnCard(visitor, INSTANCE, created.parcelId(), command).block());
         assertStatus(403, () -> service.resumeReturn(visitor, INSTANCE, created.parcelId()).block());
         when(callsigns.requireAccessible(alice, "other-instance")).thenReturn(Mono.just(instance));
@@ -430,7 +444,8 @@ class ParcelServiceTest {
             new CardModels.CompleteCard(version, Card.ProductionMethod.HANDWRITTEN)).block());
         assertStatus(409, () -> cards.edit(alice, INSTANCE, "card-a", new CardModels.EditCard(version,
             "2026-10-19", "12:34", "BI1KBU", "BG4ABC", "FT8", "20m", null,
-            "北京", null, "上海", null, null)).block());
+            "北京", null, "上海", null, null,
+            null, null, null, null, null, null, null, null, null)).block());
         assertStatus(409, () -> cards.returnToProduction(alice, INSTANCE, "card-a",
             new CardModels.ReturnCard(UUID.randomUUID().toString(), version)).block());
         assertStatus(409, () -> cards.returnToCreation(alice, INSTANCE, "card-a",
@@ -493,7 +508,7 @@ class ParcelServiceTest {
         var restarted = new CardOperations();
         restarted.indexesReady();
         var recoveredService = new ParcelService(client, callsigns, restarted, audit, new CardPacking(client));
-        var bob = new Actor("bob", false, true);
+        var bob = new Actor("bob", false, true, true);
         when(callsigns.requireAccessible(bob, INSTANCE)).thenAnswer(value -> Mono.just(instance));
         var recovered = recoveredService.returnCard(bob, INSTANCE, created.parcelId(), command).block();
         assertThat(recovered.returnTask().completed()).isTrue();

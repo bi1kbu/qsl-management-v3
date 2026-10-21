@@ -1,0 +1,238 @@
+{
+  "origin": "http://127.0.0.1:8091",
+  "completedAt": "2026-10-21T02:59:58.538022+00:00",
+  "passed": true,
+  "dockerRestart": {
+    "containerIdBefore": "54bb859c9d99bc46a07d76df4bb46888be6c49573e12cb10dd13029e89a76293",
+    "containerIdAfter": "54bb859c9d99bc46a07d76df4bb46888be6c49573e12cb10dd13029e89a76293",
+    "startedAtBefore": "2026-10-21T02:53:58.96271906Z",
+    "startedAtAfter": "2026-10-21T02:56:48.781015343Z"
+  },
+  "results": {
+    "bureau": {
+      "objectId": "bureau-fad2fb28-6e9d-3da9-b87c-5f4dcbcd90e4",
+      "beforeVersion": 0,
+      "afterVersion": 1,
+      "originalActor": "m203-owner-57c5fe35",
+      "occurredAt": "2026-10-21T02:55:41.880266955Z",
+      "eventId": "bureau-fad2fb28-6e9d-3da9-b87c-5f4dcbcd90e4:create",
+      "auditCount": 1
+    },
+    "activity": {
+      "objectId": "activity-47a99dc0-a80e-31c1-a40f-9b8d294b6e64",
+      "beforeVersion": 0,
+      "afterVersion": 1,
+      "originalActor": "m203-owner-57c5fe35",
+      "occurredAt": "2026-10-21T02:55:43.046516534Z",
+      "eventId": "activity-47a99dc0-a80e-31c1-a40f-9b8d294b6e64:create",
+      "auditCount": 1
+    }
+  },
+  "verificationScope": {
+    "compared": [
+      "controlled activity/bureau API values, versions and pending flags",
+      "original UTC business audit",
+      "actual Docker start timestamps",
+      "existing synthetic QSO/Card/parcel/receipt snapshots"
+    ],
+    "limitation": "Raw Extension reads are forbidden; full internal object equality and cold restore are not claimed."
+  },
+  "checks": [
+    {
+      "check": "bureau pending record and original JVM precede actual Docker restart",
+      "passed": true
+    },
+    {
+      "check": "activity pending record and original JVM precede actual Docker restart",
+      "passed": true
+    },
+    {
+      "check": "ordinary package excludes qslprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslauditprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslqsoprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslstockprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslproductionprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslparcelprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslreturnprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslgrantprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslgovernanceprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslreferenceprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslbureauprobe",
+      "status": 404
+    },
+    {
+      "check": "ordinary package excludes qslactivityprobe",
+      "status": 404
+    },
+    {
+      "check": "bureau pending record after real restart",
+      "status": 200
+    },
+    {
+      "check": "controlled synthetic object audit",
+      "status": 200
+    },
+    {
+      "check": "bureau real restart preserves every controlled field and pending event absence",
+      "passed": true
+    },
+    {
+      "check": "ordinary bureau API recovery",
+      "status": 200
+    },
+    {
+      "check": "bureau ordinary recovery preserves content and original actor/UTC time",
+      "passed": true
+    },
+    {
+      "check": "controlled synthetic object audit",
+      "status": 200
+    },
+    {
+      "check": "bureau recovery appends exactly one original business audit",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled synthetic object audit",
+      "status": 200
+    },
+    {
+      "check": "bureau repeated ordinary recovery keeps version and audit unchanged",
+      "passed": true
+    },
+    {
+      "check": "activity pending record after real restart",
+      "status": 200
+    },
+    {
+      "check": "controlled synthetic object audit",
+      "status": 200
+    },
+    {
+      "check": "activity real restart preserves every controlled field and pending event absence",
+      "passed": true
+    },
+    {
+      "check": "ordinary activity API recovery",
+      "status": 200
+    },
+    {
+      "check": "activity ordinary recovery preserves content and original actor/UTC time",
+      "passed": true
+    },
+    {
+      "check": "controlled synthetic object audit",
+      "status": 200
+    },
+    {
+      "check": "activity recovery appends exactly one original business audit",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled synthetic object audit",
+      "status": 200
+    },
+    {
+      "check": "activity repeated ordinary recovery keeps version and audit unchanged",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "ordinary restart preserves all M204 controlled snapshots",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "ordinary restart preserves legacy business and original receipt result",
+      "passed": true
+    }
+  ]
+}

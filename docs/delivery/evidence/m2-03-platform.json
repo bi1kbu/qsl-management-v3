@@ -1,0 +1,417 @@
+{
+  "origin": "http://127.0.0.1:8091",
+  "recordedAt": "2026-10-20T15:04:52.918054+00:00",
+  "status": 200,
+  "passed": true,
+  "preparedJvmStart": 1792508560865,
+  "checks": [
+    {
+      "label": "current-native-role-fixtures",
+      "passed": true,
+      "evidence": {
+        "jvmStart": 1792508560865,
+        "rolesResolvedFromHalo": true
+      }
+    },
+    {
+      "label": "platform-multivalue-model-index-and-category",
+      "passed": true,
+      "evidence": {
+        "concurrentUniqueConflicts": 1,
+        "concurrentSuccesses": 1,
+        "partialIndexRollback": true,
+        "sameNameDifferentCategory": true,
+        "optimisticVersion": 1
+      }
+    },
+    {
+      "label": "platform-proposal-key-unique",
+      "passed": true,
+      "evidence": {
+        "approvedMatches": 0,
+        "persisted": 1
+      }
+    },
+    {
+      "label": "platform-profile-subject-unique",
+      "passed": true,
+      "evidence": {
+        "concurrentUniqueConflicts": 1,
+        "persisted": 1
+      }
+    },
+    {
+      "label": "shared-operator-private-instance-and-current-viewer-denial",
+      "passed": true,
+      "evidence": {
+        "operatorPrivateQsoDenied": true,
+        "callsignId": "instance-dc3e84a9-c52b-33aa-b907-ff46df3b06e2",
+        "operatorSharedMaintenance": true,
+        "profileId": "profile-7d1d66bf-5073-3a97-ae43-4a49175105f2",
+        "qsoId": "qso-7e4f6532-4224-3529-b0c5-6702a389b078",
+        "forgedViewerRolesDenied": true
+      }
+    },
+    {
+      "label": "concurrent-qso-shared-profile-and-repeated-contribution",
+      "passed": true,
+      "evidence": {
+        "callsignId": "instance-ad891bb2-2034-3b24-8fd0-c50383357f36",
+        "subjectCount": 1,
+        "profileId": "profile-e5e6f597-c888-36da-b738-b5881863834c",
+        "qsoIds": [
+          "qso-bcab226e-1e0f-3137-a40e-e8bbbc48e354",
+          "qso-265db218-e4fb-3a18-8bd4-501f411909b2"
+        ],
+        "candidateCount": 4,
+        "formalAliasDeduplicated": true,
+        "repeatNoAdditionalWrite": true
+      }
+    },
+    {
+      "label": "frozen-unknown-adoption-keeps-old-qso-out-of-usage",
+      "passed": true,
+      "evidence": {
+        "equivalentEditStaysUnknown": true,
+        "adoptKeptId": true,
+        "newQsoId": "qso-e21b7ff6-105c-3a52-9b4d-07df07a02aac",
+        "oldQsoId": "qso-cab06315-576a-346d-9008-068e36769e97",
+        "modelId": "proposal-32009193-37bc-31ba-b340-f7e31d7ab599",
+        "profileId": "profile-39a1719e-da54-325e-b36e-179435d06516",
+        "callsignId": "instance-b8e54153-b2ec-342a-bb47-a62ccff379db",
+        "newQsoAddsUsage": true,
+        "oldUsageNotRetrofitted": true
+      }
+    },
+    {
+      "label": "soft-delete-model-candidate-profile-preservation",
+      "passed": true,
+      "evidence": {
+        "oldQsoUnchanged": true,
+        "callsignId": "instance-e20085d3-037d-3fd2-a509-df8ebcf317d5",
+        "profileId": "profile-e24b596b-0d73-3929-a284-703e24ae5cfe",
+        "modelId": "model-ca7e8110-ca93-3775-9c1d-3d28d7d817ff",
+        "softDeletePreserved": true,
+        "candidateId": "candidate-6aeebf5e-a17a-4277-be13-ee8c4f8b57a7",
+        "manualRestoreSameId": true,
+        "qsoId": "qso-2bef3916-0315-350f-8fe3-bd8ee98a8cbe"
+      }
+    },
+    {
+      "label": "model-business-before-write",
+      "passed": true,
+      "evidence": {
+        "auditPendingBeforeRecovery": false,
+        "modelId": "model-4379eb8d-1924-36ca-a69f-2cec43bbbc01",
+        "persistedBeforeRecovery": false,
+        "auditEventsAfterRecovery": 1,
+        "recoveryScope": "fresh-collaborators-same-jvm",
+        "afterCommit": false
+      }
+    },
+    {
+      "label": "model-business-after-commit",
+      "passed": true,
+      "evidence": {
+        "auditPendingBeforeRecovery": true,
+        "modelId": "model-d6043bd2-4cb2-3338-bf1d-a8a865289dd0",
+        "persistedBeforeRecovery": true,
+        "auditEventsAfterRecovery": 1,
+        "recoveryScope": "fresh-collaborators-same-jvm",
+        "afterCommit": true
+      }
+    },
+    {
+      "label": "model-audit-before-write",
+      "passed": true,
+      "evidence": {
+        "auditPendingBeforeRecovery": true,
+        "modelId": "model-e340adf9-4b33-3536-9df1-5ad2c6d2b955",
+        "persistedBeforeRecovery": true,
+        "auditEventsAfterRecovery": 1,
+        "recoveryScope": "fresh-collaborators-same-jvm",
+        "afterCommit": false
+      }
+    },
+    {
+      "label": "model-audit-after-commit",
+      "passed": true,
+      "evidence": {
+        "auditPendingBeforeRecovery": true,
+        "modelId": "model-2ae7684b-f4db-30c2-af52-cccd0cfbe627",
+        "persistedBeforeRecovery": true,
+        "auditEventsAfterRecovery": 1,
+        "recoveryScope": "fresh-collaborators-same-jvm",
+        "afterCommit": true
+      }
+    },
+    {
+      "label": "model-ack-before-write",
+      "passed": true,
+      "evidence": {
+        "auditPendingBeforeRecovery": true,
+        "modelId": "model-228c2a70-851c-3eec-b4ac-d831c9b88aac",
+        "persistedBeforeRecovery": true,
+        "auditEventsAfterRecovery": 1,
+        "recoveryScope": "fresh-collaborators-same-jvm",
+        "afterCommit": false
+      }
+    },
+    {
+      "label": "model-ack-after-commit",
+      "passed": true,
+      "evidence": {
+        "auditPendingBeforeRecovery": false,
+        "modelId": "model-a03449b9-008b-370d-9baa-e39415192fd6",
+        "persistedBeforeRecovery": true,
+        "auditEventsAfterRecovery": 1,
+        "recoveryScope": "fresh-collaborators-same-jvm",
+        "afterCommit": true
+      }
+    },
+    {
+      "label": "qso-business-before-write",
+      "passed": true,
+      "evidence": {
+        "recoveryScope": "fresh-collaborators-same-jvm",
+        "callsignId": "instance-478cf940-d280-3d15-b76a-158170fe70cf",
+        "candidateCount": 3,
+        "referencePendingBeforeRecovery": false,
+        "persistedBeforeRecovery": false,
+        "profileAuditCount": 2,
+        "qsoAuditCount": 1,
+        "afterCommit": false,
+        "profileId": "profile-0671e0c7-e884-3bc4-aaa0-b0d4a6d0be18",
+        "qsoId": "qso-1895f573-6a61-331c-812b-a8ef59c3b1df"
+      }
+    },
+    {
+      "label": "qso-business-after-commit",
+      "passed": true,
+      "evidence": {
+        "recoveryScope": "fresh-collaborators-same-jvm",
+        "callsignId": "instance-85487aae-e960-388e-9758-1f1c1f556f12",
+        "candidateCount": 3,
+        "referencePendingBeforeRecovery": true,
+        "persistedBeforeRecovery": true,
+        "profileAuditCount": 2,
+        "qsoAuditCount": 1,
+        "afterCommit": true,
+        "profileId": "profile-025bba0d-df79-3746-abb1-1cd5418a6bc1",
+        "qsoId": "qso-76ed9d3d-20ee-38e3-bd48-657211551144"
+      }
+    },
+    {
+      "label": "qso-audit-before-write",
+      "passed": true,
+      "evidence": {
+        "recoveryScope": "fresh-collaborators-same-jvm",
+        "callsignId": "instance-0cd78084-1a9e-39a6-9f5f-bf6953327c7a",
+        "candidateCount": 3,
+        "referencePendingBeforeRecovery": true,
+        "persistedBeforeRecovery": true,
+        "profileAuditCount": 2,
+        "qsoAuditCount": 1,
+        "afterCommit": false,
+        "profileId": "profile-8a6cf3de-42a8-32ac-b89d-cb4c26019b22",
+        "qsoId": "qso-a8817718-866c-310f-b2b8-16ffa288cfe3"
+      }
+    },
+    {
+      "label": "qso-audit-after-commit",
+      "passed": true,
+      "evidence": {
+        "recoveryScope": "fresh-collaborators-same-jvm",
+        "callsignId": "instance-7054a868-099e-3e69-be68-95e29367d469",
+        "candidateCount": 3,
+        "referencePendingBeforeRecovery": true,
+        "persistedBeforeRecovery": true,
+        "profileAuditCount": 2,
+        "qsoAuditCount": 1,
+        "afterCommit": true,
+        "profileId": "profile-4708b9fe-4cba-338e-bfe9-a8b6c0ec971f",
+        "qsoId": "qso-89f1b458-7424-33b5-9642-55383bb5525c"
+      }
+    },
+    {
+      "label": "qso-audit_ack-before-write",
+      "passed": true,
+      "evidence": {
+        "recoveryScope": "fresh-collaborators-same-jvm",
+        "callsignId": "instance-2b8cbb6c-7508-37ef-80ed-ffb372e1fa4c",
+        "candidateCount": 3,
+        "referencePendingBeforeRecovery": true,
+        "persistedBeforeRecovery": true,
+        "profileAuditCount": 2,
+        "qsoAuditCount": 1,
+        "afterCommit": false,
+        "profileId": "profile-b96f5ca3-36cd-349e-987d-9cd34362e9bc",
+        "qsoId": "qso-11270943-717a-31ac-a97f-7b4fb2a78918"
+      }
+    },
+    {
+      "label": "qso-audit_ack-after-commit",
+      "passed": true,
+      "evidence": {
+        "recoveryScope": "fresh-collaborators-same-jvm",
+        "callsignId": "instance-d9aa27af-06d8-32b3-92a8-6e8e86bc7104",
+        "candidateCount": 3,
+        "referencePendingBeforeRecovery": true,
+        "persistedBeforeRecovery": true,
+        "profileAuditCount": 2,
+        "qsoAuditCount": 1,
+        "afterCommit": true,
+        "profileId": "profile-fc4c28da-0b62-3b8c-91db-280f4d97b8af",
+        "qsoId": "qso-96950441-cad6-33be-bd40-8ab515dc3042"
+      }
+    },
+    {
+      "label": "qso-shared_business-before-write",
+      "passed": true,
+      "evidence": {
+        "recoveryScope": "fresh-collaborators-same-jvm",
+        "callsignId": "instance-f8b71589-a771-334e-8c34-71a047e66e5a",
+        "candidateCount": 3,
+        "referencePendingBeforeRecovery": true,
+        "persistedBeforeRecovery": true,
+        "profileAuditCount": 2,
+        "qsoAuditCount": 1,
+        "afterCommit": false,
+        "profileId": "profile-67c1d3c7-010c-3686-bc16-2cf87d621b5a",
+        "qsoId": "qso-572a6267-ef1e-3519-8aa6-44495136cabd"
+      }
+    },
+    {
+      "label": "qso-shared_business-after-commit",
+      "passed": true,
+      "evidence": {
+        "recoveryScope": "fresh-collaborators-same-jvm",
+        "callsignId": "instance-22f70f69-9538-386b-92ca-325039bb16e7",
+        "candidateCount": 3,
+        "referencePendingBeforeRecovery": true,
+        "persistedBeforeRecovery": true,
+        "profileAuditCount": 2,
+        "qsoAuditCount": 1,
+        "afterCommit": true,
+        "profileId": "profile-81e38bdc-9a3f-31c8-8cf3-b6343249f4d0",
+        "qsoId": "qso-77b6fd1d-fd2b-3be6-bafd-41a929812f8d"
+      }
+    },
+    {
+      "label": "qso-shared_audit-before-write",
+      "passed": true,
+      "evidence": {
+        "recoveryScope": "fresh-collaborators-same-jvm",
+        "callsignId": "instance-848bfa07-82b1-38ad-b94e-3bcdc4d67a66",
+        "candidateCount": 3,
+        "referencePendingBeforeRecovery": true,
+        "persistedBeforeRecovery": true,
+        "profileAuditCount": 2,
+        "qsoAuditCount": 1,
+        "afterCommit": false,
+        "profileId": "profile-12bf4775-6ebe-32eb-99e5-2a9ed7a7db08",
+        "qsoId": "qso-d9619e75-859f-3370-bbe6-406f6bba98da"
+      }
+    },
+    {
+      "label": "qso-shared_audit-after-commit",
+      "passed": true,
+      "evidence": {
+        "recoveryScope": "fresh-collaborators-same-jvm",
+        "callsignId": "instance-cbde69fb-569f-39a1-bfa2-5ca1e1320c4e",
+        "candidateCount": 3,
+        "referencePendingBeforeRecovery": true,
+        "persistedBeforeRecovery": true,
+        "profileAuditCount": 2,
+        "qsoAuditCount": 1,
+        "afterCommit": true,
+        "profileId": "profile-fe0eb608-0746-3242-8500-2b018df21898",
+        "qsoId": "qso-37910c05-819c-310d-ba48-f5a7ab12f12f"
+      }
+    },
+    {
+      "label": "qso-shared_ack-before-write",
+      "passed": true,
+      "evidence": {
+        "recoveryScope": "fresh-collaborators-same-jvm",
+        "callsignId": "instance-92833a5a-d90b-3cf7-a14f-680f28fac150",
+        "candidateCount": 3,
+        "referencePendingBeforeRecovery": true,
+        "persistedBeforeRecovery": true,
+        "profileAuditCount": 2,
+        "qsoAuditCount": 1,
+        "afterCommit": false,
+        "profileId": "profile-94c6d497-ed44-3c58-aefb-7c9c49fda399",
+        "qsoId": "qso-f20c61f7-198c-37a8-b931-d08393262820"
+      }
+    },
+    {
+      "label": "qso-shared_ack-after-commit",
+      "passed": true,
+      "evidence": {
+        "recoveryScope": "fresh-collaborators-same-jvm",
+        "callsignId": "instance-524bf987-c122-33a8-a3dd-b8853bff67f6",
+        "candidateCount": 3,
+        "referencePendingBeforeRecovery": true,
+        "persistedBeforeRecovery": true,
+        "profileAuditCount": 2,
+        "qsoAuditCount": 1,
+        "afterCommit": true,
+        "profileId": "profile-82a373ff-f9ee-3fe5-a8a8-bf0fbf0de4ce",
+        "qsoId": "qso-ff34df46-6b4d-3623-ab20-ed9ee722f5a0"
+      }
+    },
+    {
+      "label": "qso-reference_ack-before-write",
+      "passed": true,
+      "evidence": {
+        "recoveryScope": "fresh-collaborators-same-jvm",
+        "callsignId": "instance-6a80f32c-4cdc-395e-a6fc-46150b68b531",
+        "candidateCount": 3,
+        "referencePendingBeforeRecovery": true,
+        "persistedBeforeRecovery": true,
+        "profileAuditCount": 2,
+        "qsoAuditCount": 1,
+        "afterCommit": false,
+        "profileId": "profile-605a36d4-f1db-3e12-8f9f-4e3bb6b56dfa",
+        "qsoId": "qso-bc603094-12a9-329c-905d-3f103f8a4a62"
+      }
+    },
+    {
+      "label": "qso-reference_ack-after-commit",
+      "passed": true,
+      "evidence": {
+        "recoveryScope": "fresh-collaborators-same-jvm",
+        "callsignId": "instance-b7170683-cd0a-30bc-8d91-6203a3712813",
+        "candidateCount": 3,
+        "referencePendingBeforeRecovery": false,
+        "persistedBeforeRecovery": true,
+        "profileAuditCount": 2,
+        "qsoAuditCount": 1,
+        "afterCommit": true,
+        "profileId": "profile-635fa30c-4331-3837-a69b-ea17b60b20ef",
+        "qsoId": "qso-eba54151-46a6-3a80-979f-626dc5855845"
+      }
+    },
+    {
+      "label": "pending-reference-left-for-actual-halo-restart",
+      "passed": true,
+      "evidence": {
+        "callsignId": "instance-453b156c-8c02-3e1e-a4a3-a11097c97130",
+        "qsoId": "qso-479d17ee-22c6-3bc1-86a9-39127e6aba3d",
+        "version": 1,
+        "createdAt": "2026-10-20T15:04:52.796377272Z",
+        "auditPending": false,
+        "referencePending": true,
+        "contributionId": "qso-479d17ee-22c6-3bc1-86a9-39127e6aba3d:create",
+        "originalActor": "m203-owner-57c5fe35",
+        "occurredAt": "2026-10-20T15:04:52.796377272Z",
+        "frozenUnknownCount": 1,
+        "preparedJvmStart": 1792508560865,
+        "pendingLeftForActualRestart": true,
+        "expectedProfileId": "profile-efbb7c53-a396-3315-8714-15fa8c9f11d4",
+        "expectedProfileAbsent": true
+      }
+    }
+  ]
+}

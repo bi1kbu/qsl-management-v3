@@ -1,0 +1,26 @@
+{
+  "command": ".\\gradlew.bat -g C:/Users/bi1kbu/.gradle --offline build haloTestJar --console=plain",
+  "java": {
+    "tests": 361,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "uiTests": 61,
+  "uiTestFiles": 12,
+  "typecheck": "passed",
+  "format": "passed",
+  "build": "passed",
+  "jars": [
+    {
+      "name": "qsl-management-3.0.0-m2.2-halo-test.jar",
+      "bytes": 625615,
+      "sha256": "362979a07dc4ffad91547d92aec1391334704af88c1b014508d968e05a04805b"
+    },
+    {
+      "name": "qsl-management-3.0.0-m2.2.jar",
+      "bytes": 425509,
+      "sha256": "c108bc4d8ad730c6db4b7a52533c3a83b8f51dac0c8ac68be3ba17e718a87ccb"
+    }
+  ]
+}

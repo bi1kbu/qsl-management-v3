@@ -30,10 +30,10 @@ public class CallsignInstance extends AbstractExtension {
 
     public record Spec(String callsign, String ownerUsername, String defaultActivityId,
                        boolean ready, boolean blocked, String createdBy, Instant createdAt,
-                       String updatedBy, Instant updatedAt) {
+                       String updatedBy, Instant updatedAt, Instant ownerAccountCreatedAt, long grantGeneration) {
         public Spec completed() {
             return new Spec(callsign, ownerUsername, defaultActivityId, true, blocked,
-                createdBy, createdAt, updatedBy, updatedAt);
+                createdBy, createdAt, updatedBy, updatedAt, ownerAccountCreatedAt, grantGeneration);
         }
     }
 }

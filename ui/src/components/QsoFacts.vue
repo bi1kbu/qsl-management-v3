@@ -16,6 +16,7 @@ const { timeZone } = useTimeDisplay()
     />
     <VDescriptionItem label="我方完整呼号" :content="qso.stationCallsign" />
     <VDescriptionItem label="对方完整呼号" :content="qso.call" />
+    <VDescriptionItem label="对方共享档案主体" :content="qso.callSubject || '未知'" />
     <VDescriptionItem label="模式" :content="qso.mode" />
     <VDescriptionItem label="波段" :content="qso.band || '未知'" />
     <VDescriptionItem label="频率" :content="qso.freq ? `${qso.freq} MHz` : '未知'" />
@@ -23,6 +24,14 @@ const { timeZone } = useTimeDisplay()
     <VDescriptionItem label="我方网格" :content="qso.myGridsquare || '未知'" />
     <VDescriptionItem label="对方通联地点" :content="qso.qth || '未知'" />
     <VDescriptionItem label="对方网格" :content="qso.gridsquare || '未知'" />
+    <VDescriptionItem label="我方设备" :content="qso.myRig || '未知'" />
+    <VDescriptionItem label="对方设备" :content="qso.rig || '未知'" />
+    <VDescriptionItem label="我方天线" :content="qso.myAntenna || '未知'" />
+    <VDescriptionItem label="对方天线" :content="qso.antenna || '未知'" />
+    <VDescriptionItem label="我方馈线" :content="qso.myFeedline || '未知'" />
+    <VDescriptionItem label="对方馈线" :content="qso.feedline || '未知'" />
+    <VDescriptionItem label="我方发射功率" :content="qso.txPwr ? `${qso.txPwr} W` : '未知'" />
+    <VDescriptionItem label="对方发射功率" :content="qso.rxPwr ? `${qso.rxPwr} W` : '未知'" />
     <VDescriptionItem label="对方邮寄地址"
       ><span class="qsl-whitespace-pre-line qsl-break-words">{{
         qso.address || '未知'

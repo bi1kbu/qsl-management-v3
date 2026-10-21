@@ -4,7 +4,7 @@ import { watch } from 'vue'
 import type { CallsignInstance, RequestFailure } from '../api'
 import type { CardActions, CardSummary } from '../card-api'
 import { parcelApi } from '../parcel-api'
-import { cardActionAllowed } from '../card-presentation'
+import { cardActionVisible } from '../card-presentation'
 import { parcelStageText, parcelReceiptText } from '../parcel-presentation'
 import RequestState from './RequestState.vue'
 import { useScopedRequest } from '../use-scoped-request'
@@ -53,7 +53,7 @@ watch(delivery.failure, (failure) => {
           {{ actions?.returnPending ? '退回处理中，寄送关系待任务完成后确认' : '尚未入包' }}
         </p>
         <VButton
-          v-if="cardActionAllowed(actions, 'PACK', card.version)"
+          v-if="cardActionVisible(instance.permissions, actions, 'PACK', card.version)"
           :disabled="disabled"
           :route="{
             name: 'QslParcelCreate',

@@ -10,6 +10,9 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import reactor.core.publisher.Mono;
 
 class StorageWriteGuardTest {
@@ -31,6 +34,12 @@ class StorageWriteGuardTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
+        "/apis/qsl.halo.run/v1alpha1/callsigninstances",
+        "/apis/qsl.halo.run/v1alpha1/callsigngrants/grant-id",
+        "/apis/qsl.halo.run/v1alpha1/qsos?watch=true",
+        "/apis/qsl.halo.run/v1alpha1/auditdays",
+        "/apis/qsl.halo.run/v1alpha1/carddesigns",
+        "/apis/qsl.halo.run/v1alpha1/cardbatches",
         "/apis/qsl.halo.run/v1alpha1/cards",
         "/apis/qsl.halo.run/v1alpha1/cards/card-id",
         "/apis/qsl.halo.run/v1alpha1/cards?watch=true",
@@ -38,7 +47,7 @@ class StorageWriteGuardTest {
         "/apis/qsl.halo.run/v1alpha1/parcels/parcel-id",
         "/apis/qsl.halo.run/v1alpha1/parcels?watch=true"
     })
-    void completeCardStorageReadsCannotBypassAudit(String path) {
+    void allPrivateStorageReadsCannotBypassControlledBusiness(String path) {
         for (HttpMethod method : new HttpMethod[] {HttpMethod.GET, HttpMethod.HEAD}) {
             var exchange = MockServerWebExchange.from(MockServerHttpRequest.method(method, path).build());
             var called = new AtomicBoolean();
@@ -52,7 +61,22 @@ class StorageWriteGuardTest {
     }
 
     @Test
-    void keepsControlledApiWritesAndRbacProtectedReads() {
+    void superuserCannotBypassStorageIsolation() {
+        var exchange = MockServerWebExchange.from(MockServerHttpRequest
+            .get("/apis/qsl.halo.run/v1alpha1/callsigngrants"));
+        var authentication = new UsernamePasswordAuthenticationToken("site-admin", null,
+            java.util.List.of(new SimpleGrantedAuthority("super-role")));
+        var called = new AtomicBoolean();
+        guard.filter(exchange, next -> {
+            called.set(true);
+            return Mono.empty();
+        }).contextWrite(ReactiveSecurityContextHolder.withAuthentication(authentication)).block();
+        assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(called).isFalse();
+    }
+
+    @Test
+    void keepsControlledApiAndStorageOptions() {
         var called = new AtomicBoolean();
         var custom = MockServerWebExchange.from(MockServerHttpRequest
             .post("/apis/console.api.qsl.halo.run/v1alpha1/instances"));
@@ -63,7 +87,7 @@ class StorageWriteGuardTest {
         assertThat(called).isTrue();
         called.set(false);
         var read = MockServerWebExchange.from(MockServerHttpRequest
-            .get("/apis/qsl.halo.run/v1alpha1/qsos"));
+            .method(HttpMethod.OPTIONS, "/apis/qsl.halo.run/v1alpha1/qsos").build());
         guard.filter(read, next -> {
             called.set(true);
             return Mono.empty();

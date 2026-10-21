@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -15,6 +16,7 @@ import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignService;
+import com.bi1kbu.qsl.callsign.PermissionNode;
 import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.parcel.Parcel;
 import com.bi1kbu.qsl.qso.QsoFields;
@@ -56,7 +58,7 @@ class CardServiceTest {
     private final AuditWriter audit = mock(AuditWriter.class);
     private final CardImageService images = new CardImageService(client);
     private final CardService service = new CardService(client, callsigns, stock, operations, audit, images);
-    private final Actor alice = new Actor("alice", false, true);
+    private final Actor alice = new Actor("alice", false, true, true);
     private final Map<String, Card> cards = new HashMap<>();
     private final Map<String, Qso> qsos = new HashMap<>();
     private final Map<String, AuditEvent> events = new LinkedHashMap<>();
@@ -65,6 +67,18 @@ class CardServiceTest {
 
     @BeforeEach
     void storage() {
+        when(callsigns.requireAccessible(any(Actor.class), any(String.class))).thenReturn(
+            Mono.error(new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.FORBIDDEN, "无权访问此呼号实例")));
+        when(callsigns.requireOperation(any(Actor.class), any(String.class), any(PermissionNode.class)))
+            .thenAnswer(call -> callsigns.requireAccessible(call.getArgument(0), call.getArgument(1)));
+        when(callsigns.requireAuditRecovery(any(Actor.class), any(String.class), any(PermissionNode.class)))
+            .thenAnswer(call -> callsigns.requireOperation(call.getArgument(0), call.getArgument(1), call.getArgument(2)));
+        when(callsigns.requireManagement(any(Actor.class), any(String.class), any(PermissionNode.class)))
+            .thenAnswer(call -> callsigns.requireAccessible(call.getArgument(0), call.getArgument(1)));
+        when(callsigns.permissions(any(Actor.class), any(CallsignInstance.class))).thenReturn(
+            Mono.just(new com.bi1kbu.qsl.api.ApiModels.InstancePermissions(
+                true, true, true, true, true, true, true, true, true, true, true, true, true)));
         operations.indexesReady();
         when(client.listAll(eq(Parcel.class), any(ListOptions.class), any(Sort.class)))
             .thenReturn(Flux.empty());
@@ -72,7 +86,7 @@ class CardServiceTest {
         var instance = new CallsignInstance();
         instance.setMetadata(RequestIdentity.metadata(INSTANCE));
         instance.setSpec(new CallsignInstance.Spec("BI1KBU", "alice", "activity-a", true,
-            false, "alice", CREATED_AT, "alice", CREATED_AT));
+            false, "alice", CREATED_AT, "alice", CREATED_AT, null, 0));
         when(callsigns.requireAccessible(alice, INSTANCE)).thenReturn(Mono.just(instance));
 
         design = new CardDesign();
@@ -129,6 +143,44 @@ class CardServiceTest {
         });
         verify(client, never()).update(any(Qso.class));
         assertThat(service.get(alice, INSTANCE, created.cardId()).block()).isEqualTo(created);
+    }
+
+    @Test
+    void stationEquipmentAndPowerAreCopiedIntoIndependentEditableCardSnapshots() {
+        var qso = qsos.get(QSO);
+        qso.setActivityName("活动原名");
+        var spec = qso.getSpec();
+        var f = spec.fields();
+        var equipment = new QsoFields(f.qsoDate(), f.timeOn(), f.stationCallsign(), f.call(),
+            f.mode(), f.band(), f.freq(), f.myCity(), f.myGridsquare(), f.qth(), f.address(), f.gridsquare(),
+            "BG4ABC", "自制设备甲", "倒V", "馈线甲", new BigDecimal("5.000"),
+            "设备乙", "八木", "馈线乙", BigDecimal.ZERO);
+        qso.setSpec(new Qso.Spec(spec.callsignId(), spec.activityId(), equipment,
+            spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt()));
+        var original = service.create(alice, INSTANCE, request()).block();
+        var snapshot = original.qsoSnapshots().getFirst();
+        assertThat(snapshot.call()).isEqualTo("BG4ABC/P");
+        assertThat(snapshot.callSubject()).isEqualTo("BG4ABC");
+        assertThat(snapshot.myRig()).isEqualTo("自制设备甲");
+        assertThat(snapshot.myAntenna()).isEqualTo("倒V");
+        assertThat(snapshot.myFeedline()).isEqualTo("馈线甲");
+        assertThat(snapshot.txPwr()).isEqualTo("5");
+        assertThat(snapshot.rig()).isEqualTo("设备乙");
+        assertThat(snapshot.antenna()).isEqualTo("八木");
+        assertThat(snapshot.feedline()).isEqualTo("馈线乙");
+        assertThat(snapshot.rxPwr()).isEqualTo("0");
+        assertThat(snapshot.activityName()).isEqualTo("活动原名");
+
+        qsos.put(QSO, qso(INSTANCE, QSO, "BG5XYZ"));
+        assertThat(service.get(alice, INSTANCE, original.cardId()).block().qsoSnapshots()).containsExactly(snapshot);
+        var edited = service.edit(alice, INSTANCE, original.cardId(), edit(original.version(), changedFields())).block();
+        assertThat(edited.qsoSnapshots().getFirst().myRig()).isNull();
+        assertThat(edited.qsoSnapshots().getFirst().activityName()).isEqualTo("活动原名");
+        assertThat(qsos.get(QSO).getSpec().fields().call()).isEqualTo("BG5XYZ");
+        assertThat(events.get(original.cardId() + ":edit:" + original.version()).changes()).contains(
+            new AuditEvent.Change("qsoSnapshots[" + QSO + "].myRig", "自制设备甲", null),
+            new AuditEvent.Change("qsoSnapshots[" + QSO + "].txPwr", "5", null));
+        verify(client, never()).update(any(Qso.class));
     }
 
     @Test
@@ -253,7 +305,7 @@ class CardServiceTest {
         foreign.getMetadata().setVersion(1L);
         foreign.setSpec(new Card.Spec("instance-b", DESIGN, BATCH, "他人卡款",
             List.of(new Card.QsoSnapshot("foreign-qso", "activity-b",
-                qsos.get("foreign-qso").getSpec().fields())), Card.Stage.CREATION, false,
+                qsos.get("foreign-qso").getSpec().fields(), null)), Card.Stage.CREATION, false,
             false, null, null, "bob", CREATED_AT, "bob", CREATED_AT));
         cards.put("foreign-card", copy(foreign, Card.class));
         assertStatus(404, () -> service.get(alice, INSTANCE, "foreign-card").block());
@@ -469,7 +521,7 @@ class CardServiceTest {
         assertStatus(409, () -> service.release(alice, INSTANCE, created.cardId(),
             new CardModels.ChangeCard(pending.version())).block());
 
-        Actor admin = new Actor("site-admin", true, false);
+        Actor admin = new Actor("site-admin", true, false, true);
         var accessible = callsigns.requireAccessible(alice, INSTANCE);
         when(callsigns.requireAccessible(admin, INSTANCE)).thenReturn(accessible);
         successfulAudit();
@@ -600,7 +652,7 @@ class CardServiceTest {
 
     @Test
     void missingRoleCannotReadAuditStatusRetryOrBusinessContent() {
-        Actor downgraded = new Actor("alice", false, false);
+        Actor downgraded = new Actor("alice", false, false, false);
         assertStatus(403, () -> service.status(downgraded, INSTANCE, "card-id").block());
         assertStatus(403, () -> service.retryAudit(downgraded, INSTANCE, "card-id").block());
         assertStatus(403, () -> service.get(downgraded, INSTANCE, "card-id").block());
@@ -696,7 +748,8 @@ class CardServiceTest {
         assertStatus(400, () -> service.complete(alice, INSTANCE, original.cardId(),
             new CardModels.CompleteCard(original.version(), null)).block());
         var incomplete = new QsoFields(LocalDate.of(2026, 10, 19), "00:00", "BI1KBU", "BG5XYZ", "CW",
-            "20m", null, null, null, "南京", null, null);
+            "20m", null, null, null, "南京", null, null,
+            null, null, null, null, null, null, null, null, null);
         assertStatus(400, () -> service.edit(alice, INSTANCE, original.cardId(), edit(original.version(), incomplete)).block());
         assertThat(cards.get(original.cardId())).usingRecursiveComparison().isEqualTo(before);
         assertThat(events).hasSize(1);
@@ -718,7 +771,7 @@ class CardServiceTest {
         assertThat(completed.createdAt()).isEqualTo(original.createdAt());
         assertThat(completed.createdBy()).isEqualTo(original.createdBy());
         assertThat(service.status(alice, INSTANCE, original.cardId()).block().production()).isEqualTo(completed.production());
-        var admin = new Actor("site-admin", true, false);
+        var admin = new Actor("site-admin", true, false, true);
         var accessible = callsigns.requireAccessible(alice, INSTANCE);
         when(callsigns.requireAccessible(admin, INSTANCE)).thenReturn(accessible);
         assertThat(service.complete(admin, INSTANCE, original.cardId(), command).block()).isEqualTo(completed);
@@ -768,7 +821,7 @@ class CardServiceTest {
             assertStatus(409, () -> service.complete(alice, INSTANCE, original.cardId(),
                 new CardModels.CompleteCard(pending.version(), Card.ProductionMethod.HANDWRITTEN)).block());
         }
-        var admin = new Actor("site-admin", true, false);
+        var admin = new Actor("site-admin", true, false, true);
         var accessible = callsigns.requireAccessible(alice, INSTANCE);
         when(callsigns.requireAccessible(admin, INSTANCE)).thenReturn(accessible);
         successfulAudit();
@@ -845,14 +898,18 @@ class CardServiceTest {
 
     private static QsoFields changedFields() {
         return new QsoFields(LocalDate.of(2026, 10, 19), "00:00:01", "BI1KBU", "BG5XYZ", "CW", null,
-            new BigDecimal("14.100"), null, "OM89", "南京", null, null);
+            new BigDecimal("14.100"), null, "OM89", "南京", null, null,
+            null, null, null, null, null, null, null, null, null);
     }
 
     private static CardModels.EditCard edit(Long version, QsoFields fields) {
         return new CardModels.EditCard(version, fields.qsoDate().toString(), fields.timeOn(),
             fields.stationCallsign(), fields.call(), fields.mode(), fields.band(),
             fields.freq() == null ? null : fields.freq().toPlainString(), fields.myCity(), fields.myGridsquare(),
-            fields.qth(), fields.address(), fields.gridsquare());
+            fields.qth(), fields.address(), fields.gridsquare(),
+            fields.callSubject(), fields.myRig(), fields.myAntenna(), fields.myFeedline(),
+            fields.txPwr() == null ? null : fields.txPwr().toPlainString(), fields.rig(),
+            fields.antenna(), fields.feedline(), fields.rxPwr() == null ? null : fields.rxPwr().toPlainString());
     }
 
     @Test
@@ -921,7 +978,7 @@ class CardServiceTest {
         assertStatus(503, () -> service.returnToProduction(alice, INSTANCE, made.cardId(), command).block());
         var pending = copy(cards.get(made.cardId()), Card.class);
         var original = pending.getPendingAudit();
-        var bob = new Actor("bob", false, true);
+        var bob = new Actor("bob", false, true, true);
         var accessible = callsigns.requireAccessible(alice, INSTANCE);
         when(callsigns.requireAccessible(bob, INSTANCE)).thenReturn(accessible);
         successfulAudit();
@@ -981,6 +1038,63 @@ class CardServiceTest {
         }));
     }
 
+    @Test
+    void readOnlyAccessDoesNotExposeWorkflowActionsOrHiddenCardDetails() {
+        var created = service.create(alice, INSTANCE, request()).block();
+        when(callsigns.permissions(any(Actor.class), any(CallsignInstance.class))).thenReturn(
+            Mono.just(new com.bi1kbu.qsl.api.ApiModels.InstancePermissions(
+                false, false, false, false, false, false, false, false, false, false, false, false, false)));
+        doReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "只读")))
+            .when(callsigns).requireOperation(alice, INSTANCE, PermissionNode.P03);
+        assertThat(service.get(alice, INSTANCE, created.cardId()).block().cardId()).isEqualTo(created.cardId());
+        assertThat(service.actions(alice, INSTANCE, created.cardId()).block().allowed()).isEmpty();
+
+        // A hidden record remains in storage; knowing its ID must not bypass the controlled list.
+        service.softDelete(alice, INSTANCE, created.cardId(), new CardModels.ChangeCard(created.version())).block();
+        assertStatus(403, () -> service.get(alice, INSTANCE, created.cardId()).block());
+        assertStatus(403, () -> service.status(alice, INSTANCE, created.cardId()).block());
+        assertStatus(403, () -> service.actions(alice, INSTANCE, created.cardId()).block());
+        assertStatus(403, () -> service.deleted(alice, INSTANCE, 1, 20).block());
+    }
+
+    @Test
+    void hiddenCardReadPermissionAllowsInspectionWithoutBusinessWrites() {
+        var created = service.create(alice, INSTANCE, request()).block();
+        var hidden = service.softDelete(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(created.version())).block();
+        var before = copy(cards.get(created.cardId()), Card.class);
+        when(callsigns.permissions(any(Actor.class), any(CallsignInstance.class))).thenReturn(
+            Mono.just(new com.bi1kbu.qsl.api.ApiModels.InstancePermissions(
+                false, false, false, false, false, false, false, true, true, false, true, true, true)));
+        doReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "实例已封锁，业务写入暂停")))
+            .when(callsigns).requireOperation(alice, INSTANCE, PermissionNode.P03);
+        assertThat(service.get(alice, INSTANCE, created.cardId()).block().cardId()).isEqualTo(created.cardId());
+        assertThat(service.status(alice, INSTANCE, created.cardId()).block().deleted()).isTrue();
+        assertThat(service.actions(alice, INSTANCE, created.cardId()).block().allowed()).isEmpty();
+        assertStatus(403, () -> service.release(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(hidden.version())).block());
+        assertThat(cards.get(created.cardId()).getSpec()).isEqualTo(before.getSpec());
+        assertThat(cards.get(created.cardId()).getMetadata().getVersion()).isEqualTo(before.getMetadata().getVersion());
+    }
+
+    @Test
+    void operationPermissionCanReleaseButCannotSoftDelete() {
+        var created = service.create(alice, INSTANCE, request()).block();
+        when(callsigns.permissions(any(Actor.class), any(CallsignInstance.class))).thenReturn(
+            Mono.just(new com.bi1kbu.qsl.api.ApiModels.InstancePermissions(
+                false, false, false, false, true, false, false, false, true, true, false, false, true)));
+        doReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "需要管理权限")))
+            .when(callsigns).requireManagement(alice, INSTANCE, PermissionNode.P03);
+        var actions = service.actions(alice, INSTANCE, created.cardId()).block();
+        assertThat(actions.allowed()).contains("RELEASE").doesNotContain("SOFT_DELETE");
+        assertStatus(403, () -> service.softDelete(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(created.version())).block());
+        var released = service.release(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(created.version())).block();
+        assertThat(released.released()).isTrue();
+        assertThat(released.deleted()).isFalse();
+    }
+
     private void successfulAudit() {
         when(audit.append(any(AuditEvent.class))).thenAnswer(invocation -> Mono.fromRunnable(() -> {
             AuditEvent event = invocation.getArgument(0);
@@ -1010,7 +1124,8 @@ class CardServiceTest {
         qso.setSpec(new Qso.Spec(callsignId, "activity-a",
             new QsoFields(LocalDate.of(2026, 10, 18), "12:34", "BI1KBU/P", counterpart,
                 "FT8", "20m", new BigDecimal("14.074000"), "北京", null, null,
-                "上海邮寄地址", null), "alice", CREATED_AT, "alice", CREATED_AT));
+                "上海邮寄地址", null,
+            null, null, null, null, null, null, null, null, null), "alice", CREATED_AT, "alice", CREATED_AT));
         return qso;
     }
 

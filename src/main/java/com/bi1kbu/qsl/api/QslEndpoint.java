@@ -1,6 +1,8 @@
 package com.bi1kbu.qsl.api;
 
 import com.bi1kbu.qsl.audit.AuditService;
+import com.bi1kbu.qsl.audit.AuditQuery;
+import com.bi1kbu.qsl.security.AccessControl.Actor;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.card.CardModels;
 import com.bi1kbu.qsl.card.CardService;
@@ -47,15 +49,15 @@ public class QslEndpoint implements CustomEndpoint {
     @Override
     public RouterFunction<ServerResponse> endpoint() {
         return RouterFunctions.route()
+            .GET("/audit/instances", request -> access.currentActor()
+                .flatMap(actor -> actor.superuser() ? callsigns.list(actor)
+                    : Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "全站审计仅允许超级管理员")))
+                .flatMap(result -> json(HttpStatus.OK, result)))
             .GET("/audit", request -> access.currentActor()
-                .flatMap(actor -> audit.forSite(actor, request.queryParam("date").orElse(null),
-                    request.queryParam("objectId").orElse(null), number(request, "page", 1),
-                    number(request, "size", 20)))
+                .flatMap(actor -> auditQuery(actor, request, null))
                 .flatMap(result -> json(HttpStatus.OK, result)))
             .GET("/instances/{callsignId}/audit", request -> access.currentActor()
-                .flatMap(actor -> audit.forInstance(actor, request.pathVariable("callsignId"),
-                    request.queryParam("date").orElse(null), request.queryParam("objectId").orElse(null),
-                    number(request, "page", 1), number(request, "size", 20)))
+                .flatMap(actor -> auditQuery(actor, request, request.pathVariable("callsignId")))
                 .flatMap(result -> json(HttpStatus.OK, result)))
             .GET("/instances/{callsignId}/audit-pending", request -> access.currentActor()
                 .flatMap(actor -> cards.pending(actor, request.pathVariable("callsignId"),
@@ -103,6 +105,15 @@ public class QslEndpoint implements CustomEndpoint {
             .POST("/instances/{callsignId}/qsos/{qsoId}/retry-audit", request -> access.currentActor()
                 .flatMap(actor -> qsos.retryAudit(actor, request.pathVariable("callsignId"), request.pathVariable("qsoId")))
                 .flatMap(result -> json(HttpStatus.OK, result)))
+            .POST("/instances/{callsignId}/qsos/{qsoId}/resume-reference", request -> access.currentActor()
+                .flatMap(actor -> qsos.resumeReference(actor, request.pathVariable("callsignId"),
+                    request.pathVariable("qsoId")))
+                .flatMap(result -> ServerResponse.ok().contentType(MediaType.APPLICATION_JSON)
+                    .header("Cache-Control", "no-store").bodyValue(result))
+                .onErrorResume(ResponseStatusException.class, error -> ServerResponse.status(error.getStatusCode())
+                    .contentType(MediaType.APPLICATION_JSON).header("Cache-Control", "no-store")
+                    .bodyValue(new ApiModels.Error(error.getStatusCode().value(),
+                        error.getReason() == null ? "请求无效" : error.getReason()))))
             .GET("/instances/{callsignId}/qsos", request -> access.currentActor()
                 .flatMap(actor -> qsos.list(actor, request.pathVariable("callsignId"),
                     number(request, "page", 1), number(request, "size", 20)))
@@ -210,6 +221,26 @@ public class QslEndpoint implements CustomEndpoint {
                         .bodyValue(new ApiModels.Error(error.getStatusCode().value(),
                             error.getReason() == null ? "请求无效" : error.getReason()))))
             .build();
+    }
+
+    private Mono<?> auditQuery(Actor actor, ServerRequest request, String callsignId) {
+        String date = request.queryParam("date").orElse(null);
+        int page = number(request, "page", 1);
+        int size = number(request, "size", 20);
+        String objectId = request.queryParam("objectId").orElse(null);
+        if (date != null) {
+            for (String key : new String[] {"from", "to", "callsignId", "actor", "resource", "action"}) {
+                if (request.queryParam(key).isPresent()) {
+                    return Mono.error(InputText.invalid("date 单日查询不能与日期范围或新增筛选混用"));
+                }
+            }
+            return callsignId == null ? audit.forSite(actor, date, objectId, page, size)
+                : audit.forInstance(actor, callsignId, date, objectId, page, size);
+        }
+        var query = AuditQuery.of(request.queryParam("from").orElse(null), request.queryParam("to").orElse(null),
+            request.queryParam("callsignId").orElse(null), request.queryParam("actor").orElse(null),
+            request.queryParam("resource").orElse(null), request.queryParam("action").orElse(null), objectId, page, size);
+        return callsignId == null ? audit.forSite(actor, query) : audit.forInstance(actor, callsignId, query);
     }
 
     private static <T> Mono<T> body(ServerRequest request, Class<T> type) {

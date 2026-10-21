@@ -6,6 +6,7 @@ import static com.bi1kbu.qsl.api.InputText.optional;
 import static com.bi1kbu.qsl.api.InputText.required;
 
 import com.bi1kbu.qsl.qso.QsoFields;
+import com.bi1kbu.qsl.qso.CallsignSubject;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -83,7 +84,24 @@ public final class QsoInput {
         }
         return new QsoFields(qsoDate, time, station, call, mode, band,
             freq == null ? null : new BigDecimal(freq),
-            myCity, myGridsquare, qth, address, gridsquare);
+            myCity, myGridsquare, qth, address, gridsquare,
+            optional(input.callSubject(), "对方档案主体", 64) == null
+                ? null : CallsignSubject.resolve(call, input.callSubject()),
+            optional(input.myRig(), "我方设备", 500), optional(input.myAntenna(), "我方天线", 500),
+            optional(input.myFeedline(), "我方馈线", 500), power(input.txPwr(), "我方发射功率"),
+            optional(input.rig(), "对方设备", 500), optional(input.antenna(), "对方天线", 500),
+            optional(input.feedline(), "对方馈线", 500), power(input.rxPwr(), "对方发射功率"));
+    }
+
+    private static BigDecimal power(String value, String label) {
+        String text = optional(value, label, 32);
+        if (text == null) {
+            return null;
+        }
+        if (!text.matches("[0-9]+(\\.[0-9]+)?")) {
+            throw invalid(label + "须为非负 W 十进制数");
+        }
+        return new BigDecimal(text);
     }
 
     public interface Fields {
@@ -99,5 +117,14 @@ public final class QsoInput {
         String qth();
         String address();
         String gridsquare();
+        String callSubject();
+        String myRig();
+        String myAntenna();
+        String myFeedline();
+        String txPwr();
+        String rig();
+        String antenna();
+        String feedline();
+        String rxPwr();
     }
 }

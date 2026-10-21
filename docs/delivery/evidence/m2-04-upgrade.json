@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "recordedAt": "2026-10-21T02:56:02.886362+00:00",
+  "controlledSnapshotsCompared": [
+    "m203Qso",
+    "m203Card",
+    "m202Qso",
+    "m202Parcel",
+    "m202Card",
+    "receipt"
+  ],
+  "newActivityNamesRemainUnknown": true,
+  "comparison": "All prior controlled fields and receipt result equal; only added activityName null fields excluded from prior-shape comparison."
+}

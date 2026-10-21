@@ -1,0 +1,20 @@
+{
+  "base": "http://127.0.0.1:8091",
+  "checkedAt": "2026-10-20T13:37:47.278014+00:00",
+  "dedicatedFixture": "instance-a6761321-f84d-3cd6-b806-e4349a70b3b7",
+  "desktopAssignmentSubmitted": true,
+  "desktopBlockSubmitted": true,
+  "ordinaryRestartReadOnlyPageObserved": true,
+  "desktopUnblockSubmitted": true,
+  "formerOwnerDenied": true,
+  "newOwnerHasManagement": true,
+  "legacyBindingWarningObservedWithoutMutation": true,
+  "narrowScreen": "deferred by user",
+  "screenshots": [
+    "m2-02-ui-assigned.png",
+    "m2-02-ui-blocked.png",
+    "m2-02-ui-readonly.png",
+    "m2-02-ui-legacy-binding.png",
+    "m2-02-ui-unblocked.png"
+  ]
+}

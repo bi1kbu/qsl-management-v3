@@ -1,7 +1,6 @@
 package com.bi1kbu.qsl.security;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Set;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -13,17 +12,12 @@ import org.springframework.web.server.WebFilterChain;
 import reactor.core.publisher.Mono;
 import run.halo.app.security.AdditionalWebFilter;
 
-/** Direct storage access must not bypass business invariants or complete-content auditing. */
+/** Private business data and audit rules require controlled business endpoints. */
 @Component
 public class StorageWriteGuard implements AdditionalWebFilter {
-    private static final Set<HttpMethod> READ_METHODS = Set.of(
-        HttpMethod.GET, HttpMethod.HEAD, HttpMethod.OPTIONS);
     private static final byte[] REJECTION = ("{\"status\":403,\"message\":"
-        + "\"请通过 QSL 业务接口操作；禁止直接写入或绕过完整卡片内容审计\"}")
+        + "\"请通过 QSL 业务接口操作；禁止直接读取或写入业务存储\"}")
         .getBytes(StandardCharsets.UTF_8);
-    private final ServerWebExchangeMatcher privateContent = ServerWebExchangeMatchers.pathMatchers(
-        "/apis/qsl.halo.run/*/cards", "/apis/qsl.halo.run/*/cards/**",
-        "/apis/qsl.halo.run/*/parcels", "/apis/qsl.halo.run/*/parcels/**");
     private final ServerWebExchangeMatcher storage =
         ServerWebExchangeMatchers.pathMatchers("/apis/qsl.halo.run/**");
 
@@ -33,8 +27,7 @@ public class StorageWriteGuard implements AdditionalWebFilter {
         if (HttpMethod.OPTIONS.equals(method)) {
             return chain.filter(exchange);
         }
-        var matcher = READ_METHODS.contains(method) ? privateContent : storage;
-        return matcher.matches(exchange).flatMap(match -> {
+        return storage.matches(exchange).flatMap(match -> {
             if (!match.isMatch()) {
                 return chain.filter(exchange);
             }

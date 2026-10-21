@@ -1,0 +1,17 @@
+{
+  "origin": "http://127.0.0.1:8091",
+  "passed": true,
+  "version": "3.0.0-m2.1",
+  "comparedObjectKinds": [
+    "instance",
+    "qso",
+    "card",
+    "flow",
+    "parcel",
+    "grants"
+  ],
+  "comparedAccounts": 7,
+  "grantRecords": 5,
+  "exactSnapshotComparison": true,
+  "sameRoleTemplatesSurvivedReinstallation": true
+}

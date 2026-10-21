@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { IconBookRead, IconTeam, VButton, VEmpty, VPageHeader } from '@halo-dev/components'
+import { IconBookRead, IconTeam, VAlert, VButton, VEmpty, VPageHeader } from '@halo-dev/components'
 import { computed, onMounted, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { api, type CallsignInstance, type RequestFailure } from '../api'
@@ -31,7 +31,7 @@ const loadCurrent = () =>
   callsignId.value ? current.run(() => api.instance(callsignId.value)) : current.clear()
 const reloadScope = () => Promise.all([loadInstances(), loadCurrent()])
 onMounted(loadInstances)
-watch(callsignId, loadCurrent, { immediate: true, flush: 'sync' })
+watch(() => route.fullPath, loadCurrent, { immediate: true, flush: 'sync' })
 
 useInstanceRouteScope(computed(() => Boolean(current.data.value)))
 
@@ -39,15 +39,17 @@ async function selectInstance(event: Event) {
   const select = event.target as HTMLSelectElement
   const nextId = select.value
   // Resource identifiers belong to their original instance; switching leaves their detail page.
-  const listRoute = route.params.qsoId
-    ? 'QslQsoRecords'
-    : route.params.cardId
-      ? 'QslCardRecords'
-      : route.params.parcelId
-        ? 'QslParcels'
-        : route.params.designId
-          ? 'QslStock'
-          : undefined
+  const listRoute = route.params.activityId
+    ? 'QslActivities'
+    : route.params.qsoId
+      ? 'QslQsoRecords'
+      : route.params.cardId
+        ? 'QslCardRecords'
+        : route.params.parcelId
+          ? 'QslParcels'
+          : route.params.designId
+            ? 'QslStock'
+            : undefined
   await router.push(
     listRoute
       ? { name: listRoute, query: { callsignId: nextId } }
@@ -140,6 +142,13 @@ function accessDenied(failure: RequestFailure) {
           @retry="reloadScope"
         />
         <template v-if="current.data.value && instances.data.value">
+          <VAlert
+            v-if="current.data.value.blocked"
+            :closable="false"
+            type="warning"
+            title="此实例已封锁，当前仅可查看"
+            description="普通账号后台访问与原收件确认链接已暂停，超管仅可查看及办理治理操作，普通业务写入暂停。可在团队管理中解封；库存和寄送事实保持不变。"
+          />
           <nav :aria-label="`${moduleTitle}导航`" class="qsl-text-xs qsl-text-gray-500">
             <RouterLink
               :to="{ name: overviewRoute, query: { callsignId } }"
@@ -154,6 +163,14 @@ function accessDenied(failure: RequestFailure) {
                 >通联记录</RouterLink
               >
             </template>
+            <template v-if="route.params.activityId">
+              <span> / </span>
+              <RouterLink
+                :to="{ name: 'QslActivities', query: { callsignId } }"
+                class="hover:qsl-text-gray-900 hover:qsl-underline"
+                >活动管理</RouterLink
+              >
+            </template>
             <template v-if="route.params.cardId || route.params.designId">
               <span> / </span>
               <RouterLink
@@ -166,12 +183,22 @@ function accessDenied(failure: RequestFailure) {
               >
             </template>
             <span v-if="route.meta.title !== moduleTitle"> / {{ route.meta.title }}</span>
-            <span v-if="!current.data.value.canWrite"> · 只读</span>
+            <span
+              v-if="
+                !(
+                  current.data.value.permissions.p01Operate ||
+                  current.data.value.permissions.p02Operate ||
+                  current.data.value.permissions.p03Operate
+                )
+              "
+            >
+              · 只读</span
+            >
           </nav>
           <RouterView v-slot="{ Component }">
             <component
               :is="Component"
-              :key="`${callsignId}:${String(route.params.qsoId || route.params.cardId || route.params.designId || '')}`"
+              :key="`${callsignId}:${String(route.params.qsoId || route.params.cardId || route.params.designId || route.params.activityId || '')}`"
               :instance="current.data.value"
               @instance-updated="instanceUpdated"
               @access-denied="accessDenied"

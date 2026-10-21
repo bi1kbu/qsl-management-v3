@@ -23,29 +23,40 @@ public final class ApiModels {
     }
 
     public record Instance(String callsignId, String callsign, String ownerUsername,
-                           Instant createdAt, DefaultActivity defaultActivity, boolean canWrite,
+                           Instant createdAt, DefaultActivity defaultActivity, InstancePermissions permissions,
                            long version, CallsignProfile profile, String updatedBy,
-                           Instant updatedAt, boolean auditPending) {
+                           Instant updatedAt, boolean auditPending, boolean blocked) {
     }
 
     public record IncompleteInstance(String callsignId, String callsign, String ownerUsername,
                                      Instant createdAt) {
     }
 
-    public record Instances(List<Instance> items, List<IncompleteInstance> incompleteItems, boolean canCreate) {
+    public record InstancePermissions(boolean p01Operate, boolean p01Manage, boolean p02Operate,
+                                      boolean p02Manage, boolean p03Operate, boolean p03Manage,
+                                      boolean manageGrants, boolean readAudit, boolean viewDeletedCards,
+                                      boolean readReceiptLink, boolean p01AuditRecovery,
+                                      boolean p02AuditRecovery, boolean p03AuditRecovery) {
+    }
+
+    public record Instances(List<Instance> items, List<IncompleteInstance> incompleteItems,
+                            boolean canCreate, boolean canManageSiteGrants, boolean canManageSiteGovernance) {
     }
 
     public record CreateQso(String requestId, String qsoDate, String timeOn,
                             String stationCallsign, String call, String mode, String band,
                             String freq, String myCity, String myGridsquare, String qth,
-                            String address, String gridsquare) implements QsoInput.Fields {
+                            String address, String gridsquare, String callSubject, String myRig,
+                            String myAntenna, String myFeedline, String txPwr, String rig,
+                            String antenna, String feedline, String rxPwr, String activityId) implements QsoInput.Fields {
     }
 
     public record EditQso(
         @tools.jackson.databind.annotation.JsonDeserialize(using = IntegerInput.class) Long version,
         String qsoDate, String timeOn, String stationCallsign, String call, String mode, String band,
-        String freq, String myCity, String myGridsquare, String qth, String address, String gridsquare)
-        implements QsoInput.Fields {
+        String freq, String myCity, String myGridsquare, String qth, String address, String gridsquare,
+        String callSubject, String myRig, String myAntenna, String myFeedline, String txPwr,
+        String rig, String antenna, String feedline, String rxPwr) implements QsoInput.Fields {
     }
 
     @JsonInclude(JsonInclude.Include.ALWAYS)
@@ -54,7 +65,10 @@ public final class ApiModels {
                           String band, String freq, String myCity, String myGridsquare,
                           String qth, String address, String gridsquare, String createdBy,
                           Instant createdAt, long version, String updatedBy, Instant updatedAt,
-                          boolean auditPending) {
+                          boolean auditPending, String callSubject, String myRig, String myAntenna,
+                          String myFeedline, String txPwr, String rig, String antenna,
+                          String feedline, String rxPwr, boolean referencePending,
+                          List<String> referenceWarnings, String contactProfileId, String activityName) {
         public static QsoView from(Qso qso) {
             var spec = qso.getSpec();
             var fields = spec.fields();
@@ -63,7 +77,11 @@ public final class ApiModels {
                 fields.mode(), fields.band(), fields.freq() == null ? null : fields.freq().toPlainString(), fields.myCity(),
                 fields.myGridsquare(), fields.qth(), fields.address(), fields.gridsquare(),
                 spec.createdBy(), spec.createdAt(), qso.getMetadata().getVersion(),
-                spec.updatedBy(), spec.updatedAt(), qso.getPendingAudit() != null);
+                spec.updatedBy(), spec.updatedAt(), qso.getPendingAudit() != null, fields.callSubject(),
+                fields.myRig(), fields.myAntenna(), fields.myFeedline(),
+                fields.txPwr() == null ? null : fields.txPwr().toPlainString(), fields.rig(),
+                fields.antenna(), fields.feedline(), fields.rxPwr() == null ? null : fields.rxPwr().toPlainString(),
+                qso.getPendingReference() != null, qso.getReferenceWarnings(), qso.getContactProfileId(), qso.getActivityName());
         }
     }
 

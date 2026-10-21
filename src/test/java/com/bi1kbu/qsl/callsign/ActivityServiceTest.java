@@ -1,0 +1,243 @@
+package com.bi1kbu.qsl.callsign;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import com.bi1kbu.qsl.api.RequestIdentity;
+import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.audit.AuditWriter;
+import com.bi1kbu.qsl.security.AccessControl.Actor;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import reactor.core.publisher.Mono;
+import reactor.core.publisher.Sinks;
+import run.halo.app.extension.ReactiveExtensionClient;
+import tools.jackson.databind.json.JsonMapper;
+
+class ActivityServiceTest {
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+    private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
+    private final CallsignService callsigns = mock(CallsignService.class);
+    private final CallsignOperations operations = new CallsignOperations();
+    private final AuditWriter writer = mock(AuditWriter.class);
+    private final ActivityService service = new ActivityService(client, callsigns, operations, writer);
+    private final Actor actor = new Actor("alice", false, true, true);
+    private final Map<String, Activity> records = new LinkedHashMap<>();
+    private final Map<String, AuditEvent> events = new LinkedHashMap<>();
+
+    @BeforeEach
+    void storage() {
+        operations.indexesReady();
+        var instance = new CallsignInstance();
+        instance.setMetadata(RequestIdentity.metadata("a"));
+        instance.setSpec(new CallsignInstance.Spec("BI1KBU", "alice", "default-a", true, false,
+            "alice", Instant.EPOCH, "alice", Instant.EPOCH, Instant.EPOCH, 0));
+        when(callsigns.requireAccessible(actor, "a")).thenReturn(Mono.just(instance));
+        when(callsigns.requireOperation(actor, "a", PermissionNode.P02)).thenReturn(Mono.just(instance));
+        when(callsigns.requireManagement(actor, "a", PermissionNode.P02)).thenReturn(Mono.just(instance));
+        when(callsigns.requireAuditRecovery(actor, "a", PermissionNode.P02)).thenReturn(Mono.just(instance));
+        when(client.fetch(eq(Activity.class), anyString())).thenAnswer(call ->
+            Mono.fromSupplier(() -> copy(records.get(call.getArgument(1)))));
+        when(client.create(any(Activity.class))).thenAnswer(call ->
+            Mono.fromSupplier(() -> persist(call.getArgument(0), true)));
+        when(client.update(any(Activity.class))).thenAnswer(call ->
+            Mono.fromSupplier(() -> persist(call.getArgument(0), false)));
+        auditWorks();
+    }
+
+    @Test
+    void oldDefaultActivityReadsAsEmptyWithoutWritingOrInventingStationFacts() {
+        var value = new Activity();
+        value.setMetadata(RequestIdentity.metadata("default-a"));
+        value.getMetadata().setVersion(1L);
+        value.setSpec(new Activity.Spec("a", "默认活动", true, "alice", Instant.EPOCH, "alice", Instant.EPOCH));
+        records.put("default-a", value);
+        var view = service.get(actor, "a", "default-a").block();
+        assertThat(view.defaultActivity()).isTrue();
+        assertThat(view.template()).isEqualTo(Activity.Template.empty());
+        assertThat(view.startsAt()).isNull();
+        assertThat(view.deleted()).isFalse();
+        assertThat(records.get("default-a").getDetails()).isNull();
+        assertStatus(409, () -> service.state(actor, "a", "default-a", new ActivityModels.State(1L, true)).block());
+        assertThat(events).isEmpty();
+    }
+
+    @Test
+    void creationNormalizesSuffixAndPowerButAllowsIncompleteTemplate() {
+        var value = service.create(actor, "a", input("custom/12", new Activity.Template(null, "天线", null,
+            "005.500", null, "OM89"))).block();
+        assertThat(value.callsignSuffix()).isEqualTo("/CUSTOM/12");
+        assertThat(value.template().txPwr()).isEqualTo("5.5");
+        assertThat(value.template().myRig()).isNull();
+        assertThat(value.defaultActivity()).isFalse();
+        assertThat(events.values()).allSatisfy(event -> {
+            assertThat(event.callsignId()).isEqualTo("a");
+            assertThat(event.resource()).isEqualTo("Activity");
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/P", "/M", "/QRP", "/自定义", "A//B", "/A/", "A B", "Ａ", "/ß"})
+    void validatesAsciiSegmentsWithoutCounterpartSuffixWhitelist(String suffix) {
+        if (suffix.equals("/P") || suffix.equals("/M") || suffix.equals("/QRP")) {
+            assertThat(service.create(actor, "a", input(suffix, null)).block().callsignSuffix()).isEqualTo(suffix);
+        } else {
+            assertStatus(400, () -> service.create(actor, "a", input(suffix, null)).block());
+        }
+    }
+
+    @Test
+    void validatesDateOrderingAndTemplateGridAndPower() {
+        var base = input(null, null);
+        assertStatus(400, () -> service.create(actor, "a", new ActivityModels.Input(base.requestId(), null,
+            base.name(), null, Instant.parse("2026-10-22T00:00:00Z"), Instant.parse("2026-10-21T00:00:00Z"),
+            null, null)).block());
+        assertStatus(400, () -> service.create(actor, "a", input(null,
+            new Activity.Template(null, null, null, "-1", null, null))).block());
+        assertStatus(400, () -> service.create(actor, "a", input(null,
+            new Activity.Template(null, null, null, null, null, "ZZ00"))).block());
+        assertThat(service.create(actor, "a", input(null, Activity.Template.empty())).block().template())
+            .isEqualTo(Activity.Template.empty());
+    }
+
+    @Test
+    void replayRetainsCurrentEditedDataAndRejectsDifferentCreationCommand() {
+        var command = input("X", null);
+        var original = service.create(actor, "a", command).block();
+        var edited = service.edit(actor, "a", original.id(), edit(original.version(), "更正名称")).block();
+        assertThat(service.create(actor, "a", command).block()).isEqualTo(edited);
+        assertStatus(409, () -> service.create(actor, "a", new ActivityModels.Input(command.requestId(), null,
+            "另一名称", null, null, null, "X", null)).block());
+        assertThat(records).hasSize(1);
+        assertThat(events).hasSize(2);
+    }
+
+    @Test
+    void deletionPreservesTemplateAndRequiresManagementWhileOperationCanEdit() {
+        var original = service.create(actor, "a", input("X", new Activity.Template("设备", null, null,
+            "10", "地点", null))).block();
+        when(callsigns.requireManagement(actor, "a", PermissionNode.P02)).thenReturn(Mono.error(
+            new ResponseStatusException(HttpStatus.FORBIDDEN, "需要管理权限")));
+        assertStatus(403, () -> service.state(actor, "a", original.id(), new ActivityModels.State(original.version(), true)).block());
+        var edited = service.edit(actor, "a", original.id(), edit(original.version(), "可编辑")).block();
+        assertThat(edited.name()).isEqualTo("可编辑");
+        var instance = callsigns.requireAccessible(actor, "a");
+        when(callsigns.requireManagement(actor, "a", PermissionNode.P02)).thenReturn(instance);
+        var deleted = service.state(actor, "a", original.id(), new ActivityModels.State(edited.version(), true)).block();
+        assertThat(deleted.deleted()).isTrue();
+        assertThat(deleted.template()).isEqualTo(edited.template());
+        assertStatus(409, () -> service.useForQso(actor, "a", original.id(), Mono::just).block());
+        assertStatus(409, () -> service.edit(actor, "a", original.id(), edit(deleted.version(), "不能编辑")).block());
+        var restored = service.state(actor, "a", original.id(), new ActivityModels.State(deleted.version(), false)).block();
+        assertThat(restored.deleted()).isFalse();
+        assertThat(restored.id()).isEqualTo(original.id());
+    }
+
+    @Test
+    void foreignActivityCannotBeReadEditedOrSelectedEvenWithInstancePermission() {
+        var value = new Activity();
+        value.setMetadata(RequestIdentity.metadata("foreign"));
+        value.getMetadata().setVersion(1L);
+        value.setSpec(new Activity.Spec("b", "外实例", false, "alice", Instant.EPOCH, "alice", Instant.EPOCH));
+        records.put("foreign", value);
+        assertStatus(404, () -> service.get(actor, "a", "foreign").block());
+        assertStatus(404, () -> service.edit(actor, "a", "foreign", edit(1L, "修改")).block());
+        assertStatus(404, () -> service.state(actor, "a", "foreign", new ActivityModels.State(1L, true)).block());
+        assertStatus(404, () -> service.useForQso(actor, "a", "foreign", Mono::just).block());
+        assertThat(events).isEmpty();
+    }
+
+    @Test
+    void auditFailureIsRecoverableWithoutChangingActorAndStaleVersionNeverWrites() {
+        when(writer.append(any(AuditEvent.class))).thenReturn(Mono.error(new IllegalStateException("offline")));
+        var command = input("X", null);
+        assertStatus(503, () -> service.create(actor, "a", command).block());
+        var stored = records.values().iterator().next();
+        String id = stored.getMetadata().getName();
+        var originalAudit = stored.getPendingAudit();
+        assertStatus(409, () -> service.edit(actor, "a", id, edit(stored.getMetadata().getVersion(), "修改")).block());
+        assertStatus(409, () -> service.useForQso(actor, "a", id, Mono::just).block());
+        auditWorks();
+        var recovered = service.retryAudit(actor, "a", id).block();
+        assertThat(recovered.auditPending()).isFalse();
+        assertThat(events.values()).containsExactly(originalAudit);
+        assertThat(recovered.updatedAt()).isEqualTo(originalAudit.occurredAt());
+        assertStatus(409, () -> service.edit(actor, "a", id, edit(0L, "过期")).block());
+        assertThat(service.create(actor, "a", command).block()).isEqualTo(recovered);
+    }
+
+    @Test
+    void qsoSelectionHoldsQueueUntilCreationCompletesSoDeletionCannotInterleave() {
+        var value = service.create(actor, "a", input("X", null)).block();
+        var released = Sinks.<String>one();
+        var selected = new AtomicBoolean();
+        var deleted = new AtomicBoolean();
+        service.useForQso(actor, "a", value.id(), activity -> {
+            selected.set(true);
+            return released.asMono();
+        }).subscribe();
+        service.state(actor, "a", value.id(), new ActivityModels.State(value.version(), true))
+            .doOnNext(ignored -> deleted.set(true)).subscribe();
+        assertThat(selected).isTrue();
+        assertThat(deleted).isFalse();
+        assertThat(records.get(value.id()).details().deleted()).isFalse();
+        released.tryEmitValue("saved");
+        assertThat(deleted).isTrue();
+    }
+
+    private Activity persist(Activity source, boolean create) {
+        var value = copy(source);
+        var before = records.get(value.getMetadata().getName());
+        if (create) {
+            assertThat(before).isNull();
+            value.getMetadata().setVersion(1L);
+        } else {
+            if (before == null || !before.getMetadata().getVersion().equals(value.getMetadata().getVersion())) {
+                throw new OptimisticLockingFailureException("stale");
+            }
+            value.getMetadata().setVersion(before.getMetadata().getVersion() + 1);
+        }
+        records.put(value.getMetadata().getName(), copy(value));
+        return copy(value);
+    }
+
+    private void auditWorks() {
+        when(writer.append(any(AuditEvent.class))).thenAnswer(call -> Mono.fromRunnable(() -> {
+            var event = (AuditEvent) call.getArgument(0);
+            events.putIfAbsent(event.id(), event);
+        }));
+    }
+
+    private static ActivityModels.Input input(String suffix, Activity.Template template) {
+        return new ActivityModels.Input(UUID.randomUUID().toString(), null, "野外活动", "中文说明",
+            null, null, suffix, template);
+    }
+
+    private static ActivityModels.Input edit(Long version, String name) {
+        return new ActivityModels.Input(null, version, name, null, null, null, null, null);
+    }
+
+    private static Activity copy(Activity value) {
+        return value == null ? null : JSON.readValue(JSON.writeValueAsString(value), Activity.class);
+    }
+
+    private static void assertStatus(int status, Runnable action) {
+        assertThatThrownBy(action::run).isInstanceOfSatisfying(ResponseStatusException.class,
+            error -> assertThat(error.getStatusCode().value()).isEqualTo(status));
+    }
+}

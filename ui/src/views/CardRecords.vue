@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { VButton, VCard, VEmpty } from '@halo-dev/components'
+import { VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { CallsignInstance, RequestFailure } from '../api'
@@ -19,16 +19,22 @@ const page = computed(() => {
 })
 const deleted = computed(() => route.query.deleted === 'true')
 const pending = computed(() => !deleted.value && route.query.pending === 'true')
-const { data, loading, failure, run } = useScopedRequest<Page<CardSummary>>()
-const load = () =>
-  run(() =>
+const { data, loading, failure, run, clear } = useScopedRequest<Page<CardSummary>>()
+const deniedDeleted = computed(() => deleted.value && !props.instance.permissions.viewDeletedCards)
+const load = () => {
+  if (deniedDeleted.value) {
+    clear()
+    return Promise.resolve(undefined)
+  }
+  return run(() =>
     deleted.value
       ? cardApi.deletedCards(props.instance.callsignId, page.value)
       : pending.value
         ? cardApi.pendingCards(props.instance.callsignId, page.value)
         : cardApi.cards(props.instance.callsignId, page.value),
   )
-watch([page, pending, deleted], load, { immediate: true })
+}
+watch([page, pending, deleted, deniedDeleted], load, { immediate: true })
 watch(failure, (value) => {
   if (value?.forbidden) emit('access-denied', value)
 })
@@ -58,6 +64,7 @@ const turnPage = (value: number) =>
           >{{ pending ? '全部记录' : '待补审计' }}</VButton
         >
         <VButton
+          v-if="instance.permissions.viewDeletedCards"
           size="sm"
           :route="{
             name: 'QslCardRecords',
@@ -66,7 +73,7 @@ const turnPage = (value: number) =>
           >{{ deleted ? '正常记录' : '已软删除' }}</VButton
         >
         <VButton
-          v-if="instance.canWrite"
+          v-if="instance.permissions.p03Operate"
           type="secondary"
           size="sm"
           :route="{ name: 'QslCardCreate', query: { callsignId: instance.callsignId } }"
@@ -74,6 +81,7 @@ const turnPage = (value: number) =>
         >
       </div></template
     >
+    <VAlert v-if="deniedDeleted" type="warning" :closable="false" title="无权查看已软删除卡片" />
     <RequestState :loading="loading" :failure="failure" @retry="load" />
     <template v-if="data">
       <VEmpty

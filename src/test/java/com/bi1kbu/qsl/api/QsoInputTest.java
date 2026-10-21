@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.charset.StandardCharsets;
+import java.math.BigDecimal;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -16,8 +18,67 @@ import org.springframework.core.io.buffer.DefaultDataBufferFactory;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.json.JacksonJsonDecoder;
 import org.springframework.web.server.ResponseStatusException;
+import run.halo.app.infra.utils.JsonUtils;
 
 class QsoInputTest {
+    @Test
+    void preservesBothStationsEquipmentAndExactPowerIncludingZero() {
+        var fields = QsoInput.validate(equipment(Map.of("callSubject", " bg4abc ",
+            "myRig", " 自制设备 ", "myAntenna", "倒V", "myFeedline", "馈线甲", "txPwr", "5.000",
+            "rig", "设备乙", "antenna", "八木", "feedline", "馈线乙", "rxPwr", "0.00")));
+        assertThat(fields.call()).isEqualTo("BG4ABC");
+        assertThat(fields.callSubject()).isEqualTo("BG4ABC");
+        assertThat(fields.myRig()).isEqualTo("自制设备");
+        assertThat(fields.myAntenna()).isEqualTo("倒V");
+        assertThat(fields.myFeedline()).isEqualTo("馈线甲");
+        assertThat(fields.rig()).isEqualTo("设备乙");
+        assertThat(fields.antenna()).isEqualTo("八木");
+        assertThat(fields.feedline()).isEqualTo("馈线乙");
+        assertThat(fields.txPwr()).isEqualTo(new BigDecimal("5"));
+        assertThat(fields.rxPwr()).isEqualTo(BigDecimal.ZERO);
+    }
+
+    @Test
+    void missingEquipmentAndHistoricalProfileIdentityRemainUnknown() {
+        var fields = QsoInput.validate(equipment(Map.of("call", "JA1/BG4ABC/P", "myRig", " ", "rxPwr", " ")));
+        assertThat(fields.callSubject()).isNull();
+        assertThat(fields.myRig()).isNull();
+        assertThat(fields.rig()).isNull();
+        assertThat(fields.txPwr()).isNull();
+        assertThat(fields.rxPwr()).isNull();
+    }
+
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"myRig", "myAntenna", "myFeedline", "rig", "antenna", "feedline"})
+    void boundsEachEquipmentTextField(String field) {
+        assertThat(QsoInput.validate(equipment(Map.of(field, "设".repeat(500))))).isNotNull();
+        assertThatThrownBy(() -> QsoInput.validate(equipment(Map.of(field, "设".repeat(501)))))
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("超过 500");
+    }
+
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"-1", "+1", "1e2", "NaN", "1 W", ".5", "1.", "1,000", "123456789012345678901234567890123"})
+    void rejectsInvalidOrUnboundedPowerForEitherStation(String value) {
+        for (String field : new String[] {"txPwr", "rxPwr"}) {
+            assertThatThrownBy(() -> QsoInput.validate(equipment(Map.of(field, value))))
+                .isInstanceOf(ResponseStatusException.class).hasMessageContaining("功率");
+        }
+    }
+
+    private static ApiModels.CreateQso equipment(Map<String, String> values) {
+        var fields = new LinkedHashMap<String, String>();
+        fields.put("qsoDate", "2026-10-20");
+        fields.put("timeOn", "12:34");
+        fields.put("stationCallsign", "BI1KBU/P");
+        fields.put("call", "BG4ABC");
+        fields.put("mode", "SSB");
+        fields.put("band", "20m");
+        fields.put("myCity", "北京");
+        fields.put("qth", "上海");
+        fields.putAll(values);
+        return JsonUtils.jsonToObject(JsonUtils.objectToJson(fields), ApiModels.CreateQso.class);
+    }
+
     @Test
     void editVersionUsesExactJsonIntegerTokens() {
         assertThat(decodeEdit("{\"version\":123}").version()).isEqualTo(123L);
@@ -56,7 +117,9 @@ class QsoInputTest {
             .isInstanceOf(ResponseStatusException.class).hasMessageContaining(message);
         var edit = new ApiModels.EditQso(1L, fields.qsoDate(), fields.timeOn(), fields.stationCallsign(),
             fields.call(), fields.mode(), fields.band(), fields.freq(), fields.myCity(), fields.myGridsquare(),
-            fields.qth(), fields.address(), fields.gridsquare());
+            fields.qth(), fields.address(), fields.gridsquare(),
+            fields.callSubject(), fields.myRig(), fields.myAntenna(), fields.myFeedline(), fields.txPwr(),
+            fields.rig(), fields.antenna(), fields.feedline(), fields.rxPwr());
         assertThatThrownBy(() -> QsoInput.validate(edit))
             .isInstanceOf(ResponseStatusException.class).hasMessageContaining(message);
     }
@@ -64,7 +127,8 @@ class QsoInputTest {
     @Test
     void manualEditCanClearOptionalFieldsWithoutReplacingThemFromOtherSources() {
         var actual = QsoInput.validate(new ApiModels.EditQso(1L, "2026-10-18", "00:00",
-            "BI1KBU/P", "BG4ABC", "SSB", "20m", " ", "北京", "", "", "通信地址", ""));
+            "BI1KBU/P", "BG4ABC", "SSB", "20m", " ", "北京", "", "", "通信地址", "",
+            null, null, null, null, null, null, null, null, null));
         assertThat(actual.freq()).isNull();
         assertThat(actual.myGridsquare()).isNull();
         assertThat(actual.qth()).isNull();
@@ -100,7 +164,8 @@ class QsoInputTest {
     @Test
     void rejectsModeThatIsOnlyAnImportAliasOrSubmode() {
         var invalid = new ApiModels.CreateQso("irrelevant", "2026-10-17", "12:34", "BI1KBU",
-            "BG4ABC", "USB", "20m", null, "北京", null, "上海", null, null);
+            "BG4ABC", "USB", "20m", null, "北京", null, "上海", null, null,
+            null, null, null, null, null, null, null, null, null, null);
         assertThatThrownBy(() -> QsoInput.validate(invalid)).hasMessageContaining("正式 MODE");
     }
 
@@ -108,7 +173,8 @@ class QsoInputTest {
                                    String myCity, String myGrid, String qth, String address,
                                    String grid) {
         return new ApiModels.CreateQso("irrelevant-for-field-validation", date, time, "BI1KBU/P", "BG4ABC", "SSB", band, freq,
-            myCity, myGrid, qth, address, grid);
+            myCity, myGrid, qth, address, grid,
+            null, null, null, null, null, null, null, null, null, null);
     }
 
     private static ApiModels.EditQso decodeEdit(String json) {

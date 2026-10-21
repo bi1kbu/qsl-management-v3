@@ -16,6 +16,7 @@ import com.bi1kbu.qsl.card.StockModels;
 import com.bi1kbu.qsl.card.StockService;
 import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.qso.QsoOperations;
+import com.bi1kbu.qsl.qso.QsoProbeSupport;
 import com.bi1kbu.qsl.qso.QsoService;
 import com.bi1kbu.qsl.security.AccessControl;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
@@ -73,7 +74,7 @@ public class M1ReturnProbeEndpoint implements CustomEndpoint {
         return RouterFunctions.route()
             .POST("/prepare-ui", request -> administrator().flatMap(actor ->
                 Mono.fromCallable(() -> {
-                    var owner = new Actor("m0-owner-a", false, true);
+                    var owner = new Actor("m0-owner-a", false, true, true);
                     String instanceId = instance(owner);
                     var fixture = fixture(owner, instanceId);
                     expectStatus(503, () -> await(parcels(failing(7, false))
@@ -107,7 +108,7 @@ public class M1ReturnProbeEndpoint implements CustomEndpoint {
     private Report verify(Actor administrator) {
         Instant started = Instant.now();
         var checks = new ArrayList<Check>();
-        var owner = new Actor("m0-owner-a", false, true);
+        var owner = new Actor("m0-owner-a", false, true, true);
         String instanceId = instance(owner);
         for (int step = 1; step <= 8; step++) {
             final int position = step;
@@ -258,9 +259,12 @@ public class M1ReturnProbeEndpoint implements CustomEndpoint {
     private Fixture fixture(Actor owner, String instanceId) {
         var qsoOperations = new QsoOperations();
         qsoOperations.indexesReady();
-        var qsos = new QsoService(client, callsigns, new AuditWriter(client), qsoOperations);
+        var qsos = new QsoService(client, callsigns, new AuditWriter(client), qsoOperations,
+            QsoProbeSupport.createReferences(client, access),
+            com.bi1kbu.qsl.qso.QsoProbeSupport.createActivities(client, callsigns));
         var qso = await(qsos.create(owner, instanceId, new ApiModels.CreateQso(key(), "2026-10-20", "12:34",
-            "TEST-M105/P", "TEST-DX/P", "SSB", "20m", null, "北京", null, null, "测试地址", null)));
+            "TEST-M105/P", "BG4ABC/P", "SSB", "20m", null, "北京", null, null, "测试地址", null,
+            null, null, null, null, null, null, null, null, null, null)));
         var stock = stock(client);
         var design = await(stock.createDesign(owner, instanceId, new StockModels.CreateDesign(key(), "退回探针卡款", null)));
         var batch = await(stock.createBatch(owner, instanceId,
@@ -271,7 +275,7 @@ public class M1ReturnProbeEndpoint implements CustomEndpoint {
         var made = await(cards.complete(owner, instanceId, created.cardId(),
             new CardModels.CompleteCard(created.version(), Card.ProductionMethod.HANDWRITTEN)));
         var parcel = await(parcels(client).create(owner, instanceId,
-            new ParcelModels.CreateParcel(key(), made.cardId(), made.version(), "TEST-DX",
+            new ParcelModels.CreateParcel(key(), made.cardId(), made.version(), "BG4ABC",
                 "测试接收人", "测试通信地址", null, null, null, null)));
         return new Fixture(instanceId, made, parcel.parcelId(),
             new ParcelModels.ReturnCard(key(), parcel.version(), made.cardId(), made.version()),

@@ -38,23 +38,32 @@ watch(() => [props.parcel.parcelId, props.parcel.version], load, { immediate: tr
 watch(actions.failure, (failure) => {
   if (failure?.forbidden) emit('access-denied', failure)
 })
-const returnable = computed(
-  () =>
-    actions.data.value?.filter(
-      (card) =>
-        card.parcelId === props.parcel.parcelId && card.allowed.includes('RETURN_TO_PRODUCTION'),
-    ) ?? [],
+const returnable = computed(() =>
+  props.instance.permissions.p03Operate
+    ? (actions.data.value?.filter(
+        (card) =>
+          card.parcelId === props.parcel.parcelId && card.allowed.includes('RETURN_TO_PRODUCTION'),
+      ) ?? [])
+    : [],
 )
-const resumable = computed(() =>
-  actions.data.value?.some(
-    (card) => card.parcelId === props.parcel.parcelId && card.allowed.includes('RESUME_RETURN'),
-  ),
+const resumable = computed(
+  () =>
+    props.instance.permissions.p03Operate &&
+    actions.data.value?.some(
+      (card) => card.parcelId === props.parcel.parcelId && card.allowed.includes('RESUME_RETURN'),
+    ),
 )
 
 const selectedCard = computed(() => returnable.value.find((card) => card.cardId === selected.value))
 
 async function run(resume = false) {
-  if (props.disabled || saving.value || actions.loading.value) return
+  if (
+    props.disabled ||
+    saving.value ||
+    actions.loading.value ||
+    !props.instance.permissions.p03Operate
+  )
+    return
   const card = selectedCard.value
   if (resume ? !resumable.value : !card) return
   saving.value = true

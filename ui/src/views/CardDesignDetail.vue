@@ -47,7 +47,8 @@ function failed(cause: unknown) {
 }
 
 async function saveBatch() {
-  if (busy.value || !props.instance.canWrite || design.data.value?.auditPending) return
+  if (busy.value || !props.instance.permissions.p03Operate || design.data.value?.auditPending)
+    return
   const totalQuantity = stockQuantity(form.value.totalQuantity)
   const initialAvailable = stockQuantity(form.value.initialAvailable)
   if (!form.value.name.trim() || totalQuantity === null || initialAvailable === null) {
@@ -81,7 +82,7 @@ async function saveBatch() {
 }
 
 async function retryAudit(batchId?: string) {
-  if (busy.value || !props.instance.canWrite) return
+  if (busy.value || !props.instance.permissions.p03AuditRecovery) return
   retrying.value = batchId || 'design'
   error.value = ''
   try {
@@ -119,7 +120,7 @@ async function retryAudit(batchId?: string) {
       <AuditPendingNotice
         :pending="design.data.value.auditPending"
         :retrying="retrying === 'design'"
-        :can-retry="instance.canWrite && !saving"
+        :can-retry="instance.permissions.p03AuditRecovery && !saving"
         @retry="retryAudit()"
       />
       <VCard :title="design.data.value.name">
@@ -133,7 +134,7 @@ async function retryAudit(batchId?: string) {
       <VCard title="印刷批次与派生库存" :body-class="['!qsl-p-0']">
         <template #actions
           ><VButton
-            v-if="instance.canWrite && !creating"
+            v-if="instance.permissions.p03Operate && !creating"
             type="secondary"
             size="sm"
             :disabled="busy || design.data.value.auditPending"
@@ -185,7 +186,7 @@ async function retryAudit(batchId?: string) {
                     <template v-if="batch.auditPending"
                       ><p class="qsl-my-2 qsl-text-amber-700">审计待补记</p>
                       <VButton
-                        v-if="instance.canWrite"
+                        v-if="instance.permissions.p03AuditRecovery"
                         size="sm"
                         :disabled="busy"
                         :loading="retrying === batch.batchId"
@@ -215,7 +216,7 @@ async function retryAudit(batchId?: string) {
         ></template>
       </VCard>
       <form
-        v-if="creating && instance.canWrite"
+        v-if="creating && instance.permissions.p03Operate"
         class="qsl-max-w-3xl qsl-space-y-4"
         @submit.prevent="saveBatch"
       >

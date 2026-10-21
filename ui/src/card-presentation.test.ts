@@ -1,6 +1,11 @@
 import { expect, it } from 'vitest'
 import type { Card, CardActions } from './card-api'
-import { cardActionAllowed, cardStageText, cardSummary } from './card-presentation'
+import {
+  cardActionVisible,
+  cardActionAllowed,
+  cardStageText,
+  cardSummary,
+} from './card-presentation'
 
 const saved = (): Card => ({
   cardId: 'card-1',
@@ -24,8 +29,18 @@ const saved = (): Card => ({
     {
       qsoId: 'qso-1',
       activityId: 'activity-1',
+      activityName: null,
       stationCallsign: 'BI1KBU/P',
       call: 'BA1ABC',
+      callSubject: null,
+      myRig: null,
+      myAntenna: null,
+      myFeedline: null,
+      txPwr: null,
+      rig: null,
+      antenna: null,
+      feedline: null,
+      rxPwr: null,
       qsoDate: '2026-10-18',
       timeOn: '23:58',
       mode: 'CW',
@@ -93,4 +108,18 @@ it('被锁定退回任务只呈现服务端授予的继续动作，软删后仍�
   expect(cardActionAllowed(deleted, 'RETURN_TO_CREATION', 9)).toBe(true)
   expect(cardActionAllowed(deleted, 'COMPLETE', 9)).toBe(false)
   expect(cardActionAllowed(actions(['RELEASE']), 'RELEASE', 9)).toBe(true)
+})
+
+it('只读隐藏写入动作，操作可释放而管理才可软删除，服务端拒绝与版本变化始终优先', () => {
+  const allowed = actions(['EDIT', 'PACK', 'RELEASE', 'SOFT_DELETE'])
+  const read = { p03Operate: false, p03Manage: false }
+  const operate = { p03Operate: true, p03Manage: false }
+  const manage = { p03Operate: true, p03Manage: true }
+  for (const action of allowed.allowed)
+    expect(cardActionVisible(read, allowed, action, 9)).toBe(false)
+  expect(cardActionVisible(operate, allowed, 'RELEASE', 9)).toBe(true)
+  expect(cardActionVisible(operate, allowed, 'SOFT_DELETE', 9)).toBe(false)
+  expect(cardActionVisible(manage, allowed, 'SOFT_DELETE', 9)).toBe(true)
+  expect(cardActionVisible(manage, actions([]), 'SOFT_DELETE', 9)).toBe(false)
+  expect(cardActionVisible(manage, allowed, 'SOFT_DELETE', 10)).toBe(false)
 })

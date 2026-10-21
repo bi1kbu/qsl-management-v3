@@ -1,0 +1,392 @@
+{
+  "origin": "http://127.0.0.1:8091",
+  "recordedAt": "2026-10-21T02:55:41.096702+00:00",
+  "mode": "smoke",
+  "passed": true,
+  "checks": [
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "native callsign-admin creates instance",
+      "status": 201
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 201
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 201
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "default activity stays unique and stable",
+      "passed": true
+    },
+    {
+      "check": "default activity cannot be deleted",
+      "status": 409
+    },
+    {
+      "check": "private activity read needs instance access",
+      "status": 403
+    },
+    {
+      "check": "private activity read needs instance access",
+      "status": 403
+    },
+    {
+      "check": "private activity read needs instance access",
+      "status": 401
+    },
+    {
+      "check": "generic Extension path remains forbidden",
+      "status": 403
+    },
+    {
+      "check": "generic Extension path remains forbidden",
+      "status": 403
+    },
+    {
+      "check": "generic Extension path remains forbidden",
+      "status": 403
+    },
+    {
+      "check": "generic Extension path remains forbidden",
+      "status": 403
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 201
+    },
+    {
+      "check": "native operator role may use controlled activity GET",
+      "status": 200
+    },
+    {
+      "check": "read-only grant cannot create activity",
+      "status": 403
+    },
+    {
+      "check": "current P02 grant level",
+      "status": 200
+    },
+    {
+      "check": "P02 operation allows activity POST",
+      "status": 201
+    },
+    {
+      "check": "suffix and numeric station template normalized",
+      "passed": true
+    },
+    {
+      "check": "P02 operation allows activity PUT",
+      "status": 200
+    },
+    {
+      "check": "P02 recovery controlled route accessible",
+      "status": 200
+    },
+    {
+      "check": "P02 operation does not grant delete",
+      "status": 403
+    },
+    {
+      "check": "grant stays inside its instance",
+      "status": 403
+    },
+    {
+      "check": "activity ID is scoped",
+      "status": 404
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "current P02 grant level",
+      "status": 200
+    },
+    {
+      "check": "selected activity saved with QSO",
+      "status": 201
+    },
+    {
+      "check": "QSO retains selected activity identity and historical name",
+      "passed": true
+    },
+    {
+      "check": "QSO cannot select another instance activity",
+      "status": 404
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 201
+    },
+    {
+      "check": "Card independently snapshots activity name",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "activity edit and soft delete preserve QSO and Card snapshots",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 201
+    },
+    {
+      "check": "QSO create replay returns current QSO even after source activity deletion",
+      "passed": true
+    },
+    {
+      "check": "new QSO cannot select deleted activity",
+      "status": 409
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "normal and deleted activity lists use distinct indexed results",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "native callsign-admin may create bureau",
+      "status": 201
+    },
+    {
+      "check": "viewer and anonymous bureau reads denied",
+      "status": 403
+    },
+    {
+      "check": "viewer and anonymous bureau reads denied",
+      "status": 401
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "operator bureau capability is read-only",
+      "passed": true
+    },
+    {
+      "check": "operator cannot maintain formal bureaus",
+      "status": 403
+    },
+    {
+      "check": "operator cannot maintain formal bureaus",
+      "status": 403
+    },
+    {
+      "check": "operator cannot maintain formal bureaus",
+      "status": 403
+    },
+    {
+      "check": "operator cannot maintain formal bureaus",
+      "status": 403
+    },
+    {
+      "check": "every bureau save requires explicit postal facts and state",
+      "status": 400
+    },
+    {
+      "check": "disabled bureau edit does not relax required fields",
+      "status": 400
+    },
+    {
+      "check": "every bureau save requires explicit postal facts and state",
+      "status": 400
+    },
+    {
+      "check": "disabled bureau edit does not relax required fields",
+      "status": 400
+    },
+    {
+      "check": "every bureau save requires explicit postal facts and state",
+      "status": 400
+    },
+    {
+      "check": "disabled bureau edit does not relax required fields",
+      "status": 400
+    },
+    {
+      "check": "every bureau save requires explicit postal facts and state",
+      "status": 400
+    },
+    {
+      "check": "disabled bureau edit does not relax required fields",
+      "status": 400
+    },
+    {
+      "check": "every bureau save requires explicit postal facts and state",
+      "status": 400
+    },
+    {
+      "check": "disabled bureau edit does not relax required fields",
+      "status": 400
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "enabled bureau selectable and unknown verification stays null",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "disabled bureau removed from choices",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "deleted bureau removed from choices",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "bureau recovery RBAC path accessible to administrator",
+      "status": 200
+    },
+    {
+      "check": "current P02 grant level",
+      "status": 200
+    },
+    {
+      "check": "P03 cannot replace P02",
+      "status": 403
+    },
+    {
+      "check": "P03 cannot replace formal bureau role",
+      "status": 403
+    },
+    {
+      "check": "current P02 grant level",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200
+    },
+    {
+      "check": "legacy QSO/Card/parcel and original receipt link preserved",
+      "passed": true
+    }
+  ]
+}
