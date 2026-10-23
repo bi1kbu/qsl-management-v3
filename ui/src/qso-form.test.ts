@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Qso } from './api'
-import { emptyQso, qsoFormErrors, qsoToForm } from './qso-form'
+import { emptyQso, qsoFormErrors, qsoMissingFields, qsoToForm } from './qso-form'
 
 const valid = () => ({
   ...emptyQso('BI1KBU/P'),
@@ -45,6 +45,7 @@ describe('已保存 QSO 回填表单', () => {
   const saved = (): Qso => ({
     ...valid(),
     qsoId: 'qso-1',
+    deleted: false,
     callsignId: 'instance-1',
     activityId: 'activity-1',
     activityName: null,
@@ -57,6 +58,7 @@ describe('已保存 QSO 回填表单', () => {
     referencePending: false,
     referenceWarnings: [],
     contactProfileId: null,
+    importOrigin: null,
     freq: null,
     myGridsquare: null,
     qth: null,
@@ -114,6 +116,40 @@ describe('已保存 QSO 回填表单', () => {
     expect(input.freq).toBe('14.250')
   })
 
+  it('历史日期或时间未知时以空值回填表单', () => {
+    const input = qsoToForm({ ...saved(), qsoDate: null, timeOn: null })
+    expect(input.qsoDate).toBe('')
+    expect(input.timeOn).toBe('')
+  })
+
+  it('历史呼号或模式未知时安全回填且保留手工必填提示', () => {
+    const input = qsoToForm({
+      ...saved(),
+      stationCallsign: null,
+      call: null,
+      mode: null,
+      qsoDate: null,
+      timeOn: null,
+    })
+
+    expect(input.stationCallsign).toBe('')
+    expect(input.call).toBe('')
+    expect(input.mode).toBe('')
+    expect(qsoFormErrors(input)).toEqual(
+      expect.arrayContaining([
+        '请填写本次我方完整呼号。',
+        '请填写对方完整呼号。',
+        '请填写通联日期（UTC）。',
+        '开始时间请填写 HH:mm 或 HH:mm:ss（UTC），保留已知精度。',
+        '请填写通联模式。',
+      ]),
+    )
+    expect(qsoFormErrors(input, true)).toEqual([])
+    expect(qsoFormErrors({ ...input, qsoDate: 'not-a-date' }, true)).toContain(
+      '请填写通联日期（UTC）。',
+    )
+  })
+
   it('完整呼号及中文保留原文，修改表单不会篡改读取记录或携带身份字段', () => {
     const record = Object.freeze({ ...saved(), stationCallsign: 'BI1KBU/MM', call: 'BA1ABC/P' })
     const before = { ...record }
@@ -130,6 +166,90 @@ describe('已保存 QSO 回填表单', () => {
     input.address = ''
     expect(record).toEqual(before)
   })
+
+  it('扩展字段独立回填，修改嵌套表单不会改写已保存记录', () => {
+    const record = {
+      ...saved(),
+      details: {
+        qsoDateOff: '2026-10-17',
+        timeOff: '12:45:30',
+        freqRx: '14.251',
+        bandRx: '20m',
+        myCityIntl: 'Beijing',
+      },
+    }
+
+    const input = qsoToForm(record)
+
+    expect(input.details).toEqual(record.details)
+    expect(input.details).not.toBe(record.details)
+    input.details!.timeOff = '12:46'
+    expect(record.details.timeOff).toBe('12:45:30')
+  })
+
+  it('国际来源位置字段可满足双方最低位置资料要求', () => {
+    expect(
+      qsoFormErrors({
+        ...valid(),
+        myCity: '',
+        myGridsquare: '',
+        details: { myCityIntl: 'Beijing' },
+      }),
+    ).toEqual([])
+
+    for (const details of [{ qthIntl: 'Shanghai' }, { addressIntl: 'Shanghai postal address' }]) {
+      expect(
+        qsoFormErrors({
+          ...valid(),
+          qth: '',
+          gridsquare: '',
+          address: '',
+          details,
+        }),
+      ).toEqual([])
+    }
+  })
+
+  it('完整回填可编辑字段并排除记录、实例和活动身份字段', () => {
+    const input = qsoToForm({
+      ...saved(),
+      details: { qsoDateOff: '2026-10-17', timeOff: '12:45', rstSent: '59' },
+    })
+
+    expect(input).toMatchObject({
+      stationCallsign: 'BI1KBU/P',
+      call: 'BA1ABC',
+      callSubject: '',
+      qsoDate: '2026-10-17',
+      timeOn: '12:34',
+      mode: 'SSB',
+      band: '20m',
+      freq: '',
+      myCity: '北京',
+      myGridsquare: '',
+      qth: '',
+      address: '上海市邮寄地址',
+      gridsquare: '',
+      details: { qsoDateOff: '2026-10-17', timeOff: '12:45', rstSent: '59' },
+      confirmFrequencyConflict: false,
+    })
+    for (const identityField of [
+      'qsoId',
+      'callsignId',
+      'activityId',
+      'activityName',
+      'createdBy',
+      'createdAt',
+      'version',
+      'updatedBy',
+      'updatedAt',
+      'deleted',
+      'auditPending',
+      'contactProfileId',
+    ]) {
+      expect(input).not.toHaveProperty(identityField)
+    }
+  })
 })
 
 describe('双方设备和功率', () => {
@@ -145,5 +265,32 @@ describe('双方设备和功率', () => {
     expect(qsoFormErrors({ ...valid(), rxPwr: value })).toContain(
       '对方发射功率应为大于或等于 0 的十进制数，单位 W；未知请留空。',
     )
+  })
+})
+
+describe('缺项编辑确认资料', () => {
+  it('不区分来源：缺项单独列出，编辑合法性只拒绝已填非法值', () => {
+    const input = emptyQso('')
+    expect(qsoMissingFields(input)).toHaveLength(8)
+    expect(qsoFormErrors(input, true)).toEqual([])
+    expect(qsoFormErrors(input)).toEqual(qsoMissingFields(input))
+    expect(qsoFormErrors({ ...input, freq: '-1' }, true)).toContain(
+      '频率应为大于 0 的十进制数，单位 MHz。',
+    )
+    expect(qsoMissingFields(valid())).toEqual([])
+  })
+  it('位置互补包含国际字段，空白仍列为缺项', () => {
+    const input = {
+      ...valid(),
+      myCity: ' ',
+      address: '',
+      details: { myCityIntl: '北京', addressIntl: '上海' },
+    }
+    expect(qsoMissingFields(input)).toEqual([])
+    expect(qsoMissingFields({ ...input, details: {} })).toHaveLength(2)
+  })
+  it('重新读取后不携带上次缺项确认', () => {
+    const input = { ...valid(), confirmIncomplete: true }
+    expect(qsoToForm(input)).not.toHaveProperty('confirmIncomplete')
   })
 })

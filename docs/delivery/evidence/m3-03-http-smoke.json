@@ -1,0 +1,243 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T04:37:59.814803+00:00",
+  "mode": "smoke",
+  "passed": true,
+  "checks": [
+    {
+      "check": "check uncertain foreign-instance write",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "uncertain foreign QSO is identified before reuse",
+      "passed": true
+    },
+    {
+      "check": "reject cross-instance fill target",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "reject cross-instance import batch read",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "reject cross-instance fill task read",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "unshared operator cannot inspect fill task",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "unshared operator cannot preview write",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "unshared operator cannot open write review",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "unshared visitor cannot inspect fill task",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "anonymous caller cannot inspect task",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "QSO before source-bound deletion",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "soft-delete bound QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "upload deleted-binding",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirm deleted binding",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "deleted binding completed",
+      "passed": true
+    },
+    {
+      "check": "review deleted binding",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "soft-deleted source target retains binding and requires review",
+      "passed": true
+    },
+    {
+      "check": "resolve deleted binding NEW denied",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "review deleted binding after denial",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "resolve deleted binding SKIP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO deleted bound result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "deleted binding cannot create another QSO or mutate old one",
+      "passed": true
+    },
+    {
+      "check": "QSO snapshot primary",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO snapshot manualNew",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO snapshot anchor",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot merged sources",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch first",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries snapshot first",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch second",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries snapshot second",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch noid",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries snapshot noid",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch repeat",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries snapshot repeat",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch conflict",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries snapshot conflict",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch duplicateId",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries snapshot duplicateId",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch deletedBinding",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries snapshot deletedBinding",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot fill selected",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill items snapshot selected",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot fill activity",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill items snapshot activity",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot fill batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill items snapshot batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "private complete snapshot saved for actual restart readback",
+      "passed": true
+    }
+  ]
+}

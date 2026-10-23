@@ -1,0 +1,148 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T04:29:58.469445+00:00",
+  "mode": "smoke",
+  "passed": false,
+  "checks": [
+    {
+      "check": "reuse completed first batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "upload second-existing",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "resume reuses completed second source batch",
+      "passed": true
+    },
+    {
+      "check": "QSO saved manual edit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "resume uses previously edited source-bound QSO",
+      "passed": true
+    },
+    {
+      "check": "upload repeat",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirm repeat",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "repeat import completed",
+      "passed": true
+    },
+    {
+      "check": "entries repeat",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO repeat",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "exact source version does not overwrite later manual edit",
+      "passed": true
+    },
+    {
+      "check": "upload conflict",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirm conflict",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "conflict import completed",
+      "passed": true
+    },
+    {
+      "check": "entries conflict",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "review bound conflict",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "field and retained conflicts are explicit in bound review",
+      "passed": true
+    },
+    {
+      "check": "resolve incomplete conflict choices",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "missing conflict choices return row to review without writing QSO",
+      "passed": true
+    },
+    {
+      "check": "review after rejected choices",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "resolve explicit conflict choices",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read explicitly merged retained values",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO choice result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "EXISTING QSO fact and INCOMING retained value are resolved independently",
+      "passed": true
+    },
+    {
+      "check": "upload noid",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "preview first no-ID page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "source field choices include later rows beyond current preview page",
+      "passed": true
+    },
+    {
+      "check": "confirm noid",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "no-ID import completed",
+      "passed": true
+    },
+    {
+      "check": "entries noid",
+      "status": 200,
+      "passed": true
+    }
+  ]
+}

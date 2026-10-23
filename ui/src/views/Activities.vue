@@ -37,7 +37,7 @@ function search() {
 <template>
   <div class="qsl-space-y-4">
     <p class="qsl-text-xs qsl-text-gray-500">
-      {{ instance.callsign }} · 活动与台站模板仅供本实例使用；维护活动不会回写已有QSO和卡片快照。
+      {{ instance.callsign }} · 活动及分类候选仅供本实例使用；维护活动不会回写已有QSO和卡片快照。
     </p>
     <form class="qsl-flex qsl-flex-wrap qsl-items-end qsl-gap-3" @submit.prevent="search">
       <FormKit v-model="query" type="search" label="活动名称搜索" :delay="0" />
@@ -56,7 +56,7 @@ function search() {
       <VEmpty
         v-if="!records.data.value.items.length"
         title="没有符合条件的活动"
-        message="可调整搜索或删除筛选。默认活动始终保留，每个活动可维护一套台站模板。"
+        message="可调整搜索或删除筛选。默认活动始终保留，每个活动可维护分类候选。"
       />
       <ul v-else class="qsl-divide-y qsl-divide-gray-100">
         <li
@@ -80,7 +80,7 @@ function search() {
               params: { activityId: item.id },
               query: { callsignId: instance.callsignId },
             }"
-            >查看活动与模板</VButton
+            >查看活动与候选</VButton
           >
         </li>
       </ul>

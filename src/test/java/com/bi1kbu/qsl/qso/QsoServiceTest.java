@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -18,6 +19,7 @@ import com.bi1kbu.qsl.api.QsoInput;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
+import com.bi1kbu.qsl.adif.AdifDocument;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.callsign.Activity;
@@ -42,6 +44,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -77,6 +80,9 @@ class QsoServiceTest {
             .thenAnswer(call -> callsigns.requireOperation(call.getArgument(0), call.getArgument(1), call.getArgument(2)));
         when(callsigns.requireManagement(any(Actor.class), any(String.class), any(PermissionNode.class)))
             .thenAnswer(call -> callsigns.requireAccessible(call.getArgument(0), call.getArgument(1)));
+        when(callsigns.permissions(any(Actor.class), any(CallsignInstance.class))).thenReturn(Mono.just(
+            new ApiModels.InstancePermissions(true, true, true, true, true, true,
+                true, true, true, true, true, true, true)));
         operations.indexesReady();
         activityOperations.indexesReady();
         when(client.fetch(eq(Activity.class), anyString())).thenAnswer(call ->
@@ -87,7 +93,7 @@ class QsoServiceTest {
         when(client.create(any(Qso.class))).thenAnswer(invocation ->
             Mono.fromSupplier(() -> persist(invocation.getArgument(0), true)));
         successfulUpdates();
-        when(shared.prepare(anyString(), anyString(), anyString(), any(Instant.class), anyList(), anyMap(), anyList()))
+        when(shared.prepare(anyString(), nullable(String.class), anyString(), any(Instant.class), anyList(), anyMap(), anyList()))
             .thenAnswer(call -> {
                 List<ReferenceModels.EquipmentInput> inputs = call.getArgument(4);
                 Map<SharedProfile.Field, String> values = call.getArgument(5);
@@ -109,6 +115,183 @@ class QsoServiceTest {
             activity.setSpec(new Activity.Spec(id, "默认活动", true, "alice", Instant.EPOCH, "alice", Instant.EPOCH));
             activityRecords.put("default-" + id, activity);
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2})
+    void activityChangePreservesFactsAndOriginalCreateRetryForEveryPublishedDigest(int digestKind) {
+        var input = request(UUID.randomUUID().toString(), "BG4ABC");
+        var created = service.create(alice, "instance-a", input).block();
+        var before = records.get(created.qsoId());
+        if (digestKind == 0) {
+            before.setCreationDigest(null);
+            // The old no-digest record also predates automatic subject association.
+            var s = before.getSpec();
+            before.setSpec(new Qso.Spec(s.callsignId(), s.activityId(), QsoInput.validate(input),
+                s.createdBy(), s.createdAt(), s.updatedBy(), s.updatedAt()));
+        } else if (digestKind == 1) {
+            before.setCreationDigest(QsoChanges.creationDigest(QsoInput.validate(input)));
+        }
+        var fields = before.getSpec().fields();
+        var target = activity("field-a", "instance-a", "野外活动");
+        target.setDetails(new Activity.Details(null, null, null, "/P",
+            new Activity.Template("不能套用", "其他天线", "其他馈线", "100", "其他城市", "PM01"), false));
+        var moved = service.changeActivity(admin, "instance-a", created.qsoId(),
+            new QsoCommands.ChangeActivity(created.version(), "field-a")).block();
+        var saved = records.get(created.qsoId());
+        assertThat(saved.getSpec().fields()).isEqualTo(fields);
+        assertThat(moved.activityId()).isEqualTo("field-a");
+        assertThat(moved.activityName()).isEqualTo("野外活动");
+        assertThat(moved.callsignId()).isEqualTo(created.callsignId());
+        assertThat(moved.createdAt()).isEqualTo(created.createdAt());
+        assertThat(moved.createdBy()).isEqualTo(created.createdBy());
+        assertThat(moved.contactProfileId()).isEqualTo(created.contactProfileId());
+        assertThat(moved.updatedBy()).isEqualTo("admin");
+        assertThat(service.create(alice, "instance-a", input).block()).isEqualTo(moved);
+        assertStatus(409, () -> service.create(alice, "instance-a", inActivity(input, "field-a")).block());
+        assertThat(events.values()).extracting(AuditEvent::action).containsExactly("CREATE", "CHANGE_ACTIVITY");
+        assertThat(events.get(created.qsoId() + ":activity:" + created.version()).changes())
+            .containsExactly(new AuditEvent.Change("activityId", "default-instance-a", "field-a"),
+                new AuditEvent.Change("activityName", "默认活动", "野外活动"));
+        assertThat(completed).hasSize(1);
+    }
+
+    @Test
+    void activityChangeValidatesTargetStateAndVersionWithoutChangingOriginal() {
+        var created = service.create(alice, "instance-a", request(UUID.randomUUID().toString(), "BG4ABC")).block();
+        activity("other-instance", "instance-b", "不能跨实例");
+        var deleted = activity("deleted-activity", "instance-a", "已删活动");
+        deleted.setDetails(new Activity.Details(null, null, null, null, Activity.Template.empty(), true));
+        var pending = activity("pending-activity", "instance-a", "待补活动");
+        pending.setPendingAudit(new AuditEvent("pending", Instant.now(), "alice", "instance-a", "Activity",
+            "pending-activity", "MANUAL_UPDATE", List.of()));
+        for (String target : new String[] {"other-instance", "missing"}) {
+            assertStatus(404, () -> service.changeActivity(alice, "instance-a", created.qsoId(),
+                new QsoCommands.ChangeActivity(created.version(), target)).block());
+        }
+        for (String target : new String[] {"deleted-activity", "pending-activity"}) {
+            assertStatus(409, () -> service.changeActivity(alice, "instance-a", created.qsoId(),
+                new QsoCommands.ChangeActivity(created.version(), target)).block());
+        }
+        assertStatus(400, () -> service.changeActivity(alice, "instance-a", created.qsoId(),
+            new QsoCommands.ChangeActivity(created.version(), " ")).block());
+        assertStatus(409, () -> service.changeActivity(alice, "instance-a", created.qsoId(),
+            new QsoCommands.ChangeActivity(created.version() - 1, "default-instance-a")).block());
+        assertThat(service.changeActivity(alice, "instance-a", created.qsoId(),
+            new QsoCommands.ChangeActivity(created.version(), "default-instance-a")).block()).isEqualTo(created);
+        assertThat(service.get(alice, "instance-a", created.qsoId()).block()).isEqualTo(created);
+        assertThat(events).hasSize(1);
+    }
+
+    @Test
+    void softDeleteRetainsContentAndReferencesButDeniesFurtherEditAndActivityChanges() {
+        var input = request(UUID.randomUUID().toString(), "BG4ABC");
+        var created = service.create(alice, "instance-a", input).block();
+        var before = copy(records.get(created.qsoId()));
+        var deleted = service.softDelete(admin, "instance-a", created.qsoId(),
+            new QsoCommands.Delete(created.version())).block();
+        var saved = records.get(created.qsoId());
+        assertThat(deleted.deleted()).isTrue();
+        assertThat(saved.getSpec().fields()).isEqualTo(before.getSpec().fields());
+        assertThat(saved.getCreationDigest()).isEqualTo(before.getCreationDigest());
+        assertThat(deleted.activityId()).isEqualTo(created.activityId());
+        assertThat(deleted.activityName()).isEqualTo(created.activityName());
+        assertThat(deleted.contactProfileId()).isEqualTo(created.contactProfileId());
+        assertThat(deleted.createdAt()).isEqualTo(created.createdAt());
+        assertThat(service.create(alice, "instance-a", input).block()).isEqualTo(deleted);
+        assertStatus(409, () -> service.edit(admin, "instance-a", created.qsoId(), edit(deleted.version(), input)).block());
+        assertStatus(409, () -> service.changeActivity(admin, "instance-a", created.qsoId(),
+            new QsoCommands.ChangeActivity(deleted.version(), created.activityId())).block());
+        assertStatus(409, () -> service.softDelete(admin, "instance-a", created.qsoId(),
+            new QsoCommands.Delete(deleted.version())).block());
+        assertThat(events.values()).extracting(AuditEvent::action).containsExactly("CREATE", "SOFT_DELETE");
+        assertThat(events.get(created.qsoId() + ":delete:" + created.version()).changes())
+            .containsExactly(new AuditEvent.Change("deleted", "false", "true"));
+        assertThat(completed).hasSize(1);
+    }
+
+    @Test
+    void hiddenQsoReadAndCreateReplayRequireCurrentManagementPermission() {
+        var input = request(UUID.randomUUID().toString(), "BG4ABC");
+        var created = service.create(alice, "instance-a", input).block();
+        var deleted = service.softDelete(admin, "instance-a", created.qsoId(),
+            new QsoCommands.Delete(created.version())).block();
+        when(callsigns.permissions(eq(alice), any(CallsignInstance.class))).thenReturn(Mono.just(
+            new ApiModels.InstancePermissions(false, false, true, false, false, false,
+                false, false, false, false, false, true, false)));
+        assertStatus(403, () -> service.get(alice, "instance-a", created.qsoId()).block());
+        assertStatus(403, () -> service.create(alice, "instance-a", input).block());
+        assertStatus(403, () -> service.retryAudit(alice, "instance-a", created.qsoId()).block());
+        assertStatus(403, () -> service.resumeReference(alice, "instance-a", created.qsoId()).block());
+        assertStatus(403, () -> service.deleted(alice, "instance-a", QsoQuery.page(1, 20)).block());
+        assertThat(service.get(admin, "instance-a", created.qsoId()).block()).isEqualTo(deleted);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void activityAndDeleteAuditFailurePersistOriginalActorAndRecoverWithoutRepeatingAction(boolean deleting) {
+        var input = request(UUID.randomUUID().toString(), "BG4ABC");
+        var created = service.create(alice, "instance-a", input).block();
+        activity("field-a", "instance-a", "野外活动");
+        when(audit.append(any())).thenReturn(Mono.error(new IllegalStateException("audit offline")));
+        assertStatus(503, () -> {
+            if (deleting) {
+                service.softDelete(admin, "instance-a", created.qsoId(), new QsoCommands.Delete(created.version())).block();
+            } else {
+                service.changeActivity(admin, "instance-a", created.qsoId(),
+                    new QsoCommands.ChangeActivity(created.version(), "field-a")).block();
+            }
+        });
+        var pending = service.get(admin, "instance-a", created.qsoId()).block();
+        var frozenEvent = records.get(created.qsoId()).getPendingAudit();
+        assertThat(pending.deleted()).isEqualTo(deleting);
+        assertThat(pending.auditPending()).isTrue();
+        assertThat(pending.activityId()).isEqualTo(deleting ? "default-instance-a" : "field-a");
+        assertThat(service.create(alice, "instance-a", input).block()).isEqualTo(pending);
+        assertStatus(409, () -> service.softDelete(admin, "instance-a", created.qsoId(),
+            new QsoCommands.Delete(pending.version())).block());
+        successfulAudit();
+        var recovered = service.retryAudit(alice, "instance-a", created.qsoId()).block();
+        assertThat(recovered.auditPending()).isFalse();
+        assertThat(recovered.updatedBy()).isEqualTo("admin");
+        assertThat(recovered.updatedAt()).isEqualTo(pending.updatedAt());
+        assertThat(events.values()).contains(frozenEvent).hasSize(2);
+        assertThat(service.retryAudit(alice, "instance-a", created.qsoId()).block()).isEqualTo(recovered);
+    }
+
+    @Test
+    void deleteAndActivityChangesRequireCurrentPermissionsVersionsAndCompletedReferences() {
+        var input = request(UUID.randomUUID().toString(), "BG4ABC");
+        var created = service.create(alice, "instance-a", input).block();
+        assertStatus(400, () -> service.softDelete(alice, "instance-a", created.qsoId(), new QsoCommands.Delete(null)).block());
+        assertStatus(409, () -> service.softDelete(alice, "instance-a", created.qsoId(), new QsoCommands.Delete(0L)).block());
+        assertStatus(404, () -> service.softDelete(alice, "instance-b", created.qsoId(),
+            new QsoCommands.Delete(created.version())).block());
+        doReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "封锁中不允许写入")))
+            .when(callsigns).requireManagement(admin, "instance-a", PermissionNode.P02);
+        doReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "封锁中不允许写入")))
+            .when(callsigns).requireOperation(admin, "instance-a", PermissionNode.P02);
+        assertStatus(403, () -> service.softDelete(admin, "instance-a", created.qsoId(),
+            new QsoCommands.Delete(created.version())).block());
+        assertStatus(403, () -> service.changeActivity(admin, "instance-a", created.qsoId(),
+            new QsoCommands.ChangeActivity(created.version(), "default-instance-a")).block());
+        when(shared.complete(any(ReferenceContribution.class))).thenReturn(Mono.error(new IllegalStateException("reference failed")));
+        assertStatus(503, () -> service.edit(alice, "instance-a", created.qsoId(),
+            edit(created.version(), request(input.requestId(), "BG5XYZ"))).block());
+        var pending = service.get(alice, "instance-a", created.qsoId()).block();
+        assertStatus(409, () -> service.softDelete(alice, "instance-a", created.qsoId(),
+            new QsoCommands.Delete(pending.version())).block());
+        assertStatus(409, () -> service.changeActivity(alice, "instance-a", created.qsoId(),
+            new QsoCommands.ChangeActivity(pending.version(), "default-instance-a")).block());
+        assertThat(service.get(alice, "instance-a", created.qsoId()).block()).isEqualTo(pending);
+    }
+
+    private Activity activity(String id, String callsignId, String name) {
+        var activity = new Activity();
+        activity.setMetadata(RequestIdentity.metadata(id));
+        activity.setSpec(new Activity.Spec(callsignId, name, false, "alice", Instant.EPOCH, "alice", Instant.EPOCH));
+        activityRecords.put(id, activity);
+        return activity;
     }
 
     @Test
@@ -549,6 +732,199 @@ class QsoServiceTest {
         assertThat(service.create(alice, "instance-a", input).block()).isEqualTo(recovered);
     }
 
+    @Test
+    void qsoEditRetainsOnlyItsExistingImportOnlyModeAndAllowsOfficialReplacementOrConfirmedClear() {
+        var created = service.create(alice, "instance-a", request(UUID.randomUUID().toString(), "BG4ABC")).block();
+        var original = copy(records.get(created.qsoId()));
+        assertStatus(400, () -> service.edit(alice, "instance-a", created.qsoId(),
+            partialEdit(created.version(), Map.of("mode", "C4FM"), true)).block());
+        assertThat(records.get(created.qsoId())).usingRecursiveComparison().isEqualTo(original);
+
+        var cleared = service.edit(alice, "instance-a", created.qsoId(),
+            partialEdit(created.version(), Map.of(), true)).block();
+        assertStatus(400, () -> service.edit(alice, "instance-a", created.qsoId(),
+            partialEdit(cleared.version(), Map.of("mode", "C4FM"), true)).block());
+        var old = records.get(created.qsoId());
+        var spec = old.getSpec();
+        var legacyFields = QsoInput.validateHistorical(JsonUtils.jsonToObject("{\"mode\":\"C4FM\"}", ApiModels.CreateQso.class));
+        old.setSpec(new Qso.Spec(spec.callsignId(), spec.activityId(), legacyFields,
+            spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt()));
+        var retained = service.edit(alice, "instance-a", created.qsoId(),
+            partialEdit(cleared.version(), Map.of("mode", "c4fm", "myRig", "只改已知设备"), true)).block();
+        assertThat(retained.mode()).isEqualTo("C4FM");
+        assertThat(retained.myRig()).isEqualTo("只改已知设备");
+        var retainedRecord = copy(records.get(created.qsoId()));
+        for (String invalid : List.of("DSTAR", "NOT_A_MODE")) {
+            assertStatus(400, () -> service.edit(alice, "instance-a", created.qsoId(),
+                partialEdit(retained.version(), Map.of("mode", invalid), true)).block());
+            assertThat(records.get(created.qsoId())).usingRecursiveComparison().isEqualTo(retainedRecord);
+        }
+        var replaced = service.edit(alice, "instance-a", created.qsoId(),
+            partialEdit(retained.version(), Map.of("mode", "CW"), true)).block();
+        assertThat(replaced.mode()).isEqualTo("CW");
+        var finalClear = service.edit(alice, "instance-a", created.qsoId(),
+            partialEdit(replaced.version(), Map.of(), true)).block();
+        assertThat(finalClear.mode()).isNull();
+        assertThat(finalClear.createdAt()).isEqualTo(created.createdAt());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void everyQsoSourceRequiresConfirmationToClearFactsAndRetainsSourceAndCreation(boolean imported) {
+        var created = service.create(alice, "instance-a", request(UUID.randomUUID().toString(), "BG4ABC")).block();
+        if (imported) { records.get(created.qsoId()).setImportOrigin(importOrigin()); }
+        var before = copy(records.get(created.qsoId()));
+        for (Boolean confirmed : new Boolean[] {null, false}) {
+            var command = partialEdit(created.version(), Map.of("myRig", "Known rig"), confirmed);
+            assertThatThrownBy(() -> service.edit(alice, "instance-a", created.qsoId(), command).block())
+                .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
+                    assertThat(error.getStatusCode().value()).isEqualTo(400);
+                    assertThat(error.getReason()).contains("再次确认", "通联日期", "我方实际呼号", "对方呼号");
+                });
+            assertThat(records.get(created.qsoId())).usingRecursiveComparison().isEqualTo(before);
+        }
+        var edited = service.edit(alice, "instance-a", created.qsoId(),
+            partialEdit(created.version(), Map.of("myRig", "Known rig"), true)).block();
+        assertThat(edited.qsoDate()).isNull();
+        assertThat(edited.timeOn()).isNull();
+        assertThat(edited.stationCallsign()).isNull();
+        assertThat(edited.call()).isNull();
+        assertThat(edited.callSubject()).isNull();
+        assertThat(edited.contactProfileId()).isNull();
+        assertThat(edited.mode()).isNull();
+        assertThat(edited.freq()).isNull();
+        assertThat(edited.txPwr()).isNull();
+        assertThat(edited.myRig()).isEqualTo("Known rig");
+        assertThat(edited.createdAt()).isEqualTo(created.createdAt());
+        assertThat(edited.createdBy()).isEqualTo(created.createdBy());
+        assertThat(edited.activityId()).isEqualTo(created.activityId());
+        assertThat(edited.importOrigin()).isEqualTo(before.getImportOrigin());
+        assertThat(edited.referencePending()).isFalse();
+        if (!imported) {
+            assertThat(completed.get(created.qsoId() + ":edit:" + created.version()).subject()).isNull();
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"qsoDate,2026-02-30", "timeOn,25:00", "mode,NOT_A_MODE", "myGridsquare,INVALID",
+        "freq,-1", "txPwr,-1", "callSubject,BG4ABC"})
+    void confirmedPartialEditStillRejectsInvalidFilledFactsForEverySource(String field, String invalid) {
+        for (boolean imported : new boolean[] {false, true}) {
+            var created = service.create(alice, "instance-a", request(UUID.randomUUID().toString(), "BG4ABC")).block();
+            if (imported) { records.get(created.qsoId()).setImportOrigin(importOrigin()); }
+            var before = copy(records.get(created.qsoId()));
+            assertStatus(400, () -> service.edit(alice, "instance-a", created.qsoId(),
+                partialEdit(created.version(), Map.of(field, invalid), true)).block());
+            assertThat(records.get(created.qsoId())).usingRecursiveComparison().isEqualTo(before);
+        }
+    }
+
+    @Test
+    void mergeAndFillCanAddFactsToConfirmedIncompleteManualQsoWithoutInventingMissingFacts() {
+        var created = service.create(alice, "instance-a", request(UUID.randomUUID().toString(), "BG4ABC")).block();
+        service.edit(alice, "instance-a", created.qsoId(), partialEdit(created.version(), Map.of(), true)).block();
+        var mutations = new QsoImportMutations(client, callsigns, activities, operations, audit);
+        var patch = QsoInput.validateHistorical(JsonUtils.jsonToObject("{\"myCity\":\"北京\"}", ApiModels.CreateQso.class));
+        var filled = mutations.fillEmpty(alice, "instance-a", created.qsoId(), "fill-partial-manual", patch,
+            "已知位置", Instant.now(), false).block();
+        assertThat(filled.changedFields()).containsExactly("myCity");
+        var incoming = QsoInput.validateHistorical(JsonUtils.jsonToObject("{\"qth\":\"上海\"}", ApiModels.CreateQso.class));
+        var preview = mutations.preview(alice, "instance-a", created.qsoId(), incoming, importOrigin(),
+            null, List.of(), List.of()).block();
+        assertThat(preview.validationError()).isNull();
+        var version = records.get(created.qsoId()).getMetadata().getVersion();
+        mutations.merge(alice, "instance-a", created.qsoId(), version, "merge-partial-manual", incoming,
+            importOrigin(), null, List.of(), List.of(), Map.of(), Map.of(), false, Instant.now()).block();
+        var current = records.get(created.qsoId());
+        assertThat(current.getSpec().fields().myCity()).isEqualTo("北京");
+        assertThat(current.getSpec().fields().qth()).isEqualTo("上海");
+        assertThat(current.getSpec().fields().call()).isNull();
+        assertThat(current.getSpec().fields().qsoDate()).isNull();
+        assertThat(current.getImportOrigin()).isNull();
+    }
+
+    @Test
+    void importedHistoricalEditPreservesMissingFactsAndDoesNotAccumulateSharedReferences() {
+        Instant created = Instant.parse("2020-01-02T03:04:00Z");
+        var origin = importOrigin();
+        var qso = new Qso();
+        qso.setMetadata(RequestIdentity.metadata("qso-import-edit"));
+        qso.getMetadata().setVersion(1L);
+        qso.setSpec(new Qso.Spec("instance-a", "default-instance-a",
+            new QsoFields(null, null, null, "BG4ABC", "CW", null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null),
+            "alice", created, "alice", created));
+        qso.setImportOrigin(origin);
+        records.put("qso-import-edit", copy(qso));
+
+        var edited = service.edit(alice, "instance-a", "qso-import-edit",
+            new ApiModels.EditQso(1L, null, null, null, "BG4ABC", "CW", null, null,
+                null, null, null, null, null, null, "Updated rig", null, null, null,
+                null, null, null, null, null, false, true)).block();
+
+        assertThat(edited.qsoDate()).isNull();
+        assertThat(edited.timeOn()).isNull();
+        assertThat(edited.myRig()).isEqualTo("Updated rig");
+        assertThat(edited.importOrigin()).isEqualTo(origin);
+        assertThat(edited.referencePending()).isFalse();
+        verify(shared, never()).prepare(anyString(), anyString(), anyString(), any(Instant.class),
+            anyList(), anyMap(), anyList());
+    }
+
+    @Test
+    void importReplayReturnsCurrentRecordAndCompletesOnlyItsPendingImportAudit() {
+        Instant created = Instant.parse("2020-01-02T03:04:00Z");
+        var origin = importOrigin();
+        var currentFields = new QsoFields(null, null, null, "BG5XYZ", "MORSE", null, null,
+            null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        var qso = new Qso();
+        qso.setMetadata(RequestIdentity.metadata("qso-import-replay"));
+        qso.getMetadata().setVersion(1L);
+        qso.setSpec(new Qso.Spec("instance-a", "default-instance-a", currentFields,
+            "alice", created, "admin", created.plusSeconds(10)));
+        qso.setImportOrigin(origin);
+        var pending = new AuditEvent("qso-import-replay:import", created, "alice", "instance-a",
+            "Qso", "qso-import-replay", "CREATE_IMPORT", List.of());
+        qso.setPendingAudit(pending);
+        records.put("qso-import-replay", copy(qso));
+
+        var mutations = new QsoImportMutations(client, callsigns, activities, operations, audit);
+        var result = mutations.create(alice, "instance-a", "default-instance-a", "qso-import-replay", "legacy-recovery",
+            new QsoFields(null, null, null, "BG4ABC", "MORSE", null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null),
+            importOrigin(), null, List.of(), Instant.now()).block();
+
+        assertThat(result.qsoId()).isEqualTo("qso-import-replay");
+        assertThat(records.get("qso-import-replay").getSpec().fields()).isEqualTo(currentFields);
+        assertThat(records.get("qso-import-replay").getImportOrigin()).isEqualTo(origin);
+        assertThat(records.get("qso-import-replay").getPendingAudit()).isNull();
+        assertThat(events.values()).contains(pending);
+    }
+
+    @Test
+    void importCandidateKeyNormalizesCallAndIgnoresSeconds() {
+        var first = new QsoFields(LocalDate.parse("2020-01-02"), "03:04:01", " bi1kbu/p ", " bg4abc ",
+            "MORSE", null, null, null, null, null, null, null, null, null, null, null,
+            null, null, null, null, null);
+        var sameMinute = new QsoFields(LocalDate.parse("2020-01-02"), "03:04:59", "BI1KBU/P", "BG4ABC",
+            "MORSE", null, null, null, null, null, null, null, null, null, null, null,
+            null, null, null, null, null);
+
+        assertThat(QsoService.candidateKey(first)).isEqualTo(QsoService.candidateKey(sameMinute));
+        var otherStation = new QsoFields(LocalDate.parse("2020-01-02"), "03:04:59", "BI1KBU",
+            "BG4ABC", "MORSE", null, null, null, null, null, null, null, null, null, null, null,
+            null, null, null, null, null);
+        assertThat(QsoService.candidateKey(first)).isNotEqualTo(QsoService.candidateKey(otherStation));
+        assertThat(QsoService.candidateKey(new QsoFields(null, "03:04", null, "BG4ABC", "MORSE",
+            null, null, null, null, null, null, null, null, null, null, null,
+            null, null, null, null, null))).isNull();
+    }
+
+    private static ImportOrigin importOrigin() {
+        return new ImportOrigin("batch-a", 2, "a".repeat(64), "log.adi", "Testlogger",
+            List.of(new AdifDocument.Field("CALL", "BG4ABC", "S", Map.of())), List.of());
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void uncertainReferenceAcknowledgementPreservesDiscoverableOutcomeAndFrozenCommand(boolean afterCommit) {
@@ -599,7 +975,7 @@ class QsoServiceTest {
             ReferenceContribution contribution = call.getArgument(0);
             var previous = completed.putIfAbsent(contribution.id(), contribution);
             assertThat(previous == null || previous.equals(contribution)).isTrue();
-            return new ReferenceModels.Completion("profile-" + contribution.subject(), List.of());
+            return new ReferenceModels.Completion(contribution.subject() == null ? null : "profile-" + contribution.subject(), List.of());
         }));
     }
 
@@ -620,6 +996,13 @@ class QsoServiceTest {
 
     private static Qso copy(Qso qso) {
         return qso == null ? null : JsonUtils.jsonToObject(JsonUtils.objectToJson(qso), Qso.class);
+    }
+
+    private static ApiModels.EditQso partialEdit(Long version, Map<String, String> facts, Boolean confirmed) {
+        var json = new LinkedHashMap<String, Object>(facts);
+        json.put("version", version);
+        if (confirmed != null) { json.put("confirmIncomplete", confirmed); }
+        return JsonUtils.jsonToObject(JsonUtils.objectToJson(json), ApiModels.EditQso.class);
     }
 
     private static ApiModels.EditQso edit(Long version, ApiModels.CreateQso input) {

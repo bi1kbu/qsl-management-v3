@@ -1,11 +1,13 @@
 package com.bi1kbu.qsl.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.charset.StandardCharsets;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -169,12 +171,166 @@ class QsoInputTest {
         assertThatThrownBy(() -> QsoInput.validate(invalid)).hasMessageContaining("正式 MODE");
     }
 
+    @Test
+    void historicalValidationPreservesCompletelyUnknownAndPartialFacts() {
+        var empty = QsoInput.validateHistorical(historical(Map.of()));
+        assertThat(empty.qsoDate()).isNull();
+        assertThat(empty.timeOn()).isNull();
+        assertThat(empty.stationCallsign()).isNull();
+        assertThat(empty.call()).isNull();
+        assertThat(empty.mode()).isNull();
+        assertThat(empty.band()).isNull();
+        assertThat(empty.freq()).isNull();
+        assertThat(empty.myCity()).isNull();
+        assertThat(empty.qth()).isNull();
+
+        var onlyDate = QsoInput.validateHistorical(historical(Map.of("qsoDate", "1982-03-04")));
+        assertThat(onlyDate.qsoDate()).isEqualTo(java.time.LocalDate.parse("1982-03-04"));
+        assertThat(onlyDate.timeOn()).isNull();
+
+        var onlyEnd = QsoInput.validateHistorical(historical(Map.of("details", Map.of(
+            "qsoDateOff", "1982-03-05", "timeOff", "00:02"))));
+        assertThat(onlyEnd.qsoDate()).isNull();
+        assertThat(onlyEnd.timeOn()).isNull();
+        assertThat(onlyEnd.details().qsoDateOff()).isEqualTo(java.time.LocalDate.parse("1982-03-05"));
+        assertThat(onlyEnd.details().timeOff()).isEqualTo("00:02");
+
+        var dateOnlyWithUncomparableEndTime = QsoInput.validateHistorical(historical(Map.of(
+            "qsoDate", "1982-03-04", "details", Map.of("qsoDateOff", "1982-03-04", "timeOff", "00:02"))));
+        assertThat(dateOnlyWithUncomparableEndTime.details().timeOff()).isEqualTo("00:02");
+        assertThatThrownBy(() -> QsoInput.validateHistorical(historical(Map.of(
+            "qsoDate", "1982-03-04", "details", Map.of("qsoDateOff", "1982-03-03")))))
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("结束日期不能早于开始日期");
+    }
+
+    @Test
+    void historicalValidationAllowsImportOnlyModesAndValidSubmodeWithoutInventingMode() {
+        var oldMode = QsoInput.validateHistorical(historical(Map.of("mode", "c4fm")));
+        assertThat(oldMode.mode()).isEqualTo("C4FM");
+
+        var submodeOnly = QsoInput.validateHistorical(historical(Map.of("details", Map.of("submode", "USB"))));
+        assertThat(submodeOnly.mode()).isNull();
+        assertThat(submodeOnly.details().submode()).isEqualTo("USB");
+
+        assertThatThrownBy(() -> QsoInput.validateHistorical(
+            historical(Map.of("details", Map.of("submode", "not-a-submode")))))
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("子模式");
+    }
+
+    @Test
+    void historicalValidationStillValidatesPopulatedValuesAndProfileSubject() {
+        for (Map<String, ?> values : List.of(
+            Map.of("qsoDate", "2026-02-29"),
+            Map.of("timeOn", "24:00"),
+            Map.of("mode", "USB"),
+            Map.of("band", "unknown-band"),
+            Map.of("freq", "NaN"),
+            Map.of("myGridsquare", "ZZ99"),
+            Map.of("details", Map.of("cqz", "99")),
+            Map.of("call", "JA1/BG4ABC/P", "callSubject", "OTHER1")
+        )) {
+            assertThatThrownBy(() -> QsoInput.validateHistorical(historical(values)))
+                .isInstanceOf(ResponseStatusException.class);
+        }
+        assertThatThrownBy(() -> QsoInput.validateHistorical(historical(Map.of("callSubject", "BG4ABC"))))
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("完整呼号");
+
+        var noSubject = QsoInput.validateHistorical(historical(Map.of("call", "BG4ABC")));
+        assertThat(noSubject.callSubject()).isNull();
+    }
+
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource(value = {
+        "C4FM,c4fm,C4FM", "C4FM, c4Fm ,C4FM", "<null>,C4FM,REJECT", "FT8,C4FM,REJECT",
+        "C4FM,DSTAR,REJECT", "C4FM,CW,CW", "C4FM,<null>,<null>", "C4FM,NOT_A_MODE,REJECT"
+    }, nullValues = "<null>")
+    void editOnlyPreservesExistingImportOnlyModeAndRequiresOfficialReplacement(String previousMode,
+                                                                                String nextMode,
+                                                                                String expected) {
+        assertThat(com.bi1kbu.qsl.qso.AdifValues.isImportOnlyMode("C4FM")).isTrue();
+        assertThat(com.bi1kbu.qsl.qso.AdifValues.isImportOnlyMode("DSTAR")).isTrue();
+        var previous = QsoInput.validateHistorical(historical(previousMode == null ? Map.of() : Map.of("mode", previousMode)));
+        var input = historical(nextMode == null ? Map.of() : Map.of("mode", nextMode));
+        if ("REJECT".equals(expected)) {
+            assertThatThrownBy(() -> QsoInput.validateEdit(input, previous))
+                .isInstanceOfSatisfying(ResponseStatusException.class, error ->
+                    assertThat(error.getStatusCode().value()).isEqualTo(400));
+        } else {
+            var edited = QsoInput.validateEdit(input, previous);
+            assertThat(edited.mode()).isEqualTo(expected);
+            QsoInput.requireIncompleteConfirmation(edited, true);
+            assertThat(previous.mode()).isEqualTo(previousMode);
+        }
+    }
+
+    @Test
+    void normalValidationStillRequiresNewEntryFields() {
+        assertThatThrownBy(() -> QsoInput.validate(historical(Map.of())))
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("通联日期不能为空");
+    }
+
+    @Test
+    void missingRequiredFieldsListsOnlyTheNormalMinimumAndConfirmationPreservesUnknowns() {
+        var empty = QsoInput.validateHistorical(historical(Map.of()));
+        assertThat(QsoInput.missingRequiredFields(empty)).containsExactly("通联日期", "开始时间",
+            "我方实际呼号", "对方呼号", "模式", "波段和频率（至少一项）", "我方地点和网格（至少一项）",
+            "对方通联地点、通信地址和网格（至少一项）");
+        assertThatCode(() -> QsoInput.requireIncompleteConfirmation(empty, true)).doesNotThrowAnyException();
+        assertThat(empty.qsoDate()).isNull();
+        assertThat(empty.call()).isNull();
+        assertThat(empty.txPwr()).isNull();
+        assertThat(empty.details()).isNull();
+    }
+
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.NullSource
+    @org.junit.jupiter.params.provider.ValueSource(booleans = false)
+    void missingRequiredFieldsRequireExplicitTrueForConfirmation(Boolean confirmed) {
+        var fields = QsoInput.validateHistorical(historical(Map.of("qsoDate", "1982-03-04")));
+        assertThatThrownBy(() -> QsoInput.requireIncompleteConfirmation(fields, confirmed))
+            .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
+                assertThat(error.getStatusCode().value()).isEqualTo(400);
+                assertThat(error.getReason()).contains("再次确认", "开始时间", "我方实际呼号", "对方呼号", "模式")
+                    .doesNotContain("通联日期");
+            });
+    }
+
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"myCity,qth", "myGridsquare,address", "myCity,gridsquare",
+        "myCityIntl,qthIntl", "myCityIntl,addressIntl"})
+    void completenessAcceptsEachExistingLocationAlternativeIncludingInternationalFields(String own, String contact) {
+        var values = new LinkedHashMap<String, Object>();
+        values.put("qsoDate", "2026-10-20");
+        values.put("timeOn", "12:34");
+        values.put("stationCallsign", "BI1KBU/P");
+        values.put("call", "BG4ABC");
+        values.put("mode", "SSB");
+        values.put("freq", "14.1");
+        var details = new LinkedHashMap<String, String>();
+        for (String field : List.of(own, contact)) {
+            String location = field.toLowerCase().contains("grid") ? "OM89" : "已知位置";
+            if (field.endsWith("Intl")) { details.put(field, location); }
+            else { values.put(field, location); }
+        }
+        if (!details.isEmpty()) { values.put("details", details); }
+        var fields = QsoInput.validate(historical(values));
+        assertThat(QsoInput.missingRequiredFields(fields)).isEmpty();
+        assertThatCode(() -> QsoInput.requireIncompleteConfirmation(fields, null)).doesNotThrowAnyException();
+        assertThatCode(() -> QsoInput.requireIncompleteConfirmation(fields, false)).doesNotThrowAnyException();
+        assertThat(fields.band()).isNull();
+        assertThat(fields.txPwr()).isNull();
+    }
+
     private static ApiModels.CreateQso entry(String date, String time, String band, String freq,
                                    String myCity, String myGrid, String qth, String address,
                                    String grid) {
         return new ApiModels.CreateQso("irrelevant-for-field-validation", date, time, "BI1KBU/P", "BG4ABC", "SSB", band, freq,
             myCity, myGrid, qth, address, grid,
             null, null, null, null, null, null, null, null, null, null);
+    }
+
+    private static ApiModels.CreateQso historical(Map<String, ?> values) {
+        return JsonUtils.jsonToObject(JsonUtils.objectToJson(values), ApiModels.CreateQso.class);
     }
 
     private static ApiModels.EditQso decodeEdit(String json) {

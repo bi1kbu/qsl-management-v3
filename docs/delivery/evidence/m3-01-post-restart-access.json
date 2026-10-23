@@ -1,0 +1,7 @@
+{
+  "ordinaryQsoStatus": 200,
+  "hiddenQsoStatus": 403,
+  "ownerGrantListStatus": 200,
+  "currentGrantEffective": true,
+  "passed": true
+}

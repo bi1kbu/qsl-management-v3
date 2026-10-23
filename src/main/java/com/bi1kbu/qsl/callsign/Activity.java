@@ -4,6 +4,7 @@ import com.bi1kbu.qsl.audit.AuditEvent;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
+import java.util.List;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
@@ -39,8 +40,14 @@ public class Activity extends AbstractExtension {
     }
 
     public record Details(String description, Instant startsAt, Instant endsAt, String callsignSuffix,
-                          Template template, boolean deleted) {
-        public static Details empty() { return new Details(null, null, null, null, Template.empty(), false); }
+                          Template template, boolean deleted, Candidates candidates) {
+        public Details(String description, Instant startsAt, Instant endsAt, String callsignSuffix,
+                       Template template, boolean deleted) {
+            this(description, startsAt, endsAt, callsignSuffix, template, deleted, null);
+        }
+        public static Details empty() {
+            return new Details(null, null, null, null, Template.empty(), false, Candidates.empty());
+        }
     }
 
     @JsonInclude(JsonInclude.Include.ALWAYS)
@@ -51,5 +58,21 @@ public class Activity extends AbstractExtension {
                            @Schema(nullable = true) String myCity,
                            @Schema(nullable = true) String myGridsquare) {
         public static Template empty() { return new Template(null, null, null, null, null, null); }
+    }
+
+    public record Candidates(List<String> rigs, List<String> antennas, List<String> feedlines,
+                             List<String> powers, List<String> cities, List<String> gridsquares) {
+        public static Candidates empty() {
+            return new Candidates(List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+        }
+        public static Candidates fromTemplate(Template template) {
+            if (template == null) { return empty(); }
+            return new Candidates(single(template.myRig()), single(template.myAntenna()),
+                single(template.myFeedline()), single(template.txPwr()), single(template.myCity()),
+                single(template.myGridsquare()));
+        }
+        private static List<String> single(String value) {
+            return value == null ? List.of() : List.of(value);
+        }
     }
 }

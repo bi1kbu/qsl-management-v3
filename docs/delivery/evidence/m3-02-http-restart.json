@@ -1,0 +1,152 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T02:23:54.961521+00:00",
+  "mode": "restart",
+  "passed": true,
+  "checks": [
+    {
+      "check": "snapshot batch ascii",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries ascii",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch utf8",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries utf8",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch utf8-invalid-sample",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries utf8-invalid-sample",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch adx",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries adx",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch similar",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries similar",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch otherStation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries otherStation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch malformed",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries malformed",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read QSO ascii",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read QSO missing",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read QSO utf8",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read QSO adx",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read QSO otherStation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "batch IDs, counts, entry snapshots, QSO IDs and origins survive restart",
+      "passed": true
+    },
+    {
+      "check": "verify removed original after restart",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original remains marked missing after restart",
+      "passed": true
+    },
+    {
+      "check": "verify UTF-8 original remains after restart",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "UTF-8 original remains available after the ASCII source is removed",
+      "passed": true
+    },
+    {
+      "check": "legacy business snapshot survives actual M3-02 package restart",
+      "passed": true
+    },
+    {
+      "check": "read preserved M3-01 QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read preserved M3-01 confirmed QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read preserved M3-01 activity",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M3-01 QSO and activity snapshots still match their live objects",
+      "passed": true
+    },
+    {
+      "check": "M3-01 stored fixtures remain unchanged after actual restart",
+      "passed": true
+    }
+  ]
+}

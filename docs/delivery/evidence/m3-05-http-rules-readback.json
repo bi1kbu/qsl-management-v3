@@ -1,0 +1,42 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T09:26:06.276704+00:00",
+  "mode": "rules-readback",
+  "step": "confirmed incomplete edits survive ordinary-package actual restart",
+  "passed": true,
+  "checkCount": 7,
+  "passedCheckCount": 7,
+  "checks": [
+    {
+      "check": "read manual",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read manualCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "actual restart preserves confirmed incomplete qso",
+      "passed": true
+    },
+    {
+      "check": "actual restart preserves confirmed incomplete card",
+      "passed": true
+    },
+    {
+      "check": "actual restart preserves confirmed incomplete stock",
+      "passed": true
+    },
+    {
+      "check": "restarted card API still omits withdrawn source flag",
+      "passed": true
+    }
+  ]
+}

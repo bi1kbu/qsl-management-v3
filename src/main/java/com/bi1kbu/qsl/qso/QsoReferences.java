@@ -19,10 +19,11 @@ public class QsoReferences {
     public QsoReferences(ReferenceService references) { this.references = references; }
 
     public QsoFields withSubject(QsoFields f) {
+        if (f.call() == null) { return f; }
         return new QsoFields(f.qsoDate(), f.timeOn(), f.stationCallsign(), f.call(), f.mode(),
             f.band(), f.freq(), f.myCity(), f.myGridsquare(), f.qth(), f.address(), f.gridsquare(),
             CallsignSubject.resolve(f.call(), f.callSubject()), f.myRig(), f.myAntenna(), f.myFeedline(),
-            f.txPwr(), f.rig(), f.antenna(), f.feedline(), f.rxPwr());
+            f.txPwr(), f.rig(), f.antenna(), f.feedline(), f.rxPwr(), f.details());
     }
 
     public Mono<ReferenceContribution> prepare(Qso previous, QsoFields fields, String command,

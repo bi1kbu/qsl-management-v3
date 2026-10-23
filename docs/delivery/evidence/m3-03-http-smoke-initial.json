@@ -1,0 +1,23 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T04:26:08.226596+00:00",
+  "mode": "smoke",
+  "passed": false,
+  "checks": [
+    {
+      "check": "create M3-03 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolation instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "grant viewer read-only",
+      "status": 400,
+      "passed": false
+    }
+  ]
+}

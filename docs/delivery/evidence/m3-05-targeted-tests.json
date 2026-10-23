@@ -1,0 +1,23 @@
+{
+  "recordedAt": "2026-10-23T07:57:53.557426+00:00",
+  "scope": "targeted service tests only; no Halo deployment or browser acceptance",
+  "command": ".\\gradlew.bat test --tests com.bi1kbu.qsl.card.CardServiceTest --tests com.bi1kbu.qsl.card.HistoricalCardSnapshotViewTest --console=plain",
+  "passed": true,
+  "suites": [
+    {
+      "name": "com.bi1kbu.qsl.card.CardServiceTest",
+      "tests": "52",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.bi1kbu.qsl.card.HistoricalCardSnapshotViewTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    }
+  ],
+  "initialAttempt": "Test fixture mixed Jackson 2 mapper and Jackson 3 ObjectNode; compile failed. Corrected fixture type and reran this command successfully."
+}

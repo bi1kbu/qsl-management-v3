@@ -1,0 +1,131 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T00:14:00.882086+00:00",
+  "mode": "resume-draft",
+  "passed": false,
+  "checks": [
+    {
+      "check": "verify saved ASCII draft before resume",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "upload resumed ASCII ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "byte-identical upload reuses the saved ASCII draft",
+      "passed": true
+    },
+    {
+      "check": "preview ASCII ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ASCII ADI preview separates row value error from file structure error",
+      "passed": true
+    },
+    {
+      "check": "historical missing date remains unknown in preview",
+      "passed": true
+    },
+    {
+      "check": "confirm ASCII ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "poll ASCII ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "poll ASCII ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries ASCII ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "valid historical rows import while an invalid row is retained and skipped",
+      "passed": true
+    },
+    {
+      "check": "persistent batch counts reflect imported and invalid rows",
+      "passed": true
+    },
+    {
+      "check": "read QSO ASCII ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read QSO missing date",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "import uses only source facts and selected instance default activity",
+      "passed": true
+    },
+    {
+      "check": "missing historical facts remain null in saved QSO",
+      "passed": true
+    },
+    {
+      "check": "ADI APP and USERDEF source fields and declaration remain on imported QSO",
+      "passed": true
+    },
+    {
+      "check": "edit incomplete imported history",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "historical import edit accepts and preserves null date",
+      "passed": true
+    },
+    {
+      "check": "normal QSO creation remains strict when date is missing",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "upload same bytes",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "same bytes and format reuse the original batch",
+      "passed": true
+    },
+    {
+      "check": "read entries same bytes",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "batch reuse does not create duplicate rows",
+      "passed": true
+    },
+    {
+      "check": "upload UTF-8 ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "preview UTF-8 ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "explicit UTF-8 ADI accepts Unicode ordinary text",
+      "passed": false
+    }
+  ]
+}

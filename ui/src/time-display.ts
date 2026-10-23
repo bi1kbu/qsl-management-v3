@@ -6,6 +6,11 @@ export interface DisplayTime {
   offset: string
 }
 
+export interface DisplayQsoEndTime {
+  value: DisplayTime
+  dateInferred: boolean
+}
+
 const datePattern = /^\d{4}-\d{2}-\d{2}$/
 const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/
 
@@ -33,17 +38,49 @@ function formatTime(instant: Date, seconds: boolean, timeZone: string): DisplayT
 
 // UTC source values may have minute precision; conversion must not invent known seconds.
 export function displayQsoTime(
-  date: string,
-  time: string,
+  date: string | null | undefined,
+  time: string | null | undefined,
   timeZone: string,
 ): DisplayTime | undefined {
-  if (!datePattern.test(date) || !timePattern.test(time)) return undefined
+  if (!date || !time || !datePattern.test(date) || !timePattern.test(time)) return undefined
   const seconds = time.length === 8
   const instant = new Date(`${date}T${time}${seconds ? '' : ':00'}Z`)
   if (!Number.isFinite(instant.getTime()) || instant.toISOString().slice(0, 10) !== date) {
     return undefined
   }
   return formatTime(instant, seconds, timeZone)
+}
+
+/** Converts a saved end time without writing an inferred date back to the QSO. */
+export function displayQsoEndTime(
+  startDate: string | null | undefined,
+  startTime: string | null | undefined,
+  endDate: string | undefined,
+  endTime: string | undefined,
+  timeZone: string,
+): DisplayQsoEndTime | undefined {
+  if (!endTime || !timePattern.test(endTime)) return undefined
+  let date = endDate
+  let dateInferred = false
+  if (!date) {
+    if (!startDate || !startTime || !displayQsoTime(startDate, startTime, 'UTC')) return undefined
+    if (!displayQsoTime(startDate, endTime, 'UTC')) return undefined
+    const precision = startTime.length === 8 && endTime.length === 8 ? 8 : 5
+    const startClock = startTime.slice(0, precision)
+    const endClock = endTime.slice(0, precision)
+    const inferredDate = endClock < startClock ? nextUtcDate(startDate) : startDate
+    if (!inferredDate) return undefined
+    date = inferredDate
+    dateInferred = true
+  }
+  const value = displayQsoTime(date, endTime, timeZone)
+  return value ? { value, dateInferred } : undefined
+}
+
+function nextUtcDate(date: string): string | undefined {
+  const [year, month, day] = date.split('-').map(Number)
+  const nextDate = new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10)
+  return datePattern.test(nextDate) ? nextDate : undefined
 }
 
 export function displayInstant(value: string, timeZone: string): DisplayTime | undefined {

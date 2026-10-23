@@ -1,0 +1,45 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T04:40:57.005030+00:00",
+  "mode": "ui-merge",
+  "passed": true,
+  "checks": [
+    {
+      "check": "QSO UI merge target",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "finish uncertain ordinary QSO audit and reference",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ordinary QSO is ready for merge review",
+      "passed": true
+    },
+    {
+      "check": "upload ui-merge-review",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries UI merge review",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "review UI merge review",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "UI fixture waits for explicit merge with only QTH conflict",
+      "passed": true
+    },
+    {
+      "check": "UI merge fixture saved privately outside frozen readback snapshot",
+      "passed": true
+    }
+  ]
+}

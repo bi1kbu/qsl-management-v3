@@ -1,0 +1,80 @@
+{
+  "version": "3.0.0-m3.3.2",
+  "recordedAt": "2026-10-23T04:48:27.596796+00:00",
+  "passed": true,
+  "actor": "existing superuser",
+  "desktopFlows": [
+    "candidate selection and explicit conflict choice",
+    "completed merge and QSO source disclosure",
+    "record checkbox to selected fill",
+    "preview, confirm, background result"
+  ],
+  "screenshots": [
+    "m3-03-merge-preview-desktop.jpg",
+    "m3-03-merge-result-desktop.jpg",
+    "m3-03-fill-result-desktop.jpg"
+  ],
+  "checks": [
+    {
+      "check": "HTTP readback after desktop operation",
+      "passed": true
+    },
+    {
+      "check": "desktop merge changed QTH and bulk fill retained occupied value",
+      "passed": true
+    },
+    {
+      "check": "desktop fill applied blank grid",
+      "passed": true
+    },
+    {
+      "check": "HTTP readback after desktop operation",
+      "passed": true
+    },
+    {
+      "check": "desktop selected-record scope completed",
+      "passed": true
+    },
+    {
+      "check": "HTTP readback after desktop operation",
+      "passed": true
+    },
+    {
+      "check": "only empty grid was changed",
+      "passed": true
+    },
+    {
+      "check": "HTTP readback after desktop operation",
+      "passed": true
+    },
+    {
+      "check": "original source retained independently",
+      "passed": true
+    },
+    {
+      "check": "HTTP readback after desktop operation",
+      "passed": true
+    },
+    {
+      "check": "desktop manual review saved MERGED",
+      "passed": true
+    }
+  ],
+  "limits": [
+    "backend narrow screen deferred",
+    "no shared reader or operator browser session"
+  ],
+  "finalRefresh": {
+    "version": "3.0.0-m3.3.4",
+    "recordedAt": "2026-10-23T05:12:34.218138+00:00",
+    "passed": true,
+    "scope": "Read-only desktop refresh of previously completed fill task after final ordinary plugin restart",
+    "observed": [
+      "completed selected-record task",
+      "original runner and permission-restoration notice",
+      "only blank grid filled; occupied QTH retained",
+      "original item actor and UTC time"
+    ],
+    "screenshot": "m3-03-final-fill-desktop.jpg"
+  }
+}

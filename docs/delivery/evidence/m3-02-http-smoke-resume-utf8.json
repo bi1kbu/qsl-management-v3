@@ -1,0 +1,441 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T00:34:58.209704+00:00",
+  "mode": "resume-utf8",
+  "passed": true,
+  "checks": [
+    {
+      "check": "verify completed ASCII batch before UTF-8 resume",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "verify failed UTF-8 sample remains draft",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "verify corrected UTF-8 batch before continuation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "verify completed ADX batch before continuation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "verify completed review batch before continuation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries saved similar QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "verify completed different-station batch before continuation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "verify malformed batch remains a draft",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read saved ASCII batch for UTF-8 resume",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries saved ASCII ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read QSO saved ASCII ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read QSO saved missing date",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "preview saved invalid UTF-8 sample",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "saved UTF-8 draft matches the diagnosed sample type error",
+      "passed": true
+    },
+    {
+      "check": "corrected UTF-8 batch remains completed after its prior import",
+      "passed": true
+    },
+    {
+      "check": "read entries UTF-8 ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read QSO UTF-8 ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "UTF-8 ADI preserves ordinary Unicode fields without inventing international fields",
+      "passed": true
+    },
+    {
+      "check": "read saved ADX batch for continuation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries ADX with extensions",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read QSO ADX with extensions",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ADX APP and USERDEF values and source definition survive QSO persistence",
+      "passed": true
+    },
+    {
+      "check": "read saved similar-QSO batch for continuation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries similar QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "matching station, callsign, date and minute wait for review without merging",
+      "passed": true
+    },
+    {
+      "check": "read saved different-station batch for continuation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries different station",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "same counterpart and time from a different station remains a separate import",
+      "passed": true
+    },
+    {
+      "check": "read saved malformed batch for continuation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "saved malformed batch remains a reviewable draft",
+      "passed": true
+    },
+    {
+      "check": "batch cannot be read through a different instance path",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "visitor without instance access cannot read import data",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "visitor without instance access cannot read import data",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "visitor without instance access cannot read import data",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "entry lookup cannot cross instance boundary",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "read ascii batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read original metadata ascii",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original metadata and size match ascii",
+      "passed": true
+    },
+    {
+      "check": "stored source hash matches ascii",
+      "passed": true
+    },
+    {
+      "check": "public native link returns exact original bytes ascii",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "read utf8 batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read original metadata utf8",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original metadata and size match utf8",
+      "passed": true
+    },
+    {
+      "check": "stored source hash matches utf8",
+      "passed": true
+    },
+    {
+      "check": "public native link returns exact original bytes utf8",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "read adx batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read original metadata adx",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original metadata and size match adx",
+      "passed": true
+    },
+    {
+      "check": "stored source hash matches adx",
+      "passed": true
+    },
+    {
+      "check": "public native link returns exact original bytes adx",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "read utf8-invalid-sample batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read original metadata utf8-invalid-sample",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original metadata and size match utf8-invalid-sample",
+      "passed": true
+    },
+    {
+      "check": "stored source hash matches utf8-invalid-sample",
+      "passed": true
+    },
+    {
+      "check": "public native link returns exact original bytes utf8-invalid-sample",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "read source before delete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries before source delete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ordinary owner receives guarded 403 deleting protected original",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "ImportOriginalGuard returns its protected-original denial message",
+      "passed": true
+    },
+    {
+      "check": "superadmin can delete one protected original",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "deleted original reports missing state",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "deleted source is reported missing while its batch remains",
+      "passed": true
+    },
+    {
+      "check": "read entries after source delete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "deleting source leaves saved row entries unchanged",
+      "passed": true
+    },
+    {
+      "check": "verify batch remains after original delete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "deleting original preserves batch and result counts",
+      "passed": true
+    },
+    {
+      "check": "snapshot batch ascii",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries ascii",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch utf8",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries utf8",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch utf8-invalid-sample",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries utf8-invalid-sample",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch adx",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries adx",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch similar",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries similar",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch otherStation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries otherStation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch malformed",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries malformed",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read QSO ascii",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read QSO missing",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read QSO utf8",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read QSO adx",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read QSO otherStation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M3-02 import leaves pre-existing business snapshots unchanged",
+      "passed": true
+    },
+    {
+      "check": "read preserved M3-01 QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read preserved M3-01 confirmed QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read preserved M3-01 activity",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M3-01 QSO and activity snapshots still match their live objects",
+      "passed": true
+    },
+    {
+      "check": "M3-01 fixture and capture remain unchanged during import tests",
+      "passed": true
+    }
+  ]
+}

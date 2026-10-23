@@ -52,6 +52,7 @@ import run.halo.app.infra.utils.JsonUtils;
 class ParcelServiceTest {
     private static final String INSTANCE = "instance-a";
     private static final Instant ORIGINAL = Instant.parse("2026-10-20T00:00:00Z");
+    private final com.bi1kbu.qsl.qso.QsoOperations qsoOperations = new com.bi1kbu.qsl.qso.QsoOperations();
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
     private final CallsignService callsigns = mock(CallsignService.class);
     private final AuditWriter audit = mock(AuditWriter.class);
@@ -79,6 +80,7 @@ class ParcelServiceTest {
         when(callsigns.requireManagement(any(Actor.class), any(String.class), any(PermissionNode.class)))
             .thenAnswer(call -> callsigns.requireAccessible(call.getArgument(0), call.getArgument(1)));
         operations.indexesReady();
+        qsoOperations.indexesReady();
         successfulAudit();
         instance = new CallsignInstance();
         instance.setMetadata(RequestIdentity.metadata(INSTANCE));
@@ -542,7 +544,7 @@ class ParcelServiceTest {
 
     private CardService cardService() {
         return new CardService(client, callsigns, mock(StockService.class), operations, audit,
-            new CardImageService(client));
+            new CardImageService(client), qsoOperations);
     }
 
     private ParcelModels.ReturnCard returnCommand(ParcelModels.ParcelView parcel) {

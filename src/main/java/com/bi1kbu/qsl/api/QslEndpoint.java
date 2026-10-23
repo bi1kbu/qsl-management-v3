@@ -9,6 +9,8 @@ import com.bi1kbu.qsl.card.CardService;
 import com.bi1kbu.qsl.card.StockModels;
 import com.bi1kbu.qsl.card.StockService;
 import com.bi1kbu.qsl.qso.QsoService;
+import com.bi1kbu.qsl.qso.QsoCommands;
+import com.bi1kbu.qsl.qso.QsoQuery;
 import com.bi1kbu.qsl.security.AccessControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -94,8 +96,21 @@ public class QslEndpoint implements CustomEndpoint {
                 .flatMap(actor -> qsos.pending(actor, request.pathVariable("callsignId"),
                     number(request, "page", 1), number(request, "size", 20)))
                 .flatMap(result -> json(HttpStatus.OK, result)))
+            .GET("/instances/{callsignId}/qsos/deleted", request -> access.currentActor()
+                .flatMap(actor -> qsos.deleted(actor, request.pathVariable("callsignId"), qsoQuery(request)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
             .GET("/instances/{callsignId}/qsos/{qsoId}", request -> access.currentActor()
                 .flatMap(actor -> qsos.get(actor, request.pathVariable("callsignId"), request.pathVariable("qsoId")))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .POST("/instances/{callsignId}/qsos/{qsoId}/change-activity", request -> access.currentActor()
+                .flatMap(actor -> body(request, QsoCommands.ChangeActivity.class)
+                    .flatMap(input -> qsos.changeActivity(actor, request.pathVariable("callsignId"),
+                        request.pathVariable("qsoId"), input)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .POST("/instances/{callsignId}/qsos/{qsoId}/soft-delete", request -> access.currentActor()
+                .flatMap(actor -> body(request, QsoCommands.Delete.class)
+                    .flatMap(input -> qsos.softDelete(actor, request.pathVariable("callsignId"),
+                        request.pathVariable("qsoId"), input)))
                 .flatMap(result -> json(HttpStatus.OK, result)))
             .PUT("/instances/{callsignId}/qsos/{qsoId}", request -> access.currentActor()
                 .flatMap(actor -> body(request, ApiModels.EditQso.class)
@@ -115,8 +130,7 @@ public class QslEndpoint implements CustomEndpoint {
                     .bodyValue(new ApiModels.Error(error.getStatusCode().value(),
                         error.getReason() == null ? "请求无效" : error.getReason()))))
             .GET("/instances/{callsignId}/qsos", request -> access.currentActor()
-                .flatMap(actor -> qsos.list(actor, request.pathVariable("callsignId"),
-                    number(request, "page", 1), number(request, "size", 20)))
+                .flatMap(actor -> qsos.list(actor, request.pathVariable("callsignId"), qsoQuery(request)))
                 .flatMap(result -> json(HttpStatus.OK, result)))
             .POST("/instances/{callsignId}/qsos", request -> access.currentActor()
                 .flatMap(actor -> body(request, ApiModels.CreateQso.class)
@@ -241,6 +255,13 @@ public class QslEndpoint implements CustomEndpoint {
             request.queryParam("callsignId").orElse(null), request.queryParam("actor").orElse(null),
             request.queryParam("resource").orElse(null), request.queryParam("action").orElse(null), objectId, page, size);
         return callsignId == null ? audit.forSite(actor, query) : audit.forInstance(actor, callsignId, query);
+    }
+
+    private static QsoQuery qsoQuery(ServerRequest request) {
+        return QsoQuery.of(request.queryParam("from").orElse(null), request.queryParam("to").orElse(null),
+            request.queryParam("activityId").orElse(null), request.queryParam("band").orElse(null),
+            request.queryParam("mode").orElse(null), request.queryParam("call").orElse(null),
+            number(request, "page", 1), number(request, "size", 20));
     }
 
     private static <T> Mono<T> body(ServerRequest request, Class<T> type) {

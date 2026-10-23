@@ -2,6 +2,7 @@ package com.bi1kbu.qsl.card;
 
 import com.bi1kbu.qsl.api.IntegerInput;
 import com.bi1kbu.qsl.api.QsoInput;
+import com.bi1kbu.qsl.qso.QsoDetails;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.List;
@@ -29,8 +30,24 @@ public final class CardModels {
                            String mode, String band, String freq, String myCity,
                            String myGridsquare, String qth, String address, String gridsquare,
                            String callSubject, String myRig, String myAntenna, String myFeedline,
-                           String txPwr, String rig, String antenna, String feedline, String rxPwr)
-        implements QsoInput.Fields {
+                           String txPwr, String rig, String antenna, String feedline, String rxPwr, QsoDetails.Input details, Boolean confirmFrequencyConflict, Boolean confirmIncomplete) implements QsoInput.Fields {
+        public EditCard(Long version, String qsoDate, String timeOn, String stationCallsign, String call,
+                        String mode, String band, String freq, String myCity, String myGridsquare,
+                        String qth, String address, String gridsquare, String callSubject, String myRig,
+                        String myAntenna, String myFeedline, String txPwr, String rig, String antenna,
+                        String feedline, String rxPwr, QsoDetails.Input details, Boolean confirmFrequencyConflict) {
+            this(version, qsoDate, timeOn, stationCallsign, call, mode, band, freq, myCity, myGridsquare,
+                qth, address, gridsquare, callSubject, myRig, myAntenna, myFeedline, txPwr, rig, antenna,
+                feedline, rxPwr, details, confirmFrequencyConflict, false);
+        }
+        public EditCard(@JsonDeserialize(using = IntegerInput.class) Long version,
+                           String qsoDate, String timeOn, String stationCallsign, String call,
+                           String mode, String band, String freq, String myCity,
+                           String myGridsquare, String qth, String address, String gridsquare,
+                           String callSubject, String myRig, String myAntenna, String myFeedline,
+                           String txPwr, String rig, String antenna, String feedline, String rxPwr) {
+            this(version, qsoDate, timeOn, stationCallsign, call, mode, band, freq, myCity, myGridsquare, qth, address, gridsquare, callSubject, myRig, myAntenna, myFeedline, txPwr, rig, antenna, feedline, rxPwr, null, false);
+        }
     }
 
     public record CompleteCard(@JsonDeserialize(using = IntegerInput.class) Long version,
@@ -43,17 +60,19 @@ public final class CardModels {
                                   String freq, String myCity, String myGridsquare, String qth,
                                   String address, String gridsquare, String callSubject, String myRig,
                                   String myAntenna, String myFeedline, String txPwr, String rig,
-                                  String antenna, String feedline, String rxPwr, String activityName) {
+                                  String antenna, String feedline, String rxPwr, String activityName,
+                                  QsoDetails.Input details) {
         static QsoSnapshotView from(Card.QsoSnapshot snapshot) {
             var fields = snapshot.fields();
             return new QsoSnapshotView(snapshot.qsoId(), snapshot.activityId(),
-                fields.qsoDate().toString(), fields.timeOn(), fields.stationCallsign(), fields.call(),
+                fields.qsoDate() == null ? null : fields.qsoDate().toString(), fields.timeOn(),
+                fields.stationCallsign(), fields.call(),
                 fields.mode(), fields.band(), fields.freq() == null ? null : fields.freq().toPlainString(),
                 fields.myCity(), fields.myGridsquare(), fields.qth(), fields.address(), fields.gridsquare(),
                 fields.callSubject(), fields.myRig(), fields.myAntenna(), fields.myFeedline(),
                 fields.txPwr() == null ? null : fields.txPwr().toPlainString(), fields.rig(),
                 fields.antenna(), fields.feedline(), fields.rxPwr() == null ? null : fields.rxPwr().toPlainString(),
-                snapshot.activityName());
+                snapshot.activityName(), QsoDetails.Input.from(fields.details()));
         }
     }
 

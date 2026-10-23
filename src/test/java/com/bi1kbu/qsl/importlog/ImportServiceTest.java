@@ -1,0 +1,351 @@
+package com.bi1kbu.qsl.importlog;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import com.bi1kbu.qsl.adif.AdifParser;
+import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.audit.AuditWriter;
+import com.bi1kbu.qsl.callsign.Activity;
+import com.bi1kbu.qsl.callsign.ActivityService;
+import com.bi1kbu.qsl.callsign.CallsignInstance;
+import com.bi1kbu.qsl.callsign.CallsignService;
+import com.bi1kbu.qsl.callsign.PermissionNode;
+import com.bi1kbu.qsl.security.AccessControl;
+import com.bi1kbu.qsl.security.AccessControl.Actor;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.core.io.buffer.DefaultDataBufferFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.codec.multipart.FilePart;
+import org.springframework.web.server.ResponseStatusException;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+import run.halo.app.core.extension.User;
+import run.halo.app.extension.ListOptions;
+import run.halo.app.extension.ListResult;
+import run.halo.app.extension.PageRequest;
+import run.halo.app.extension.ReactiveExtensionClient;
+
+class ImportServiceTest {
+    private static final String CALLSIGN_ID = "callsign-a";
+    private static final String BATCH_ID = "import-batch-a";
+    private static final String ACTIVITY_ID = "activity-default";
+    private static final Instant ACCOUNT_CREATED = Instant.parse("2026-10-01T00:00:00Z");
+    private static final byte[] SAMPLE_ADI = ("<CALL:3>ABC<QSO_DATE:8:D>20261023"
+        + "<TIME_ON:4:T>0917<MODE:3:E>FT8<EOR>").getBytes(StandardCharsets.US_ASCII);
+
+    private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
+    private final CallsignService callsigns = mock(CallsignService.class);
+    private final ActivityService activities = mock(ActivityService.class);
+    private final AccessControl access = mock(AccessControl.class);
+    private final ImportReviewService reviews = mock(ImportReviewService.class);
+    private final ImportOriginals originals = mock(ImportOriginals.class);
+    private final AuditWriter audit = mock(AuditWriter.class);
+    private final ImportOperations operations = new ImportOperations();
+    private final Actor alice = new Actor("alice", false, true, true);
+    private final Map<String, ImportBatch> batches = new HashMap<>();
+    private final CallsignInstance instance = instance();
+    private ImportService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new ImportService(client, callsigns, activities, access, reviews, originals,
+            operations, audit);
+        service.start();
+        when(callsigns.requireAccessible(any(Actor.class), eq(CALLSIGN_ID)))
+            .thenReturn(Mono.just(instance));
+        when(callsigns.requireOperation(any(Actor.class), eq(CALLSIGN_ID), any(PermissionNode.class)))
+            .thenReturn(Mono.just(instance));
+        when(access.actorFor(anyString())).thenReturn(Mono.just(alice));
+        when(audit.append(any(AuditEvent.class))).thenReturn(Mono.empty());
+        when(client.fetch(eq(ImportBatch.class), anyString())).thenAnswer(invocation ->
+            Mono.defer(() -> Mono.justOrEmpty(batches.get(invocation.getArgument(1)))));
+        when(client.get(eq(ImportBatch.class), anyString())).thenAnswer(invocation ->
+            Mono.defer(() -> Mono.justOrEmpty(batches.get(invocation.getArgument(1)))));
+        when(client.listBy(eq(ImportEntry.class), any(ListOptions.class), any(PageRequest.class)))
+            .thenReturn(Mono.just(new ListResult<>(1, 1, 0, List.of())));
+        when(client.fetch(eq(User.class), anyString())).thenAnswer(invocation -> {
+            var user = new User();
+            user.setMetadata(com.bi1kbu.qsl.api.RequestIdentity.metadata(invocation.getArgument(1)));
+            user.getMetadata().setCreationTimestamp(ACCOUNT_CREATED);
+            user.setSpec(new User.UserSpec());
+            return Mono.just(user);
+        });
+        when(client.create(any(ImportBatch.class))).thenAnswer(invocation -> Mono.fromSupplier(() ->
+            persist(invocation.getArgument(0), true)));
+        when(client.update(any(ImportBatch.class))).thenAnswer(invocation -> Mono.fromSupplier(() ->
+            persist(invocation.getArgument(0), false)));
+    }
+
+    @AfterEach
+    void stop() {
+        service.stop();
+    }
+
+    @Test
+    void repeatedUploadOfIdenticalSourceReusesTheBatchAndAttachment() {
+        FilePart file = filePart("contacts.adi", SAMPLE_ADI);
+        String hash = ImportFiles.sha256(SAMPLE_ADI);
+        String expectedId = ImportFiles.name("import", CALLSIGN_ID + ":" + hash);
+        String attachmentName = ImportFiles.name("qsl-source", CALLSIGN_ID + ":" + hash);
+        when(originals.info(attachmentName)).thenReturn(Mono.just(
+            new ImportOriginals.OriginalInfo(attachmentName, false, false, null, null)));
+        when(originals.upload(eq(alice), any(FilePart.class), eq(attachmentName)))
+            .thenReturn(Mono.just(new run.halo.app.core.extension.attachment.Attachment()));
+
+        var first = service.upload(alice, CALLSIGN_ID, file, AdifParser.Format.ADI).block();
+        var second = service.upload(alice, CALLSIGN_ID, file, AdifParser.Format.ADI).block();
+
+        assertThat(first.id()).isEqualTo(expectedId);
+        assertThat(second.id()).isEqualTo(expectedId);
+        assertThat(batches).hasSize(1);
+        assertThat(batches.get(expectedId).getSpec().attachmentName()).isEqualTo(attachmentName);
+        verify(client, times(1)).create(any(ImportBatch.class));
+        verify(originals, times(1)).upload(eq(alice), any(FilePart.class), eq(attachmentName));
+    }
+
+    @Test
+    void uploadAcceptsExactlySixteenMiBWithoutChangingBytes() {
+        byte[] bytes = new byte[16 * 1024 * 1024];
+        bytes[0] = 65; bytes[bytes.length - 1] = 90;
+        String hash = ImportFiles.sha256(bytes);
+        String attachmentName = ImportFiles.name("qsl-source", CALLSIGN_ID + ":" + hash);
+        when(originals.info(attachmentName)).thenReturn(Mono.just(
+            new ImportOriginals.OriginalInfo(attachmentName, false, false, null, null)));
+        when(originals.upload(eq(alice), any(FilePart.class), eq(attachmentName)))
+            .thenAnswer(invocation -> org.springframework.core.io.buffer.DataBufferUtils
+                .join(((FilePart) invocation.getArgument(1)).content()).map(buffer -> {
+                    byte[] saved = new byte[buffer.readableByteCount()];
+                    buffer.read(saved);
+                    org.springframework.core.io.buffer.DataBufferUtils.release(buffer);
+                    assertThat(saved).isEqualTo(bytes);
+                    return new run.halo.app.core.extension.attachment.Attachment();
+                }));
+
+        var result = service.upload(alice, CALLSIGN_ID, filePart("boundary.adi", bytes),
+            AdifParser.Format.ADI).block();
+
+        assertThat(result.sha256()).isEqualTo(hash);
+        assertThat(batches).hasSize(1);
+    }
+
+    @Test
+    void chunkedUploadOverSixteenMiBRejectsBeforeSavingAttachmentOrBatch() {
+        var file = mock(FilePart.class);
+        when(file.content()).thenReturn(Flux.just(
+            DefaultDataBufferFactory.sharedInstance.wrap(new byte[16 * 1024 * 1024]),
+            DefaultDataBufferFactory.sharedInstance.wrap(new byte[] {1})));
+
+        assertThatThrownBy(() -> service.upload(alice, CALLSIGN_ID, file, AdifParser.Format.ADI).block())
+            .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
+                assertThat(error.getStatusCode()).isEqualTo(HttpStatus.PAYLOAD_TOO_LARGE);
+                assertThat(error.getReason()).contains("16 MiB", "拆分");
+            });
+        assertThat(batches).isEmpty();
+        verifyNoInteractions(originals);
+        verify(client, never()).create(any(ImportBatch.class));
+    }
+
+    @Test
+    void confirmRequiresAcknowledgementWhenDuplicateIdentityIsMissing() {
+        ImportBatch batch = draftBatch(BATCH_ID, SAMPLE_ADI);
+        batches.put(BATCH_ID, batch);
+        when(originals.read(batch.getSpec().attachmentName())).thenReturn(Mono.just(SAMPLE_ADI));
+        var activity = new Activity();
+        activity.setMetadata(com.bi1kbu.qsl.api.RequestIdentity.metadata(ACTIVITY_ID));
+        activity.setSpec(new Activity.Spec(CALLSIGN_ID, "默认活动", true, "alice", ACCOUNT_CREATED,
+            "alice", ACCOUNT_CREATED));
+        doAnswer(invocation -> {
+            Function<Activity, Mono<ImportModels.Batch>> action = invocation.getArgument(3);
+            return action.apply(activity);
+        }).when(activities).useForQso(eq(alice), eq(CALLSIGN_ID), eq(ACTIVITY_ID), any());
+
+        assertThatThrownBy(() -> service.confirm(alice, CALLSIGN_ID, BATCH_ID,
+            new ImportModels.Confirm(1L, AdifParser.Format.ADI, null, null, false)).block())
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(error -> assertThat(((ResponseStatusException) error).getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST));
+
+        assertThat(batch.getState()).isEqualTo(ImportBatch.State.DRAFT);
+        verify(client, never()).update(any(ImportBatch.class));
+        verify(reviews, never()).process(any(), any(), any());
+    }
+
+    @Test
+    void previewOffersAllCanonicalRecordFieldsForSourceIdSelection() {
+        byte[] bytes = ("<CALL:3>ABC<app_test_id:3>one<EOR>"
+            + "<CALL:3>DEF<APP_OTHER_ID:3>two<EOR>").getBytes(StandardCharsets.US_ASCII);
+        ImportBatch batch = draftBatch(BATCH_ID, bytes);
+        batches.put(BATCH_ID, batch);
+        when(originals.read(batch.getSpec().attachmentName())).thenReturn(Mono.just(bytes));
+
+        var preview = service.preview(alice, CALLSIGN_ID, BATCH_ID, AdifParser.Format.ADI, 1, 20).block();
+
+        assertThat(preview.sourceFieldNames()).contains("APP_TEST_ID", "APP_OTHER_ID", "CALL");
+    }
+
+    @Test
+    void confirmRejectsDuplicateSourceIdsBeforePersistingBatch() {
+        byte[] bytes = ("<CALL:3>ABC<QSO_DATE:8>20261023<TIME_ON:4>0917<MODE:3>FT8"
+            + "<APP_TEST_ID:4>same<EOR>"
+            + "<CALL:3>DEF<QSO_DATE:8>20261023<TIME_ON:4>0918<MODE:3>FT8"
+            + "<APP_TEST_ID:4>same<EOR>").getBytes(StandardCharsets.US_ASCII);
+        ImportBatch batch = draftBatch(BATCH_ID, bytes);
+        batches.put(BATCH_ID, batch);
+        when(originals.read(batch.getSpec().attachmentName())).thenReturn(Mono.just(bytes));
+        var activity = new Activity();
+        activity.setMetadata(com.bi1kbu.qsl.api.RequestIdentity.metadata(ACTIVITY_ID));
+        activity.setSpec(new Activity.Spec(CALLSIGN_ID, "默认活动", true, "alice", ACCOUNT_CREATED,
+            "alice", ACCOUNT_CREATED));
+        doAnswer(invocation -> {
+            Function<Activity, Mono<ImportModels.Batch>> action = invocation.getArgument(3);
+            return action.apply(activity);
+        }).when(activities).useForQso(eq(alice), eq(CALLSIGN_ID), eq(ACTIVITY_ID), any());
+
+        assertThatThrownBy(() -> service.confirm(alice, CALLSIGN_ID, BATCH_ID,
+            new ImportModels.Confirm(1L, AdifParser.Format.ADI, null, null, true,
+                "Main log", "app_test_id")).block())
+            .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
+                assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                assertThat(error.getReason()).contains("第 1、2 行重复");
+            });
+        assertThat(batch.getState()).isEqualTo(ImportBatch.State.DRAFT);
+        verify(client, never()).update(any(ImportBatch.class));
+    }
+
+    @Test
+    void confirmRejectsSourceIdFieldMissingFromEveryRecord() {
+        byte[] bytes = ("<CALL:3>ABC<QSO_DATE:8>20261023<TIME_ON:4>0917<MODE:3>FT8<EOR>")
+            .getBytes(StandardCharsets.US_ASCII);
+        ImportBatch batch = draftBatch(BATCH_ID, bytes);
+        batches.put(BATCH_ID, batch);
+        when(originals.read(batch.getSpec().attachmentName())).thenReturn(Mono.just(bytes));
+        var activity = new Activity();
+        activity.setMetadata(com.bi1kbu.qsl.api.RequestIdentity.metadata(ACTIVITY_ID));
+        activity.setSpec(new Activity.Spec(CALLSIGN_ID, "默认活动", true, "alice", ACCOUNT_CREATED,
+            "alice", ACCOUNT_CREATED));
+        doAnswer(invocation -> {
+            Function<Activity, Mono<ImportModels.Batch>> action = invocation.getArgument(3);
+            return action.apply(activity);
+        }).when(activities).useForQso(eq(alice), eq(CALLSIGN_ID), eq(ACTIVITY_ID), any());
+
+        assertThatThrownBy(() -> service.confirm(alice, CALLSIGN_ID, BATCH_ID,
+            new ImportModels.Confirm(1L, AdifParser.Format.ADI, null, null, true,
+                "Main log", "APP_TEST_ID")).block())
+            .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
+                assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                assertThat(error.getReason()).contains("不在文件通联条目中");
+            });
+        assertThat(batch.getState()).isEqualTo(ImportBatch.State.DRAFT);
+        verify(client, never()).update(any(ImportBatch.class));
+    }
+
+    @Test
+    void restartShowsPersistedRunningBatchAsPausedWithoutSchedulingIt() {
+        ImportBatch batch = draftBatch(BATCH_ID, SAMPLE_ADI);
+        batch.setState(ImportBatch.State.RUNNING);
+        batch.setSession("previous-process");
+        batch.setPrepared(false);
+        batches.put(BATCH_ID, batch);
+
+        var view = service.get(alice, CALLSIGN_ID, BATCH_ID).block();
+
+        assertThat(view.state()).isEqualTo("PAUSED");
+        assertThat(view.reason()).contains("手动继续");
+        assertThat(batch.getState()).isEqualTo(ImportBatch.State.RUNNING);
+        verify(client, never()).get(ImportBatch.class, BATCH_ID);
+        verify(originals, never()).read(anyString());
+        verify(reviews, never()).process(any(), any(), any());
+    }
+
+    @Test
+    void resumedWorkerPausesWhenItsRunnerLosesInstanceOperationPermission() throws Exception {
+        ImportBatch batch = draftBatch(BATCH_ID, SAMPLE_ADI);
+        batch.setState(ImportBatch.State.PAUSED);
+        batch.setRunner("alice");
+        batch.setRunnerIdentity(ACCOUNT_CREATED);
+        batch.setPrepared(true);
+        batch.setTotal(1);
+        batches.put(BATCH_ID, batch);
+        var permissionChecks = new AtomicInteger();
+        when(callsigns.requireOperation(any(Actor.class), eq(CALLSIGN_ID), any(PermissionNode.class)))
+            .thenAnswer(invocation -> permissionChecks.incrementAndGet() == 1
+                ? Mono.just(instance)
+                : Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "呼号权限已撤销")));
+        var paused = new CountDownLatch(1);
+        when(client.update(any(ImportBatch.class))).thenAnswer(invocation -> Mono.fromSupplier(() -> {
+            ImportBatch updated = persist(invocation.getArgument(0), false);
+            if (updated.getState() == ImportBatch.State.PAUSED) {
+                paused.countDown();
+            }
+            return updated;
+        }));
+
+        service.resume(alice, CALLSIGN_ID, BATCH_ID, 1L).block();
+
+        assertThat(paused.await(3, TimeUnit.SECONDS)).isTrue();
+        assertThat(batches.get(BATCH_ID).getState()).isEqualTo(ImportBatch.State.PAUSED);
+        assertThat(batches.get(BATCH_ID).getReason()).contains("呼号权限已撤销");
+    }
+
+    private ImportBatch persist(ImportBatch batch, boolean create) {
+        Long version = batch.getMetadata().getVersion();
+        batch.getMetadata().setVersion(create || version == null ? 1L : version + 1L);
+        batches.put(batch.getMetadata().getName(), batch);
+        return batch;
+    }
+
+    private static ImportBatch draftBatch(String id, byte[] bytes) {
+        var batch = new ImportBatch();
+        batch.setMetadata(com.bi1kbu.qsl.api.RequestIdentity.metadata(id));
+        batch.getMetadata().setVersion(1L);
+        batch.setSpec(new ImportBatch.Spec(CALLSIGN_ID, "source-original", ImportFiles.sha256(bytes),
+            "contacts.adi", "alice", ACCOUNT_CREATED));
+        batch.setState(ImportBatch.State.DRAFT);
+        return batch;
+    }
+
+    private static CallsignInstance instance() {
+        var instance = new CallsignInstance();
+        instance.setMetadata(com.bi1kbu.qsl.api.RequestIdentity.metadata(CALLSIGN_ID));
+        instance.setSpec(new CallsignInstance.Spec("BI1KBU", "alice", ACTIVITY_ID, true, false,
+            "alice", ACCOUNT_CREATED, "alice", ACCOUNT_CREATED, ACCOUNT_CREATED, 0));
+        return instance;
+    }
+
+    private static FilePart filePart(String filename, byte[] bytes) {
+        return new FilePart() {
+            @Override public String filename() { return filename; }
+            @Override public String name() { return "file"; }
+            @Override public HttpHeaders headers() { return new HttpHeaders(); }
+            @Override public Flux<org.springframework.core.io.buffer.DataBuffer> content() {
+                return Flux.defer(() -> Flux.just(DefaultDataBufferFactory.sharedInstance.wrap(bytes)));
+            }
+            @Override public Mono<Void> transferTo(java.nio.file.Path destination) {
+                return Mono.empty();
+            }
+        };
+    }
+}

@@ -1,0 +1,36 @@
+{
+  "recordedAt": "2026-10-23T02:23:34.763130+00:00",
+  "target": "isolated Halo 8091",
+  "maxOriginalBytes": 16777216,
+  "passed": true,
+  "checks": [
+    {
+      "check": "read batch count before oversized upload",
+      "passed": true
+    },
+    {
+      "check": "16 MiB plus one byte returns explicit HTTP 413 split instruction",
+      "passed": true
+    },
+    {
+      "check": "oversized upload creates no batch",
+      "passed": true
+    },
+    {
+      "check": "oversized upload creates no source attachment",
+      "passed": true
+    },
+    {
+      "check": "exactly 16 MiB original is accepted without changing its bytes",
+      "passed": true
+    },
+    {
+      "check": "native original metadata reports exactly 16777216 bytes",
+      "passed": true
+    },
+    {
+      "check": "exactly 16 MiB original can be read and parsed for preview",
+      "passed": true
+    }
+  ]
+}

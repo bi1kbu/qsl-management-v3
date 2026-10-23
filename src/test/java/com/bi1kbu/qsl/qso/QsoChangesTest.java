@@ -2,6 +2,7 @@ package com.bi1kbu.qsl.qso;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -9,6 +10,21 @@ import org.junit.jupiter.api.Test;
 import run.halo.app.infra.utils.JsonUtils;
 
 class QsoChangesTest {
+    @Test
+    void missingHistoricalDateAndTimeAreSafeForDigestAndAuditChanges() {
+        var missing = new QsoFields(null, null, null, null, null, null, null,
+            null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        var supplied = new QsoFields(LocalDate.of(2026, 10, 22), "12:34", null, null, null,
+            null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+
+        assertThat(QsoChanges.creationDigest(missing)).isNotBlank();
+        assertThat(QsoChanges.between(missing, supplied)).extracting(AuditEvent.Change::field)
+            .contains("qsoDate", "timeOn");
+        assertThat(QsoChanges.between(supplied, missing)).filteredOn(change ->
+            change.field().equals("qsoDate") || change.field().equals("timeOn"))
+            .allSatisfy(change -> assertThat(change.after()).isNull());
+    }
+
     @Test
     void oldPersistedFieldsRemainUnknownAndKeepTheOriginalCreateDigest() {
         var fields = JsonUtils.jsonToObject("""

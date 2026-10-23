@@ -1,0 +1,20 @@
+{
+  "version": "3.0.0-m3.1",
+  "phase": "STARTED",
+  "pluginHttpStatus": 200,
+  "java": {
+    "tests": 620,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "uiTests": 95,
+  "uiTestFiles": 19,
+  "dockerStartedBeforeTestUpgrade": "2026-10-22T07:26:06.850610418Z",
+  "dockerStartedForTest": "2026-10-22T08:55:31.650387986Z",
+  "dockerStartedForOrdinary": "2026-10-22T09:08:45.311360509Z",
+  "artifacts": {
+    "qsl-management-3.0.0-m3.1-halo-test.jar": "3b777908d305542b4e7f1c1f5f5be8668b397f23ec235b347694b11bd093c30e",
+    "qsl-management-3.0.0-m3.1.jar": "8c7fb78fa3a742c98556ad567b493d24b9b75ac13476c68e833a5213e754a6e7"
+  }
+}

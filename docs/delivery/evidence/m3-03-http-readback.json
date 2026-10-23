@@ -1,0 +1,185 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T09:26:07.880930+00:00",
+  "mode": "readback",
+  "passed": true,
+  "checks": [
+    {
+      "check": "QSO snapshot primary",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO snapshot manualNew",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO snapshot anchor",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO fields, source binding and deleted state survive restart",
+      "passed": true
+    },
+    {
+      "check": "readback merged sources",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "source identities, origins and retained values survive restart",
+      "passed": true
+    },
+    {
+      "check": "readback card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent Card snapshot survives restart",
+      "passed": true
+    },
+    {
+      "check": "readback batch first",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries readback first",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "import batch and row outcomes survive restart: first",
+      "passed": true
+    },
+    {
+      "check": "readback batch second",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries readback second",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "import batch and row outcomes survive restart: second",
+      "passed": true
+    },
+    {
+      "check": "readback batch noid",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries readback noid",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "import batch and row outcomes survive restart: noid",
+      "passed": true
+    },
+    {
+      "check": "readback batch repeat",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries readback repeat",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "import batch and row outcomes survive restart: repeat",
+      "passed": true
+    },
+    {
+      "check": "readback batch conflict",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries readback conflict",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "import batch and row outcomes survive restart: conflict",
+      "passed": true
+    },
+    {
+      "check": "readback batch duplicateId",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries readback duplicateId",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "import batch and row outcomes survive restart: duplicateId",
+      "passed": true
+    },
+    {
+      "check": "readback batch deletedBinding",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries readback deletedBinding",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "import batch and row outcomes survive restart: deletedBinding",
+      "passed": true
+    },
+    {
+      "check": "readback fill selected",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill items readback selected",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill scope and per-QSO receipts survive restart: selected",
+      "passed": true
+    },
+    {
+      "check": "readback fill activity",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill items readback activity",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill scope and per-QSO receipts survive restart: activity",
+      "passed": true
+    },
+    {
+      "check": "readback fill batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill items readback batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill scope and per-QSO receipts survive restart: batch",
+      "passed": true
+    }
+  ]
+}

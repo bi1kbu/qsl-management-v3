@@ -1,0 +1,28 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T00:08:39.408646+00:00",
+  "mode": "smoke",
+  "passed": false,
+  "checks": [
+    {
+      "check": "create dedicated M3-02 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create same-call-sign isolation instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "upload ASCII ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "preview ASCII ADI",
+      "status": 500,
+      "passed": false
+    }
+  ]
+}

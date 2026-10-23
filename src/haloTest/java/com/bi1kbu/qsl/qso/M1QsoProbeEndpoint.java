@@ -263,7 +263,7 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
         var operations = new CardOperations();
         operations.indexesReady();
         var stock = new StockService(client, callsigns, operations, new com.bi1kbu.qsl.audit.AuditWriter(client), new com.bi1kbu.qsl.card.CardImageService(client));
-        var cards = new CardService(client, callsigns, stock, operations, new AuditWriter(client), new com.bi1kbu.qsl.card.CardImageService(client));
+        var cards = new CardService(client, callsigns, stock, operations, new AuditWriter(client), new com.bi1kbu.qsl.card.CardImageService(client), com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations());
         var design = await(stock.createDesign(actor, fixture.callsignId(), new StockModels.CreateDesign(key(), "M1 快照卡款", null)));
         var batch = await(stock.createBatch(actor, fixture.callsignId(), new StockModels.CreateBatch(key(),
             design.cardDesignId(), "M1 快照批次", 2L, 2L)));

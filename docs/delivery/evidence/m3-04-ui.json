@@ -1,0 +1,49 @@
+{
+  "recordedAt": "2026-10-23T07:13:33.954193+00:00",
+  "target": "http://localhost:8091",
+  "finalVersion": "3.0.0-m3.4.3",
+  "viewport": {
+    "width": 1743,
+    "height": 1252
+  },
+  "actor": "existing superadmin",
+  "checks": [
+    {
+      "check": "existing QSO list checkbox opens native export dialog, no menu change",
+      "passed": true
+    },
+    {
+      "check": "empty filter preview succeeds after request encoding fix",
+      "passed": true
+    },
+    {
+      "check": "temporary QTH correction requires re-preview even when omission acknowledged",
+      "passed": true
+    },
+    {
+      "check": "actual browser ADI download verified ASCII, corrected QTH, unchanged CALL (m3.4.2)",
+      "passed": true
+    },
+    {
+      "check": "refresh clears temporary dialog and selection",
+      "passed": true
+    },
+    {
+      "check": "final package CALL/STATION_CALLSIGN fixed, QTH remains editable",
+      "passed": true
+    },
+    {
+      "check": "different Chinese ordinary and Intl source blocks ADX in final UI",
+      "passed": true
+    }
+  ],
+  "screenshots": [
+    "m3-04-export-desktop.jpg",
+    "m3-04-adx-conflict-desktop.jpg"
+  ],
+  "notExecuted": [
+    "narrow screen",
+    "shared read-only positive browser flow",
+    "N1MM receiving test"
+  ]
+}

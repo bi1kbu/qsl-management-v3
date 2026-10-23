@@ -43,13 +43,15 @@ async function selectInstance(event: Event) {
     ? 'QslActivities'
     : route.params.qsoId
       ? 'QslQsoRecords'
-      : route.params.cardId
-        ? 'QslCardRecords'
-        : route.params.parcelId
-          ? 'QslParcels'
-          : route.params.designId
-            ? 'QslStock'
-            : undefined
+      : route.name === 'QslQsoImports' || route.name === 'QslQsoImportDetail'
+        ? 'QslQsoImports'
+        : route.params.cardId
+          ? 'QslCardRecords'
+          : route.params.parcelId
+            ? 'QslParcels'
+            : route.params.designId
+              ? 'QslStock'
+              : undefined
   await router.push(
     listRoute
       ? { name: listRoute, query: { callsignId: nextId } }
@@ -159,6 +161,14 @@ function accessDenied(failure: RequestFailure) {
               <span> / </span>
               <RouterLink
                 :to="{ name: 'QslQsoRecords', query: { callsignId, page: route.query.page } }"
+                class="hover:qsl-text-gray-900 hover:qsl-underline"
+                >通联记录</RouterLink
+              >
+            </template>
+            <template v-if="route.name === 'QslQsoImports' || route.name === 'QslQsoImportDetail'">
+              <span> / </span>
+              <RouterLink
+                :to="{ name: 'QslQsoRecords', query: { callsignId } }"
                 class="hover:qsl-text-gray-900 hover:qsl-underline"
                 >通联记录</RouterLink
               >

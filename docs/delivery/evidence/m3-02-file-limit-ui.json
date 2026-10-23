@@ -1,0 +1,11 @@
+{
+  "recordedAt": "2026-10-23T02:26:23.349Z",
+  "target": "isolated Halo 8091 desktop",
+  "version": "3.0.0-m3.2.2",
+  "passed": true,
+  "oversizedBytes": 16777217,
+  "oversizedSelectionDisabledUpload": true,
+  "legalSelectionEnabledUpload": true,
+  "legalSelectionClearedError": true,
+  "screenshot": "m3-02-file-limit-desktop.png"
+}

@@ -3,6 +3,8 @@ import { VCard, VDescription, VDescriptionItem } from '@halo-dev/components'
 import type { Card } from '../card-api'
 import ImagePreview from './ImagePreview.vue'
 import QsoFacts from './QsoFacts.vue'
+import QsoIncompleteNotice from './QsoIncompleteNotice.vue'
+import { qsoToForm } from '../qso-form'
 import { displayInstant, displayTimeText } from '../time-display'
 import { useTimeDisplay } from '../use-time-display'
 
@@ -34,7 +36,12 @@ const { timeZone } = useTimeDisplay()
   <p class="qsl-text-xs qsl-text-gray-500">
     以下是这张卡独立保存的制卡内容，更正不回写原始通联。查看不会再次占用库存，也不会标记完成制卡。
   </p>
-  <VCard v-for="qso in card.qsoSnapshots" :key="qso.qsoId" :title="`通联内容 · ${qso.call}`">
+  <VCard
+    v-for="qso in card.qsoSnapshots"
+    :key="qso.qsoId"
+    :title="`通联内容 · ${qso.call || '未知'}`"
+  >
+    <QsoIncompleteNotice :input="qsoToForm(qso)" />
     <QsoFacts :qso="qso" />
     <VDescription>
       <VDescriptionItem label="原始 QSO ID" :content="qso.qsoId" />

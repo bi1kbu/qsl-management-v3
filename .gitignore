@@ -15,6 +15,7 @@ Thumbs.db
 .gradle/
 build/
 ui/node_modules/
+.pnpm-store/
 ui/.pnpm-store/
 .dev/
 .tmp/

@@ -115,10 +115,12 @@ public class ActivityService {
                 if (value.details().deleted() == input.deleted()) { return Mono.just(value); }
                 Instant now = Instant.now();
                 var s = value.getSpec();
-                var before = Data.from(value);
                 value.setSpec(new Activity.Spec(s.callsignId(), s.name(), s.defaultActivity(),
                     s.createdBy(), s.createdAt(), actor.username(), now));
-                value.setDetails(before.details(input.deleted()));
+                var details = value.details();
+                value.setDetails(new Activity.Details(details.description(), details.startsAt(), details.endsAt(),
+                    details.callsignSuffix(), details.template(), input.deleted(),
+                    value.getDetails() == null ? null : value.getDetails().candidates()));
                 value.setPendingAudit(event(value, actor, now, input.deleted() ? "SOFT_DELETE" : "RESTORE",
                     "state:" + input.version(), List.of(new AuditEvent.Change("deleted",
                         Boolean.toString(!input.deleted()), Boolean.toString(input.deleted())))));
@@ -199,46 +201,148 @@ public class ActivityService {
             suffix = suffix.toUpperCase(Locale.ROOT);
             if (!suffix.startsWith("/")) { suffix = "/" + suffix; }
         }
-        var t = input.template() == null ? Activity.Template.empty() : input.template();
-        String power = InputText.optional(t.txPwr(), "模板发射功率（W）", 32);
-        if (power != null) {
-            if (!power.matches("[0-9]+(\\.[0-9]+)?")) { throw InputText.invalid("模板发射功率须为非负W十进制数"); }
-            power = new BigDecimal(power).stripTrailingZeros().toPlainString();
+        var legacy = input.template();
+        var submittedCandidates = input.candidates();
+        if (hasLegacyValues(legacy) && submittedCandidates != null) {
+            throw InputText.invalid("template与candidates不能同时提交，请只使用一种活动候选格式");
         }
-        var template = new Activity.Template(InputText.optional(t.myRig(), "模板设备", 500),
-            InputText.optional(t.myAntenna(), "模板天线", 500), InputText.optional(t.myFeedline(), "模板馈线", 500),
-            power, InputText.optional(t.myCity(), "模板地点", 500), InputText.grid(t.myGridsquare(), "模板网格"));
-        return new Data(name, description, input.startsAt(), input.endsAt(), suffix, template);
+        var candidates = submittedCandidates != null
+            ? validateCandidates(submittedCandidates)
+            : validateLegacyTemplate(legacy);
+        return new Data(name, description, input.startsAt(), input.endsAt(), suffix, candidates);
+    }
+
+    private static boolean hasLegacyValues(Activity.Template template) {
+        return template != null && java.util.Arrays.asList(template.myRig(), template.myAntenna(), template.myFeedline(),
+            template.txPwr(), template.myCity(), template.myGridsquare()).stream().anyMatch(value ->
+                value != null && !value.isBlank());
+    }
+
+    private static Activity.Candidates validateLegacyTemplate(Activity.Template legacy) {
+        if (legacy == null) { return Activity.Candidates.empty(); }
+        var values = new Activity.Candidates(singleOptional(legacy.myRig(), "模板设备", 500),
+            singleOptional(legacy.myAntenna(), "模板天线", 500),
+            singleOptional(legacy.myFeedline(), "模板馈线", 500),
+            singlePower(legacy.txPwr()), singleOptional(legacy.myCity(), "模板地点", 500),
+            singleGrid(legacy.myGridsquare()));
+        return values;
+    }
+
+    private static List<String> singleOptional(String value, String label, int max) {
+        String normalized = InputText.optional(value, label, max);
+        return normalized == null ? List.of() : List.of(normalized);
+    }
+
+    private static List<String> singlePower(String value) {
+        String normalized = normalizePower(InputText.optional(value, "模板发射功率（W）", 32));
+        return normalized == null ? List.of() : List.of(normalized);
+    }
+
+    private static List<String> singleGrid(String value) {
+        String normalized = InputText.grid(value, "模板网格");
+        return normalized == null ? List.of() : List.of(normalized);
+    }
+
+    private static Activity.Candidates validateCandidates(Activity.Candidates input) {
+        return new Activity.Candidates(candidateList(input.rigs(), "候选设备", 500, Function.identity()),
+            candidateList(input.antennas(), "候选天线", 500, Function.identity()),
+            candidateList(input.feedlines(), "候选馈线", 500, Function.identity()),
+            candidateList(input.powers(), "候选发射功率（W）", 32, ActivityService::normalizePower),
+            candidateList(input.cities(), "候选地点", 500, Function.identity()),
+            candidateList(input.gridsquares(), "候选网格", 8, value ->
+                InputText.grid(value, "候选网格").toUpperCase(Locale.ROOT)));
+    }
+
+    private static List<String> candidateList(List<String> values, String label, int maxLength,
+                                              Function<String, String> normalize) {
+        if (values == null || values.isEmpty()) { return List.of(); }
+        if (values.size() > 50) { throw InputText.invalid(label + "最多允许50项"); }
+        var result = new ArrayList<String>(values.size());
+        var unique = new java.util.HashSet<String>();
+        for (String value : values) {
+            if (value == null || value.isBlank()) { throw InputText.invalid(label + "不能包含空白项"); }
+            String normalized = normalize.apply(InputText.required(value, label, maxLength));
+            if (!unique.add(normalized)) { throw InputText.invalid(label + "不能包含重复值：" + normalized); }
+            result.add(normalized);
+        }
+        return List.copyOf(result);
+    }
+
+    private static String normalizePower(String value) {
+        if (value == null) { return null; }
+        if (!value.matches("[0-9]+(\\.[0-9]+)?")) { throw InputText.invalid("模板发射功率须为非负W十进制数"); }
+        return new BigDecimal(value).stripTrailingZeros().toPlainString();
     }
 
     private static List<AuditEvent.Change> changes(Data before, Data after) {
         var changes = new ArrayList<AuditEvent.Change>();
-        String[] names = {"name", "description", "startsAt", "endsAt", "callsignSuffix", "template.myRig",
-            "template.myAntenna", "template.myFeedline", "template.txPwr", "template.myCity", "template.myGridsquare"};
+        String[] names = {"name", "description", "startsAt", "endsAt", "callsignSuffix"};
         var old = before == null ? new String[names.length] : before.values();
         var next = after.values();
         for (int i = 0; i < names.length; i++) {
             if (!Objects.equals(old[i], next[i])) { changes.add(new AuditEvent.Change(names[i], old[i], next[i])); }
         }
+        changes.addAll(candidateChanges(before == null ? Activity.Candidates.empty() : before.candidates(), after.candidates()));
         return changes;
     }
 
+    private static List<AuditEvent.Change> candidateChanges(Activity.Candidates before, Activity.Candidates after) {
+        var result = new ArrayList<AuditEvent.Change>();
+        String[] names = {"rigs", "antennas", "feedlines", "powers", "cities", "gridsquares"};
+        List<List<String>> old = List.of(before.rigs(), before.antennas(), before.feedlines(), before.powers(),
+            before.cities(), before.gridsquares());
+        List<List<String>> next = List.of(after.rigs(), after.antennas(), after.feedlines(), after.powers(),
+            after.cities(), after.gridsquares());
+        for (int category = 0; category < names.length; category++) {
+            int count = Math.max(old.get(category).size(), next.get(category).size());
+            for (int index = 0; index < count; index++) {
+                String previous = index < old.get(category).size() ? old.get(category).get(index) : null;
+                String current = index < next.get(category).size() ? next.get(category).get(index) : null;
+                if (!Objects.equals(previous, current)) {
+                    result.add(new AuditEvent.Change("candidates." + names[category] + "[" + index + "]",
+                        previous, current));
+                }
+            }
+        }
+        return result;
+    }
+
     private record Data(String name, String description, Instant startsAt, Instant endsAt,
-                        String callsignSuffix, Activity.Template template) {
+                        String callsignSuffix, Activity.Candidates candidates) {
         static Data from(Activity value) {
             var d = value.details();
             return new Data(value.getSpec().name(), d.description(), d.startsAt(), d.endsAt(), d.callsignSuffix(),
-                d.template() == null ? Activity.Template.empty() : d.template());
+                d.candidates() == null ? Activity.Candidates.fromTemplate(d.template()) : d.candidates());
         }
         Activity.Details details(boolean deleted) {
-            return new Activity.Details(description, startsAt, endsAt, callsignSuffix, template, deleted);
+            return new Activity.Details(description, startsAt, endsAt, callsignSuffix, null, deleted, candidates);
         }
         String[] values() {
             return new String[] {name, description, Objects.toString(startsAt, null), Objects.toString(endsAt, null),
-                callsignSuffix, template.myRig(), template.myAntenna(), template.myFeedline(), template.txPwr(),
-                template.myCity(), template.myGridsquare()};
+                callsignSuffix, first(candidates.rigs()), first(candidates.antennas()), first(candidates.feedlines()),
+                first(candidates.powers()), first(candidates.cities()), first(candidates.gridsquares())};
         }
-        String digest() { return RequestIdentity.digest(values()); }
+        String digest() {
+            if (List.of(candidates.rigs(), candidates.antennas(), candidates.feedlines(), candidates.powers(),
+                candidates.cities(), candidates.gridsquares()).stream().allMatch(values -> values.size() <= 1)) {
+                return RequestIdentity.digest(values());
+            }
+            var parts = new ArrayList<>(java.util.Arrays.asList(values()));
+            parts.add("candidates-v1");
+            addDigestValues(parts, "rigs", candidates.rigs());
+            addDigestValues(parts, "antennas", candidates.antennas());
+            addDigestValues(parts, "feedlines", candidates.feedlines());
+            addDigestValues(parts, "powers", candidates.powers());
+            addDigestValues(parts, "cities", candidates.cities());
+            addDigestValues(parts, "gridsquares", candidates.gridsquares());
+            return RequestIdentity.digest(parts.toArray(String[]::new));
+        }
+        private static String first(List<String> values) { return values.isEmpty() ? null : values.getFirst(); }
+        private static void addDigestValues(List<String> parts, String name, List<String> values) {
+            parts.add(name);
+            parts.add(Integer.toString(values.size()));
+            parts.addAll(values);
+        }
     }
 
     private static ResponseStatusException conflict(String message) {

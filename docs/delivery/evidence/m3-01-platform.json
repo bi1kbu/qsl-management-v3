@@ -1,0 +1,66 @@
+{
+  "origin": "http://127.0.0.1:8091",
+  "recordedAt": "2026-10-22T08:56:56.365668+00:00",
+  "passed": true,
+  "actualJvmRestartVerified": false,
+  "checks": [
+    {
+      "label": "utc-inclusive-unlimited-combined-filters-total-stable-pagination",
+      "passed": true,
+      "evidence": {
+        "instanceTotal": 8,
+        "callsignId": "instance-ea0be419-7ad8-3ac6-8799-982be5fd0d7e",
+        "otherCallsignId": "instance-e2e68a2d-32ce-3c46-a41a-32c00a3da263",
+        "orderedQsoIds": [
+          "qso-8f15b34c-ca31-3957-ab0e-bc53be703458",
+          "qso-54fb7e94-070d-3514-aad6-3cc60f53074c",
+          "qso-703aa4c9-a2b4-3668-8325-b8021fb4ddf8",
+          "qso-387f8ef7-0198-3883-9477-188fdc85c4bd"
+        ],
+        "activityId": "activity-e897ea5c-65ed-3b5c-9ff4-4457a1917b06",
+        "utcFrom": "1930-01-01",
+        "utcTo": "2099-12-31",
+        "matchedTotal": 4
+      }
+    },
+    {
+      "label": "complete-details-independent-card-activity-and-delete",
+      "passed": true,
+      "evidence": {
+        "callsignId": "instance-9fe0a1c4-85be-3898-a5d9-74b4eb61cf02",
+        "detailsFieldCount": 45,
+        "cardUnchanged": true,
+        "deletedQsoKeepsCardAndCreateReplay": true,
+        "staleServiceAndExtensionVersionsRejected": true,
+        "qsoId": "qso-fc7c6131-d1dd-3f53-81d5-70fbafdd1623",
+        "targetActivityId": "activity-899e29a1-0d21-3b9d-ad05-439ec2223d7b",
+        "cardId": "card-f20da59b-0e78-31d2-ac1c-5f93a5bf3f46",
+        "originalActivityId": "activity-1a269b3b-36f0-322c-92a8-186fc91bd5de"
+      }
+    },
+    {
+      "label": "native-p02-read-operate-manage-and-current-grant-downgrade",
+      "passed": true,
+      "evidence": {
+        "callsignId": "instance-dc31c657-f923-3c2f-b020-eec86ced868c",
+        "deletedQsoId": "qso-ca3a82a7-dd1d-367b-be5c-4e79ebe87cb7",
+        "nativeGrantId": "grant-bcf96297bbdedab86351618c7b9e52d6a2bcbebeaa33def4b1441e2c620aaf59",
+        "operatorCreatedQsoId": "qso-efb02665-72ac-3beb-93a9-1c10400a69ee",
+        "currentRolesResolvedFromHalo": true,
+        "grantDowngradeImmediatelyEnforced": true
+      }
+    },
+    {
+      "label": "frequency-conflict-confirmation-create-edit-and-exact-decimals",
+      "passed": true,
+      "evidence": {
+        "receiveQsoId": "qso-ed4612eb-fd17-3b8b-ab6b-014e3a819887",
+        "callsignId": "instance-4fd7dcf7-2c72-3b08-9059-1bb775f69168",
+        "unconfirmedCreateAndEditRejected": true,
+        "transmitQsoId": "qso-f88d75f3-38db-3c68-a019-e933721d241d",
+        "exactTransmitFrequency": "14.234567890123456789",
+        "independentReceiveFrequency": "435.123456789"
+      }
+    }
+  ]
+}

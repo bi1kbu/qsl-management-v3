@@ -28,6 +28,19 @@ class ActivitySchemaTest {
     }
 
     @Test
+    void candidateSchemaUsesArraysAndLegacyTemplateRemainsReadable() {
+        JsonNode schema = Scheme.buildFromType(Activity.class).openApiSchema();
+        JsonNode activity = resolve(schema, schema);
+        JsonNode details = resolve(schema, activity.path("properties").path("details"));
+        JsonNode candidates = resolve(schema, details.path("properties").path("candidates"));
+        for (String field : List.of("rigs", "antennas", "feedlines", "powers", "cities", "gridsquares")) {
+            JsonNode property = resolve(schema, candidates.path("properties").path(field));
+            assertThat(property.path("type").asText()).isEqualTo("array");
+            assertThat(property.path("items").path("type").asText()).isEqualTo("string");
+        }
+    }
+
+    @Test
     @SuppressWarnings({"removal", "deprecation"})
     void haloStorageMapperPreservesExplicitUnknownValuesAndKnownTemplateFacts() throws Exception {
         // This test intentionally uses Halo's actual storage mapper, as the schema boundary requires.
@@ -51,6 +64,30 @@ class ActivitySchemaTest {
         assertThat(template.path("myRig").isNull()).isTrue();
         assertThat(template.path("txPwr").asText()).isEqualTo("0");
         assertThat(template.path("myCity").asText()).isEqualTo("北京");
+    }
+
+    @Test
+    @SuppressWarnings({"removal", "deprecation"})
+    void haloStorageRoundTripKeepsCandidateValuesAndOldTemplateReadable() throws Exception {
+        var activity = new Activity();
+        activity.setMetadata(RequestIdentity.metadata("activity-station"));
+        activity.setSpec(new Activity.Spec("instance-a", "活动", false,
+            "alice", Instant.EPOCH, "alice", Instant.EPOCH));
+        activity.setDetails(new Activity.Details(null, null, null, null, null, false,
+            new Activity.Candidates(List.of("设备A", "设备B"), List.of("天线-01"), List.of(), List.of("10.25"),
+                List.of("北京"), List.of("OM89"))));
+        String stored = JsonUtils.objectToJson(activity);
+        var restored = JsonUtils.jsonToObject(stored, Activity.class);
+        assertThat(restored.details()).isEqualTo(activity.details());
+        JsonNode candidates = JsonUtils.mapper().readTree(stored).path("details").path("candidates");
+        assertThat(candidates.path("rigs").get(0).asText()).isEqualTo("设备A");
+        var legacy = new Activity();
+        legacy.setMetadata(RequestIdentity.metadata("legacy-activity"));
+        legacy.getMetadata().setVersion(1L);
+        legacy.setSpec(new Activity.Spec("instance-a", "旧活动", false, "alice", Instant.EPOCH, "alice", Instant.EPOCH));
+        legacy.setDetails(new Activity.Details(null, null, null, null,
+            new Activity.Template("旧设备", null, null, null, null, null), false));
+        assertThat(ActivityModels.View.from(legacy).candidates().rigs()).containsExactly("旧设备");
     }
 
     private static JsonNode resolve(JsonNode schema, JsonNode definition) {

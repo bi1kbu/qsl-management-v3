@@ -1,3 +1,5 @@
+import type { QsoDetailsInput } from './qso-details'
+import type { QsoImportOrigin } from './import-api'
 import { axiosInstance } from '@halo-dev/api-client'
 export { requestFailure, writeFailure } from './request-failure'
 export type { RequestFailure } from './request-failure'
@@ -64,6 +66,8 @@ export interface ProfileInput {
 }
 
 export interface QsoInput {
+  details?: QsoDetailsInput | null
+  confirmFrequencyConflict?: boolean
   stationCallsign: string
   call: string
   callSubject: string
@@ -105,6 +109,11 @@ export interface Qso extends Omit<
   | 'antenna'
   | 'feedline'
   | 'rxPwr'
+  | 'qsoDate'
+  | 'timeOn'
+  | 'stationCallsign'
+  | 'call'
+  | 'mode'
 > {
   callSubject: string | null
   myRig: string | null
@@ -122,7 +131,13 @@ export interface Qso extends Omit<
   qth: string | null
   address: string | null
   gridsquare: string | null
+  qsoDate: string | null
+  timeOn: string | null
+  stationCallsign: string | null
+  call: string | null
+  mode: string | null
   qsoId: string
+  deleted: boolean
   callsignId: string
   activityId: string
   activityName: string | null
@@ -135,6 +150,7 @@ export interface Qso extends Omit<
   referencePending: boolean
   referenceWarnings: string[]
   contactProfileId: string | null
+  importOrigin: QsoImportOrigin | null
 }
 
 export interface QsoPage {
@@ -231,7 +247,11 @@ export const api = {
       )
     ).data
   },
-  async updateQso(callsignId: string, qsoId: string, input: QsoInput & { version: number }) {
+  async updateQso(
+    callsignId: string,
+    qsoId: string,
+    input: QsoInput & { version: number; confirmIncomplete?: boolean },
+  ) {
     return (
       await axiosInstance.put<Qso>(
         `${base}/instances/${encodeURIComponent(callsignId)}/qsos/${encodeURIComponent(qsoId)}`,

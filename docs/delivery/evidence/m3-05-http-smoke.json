@@ -1,0 +1,418 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T08:57:32.443707+00:00",
+  "mode": "smoke",
+  "step": "controlled export, temporary correction and production independence",
+  "passed": false,
+  "checkCount": 87,
+  "passedCheckCount": 86,
+  "checks": [
+    {
+      "check": "create dedicated instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated otherInstance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated design",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated stock",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated manual",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated manualCard",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "normal manual snapshot has explicit false provenance",
+      "passed": true
+    },
+    {
+      "check": "all base facts and 45 details fields enter independent card snapshot",
+      "passed": true
+    },
+    {
+      "check": "snapshot retains source and activity identity",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "first card occupies exactly one stock item",
+      "passed": true
+    },
+    {
+      "check": "read manual",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "correct source QSO after card creation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "source correction actually changes QSO facts",
+      "passed": true
+    },
+    {
+      "check": "read manualCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "existing complete card does not follow QSO corrections",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "source correction leaves inventory unchanged",
+      "passed": true
+    },
+    {
+      "check": "upload M3-05 firstImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read M3-05 firstImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "preview M305 firstImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirm M305 firstImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M305 firstImport completed",
+      "passed": true
+    },
+    {
+      "check": "entries M305 firstImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "synthetic import has one receipt: firstImport",
+      "passed": true
+    },
+    {
+      "check": "historical source imports one new QSO",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated historicalCard",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "historical snapshot records true provenance and preserves unknown values",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "edit incomplete historical card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "historical card edits retain missing facts without fabrication",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "reject invalid supplied historical card field",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "reject invalid supplied historical card field",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "reject invalid supplied historical card field",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "reject invalid supplied historical card field",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "invalid historical edits write no card change",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "historical card editing never writes back to QSO",
+      "passed": true
+    },
+    {
+      "check": "read manualCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "normal-source card still enforces minimum completeness",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read manualCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "invalid normal card edit changes no content",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "card content editing leaves inventory object unchanged",
+      "passed": true
+    },
+    {
+      "check": "card read and edits preserve exactly two occupied stock items",
+      "passed": true
+    },
+    {
+      "check": "upload M3-05 mergedImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read M3-05 mergedImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "preview M305 mergedImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirm M305 mergedImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M305 mergedImport completed",
+      "passed": true
+    },
+    {
+      "check": "entries M305 mergedImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "synthetic import has one receipt: mergedImport",
+      "passed": true
+    },
+    {
+      "check": "same reliable source ID merges into original QSO",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "source merge fills QSO location",
+      "passed": true
+    },
+    {
+      "check": "preview selected historical fill",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read selected fill progress",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill confirm M305",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill M305 completed",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "selected fill changes only empty QSO fact",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read manualCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "both cards remain identical after source merge and fill",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "merge and fill preserve derived inventory",
+      "passed": true
+    },
+    {
+      "check": "read manual",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read manualCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read retained source confirmations",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read import receipt firstImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries firstImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read import receipt mergedImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries mergedImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read fill receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill items M305 frozen",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "preview historical ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "historical ADI can download",
+      "passed": true
+    },
+    {
+      "check": "download historical ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ADI retains external source confirmation N/Y",
+      "passed": true
+    },
+    {
+      "check": "ADI retains source APP field",
+      "passed": false
+    }
+  ]
+}

@@ -217,6 +217,51 @@ export default definePlugin({
               },
             ],
           },
+          {
+            path: 'imports',
+            name: 'QslQsoImportsSection',
+            component: RouterView,
+            meta: { title: '日志导入', permissions },
+            children: [
+              {
+                path: '',
+                name: 'QslQsoImports',
+                component: () => import('./views/QsoImports.vue'),
+                meta: { title: '日志导入' },
+              },
+              {
+                path: ':batchId',
+                name: 'QslQsoImportDetail',
+                component: () => import('./views/QsoImports.vue'),
+                meta: { title: '导入批次' },
+              },
+              {
+                path: ':batchId/entries/:number',
+                name: 'QslQsoImportEntryReview',
+                component: () => import('./views/ImportEntryReview.vue'),
+                meta: { title: '导入条目核对' },
+              },
+            ],
+          },
+          {
+            path: 'fills',
+            name: 'QslQsoFillsSection',
+            component: RouterView,
+            meta: { title: '批量补空', permissions },
+            children: [
+              {
+                path: '',
+                name: 'QslQsoFills',
+                component: () => import('./views/QsoFills.vue'),
+              },
+              {
+                path: ':taskId',
+                name: 'QslQsoFillDetail',
+                component: () => import('./views/QsoFills.vue'),
+                meta: { title: '补空任务' },
+              },
+            ],
+          },
         ],
       },
     },

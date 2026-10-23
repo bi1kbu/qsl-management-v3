@@ -1,0 +1,208 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T11:41:32.970136+00:00",
+  "mode": "readback",
+  "step": "read frozen M3-05 business state after actual restart",
+  "passed": true,
+  "checkCount": 42,
+  "passedCheckCount": 42,
+  "checks": [
+    {
+      "check": "read manual",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read manualCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read retained source confirmations",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read import receipt firstImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries firstImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read import receipt mergedImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries mergedImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read fill receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill items M305 frozen",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "current card API omits withdrawn historicalSource field",
+      "passed": true
+    },
+    {
+      "check": "comparison ignores only withdrawn historicalSource; frozen baseline is not rewritten",
+      "passed": true
+    },
+    {
+      "check": "actual restart preserves frozen qsos",
+      "passed": true
+    },
+    {
+      "check": "actual restart preserves frozen cards",
+      "passed": true
+    },
+    {
+      "check": "actual restart preserves frozen stock",
+      "passed": true
+    },
+    {
+      "check": "actual restart preserves frozen sources",
+      "passed": true
+    },
+    {
+      "check": "actual restart preserves frozen imports",
+      "passed": true
+    },
+    {
+      "check": "actual restart preserves frozen fill",
+      "passed": true
+    },
+    {
+      "check": "preview historical ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "historical ADI can download",
+      "passed": true
+    },
+    {
+      "check": "download historical ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ADI retains external source confirmation N/Y",
+      "passed": true
+    },
+    {
+      "check": "ADI retains source APP field",
+      "passed": true
+    },
+    {
+      "check": "preview historical ADX",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "historical ADX can download",
+      "passed": true
+    },
+    {
+      "check": "download historical ADX",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ADX retains external source confirmation N/Y",
+      "passed": true
+    },
+    {
+      "check": "read manual",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read manualCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read retained source confirmations",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read import receipt firstImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries firstImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read import receipt mergedImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries mergedImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read fill receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill items M305 frozen",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ordinary-package export leaves frozen business state intact",
+      "passed": true
+    }
+  ],
+  "comparison": "Only withdrawn cards.qsoSnapshots.historicalSource ignored; frozen baseline not rewritten"
+}

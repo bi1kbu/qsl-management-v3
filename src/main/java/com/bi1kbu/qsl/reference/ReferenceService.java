@@ -85,8 +85,10 @@ public class ReferenceService {
                     addModel(candidates, item, model);
                     return Mono.empty();
                 });
-            }).then(Mono.defer(() -> supplement(contribution, candidates, warnings)))
-                .map(profile -> new Completion(profile.getMetadata().getName(), warnings.stream().distinct().toList()));
+            }).then(Mono.defer(() -> contribution.subject() == null
+                ? Mono.just(new Completion(null, warnings.stream().distinct().toList()))
+                : supplement(contribution, candidates, warnings)
+                    .map(profile -> new Completion(profile.getMetadata().getName(), warnings.stream().distinct().toList()))));
         });
     }
 

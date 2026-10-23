@@ -52,6 +52,7 @@ export interface CardBatch {
 export type QsoSnapshot = Omit<
   Qso,
   | 'callsignId'
+  | 'deleted'
   | 'version'
   | 'createdBy'
   | 'createdAt'
@@ -61,6 +62,7 @@ export type QsoSnapshot = Omit<
   | 'referencePending'
   | 'referenceWarnings'
   | 'contactProfileId'
+  | 'importOrigin'
 >
 
 export type ProductionMethod = 'HANDWRITTEN' | 'EXTERNAL_PRINT'
@@ -240,7 +242,11 @@ export const cardApi = {
       await axiosInstance.get<Card>(`${scope(callsignId)}/cards/${encodeURIComponent(cardId)}`)
     ).data
   },
-  async updateCard(callsignId: string, cardId: string, input: QsoInput & { version: number }) {
+  async updateCard(
+    callsignId: string,
+    cardId: string,
+    input: QsoInput & { version: number; confirmIncomplete?: boolean },
+  ) {
     return (
       await axiosInstance.put<Card>(
         `${scope(callsignId)}/cards/${encodeURIComponent(cardId)}`,

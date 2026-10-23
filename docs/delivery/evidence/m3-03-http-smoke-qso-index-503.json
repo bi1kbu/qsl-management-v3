@@ -1,0 +1,13 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T04:32:53.843978+00:00",
+  "mode": "smoke",
+  "passed": false,
+  "checks": [
+    {
+      "check": "create foreign-instance QSO",
+      "status": 503,
+      "passed": false
+    }
+  ]
+}

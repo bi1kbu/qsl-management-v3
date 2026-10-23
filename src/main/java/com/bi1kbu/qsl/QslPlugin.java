@@ -11,6 +11,15 @@ import com.bi1kbu.qsl.card.CardDesign;
 import com.bi1kbu.qsl.card.CardOperations;
 import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.qso.QsoOperations;
+import com.bi1kbu.qsl.qso.QsoQuery;
+import com.bi1kbu.qsl.qso.QsoService;
+import com.bi1kbu.qsl.importlog.ImportBatch;
+import com.bi1kbu.qsl.importlog.ImportEntry;
+import com.bi1kbu.qsl.importlog.ImportService;
+import com.bi1kbu.qsl.bulkfill.FillTask;
+import com.bi1kbu.qsl.bulkfill.FillItem;
+import com.bi1kbu.qsl.bulkfill.FillService;
+import com.bi1kbu.qsl.qso.QsoImportMutations;
 import com.bi1kbu.qsl.parcel.Parcel;
 import com.bi1kbu.qsl.reference.Bureau;
 import com.bi1kbu.qsl.reference.BureauService;
@@ -33,20 +42,50 @@ public class QslPlugin extends BasePlugin {
     private final CallsignOperations callsignOperations;
     private final QsoOperations qsoOperations;
     private final ReferenceOperations referenceOperations;
+    private final ImportService imports;
+    private final FillService fills;
 
     public QslPlugin(PluginContext context, SchemeManager schemes, CardOperations cardOperations,
                      CallsignOperations callsignOperations, QsoOperations qsoOperations,
-                     ReferenceOperations referenceOperations) {
+                     ReferenceOperations referenceOperations, ImportService imports, FillService fills) {
         super(context);
         this.schemes = schemes;
         this.cardOperations = cardOperations;
         this.callsignOperations = callsignOperations;
         this.qsoOperations = qsoOperations;
         this.referenceOperations = referenceOperations;
+        this.imports = imports;
+        this.fills = fills;
     }
 
     @Override
     public void start() {
+        schemes.register(FillTask.class, indexes -> {
+            indexes.add(IndexSpecs.<FillTask, String>single("callsignId", String.class)
+                .indexFunc(task -> task.getSpec().callsignId()));
+        });
+        schemes.register(FillItem.class, indexes -> {
+            indexes.add(IndexSpecs.<FillItem, String>single("taskId", String.class)
+                .indexFunc(item -> item.getSpec().taskId()));
+            indexes.add(IndexSpecs.<FillItem, Integer>single("number", Integer.class)
+                .indexFunc(item -> item.getSpec().number()));
+            indexes.add(IndexSpecs.<FillItem, String>single("state", String.class)
+                .indexFunc(item -> item.getState().name()));
+        });
+        schemes.register(ImportBatch.class, indexes -> {
+            indexes.add(IndexSpecs.<ImportBatch, String>single("callsignId", String.class)
+                .indexFunc(batch -> batch.getSpec().callsignId()));
+            indexes.add(IndexSpecs.<ImportBatch, String>single("attachmentName", String.class)
+                .indexFunc(batch -> batch.getSpec().attachmentName()));
+        });
+        schemes.register(ImportEntry.class, indexes -> {
+            indexes.add(IndexSpecs.<ImportEntry, String>single("batchId", String.class)
+                .indexFunc(entry -> entry.getSpec().batchId()));
+            indexes.add(IndexSpecs.<ImportEntry, Integer>single("number", Integer.class)
+                .indexFunc(entry -> entry.getSpec().number()));
+            indexes.add(IndexSpecs.<ImportEntry, String>single("state", String.class)
+                .indexFunc(entry -> entry.getState().name()));
+        });
         schemes.register(DailyAudit.class, indexes -> {
             indexes.add(IndexSpecs.<DailyAudit, String>single("spec.date", String.class)
                 .indexFunc(day -> day.getSpec().date().toString()));
@@ -115,8 +154,27 @@ public class QslPlugin extends BasePlugin {
                 .indexFunc(activity -> Boolean.toString(activity.getPendingAudit() != null)));
         });
         schemes.register(Qso.class, indexes -> {
+            indexes.add(IndexSpecs.<Qso, String>multi("sourceKeys", String.class)
+                .unique(true).indexFunc(qso -> java.util.Set.copyOf(QsoImportMutations.sourceKeys(qso))));
+            indexes.add(IndexSpecs.<Qso, String>multi("importBatchIds", String.class)
+                .indexFunc(qso -> java.util.Set.copyOf(QsoImportMutations.importBatchIds(qso))));
+            indexes.add(IndexSpecs.<Qso, String>single("candidateKey", String.class)
+                .indexFunc(qso -> QsoService.candidateKey(qso.getSpec().fields())));
             indexes.add(IndexSpecs.<Qso, String>single("spec.callsignId", String.class)
                 .indexFunc(qso -> qso.getSpec().callsignId()));
+            indexes.add(IndexSpecs.<Qso, String>single("spec.activityId", String.class)
+                .indexFunc(qso -> qso.getSpec().activityId()));
+            indexes.add(IndexSpecs.<Qso, String>single("deleted", String.class)
+                .indexFunc(qso -> Boolean.toString(qso.getDeleted())));
+            indexes.add(IndexSpecs.<Qso, String>single("qsoDate", String.class)
+                .indexFunc(qso -> Objects.toString(qso.getSpec().fields().qsoDate(), null)));
+            indexes.add(IndexSpecs.<Qso, String>single("occurredAt", String.class).indexFunc(QsoQuery::occurredAt));
+            indexes.add(IndexSpecs.<Qso, String>single("band", String.class)
+                .indexFunc(qso -> QsoQuery.key(qso.getSpec().fields().band())));
+            indexes.add(IndexSpecs.<Qso, String>single("mode", String.class)
+                .indexFunc(qso -> QsoQuery.key(qso.getSpec().fields().mode())));
+            indexes.add(IndexSpecs.<Qso, String>single("call", String.class)
+                .indexFunc(qso -> QsoQuery.key(qso.getSpec().fields().call())));
             indexes.add(IndexSpecs.<Qso, String>single("auditPending", String.class)
                 .indexFunc(qso -> Boolean.toString(qso.getPendingAudit() != null)));
             indexes.add(IndexSpecs.<Qso, String>single("referencePending", String.class)
@@ -167,10 +225,14 @@ public class QslPlugin extends BasePlugin {
         callsignOperations.indexesReady();
         qsoOperations.indexesReady();
         referenceOperations.indexesReady();
+        imports.start();
+        fills.start();
     }
 
     @Override
     public void stop() {
+        fills.stop();
+        imports.stop();
         cardOperations.indexesStopped();
         callsignOperations.indexesStopped();
         qsoOperations.indexesStopped();
@@ -187,5 +249,9 @@ public class QslPlugin extends BasePlugin {
         schemes.unregister(schemes.get(Activity.class));
         schemes.unregister(schemes.get(CallsignInstance.class));
         schemes.unregister(schemes.get(CallsignGrant.class));
+        schemes.unregister(schemes.get(ImportEntry.class));
+        schemes.unregister(schemes.get(ImportBatch.class));
+        schemes.unregister(schemes.get(FillItem.class));
+        schemes.unregister(schemes.get(FillTask.class));
     }
 }

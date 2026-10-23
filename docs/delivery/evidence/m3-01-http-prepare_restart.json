@@ -1,0 +1,26 @@
+{
+  "origin": "http://127.0.0.1:8091",
+  "recordedAt": "2026-10-22T09:08:11.150270+00:00",
+  "mode": "prepare_restart",
+  "passed": true,
+  "checks": [
+    {
+      "check": "platform run completed before final restart",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "full-field QSO and independent card captured before ordinary package restart",
+      "passed": true
+    }
+  ]
+}

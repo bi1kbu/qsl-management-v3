@@ -12,8 +12,28 @@ import run.halo.app.extension.GVK;
     plural = "qsos", singular = "qso")
 public class Qso extends AbstractExtension {
     private Spec spec;
+    private List<ImportOrigin> mergedOrigins = List.of();
+    private List<SourceIdentity> sourceIdentities = List.of();
+    private List<String> importedSourceVersions = List.of();
+    private List<QsoMutationReceipt> mutationReceipts = List.of();
+    private List<com.bi1kbu.qsl.adif.AdifRetainedValues.Value> retainedValues;
+
+    public List<ImportOrigin> getMergedOrigins() { return mergedOrigins; }
+    public void setMergedOrigins(List<ImportOrigin> value) { mergedOrigins = List.copyOf(value); }
+    public List<SourceIdentity> getSourceIdentities() { return sourceIdentities; }
+    public void setSourceIdentities(List<SourceIdentity> value) { sourceIdentities = List.copyOf(value); }
+    public List<String> getImportedSourceVersions() { return importedSourceVersions; }
+    public void setImportedSourceVersions(List<String> value) { importedSourceVersions = List.copyOf(value); }
+    public List<QsoMutationReceipt> getMutationReceipts() { return mutationReceipts; }
+    public void setMutationReceipts(List<QsoMutationReceipt> value) { mutationReceipts = List.copyOf(value); }
+    public List<com.bi1kbu.qsl.adif.AdifRetainedValues.Value> getRetainedValues() { return retainedValues; }
+    public void setRetainedValues(List<com.bi1kbu.qsl.adif.AdifRetainedValues.Value> value) {
+        retainedValues = value == null ? null : List.copyOf(value);
+    }
     private String creationDigest;
+    private ImportOrigin importOrigin;
     private String activityName;
+    private boolean deleted;
     private AuditEvent pendingAudit;
     private ReferenceContribution pendingReference;
     private String contactProfileId;
@@ -22,6 +42,8 @@ public class Qso extends AbstractExtension {
 
     public String getActivityName() { return activityName; }
     public void setActivityName(String value) { activityName = value; }
+    public boolean getDeleted() { return deleted; }
+    public void setDeleted(boolean value) { deleted = value; }
 
     public ReferenceContribution getPendingReference() { return pendingReference; }
     public void setPendingReference(ReferenceContribution value) { pendingReference = value; }
@@ -51,6 +73,9 @@ public class Qso extends AbstractExtension {
     public void setCreationDigest(String creationDigest) {
         this.creationDigest = creationDigest;
     }
+
+    public ImportOrigin getImportOrigin() { return importOrigin; }
+    public void setImportOrigin(ImportOrigin value) { importOrigin = value; }
 
     public AuditEvent getPendingAudit() {
         return pendingAudit;

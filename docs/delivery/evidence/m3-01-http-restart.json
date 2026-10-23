@@ -1,0 +1,62 @@
+{
+  "origin": "http://127.0.0.1:8091",
+  "recordedAt": "2026-10-22T09:09:54.744169+00:00",
+  "mode": "restart",
+  "passed": true,
+  "checks": [
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "actual restart preserves deleted QSO and version",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirmed conflict remains unchanged after restart",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "category candidates persist across actual restart",
+      "passed": true
+    },
+    {
+      "check": "restart retains old business and original receipt result",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "full-field platform record unchanged after actual restart",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "full-field platform record unchanged after actual restart",
+      "passed": true
+    },
+    {
+      "check": "ordinary package has no M3 probe",
+      "status": 404,
+      "passed": true
+    }
+  ]
+}

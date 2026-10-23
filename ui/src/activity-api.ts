@@ -5,13 +5,13 @@ const base = (callsignId: string) =>
 const activityPath = (callsignId: string, id: string) =>
   `${base(callsignId)}/${encodeURIComponent(id)}`
 
-export interface StationTemplate {
-  myRig: string | null
-  myAntenna: string | null
-  myFeedline: string | null
-  txPwr: string | null
-  myCity: string | null
-  myGridsquare: string | null
+export interface ActivityCandidates {
+  rigs: string[]
+  antennas: string[]
+  feedlines: string[]
+  powers: string[]
+  cities: string[]
+  gridsquares: string[]
 }
 
 export interface ActivityInput {
@@ -20,10 +20,10 @@ export interface ActivityInput {
   startsAt: string | null
   endsAt: string | null
   callsignSuffix: string | null
-  template: StationTemplate
+  candidates: ActivityCandidates
 }
 
-export interface Activity extends Omit<ActivityInput, 'template'> {
+export interface Activity extends ActivityInput {
   id: string
   callsignId: string
   version: number
@@ -34,7 +34,6 @@ export interface Activity extends Omit<ActivityInput, 'template'> {
   updatedBy: string
   updatedAt: string
   auditPending: boolean
-  template: StationTemplate | null
 }
 
 export interface ActivityPage {

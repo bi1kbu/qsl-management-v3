@@ -14,6 +14,7 @@ import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -78,17 +79,119 @@ class ActivityServiceTest {
     }
 
     @Test
+    void deployedLegacyTemplateReadsAsCandidatesAndOldCreationReplayKeepsItsDigest() {
+        var command = input("P", new Activity.Template("旧设备", "旧天线", null, "5.0", "北京", "OM89"));
+        String id = RequestIdentity.name("activity", "a:alice", command.requestId());
+        var value = new Activity();
+        value.setMetadata(RequestIdentity.metadata(id));
+        value.getMetadata().setVersion(1L);
+        value.setSpec(new Activity.Spec("a", command.name(), false, "alice", Instant.EPOCH, "alice", Instant.EPOCH));
+        value.setDetails(new Activity.Details(command.description(), null, null, "/P", command.template(), false));
+        value.setCreationDigest(RequestIdentity.digest(command.name(), command.description(), null, null,
+            "/P", "旧设备", "旧天线", null, "5", "北京", "OM89"));
+        records.put(id, value);
+
+        var view = service.get(actor, "a", id).block();
+        assertThat(view.candidates().rigs()).containsExactly("旧设备");
+        assertThat(view.candidates().antennas()).containsExactly("旧天线");
+        assertThat(view.candidates().powers()).containsExactly("5.0");
+        assertThat(records.get(id).details().template()).isNotNull();
+        assertThat(service.create(actor, "a", command).block()).isEqualTo(view);
+        assertThat(records.get(id).getCreationDigest()).isEqualTo(value.getCreationDigest());
+    }
+
+    @Test
     void creationNormalizesSuffixAndPowerButAllowsIncompleteTemplate() {
         var value = service.create(actor, "a", input("custom/12", new Activity.Template(null, "天线", null,
             "005.500", null, "OM89"))).block();
         assertThat(value.callsignSuffix()).isEqualTo("/CUSTOM/12");
-        assertThat(value.template().txPwr()).isEqualTo("5.5");
-        assertThat(value.template().myRig()).isNull();
+        assertThat(value.candidates().powers()).containsExactly("5.5");
+        assertThat(value.candidates().rigs()).isEmpty();
         assertThat(value.defaultActivity()).isFalse();
         assertThat(events.values()).allSatisfy(event -> {
             assertThat(event.callsignId()).isEqualTo("a");
             assertThat(event.resource()).isEqualTo("Activity");
         });
+    }
+
+    @Test
+    void candidatesReplaceLegacyFactsAndAuditEachChangedItem() {
+        var command = input(null, new Activity.Template("设备A", null, null, null, null, null));
+        var created = service.create(actor, "a", command).block();
+        assertThat(records.get(created.id()).details().template()).isNull();
+        assertThat(created.candidates().rigs()).containsExactly("设备A");
+        var edited = service.edit(actor, "a", created.id(), new ActivityModels.Input(null, created.version(),
+            command.name(), command.description(), null, null, null, null,
+            new Activity.Candidates(List.of("设备A", "设备B"), List.of(), List.of(), List.of(), List.of(), List.of()))).block();
+        assertThat(events.get(created.id() + ":edit:" + created.version()).changes()).containsExactly(
+            new AuditEvent.Change("candidates.rigs[1]", null, "设备B"));
+        assertThat(edited.candidates().rigs()).containsExactly("设备A", "设备B");
+    }
+
+    @Test
+    void removingCandidatesAuditsEachRemovedValueAndPersistsEmptyArrays() {
+        var created = service.create(actor, "a", new ActivityModels.Input(UUID.randomUUID().toString(), null,
+            "野外活动", null, null, null, null, null,
+            new Activity.Candidates(List.of("设备A", "设备B"), List.of("天线"), List.of(),
+                List.of("0"), List.of(), List.of("OM89")))).block();
+        var edited = service.edit(actor, "a", created.id(), new ActivityModels.Input(null, created.version(),
+            created.name(), null, null, null, null, null, Activity.Candidates.empty())).block();
+        assertThat(edited.candidates()).isEqualTo(Activity.Candidates.empty());
+        assertThat(records.get(created.id()).details().template()).isNull();
+        assertThat(records.get(created.id()).details().candidates()).isEqualTo(Activity.Candidates.empty());
+        assertThat(events.get(created.id() + ":edit:" + created.version()).changes()).contains(
+            new AuditEvent.Change("candidates.rigs[0]", "设备A", null),
+            new AuditEvent.Change("candidates.rigs[1]", "设备B", null),
+            new AuditEvent.Change("candidates.antennas[0]", "天线", null),
+            new AuditEvent.Change("candidates.powers[0]", "0", null),
+            new AuditEvent.Change("candidates.gridsquares[0]", "OM89", null));
+    }
+
+    @Test
+    void candidateInputsRejectBlankDuplicatesAndCategoryLimits() {
+        var base = input(null, null);
+        assertStatus(400, () -> createWithCandidates(base,
+            new Activity.Candidates(List.of("设备", "  "), List.of(), List.of(), List.of(), List.of(), List.of())));
+        assertStatus(400, () -> createWithCandidates(base,
+            new Activity.Candidates(List.of("设备", " 设备 "), List.of(), List.of(), List.of(), List.of(), List.of())));
+        assertStatus(400, () -> createWithCandidates(base,
+            new Activity.Candidates(List.of(), List.of(), List.of(), List.of("5", "5.0"), List.of(), List.of())));
+        assertStatus(400, () -> createWithCandidates(base,
+            new Activity.Candidates(List.of(), List.of(), List.of(), List.of("-1"), List.of(), List.of())));
+        assertStatus(400, () -> createWithCandidates(base,
+            new Activity.Candidates(List.of(), List.of(), List.of(), List.of(), List.of(), List.of("OM89ABCDE"))));
+        assertStatus(400, () -> createWithCandidates(base,
+            new Activity.Candidates(List.of(), List.of(), List.of(), List.of(), List.of(), List.of("om89", "OM89"))));
+        assertStatus(400, () -> createWithCandidates(base,
+            new Activity.Candidates(java.util.Collections.nCopies(51, "设备"), List.of(), List.of(),
+                List.of(), List.of(), List.of())));
+        assertStatus(400, () -> service.create(actor, "a", new ActivityModels.Input(base.requestId(), null,
+            base.name(), base.description(), null, null, null,
+            new Activity.Template("旧设备", null, null, null, null, null),
+            new Activity.Candidates(List.of("新设备"), List.of(), List.of(), List.of(), List.of(), List.of()))).block());
+        assertStatus(400, () -> service.create(actor, "a", new ActivityModels.Input(UUID.randomUUID().toString(), null,
+            base.name(), base.description(), null, null, null,
+            new Activity.Template("旧设备", null, null, null, null, null), Activity.Candidates.empty())).block());
+        assertThat(service.create(actor, "a", new ActivityModels.Input(UUID.randomUUID().toString(), null,
+            base.name(), base.description(), null, null, null, null,
+            new Activity.Candidates(List.of(), List.of(), List.of(), List.of(), List.of(), List.of("om89"))))
+            .block().candidates().gridsquares()).containsExactly("OM89");
+    }
+
+    private void createWithCandidates(ActivityModels.Input base, Activity.Candidates candidates) {
+        service.create(actor, "a", new ActivityModels.Input(UUID.randomUUID().toString(), null, base.name(),
+            base.description(), null, null, null, null, candidates)).block();
+    }
+
+    @Test
+    void publishedSingleValueTemplateDigestStaysUnchanged() {
+        var command = input("p", new Activity.Template("设备", "天线", "馈线", "005.500", "北京", "OM89"));
+        var created = service.create(actor, "a", command).block();
+        String oldDigest = RequestIdentity.digest(command.name(), command.description(), null, null,
+            "/P", "设备", "天线", "馈线", "5.5", "北京", "OM89");
+        assertThat(records.get(created.id()).getCreationDigest()).isEqualTo(oldDigest);
+        assertThat(created.candidates().rigs()).containsExactly("设备");
+        assertThat(service.create(actor, "a", command).block()).isEqualTo(created);
     }
 
     @ParameterizedTest
@@ -111,8 +214,8 @@ class ActivityServiceTest {
             new Activity.Template(null, null, null, "-1", null, null))).block());
         assertStatus(400, () -> service.create(actor, "a", input(null,
             new Activity.Template(null, null, null, null, null, "ZZ00"))).block());
-        assertThat(service.create(actor, "a", input(null, Activity.Template.empty())).block().template())
-            .isEqualTo(Activity.Template.empty());
+        assertThat(service.create(actor, "a", input(null, Activity.Template.empty())).block().candidates())
+            .isEqualTo(Activity.Candidates.empty());
     }
 
     @Test

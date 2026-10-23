@@ -1,0 +1,37 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T04:40:16.128028+00:00",
+  "mode": "ui-merge",
+  "passed": false,
+  "checks": [
+    {
+      "check": "QSO UI merge target",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "upload ui-merge-review",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirm UI merge review",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "UI merge review completed",
+      "passed": true
+    },
+    {
+      "check": "entries UI merge review",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "review UI merge review",
+      "status": 409,
+      "passed": false
+    }
+  ]
+}

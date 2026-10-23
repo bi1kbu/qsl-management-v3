@@ -1,0 +1,321 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T09:21:30.964807+00:00",
+  "mode": "rules",
+  "step": "new QSO completeness remains mandatory and rules snapshot is frozen",
+  "passed": true,
+  "checkCount": 66,
+  "passedCheckCount": 66,
+  "checks": [
+    {
+      "check": "create dedicated instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated design",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated stock",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated manual",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated manualCard",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "rules fixture starts with normal manual QSO provenance",
+      "passed": true
+    },
+    {
+      "check": "normal card API has no withdrawn source flag",
+      "passed": true
+    },
+    {
+      "check": "read manual",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read manualCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "rules fixture reserves exactly one card",
+      "passed": true
+    },
+    {
+      "check": "read manual",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read manualCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO incomplete edit rejects confirmation omitted",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "QSO incomplete edit rejects confirmation false",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "QSO incomplete edit rejects confirmation null",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read manual",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO unconfirmed edits write no state or version changes",
+      "passed": true
+    },
+    {
+      "check": "QSO confirmation cannot bypass supplied-field validation",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "QSO confirmation cannot bypass supplied-field validation",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "QSO confirmation cannot bypass supplied-field validation",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "QSO confirmation cannot bypass supplied-field validation",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read manual",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO invalid confirmed edits leave object unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO explicit confirmation saves incomplete facts",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO confirmed edit preserves missing facts without invented defaults",
+      "passed": true
+    },
+    {
+      "check": "incomplete QSO edit preserves original source and activity metadata",
+      "passed": true
+    },
+    {
+      "check": "read manualCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirmed incomplete QSO edit preserves old card",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO edits preserve exact inventory object",
+      "passed": true
+    },
+    {
+      "check": "read manualCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read manual",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card incomplete edit rejects confirmation omitted",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "Card incomplete edit rejects confirmation false",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "Card incomplete edit rejects confirmation null",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read manualCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card unconfirmed edits write no state or version changes",
+      "passed": true
+    },
+    {
+      "check": "Card confirmation cannot bypass supplied-field validation",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "Card confirmation cannot bypass supplied-field validation",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "Card confirmation cannot bypass supplied-field validation",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "Card confirmation cannot bypass supplied-field validation",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read manualCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card invalid confirmed edits leave object unchanged",
+      "passed": true
+    },
+    {
+      "check": "Card explicit confirmation saves incomplete facts",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card confirmed edit preserves missing facts without invented defaults",
+      "passed": true
+    },
+    {
+      "check": "incomplete card edit preserves associations, creation and workflow metadata",
+      "passed": true
+    },
+    {
+      "check": "incomplete card edit preserves original QSO and activity identity",
+      "passed": true
+    },
+    {
+      "check": "confirmed incomplete card does not introduce withdrawn flag",
+      "passed": true
+    },
+    {
+      "check": "read manual",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirmed card edit never writes back to QSO",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card edits preserve exact inventory object",
+      "passed": true
+    },
+    {
+      "check": "read manual",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read manualCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read QSO list before invalid new records",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "NEW incomplete QSO rejected even with confirmation omitted",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "NEW incomplete QSO rejected even with confirmation true",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read QSO list after invalid new records",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "invalid NEW requests create no QSO records",
+      "passed": true
+    },
+    {
+      "check": "read manual",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read manualCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "invalid NEW requests preserve QSO, card and inventory",
+      "passed": true
+    },
+    {
+      "check": "confirmed-edit rules frozen separately from original M3-05 fixture",
+      "passed": true
+    }
+  ]
+}

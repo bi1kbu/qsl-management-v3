@@ -1,0 +1,24 @@
+{
+  "origin": "http://127.0.0.1:8091",
+  "recordedAt": "2026-10-23T00:18:04.706580+00:00",
+  "passed": true,
+  "actualJvmRestartVerified": false,
+  "checks": [
+    {
+      "label": "native-local-original-and-mapping-provenance-roundtrip",
+      "passed": true,
+      "evidence": {
+        "importedEntryCount": 1,
+        "sourceBytesHashVerified": true,
+        "editedQsoPreservedAcrossRetry": true,
+        "importOriginRoundTrip": true,
+        "manualResumeRequiredAfterNewService": true,
+        "publicPermalinkPresent": true,
+        "persistentBatchEntries": 1,
+        "auditCreateEvents": 1,
+        "p02UnauthorisedReadRejected": true,
+        "injectedFailureAfterQsoCommit": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "recordedAt": "2026-10-23T09:02:53.354177+00:00",
+  "version": "3.0.0-m3.5",
+  "passed": true,
+  "scope": "Administrator desktop; actual browser card edit, server readback",
+  "checks": [
+    "historical notice and missing facts visible",
+    "browser edit saved only card QTH",
+    "unknown date/time/station/mode/band/power not fabricated",
+    "original QSO and snapshot details unchanged",
+    "all 45 saved detail values found in actual browser definitions with display units; old card shows pre-correction QSO content"
+  ],
+  "screenshots": [
+    "m3-05-historical-card-desktop.jpg",
+    "m3-05-historical-card-edited-desktop.jpg",
+    "m3-05-complete-card-desktop.jpg"
+  ]
+}

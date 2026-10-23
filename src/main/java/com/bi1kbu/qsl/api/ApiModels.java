@@ -1,6 +1,7 @@
 package com.bi1kbu.qsl.api;
 
 import com.bi1kbu.qsl.qso.Qso;
+import com.bi1kbu.qsl.qso.QsoDetails;
 import com.bi1kbu.qsl.callsign.CallsignProfile;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
@@ -48,7 +49,15 @@ public final class ApiModels {
                             String freq, String myCity, String myGridsquare, String qth,
                             String address, String gridsquare, String callSubject, String myRig,
                             String myAntenna, String myFeedline, String txPwr, String rig,
-                            String antenna, String feedline, String rxPwr, String activityId) implements QsoInput.Fields {
+                            String antenna, String feedline, String rxPwr, String activityId, QsoDetails.Input details, Boolean confirmFrequencyConflict) implements QsoInput.Fields {
+        public CreateQso(String requestId, String qsoDate, String timeOn,
+                            String stationCallsign, String call, String mode, String band,
+                            String freq, String myCity, String myGridsquare, String qth,
+                            String address, String gridsquare, String callSubject, String myRig,
+                            String myAntenna, String myFeedline, String txPwr, String rig,
+                            String antenna, String feedline, String rxPwr, String activityId) {
+            this(requestId, qsoDate, timeOn, stationCallsign, call, mode, band, freq, myCity, myGridsquare, qth, address, gridsquare, callSubject, myRig, myAntenna, myFeedline, txPwr, rig, antenna, feedline, rxPwr, activityId, null, false);
+        }
     }
 
     public record EditQso(
@@ -56,7 +65,25 @@ public final class ApiModels {
         String qsoDate, String timeOn, String stationCallsign, String call, String mode, String band,
         String freq, String myCity, String myGridsquare, String qth, String address, String gridsquare,
         String callSubject, String myRig, String myAntenna, String myFeedline, String txPwr,
-        String rig, String antenna, String feedline, String rxPwr) implements QsoInput.Fields {
+        String rig, String antenna, String feedline, String rxPwr, QsoDetails.Input details,
+        Boolean confirmFrequencyConflict, Boolean confirmIncomplete) implements QsoInput.Fields {
+        public EditQso(Long version, String qsoDate, String timeOn, String stationCallsign, String call,
+                       String mode, String band, String freq, String myCity, String myGridsquare,
+                       String qth, String address, String gridsquare, String callSubject, String myRig,
+                       String myAntenna, String myFeedline, String txPwr, String rig, String antenna,
+                       String feedline, String rxPwr, QsoDetails.Input details, Boolean confirmFrequencyConflict) {
+            this(version, qsoDate, timeOn, stationCallsign, call, mode, band, freq, myCity, myGridsquare,
+                qth, address, gridsquare, callSubject, myRig, myAntenna, myFeedline, txPwr, rig, antenna,
+                feedline, rxPwr, details, confirmFrequencyConflict, false);
+        }
+        public EditQso(
+        @tools.jackson.databind.annotation.JsonDeserialize(using = IntegerInput.class) Long version,
+        String qsoDate, String timeOn, String stationCallsign, String call, String mode, String band,
+        String freq, String myCity, String myGridsquare, String qth, String address, String gridsquare,
+        String callSubject, String myRig, String myAntenna, String myFeedline, String txPwr,
+        String rig, String antenna, String feedline, String rxPwr) {
+            this(version, qsoDate, timeOn, stationCallsign, call, mode, band, freq, myCity, myGridsquare, qth, address, gridsquare, callSubject, myRig, myAntenna, myFeedline, txPwr, rig, antenna, feedline, rxPwr, null, false);
+        }
     }
 
     @JsonInclude(JsonInclude.Include.ALWAYS)
@@ -68,12 +95,15 @@ public final class ApiModels {
                           boolean auditPending, String callSubject, String myRig, String myAntenna,
                           String myFeedline, String txPwr, String rig, String antenna,
                           String feedline, String rxPwr, boolean referencePending,
-                          List<String> referenceWarnings, String contactProfileId, String activityName) {
+                          List<String> referenceWarnings, String contactProfileId, String activityName,
+                          boolean deleted, QsoDetails.Input details,
+                          com.bi1kbu.qsl.qso.ImportOrigin importOrigin) {
         public static QsoView from(Qso qso) {
             var spec = qso.getSpec();
             var fields = spec.fields();
             return new QsoView(qso.getMetadata().getName(), spec.callsignId(), spec.activityId(),
-                fields.qsoDate().toString(), fields.timeOn(), fields.stationCallsign(), fields.call(),
+                fields.qsoDate() == null ? null : fields.qsoDate().toString(), fields.timeOn(),
+                fields.stationCallsign(), fields.call(),
                 fields.mode(), fields.band(), fields.freq() == null ? null : fields.freq().toPlainString(), fields.myCity(),
                 fields.myGridsquare(), fields.qth(), fields.address(), fields.gridsquare(),
                 spec.createdBy(), spec.createdAt(), qso.getMetadata().getVersion(),
@@ -81,7 +111,9 @@ public final class ApiModels {
                 fields.myRig(), fields.myAntenna(), fields.myFeedline(),
                 fields.txPwr() == null ? null : fields.txPwr().toPlainString(), fields.rig(),
                 fields.antenna(), fields.feedline(), fields.rxPwr() == null ? null : fields.rxPwr().toPlainString(),
-                qso.getPendingReference() != null, qso.getReferenceWarnings(), qso.getContactProfileId(), qso.getActivityName());
+                qso.getPendingReference() != null, qso.getReferenceWarnings(), qso.getContactProfileId(),
+                qso.getActivityName(), qso.getDeleted(), QsoDetails.Input.from(fields.details()),
+                qso.getImportOrigin());
         }
     }
 

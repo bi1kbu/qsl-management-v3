@@ -36,6 +36,8 @@ class RoleTemplatesTest {
             .isEqualTo(AccessControl.OPERATOR_ROLE);
         assertThat(allows(operator, "instances", "list")).isTrue();
         assertThat(allows(operator, "instances/qsos", "create")).isTrue();
+        // Halo classifies /instances/{id}/exports/{action} as instances/exports.
+        assertThat(allows(operator, "instances/exports", "create")).isTrue();
         assertThat(allows(operator, "instances/cards", "update")).isTrue();
         for (var resource : List.of("instances", "instances/complete", "instances/audit",
             "instances/audit-pending", "instances/grants", "instances/grant-target")) {

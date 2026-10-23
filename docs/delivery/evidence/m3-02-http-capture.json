@@ -1,0 +1,35 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T00:05:33.963667+00:00",
+  "mode": "capture",
+  "passed": true,
+  "checks": [
+    {
+      "check": "M3-01 legacy business snapshot still matches",
+      "passed": true
+    },
+    {
+      "check": "read preserved M3-01 QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read preserved M3-01 confirmed QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read preserved M3-01 activity",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M3-01 QSO and activity snapshots still match their live objects",
+      "passed": true
+    },
+    {
+      "check": "M3-02 legacy and prior M3-01 snapshots saved privately",
+      "passed": true
+    }
+  ]
+}

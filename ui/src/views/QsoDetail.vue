@@ -5,7 +5,11 @@ import { useRoute } from 'vue-router'
 import { api, writeFailure, type CallsignInstance, type Qso, type RequestFailure } from '../api'
 import AuditPendingNotice from '../components/AuditPendingNotice.vue'
 import AuditObjectPanel from '../components/AuditObjectPanel.vue'
+import QsoIncompleteNotice from '../components/QsoIncompleteNotice.vue'
+import { qsoToForm } from '../qso-form'
 import QsoDetails from '../components/QsoDetails.vue'
+import QsoActions from '../components/QsoActions.vue'
+import QsoSources from '../components/QsoSources.vue'
 import ReferencePendingNotice from '../components/ReferencePendingNotice.vue'
 import RequestState from '../components/RequestState.vue'
 import { useScopedRequest } from '../use-scoped-request'
@@ -42,7 +46,13 @@ async function retryAudit() {
 }
 
 async function resumeReference() {
-  if (retrying.value || !props.instance.permissions.p02Operate || props.instance.blocked) return
+  if (
+    retrying.value ||
+    !props.instance.permissions.p02Operate ||
+    props.instance.blocked ||
+    data.value?.deleted
+  )
+    return
   retrying.value = true
   auditError.value = ''
   try {
@@ -67,13 +77,34 @@ async function resumeReference() {
         :can-retry="instance.permissions.p02AuditRecovery"
         @retry="retryAudit"
       />
+      <QsoIncompleteNotice :input="qsoToForm(data)" />
       <ReferencePendingNotice
         :pending="data.referencePending"
         :warnings="data.referenceWarnings"
         :retrying="retrying"
-        :can-retry="instance.permissions.p02Operate && !instance.blocked"
+        :can-retry="instance.permissions.p02Operate && !instance.blocked && !data.deleted"
         @retry="resumeReference"
       />
+      <VAlert v-if="data.importOrigin" :closable="false" type="info" title="此通联来自 ADIF 导入">
+        <p class="qsl-break-words qsl-text-sm">
+          原文件：{{ data.importOrigin.filename }} · 原记录：{{ data.importOrigin.recordNumber }}
+          <span v-if="data.importOrigin.sourceSoftware">
+            · 来源软件：{{ data.importOrigin.sourceSoftware }}</span
+          >
+        </p>
+        <template #actions>
+          <VButton
+            type="secondary"
+            size="sm"
+            :route="{
+              name: 'QslQsoImportDetail',
+              params: { batchId: data.importOrigin.batchId },
+              query: { callsignId: instance.callsignId },
+            }"
+            >查看导入批次与原件</VButton
+          >
+        </template>
+      </VAlert>
       <VAlert
         v-if="auditError"
         :closable="false"
@@ -88,31 +119,46 @@ async function resumeReference() {
         <template #actions>
           <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
             <VButton
-              v-if="instance.permissions.p03Operate"
-              :disabled="retrying || data.auditPending"
-              :route="{ name: 'QslCardCreate', query: { callsignId: instance.callsignId, qsoId } }"
+              v-if="instance.permissions.p03Operate && !data.deleted"
+              :disabled="retrying || data.auditPending || instance.blocked"
+              :route="{
+                name: 'QslCardCreate',
+                query: { ...route.query, callsignId: instance.callsignId, qsoId },
+              }"
               >为此通联创建 QSL 卡片</VButton
             >
             <VButton
-              v-if="instance.permissions.p02Operate"
+              v-if="instance.permissions.p02Operate && !data.deleted"
               type="secondary"
-              :disabled="retrying || data.auditPending || data.referencePending"
+              :disabled="retrying || data.auditPending || data.referencePending || instance.blocked"
               :route="{
                 name: 'QslQsoEdit',
                 params: { qsoId },
-                query: { callsignId: instance.callsignId, page: route.query.page },
+                query: { ...route.query, callsignId: instance.callsignId },
               }"
               >编辑通联</VButton
             >
           </div>
         </template>
         <QsoDetails :qso="data" />
+        <QsoActions
+          :instance="instance"
+          :qso="data"
+          @updated="(qso) => (data = qso)"
+          @access-denied="$emit('access-denied', $event)"
+          @refresh="load"
+        />
         <template #footer
           ><p class="qsl-text-xs qsl-text-gray-500">
             当前通联事实与已创建的卡片快照独立保存。更正通联不会改变已有卡片内容。
           </p></template
         >
       </VCard>
+      <QsoSources
+        :callsign-id="instance.callsignId"
+        :qso-id="qsoId"
+        @access-denied="emit('access-denied', $event)"
+      />
       <AuditObjectPanel
         :callsign-id="instance.callsignId"
         resource="Qso"
@@ -124,7 +170,7 @@ async function resumeReference() {
       :disabled="retrying"
       :route="{
         name: 'QslQsoRecords',
-        query: { callsignId: instance.callsignId, page: route.query.page },
+        query: { ...route.query, callsignId: instance.callsignId },
       }"
       >返回通联记录</VButton
     >

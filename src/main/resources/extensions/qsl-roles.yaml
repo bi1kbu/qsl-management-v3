@@ -46,6 +46,24 @@ rules:
   - apiGroups: ["console.api.qsl.halo.run"]
     resources:
       - "instances/qsos"
+      - "instances/imports"
+      - "instances/imports/preview"
+      - "instances/imports/entries"
+      - "instances/imports/original"
+      - "instances/imports/confirm"
+      - "instances/imports/continue"
+      - "instances/imports/entries/review"
+      - "instances/imports/entries/resolve"
+      - "instances/imports/entries/continue"
+      - "instances/qsos/sources"
+      - "instances/exports"
+      - "instances/qso-fills"
+      - "instances/qso-fills/items"
+      - "instances/qso-fills/confirm"
+      - "instances/qso-fills/continue"
+      - "instances/qsos/deleted"
+      - "instances/qsos/change-activity"
+      - "instances/qsos/soft-delete"
       - "instances/qsos/audit-pending"
       - "instances/qsos/retry-audit"
       - "instances/qsos/resume-reference"
@@ -83,7 +101,7 @@ rules:
     resources: ["instances/profile", "instances/qsos", "instances/cards", "instances/parcels", "instances/activities"]
     verbs: ["update"]
   - apiGroups: ["console.api.qsl.halo.run"]
-    resources: ["shared-profiles", "shared-profiles/lookup", "equipment-models", "equipment-proposals", "reference-suggestions", "bureaus", "bureaus/choices"]
+    resources: ["shared-profiles", "shared-profiles/lookup", "equipment-models", "equipment-proposals", "reference-suggestions", "qso-field-options", "bureaus", "bureaus/choices"]
     verbs: ["get", "list"]
   - apiGroups: ["console.api.qsl.halo.run"]
     resources:

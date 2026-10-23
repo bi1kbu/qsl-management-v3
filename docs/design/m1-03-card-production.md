@@ -1,5 +1,7 @@
 # M1-03 卡片内容与人工制卡执行契约
 
+> 2026-10-23 后续调整：已保存 QSO／卡片统一允许缺项编辑，缺项保存前必须二次确认；已填合法性和正常新建规则保持，现行契约见 [M3-05](m3-05-card-content-integration.md)。以下保留原阶段范围及历史验证口径。
+
 更新：2026-10-19。状态：**功能完成，窄屏验收按用户决定暂缓**。用户已确认下列四项选择，`m1.5`构建252项Java、52项UI、7组HTTP、15组平台、桌面、普通包实际重启、待补恢复和旧数据对照通过。本文件记录实施边界，不改写V0.48原文及D01–D14。实际结果及包版本证据见[验证报告](../delivery/m1-03-verification.md)。
 
 [文档导航](../README.md) · [开发计划](../delivery/phase-1-plan.md) · [卡片原文](../requirements/07-card-workflows.md) · [M1-02契约](m1-02-card-creation.md) · [审计契约](m0-audit.md) · [时间约定](time-conventions.md) · [界面规范](ui-and-navigation.md)

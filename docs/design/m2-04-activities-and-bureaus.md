@@ -2,6 +2,8 @@
 
 更新：2026-10-21。状态：**功能完成，后台窄屏验收暂缓**。最终`3.0.0-m2.4.1`已部署8091，构建、真实接口/平台、桌面及普通包实际重启证据见[验证报告](../delivery/m2-04-verification.md)。
 
+> 2026-10-22 后续变更：M3-01 已确认将活动台站模板改为分类候选、录入时逐项选用，QSO每类一项；以[M3-01契约](m3-01-qso-fields-and-query.md)为当前实施依据。下文自动填空/覆盖确认记录的是M2-04交付时行为与历史验收，不作为新版要求。
+
 [文档导航](../README.md) · [开发计划](../delivery/phase-1-plan.md) · [活动原文](../requirements/05-activities-and-qso.md) · [卡片局原文](../requirements/08-eyeball-exchange.md) · [业务约束](implementation-contracts.md)
 
 ## 1. 本轮范围和既定约束

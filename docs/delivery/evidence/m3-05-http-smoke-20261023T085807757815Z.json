@@ -1,0 +1,643 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T08:58:07.757815+00:00",
+  "mode": "smoke",
+  "step": "permissions, audits and frozen business readback",
+  "passed": true,
+  "checkCount": 131,
+  "passedCheckCount": 131,
+  "checks": [
+    {
+      "check": "read manual",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read manualCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read retained source confirmations",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read import receipt firstImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries firstImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read import receipt mergedImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries mergedImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read fill receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill items M305 frozen",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "preview historical ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "historical ADI can download",
+      "passed": true
+    },
+    {
+      "check": "download historical ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ADI retains external source confirmation N/Y",
+      "passed": true
+    },
+    {
+      "check": "ADI retains source APP field",
+      "passed": true
+    },
+    {
+      "check": "preview historical ADX",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "historical ADX can download",
+      "passed": true
+    },
+    {
+      "check": "download historical ADX",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ADX retains external source confirmation N/Y",
+      "passed": true
+    },
+    {
+      "check": "preview historical ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "historical ADI can download",
+      "passed": true
+    },
+    {
+      "check": "download historical ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ADI retains external source confirmation N/Y",
+      "passed": true
+    },
+    {
+      "check": "ADI retains source APP field",
+      "passed": true
+    },
+    {
+      "check": "ADI applies temporary QTH correction",
+      "passed": true
+    },
+    {
+      "check": "read manual",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read manualCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read retained source confirmations",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read import receipt firstImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries firstImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read import receipt mergedImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries mergedImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read fill receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill items M305 frozen",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "reads, previews, ADI/ADX downloads and corrections change no business facts",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete manual production",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "explicit manual completion records production",
+      "passed": true
+    },
+    {
+      "check": "read manual",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read manualCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read retained source confirmations",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read import receipt firstImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries firstImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read import receipt mergedImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries mergedImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read fill receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill items M305 frozen",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "manual card production preserves QSO and all external source confirmations",
+      "passed": true
+    },
+    {
+      "check": "manual completion does not consume another stock item",
+      "passed": true
+    },
+    {
+      "check": "preview historical ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "historical ADI can download",
+      "passed": true
+    },
+    {
+      "check": "download historical ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ADI retains external source confirmation N/Y",
+      "passed": true
+    },
+    {
+      "check": "ADI retains source APP field",
+      "passed": true
+    },
+    {
+      "check": "preview historical ADX",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "historical ADX can download",
+      "passed": true
+    },
+    {
+      "check": "download historical ADX",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ADX retains external source confirmation N/Y",
+      "passed": true
+    },
+    {
+      "check": "read manual",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read manualCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read retained source confirmations",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read import receipt firstImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries firstImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read import receipt mergedImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries mergedImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read fill receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill items M305 frozen",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "exports after production still change no business facts",
+      "passed": true
+    },
+    {
+      "check": "read manual",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read manualCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read retained source confirmations",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read import receipt firstImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries firstImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read import receipt mergedImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries mergedImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read fill receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill items M305 frozen",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "unshared operator cannot read card content",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "unshared operator cannot read source QSO",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "unshared operator cannot edit card",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "unshared operator cannot preview export",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "anonymous cannot read card content",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "anonymous cannot read source QSO",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "anonymous cannot edit card",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "anonymous cannot preview export",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "cross-instance card content is refused",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "cross-instance QSO is refused",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "read manual",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read manualCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read retained source confirmations",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read import receipt firstImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries firstImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read import receipt mergedImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries mergedImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read fill receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill items M305 frozen",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "denied requests preserve all fixture business state",
+      "passed": true
+    },
+    {
+      "check": "query persisted Card important-read audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card important reads have persisted audit events",
+      "passed": true
+    },
+    {
+      "check": "query persisted QsoExport important-read audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QsoExport important reads have persisted audit events",
+      "passed": true
+    },
+    {
+      "check": "read manual",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read manualCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read retained source confirmations",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read import receipt firstImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries firstImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read import receipt mergedImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries mergedImport",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read fill receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill items M305 frozen",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "final business state frozen for ordinary-package actual restart readback",
+      "passed": true
+    }
+  ]
+}

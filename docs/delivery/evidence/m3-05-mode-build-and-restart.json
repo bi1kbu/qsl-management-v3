@@ -1,0 +1,41 @@
+{
+  "recordedAt": "2026-10-23T11:42:05.630086+00:00",
+  "target": "isolated Halo 8091",
+  "version": "3.0.0-m3.5.2",
+  "phase": "STARTED",
+  "containerStartedAt": "2026-10-23T11:41:12.613787945Z",
+  "artifact": "qsl-management-3.0.0-m3.5.2.jar",
+  "sha256": "ad7f75291d9246d19b96db560a59a3ce424d71ed52c7919697c52297cb811836",
+  "bytes": 4056881,
+  "java": {
+    "tests": 818,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "ui": {
+    "files": 21,
+    "tests": 112
+  },
+  "buildPassed": true,
+  "ordinaryJarHasNoProbeClasses": true,
+  "modeDecision": "Manual QSO/card edits preserve an existing import-only MODE only; newly set or changed values must be official MODE. Historical import and source merge keep their existing retention contract.",
+  "reports": {
+    "mode": {
+      "file": "m3-05-mode-http-smoke.json",
+      "checks": 294
+    },
+    "modeReadback": {
+      "file": "m3-05-mode-http-readback.json",
+      "checks": 15
+    },
+    "rulesReadback": {
+      "file": "m3-05-http-rules-readback-20261023T114130661347Z.json",
+      "checks": 7
+    },
+    "integrationReadback": {
+      "file": "m3-05-http-readback-20261023T114132970136Z.json",
+      "checks": 42
+    }
+  }
+}

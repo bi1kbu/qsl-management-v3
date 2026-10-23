@@ -13,6 +13,12 @@ import run.halo.app.extension.ReactiveExtensionClient;
 public final class QsoProbeSupport {
     private QsoProbeSupport() { }
 
+    public static QsoOperations readyOperations() {
+        var operations = new QsoOperations();
+        operations.indexesReady();
+        return operations;
+    }
+
     public static com.bi1kbu.qsl.callsign.ActivityService createActivities(
         ReactiveExtensionClient client, com.bi1kbu.qsl.callsign.CallsignService callsigns) {
         var operations = new com.bi1kbu.qsl.callsign.CallsignOperations();

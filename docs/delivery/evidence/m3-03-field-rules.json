@@ -1,0 +1,29 @@
+{
+  "recordedAt": "2026-10-23T02:40:51.155432+00:00",
+  "scope": "M3-03 field rules only; no HTTP integration or deployment",
+  "command": ".\\gradlew.bat test --tests com.bi1kbu.qsl.qso.QsoFieldMergeTest --tests com.bi1kbu.qsl.qso.QsoChangesTest --tests com.bi1kbu.qsl.qso.QsoSnapshotFieldsTest --console=plain",
+  "passed": true,
+  "results": [
+    {
+      "suite": "QsoFieldMergeTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "QsoChangesTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "QsoSnapshotFieldsTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ]
+}

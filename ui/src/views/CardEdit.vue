@@ -15,8 +15,9 @@ import { cardApi, type Card, type CardSummary, type CardActions } from '../card-
 import { cardActionAllowed, cardStageText, cardSummary } from '../card-presentation'
 import AuditPendingNotice from '../components/AuditPendingNotice.vue'
 import QsoFieldsForm from '../components/QsoFieldsForm.vue'
+import QsoIncompleteNotice from '../components/QsoIncompleteNotice.vue'
 import RequestState from '../components/RequestState.vue'
-import { qsoFormErrors, qsoToForm } from '../qso-form'
+import { qsoFormErrors, qsoMissingFields, qsoToForm } from '../qso-form'
 import { cardListQuery } from '../card-navigation'
 import { useScopedRequest } from '../use-scoped-request'
 import { useUnsavedForm } from '../use-unsaved-form'
@@ -115,11 +116,29 @@ async function fail(cause: unknown) {
   }
 }
 
-async function save() {
+async function save(confirmedInput?: string) {
   if (!canEdit.value || !form.value || !content.data.value) return
-  const validation = qsoFormErrors(form.value)
+  const validation = qsoFormErrors(form.value, true)
   if (validation.length) {
     await showErrors(validation)
+    return
+  }
+  const missing = qsoMissingFields(form.value)
+  const confirmationKey = JSON.stringify([
+    props.instance.callsignId,
+    cardId.value,
+    content.data.value.version,
+    form.value,
+  ])
+  if (missing.length && confirmedInput !== confirmationKey) {
+    Dialog.warning({
+      title: '确认保留缺项并保存？',
+      description: `以下最低资料仍未填写：${missing.join(' ')} 未知资料可保留为空，本次保存不会补造这些内容。`,
+      confirmText: '保留缺项并保存',
+      cancelText: '返回核对',
+      showCancel: true,
+      onConfirm: () => save(confirmationKey),
+    })
     return
   }
   saving.value = true
@@ -129,6 +148,7 @@ async function save() {
       await cardApi.updateCard(props.instance.callsignId, cardId.value, {
         ...form.value,
         version: content.data.value.version,
+        confirmIncomplete: missing.length > 0,
       }),
     )
     saved = true
@@ -202,6 +222,7 @@ async function retryAudit() {
         {{ instance.callsign }} · {{ cardId }} · 编辑始终使用
         UTC。保存只更正这张卡的制卡内容，不回写原始通联。
       </p>
+      <QsoIncompleteNotice v-if="form" :input="form" />
       <VCard title="固定的来源与归属">
         <VDescription>
           <VDescriptionItem label="卡款" :content="content.data.value.designName" />
@@ -248,14 +269,14 @@ async function retryAudit() {
           `状态：${cardStageText(status.data.value)}${status.data.value.deleted ? '；已软删除' : ''}。当前没有编辑权限。`
         "
       />
-      <form v-if="form" class="qsl-space-y-4" novalidate @submit.prevent="save">
-        <QsoFieldsForm v-model="form" :disabled="!canEdit" />
+      <form v-if="form" class="qsl-space-y-4" novalidate @submit.prevent="save()">
+        <QsoFieldsForm :allow-incomplete="true" v-model="form" :disabled="!canEdit" />
         <VButton
           v-if="instance.permissions.p03Operate"
           type="secondary"
           :loading="saving"
           :disabled="!canEdit || !dirty"
-          @click="save"
+          @click="save()"
           >保存卡片更正</VButton
         >
       </form>

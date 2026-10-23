@@ -1,0 +1,725 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T04:38:26.502344+00:00",
+  "passed": true,
+  "httpMethods": [
+    "GET"
+  ],
+  "checks": [
+    {
+      "check": "isolated Halo 8091 target",
+      "passed": true
+    },
+    {
+      "check": "frozen M3-02 fixture is complete",
+      "passed": true
+    },
+    {
+      "check": "existing Halo cookie for read-only session",
+      "passed": true
+    },
+    {
+      "check": "existing Halo session is authenticated",
+      "passed": true
+    },
+    {
+      "check": "existing Halo cookie for read-only session",
+      "passed": true
+    },
+    {
+      "check": "existing Halo session is authenticated",
+      "passed": true
+    },
+    {
+      "check": "frozen M3-02 batch labels consistent",
+      "passed": true
+    },
+    {
+      "check": "read import batch list page 1",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "import batch list has no duplicate or missing pages",
+      "passed": true
+    },
+    {
+      "check": "all frozen M3-02 batches remain in instance list exactly once",
+      "passed": true
+    },
+    {
+      "check": "read frozen batch ascii",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "batch ascii id unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch ascii version unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch ascii state unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch ascii total unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch ascii sha256 unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch ascii old counts unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch ascii new count states remain zero",
+      "passed": true
+    },
+    {
+      "check": "read frozen entries ascii",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "batch ascii complete entry list unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch ascii old entry fields and raw source lists unchanged",
+      "passed": true
+    },
+    {
+      "check": "read frozen batch utf8",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "batch utf8 id unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch utf8 version unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch utf8 state unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch utf8 total unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch utf8 sha256 unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch utf8 old counts unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch utf8 new count states remain zero",
+      "passed": true
+    },
+    {
+      "check": "read frozen entries utf8",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "batch utf8 complete entry list unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch utf8 old entry fields and raw source lists unchanged",
+      "passed": true
+    },
+    {
+      "check": "read frozen batch utf8-invalid-sample",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "batch utf8-invalid-sample id unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch utf8-invalid-sample version unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch utf8-invalid-sample state unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch utf8-invalid-sample total unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch utf8-invalid-sample sha256 unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch utf8-invalid-sample old counts unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch utf8-invalid-sample new count states remain zero",
+      "passed": true
+    },
+    {
+      "check": "read frozen entries utf8-invalid-sample",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "batch utf8-invalid-sample complete entry list unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch utf8-invalid-sample old entry fields and raw source lists unchanged",
+      "passed": true
+    },
+    {
+      "check": "read frozen batch adx",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "batch adx id unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch adx version unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch adx state unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch adx total unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch adx sha256 unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch adx old counts unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch adx new count states remain zero",
+      "passed": true
+    },
+    {
+      "check": "read frozen entries adx",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "batch adx complete entry list unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch adx old entry fields and raw source lists unchanged",
+      "passed": true
+    },
+    {
+      "check": "read frozen batch similar",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "batch similar id unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch similar version unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch similar state unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch similar total unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch similar sha256 unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch similar old counts unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch similar new count states remain zero",
+      "passed": true
+    },
+    {
+      "check": "read frozen entries similar",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "batch similar complete entry list unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch similar old entry fields and raw source lists unchanged",
+      "passed": true
+    },
+    {
+      "check": "read frozen batch otherStation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "batch otherStation id unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch otherStation version unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch otherStation state unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch otherStation total unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch otherStation sha256 unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch otherStation old counts unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch otherStation new count states remain zero",
+      "passed": true
+    },
+    {
+      "check": "read frozen entries otherStation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "batch otherStation complete entry list unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch otherStation old entry fields and raw source lists unchanged",
+      "passed": true
+    },
+    {
+      "check": "read frozen batch malformed",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "batch malformed id unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch malformed version unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch malformed state unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch malformed total unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch malformed sha256 unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch malformed old counts unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch malformed new count states remain zero",
+      "passed": true
+    },
+    {
+      "check": "read frozen entries malformed",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "batch malformed complete entry list unchanged",
+      "passed": true
+    },
+    {
+      "check": "batch malformed old entry fields and raw source lists unchanged",
+      "passed": true
+    },
+    {
+      "check": "frozen M3-02 QSO labels consistent",
+      "passed": true
+    },
+    {
+      "check": "read frozen QSO ascii",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO ascii id unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO ascii callsignId unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO ascii version unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO ascii activityId unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO ascii contains every M3-02 field",
+      "passed": true
+    },
+    {
+      "check": "QSO ascii complete old fields and lists unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO ascii immutable raw origin unchanged",
+      "passed": true
+    },
+    {
+      "check": "read frozen QSO missing",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO missing id unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO missing callsignId unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO missing version unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO missing activityId unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO missing contains every M3-02 field",
+      "passed": true
+    },
+    {
+      "check": "QSO missing complete old fields and lists unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO missing immutable raw origin unchanged",
+      "passed": true
+    },
+    {
+      "check": "read frozen QSO utf8",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO utf8 id unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO utf8 callsignId unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO utf8 version unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO utf8 activityId unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO utf8 contains every M3-02 field",
+      "passed": true
+    },
+    {
+      "check": "QSO utf8 complete old fields and lists unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO utf8 immutable raw origin unchanged",
+      "passed": true
+    },
+    {
+      "check": "read frozen QSO adx",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO adx id unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO adx callsignId unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO adx version unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO adx activityId unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO adx contains every M3-02 field",
+      "passed": true
+    },
+    {
+      "check": "QSO adx complete old fields and lists unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO adx immutable raw origin unchanged",
+      "passed": true
+    },
+    {
+      "check": "read frozen QSO otherStation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO otherStation id unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO otherStation callsignId unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO otherStation version unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO otherStation activityId unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO otherStation contains every M3-02 field",
+      "passed": true
+    },
+    {
+      "check": "QSO otherStation complete old fields and lists unchanged",
+      "passed": true
+    },
+    {
+      "check": "QSO otherStation immutable raw origin unchanged",
+      "passed": true
+    },
+    {
+      "check": "read original metadata ascii",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "removed original ascii stays removed",
+      "passed": true
+    },
+    {
+      "check": "read original metadata utf8",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original utf8 metadata unchanged",
+      "passed": true
+    },
+    {
+      "check": "original utf8 permalink exists",
+      "passed": true
+    },
+    {
+      "check": "original utf8 permalink is rooted",
+      "passed": true
+    },
+    {
+      "check": "original utf8 source bytes remain readable",
+      "passed": true
+    },
+    {
+      "check": "original utf8 bytes unchanged",
+      "passed": true
+    },
+    {
+      "check": "read original metadata adx",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original adx metadata unchanged",
+      "passed": true
+    },
+    {
+      "check": "original adx permalink exists",
+      "passed": true
+    },
+    {
+      "check": "original adx permalink is rooted",
+      "passed": true
+    },
+    {
+      "check": "original adx source bytes remain readable",
+      "passed": true
+    },
+    {
+      "check": "original adx bytes unchanged",
+      "passed": true
+    },
+    {
+      "check": "read original metadata utf8-invalid-sample",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original utf8-invalid-sample metadata unchanged",
+      "passed": true
+    },
+    {
+      "check": "original utf8-invalid-sample permalink exists",
+      "passed": true
+    },
+    {
+      "check": "original utf8-invalid-sample permalink is rooted",
+      "passed": true
+    },
+    {
+      "check": "original utf8-invalid-sample source bytes remain readable",
+      "passed": true
+    },
+    {
+      "check": "original utf8-invalid-sample bytes unchanged",
+      "passed": true
+    },
+    {
+      "check": "read legacy instance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read legacy activity",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read legacy QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read legacy card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read legacy bureau",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read old QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read old parcel",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read old card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "frozen legacy instance fields and lists unchanged",
+      "passed": true
+    },
+    {
+      "check": "frozen legacy activity fields and lists unchanged",
+      "passed": true
+    },
+    {
+      "check": "frozen legacy qso fields and lists unchanged",
+      "passed": true
+    },
+    {
+      "check": "frozen legacy card fields and lists unchanged",
+      "passed": true
+    },
+    {
+      "check": "frozen legacy bureau fields and lists unchanged",
+      "passed": true
+    },
+    {
+      "check": "frozen legacy oldQso fields and lists unchanged",
+      "passed": true
+    },
+    {
+      "check": "frozen legacy oldParcel fields and lists unchanged",
+      "passed": true
+    },
+    {
+      "check": "frozen legacy oldCard fields and lists unchanged",
+      "passed": true
+    },
+    {
+      "check": "frozen M3-01 fixture and capture files unchanged",
+      "passed": true
+    },
+    {
+      "check": "read preserved M3-01 QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read preserved M3-01 confirmed QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read preserved M3-01 activity",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M3-01 QSO and activity fields unchanged",
+      "passed": true
+    }
+  ],
+  "failedCheck": null,
+  "excluded": [
+    "public receipt view: POST-only endpoint; frozen M3-01 capture file checked locally"
+  ]
+}

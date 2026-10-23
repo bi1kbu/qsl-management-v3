@@ -1,0 +1,138 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T00:22:42.477441+00:00",
+  "mode": "resume-utf8",
+  "passed": false,
+  "checks": [
+    {
+      "check": "verify completed ASCII batch before UTF-8 resume",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "verify failed UTF-8 sample remains draft",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "verify corrected UTF-8 batch before continuation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read saved ASCII batch for UTF-8 resume",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries saved ASCII ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read QSO saved ASCII ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read QSO saved missing date",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "preview saved invalid UTF-8 sample",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "saved UTF-8 draft matches the diagnosed sample type error",
+      "passed": true
+    },
+    {
+      "check": "corrected UTF-8 batch remains completed after its prior import",
+      "passed": true
+    },
+    {
+      "check": "read entries UTF-8 ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read QSO UTF-8 ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "UTF-8 ADI preserves ordinary Unicode fields without inventing international fields",
+      "passed": true
+    },
+    {
+      "check": "upload ADX with extensions",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "preview ADX with extensions",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ADX preview retains a valid USERDEF declaration",
+      "passed": true
+    },
+    {
+      "check": "confirm ADX with extensions",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "poll ADX with extensions",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "poll ADX with extensions",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries ADX with extensions",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read QSO ADX with extensions",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ADX APP and USERDEF values and source definition survive QSO persistence",
+      "passed": true
+    },
+    {
+      "check": "upload similar QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirm similar QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "poll similar QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "poll similar QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries similar QSO",
+      "status": 200,
+      "passed": true
+    }
+  ]
+}

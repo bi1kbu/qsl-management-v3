@@ -1,0 +1,235 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T04:31:13.404218+00:00",
+  "mode": "smoke",
+  "passed": false,
+  "checks": [
+    {
+      "check": "reuse completed first batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "upload repeat-existing",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "upload conflict-existing",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "resume reuses completed duplicate and conflict batches",
+      "passed": true
+    },
+    {
+      "check": "reuse completed no-ID batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "resume keeps completed no-ID batch",
+      "passed": true
+    },
+    {
+      "check": "entries noid",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "blank source IDs use ordinary candidate review without binding",
+      "passed": true
+    },
+    {
+      "check": "review no-ID NEW",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "no-ID review lists similar QSO candidates",
+      "passed": true
+    },
+    {
+      "check": "resolve no-ID NEW",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "explicit NEW creates separate QSO despite similarity",
+      "passed": true
+    },
+    {
+      "check": "review no-ID MERGE",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "resolve no-ID MERGE",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO no-ID merge",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "explicit no-ID MERGE fills selected target",
+      "passed": true
+    },
+    {
+      "check": "review no-ID SKIP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "resolve no-ID SKIP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "explicit no-ID SKIP persists without QSO mutation",
+      "passed": true
+    },
+    {
+      "check": "upload duplicate-id",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirm duplicate IDs",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "duplicate-ID draft remains",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "duplicate source IDs leave batch unconfirmed",
+      "passed": true
+    },
+    {
+      "check": "fill preview source batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill items source batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "import-batch scope includes original QSO through source index",
+      "passed": true
+    },
+    {
+      "check": "fill confirm source batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill source batch completed",
+      "passed": true
+    },
+    {
+      "check": "QSO batch fill",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "batch fill adds only empty field",
+      "passed": true
+    },
+    {
+      "check": "fill preview activity",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill items activity",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "activity scope freezes matching target IDs in preview",
+      "passed": true
+    },
+    {
+      "check": "fill confirm activity",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill activity completed",
+      "passed": true
+    },
+    {
+      "check": "QSO activity fill",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO activity fill new",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "activity fill handles all its current QSO targets",
+      "passed": true
+    },
+    {
+      "check": "fill preview selected",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill items selected",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "selected scope deduplicates QSO IDs",
+      "passed": true
+    },
+    {
+      "check": "fill confirm selected",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill selected completed",
+      "passed": true
+    },
+    {
+      "check": "QSO selected preserved",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO selected filled",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "selected fill preserves occupied value and fills the other target",
+      "passed": true
+    },
+    {
+      "check": "card after all fills",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "card snapshot remains independent of import and bulk fill",
+      "passed": true
+    },
+    {
+      "check": "create foreign-instance QSO",
+      "status": 400,
+      "passed": false
+    }
+  ]
+}

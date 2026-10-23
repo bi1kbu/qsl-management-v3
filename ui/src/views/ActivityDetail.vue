@@ -27,6 +27,15 @@ const busy = computed(() => saving.value || detail.busy.value)
 const error = ref('')
 const submission = createSubmission()
 const canEdit = computed(() => props.instance.permissions.p02Operate && !props.instance.blocked)
+const candidateGroups = [
+  { key: 'rigs', label: '设备候选' },
+  { key: 'antennas', label: '天线候选' },
+  { key: 'feedlines', label: '馈线候选' },
+  { key: 'powers', label: '功率候选（W）' },
+  { key: 'cities', label: '通联城市候选' },
+  { key: 'gridsquares', label: '网格候选' },
+] as const
+type CandidateKey = (typeof candidateGroups)[number]['key']
 const disabled = computed(
   () =>
     busy.value ||
@@ -42,11 +51,11 @@ function empty(): ActivityInput {
     startsAt: '',
     endsAt: '',
     callsignSuffix: '',
-    template: { myRig: '', myAntenna: '', myFeedline: '', txPwr: '', myCity: '', myGridsquare: '' },
+    candidates: { rigs: [], antennas: [], feedlines: [], powers: [], cities: [], gridsquares: [] },
   }
 }
 const form = ref(empty())
-const baseline = ref(JSON.stringify(form.value))
+const baseline = ref('')
 const dirty = computed(() => JSON.stringify(form.value) !== baseline.value)
 useUnsavedForm(dirty, busy)
 
@@ -58,17 +67,32 @@ function resetForm(item?: Activity) {
         startsAt: item.startsAt?.replace(/Z$/, '') || '',
         endsAt: item.endsAt?.replace(/Z$/, '') || '',
         callsignSuffix: item.callsignSuffix || '',
-        template: {
-          myRig: item.template?.myRig || '',
-          myAntenna: item.template?.myAntenna || '',
-          myFeedline: item.template?.myFeedline || '',
-          txPwr: item.template?.txPwr || '',
-          myCity: item.template?.myCity || '',
-          myGridsquare: item.template?.myGridsquare || '',
+        candidates: {
+          rigs: [...item.candidates.rigs],
+          antennas: [...item.candidates.antennas],
+          feedlines: [...item.candidates.feedlines],
+          powers: [...item.candidates.powers],
+          cities: [...item.candidates.cities],
+          gridsquares: [...item.candidates.gridsquares],
         },
       }
     : empty()
   baseline.value = JSON.stringify(form.value)
+}
+
+function addCandidate(key: CandidateKey) {
+  if (disabled.value) return
+  form.value.candidates[key].push('')
+}
+
+function removeCandidate(key: CandidateKey, index: number) {
+  if (disabled.value) return
+  form.value.candidates[key].splice(index, 1)
+}
+
+function setCandidate(key: CandidateKey, index: number, value: unknown) {
+  if (disabled.value) return
+  form.value.candidates[key][index] = value == null ? '' : String(value)
 }
 async function load() {
   if (creating.value) return
@@ -116,21 +140,23 @@ async function save() {
     error.value = cause instanceof Error ? cause.message : '活动时间无效。'
     return
   }
-  const template = {
-    myRig: form.value.template.myRig || null,
-    myAntenna: form.value.template.myAntenna || null,
-    myFeedline: form.value.template.myFeedline || null,
-    txPwr: form.value.template.txPwr || null,
-    myCity: form.value.template.myCity || null,
-    myGridsquare: form.value.template.myGridsquare || null,
-  }
+  const normalizeCandidates = (values: string[]) =>
+    values.map((value) => value.trim()).filter(Boolean)
+  const candidates = {
+    rigs: normalizeCandidates(form.value.candidates.rigs),
+    antennas: normalizeCandidates(form.value.candidates.antennas),
+    feedlines: normalizeCandidates(form.value.candidates.feedlines),
+    powers: normalizeCandidates(form.value.candidates.powers),
+    cities: normalizeCandidates(form.value.candidates.cities),
+    gridsquares: normalizeCandidates(form.value.candidates.gridsquares),
+  } satisfies ActivityInput['candidates']
   const input: ActivityInput = {
     ...form.value,
     description: form.value.description || null,
     startsAt,
     endsAt,
     callsignSuffix: form.value.callsignSuffix || null,
-    template,
+    candidates,
   }
   if (!creating.value) {
     const item = detail.data.value
@@ -180,7 +206,7 @@ function state() {
     return
   Dialog.warning({
     title: item.deleted ? '恢复活动？' : '软删除活动？',
-    description: `${item.name}：${item.deleted ? '恢复后可供本实例的新日志选择，原ID和台站模板保留。' : '退出新日志活动选择；已有QSO、卡片及其快照保持不变。'}`,
+    description: `${item.name}：${item.deleted ? '恢复后可供本实例的新日志选择，候选值保留。' : '退出新日志活动选择；已有QSO、卡片及其快照保持不变。'}`,
     confirmText: item.deleted ? '恢复活动' : '软删除',
     cancelText: '取消',
     showCancel: true,
@@ -196,7 +222,7 @@ function state() {
   <div class="qsl-max-w-5xl qsl-space-y-4">
     <p class="qsl-text-xs qsl-text-gray-500">
       {{ instance.callsign }} ·
-      每个活动一套台站模板；选择活动后自动填入新日志的空字段，覆盖已有不同值前须确认。实际完整呼号和其他实际值仍可手工更正。
+      活动只提供分类候选。录入通联时由操作员逐项选择，活动不会自动修改实际通联资料。
     </p>
     <RequestState :loading="detail.loading.value" :failure="detail.failure.value" @retry="load" />
     <VAlert v-if="error" :closable="false" type="error" title="保存未完成" :description="error" />
@@ -297,54 +323,46 @@ function state() {
                 :value="suffix"
               />
             </datalist>
-            <h3 class="qsl-text-sm qsl-font-medium">台站录入模板</h3>
-            <p class="qsl-text-xs qsl-text-gray-500">
-              仅填写已知资料；留空字段不会清除日志中已填的实际值，不影响既有QSO和卡片。
-            </p>
-            <div class="qsl-grid qsl-gap-4 sm:qsl-grid-cols-2">
-              <FormKit
-                outer-class="!qsl-py-0"
-                v-model="form.template.myRig"
-                type="text"
-                label="我方设备"
-                :delay="0"
-              />
-              <FormKit
-                outer-class="!qsl-py-0"
-                v-model="form.template.myAntenna"
-                type="text"
-                label="我方天线"
-                :delay="0"
-              />
-              <FormKit
-                outer-class="!qsl-py-0"
-                v-model="form.template.myFeedline"
-                type="text"
-                label="我方馈线"
-                :delay="0"
-              />
-              <FormKit
-                outer-class="!qsl-py-0"
-                v-model="form.template.txPwr"
-                type="text"
-                inputmode="decimal"
-                label="我方发射功率（W）"
-                :delay="0"
-              />
-              <FormKit
-                outer-class="!qsl-py-0"
-                v-model="form.template.myCity"
-                type="text"
-                label="我方通联地点（城市）"
-                :delay="0"
-              />
-              <FormKit
-                outer-class="!qsl-py-0"
-                v-model="form.template.myGridsquare"
-                type="text"
-                label="我方网格"
-                :delay="0"
-              />
+            <div class="qsl-space-y-5">
+              <section v-for="group in candidateGroups" :key="group.key" class="qsl-space-y-2">
+                <div class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-2">
+                  <h3 class="qsl-text-sm qsl-font-medium">{{ group.label }}</h3>
+                  <VButton
+                    type="secondary"
+                    size="sm"
+                    :disabled="disabled"
+                    @click="addCandidate(group.key)"
+                  >
+                    添加候选
+                  </VButton>
+                </div>
+                <p v-if="!form.candidates[group.key].length" class="qsl-text-xs qsl-text-gray-500">
+                  未设置候选。未知值不需要补写。
+                </p>
+                <div
+                  v-for="(candidate, index) in form.candidates[group.key]"
+                  :key="index"
+                  class="qsl-flex qsl-flex-wrap qsl-items-end qsl-gap-2"
+                >
+                  <FormKit
+                    outer-class="!qsl-min-w-0 qsl-flex-1 !qsl-py-0"
+                    :model-value="candidate"
+                    type="text"
+                    :label="`${group.label} ${index + 1}`"
+                    :disabled="disabled"
+                    :delay="0"
+                    @update:model-value="setCandidate(group.key, index, $event)"
+                  />
+                  <VButton
+                    type="secondary"
+                    size="sm"
+                    :disabled="disabled"
+                    @click="removeCandidate(group.key, index)"
+                  >
+                    删除
+                  </VButton>
+                </div>
+              </section>
             </div>
             <VButton
               v-if="canEdit"
@@ -352,7 +370,7 @@ function state() {
               :disabled="disabled || !dirty"
               :loading="busy"
               @click="save"
-              >保存活动与模板</VButton
+              >保存活动</VButton
             >
           </fieldset>
         </form>

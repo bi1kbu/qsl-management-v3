@@ -11,7 +11,12 @@ public final class ActivityModels {
 
     public record Input(String requestId, @JsonDeserialize(using = IntegerInput.class) Long version,
                         String name, String description, Instant startsAt, Instant endsAt,
-                        String callsignSuffix, Activity.Template template) { }
+                        String callsignSuffix, Activity.Template template, Activity.Candidates candidates) {
+        public Input(String requestId, Long version, String name, String description, Instant startsAt,
+                     Instant endsAt, String callsignSuffix, Activity.Template template) {
+            this(requestId, version, name, description, startsAt, endsAt, callsignSuffix, template, null);
+        }
+    }
 
     public record State(@JsonDeserialize(using = IntegerInput.class) Long version, boolean deleted) { }
 
@@ -20,13 +25,24 @@ public final class ActivityModels {
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record View(String id, String callsignId, long version, String name, String description,
                        Instant startsAt, Instant endsAt, String callsignSuffix, Activity.Template template,
+                       Activity.Candidates candidates,
                        boolean defaultActivity, boolean deleted, String createdBy, Instant createdAt,
                        String updatedBy, Instant updatedAt, boolean auditPending) {
+        public View(String id, String callsignId, long version, String name, String description,
+                    Instant startsAt, Instant endsAt, String callsignSuffix, Activity.Template template,
+                    boolean defaultActivity, boolean deleted, String createdBy, Instant createdAt,
+                    String updatedBy, Instant updatedAt, boolean auditPending) {
+            this(id, callsignId, version, name, description, startsAt, endsAt, callsignSuffix, template,
+                Activity.Candidates.fromTemplate(template), defaultActivity, deleted, createdBy, createdAt,
+                updatedBy, updatedAt, auditPending);
+        }
         public static View from(Activity value) {
             var s = value.getSpec();
             var d = value.details();
+            var candidates = d.candidates() == null
+                ? Activity.Candidates.fromTemplate(d.template()) : d.candidates();
             return new View(value.getMetadata().getName(), s.callsignId(), value.getMetadata().getVersion(),
-                s.name(), d.description(), d.startsAt(), d.endsAt(), d.callsignSuffix(), d.template(),
+                s.name(), d.description(), d.startsAt(), d.endsAt(), d.callsignSuffix(), d.template(), candidates,
                 s.defaultActivity(), d.deleted(), s.createdBy(), s.createdAt(), s.updatedBy(), s.updatedAt(),
                 value.getPendingAudit() != null);
         }

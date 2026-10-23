@@ -19,8 +19,14 @@ public final class QsoChanges {
         if (values.entrySet().stream().skip(12).allMatch(entry -> entry.getValue() == null)) {
             return RequestIdentity.digest(values.values().stream().limit(12).toArray(String[]::new));
         }
-        return RequestIdentity.digest(java.util.stream.Stream.concat(
-            java.util.stream.Stream.of("qso-fields-v2"), values.values().stream()).toArray(String[]::new));
+        if (values.entrySet().stream().skip(21).allMatch(entry -> entry.getValue() == null)) {
+            return RequestIdentity.digest(java.util.stream.Stream.concat(
+                java.util.stream.Stream.of("qso-fields-v2"), values.values().stream().limit(21)).toArray(String[]::new));
+        }
+        // Named fields make the full snapshot unambiguous without changing published v1/v2 digests.
+        return RequestIdentity.digest(java.util.stream.Stream.concat(java.util.stream.Stream.of("qso-fields-v3"),
+            values.entrySet().stream().flatMap(entry -> java.util.stream.Stream.of(entry.getKey(), entry.getValue())))
+            .toArray(String[]::new));
     }
 
     static String creationDigest(QsoFields fields, String activityId) {
@@ -41,15 +47,15 @@ public final class QsoChanges {
 
     public static List<AuditEvent.Change> between(QsoFields before, QsoFields after) {
         Map<String, String> previous = before == null ? Map.of() : values(before);
-        return values(after).entrySet().stream()
-            .filter(entry -> !Objects.equals(previous.get(entry.getKey()), entry.getValue()))
-            .map(entry -> new AuditEvent.Change(entry.getKey(), previous.get(entry.getKey()), entry.getValue()))
-            .toList();
+        var next = values(after);
+        return java.util.stream.Stream.concat(previous.keySet().stream(), next.keySet().stream()).distinct()
+            .filter(key -> !Objects.equals(previous.get(key), next.get(key)))
+            .map(key -> new AuditEvent.Change(key, previous.get(key), next.get(key))).toList();
     }
 
     private static Map<String, String> values(QsoFields fields) {
         var values = new LinkedHashMap<String, String>();
-        values.put("qsoDate", fields.qsoDate().toString());
+        values.put("qsoDate", fields.qsoDate() == null ? null : fields.qsoDate().toString());
         values.put("timeOn", fields.timeOn());
         values.put("stationCallsign", fields.stationCallsign());
         values.put("call", fields.call());
@@ -70,6 +76,7 @@ public final class QsoChanges {
         values.put("antenna", fields.antenna());
         values.put("feedline", fields.feedline());
         values.put("rxPwr", fields.rxPwr() == null ? null : fields.rxPwr().toPlainString());
+        if (fields.details() != null) { values.putAll(fields.details().values()); }
         return values;
     }
 }

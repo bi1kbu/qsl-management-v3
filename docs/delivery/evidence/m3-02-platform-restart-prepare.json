@@ -1,0 +1,16 @@
+{
+  "origin": "http://127.0.0.1:8091",
+  "recordedAt": "2026-10-23T00:34:30.986014+00:00",
+  "passed": true,
+  "actualJvmRestartVerified": false,
+  "checks": [
+    {
+      "label": "native-local-upload-and-qso-commit-before-result-failure",
+      "passed": true
+    },
+    {
+      "label": "persisted-running-batch-ready-entry-and-manual-edit",
+      "passed": true
+    }
+  ]
+}

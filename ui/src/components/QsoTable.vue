@@ -1,10 +1,19 @@
 <script setup lang="ts">
 import type { Qso } from '../api'
 import { RouterLink } from 'vue-router'
+import type { LocationQuery } from 'vue-router'
 import { displayQsoTime, displayTimeText } from '../time-display'
 import { useTimeDisplay } from '../use-time-display'
 
-defineProps<{ items: Qso[]; page?: number; detailRoute?: string }>()
+defineProps<{
+  items: Qso[]
+  page?: number
+  detailRoute?: string
+  routeQuery?: LocationQuery
+  deleted?: boolean
+  selectedIds?: string[]
+}>()
+const emit = defineEmits<{ select: [id: string, selected: boolean] }>()
 const { timeZone, label } = useTimeDisplay()
 </script>
 
@@ -13,6 +22,7 @@ const { timeZone, label } = useTimeDisplay()
     <table class="qsl-w-full qsl-min-w-[760px] qsl-border-collapse qsl-text-left qsl-text-xs">
       <thead class="qsl-border-b qsl-border-gray-100 qsl-bg-gray-50 qsl-text-gray-500">
         <tr>
+          <th v-if="selectedIds" scope="col" class="qsl-px-4 qsl-py-3 qsl-font-medium">选择</th>
           <th scope="col" class="qsl-px-4 qsl-py-3 qsl-font-medium">开始时间（{{ label }}）</th>
           <th scope="col" class="qsl-px-4 qsl-py-3 qsl-font-medium">我方呼号</th>
           <th scope="col" class="qsl-px-4 qsl-py-3 qsl-font-medium">对方呼号</th>
@@ -24,16 +34,26 @@ const { timeZone, label } = useTimeDisplay()
       </thead>
       <tbody class="qsl-divide-y qsl-divide-gray-100 qsl-text-gray-700">
         <tr v-for="qso in items" :key="qso.qsoId" class="hover:qsl-bg-gray-50">
+          <td v-if="selectedIds" class="qsl-px-4 qsl-py-3 qsl-align-top">
+            <FormKit
+              type="checkbox"
+              :model-value="selectedIds.includes(qso.qsoId)"
+              :aria-label="`选择 ${qso.call || qso.qsoId}`"
+              @update:model-value="emit('select', qso.qsoId, Boolean($event))"
+            />
+          </td>
           <td class="qsl-whitespace-nowrap qsl-px-4 qsl-py-3 qsl-align-top qsl-tabular-nums">
             {{ displayTimeText(displayQsoTime(qso.qsoDate, qso.timeOn, timeZone)) }}
           </td>
-          <td class="qsl-break-words qsl-px-4 qsl-py-3 qsl-align-top">{{ qso.stationCallsign }}</td>
           <td class="qsl-break-words qsl-px-4 qsl-py-3 qsl-align-top">
-            <strong class="qsl-font-medium qsl-text-gray-900">{{ qso.call }}</strong>
+            {{ qso.stationCallsign || '未知' }}
+          </td>
+          <td class="qsl-break-words qsl-px-4 qsl-py-3 qsl-align-top">
+            <strong class="qsl-font-medium qsl-text-gray-900">{{ qso.call || '未知' }}</strong>
             <p v-if="qso.auditPending" class="qsl-mt-1 qsl-text-gray-500">审计待补记</p>
             <p v-if="qso.referencePending" class="qsl-mt-1 qsl-text-gray-500">共享资料补充未完成</p>
           </td>
-          <td class="qsl-px-4 qsl-py-3 qsl-align-top">{{ qso.mode }}</td>
+          <td class="qsl-px-4 qsl-py-3 qsl-align-top">{{ qso.mode || '未知' }}</td>
           <td class="qsl-px-4 qsl-py-3 qsl-align-top">
             <div>{{ qso.band || '波段未知' }}</div>
             <span class="qsl-break-words qsl-text-gray-500">
@@ -64,12 +84,13 @@ const { timeZone, label } = useTimeDisplay()
             </details>
           </td>
           <td class="qsl-px-4 qsl-py-3 qsl-align-top">
+            <p v-if="deleted" class="qsl-mb-1 qsl-text-gray-500">已软删除 · 库存与卡片关联保留</p>
             <RouterLink
               class="qsl-whitespace-nowrap qsl-underline qsl-underline-offset-2"
               :to="{
                 name: detailRoute || 'QslQsoDetail',
                 params: { qsoId: qso.qsoId },
-                query: { callsignId: qso.callsignId, page: page || 1 },
+                query: { ...routeQuery, callsignId: qso.callsignId, page: String(page || 1) },
               }"
               >查看</RouterLink
             >

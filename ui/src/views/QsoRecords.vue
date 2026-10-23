@@ -1,51 +1,264 @@
 <script setup lang="ts">
-import { VButton, VCard, VEmpty } from '@halo-dev/components'
-import { computed, watch } from 'vue'
+import { VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, type CallsignInstance, type QsoPage, type RequestFailure } from '../api'
+import { type CallsignInstance, type QsoPage, type RequestFailure } from '../api'
+import ActivityPicker from '../components/ActivityPicker.vue'
+import QsoExportDialog from '../components/QsoExportDialog.vue'
 import QsoTable from '../components/QsoTable.vue'
 import RequestState from '../components/RequestState.vue'
 import { useScopedRequest } from '../use-scoped-request'
+import { qsoQueryApi } from '../qso-query-api'
+import {
+  qsoFiltersFromQuery,
+  qsoPageFromQuery,
+  qsoRangeError,
+  qsoRequest,
+  qsoRouteQuery,
+  type QsoFilters,
+} from '../qso-query'
 
 const props = defineProps<{ instance: CallsignInstance }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const route = useRoute()
 const router = useRouter()
-const page = computed(() => {
-  const value = Number(route.query.page || 1)
-  return Number.isSafeInteger(value) && value > 0 ? value : 1
+const filters = ref<QsoFilters>(qsoFiltersFromQuery(route.query))
+const appliedFilters = ref<QsoFilters>(qsoFiltersFromQuery(route.query))
+const page = computed(() => qsoPageFromQuery(route.query))
+const rangeError = computed(() => qsoRangeError(filters.value))
+const activityFilterName = ref('')
+const selectedIds = ref<string[]>([])
+const canFill = computed(
+  () =>
+    props.instance.permissions.p02Operate &&
+    !props.instance.blocked &&
+    !appliedFilters.value.deleted,
+)
+const canExport = computed(
+  () =>
+    (!props.instance.blocked || props.instance.permissions.readAudit) &&
+    (!appliedFilters.value.deleted ||
+      props.instance.permissions.p02Manage ||
+      (props.instance.blocked && props.instance.permissions.readAudit)),
+)
+const exportContext = ref<{
+  callsignId: string
+  filters: QsoFilters
+  selectedIds: string[]
+  total: number
+} | null>(null)
+watch(canExport, (allowed) => {
+  if (!allowed) exportContext.value = null
 })
-const { data, loading, failure, run } = useScopedRequest<QsoPage>()
-const load = () => run(() => api.qsos(props.instance.callsignId, page.value))
-watch(page, load, { immediate: true })
+function openExport() {
+  if (!canExport.value || !data.value) return
+  exportContext.value = {
+    callsignId: props.instance.callsignId,
+    filters: { ...appliedFilters.value },
+    selectedIds: [...selectedIds.value],
+    total: data.value.total,
+  }
+}
+function selectQso(id: string, selected: boolean) {
+  selectedIds.value = selected
+    ? [...new Set([...selectedIds.value, id])]
+    : selectedIds.value.filter((value) => value !== id)
+}
+watch([() => props.instance.callsignId, () => JSON.stringify(appliedFilters.value)], () => {
+  selectedIds.value = []
+  exportContext.value = null
+})
+const { data, loading, failure, clear, run } = useScopedRequest<QsoPage>()
+const load = () =>
+  run(() => {
+    const params = qsoRequest(appliedFilters.value, page.value)
+    return appliedFilters.value.deleted
+      ? qsoQueryApi.deleted(props.instance.callsignId, params)
+      : qsoQueryApi.list(props.instance.callsignId, params)
+  })
+watch(
+  () => [route.query, props.instance.callsignId] as const,
+  ([query]) => {
+    const nextFilters = qsoFiltersFromQuery(query)
+    if (nextFilters.activityId !== filters.value.activityId) activityFilterName.value = ''
+    filters.value = { ...nextFilters }
+    appliedFilters.value = { ...nextFilters }
+    if (qsoRangeError(nextFilters)) clear()
+    else void load()
+  },
+  { immediate: true },
+)
 watch(failure, (value) => {
   if (value?.forbidden) emit('access-denied', value)
 })
-const turnPage = (value: number) =>
-  router.push({ query: { callsignId: props.instance.callsignId, page: value } })
+async function applyFilters() {
+  if (rangeError.value) return
+  await router.push({
+    query: qsoRouteQuery(route.query, filters.value, 1, props.instance.callsignId),
+  })
+}
+
+function selectActivityFilter(id: string, name?: string) {
+  filters.value.activityId = id
+  activityFilterName.value = name ?? ''
+}
+
+function clearActivityFilter() {
+  filters.value.activityId = ''
+  activityFilterName.value = ''
+}
+
+function turnPage(value: number) {
+  void router.push({
+    query: qsoRouteQuery(route.query, appliedFilters.value, value, props.instance.callsignId),
+  })
+}
 </script>
 
 <template>
-  <VCard :title="`${instance.callsign} · 通联记录`" :body-class="['!qsl-p-0']">
+  <VCard
+    :title="`${instance.callsign} · ${filters.deleted ? '已删除通联' : '通联记录'}`"
+    :body-class="['!qsl-p-0']"
+  >
     <template #actions>
-      <VButton
-        v-if="instance.permissions.p02Operate"
-        type="secondary"
-        size="sm"
-        :route="{ name: 'QslQsoCreate', query: { callsignId: instance.callsignId } }"
-        >录入日志</VButton
-      >
+      <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
+        <VButton
+          v-if="
+            instance.permissions.p02Manage || (instance.blocked && instance.permissions.readAudit)
+          "
+          type="secondary"
+          size="sm"
+          :route="{
+            name: 'QslQsoRecords',
+            query: qsoRouteQuery(
+              route.query,
+              { ...appliedFilters, deleted: !appliedFilters.deleted },
+              1,
+              instance.callsignId,
+            ),
+          }"
+          >{{ filters.deleted ? '正常记录' : '已删除记录' }}</VButton
+        >
+        <VButton
+          v-if="instance.permissions.p02Operate && !instance.blocked && !filters.deleted"
+          type="secondary"
+          size="sm"
+          :route="{ name: 'QslQsoCreate', query: { callsignId: instance.callsignId } }"
+          >录入日志</VButton
+        >
+        <VButton
+          v-if="instance.permissions.p02Operate && !instance.blocked && !filters.deleted"
+          type="secondary"
+          size="sm"
+          :route="{ name: 'QslQsoImports', query: { callsignId: instance.callsignId } }"
+          >导入 ADIF</VButton
+        >
+        <VButton
+          v-if="canFill"
+          type="secondary"
+          size="sm"
+          :route="{
+            name: 'QslQsoFills',
+            query: {
+              callsignId: instance.callsignId,
+              ...(selectedIds.length
+                ? { scope: 'SELECTED', qsoIds: selectedIds.join(',') }
+                : appliedFilters.activityId
+                  ? { scope: 'ACTIVITY', activityId: appliedFilters.activityId }
+                  : {}),
+            },
+          }"
+          >{{ selectedIds.length ? `补空所选 ${selectedIds.length} 条` : '批量补空' }}</VButton
+        >
+        <VButton v-if="canExport" type="secondary" size="sm" :disabled="!data" @click="openExport"
+          >导出日志</VButton
+        >
+      </div>
     </template>
+    <div class="qsl-space-y-3 qsl-p-4">
+      <div class="qsl-grid qsl-grid-cols-1 qsl-items-end qsl-gap-3 md:qsl-grid-cols-3">
+        <FormKit v-model="filters.from" type="date" label="UTC 起始日期（含）" :delay="0" />
+        <FormKit v-model="filters.to" type="date" label="UTC 结束日期（含）" :delay="0" />
+        <div class="qsl-space-y-2">
+          <p class="qsl-text-sm qsl-font-medium">活动</p>
+          <ActivityPicker
+            :callsign-id="instance.callsignId"
+            :selected-id="filters.activityId || undefined"
+            :selected-name="activityFilterName"
+            button-label="按活动筛选"
+            title="选择筛选活动"
+            :disabled="loading"
+            @select="selectActivityFilter"
+            @select-name="activityFilterName = $event"
+            @access-denied="emit('access-denied', $event)"
+          />
+          <VButton
+            v-if="filters.activityId"
+            type="secondary"
+            size="sm"
+            :disabled="loading"
+            @click="clearActivityFilter"
+            >清除活动筛选</VButton
+          >
+          <p v-if="!filters.activityId" class="qsl-text-xs qsl-text-gray-500">未指定活动</p>
+        </div>
+        <FormKit v-model="filters.band" type="text" label="波段" :delay="0" />
+        <FormKit v-model="filters.mode" type="text" label="模式" :delay="0" />
+        <FormKit v-model="filters.call" type="search" label="对方完整呼号" :delay="0" />
+      </div>
+      <p class="qsl-text-xs qsl-text-gray-500">
+        日期按 UTC 解释，起止日均包含；通联按发生时间倒序排列。
+      </p>
+      <VAlert
+        v-if="rangeError"
+        :closable="false"
+        type="error"
+        :description="rangeError"
+        role="alert"
+      />
+      <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
+        <VButton v-if="selectedIds.length" type="secondary" @click="selectedIds = []"
+          >清除勾选</VButton
+        >
+        <VButton :disabled="loading" @click="applyFilters">查询</VButton>
+        <VButton
+          type="secondary"
+          :disabled="loading"
+          @click="
+            filters = {
+              from: '',
+              to: '',
+              activityId: '',
+              band: '',
+              mode: '',
+              call: '',
+              deleted: appliedFilters.deleted,
+            }
+          "
+          >清空筛选</VButton
+        >
+      </div>
+    </div>
     <RequestState :loading="loading" :failure="failure" @retry="load" />
     <template v-if="data">
       <VEmpty
         v-if="data.items.length === 0"
-        :title="page === 1 ? '尚无通联记录' : '此页没有记录'"
+        :title="data.total === 0 ? '没有符合条件的通联' : '此页没有记录'"
         :message="
-          page === 1 ? '从录入日志开始保存本实例的真实通联。' : '可返回上一页查看已有记录。'
+          filters.deleted
+            ? '当前实例没有符合条件的已软删除通联。'
+            : '可调整筛选条件或录入新的真实通联。'
         "
       />
-      <QsoTable v-else :items="data.items" :page="page" />
+      <QsoTable
+        v-else
+        :items="data.items"
+        :page="page"
+        :route-query="route.query"
+        :deleted="appliedFilters.deleted"
+        :selected-ids="canExport ? selectedIds : undefined"
+        @select="selectQso"
+      />
     </template>
     <template v-if="data" #footer>
       <div class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-3">
@@ -60,5 +273,14 @@ const turnPage = (value: number) =>
         </div>
       </div>
     </template>
+    <QsoExportDialog
+      v-if="exportContext && exportContext.callsignId === instance.callsignId"
+      :instance="instance"
+      :filters="exportContext.filters"
+      :selected-ids="exportContext.selectedIds"
+      :total="exportContext.total"
+      @close="exportContext = null"
+      @access-denied="emit('access-denied', $event)"
+    />
   </VCard>
 </template>

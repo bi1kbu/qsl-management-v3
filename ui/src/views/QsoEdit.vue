@@ -11,10 +11,11 @@ import {
   type RequestFailure,
 } from '../api'
 import AuditPendingNotice from '../components/AuditPendingNotice.vue'
+import QsoIncompleteNotice from '../components/QsoIncompleteNotice.vue'
 import QsoFieldsForm from '../components/QsoFieldsForm.vue'
 import ReferencePendingNotice from '../components/ReferencePendingNotice.vue'
 import RequestState from '../components/RequestState.vue'
-import { qsoFormErrors, qsoToForm } from '../qso-form'
+import { qsoFormErrors, qsoMissingFields, qsoToForm } from '../qso-form'
 import { useScopedRequest } from '../use-scoped-request'
 import { useUnsavedForm } from '../use-unsaved-form'
 
@@ -46,9 +47,9 @@ watch(previousProfile, async (value) => {
 
 function accept(qso: Qso) {
   const previous = pendingPreviousProfile.value
-  if (previous && qso.callSubject && qso.callSubject !== previous.subject) {
+  if (previous && qso.callSubject !== previous.subject) {
     previousProfile.value = previous
-    changedSubject.value = qso.callSubject
+    changedSubject.value = qso.callSubject || '未知（已清空）'
   }
   data.value = qso
   form.value = qsoToForm(qso)
@@ -99,26 +100,47 @@ async function fail(error: unknown) {
   errorsElement.value?.focus()
 }
 
-async function save() {
+async function save(confirmedInput?: string) {
   if (
     saving.value ||
     loading.value ||
     !form.value ||
     !data.value ||
     !props.instance.permissions.p02Operate ||
+    props.instance.blocked ||
+    data.value.deleted ||
     data.value.auditPending ||
     data.value.referencePending
   )
     return
-  errors.value = qsoFormErrors(form.value)
+  const historical = data.value.importOrigin != null
+  errors.value = qsoFormErrors(form.value, true)
   if (errors.value.length) {
     await nextTick()
     errorsElement.value?.focus()
     return
   }
+  const missing = qsoMissingFields(form.value)
+  const confirmationKey = JSON.stringify([
+    props.instance.callsignId,
+    qsoId.value,
+    data.value.version,
+    form.value,
+  ])
+  if (missing.length && confirmedInput !== confirmationKey) {
+    Dialog.warning({
+      title: '确认保留缺项并保存？',
+      description: `以下最低资料仍未填写：${missing.join(' ')} 未知资料可保留为空，本次保存不会补造这些内容。`,
+      confirmText: '保留缺项并保存',
+      cancelText: '返回核对',
+      showCancel: true,
+      onConfirm: () => save(confirmationKey),
+    })
+    return
+  }
   saving.value = true
   pendingPreviousProfile.value =
-    data.value.callSubject && data.value.contactProfileId
+    !historical && data.value.callSubject && data.value.contactProfileId
       ? { id: data.value.contactProfileId, subject: data.value.callSubject }
       : undefined
   previousProfile.value = undefined
@@ -129,6 +151,7 @@ async function save() {
       await api.updateQso(props.instance.callsignId, qsoId.value, {
         ...form.value,
         version: data.value.version,
+        confirmIncomplete: missing.length > 0,
       }),
     )
     saved = true
@@ -184,7 +207,7 @@ async function resumeReference() {
 <template>
   <div class="qsl-max-w-5xl qsl-space-y-4">
     <RequestState :loading="loading" :failure="failure" @retry="reload" />
-    <template v-if="data && form">
+    <template v-if="data && form && !data.deleted">
       <div v-if="previousProfile" ref="previousProfileNotice" tabindex="-1">
         <VAlert
           :closable="false"
@@ -206,6 +229,14 @@ async function resumeReference() {
         {{ instance.callsign }} · {{ data.qsoId }} · 编辑始终使用
         UTC。保存只更正本条通联，不修改已创建的卡片快照，也不自动撤回原档案的曾用候选。
       </p>
+      <VAlert
+        v-if="data.importOrigin"
+        :closable="false"
+        type="info"
+        title="历史导入通联"
+        description="历史缺项可以继续保留未知；本次更正只保存本条通联事实，不补充共享档案。"
+      />
+      <QsoIncompleteNotice :input="form" />
       <AuditPendingNotice
         :pending="data.auditPending"
         :retrying="saving"
@@ -216,7 +247,7 @@ async function resumeReference() {
         :pending="data.referencePending"
         :warnings="data.referenceWarnings"
         :retrying="saving"
-        :can-retry="instance.permissions.p02Operate && !instance.blocked"
+        :can-retry="instance.permissions.p02Operate && !instance.blocked && !data.deleted"
         @retry="resumeReference"
       />
       <VAlert
@@ -240,14 +271,16 @@ async function resumeReference() {
           >
         </VAlert>
       </div>
-      <form class="qsl-space-y-4" novalidate @submit.prevent="save">
+      <form class="qsl-space-y-4" novalidate @submit.prevent="save()">
         <QsoFieldsForm
           v-model="form"
-          reference-enabled
+          :reference-enabled="!data.importOrigin"
+          :allow-incomplete="true"
           :disabled="
             saving ||
             loading ||
             !instance.permissions.p02Operate ||
+            instance.blocked ||
             data.auditPending ||
             data.referencePending
           "
@@ -257,8 +290,15 @@ async function resumeReference() {
             v-if="instance.permissions.p02Operate"
             type="secondary"
             :loading="saving"
-            :disabled="saving || loading || !dirty || data.auditPending || data.referencePending"
-            @click="save"
+            :disabled="
+              saving ||
+              loading ||
+              instance.blocked ||
+              !dirty ||
+              data.auditPending ||
+              data.referencePending
+            "
+            @click="save()"
             >保存更正</VButton
           >
           <VButton
@@ -266,12 +306,28 @@ async function resumeReference() {
             :route="{
               name: 'QslQsoDetail',
               params: { qsoId },
-              query: { callsignId: instance.callsignId, page: route.query.page },
+              query: { ...route.query, callsignId: instance.callsignId },
             }"
             >返回详情</VButton
           >
         </div>
       </form>
+    </template>
+    <template v-else-if="data?.deleted">
+      <VAlert
+        :closable="false"
+        type="warning"
+        title="此通联已软删除"
+        description="已删除通联只能查看，不能编辑。软删除不会释放库存或删除已创建的卡片。"
+      />
+      <VButton
+        :route="{
+          name: 'QslQsoDetail',
+          params: { qsoId },
+          query: { ...route.query, callsignId: instance.callsignId },
+        }"
+        >返回通联详情</VButton
+      >
     </template>
   </div>
 </template>

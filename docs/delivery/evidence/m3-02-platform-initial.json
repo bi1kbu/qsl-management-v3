@@ -1,0 +1,14 @@
+{
+  "origin": "http://127.0.0.1:8091",
+  "recordedAt": "2026-10-23T00:08:24.995810+00:00",
+  "passed": false,
+  "actualJvmRestartVerified": false,
+  "checks": [
+    {
+      "label": "native-local-original-and-mapping-provenance-roundtrip",
+      "passed": false,
+      "evidence": {},
+      "failure": "ConverterNotFoundException"
+    }
+  ]
+}

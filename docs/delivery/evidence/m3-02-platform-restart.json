@@ -1,0 +1,125 @@
+{
+  "origin": "http://127.0.0.1:8091",
+  "recordedAt": "2026-10-23T00:38:51.676154+00:00",
+  "containerStartedAt": "2026-10-23T00:38:11.452350317Z",
+  "actualJvmRestartVerified": true,
+  "passed": true,
+  "checks": [
+    {
+      "check": "Docker container started after restart fixture was prepared",
+      "passed": true
+    },
+    {
+      "check": "read persisted restart batch",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "batch remains manually resumable after real restart",
+      "passed": true
+    },
+    {
+      "check": "prepared batch facts survived real restart",
+      "passed": true
+    },
+    {
+      "check": "read persisted restart entry",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "restart did not auto-run the pending row",
+      "passed": true
+    },
+    {
+      "check": "pending entry has no saved result QSO ID",
+      "passed": true
+    },
+    {
+      "check": "read QSO committed before restart",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "real restart preserved the manual QSO edit without rerunning the row",
+      "passed": true
+    },
+    {
+      "check": "QSO import provenance survived real restart",
+      "passed": true
+    },
+    {
+      "check": "count QSO records before manual continuation",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "exactly one QSO exists before manual continuation",
+      "passed": true
+    },
+    {
+      "check": "read import QSO audit events",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "exactly one source-hash audit event exists before continuation",
+      "passed": true
+    },
+    {
+      "check": "manually continue batch after real restart",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "poll manually continued batch",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "poll manually continued batch",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "manually continued batch completed",
+      "passed": true
+    },
+    {
+      "check": "read result after manual continuation",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "manual continuation saved exactly one result for the existing QSO",
+      "passed": true
+    },
+    {
+      "check": "verify QSO after manual continuation",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "manual continuation preserved QSO version, edit, and source provenance",
+      "passed": true
+    },
+    {
+      "check": "count QSO records after manual continuation",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "manual continuation did not duplicate the QSO",
+      "passed": true
+    },
+    {
+      "check": "read import QSO audit events",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "manual continuation did not duplicate source-hash audit",
+      "passed": true
+    }
+  ]
+}

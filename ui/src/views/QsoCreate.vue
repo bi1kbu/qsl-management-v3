@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { Dialog, VAlert, VButton } from '@halo-dev/components'
+import { VAlert, VButton } from '@halo-dev/components'
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { api, writeFailure, type CallsignInstance, type RequestFailure } from '../api'
 import { activityApi, type Activity } from '../activity-api'
-import { activityTemplatePlan, applyActivityTemplate } from '../activity-template'
 import ActivityPicker from '../components/ActivityPicker.vue'
 import QsoFieldsForm from '../components/QsoFieldsForm.vue'
 import ReferencePendingNotice from '../components/ReferencePendingNotice.vue'
@@ -16,17 +15,14 @@ import { useUnsavedForm } from '../use-unsaved-form'
 
 const props = defineProps<{ instance: CallsignInstance }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
-// 先读取默认活动，再合成完整呼号，避免主呼号默认值与首个活动后缀产生假冲突。
 const form = ref(emptyQso(''))
 const selectedActivity = ref<Activity>()
 const activityRequest = useScopedRequest<Activity>()
-const templateNotice = ref('')
-const confirming = ref(false)
 const body = () => JSON.stringify({ form: form.value, activityId: selectedActivity.value?.id })
 const initialBody = ref(body())
 const dirty = computed(() => body() !== initialBody.value)
 const saving = ref(false)
-const busy = computed(() => saving.value || activityRequest.loading.value || confirming.value)
+const busy = computed(() => saving.value || activityRequest.loading.value)
 const activityUnavailable = computed(
   () =>
     Boolean(activityRequest.failure.value) ||
@@ -49,50 +45,25 @@ watch(activityRequest.failure, (value) => {
   if (value?.forbidden) emit('access-denied', value)
 })
 
-async function applyTemplate(item: Activity) {
-  const plan = activityTemplatePlan(form.value, props.instance.callsign, item)
-  form.value = applyActivityTemplate(plan, false)
-  if (!plan.differences.length) return
-  confirming.value = true
-  try {
-    await new Promise<void>((resolve) => {
-      Dialog.warning({
-        title: '覆盖与活动模板不同的已有值？',
-        description: `${item.name}：${plan.differences.map((value) => `${value.label}：当前「${value.current}」→模板「${value.proposed}」`).join('；')}。空字段已自动填入；保留已有值仍可按新活动保存。`,
-        confirmText: '覆盖这些值',
-        cancelText: '保留已有值',
-        showCancel: true,
-        onConfirm: () => {
-          form.value = applyActivityTemplate(plan, true)
-          resolve()
-        },
-        onCancel: () => {
-          templateNotice.value = '已选择新活动并补齐空字段；保留已有不同值，可继续手工更正。'
-          resolve()
-        },
-      })
-    })
-  } finally {
-    confirming.value = false
-  }
-}
-
 async function chooseActivity(activityId: string, initial = false) {
   if (busy.value) return
   requestedActivityId = activityId
   initialSelection = initial
-  templateNotice.value = ''
   const item = await activityRequest.run(() =>
     activityApi.get(props.instance.callsignId, activityId),
   )
   if (!item) return
   selectedActivity.value = item
-  if (!item.deleted && !item.auditPending) await applyTemplate(item)
   if (initial) initialBody.value = body()
 }
 const reloadActivity = () => chooseActivity(requestedActivityId, initialSelection)
 if (props.instance.permissions.p02Operate && !props.instance.blocked)
   void chooseActivity(requestedActivityId, true)
+
+const activityCallsign = computed(() => {
+  const suffix = selectedActivity.value?.callsignSuffix?.replace(/^\/+/, '')
+  return suffix ? `${props.instance.callsign}/${suffix}` : props.instance.callsign
+})
 
 async function save() {
   if (
@@ -123,7 +94,6 @@ async function save() {
     submission.reset()
     form.value = emptyQso('')
     initialBody.value = body()
-    templateNotice.value = ''
   } catch (error) {
     const failure = writeFailure(error)
     errors.value = [failure.message]
@@ -186,18 +156,19 @@ async function save() {
         @select="chooseActivity"
         @access-denied="emit('access-denied', $event)"
       />
-      <div
-        v-if="selectedActivity && !activityUnavailable"
-        class="qsl-flex qsl-flex-wrap qsl-items-center qsl-gap-3"
-      >
-        <VButton size="sm" :disabled="busy" @click="chooseActivity(selectedActivity.id)"
-          >重新套用当前活动模板</VButton
+      <div v-if="selectedActivity && !activityUnavailable" class="qsl-space-y-2">
+        <VButton
+          size="sm"
+          type="secondary"
+          :disabled="busy"
+          @click="form.stationCallsign = activityCallsign"
         >
-        <span class="qsl-text-xs qsl-text-gray-500"
-          >选择活动后自动填空；覆盖已有不同值前确认。实际值仍可手工更正。</span
-        >
+          采用活动呼号：{{ activityCallsign }}
+        </VButton>
+        <p class="qsl-text-xs qsl-text-gray-500">
+          活动只提供分类候选，不会自动填入通联。设备、天线、馈线、功率、城市和网格由您逐项选择。
+        </p>
       </div>
-      <VAlert v-if="templateNotice" :closable="false" type="info" :title="templateNotice" />
       <VAlert
         :closable="false"
         v-if="savedId"
@@ -236,7 +207,12 @@ async function save() {
           </template>
         </VAlert>
       </div>
-      <QsoFieldsForm v-model="form" :disabled="busy || activityUnavailable" reference-enabled />
+      <QsoFieldsForm
+        v-model="form"
+        :activity-candidates="selectedActivity?.candidates"
+        :disabled="busy || activityUnavailable"
+        reference-enabled
+      />
       <div class="qsl-flex qsl-flex-wrap qsl-items-center qsl-gap-3">
         <VButton
           type="secondary"

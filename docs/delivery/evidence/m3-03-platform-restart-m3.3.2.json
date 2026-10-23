@@ -1,0 +1,162 @@
+{
+  "origin": "http://127.0.0.1:8091",
+  "recordedAt": "2026-10-23T04:39:05.495675+00:00",
+  "containerStartedAt": "2026-10-23T04:37:04.311905431Z",
+  "actualJvmRestartVerified": true,
+  "passed": true,
+  "checks": [
+    {
+      "check": "fixture belongs to this Halo endpoint",
+      "passed": true
+    },
+    {
+      "check": "Docker container started after fill fixture preparation",
+      "passed": true
+    },
+    {
+      "check": "ordinary plugin artifact replaced the test-only probe",
+      "passed": true
+    },
+    {
+      "check": "read persisted fill task after restart",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "old running task awaits manual continuation after actual restart",
+      "passed": true
+    },
+    {
+      "check": "read persisted fill items after restart",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "exactly two fill items survived restart",
+      "passed": true
+    },
+    {
+      "check": "restart did not auto-run or mark the pending items",
+      "passed": true
+    },
+    {
+      "check": "read manually corrected first QSO before continuation",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "read untouched second QSO before continuation",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "manual first-QSO correction and blank second QSO survived restart",
+      "passed": true
+    },
+    {
+      "check": "read first QSO source and retained values",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "source identity, raw origin, and effective retained value survived serialization",
+      "passed": true
+    },
+    {
+      "check": "read QSO audit on 2026-10-23",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "first QSO has exactly one fill audit before retry",
+      "passed": true
+    },
+    {
+      "check": "count isolated QSO records before continuation",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "fixture has exactly two QSO records",
+      "passed": true
+    },
+    {
+      "check": "manually continue fill task after real restart",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "poll resumed fill task",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "poll resumed fill task",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "manually resumed fill task completed",
+      "passed": true
+    },
+    {
+      "check": "read final fill item outcomes",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "receipt recovery and second live fill both saved APPLIED qth outcomes",
+      "passed": true
+    },
+    {
+      "check": "read first QSO after receipt recovery",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "read second QSO after live fill",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "receipt recovery preserved later manual edit while second QSO was filled",
+      "passed": true
+    },
+    {
+      "check": "count isolated QSO records after continuation",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "continuation did not duplicate QSO records",
+      "passed": true
+    },
+    {
+      "check": "read unchanged provenance after continuation",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "fill recovery did not rewrite raw sources or retained values",
+      "passed": true
+    },
+    {
+      "check": "read QSO audit on 2026-10-23",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "read QSO audit on 2026-10-23",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "fill audit recorded once per changed QSO without duplicate recovery audit",
+      "passed": true
+    },
+    {
+      "check": "source creation audit remained unique",
+      "passed": true
+    }
+  ]
+}

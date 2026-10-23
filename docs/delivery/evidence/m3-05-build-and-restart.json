@@ -1,0 +1,25 @@
+{
+  "recordedAt": "2026-10-23T09:27:33.714408+00:00",
+  "target": "isolated Halo 8091",
+  "version": "3.0.0-m3.5.1",
+  "phase": "STARTED",
+  "containerStartedAt": "2026-10-23T09:25:42.209639713Z",
+  "artifact": "qsl-management-3.0.0-m3.5.1.jar",
+  "sha256": "762edbdcf282ed83eeb572b59b0e6a0ea2d8afba04e7ec27263e33ffe7b8b187",
+  "bytes": 4056664,
+  "java": {
+    "tests": 804,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "ui": {
+    "files": 21,
+    "tests": 112
+  },
+  "buildPassed": true,
+  "ordinaryJarHasNoProbeClasses": true,
+  "initialBuild": "temporary Windows class file lock, retry succeeded",
+  "hotUpdate": "request timed out; actual container restart succeeded, not claimed hot-upgrade success",
+  "modeDecision": "pending user choice: retain existing import-only MODE versus allow newly entered import-only MODE"
+}

@@ -1,0 +1,26 @@
+{
+  "recordedAt": "2026-10-23T00:41:09.083167+00:00",
+  "target": "isolated Halo 8091",
+  "role": "superadmin",
+  "package": "3.0.0-m3.2.1",
+  "checks": [
+    "native console upload and preview",
+    "missing identity acknowledgement gates confirmation",
+    "confirmed background import completes",
+    "batch remains accessible after leaving detail",
+    "both imported rows link to QSO detail",
+    "historical record preserves unknown date, time and mode after editing known QTH",
+    "source batch navigation available",
+    "ordinary package reloaded with new upload notice",
+    "batch timestamps switch UTC to Asia/Shanghai and back without changing stored values",
+    "completed two-row batch reopened after ordinary package restart",
+    "ordinary package historical form explicitly allows missing frequency/band/location and says current record rather than card snapshot"
+  ],
+  "pending": [
+    "narrow screen deferred"
+  ],
+  "screenshots": [
+    "m3-02-import-desktop.png",
+    "m3-02-import-list-desktop.png"
+  ]
+}

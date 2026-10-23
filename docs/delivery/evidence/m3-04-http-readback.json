@@ -1,0 +1,48 @@
+{
+  "recordedAt": "2026-10-23T09:26:06.561616+00:00",
+  "target": "http://127.0.0.1:8091",
+  "passed": true,
+  "checks": [
+    {
+      "check": "controlled export HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "restart preserves export fixture facts: firstSnapshot",
+      "passed": true
+    },
+    {
+      "check": "controlled export HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "restart preserves export fixture facts: deletedSnapshot",
+      "passed": true
+    },
+    {
+      "check": "preview ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "callsign is a fixed fact, not a temporary text correction",
+      "passed": true
+    },
+    {
+      "check": "preview ADI",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "download ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ordinary package can export after actual restart",
+      "passed": true
+    }
+  ]
+}

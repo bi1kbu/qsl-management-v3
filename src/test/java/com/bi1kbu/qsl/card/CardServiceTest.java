@@ -18,10 +18,13 @@ import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.callsign.PermissionNode;
 import com.bi1kbu.qsl.qso.Qso;
+import com.bi1kbu.qsl.qso.ImportOrigin;
 import com.bi1kbu.qsl.parcel.Parcel;
+import com.bi1kbu.qsl.qso.QsoDetails;
 import com.bi1kbu.qsl.qso.QsoFields;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -32,7 +35,9 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
@@ -51,13 +56,14 @@ class CardServiceTest {
     private static final String QSO = "qso-a";
     private static final Instant CREATED_AT = Instant.parse("2026-10-18T01:00:00Z");
 
+    private final com.bi1kbu.qsl.qso.QsoOperations qsoOperations = new com.bi1kbu.qsl.qso.QsoOperations();
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
     private final CallsignService callsigns = mock(CallsignService.class);
     private final StockService stock = mock(StockService.class);
     private final CardOperations operations = new CardOperations();
     private final AuditWriter audit = mock(AuditWriter.class);
     private final CardImageService images = new CardImageService(client);
-    private final CardService service = new CardService(client, callsigns, stock, operations, audit, images);
+    private final CardService service = new CardService(client, callsigns, stock, operations, audit, images, qsoOperations);
     private final Actor alice = new Actor("alice", false, true, true);
     private final Map<String, Card> cards = new HashMap<>();
     private final Map<String, Qso> qsos = new HashMap<>();
@@ -80,6 +86,7 @@ class CardServiceTest {
             Mono.just(new com.bi1kbu.qsl.api.ApiModels.InstancePermissions(
                 true, true, true, true, true, true, true, true, true, true, true, true, true)));
         operations.indexesReady();
+        qsoOperations.indexesReady();
         when(client.listAll(eq(Parcel.class), any(ListOptions.class), any(Sort.class)))
             .thenReturn(Flux.empty());
         successfulAudit();
@@ -123,6 +130,18 @@ class CardServiceTest {
     }
 
     @Test
+    void softDeletedQsoCannotCreateNewCardButOriginalCreateReplayRemainsReadable() {
+        var input = request();
+        var created = service.create(alice, INSTANCE, input).block();
+        qsos.get(QSO).setDeleted(true);
+        assertThat(service.create(alice, INSTANCE, input).block()).isEqualTo(created);
+        assertThatThrownBy(() -> service.create(alice, INSTANCE, request()).block())
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("已软删除");
+        assertThat(cards).hasSize(1);
+        assertThat(service.get(alice, INSTANCE, created.cardId()).block()).isEqualTo(created);
+    }
+
+    @Test
     void createCopiesKnownFieldsAndUnknownsWithoutWritingBackToQso() {
         var created = service.create(alice, INSTANCE, request()).block();
 
@@ -143,6 +162,161 @@ class CardServiceTest {
         });
         verify(client, never()).update(any(Qso.class));
         assertThat(service.get(alice, INSTANCE, created.cardId()).block()).isEqualTo(created);
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {"<null>,C4FM", "FT8,C4FM", "C4FM,DSTAR", "C4FM,NOT_A_MODE"}, nullValues = "<null>")
+    void cardEditCannotIntroduceOrReplaceAnImportOnlyMode(String previousMode, String requestedMode) {
+        var source = qsos.get(QSO);
+        var spec = source.getSpec();
+        var fields = fieldsWithMode(spec.fields(), previousMode);
+        source.setSpec(new Qso.Spec(spec.callsignId(), spec.activityId(), fields,
+            spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt()));
+        var created = service.create(alice, INSTANCE, request()).block();
+        var before = copy(cards.get(created.cardId()), Card.class);
+        assertStatus(400, () -> service.edit(alice, INSTANCE, created.cardId(),
+            confirmedEdit(created.version(), fieldsWithMode(fields, requestedMode))).block());
+        assertThat(cards.get(created.cardId())).usingRecursiveComparison().isEqualTo(before);
+        assertThat(qsos.get(QSO).getSpec().fields()).isEqualTo(fields);
+    }
+
+    @Test
+    void cardEditPreservesItsOwnLegacyModeIndependentlyOfSourceAndAllowsOfficialModeOrConfirmedClear() {
+        var source = qsos.get(QSO);
+        var spec = source.getSpec();
+        var original = fieldsWithMode(spec.fields(), "C4FM");
+        source.setSpec(new Qso.Spec(spec.callsignId(), spec.activityId(), original,
+            spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt()));
+        var created = service.create(alice, INSTANCE, request()).block();
+        var sourceChanged = fieldsWithMode(spec.fields(), "DSTAR");
+        source.setSpec(new Qso.Spec(spec.callsignId(), spec.activityId(), sourceChanged,
+            spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt()));
+        var retained = service.edit(alice, INSTANCE, created.cardId(),
+            confirmedEdit(created.version(), fieldsWithMode(changedFields(), "c4fm"))).block();
+        assertThat(retained.qsoSnapshots().getFirst().mode()).isEqualTo("C4FM");
+        assertThat(retained.qsoSnapshots().getFirst().qsoDate()).isEqualTo("2026-10-19");
+        assertStatus(400, () -> service.edit(alice, INSTANCE, created.cardId(),
+            confirmedEdit(retained.version(), fieldsWithMode(changedFields(), "DSTAR"))).block());
+        var replaced = service.edit(alice, INSTANCE, created.cardId(),
+            confirmedEdit(retained.version(), fieldsWithMode(changedFields(), "CW"))).block();
+        assertThat(replaced.qsoSnapshots().getFirst().mode()).isEqualTo("CW");
+        var cleared = service.edit(alice, INSTANCE, created.cardId(),
+            confirmedEdit(replaced.version(), fieldsWithMode(changedFields(), null))).block();
+        assertThat(cleared.qsoSnapshots().getFirst().mode()).isNull();
+        assertThat(qsos.get(QSO).getSpec().fields()).isEqualTo(sourceChanged);
+        assertThat(cleared.currentQsoIds()).isEqualTo(created.currentQsoIds());
+        assertThat(cleared.createdAt()).isEqualTo(created.createdAt());
+        verify(client, never()).update(any(Qso.class));
+    }
+
+    @Test
+    void importedCardKeepsUnknownFactsAfterConfirmedEditAndSourceQsoChanges() {
+        var source = qsos.get(QSO);
+        var sourceSpec = source.getSpec();
+        source.setImportOrigin(importOrigin());
+        source.setSpec(new Qso.Spec(sourceSpec.callsignId(), sourceSpec.activityId(), historicalFields("BG4ABC"),
+            sourceSpec.createdBy(), sourceSpec.createdAt(), sourceSpec.updatedBy(), sourceSpec.updatedAt()));
+        var command = request();
+        var created = service.create(alice, INSTANCE, command).block();
+        var original = created.qsoSnapshots().getFirst();
+        assertThat(original.qsoDate()).isNull();
+        assertThat(original.timeOn()).isNull();
+        assertThat(original.stationCallsign()).isNull();
+        assertThat(original.mode()).isNull();
+        assertThat(original.details()).isNull();
+        assertThat(original.txPwr()).isNull();
+        assertThat(service.get(alice, INSTANCE, created.cardId()).block().qsoSnapshots()).containsExactly(original);
+
+        qsos.put(QSO, qso(INSTANCE, QSO, "BG5XYZ"));
+        var changedSource = copy(qsos.get(QSO), Qso.class);
+        assertThat(service.create(alice, INSTANCE, command).block().qsoSnapshots()).containsExactly(original);
+        var edited = service.edit(alice, INSTANCE, created.cardId(),
+            confirmedEdit(created.version(), historicalFields("BG4ABC/P"))).block();
+        var snapshot = edited.qsoSnapshots().getFirst();
+        assertThat(snapshot.call()).isEqualTo("BG4ABC/P");
+        assertThat(snapshot.qsoDate()).isNull();
+        assertThat(snapshot.timeOn()).isNull();
+        assertThat(snapshot.mode()).isNull();
+        assertThat(snapshot.freq()).isNull();
+        assertThat(snapshot.myCity()).isNull();
+        assertThat(snapshot.qth()).isNull();
+        assertThat(snapshot.details()).isNull();
+        assertThat(snapshot.txPwr()).isNull();
+        assertThat(service.get(alice, INSTANCE, created.cardId()).block()).isEqualTo(edited);
+        assertThat(qsos.get(QSO)).usingRecursiveComparison().isEqualTo(changedSource);
+        assertThat(edited.batchId()).isEqualTo(created.batchId());
+        assertThat(edited.currentQsoIds()).isEqualTo(created.currentQsoIds());
+        assertThat(edited.createdAt()).isEqualTo(created.createdAt());
+        assertThat(events.get(created.cardId() + ":edit:" + created.version()).changes()).containsExactly(
+            new AuditEvent.Change("qsoSnapshots[" + QSO + "].call", "BG4ABC", "BG4ABC/P"));
+        verify(client, never()).update(any(Qso.class));
+        verify(client, never()).update(any(CardBatch.class));
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(booleans = false)
+    void incompleteCardEditRequiresExplicitConfirmationBeforeWriting(Boolean confirmed) throws Exception {
+        var created = service.create(alice, INSTANCE, request()).block();
+        var before = copy(cards.get(created.cardId()), Card.class);
+        var mapper = JsonUtils.mapper();
+        var json = (com.fasterxml.jackson.databind.node.ObjectNode) mapper.valueToTree(
+            confirmedEdit(created.version(), historicalFields("BG4ABC")));
+        if (confirmed == null) { json.remove("confirmIncomplete"); }
+        else { json.put("confirmIncomplete", confirmed); }
+        var unconfirmed = mapper.treeToValue(json, CardModels.EditCard.class);
+        assertThatThrownBy(() -> service.edit(alice, INSTANCE, created.cardId(), unconfirmed).block())
+            .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
+                assertThat(error.getStatusCode().value()).isEqualTo(400);
+                assertThat(error.getReason()).contains("再次确认", "通联日期", "开始时间", "我方实际呼号",
+                    "模式", "波段和频率", "我方地点和网格", "对方通联地点");
+            });
+        assertThat(cards.get(created.cardId())).usingRecursiveComparison().isEqualTo(before);
+        assertThat(events).hasSize(1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void everyCardSourceCanClearPreviouslyRequiredFactsAfterExplicitConfirmation(boolean imported) {
+        if (imported) { qsos.get(QSO).setImportOrigin(importOrigin()); }
+        var created = service.create(alice, INSTANCE, request()).block();
+        var originalQso = copy(qsos.get(QSO), Qso.class);
+        var edited = service.edit(alice, INSTANCE, created.cardId(),
+            confirmedEdit(created.version(), historicalFields(null))).block();
+        var snapshot = edited.qsoSnapshots().getFirst();
+        assertThat(snapshot.qsoDate()).isNull();
+        assertThat(snapshot.timeOn()).isNull();
+        assertThat(snapshot.stationCallsign()).isNull();
+        assertThat(snapshot.call()).isNull();
+        assertThat(snapshot.mode()).isNull();
+        assertThat(snapshot.band()).isNull();
+        assertThat(snapshot.freq()).isNull();
+        assertThat(snapshot.myCity()).isNull();
+        assertThat(snapshot.address()).isNull();
+        assertThat(qsos.get(QSO)).usingRecursiveComparison().isEqualTo(originalQso);
+        assertThat(edited.stage()).isEqualTo(created.stage());
+        assertThat(edited.batchId()).isEqualTo(created.batchId());
+        assertThat(edited.currentQsoIds()).isEqualTo(created.currentQsoIds());
+        assertThat(edited.createdAt()).isEqualTo(created.createdAt());
+        verify(client, never()).update(any(Qso.class));
+        verify(client, never()).update(any(CardBatch.class));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"qsoDate,2026-02-30", "timeOn,25:00", "mode,NOT_A_MODE", "myGridsquare,INVALID",
+        "freq,-1", "txPwr,-1"})
+    void confirmedIncompleteCardStillRejectsIllegalFilledFields(String field, String value) throws Exception {
+        qsos.get(QSO).setImportOrigin(importOrigin());
+        var created = service.create(alice, INSTANCE, request()).block();
+        var before = copy(cards.get(created.cardId()), Card.class);
+        var mapper = JsonUtils.mapper();
+        var json = (com.fasterxml.jackson.databind.node.ObjectNode) mapper.valueToTree(
+            confirmedEdit(created.version(), historicalFields("BG4ABC")));
+        json.put(field, value);
+        var invalid = mapper.treeToValue(json, CardModels.EditCard.class);
+        assertStatus(400, () -> service.edit(alice, INSTANCE, created.cardId(), invalid).block());
+        assertThat(cards.get(created.cardId())).usingRecursiveComparison().isEqualTo(before);
+        assertThat(events).hasSize(1);
     }
 
     @Test
@@ -181,6 +355,65 @@ class CardServiceTest {
             new AuditEvent.Change("qsoSnapshots[" + QSO + "].myRig", "自制设备甲", null),
             new AuditEvent.Change("qsoSnapshots[" + QSO + "].txPwr", "5", null));
         verify(client, never()).update(any(Qso.class));
+    }
+
+    @Test
+    void completeQsoSnapshotKeepsIndependentDetailsAndCardEditsOutOfSourceQso() {
+        var details = new QsoDetails("BI1KBU", "BY1OWNER", LocalDate.of(2026, 10, 18),
+            "12:35", "USB", new BigDecimal("14.075000"), "20m", "59", "57", "张三",
+            new BigDecimal("31.5"), "普通备注", "第一行\r\n第二行", "73", "BURO",
+            "SAT", "U/V", "TESTSAT", "SAMPLE", new BigInteger("123"), new BigInteger("124"),
+            "EMA", "MA,TEST", "AS", 24, 318, "AS-123", 44, "BG4", "BJ",
+            new BigInteger("12345"), "上海原文", "上海国际地址", "北京旧称", "发射机国际",
+            "天线国际", "对方设备国际", "姓名原文", "国际备注", "国际笔记", "国际附言",
+            new BigDecimal("12.50"), new BigDecimal("20.25"), new BigDecimal("8.75"),
+            new BigDecimal("15.50"));
+        var fields = new QsoFields(LocalDate.of(2026, 10, 18), "12:34", "BI1KBU/P", "BG4ABC/P",
+            "SSB", "20m", new BigDecimal("14.074000"), "北京", "OM89", "上海", "上海邮寄地址",
+            "PM01", "BG4ABC", "自制设备甲", "倒V", "馈线甲", new BigDecimal("5.000"),
+            "设备乙", "八木", "馈线乙", BigDecimal.ZERO, details);
+        var source = qsos.get(QSO);
+        var sourceSpec = source.getSpec();
+        source.setSpec(new Qso.Spec(sourceSpec.callsignId(), sourceSpec.activityId(), fields,
+            sourceSpec.createdBy(), sourceSpec.createdAt(), sourceSpec.updatedBy(), sourceSpec.updatedAt()));
+        source.setActivityName("活动原名");
+
+        var created = service.create(alice, INSTANCE, request()).block();
+        var originalSnapshot = created.qsoSnapshots().getFirst();
+        assertThat(cards.get(created.cardId()).getSpec().qsoSnapshots().getFirst().fields()).isEqualTo(fields);
+        assertThat(originalSnapshot.details()).isEqualTo(QsoDetails.Input.from(details));
+        assertThat(originalSnapshot.timeOn()).isEqualTo("12:34");
+        assertThat(originalSnapshot.freq()).isEqualTo("14.074");
+        assertThat(originalSnapshot.myCity()).isEqualTo("北京");
+        assertThat(originalSnapshot.qth()).isEqualTo("上海");
+        assertThat(originalSnapshot.callSubject()).isEqualTo("BG4ABC");
+        assertThat(service.get(alice, INSTANCE, created.cardId()).block().qsoSnapshots())
+            .containsExactly(originalSnapshot);
+
+        qsos.put(QSO, qso(INSTANCE, QSO, "BG5XYZ"));
+        var correctedQso = copy(qsos.get(QSO), Qso.class);
+        assertThat(service.get(alice, INSTANCE, created.cardId()).block().qsoSnapshots())
+            .containsExactly(originalSnapshot);
+
+        var edit = editWithDetails(created.version(), fields, changedCardDetails(details));
+        var edited = service.edit(alice, INSTANCE, created.cardId(), edit).block();
+        var editedSnapshot = edited.qsoSnapshots().getFirst();
+        assertThat(editedSnapshot.details().commentIntl()).isEqualTo("卡片专用国际备注");
+        assertThat(editedSnapshot.details().myAntennaLength()).isEqualTo("13.75");
+        assertThat(editedSnapshot.qsoId()).isEqualTo(originalSnapshot.qsoId());
+        assertThat(editedSnapshot.activityId()).isEqualTo(originalSnapshot.activityId());
+        assertThat(edited.callsignId()).isEqualTo(created.callsignId());
+        assertThat(edited.cardDesignId()).isEqualTo(created.cardDesignId());
+        assertThat(edited.batchId()).isEqualTo(created.batchId());
+        assertThat(edited.currentQsoIds()).isEqualTo(created.currentQsoIds());
+        assertThat(edited.createdAt()).isEqualTo(created.createdAt());
+        assertThat(edited.createdBy()).isEqualTo(created.createdBy());
+        assertThat(qsos.get(QSO)).usingRecursiveComparison().isEqualTo(correctedQso);
+        assertThat(events.get(created.cardId() + ":edit:" + created.version()).changes()).containsExactlyInAnyOrder(
+            new AuditEvent.Change("qsoSnapshots[" + QSO + "].commentIntl", "国际备注", "卡片专用国际备注"),
+            new AuditEvent.Change("qsoSnapshots[" + QSO + "].myAntennaLength", "12.5", "13.75"));
+        verify(client, never()).update(any(Qso.class));
+        verify(client, never()).update(any(CardBatch.class));
     }
 
     @Test
@@ -896,6 +1129,22 @@ class CardServiceTest {
             : target.edit(alice, INSTANCE, original.cardId(), edit(original.version(), changedFields())).block();
     }
 
+    private static ImportOrigin importOrigin() {
+        return new ImportOrigin("import-batch", 1, "file-sha256", "history.adi", "LOGGER",
+            List.of(), List.of());
+    }
+
+    private static QsoFields fieldsWithMode(QsoFields fields, String mode) {
+        var json = (com.fasterxml.jackson.databind.node.ObjectNode) JsonUtils.mapper().valueToTree(fields);
+        json.put("mode", mode);
+        return JsonUtils.jsonToObject(json.toString(), QsoFields.class);
+    }
+
+    private static QsoFields historicalFields(String call) {
+        return new QsoFields(null, null, null, call, null, null, null,
+            null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+    }
+
     private static QsoFields changedFields() {
         return new QsoFields(LocalDate.of(2026, 10, 19), "00:00:01", "BI1KBU", "BG5XYZ", "CW", null,
             new BigDecimal("14.100"), null, "OM89", "南京", null, null,
@@ -903,13 +1152,43 @@ class CardServiceTest {
     }
 
     private static CardModels.EditCard edit(Long version, QsoFields fields) {
-        return new CardModels.EditCard(version, fields.qsoDate().toString(), fields.timeOn(),
+        return new CardModels.EditCard(version, fields.qsoDate() == null ? null : fields.qsoDate().toString(), fields.timeOn(),
             fields.stationCallsign(), fields.call(), fields.mode(), fields.band(),
             fields.freq() == null ? null : fields.freq().toPlainString(), fields.myCity(), fields.myGridsquare(),
             fields.qth(), fields.address(), fields.gridsquare(),
             fields.callSubject(), fields.myRig(), fields.myAntenna(), fields.myFeedline(),
             fields.txPwr() == null ? null : fields.txPwr().toPlainString(), fields.rig(),
             fields.antenna(), fields.feedline(), fields.rxPwr() == null ? null : fields.rxPwr().toPlainString());
+    }
+
+    private static CardModels.EditCard confirmedEdit(Long version, QsoFields fields) {
+        var values = edit(version, fields);
+        return new CardModels.EditCard(values.version(), values.qsoDate(), values.timeOn(),
+            values.stationCallsign(), values.call(), values.mode(), values.band(), values.freq(),
+            values.myCity(), values.myGridsquare(), values.qth(), values.address(), values.gridsquare(),
+            values.callSubject(), values.myRig(), values.myAntenna(), values.myFeedline(), values.txPwr(),
+            values.rig(), values.antenna(), values.feedline(), values.rxPwr(), values.details(), false, true);
+    }
+
+    private static CardModels.EditCard editWithDetails(Long version, QsoFields fields, QsoDetails.Input details) {
+        var values = edit(version, fields);
+        return new CardModels.EditCard(values.version(), values.qsoDate(), values.timeOn(),
+            values.stationCallsign(), values.call(), values.mode(), values.band(), values.freq(),
+            values.myCity(), values.myGridsquare(), values.qth(), values.address(), values.gridsquare(),
+            values.callSubject(), values.myRig(), values.myAntenna(), values.myFeedline(), values.txPwr(),
+            values.rig(), values.antenna(), values.feedline(), values.rxPwr(), details, false);
+    }
+
+    private static QsoDetails.Input changedCardDetails(QsoDetails details) {
+        try {
+            var mapper = JsonUtils.mapper();
+            var json = (com.fasterxml.jackson.databind.node.ObjectNode) mapper.valueToTree(QsoDetails.Input.from(details));
+            json.put("commentIntl", "卡片专用国际备注");
+            json.put("myAntennaLength", "13.75");
+            return mapper.treeToValue(json, QsoDetails.Input.class);
+        } catch (Exception error) {
+            throw new IllegalStateException("Test card details JSON conversion failed", error);
+        }
     }
 
     @Test
@@ -1024,7 +1303,7 @@ class CardServiceTest {
     private CardService serviceAfterIndexRebuild() {
         var restarted = new CardOperations();
         restarted.indexesReady();
-        return new CardService(client, callsigns, stock, restarted, audit, images);
+        return new CardService(client, callsigns, stock, restarted, audit, images, qsoOperations);
     }
 
     private void successfulUpdates() {

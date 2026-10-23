@@ -1,0 +1,86 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T00:21:04.262098+00:00",
+  "mode": "resume-utf8",
+  "passed": false,
+  "checks": [
+    {
+      "check": "verify completed ASCII batch before UTF-8 resume",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "verify failed UTF-8 sample remains draft",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read saved ASCII batch for UTF-8 resume",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries saved ASCII ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read QSO saved ASCII ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read QSO saved missing date",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "preview saved invalid UTF-8 sample",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "saved UTF-8 draft matches the diagnosed sample type error",
+      "passed": true
+    },
+    {
+      "check": "upload corrected UTF-8 ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "preview UTF-8 ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "explicit UTF-8 ADI accepts Unicode ordinary text",
+      "passed": true
+    },
+    {
+      "check": "confirm UTF-8 ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "poll UTF-8 ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "poll UTF-8 ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read entries UTF-8 ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read QSO UTF-8 ADI",
+      "status": 200,
+      "passed": true
+    }
+  ]
+}

@@ -12,6 +12,7 @@ import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.callsign.PermissionNode;
 import com.bi1kbu.qsl.parcel.ParcelCardRelations;
 import com.bi1kbu.qsl.qso.Qso;
+import com.bi1kbu.qsl.qso.QsoOperations;
 import com.bi1kbu.qsl.qso.QsoChanges;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
@@ -37,16 +38,18 @@ public class CardService {
     private final CardImageService images;
     private final ParcelCardRelations parcels;
     private final CardReturns returns;
+    private final QsoOperations qsoOperations;
 
     public CardService(ReactiveExtensionClient client, CallsignService callsigns,
                        StockService stock, CardOperations operations, AuditWriter audit,
-                       CardImageService images) {
+                       CardImageService images, QsoOperations qsoOperations) {
         this.client = client;
         this.callsigns = callsigns;
         this.stock = stock;
         this.operations = operations;
         this.audit = audit;
         this.images = images;
+        this.qsoOperations = qsoOperations;
         this.parcels = new ParcelCardRelations(client);
         this.returns = new CardReturns(client, operations, audit);
     }
@@ -72,7 +75,7 @@ public class CardService {
                     return parcels.forCard(callsignId, id).doOnNext(ParcelCardRelations.Relation::requireNoReturn)
                         .then(completePending(card, "CREATE")).flatMap(current -> readContent(actor, current));
                 })
-                .switchIfEmpty(Mono.defer(() -> newCard(actor, callsignId, id, batchId, qsoId)))
+                .switchIfEmpty(Mono.defer(() -> qsoOperations.run(() -> newCard(actor, callsignId, id, batchId, qsoId))))
                 .flatMap(this::cardView);
         }));
     }
@@ -98,7 +101,9 @@ public class CardService {
                 return client.fetch(Qso.class, qsoId)
                 .filter(qso -> qso.getSpec().callsignId().equals(callsignId))
                 .switchIfEmpty(Mono.error(notFound("本实例中不存在此 QSO")))
-                .flatMap(qso -> currentCardCount(qsoId).flatMap(count -> {
+                .flatMap(qso -> {
+                    if (qso.getDeleted()) { return Mono.error(conflict("此 QSO 已软删除，不能用于新建卡片")); }
+                    return currentCardCount(qsoId).flatMap(count -> {
                     if (count != 0) {
                         return Mono.error(conflict("此 QSO 已关联未释放卡片，软删除不会解除关联"));
                     }
@@ -123,7 +128,8 @@ public class CardService {
                     }
                     card.setPendingAudit(event(card, actor, now, "CREATE", "create", changes));
                     return operations.write(client.create(card)).flatMap(this::savePendingAudit);
-                }));
+                    });
+                });
             }));
     }
 
@@ -208,8 +214,10 @@ public class CardService {
                 if (spec.qsoSnapshots().size() != 1) {
                     return Mono.error(conflict("当前编辑入口仅支持单条 QSO 卡片"));
                 }
-                var fields = QsoInput.validate(input);
                 var snapshot = spec.qsoSnapshots().getFirst();
+                var fields = QsoInput.validateEdit(input, snapshot.fields());
+                QsoInput.requireIncompleteConfirmation(fields, input.confirmIncomplete());
+                QsoInput.requireFrequencyConfirmation(fields, input.confirmFrequencyConflict());
                 var changes = QsoChanges.between(snapshot.fields(), fields).stream()
                     .map(change -> new AuditEvent.Change("qsoSnapshots[" + snapshot.qsoId() + "]." + change.field(),
                         change.before(), change.after())).toList();

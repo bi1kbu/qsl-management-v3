@@ -1,0 +1,1373 @@
+{
+  "target": "isolated Halo 8091",
+  "packageVersion": "3.0.0-m3.5.2",
+  "recordedAt": "2026-10-23T11:40:28.716970+00:00",
+  "mode": "smoke",
+  "step": "NEW QSO rejects import-only MODE and final MODE state freezes",
+  "passed": true,
+  "checkCount": 294,
+  "passedCheckCount": 294,
+  "checks": [
+    {
+      "check": "read deployed plugin version",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ordinary package 3.0.0-m3.5.2 is started",
+      "passed": true
+    },
+    {
+      "check": "create dedicated instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated design",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated stock",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "upload isolated C4FM source",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read C4FM source import progress",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "preview M305 MODE",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirm M305 MODE",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "C4FM import completed",
+      "passed": true
+    },
+    {
+      "check": "entries M305 mode receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "real ADI import accepts one C4FM record",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "imported QSO retains C4FM and actual import provenance",
+      "passed": true
+    },
+    {
+      "check": "create dedicated historicalCard",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "card creation copies existing imported C4FM into independent snapshot",
+      "passed": true
+    },
+    {
+      "check": "MODE API has no withdrawn source flag",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read unchanged import source provenance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read original MODE import task",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries M305 mode receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "MODE fixture reserves exactly one stock item",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO stage starts with existing imported C4FM",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO retains C4FM while correcting other fact",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "QSO preserves its existing C4FM when editing other content",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO cannot replace existing C4FM with different import-only DSTAR",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO rejected MODE leaves full object and version unchanged",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO cannot replace existing C4FM with different import-only DSTAR",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO rejected MODE leaves full object and version unchanged",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO changes existing C4FM to official FM",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "QSO may replace legacy MODE with official FM",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO cannot newly fill import-only MODE from official value",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO rejected MODE leaves full object and version unchanged",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO cannot newly fill import-only MODE from official value",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO rejected MODE leaves full object and version unchanged",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO cannot newly fill import-only MODE from official value",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO rejected MODE leaves full object and version unchanged",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO cannot newly fill import-only MODE from official value",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO rejected MODE leaves full object and version unchanged",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO cannot clear MODE without incomplete confirmation",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO rejected MODE leaves full object and version unchanged",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO explicitly confirms clearing MODE",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "QSO explicit confirmation preserves unknown MODE",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO cannot newly fill import-only MODE from unknown value",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO rejected MODE leaves full object and version unchanged",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO cannot newly fill import-only MODE from unknown value",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO rejected MODE leaves full object and version unchanged",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO cannot newly fill import-only MODE from unknown value",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO rejected MODE leaves full object and version unchanged",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO cannot newly fill import-only MODE from unknown value",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO rejected MODE leaves full object and version unchanged",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO fills official FM from unknown MODE",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "QSO may fill official MODE after clearing",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO MODE changes preserve import origin, identity and creation metadata",
+      "passed": true
+    },
+    {
+      "check": "read unchanged import source provenance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO edits do not rewrite retained source values or origins",
+      "passed": true
+    },
+    {
+      "check": "entries M305 mode receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO edits preserve original import mapping and per-record receipt",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card stage starts with existing imported C4FM",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card retains C4FM while correcting other fact",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "Card preserves its existing C4FM when editing other content",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card cannot replace existing C4FM with different import-only DSTAR",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card rejected MODE leaves full object and version unchanged",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card cannot replace existing C4FM with different import-only DSTAR",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card rejected MODE leaves full object and version unchanged",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card changes existing C4FM to official FM",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "Card may replace legacy MODE with official FM",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card cannot newly fill import-only MODE from official value",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card rejected MODE leaves full object and version unchanged",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card cannot newly fill import-only MODE from official value",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card rejected MODE leaves full object and version unchanged",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card cannot newly fill import-only MODE from official value",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card rejected MODE leaves full object and version unchanged",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card cannot newly fill import-only MODE from official value",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card rejected MODE leaves full object and version unchanged",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card cannot clear MODE without incomplete confirmation",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card rejected MODE leaves full object and version unchanged",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card explicitly confirms clearing MODE",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "Card explicit confirmation preserves unknown MODE",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card cannot newly fill import-only MODE from unknown value",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card rejected MODE leaves full object and version unchanged",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card cannot newly fill import-only MODE from unknown value",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card rejected MODE leaves full object and version unchanged",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card cannot newly fill import-only MODE from unknown value",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card rejected MODE leaves full object and version unchanged",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card cannot newly fill import-only MODE from unknown value",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card rejected MODE leaves full object and version unchanged",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card fills official FM from unknown MODE",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action leaves independent related object unchanged",
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card MODE action preserves exact inventory",
+      "passed": true
+    },
+    {
+      "check": "Card may fill official MODE after clearing",
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "card MODE changes preserve source linkage, creation and workflow metadata",
+      "passed": true
+    },
+    {
+      "check": "card MODE changes preserve original QSO and activity identity",
+      "passed": true
+    },
+    {
+      "check": "read unchanged import source provenance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card edits do not rewrite retained source values or origins",
+      "passed": true
+    },
+    {
+      "check": "entries M305 mode receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card edits preserve original import mapping and per-record receipt",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read unchanged import source provenance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read original MODE import task",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries M305 mode receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "count MODE fixture QSOs before rejected NEW requests",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "NEW rejects import-only C4FM even with incomplete confirmation",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "NEW rejects import-only DSTAR even with incomplete confirmation",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "count MODE fixture QSOs after rejected NEW requests",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "rejected import-only NEW requests create no records",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read unchanged import source provenance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read original MODE import task",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries M305 mode receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "rejected import-only NEW requests preserve all frozen business objects",
+      "passed": true
+    },
+    {
+      "check": "MODE fixture frozen for actual ordinary-package restart readback",
+      "passed": true
+    }
+  ]
+}

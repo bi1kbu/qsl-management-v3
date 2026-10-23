@@ -9,13 +9,14 @@ import com.bi1kbu.qsl.api.QsoInput;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
+import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.callsign.ActivityService;
 import com.bi1kbu.qsl.callsign.PermissionNode;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.List;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
@@ -58,6 +59,9 @@ public class QsoService {
                         || !QsoChanges.matchesCreation(qso, fields, activityId)) {
                         return Mono.error(conflict("此请求编号已用于其他通联内容，请重新发起"));
                     }
+                    if (qso.getDeleted()) {
+                        return requireDeletedAccess(actor, callsignId).thenReturn(qso);
+                    }
                     // Replaying an old create never re-applies its fields to an edited record.
                     Mono<Qso> recorded = qso.getPendingAudit() != null && "CREATE".equals(qso.getPendingAudit().action())
                         ? savePendingAudit(qso) : Mono.just(qso);
@@ -67,6 +71,7 @@ public class QsoService {
                         ? saveReference(current) : Mono.just(current));
                 })
                 .switchIfEmpty(Mono.defer(() -> activities.useForQso(actor, callsignId, activityId, activity -> {
+                    QsoInput.requireFrequencyConfirmation(fields, input.confirmFrequencyConflict());
                     Instant now = Instant.now();
                     var resolved = references.withSubject(fields);
                     return references.prepare(null, resolved, id + ":create", actor.username(), now).flatMap(plan -> {
@@ -90,9 +95,22 @@ public class QsoService {
         }));
     }
 
+    /** Returns a stable duplicate key for complete call/date/minute facts, or null when unavailable. */
+    public static String candidateKey(QsoFields fields) {
+        if (fields == null || fields.stationCallsign() == null || fields.stationCallsign().isBlank()
+            || fields.call() == null || fields.call().isBlank()
+            || fields.qsoDate() == null || fields.timeOn() == null || fields.timeOn().length() < 5) {
+            return null;
+        }
+        String station = fields.stationCallsign().trim().toUpperCase(Locale.ROOT);
+        String call = fields.call().trim().toUpperCase(Locale.ROOT);
+        if (station.isEmpty() || call.isEmpty()) { return null; }
+        return RequestIdentity.digest(station, call, fields.qsoDate().toString(), fields.timeOn().substring(0, 5));
+    }
+
     public Mono<ApiModels.QsoView> get(Actor actor, String callsignId, String qsoId) {
         return callsigns.requireAccessible(actor, callsignId)
-            .then(Mono.defer(() -> requireQso(callsignId, qsoId))).map(ApiModels.QsoView::from);
+            .then(Mono.defer(() -> requireReadableQso(actor, callsignId, qsoId))).map(ApiModels.QsoView::from);
     }
 
     public Mono<ApiModels.QsoView> edit(Actor actor, String callsignId, String qsoId,
@@ -100,30 +118,34 @@ public class QsoService {
         return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P02)
             .flatMap(instance ->
             requireQso(callsignId, qsoId).flatMap(qso -> {
-                if (input.version() == null || input.version() < 0) {
-                    return Mono.error(InputText.invalid("须提供当前通联记录版本"));
-                }
-                if (qso.getPendingAudit() != null) {
-                    return Mono.error(conflict("通联记录尚有审计待补记，请先补记后再编辑"));
-                }
-                if (qso.getPendingReference() != null) {
-                    return Mono.error(conflict("共享资料补充未完成，请先继续补充后再编辑"));
-                }
-                if (!input.version().equals(qso.getMetadata().getVersion())) {
-                    return Mono.error(conflict("通联记录已被修改，请重新读取后操作"));
-                }
-                var fields = references.withSubject(QsoInput.validate(input));
+                editable(qso, input.version());
+                var validated = QsoInput.validateEdit(input, qso.getSpec().fields());
+                QsoInput.requireIncompleteConfirmation(validated, input.confirmIncomplete());
+                var fields = qso.getImportOrigin() == null ? references.withSubject(validated) : validated;
                 var spec = qso.getSpec();
-                var changes = QsoChanges.between(spec.fields(), fields);
+                var changes = new java.util.ArrayList<>(QsoChanges.between(spec.fields(), fields));
                 if (changes.isEmpty()) {
                     return Mono.just(qso);
                 }
+                if (qso.getImportOrigin() != null) {
+                    changes.add(new AuditEvent.Change("importBatchId", null, qso.getImportOrigin().batchId()));
+                    changes.add(new AuditEvent.Change("importFileSha256", null,
+                        qso.getImportOrigin().fileSha256()));
+                }
+                QsoInput.requireFrequencyConfirmation(fields, input.confirmFrequencyConflict());
                 // M0.9 had no edit operation. Capture its original command before the first edit;
                 // this does not invent a historical CREATE audit or change creation metadata.
                 if (qso.getCreationDigest() == null) {
                     qso.setCreationDigest(QsoChanges.creationDigest(spec.fields()));
                 }
                 Instant now = Instant.now();
+                if (qso.getImportOrigin() != null) {
+                    qso.setSpec(new Qso.Spec(spec.callsignId(), spec.activityId(), fields,
+                        spec.createdBy(), spec.createdAt(), actor.username(), now));
+                    qso.setContactProfileId(null);
+                    qso.setPendingAudit(event(qso, actor, now, "MANUAL_UPDATE", "edit:" + input.version(), changes));
+                    return operations.write(client.update(qso)).flatMap(this::savePendingAudit);
+                }
                 return references.prepare(qso, fields, qsoId + ":edit:" + input.version(), actor.username(), now)
                     .flatMap(plan -> {
                         qso.setSpec(new Qso.Spec(spec.callsignId(), spec.activityId(), fields,
@@ -141,37 +163,119 @@ public class QsoService {
     public Mono<ApiModels.QsoView> retryAudit(Actor actor, String callsignId, String qsoId) {
         return operations.run(() -> callsigns.requireAuditRecovery(actor, callsignId, PermissionNode.P02)
             .flatMap(instance ->
-            requireQso(callsignId, qsoId).flatMap(this::savePendingAudit).map(ApiModels.QsoView::from)));
+            requireReadableQso(actor, callsignId, qsoId).flatMap(this::savePendingAudit).map(ApiModels.QsoView::from)));
     }
 
     public Mono<ApiModels.Qsos> list(Actor actor, String callsignId, int page, int size) {
-        return page(actor, callsignId, page, size, false);
+        return Mono.defer(() -> list(actor, callsignId, QsoQuery.page(page, size)));
+    }
+
+    public Mono<ApiModels.Qsos> list(Actor actor, String callsignId, QsoQuery query) {
+        return listing(actor, callsignId, query, false);
+    }
+
+    public Mono<ApiModels.Qsos> deleted(Actor actor, String callsignId, QsoQuery query) {
+        return listing(actor, callsignId, query, true);
+    }
+
+    public Mono<ApiModels.QsoView> changeActivity(Actor actor, String callsignId, String qsoId,
+                                                 QsoCommands.ChangeActivity input) {
+        return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P02)
+            .then(Mono.defer(() -> requireQso(callsignId, qsoId))).flatMap(qso -> {
+                editable(qso, input.version());
+                String activityId = InputText.required(input.activityId(), "活动ID", 100);
+                return activities.useForQso(actor, callsignId, activityId, activity -> {
+                    var spec = qso.getSpec();
+                    if (spec.activityId().equals(activityId)) { return Mono.just(qso); }
+                    // Old saved commands hashed only fields. Freeze their original activity before moving.
+                    String digest = qso.getCreationDigest();
+                    if (digest == null || !digest.startsWith("activity-v1:")) {
+                        qso.setCreationDigest("activity-v1:" + RequestIdentity.digest(spec.activityId(),
+                            digest == null ? QsoChanges.creationDigest(spec.fields()) : digest));
+                    }
+                    Instant now = Instant.now();
+                    var changes = new java.util.ArrayList<AuditEvent.Change>();
+                    changes.add(new AuditEvent.Change("activityId", spec.activityId(), activityId));
+                    if (!java.util.Objects.equals(qso.getActivityName(), activity.getSpec().name())) {
+                        changes.add(new AuditEvent.Change("activityName", qso.getActivityName(), activity.getSpec().name()));
+                    }
+                    qso.setSpec(new Qso.Spec(spec.callsignId(), activityId, spec.fields(), spec.createdBy(),
+                        spec.createdAt(), actor.username(), now));
+                    qso.setActivityName(activity.getSpec().name());
+                    qso.setPendingAudit(event(qso, actor, now, "CHANGE_ACTIVITY", "activity:" + input.version(), changes));
+                    return operations.write(client.update(qso)).flatMap(this::savePendingAudit);
+                });
+            }).map(ApiModels.QsoView::from));
+    }
+
+    public Mono<ApiModels.QsoView> softDelete(Actor actor, String callsignId, String qsoId,
+                                             QsoCommands.Delete input) {
+        return operations.run(() -> callsigns.requireManagement(actor, callsignId, PermissionNode.P02)
+            .then(Mono.defer(() -> requireQso(callsignId, qsoId))).flatMap(qso -> {
+                editable(qso, input.version());
+                Instant now = Instant.now();
+                var spec = qso.getSpec();
+                qso.setDeleted(true);
+                qso.setSpec(new Qso.Spec(spec.callsignId(), spec.activityId(), spec.fields(), spec.createdBy(),
+                    spec.createdAt(), actor.username(), now));
+                qso.setPendingAudit(event(qso, actor, now, "SOFT_DELETE", "delete:" + input.version(),
+                    List.of(new AuditEvent.Change("deleted", "false", "true"))));
+                return operations.write(client.update(qso)).flatMap(this::savePendingAudit);
+            }).map(ApiModels.QsoView::from));
     }
 
     public Mono<ApiModels.QsoView> resumeReference(Actor actor, String callsignId, String qsoId) {
         return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P02)
-            .then(Mono.defer(() -> requireQso(callsignId, qsoId)))
+            .then(Mono.defer(() -> requireReadableQso(actor, callsignId, qsoId)))
             .flatMap(this::savePendingAudit).flatMap(this::saveReference).map(ApiModels.QsoView::from));
     }
 
     public Mono<ApiModels.Qsos> pending(Actor actor, String callsignId, int page, int size) {
-        return page(actor, callsignId, page, size, true);
+        return Mono.defer(() -> {
+            QsoQuery.page(page, size);
+            return operations.run(() -> callsigns.requireAccessible(actor, callsignId).flatMap(instance ->
+                callsigns.permissions(actor, instance).flatMap(permissions -> {
+                    var options = ListOptions.builder().andQuery(equal("spec.callsignId", callsignId))
+                        .andQuery(or(equal("auditPending", "true"), equal("referencePending", "true")));
+                    if (!canReadDeleted(instance, permissions)) { options.andQuery(equal("deleted", "false")); }
+                    return client.listBy(Qso.class, options.build(), PageRequestImpl.of(page, size, QsoQuery.sort()))
+                        .map(result -> new ApiModels.Qsos(result.getItems().stream()
+                            .map(ApiModels.QsoView::from).toList(), page, size, result.getTotal()));
+                })));
+        });
     }
 
-    private Mono<ApiModels.Qsos> page(Actor actor, String callsignId, int page, int size, boolean pendingOnly) {
-        if (page < 1 || size < 1 || size > 100) {
-            return Mono.error(InputText.invalid("页码须大于 0，每页条数须为 1–100"));
-        }
-        return operations.run(() -> callsigns.requireAccessible(actor, callsignId).flatMap(instance -> {
-            var options = ListOptions.builder().andQuery(equal("spec.callsignId", callsignId));
-            if (pendingOnly) {
-                options.andQuery(or(equal("auditPending", "true"), equal("referencePending", "true")));
-            }
-            return client.listBy(Qso.class, options.build(), PageRequestImpl.of(page, size, Sort.by(
-                    Sort.Order.desc("metadata.creationTimestamp"), Sort.Order.asc("metadata.name"))))
+    private Mono<ApiModels.Qsos> listing(Actor actor, String callsignId, QsoQuery query, boolean deleted) {
+        return operations.run(() -> (deleted ? requireDeletedAccess(actor, callsignId)
+            : callsigns.requireAccessible(actor, callsignId)).flatMap(instance ->
+            client.listBy(Qso.class, query.options(callsignId, deleted),
+                    PageRequestImpl.of(query.page(), query.size(), QsoQuery.sort()))
                 .map(result -> new ApiModels.Qsos(result.getItems().stream()
-                    .map(ApiModels.QsoView::from).toList(), page, size, result.getTotal()));
-        }));
+                    .map(ApiModels.QsoView::from).toList(), query.page(), query.size(), result.getTotal()))));
+    }
+
+    private Mono<CallsignInstance> requireDeletedAccess(Actor actor, String callsignId) {
+        return callsigns.requireAccessible(actor, callsignId).flatMap(instance -> callsigns.permissions(actor, instance)
+            .flatMap(permissions -> canReadDeleted(instance, permissions) ? Mono.just(instance)
+                : Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "查看已软删除通联须有P02管理权限"))));
+    }
+
+    private static boolean canReadDeleted(CallsignInstance instance, ApiModels.InstancePermissions permissions) {
+        // Blocked instances remain readable only by the current superuser; business writes stay disabled.
+        return permissions.p02Manage() || (instance.getSpec().blocked() && permissions.readAudit());
+    }
+
+    private Mono<Qso> requireReadableQso(Actor actor, String callsignId, String qsoId) {
+        return requireQso(callsignId, qsoId).flatMap(qso -> qso.getDeleted()
+            ? requireDeletedAccess(actor, callsignId).thenReturn(qso) : Mono.just(qso));
+    }
+
+    private static void editable(Qso qso, Long version) {
+        if (version == null || version < 0) { throw InputText.invalid("须提供当前通联记录版本"); }
+        if (qso.getDeleted()) { throw conflict("通联记录已软删除，不能再编辑或调整活动"); }
+        if (qso.getPendingAudit() != null) { throw conflict("通联记录尚有审计待补记，请先补记后再操作"); }
+        if (qso.getPendingReference() != null) { throw conflict("共享资料补充未完成，请先继续补充后再操作"); }
+        if (!version.equals(qso.getMetadata().getVersion())) { throw conflict("通联记录已被修改，请重新读取后操作"); }
     }
 
     private Mono<Qso> requireQso(String callsignId, String qsoId) {

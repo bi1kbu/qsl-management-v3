@@ -7,8 +7,25 @@ import { useScopedRequest } from '../use-scoped-request'
 import ListPagination from './ListPagination.vue'
 import RequestState from './RequestState.vue'
 
-const props = defineProps<{ callsignId: string; selectedId?: string; disabled: boolean }>()
-const emit = defineEmits<{ select: [id: string]; 'access-denied': [failure: RequestFailure] }>()
+const props = withDefaults(
+  defineProps<{
+    callsignId: string
+    selectedId?: string
+    selectedName?: string
+    buttonLabel?: string
+    title?: string
+    disabled: boolean
+  }>(),
+  {
+    buttonLabel: '选择其他活动',
+    title: '选择本次活动',
+  },
+)
+const emit = defineEmits<{
+  select: [id: string]
+  'select-name': [name: string]
+  'access-denied': [failure: RequestFailure]
+}>()
 const records = useScopedRequest<Awaited<ReturnType<typeof activityApi.list>>>()
 const open = ref(false)
 const query = ref('')
@@ -26,6 +43,16 @@ const load = () =>
 watch(open, (value) => {
   if (value && !records.data.value) void load()
 })
+watch(
+  () => props.callsignId,
+  () => {
+    records.clear()
+    page.value = 1
+    query.value = ''
+    appliedQuery.value = ''
+    open.value = false
+  },
+)
 watch([appliedQuery, page], () => {
   if (open.value) void load()
 })
@@ -37,19 +64,23 @@ function search() {
   appliedQuery.value = query.value
   void load()
 }
-function select(id: string) {
+function select(id: string, name: string) {
   if (props.disabled) return
   open.value = false
   emit('select', id)
+  emit('select-name', name)
 }
 </script>
 
 <template>
   <div class="qsl-space-y-3">
     <VButton :disabled="disabled" @click="open = !open">{{
-      open ? '收起活动选择' : '选择其他活动'
+      open ? '收起活动选择' : selectedName ? `${selectedName} · 更改` : buttonLabel
     }}</VButton>
-    <VCard v-if="open" title="选择本次活动">
+    <p v-if="selectedId" class="qsl-text-xs qsl-text-gray-500">
+      当前活动：{{ selectedName || selectedId }}
+    </p>
+    <VCard v-if="open" :title="title">
       <div class="qsl-mb-3 qsl-flex qsl-flex-wrap qsl-items-end qsl-gap-3">
         <FormKit
           v-model="query"
@@ -85,7 +116,7 @@ function select(id: string) {
             <VButton
               size="sm"
               :disabled="disabled || item.auditPending || item.id === selectedId"
-              @click="select(item.id)"
+              @click="select(item.id, item.name)"
               >{{ item.id === selectedId ? '当前活动' : '选择' }}</VButton
             >
           </li>

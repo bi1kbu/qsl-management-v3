@@ -1,5 +1,7 @@
 const resources: Record<string, string> = {
   Qso: '通联',
+  QsoExport: '通联导出',
+  ImportBatch: '导入批次',
   Card: '卡片',
   CardDesign: '卡款',
   CardBatch: '印刷批次',

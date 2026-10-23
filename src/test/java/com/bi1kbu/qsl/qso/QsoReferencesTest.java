@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
+import run.halo.app.infra.utils.JsonUtils;
 
 class QsoReferencesTest {
     private static final Instant AT = Instant.parse("2026-10-20T12:34:56Z");
@@ -94,6 +95,39 @@ class QsoReferencesTest {
         references.complete(qso).block();
         assertThat(store.profile(profileId).getSpec().candidates()).filteredOn(item -> item.field() == Field.RIG)
             .singleElement().satisfies(item -> assertThat(item.modelId()).isEqualTo(formal.id()));
+    }
+
+    @Test
+    void clearedCallAndSubjectKeepEquipmentProcessingWithoutCreatingOrChangingAnyProfile() {
+        var formal = store.model(RIG, "正式设备");
+        var initial = references.withSubject(fields("BG4ABC", null, null, formal.model()));
+        var qso = qso(initial);
+        references.attach(qso, references.prepare(null, initial, "qso:create", "alice", AT).block());
+        references.complete(qso).block();
+        var originalProfileId = qso.getContactProfileId();
+        var originalProfile = store.profile(originalProfileId).getSpec();
+        var cleared = references.withSubject(QsoInput.validateHistorical(JsonUtils.jsonToObject(
+            JsonUtils.objectToJson(Map.of("myRig", formal.model(), "rig", "未知原文设备", "qth", "仍有地点")),
+            ApiModels.CreateQso.class)));
+        assertThat(cleared.call()).isNull();
+        assertThat(cleared.callSubject()).isNull();
+        var plan = references.prepare(qso, cleared, "qso:edit:7", "alice", AT.plusSeconds(1)).block();
+        assertThat(plan.subject()).isNull();
+        assertThat(plan.equipment()).anySatisfy(item -> assertThat(item.modelId()).isEqualTo(formal.id()));
+        qso.setSpec(new Qso.Spec("private-instance", "private-activity", cleared, "alice", AT, "alice", AT.plusSeconds(1)));
+        references.attach(qso, plan);
+        references.complete(qso).block();
+
+        assertThat(qso.getContactProfileId()).isNull();
+        assertThat(qso.getPendingReference()).isNull();
+        assertThat(qso.getReferenceWarnings()).singleElement().asString().contains("未知型号未补入曾用");
+        assertThat(qso.getSpec().fields()).isEqualTo(cleared);
+        assertThat(store.profileRecords).hasSize(1).containsOnlyKeys(originalProfileId);
+        assertThat(store.profile(originalProfileId).getSpec()).isEqualTo(originalProfile);
+        assertThat(store.models.values()).anySatisfy(model -> {
+            assertThat(model.getSpec().originalName()).isEqualTo("未知原文设备");
+            assertThat(model.getSpec().review()).isEqualTo(com.bi1kbu.qsl.reference.EquipmentModel.Review.PENDING);
+        });
     }
 
     @Test

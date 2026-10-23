@@ -1,0 +1,23 @@
+{
+  "recordedAt": "2026-10-23T02:23:17.795721+00:00",
+  "target": "isolated Halo 8091",
+  "version": "3.0.0-m3.2.2",
+  "phase": "STARTED",
+  "containerStartedAt": "2026-10-23T02:22:43.434667693Z",
+  "artifact": "qsl-management-3.0.0-m3.2.2.jar",
+  "sha256": "a2961c4dc902b9ad7e65b0543236c556470d03674624d0256cdee70ebe2f1d88",
+  "bytes": 863636,
+  "java": {
+    "tests": 676,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "ui": {
+    "files": 20,
+    "tests": 103
+  },
+  "probeEndpointStatus": 404,
+  "ordinaryJarHasNoProbeClasses": true,
+  "newUiResourcePresent": true
+}

@@ -452,7 +452,7 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
         operations.indexesReady();
         var stock = new StockService(target, callsigns, operations, new com.bi1kbu.qsl.audit.AuditWriter(target), new com.bi1kbu.qsl.card.CardImageService(target));
         return new Services(stock, new CardService(target, callsigns, stock, operations,
-            new AuditWriter(target), new com.bi1kbu.qsl.card.CardImageService(target)));
+            new AuditWriter(target), new com.bi1kbu.qsl.card.CardImageService(target), com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations()));
     }
 
     private static String cardId(Fixture fixture, CardModels.CreateCard command) {

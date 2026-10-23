@@ -1,0 +1,135 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T04:28:08.605004+00:00",
+  "mode": "smoke",
+  "passed": false,
+  "checks": [
+    {
+      "check": "reuse initial instance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "reuse isolation instance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "initial failed run reuses its two isolated instances",
+      "passed": true
+    },
+    {
+      "check": "upload first",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "preview first",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "preview exposes canonical source-ID candidates from all rows",
+      "passed": true
+    },
+    {
+      "check": "confirm first",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "first import completed",
+      "passed": true
+    },
+    {
+      "check": "entries first",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "source identity is persisted on imported row",
+      "passed": true
+    },
+    {
+      "check": "QSO first import",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "missing imported facts remain empty",
+      "passed": true
+    },
+    {
+      "check": "create card design",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create card stock",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create snapshot card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "upload second",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirm second",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "second import completed",
+      "passed": true
+    },
+    {
+      "check": "entries second",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO automatically merged",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read merged source values",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "bound new source version fills QSO and unions retained ADIF values",
+      "passed": true
+    },
+    {
+      "check": "card after automatic merge",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "card snapshot does not follow QSO merge",
+      "passed": true
+    },
+    {
+      "check": "manually edit imported QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "upload repeat",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirm repeat",
+      "status": 400,
+      "passed": false
+    }
+  ]
+}

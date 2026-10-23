@@ -1,0 +1,82 @@
+package com.bi1kbu.qsl.qso;
+
+import static run.halo.app.extension.index.query.Queries.between;
+import static run.halo.app.extension.index.query.Queries.equal;
+
+import com.bi1kbu.qsl.api.InputText;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.Locale;
+import org.springframework.data.domain.Sort;
+import run.halo.app.extension.ListOptions;
+
+/** Exact QSO filters with optional, inclusive UTC date boundaries. */
+public record QsoQuery(LocalDate from, LocalDate to, String activityId, String band,
+                       String mode, String call, int page, int size) {
+    public QsoQuery {
+        if ((from != null && (from.getYear() < 1 || from.getYear() > 9999))
+            || (to != null && (to.getYear() < 1 || to.getYear() > 9999))
+            || (from != null && to != null && from.isAfter(to))) {
+            throw InputText.invalid("须提供有效且起始日不晚于结束日的 UTC 日期范围");
+        }
+        if (page < 1 || size < 1 || size > 100) {
+            throw InputText.invalid("页码须大于 0，每页条数须为 1–100");
+        }
+        activityId = InputText.optional(activityId, "活动ID", 100);
+        band = key(InputText.optional(band, "波段", 20));
+        mode = key(InputText.optional(mode, "模式", 40));
+        call = key(InputText.optional(call, "对方完整呼号", 64));
+    }
+
+    public static QsoQuery of(String from, String to, String activityId, String band,
+                              String mode, String call, int page, int size) {
+        return new QsoQuery(date(from), date(to), activityId, band, mode, call, page, size);
+    }
+
+    public static QsoQuery page(int page, int size) {
+        return new QsoQuery(null, null, null, null, null, null, page, size);
+    }
+
+    ListOptions options(String callsignId, boolean deleted) {
+        var options = ListOptions.builder().andQuery(equal("spec.callsignId", callsignId))
+            .andQuery(equal("deleted", Boolean.toString(deleted)));
+        if (from != null || to != null) {
+            options.andQuery(between("qsoDate", from == null ? "0001-01-01" : from.toString(), true,
+                to == null ? "9999-12-31" : to.toString(), true));
+        }
+        if (activityId != null) { options.andQuery(equal("spec.activityId", activityId)); }
+        if (band != null) { options.andQuery(equal("band", band)); }
+        if (mode != null) { options.andQuery(equal("mode", mode)); }
+        if (call != null) { options.andQuery(equal("call", call)); }
+        return options.build();
+    }
+
+    static Sort sort() {
+        return Sort.by(Sort.Order.desc("occurredAt"), Sort.Order.asc("metadata.name"));
+    }
+
+    /** Canonical comparison keys never change the original field or its precision. */
+    public static String key(String value) {
+        return value == null ? null : value.strip().toUpperCase(Locale.ROOT);
+    }
+
+    public static String occurredAt(Qso qso) {
+        var fields = qso.getSpec().fields();
+        if (fields.qsoDate() == null) { return null; }
+        String time = fields.timeOn();
+        if (time == null) { return fields.qsoDate().toString(); }
+        return fields.qsoDate() + "T" + (time.length() == 5 ? time + ":00" : time);
+    }
+
+    private static LocalDate date(String text) {
+        if (text == null) { return null; }
+        if (!text.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) {
+            throw InputText.invalid("日期须为 YYYY-MM-DD");
+        }
+        try {
+            return LocalDate.parse(text);
+        } catch (DateTimeParseException error) {
+            throw InputText.invalid("日期无效");
+        }
+    }
+}

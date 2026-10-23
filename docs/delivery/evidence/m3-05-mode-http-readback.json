@@ -1,0 +1,79 @@
+{
+  "target": "isolated Halo 8091",
+  "packageVersion": "3.0.0-m3.5.2",
+  "recordedAt": "2026-10-23T11:41:30.994716+00:00",
+  "mode": "readback",
+  "step": "read frozen MODE fixture after actual ordinary-package restart",
+  "passed": true,
+  "checkCount": 15,
+  "passedCheckCount": 15,
+  "checks": [
+    {
+      "check": "read deployed plugin version",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ordinary package 3.0.0-m3.5.2 is started",
+      "passed": true
+    },
+    {
+      "check": "read historical",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read historicalCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read unchanged import source provenance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read original MODE import task",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries M305 mode receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "actual restart preserves frozen MODE qso",
+      "passed": true
+    },
+    {
+      "check": "actual restart preserves frozen MODE card",
+      "passed": true
+    },
+    {
+      "check": "actual restart preserves frozen MODE stock",
+      "passed": true
+    },
+    {
+      "check": "actual restart preserves frozen MODE sources",
+      "passed": true
+    },
+    {
+      "check": "actual restart preserves frozen MODE importTask",
+      "passed": true
+    },
+    {
+      "check": "actual restart preserves frozen MODE importEntries",
+      "passed": true
+    },
+    {
+      "check": "final independently edited QSO and card retain official FM after restart",
+      "passed": true
+    }
+  ]
+}

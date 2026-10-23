@@ -1,0 +1,27 @@
+{
+  "recordedAt": "2026-10-23T07:13:33.954901+00:00",
+  "validator": ".NET System.Xml XmlReader",
+  "schemas": [
+    {
+      "url": "https://www.adif.org.uk/318/adx318.xsd",
+      "sha256": "306f9bc6ddceb3fb8a8a3b437f8ae15d593f326ebba348345c7b3011851d812c"
+    },
+    {
+      "url": "https://www.adif.org.uk/318/adx318generic.xsd",
+      "sha256": "80965585ee6b0b36533f67e8262c68aa3b1dc3f53e50d8287b614da5392c7470"
+    }
+  ],
+  "documents": [
+    {
+      "path": "docs/samples/m3-04/synthetic.adx",
+      "sha256": "aa4d0ba6144e25ad64bca7e84084a5bd878c952f7a9ed6cbe7a54175281471e3",
+      "validAgainstBoth": true
+    },
+    {
+      "path": ".dev/m3-04-export/selected.adx",
+      "sha256": "c342f26afcba09408cdd34de745bf815871f511b1c77afd76cdc88b88c87f987",
+      "validAgainstBoth": true
+    }
+  ],
+  "externalReceiverVerified": false
+}
