@@ -10,6 +10,7 @@ import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignService;
+import com.bi1kbu.qsl.callsign.PermissionNode;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,11 +21,11 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import run.halo.app.extension.ReactiveExtensionClient;
 
-class QsoExportSelectionTest {
+class QsoSelectionTest {
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
     private final CallsignService callsigns = mock(CallsignService.class);
     private final QsoOperations gate = new QsoOperations();
-    private final QsoExportSelection selection = new QsoExportSelection(client, callsigns, gate);
+    private final QsoSelection selection = new QsoSelection(client, callsigns, gate);
     private final Actor reader = new Actor("reader", false, false, true);
     private final CallsignInstance instance = new CallsignInstance();
 
@@ -57,6 +58,20 @@ class QsoExportSelectionTest {
         status(() -> selection.select(reader, "instance-a", List.of("qso-a"),
             QsoQuery.page(1, 20), false).block(), HttpStatus.NOT_FOUND);
         assertThat(selection.select(reader, "instance-a", List.of("qso-a"), QsoQuery.page(1, 20), true).block()).hasSize(1);
+    }
+
+    @Test void buildPreviewCanExcludeSelectedDeletedQsoOnlyWithManagementPermission() {
+        when(client.fetch(Qso.class, "qso-a")).thenReturn(Mono.just(qso("qso-a", "instance-a", true)));
+        when(callsigns.requireManagement(reader, "instance-a", PermissionNode.P02))
+            .thenReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "无管理权限")));
+        status(() -> selection.selectForCardBuild(reader, "instance-a", List.of("qso-a"),
+            QsoQuery.page(1, 20)).block(), HttpStatus.FORBIDDEN);
+
+        when(callsigns.requireManagement(reader, "instance-a", PermissionNode.P02))
+            .thenReturn(Mono.just(instance));
+        assertThat(selection.selectForCardBuild(reader, "instance-a", List.of("qso-a"),
+            QsoQuery.page(1, 20)).block()).singleElement()
+            .satisfies(qso -> assertThat(qso.getDeleted()).isTrue());
     }
 
     @Test void moreThanFiveThousandFilteredResultsRejectBeforeLoadingAnyQso() {

@@ -1,0 +1,139 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T14:46:47.171215+00:00",
+  "mode": "readback",
+  "run": "verified",
+  "step": "ordinary-package restart readback",
+  "passed": true,
+  "checkCount": 28,
+  "passedCheckCount": 28,
+  "checks": [
+    {
+      "check": "snapshot order",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read designA",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read designBoth",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read designEye",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read designDisabled",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read designNew",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read batchA",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read batchBoth",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read batchDisabled",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read batchDisabledDesign",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cardA",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cardB",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cardBoth",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "restart preserves order",
+      "passed": true
+    },
+    {
+      "check": "restart preserves designA",
+      "passed": true
+    },
+    {
+      "check": "restart preserves designBoth",
+      "passed": true
+    },
+    {
+      "check": "restart preserves designEye",
+      "passed": true
+    },
+    {
+      "check": "restart preserves designDisabled",
+      "passed": true
+    },
+    {
+      "check": "restart preserves designNew",
+      "passed": true
+    },
+    {
+      "check": "restart preserves batchA",
+      "passed": true
+    },
+    {
+      "check": "restart preserves batchBoth",
+      "passed": true
+    },
+    {
+      "check": "restart preserves batchDisabled",
+      "passed": true
+    },
+    {
+      "check": "restart preserves batchDisabledDesign",
+      "passed": true
+    },
+    {
+      "check": "restart preserves cardA",
+      "passed": true
+    },
+    {
+      "check": "restart preserves cardB",
+      "passed": true
+    },
+    {
+      "check": "restart preserves cardBoth",
+      "passed": true
+    },
+    {
+      "check": "restart retains image deletion guard",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "restart retains image deletion guard",
+      "status": 403,
+      "passed": true
+    }
+  ]
+}

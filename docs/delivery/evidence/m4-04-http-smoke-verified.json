@@ -1,0 +1,1235 @@
+{
+  "mode": "smoke",
+  "run": "verified",
+  "step": "freeze successful M4-04 fixture",
+  "checks": [
+    {
+      "check": "create isolated BI1M404 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "new instance is distinct from M2-03 fixture",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "create main",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create both",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create removed",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create disabled",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create eyeball",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create first",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create second",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create off",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create deleted",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create disabledStock",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create eyeballStock",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create bothStock",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create removedStock",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "soft delete excluded design",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "soft delete excluded batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read design stock summary",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "design summary matches derived creatable stock",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read design stock summary",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "design summary matches derived creatable stock",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read excluded batch book inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "excluded batches retain book inventory and reserve",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read excluded batch book inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "excluded batches retain book inventory and reserve",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read excluded batch book inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "excluded batches retain book inventory and reserve",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read excluded batch book inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "excluded batches retain book inventory and reserve",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read excluded batch book inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "excluded batches retain book inventory and reserve",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "list cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "paged cardbatches contract",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "list cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "paged cardbatches contract",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "stock summary spans batch pages and excludes disabled/deleted stock",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "create looseQso",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create loose",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create awaitingQso",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create awaiting",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create sentQso",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create sent",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create receivedQso",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create received",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create hiddenQso",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create hidden",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create releasedQso",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create released",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read design stock summary",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "design summary matches derived creatable stock",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read hidden",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "soft delete occupied card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read hidden",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "soft delete retains Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read design stock summary",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "design summary matches derived creatable stock",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read released",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "release creation card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "release clears current QSO association",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read design stock summary",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "design summary matches derived creatable stock",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read inventory after release",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "release returns occupied stock without consuming reserve",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "create reserveQso",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create reserve",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read design stock summary",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "design summary matches derived creatable stock",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read awaiting",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete awaiting",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "completed awaiting enters MADE",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read awaiting",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create awaitingParcel",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read sent",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete sent",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "completed sent enters MADE",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read sent",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create sentParcel",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read received",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete received",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "completed received enters MADE",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read received",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create receivedParcel",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "dispatch sent",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "dispatch received",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read private receipt link",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "receipt link response has only path",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "receipt link identifies fixture parcel",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "anonymous receipt confirmation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "anonymous receipt confirmed",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "list cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "paged cards contract",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "list cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "paged cards contract",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy Card list still pages with total and distinct second page",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read loose",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card list adds delivery to the existing summary; CardView stays unchanged",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "list cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "paged cards contract",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "filtered cards has exact IDs and total",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "list cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "paged cards contract",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "filtered cards has exact IDs and total",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "list cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "paged cards contract",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "filtered cards has exact IDs and total",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "list cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "paged cards contract",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "filtered cards has exact IDs and total",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "list cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "paged cards contract",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "filtered cards has exact IDs and total",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "list cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "paged cards contract",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "filtered cards has exact IDs and total",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "list cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "paged cards contract",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "filtered cards has exact IDs and total",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "list cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "paged cards contract",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "filtered cards has exact IDs and total",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "list cards/deleted",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "paged cards/deleted contract",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "filtered cards/deleted has exact IDs and total",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "list audit-pending",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "paged audit-pending contract",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "audit-pending accepts combined Card filters",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "reject invalid delivery",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "reject invalid stage",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "reject invalid released",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "reject invalid released",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "reject invalid released",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "deleted list rejects invalid boolean",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "pending list rejects invalid delivery",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "unshared operator cannot read new Card",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "unshared operator cannot read stock summary",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "stock summary validates count, uniqueness and existence",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "stock summary validates count, uniqueness and existence",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "stock summary validates count, uniqueness and existence",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "stock summary validates count, uniqueness and existence",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "stock summary validates count, uniqueness and existence",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "list cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "paged cards contract",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "list cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "paged cards contract",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "list cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "paged cards contract",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "list cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "paged cards contract",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "delivery filtering occurs before totals and page slicing",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "foreign instance cannot resolve fixture Card",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "foreign instance cannot resolve fixture design",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "read foreign instance filtered cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "foreign design and batch filters reveal no fixture cards",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read foreign instance filtered cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "foreign design and batch filters reveal no fixture cards",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "grant private fixture read access",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "P03 READ cannot view deleted cards",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "grant P03 OPERATE in private fixture",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "list cards/deleted",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "paged cards/deleted contract",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "filtered cards/deleted has exact IDs and total",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "hidden design summary still requires P03 MANAGE",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "read reserve",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete unpacked rework fixture",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "return unpacked card into REWORK",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "list cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "paged cards contract",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "filtered cards has exact IDs and total",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read design stock summary",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "design summary matches derived creatable stock",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "list cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "paged cards contract",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "list cards/deleted",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "paged cards/deleted contract",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freeze final main",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final both",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final removed",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final disabled",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final eyeball",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final first",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final second",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final off",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final deleted",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final disabledStock",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final eyeballStock",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final bothStock",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final removedStock",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final loose",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final awaiting",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final sent",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final received",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final hidden",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final released",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final reserve",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final awaitingParcel",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final sentParcel",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final receivedParcel",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final query result",
+      "status": 200,
+      "passed": true
+    }
+  ],
+  "checkCount": 245,
+  "passedCheckCount": 245,
+  "passed": true
+}

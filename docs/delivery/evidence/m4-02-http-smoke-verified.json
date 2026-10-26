@@ -1,0 +1,862 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T16:22:22.619842+00:00",
+  "mode": "smoke",
+  "run": "verified",
+  "step": "freeze completed cards and derived inventory for restart readback",
+  "passed": true,
+  "checkCount": 170,
+  "passedCheckCount": 170,
+  "checks": [
+    {
+      "check": "create isolated BI1M402 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create design",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create batch",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read capacity design",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read smoke batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "capacity two design and sufficient inventory are available",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "create singleA",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create singleB",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create singleOther",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create overA",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create overB",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create overC",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create differentA",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create differentB",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read smoke batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create card singleMultiCard",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create card singleMultiCard",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read smoke batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "two-QSO card occupies one card and repeated request does not double-count",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read before snapshot edit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read singleA",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "edit one selected card snapshot",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read singleA",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "editing one card snapshot changes neither source QSO nor the other snapshot",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read smoke batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create card rejectOverCapacity",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "read smoke batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "over-capacity card request changes no inventory",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "create card rejectDifferentCalls",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "create card rejectOccupiedQso",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "read smoke batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "different-call and already-occupied requests change no inventory",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "create bulk1",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create bulk2",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create bulk3",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create ownSuffix",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create otherSuffix",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create missingCall",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read missingCall",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "edit missingCall",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "preview task capacitySplit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "list persisted card build tasks",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "task listing returns the persisted preview",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read task items capacitySplit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "three matching QSO split into two physical cards at capacity two",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "base full-call group keeps both callsigns exact",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "own-call and counterpart suffixes form separate groups",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "QSO missing a full callsign is excluded from card creation",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read task capacitySplit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read capacity design",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read smoke batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirm task capacitySplit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read task capacitySplit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read task capacitySplit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "task reaches a durable terminal or paused state: capacitySplit",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "bulk capacity split task completes",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read task items capacitySplit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "bulk1 belongs to one created physical card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "bulk2 belongs to one created physical card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "bulk3 belongs to one created physical card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "ownSuffix belongs to one created physical card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "otherSuffix belongs to one created physical card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "missingCall is excluded from card creation",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read task items capacitySplit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze capacitySplit card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze capacitySplit card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze capacitySplit card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze capacitySplit card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create filtered1",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create filtered2",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "preview task filterAll",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read task filterAll",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "current filtered result selection captures all matching QSO records",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read task filterAll",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read capacity design",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read smoke batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirm task filterAll",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read task filterAll",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read task filterAll",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "task reaches a durable terminal or paused state: filterAll",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "filtered-result task completes",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read task items filterAll",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "filtered1 belongs to one created physical card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "filtered2 belongs to one created physical card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read task items filterAll",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze filterAll card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create stale1",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create stale2",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create freshGroup",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "preview task staleAndFresh",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read task staleAndFresh",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read task staleAndFresh",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read stale1",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "edit stale1",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read task staleAndFresh",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read capacity design",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read smoke batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirm task staleAndFresh",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read task staleAndFresh",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read task staleAndFresh",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "task reaches a durable terminal or paused state: staleAndFresh",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "stale group does not stop later batch groups",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read task items staleAndFresh",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "stale1 is excluded from card creation",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "stale2 is excluded from card creation",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freshGroup belongs to one created physical card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "QSO version change skips the complete planned card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read task items staleAndFresh",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze staleAndFresh card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create versionA",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create versionB",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "preview task versionChange",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read task versionChange",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read task versionChange",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read capacity design",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "update smoke design",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read smoke batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "update smoke batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read task versionChange",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read capacity design",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read smoke batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirm task versionChange",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read task versionChange",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "task reaches a durable terminal or paused state: versionChange",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "task pauses after card design and batch versions change",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read task versionChange",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "continue task versionChange",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "task continues after current design and batch versions are supplied",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read task versionChange",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read task versionChange",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "task reaches a durable terminal or paused state: versionChange",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "task resumes after current stock versions are reviewed",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read task items versionChange",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze versionChange card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create shrinkA",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create shrinkB",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "preview task capacityShrink",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read task capacityShrink",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read task capacityShrink",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read capacity design",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "update smoke design",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read task capacityShrink",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read capacity design",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read smoke batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirm task capacityShrink",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read task capacityShrink",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "task reaches a durable terminal or paused state: capacityShrink",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read task capacityShrink",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "continue task capacityShrink",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "capacity shrink rejects original planned card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "capacity shrink leaves the uncreated original group paused",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "selection over 5000 is rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "foreign-instance QSO cannot be selected into this task",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "ungranted operator cannot preview card build",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "ungranted operator cannot read card build tasks",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "read smoke batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read capacity design",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read task items capacitySplit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read task items filterAll",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read task items staleAndFresh",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read task items versionChange",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final M4-02 card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final M4-02 card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final M4-02 card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final M4-02 card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final M4-02 card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final M4-02 card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final M4-02 card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze final M4-02 card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M4-02 fixture and derived inventory frozen for ordinary-package restart",
+      "status": "pass",
+      "passed": true
+    }
+  ]
+}

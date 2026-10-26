@@ -1,0 +1,211 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T16:04:20.089641+00:00",
+  "mode": "smoke",
+  "step": "bulk capacity split, full-call grouping and missing-call exclusion",
+  "passed": false,
+  "checkCount": 40,
+  "passedCheckCount": 39,
+  "checks": [
+    {
+      "check": "create isolated BI1M402 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create design",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create batch",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read capacity design",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read smoke batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "capacity two design and sufficient inventory are available",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "create singleA",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create singleB",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create singleOther",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create overA",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create overB",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create overC",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create differentA",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create differentB",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read smoke batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create card singleMultiCard",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create card singleMultiCard",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read smoke batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "two-QSO card occupies one card and repeated request does not double-count",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read before snapshot edit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read singleA",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "edit one selected card snapshot",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read singleA",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "editing one card snapshot changes neither source QSO nor the other snapshot",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read smoke batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create card rejectOverCapacity",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "read smoke batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "over-capacity card request changes no inventory",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "create card rejectDifferentCalls",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "create card rejectOccupiedQso",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "read smoke batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "different-call and already-occupied requests change no inventory",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "create bulk1",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create bulk2",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create bulk3",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create ownSuffix",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create otherSuffix",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create missingCall",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read missingCall",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "edit missingCall",
+      "status": 400,
+      "passed": false
+    }
+  ]
+}

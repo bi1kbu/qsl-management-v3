@@ -16,7 +16,13 @@ public class Card extends AbstractExtension {
     private AuditEvent pendingAudit;
     private CardImage image;
     private Production production;
+    private Note note;
     private List<ReturnRecord> returnHistory;
+
+    public Note getNote() { return note; }
+    public void setNote(Note value) { note = value; }
+
+    public record Note(String text, String actor, Instant at) { }
 
     public List<ReturnRecord> getReturnHistory() { return returnHistory == null ? List.of() : returnHistory; }
     public void setReturnHistory(List<ReturnRecord> value) { returnHistory = List.copyOf(value); }
@@ -88,10 +94,11 @@ public class Card extends AbstractExtension {
                 .collect(Collectors.toUnmodifiableSet());
         }
 
-        public Spec editedContentBy(QsoFields fields, String actor, Instant at) {
-            var previous = qsoSnapshots.getFirst();
-            var snapshot = new QsoSnapshot(previous.qsoId(), previous.activityId(), fields, previous.activityName());
-            return new Spec(callsignId, cardDesignId, batchId, designName, List.of(snapshot), stage,
+        public Spec editedContentBy(String qsoId, QsoFields fields, String actor, Instant at) {
+            var snapshots = qsoSnapshots.stream().map(previous -> previous.qsoId().equals(qsoId)
+                ? new QsoSnapshot(previous.qsoId(), previous.activityId(), fields, previous.activityName())
+                : previous).toList();
+            return new Spec(callsignId, cardDesignId, batchId, designName, snapshots, stage,
                 released, deleted, release, deletion, createdBy, createdAt, actor, at);
         }
 

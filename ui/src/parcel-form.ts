@@ -8,6 +8,45 @@ export function recipientCallsignSuggestion(fullCallsign: string): string {
   return parts.length === 2 && /^(P|M|MM|AM|QRP)$/.test(parts[1] ?? '') ? (parts[0] ?? '') : ''
 }
 
+export interface ParcelQsoSnapshotHint {
+  qsoId: string
+  call: string | null
+  address: string | null
+}
+
+export interface ParcelAddressCandidate {
+  address: string
+  qsoIds: string[]
+}
+
+export function parcelQsoHints(snapshots: ParcelQsoSnapshotHint[]) {
+  const calls = snapshots.map(({ call }) => (call ?? '').trim())
+  const hasMissingCall = calls.length === 0 || calls.some((call) => !call)
+  const distinctCalls = new Set(calls.filter(Boolean).map((call) => call.toUpperCase()))
+  const callsignStatus = hasMissingCall
+    ? 'MISSING'
+    : distinctCalls.size > 1
+      ? 'MIXED'
+      : 'CONSISTENT'
+  const fullCallsign = callsignStatus === 'CONSISTENT' ? (calls[0] ?? '') : ''
+
+  const addresses = new Map<string, ParcelAddressCandidate>()
+  for (const snapshot of snapshots) {
+    const address = (snapshot.address ?? '').trim()
+    if (!address) continue
+    const candidate = addresses.get(address)
+    if (candidate) candidate.qsoIds.push(snapshot.qsoId)
+    else addresses.set(address, { address, qsoIds: [snapshot.qsoId] })
+  }
+
+  return {
+    callsignStatus,
+    fullCallsign,
+    recipientCallsign: fullCallsign ? recipientCallsignSuggestion(fullCallsign) : '',
+    addressCandidates: [...addresses.values()],
+  }
+}
+
 export function emptyPostalContact(): PostalContact {
   return {
     recipient: '',

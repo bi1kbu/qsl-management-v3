@@ -31,6 +31,7 @@ const content = useScopedRequest<Card>()
 const status = useScopedRequest<CardSummary>()
 const actions = useScopedRequest<CardActions>()
 const form = ref<QsoInput>()
+const selectedQsoId = ref('')
 const baseline = ref('')
 const dirty = computed(() => !!form.value && JSON.stringify(form.value) !== baseline.value)
 const saving = ref(false)
@@ -61,10 +62,36 @@ watch([content.failure, status.failure, actions.failure], (values) => {
 function accept(card: Card) {
   content.data.value = card
   status.data.value = cardSummary(card)
-  const snapshot = card.qsoSnapshots[0]
-  form.value = card.qsoSnapshots.length === 1 && snapshot ? qsoToForm(snapshot) : undefined
+  const snapshot =
+    card.qsoSnapshots.find((qso) => qso.qsoId === selectedQsoId.value) ?? card.qsoSnapshots[0]
+  selectedQsoId.value = snapshot?.qsoId ?? ''
+  form.value = snapshot ? qsoToForm(snapshot) : undefined
   baseline.value = JSON.stringify(form.value)
   needsReload.value = false
+}
+
+function chooseSnapshot(qsoId: string) {
+  const card = content.data.value
+  const snapshot = card?.qsoSnapshots.find((qso) => qso.qsoId === qsoId)
+  if (!snapshot || qsoId === selectedQsoId.value || busy.value) return
+  const select = () => {
+    selectedQsoId.value = qsoId
+    form.value = qsoToForm(snapshot)
+    baseline.value = JSON.stringify(form.value)
+    errors.value = []
+  }
+  if (!dirty.value) {
+    select()
+    return
+  }
+  Dialog.warning({
+    title: '放弃当前通联的未保存更正？',
+    description: '切换通联将丢弃当前表单中的未保存输入。',
+    confirmText: '放弃并切换',
+    cancelText: '继续编辑',
+    showCancel: true,
+    onConfirm: select,
+  })
 }
 
 async function load() {
@@ -145,7 +172,7 @@ async function save(confirmedInput?: string) {
   let saved = false
   try {
     accept(
-      await cardApi.updateCard(props.instance.callsignId, cardId.value, {
+      await cardApi.updateCardQso(props.instance.callsignId, cardId.value, selectedQsoId.value, {
         ...form.value,
         version: content.data.value.version,
         confirmIncomplete: missing.length > 0,
@@ -269,6 +296,22 @@ async function retryAudit() {
           `状态：${cardStageText(status.data.value)}${status.data.value.deleted ? '；已软删除' : ''}。当前没有编辑权限。`
         "
       />
+      <VCard v-if="content.data.value?.qsoSnapshots.length" title="选择要更正的通联">
+        <p class="qsl-mb-3 qsl-text-sm qsl-text-gray-600">
+          更正只更新这张卡内对应的独立快照，不回写原始 QSO，也不调整卡片分组。
+        </p>
+        <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
+          <VButton
+            v-for="snapshot in content.data.value.qsoSnapshots"
+            :key="snapshot.qsoId"
+            :type="snapshot.qsoId === selectedQsoId ? 'secondary' : undefined"
+            :disabled="busy || loading"
+            @click="chooseSnapshot(snapshot.qsoId)"
+            >{{ snapshot.stationCallsign }} ↔ {{ snapshot.call || '未知' }} ·
+            {{ snapshot.qsoDate }} · {{ snapshot.qsoId }}</VButton
+          >
+        </div>
+      </VCard>
       <form v-if="form" class="qsl-space-y-4" novalidate @submit.prevent="save()">
         <QsoFieldsForm :allow-incomplete="true" v-model="form" :disabled="!canEdit" />
         <VButton
@@ -281,11 +324,11 @@ async function retryAudit() {
         >
       </form>
       <VAlert
-        v-else
+        v-else-if="content.data.value && !content.data.value.qsoSnapshots.length"
         :closable="false"
         type="info"
-        title="本页仅支持单条通联卡片"
-        description="请返回详情查看这张卡的全部已保存内容。"
+        title="这张卡没有可更正的通联快照"
+        description="请返回卡片详情查看保存内容。"
       />
     </template>
     <VButton

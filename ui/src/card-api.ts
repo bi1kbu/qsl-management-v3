@@ -11,11 +11,34 @@ export interface Page<T> {
   total: number
 }
 
+export interface CardFilters {
+  cardDesignId?: string
+  batchId?: string
+  stage?: 'CREATION' | 'REWORK' | 'MADE'
+  released?: boolean
+  delivery?: 'UNPACKED' | 'AWAITING_DISPATCH' | 'DISPATCHED' | 'RECEIVED' | 'RETURN_PENDING'
+}
+
+export interface CardListItem extends CardSummary {
+  delivery: NonNullable<CardFilters['delivery']>
+}
+
+export interface DesignInventory {
+  cardDesignId: string
+  creatable: number
+  anomaly: boolean
+}
+
 export interface CardDesign {
   cardDesignId: string
   callsignId: string
   version: number
   name: string
+  qsoCapacity: number
+  purpose: 'QSL' | 'EYEBALL' | 'BOTH'
+  designVersion: string | null
+  enabled: boolean
+  deleted: boolean
   createdBy: string
   createdAt: string
   updatedBy: string
@@ -37,6 +60,8 @@ export interface CardBatch {
   version: number
   cardDesignId: string
   name: string
+  enabled: boolean
+  deleted: boolean
   totalQuantity: number
   initialAvailable: number
   occupied: number
@@ -46,6 +71,12 @@ export interface CardBatch {
   createdAt: string
   updatedBy: string
   updatedAt: string
+  auditPending: boolean
+}
+
+export interface CardDesignOrder {
+  version: number
+  items: { cardDesignId: string; name: string; enabled: boolean }[]
   auditPending: boolean
 }
 
@@ -94,6 +125,7 @@ export interface CardSummary {
 
 export type CardAction =
   | 'EDIT'
+  | 'EDIT_NOTE'
   | 'COMPLETE'
   | 'RETURN_TO_PRODUCTION'
   | 'RETURN_TO_CREATION'
@@ -111,6 +143,15 @@ export interface CardActions {
   returnPending: boolean
 }
 
+export interface CardNote {
+  cardId: string
+  version: number
+  text: string | null
+  updatedBy: string | null
+  updatedAt: string | null
+  auditPending: boolean
+}
+
 export interface Card extends Omit<CardSummary, 'qsoCount'> {
   image: CardImage | null
   currentQsoIds: string[]
@@ -120,10 +161,36 @@ export interface Card extends Omit<CardSummary, 'qsoCount'> {
 }
 
 export const cardApi = {
-  async designs(callsignId: string, page = 1) {
+  async stockSummary(callsignId: string, cardDesignIds: string[]) {
+    const params = new URLSearchParams()
+    cardDesignIds.forEach((id) => params.append('cardDesignId', id))
+    return (
+      await axiosInstance.get<{ items: DesignInventory[] }>(
+        `${scope(callsignId)}/stock-summary?${params.toString()}`,
+      )
+    ).data
+  },
+  async designOrder(callsignId: string) {
+    return (await axiosInstance.get<CardDesignOrder>(`${scope(callsignId)}/carddesign-order`)).data
+  },
+  async updateDesignOrder(callsignId: string, input: { version: number; designIds: string[] }) {
+    return (
+      await axiosInstance.put<CardDesignOrder>(`${scope(callsignId)}/carddesign-order`, input)
+    ).data
+  },
+  async retryDesignOrderAudit(callsignId: string) {
+    return (
+      await axiosInstance.post<CardDesignOrder>(`${scope(callsignId)}/carddesign-order/retry-audit`)
+    ).data
+  },
+  async designs(
+    callsignId: string,
+    page = 1,
+    options: { deleted?: boolean; selectable?: boolean } = {},
+  ) {
     return (
       await axiosInstance.get<Page<CardDesign>>(`${scope(callsignId)}/carddesigns`, {
-        params: { page, size: 20 },
+        params: { page, size: 20, ...options },
       })
     ).data
   },
@@ -136,9 +203,45 @@ export const cardApi = {
   },
   async createDesign(
     callsignId: string,
-    input: { requestId: string; name: string; imageAttachmentName: string | null },
+    input: {
+      requestId: string
+      name: string
+      qsoCapacity: number
+      purpose: CardDesign['purpose']
+      designVersion: string | null
+      enabled: boolean
+      imageAttachmentName: string | null
+    },
   ) {
     return (await axiosInstance.post<CardDesign>(`${scope(callsignId)}/carddesigns`, input)).data
+  },
+  async updateDesign(
+    callsignId: string,
+    designId: string,
+    input: {
+      version: number
+      name: string
+      qsoCapacity: number
+      purpose: CardDesign['purpose']
+      designVersion: string | null
+      enabled: boolean
+      imageAttachmentName: string | null
+    },
+  ) {
+    return (
+      await axiosInstance.put<CardDesign>(
+        `${scope(callsignId)}/carddesigns/${encodeURIComponent(designId)}`,
+        input,
+      )
+    ).data
+  },
+  async softDeleteDesign(callsignId: string, designId: string, version: number) {
+    return (
+      await axiosInstance.post<CardDesign>(
+        `${scope(callsignId)}/carddesigns/${encodeURIComponent(designId)}/soft-delete`,
+        { version },
+      )
+    ).data
   },
   async retryDesignAudit(callsignId: string, designId: string) {
     return (
@@ -147,11 +250,43 @@ export const cardApi = {
       )
     ).data
   },
-  async batches(callsignId: string, designId: string, page = 1) {
+  async batches(
+    callsignId: string,
+    designId: string,
+    page = 1,
+    options: { deleted?: boolean; selectable?: boolean } = {},
+  ) {
     return (
       await axiosInstance.get<Page<CardBatch>>(`${scope(callsignId)}/cardbatches`, {
-        params: { page, size: 20, cardDesignId: designId },
+        params: { page, size: 20, cardDesignId: designId, ...options },
       })
+    ).data
+  },
+  async updateBatch(
+    callsignId: string,
+    batchId: string,
+    input: {
+      version: number
+      name: string
+      totalQuantity: number
+      initialAvailable: number
+      enabled: boolean
+      reason: string | null
+    },
+  ) {
+    return (
+      await axiosInstance.put<CardBatch>(
+        `${scope(callsignId)}/cardbatches/${encodeURIComponent(batchId)}`,
+        input,
+      )
+    ).data
+  },
+  async softDeleteBatch(callsignId: string, batchId: string, version: number) {
+    return (
+      await axiosInstance.post<CardBatch>(
+        `${scope(callsignId)}/cardbatches/${encodeURIComponent(batchId)}/soft-delete`,
+        { version },
+      )
     ).data
   },
   async batch(callsignId: string, batchId: string) {
@@ -180,17 +315,17 @@ export const cardApi = {
       )
     ).data
   },
-  async cards(callsignId: string, page = 1) {
+  async cards(callsignId: string, page = 1, filters: CardFilters = {}) {
     return (
-      await axiosInstance.get<Page<CardSummary>>(`${scope(callsignId)}/cards`, {
-        params: { page, size: 20 },
+      await axiosInstance.get<Page<CardListItem>>(`${scope(callsignId)}/cards`, {
+        params: { ...filters, page, size: 20 },
       })
     ).data
   },
-  async deletedCards(callsignId: string, page = 1) {
+  async deletedCards(callsignId: string, page = 1, filters: CardFilters = {}) {
     return (
-      await axiosInstance.get<Page<CardSummary>>(`${scope(callsignId)}/cards/deleted`, {
-        params: { page, size: 20 },
+      await axiosInstance.get<Page<CardListItem>>(`${scope(callsignId)}/cards/deleted`, {
+        params: { ...filters, page, size: 20 },
       })
     ).data
   },
@@ -198,6 +333,25 @@ export const cardApi = {
     return (
       await axiosInstance.get<CardActions>(
         `${scope(callsignId)}/cards/${encodeURIComponent(cardId)}/actions`,
+      )
+    ).data
+  },
+  async note(callsignId: string, cardId: string) {
+    return (
+      await axiosInstance.get<CardNote>(
+        `${scope(callsignId)}/cards/${encodeURIComponent(cardId)}/note`,
+      )
+    ).data
+  },
+  async updateNote(
+    callsignId: string,
+    cardId: string,
+    input: { version: number; text: string | null },
+  ) {
+    return (
+      await axiosInstance.put<CardNote>(
+        `${scope(callsignId)}/cards/${encodeURIComponent(cardId)}/note`,
+        input,
       )
     ).data
   },
@@ -230,10 +384,10 @@ export const cardApi = {
       )
     ).data
   },
-  async pendingCards(callsignId: string, page = 1) {
+  async pendingCards(callsignId: string, page = 1, filters: CardFilters = {}) {
     return (
-      await axiosInstance.get<Page<CardSummary>>(`${scope(callsignId)}/audit-pending`, {
-        params: { page, size: 20 },
+      await axiosInstance.get<Page<CardListItem>>(`${scope(callsignId)}/audit-pending`, {
+        params: { ...filters, page, size: 20 },
       })
     ).data
   },
@@ -250,6 +404,19 @@ export const cardApi = {
     return (
       await axiosInstance.put<Card>(
         `${scope(callsignId)}/cards/${encodeURIComponent(cardId)}`,
+        input,
+      )
+    ).data
+  },
+  async updateCardQso(
+    callsignId: string,
+    cardId: string,
+    qsoId: string,
+    input: QsoInput & { version: number; confirmIncomplete?: boolean },
+  ) {
+    return (
+      await axiosInstance.put<Card>(
+        `${scope(callsignId)}/cards/${encodeURIComponent(cardId)}/qsos/${encodeURIComponent(qsoId)}`,
         input,
       )
     ).data
@@ -282,7 +449,14 @@ export const cardApi = {
   },
   async createCard(
     callsignId: string,
-    input: { requestId: string; batchId: string; qsoIds: string[] },
+    input: {
+      requestId: string
+      batchId: string
+      qsoIds: string[]
+      qsoVersions?: Record<string, number>
+      designVersion?: number
+      batchVersion?: number
+    },
   ) {
     return (await axiosInstance.post<Card>(`${scope(callsignId)}/cards`, input)).data
   },

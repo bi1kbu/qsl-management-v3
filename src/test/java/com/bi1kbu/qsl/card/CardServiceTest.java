@@ -142,6 +142,31 @@ class CardServiceTest {
     }
 
     @Test
+    void newQslCardRejectsDisabledDeletedAndEyeballOnlyStock() {
+        var originalDesign = design.getSpec();
+        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", CardDesign.Purpose.EYEBALL,
+            null, true, false, "alice", CREATED_AT, "alice", CREATED_AT));
+        assertStatus(409, () -> service.create(alice, INSTANCE, request()).block());
+        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", CardDesign.Purpose.QSL,
+            null, false, false, "alice", CREATED_AT, "alice", CREATED_AT));
+        assertStatus(409, () -> service.create(alice, INSTANCE, request()).block());
+        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", CardDesign.Purpose.QSL,
+            null, true, true, "alice", CREATED_AT, "alice", CREATED_AT));
+        assertStatus(409, () -> service.create(alice, INSTANCE, request()).block());
+        design.setSpec(originalDesign);
+        var oldBatch = batch.getSpec();
+        batch.setSpec(new CardBatch.Spec(INSTANCE, DESIGN, "首批", 200, 180,
+            false, false, "alice", CREATED_AT, "alice", CREATED_AT));
+        assertStatus(409, () -> service.create(alice, INSTANCE, request()).block());
+        batch.setSpec(new CardBatch.Spec(INSTANCE, DESIGN, "首批", 200, 180,
+            true, true, "alice", CREATED_AT, "alice", CREATED_AT));
+        assertStatus(409, () -> service.create(alice, INSTANCE, request()).block());
+        batch.setSpec(oldBatch);
+        assertThat(service.create(alice, INSTANCE, request()).block()).isNotNull();
+        assertThat(cards).hasSize(1);
+    }
+
+    @Test
     void createCopiesKnownFieldsAndUnknownsWithoutWritingBackToQso() {
         var created = service.create(alice, INSTANCE, request()).block();
 
@@ -162,6 +187,175 @@ class CardServiceTest {
         });
         verify(client, never()).update(any(Qso.class));
         assertThat(service.get(alice, INSTANCE, created.cardId()).block()).isEqualTo(created);
+    }
+
+    @Test
+    void multiQsoCardChecksAllPreviewsAndPreservesBothSnapshotsOnReleaseAndRetry() {
+        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", CardDesign.Purpose.QSL,
+            null, true, false, 2L, "alice", CREATED_AT, "alice", CREATED_AT));
+        design.getMetadata().setVersion(7L);
+        qsos.put("qso-b", qso(INSTANCE, "qso-b", "bg4abc/p "));
+        qsos.get(QSO).getMetadata().setVersion(5L);
+        qsos.get("qso-b").getMetadata().setVersion(5L);
+        when(client.countBy(eq(Card.class), any(ListOptions.class))).thenReturn(Mono.just(0L));
+        var request = new CardModels.CreateCard(UUID.randomUUID().toString(), BATCH,
+            List.of(QSO, "qso-b"), Map.of(QSO, 5L, "qso-b", 5L), 7L, 1L);
+
+        var created = service.create(alice, INSTANCE, request).block();
+
+        assertThat(created.qsoSnapshots()).extracting(CardModels.QsoSnapshotView::qsoId)
+            .containsExactly(QSO, "qso-b");
+        assertThat(created.qsoSnapshots().get(1).call()).isEqualTo("bg4abc/p ");
+        assertThat(created.currentQsoIds()).containsExactlyInAnyOrder(QSO, "qso-b");
+        qsos.get(QSO).getMetadata().setVersion(6L);
+        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", CardDesign.Purpose.QSL,
+            null, true, false, 1L, "alice", CREATED_AT, "alice", CREATED_AT));
+        design.getMetadata().setVersion(8L);
+        assertThat(service.create(alice, INSTANCE, request).block()).isEqualTo(created);
+        var released = service.release(alice, INSTANCE, created.cardId(),
+            new CardModels.ChangeCard(created.version())).block();
+        assertThat(released.currentQsoIds()).isEmpty();
+        assertThat(released.qsoSnapshots()).isEqualTo(created.qsoSnapshots());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"deleted", "version", "occupied"})
+    void unavailableSecondQsoRejectsTheWholeCardWithoutSavingTheFirstSnapshot(String failure) {
+        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", CardDesign.Purpose.QSL,
+            null, true, false, 2L, "alice", CREATED_AT, "alice", CREATED_AT));
+        qsos.put("qso-b", qso(INSTANCE, "qso-b", "BG4ABC/P"));
+        qsos.get(QSO).getMetadata().setVersion(5L);
+        qsos.get("qso-b").getMetadata().setVersion(5L);
+        when(client.countBy(eq(Card.class), any(ListOptions.class))).thenReturn(Mono.just(0L));
+        var expectedReason = CardCreationConflict.Reason.QSO_UNAVAILABLE;
+        if (failure.equals("deleted")) {
+            qsos.get("qso-b").setDeleted(true);
+        } else if (failure.equals("version")) {
+            qsos.get("qso-b").getMetadata().setVersion(6L);
+            expectedReason = CardCreationConflict.Reason.QSO_CHANGED;
+        } else {
+            when(client.countBy(eq(Card.class), any(ListOptions.class)))
+                .thenReturn(Mono.just(0L), Mono.just(1L));
+        }
+        var command = new CardModels.CreateCard(UUID.randomUUID().toString(), BATCH,
+            List.of(QSO, "qso-b"), Map.of(QSO, 5L, "qso-b", 5L), null, null);
+        var reason = expectedReason;
+
+        assertThatThrownBy(() -> service.create(alice, INSTANCE, command).block())
+            .isInstanceOfSatisfying(CardCreationConflict.class, error ->
+                assertThat(error.reasonCode()).isEqualTo(reason));
+
+        assertThat(cards).isEmpty();
+        assertThat(events).isEmpty();
+        verify(client, never()).create(any(Card.class));
+        verify(client, never()).update(any(Qso.class));
+    }
+
+    @Test
+    void multiQsoReleaseAuditFailureClearsAllRelationsAndRecoveryKeepsOneReleaseReceipt() {
+        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", CardDesign.Purpose.QSL,
+            null, true, false, 2L, "alice", CREATED_AT, "alice", CREATED_AT));
+        qsos.put("qso-b", qso(INSTANCE, "qso-b", "BG4ABC/P"));
+        var command = new CardModels.CreateCard(UUID.randomUUID().toString(), BATCH,
+            List.of(QSO, "qso-b"));
+        var created = service.create(alice, INSTANCE, command).block();
+        var releaseCommand = new CardModels.ChangeCard(created.version());
+        when(audit.append(any(AuditEvent.class))).thenReturn(Mono.error(
+            new IllegalStateException("audit storage unavailable")));
+
+        assertStatus(503, () -> service.release(alice, INSTANCE, created.cardId(), releaseCommand).block());
+        var pending = cards.get(created.cardId());
+        var pendingEvent = pending.getPendingAudit();
+        var release = pending.getSpec().release();
+        assertThat(pending.getSpec().released()).isTrue();
+        assertThat(pending.getSpec().currentQsoIds()).isEmpty();
+        assertThat(pending.getSpec().qsoSnapshots()).extracting(Card.QsoSnapshot::qsoId)
+            .containsExactly(QSO, "qso-b");
+        assertThat(pendingEvent.changes()).contains(
+            new AuditEvent.Change("currentQsoIds", "qso-a,qso-b", ""));
+
+        successfulAudit();
+        var recovered = serviceAfterIndexRebuild();
+        var complete = recovered.release(alice, INSTANCE, created.cardId(), releaseCommand).block();
+        var retry = recovered.release(alice, INSTANCE, created.cardId(), releaseCommand).block();
+        assertThat(retry).isEqualTo(complete);
+        assertThat(complete.release()).isEqualTo(release);
+        assertThat(complete.qsoSnapshots()).isEqualTo(created.qsoSnapshots());
+        assertThat(complete.auditPending()).isFalse();
+        assertThat(events.get(pendingEvent.id())).isEqualTo(pendingEvent);
+        assertThat(events.values().stream().filter(event -> event.action().equals("RELEASE"))).hasSize(1);
+        var replacement = recovered.create(alice, INSTANCE, new CardModels.CreateCard(
+            UUID.randomUUID().toString(), BATCH, List.of(QSO, "qso-b"))).block();
+        assertThat(replacement.currentQsoIds()).containsExactlyInAnyOrder(QSO, "qso-b");
+        assertThat(cards.values().stream().filter(card -> !card.getSpec().released())).hasSize(1);
+        assertThat(recovered.create(alice, INSTANCE, command).block()).isEqualTo(complete);
+        verify(client, never()).update(any(Qso.class));
+    }
+
+    @Test
+    void multiQsoCardRejectsOverCapacityAndMismatchedFullCallsignWithoutSaving() {
+        qsos.put("qso-b", qso(INSTANCE, "qso-b", "BG4ABC/P"));
+        when(client.countBy(eq(Card.class), any(ListOptions.class))).thenReturn(Mono.just(0L));
+        var request = new CardModels.CreateCard(UUID.randomUUID().toString(), BATCH,
+            List.of(QSO, "qso-b"));
+        assertThatThrownBy(() -> service.create(alice, INSTANCE, request).block())
+            .isInstanceOfSatisfying(CardCreationConflict.class, error ->
+                assertThat(error.reasonCode()).isEqualTo(CardCreationConflict.Reason.STOCK_UNAVAILABLE));
+        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", CardDesign.Purpose.QSL,
+            null, true, false, 2L, "alice", CREATED_AT, "alice", CREATED_AT));
+        qsos.put("qso-b", qso(INSTANCE, "qso-b", "BG4ABC/MM"));
+        assertThatThrownBy(() -> service.create(alice, INSTANCE, request).block())
+            .isInstanceOfSatisfying(CardCreationConflict.class, error ->
+                assertThat(error.reasonCode()).isEqualTo(CardCreationConflict.Reason.QSO_UNAVAILABLE));
+        assertThat(cards).isEmpty();
+    }
+
+    @Test
+    void cardCreationVersionMismatchHasStableReasonBeforeAnyWrite() {
+        var request = new CardModels.CreateCard(UUID.randomUUID().toString(), BATCH,
+            List.of(QSO), Map.of(QSO, 3L), null, batch.getMetadata().getVersion());
+        qsos.get(QSO).getMetadata().setVersion(4L);
+        assertThatThrownBy(() -> service.create(alice, INSTANCE, request).block())
+            .isInstanceOfSatisfying(CardCreationConflict.class, error ->
+                assertThat(error.reasonCode()).isEqualTo(CardCreationConflict.Reason.QSO_CHANGED));
+        assertThat(cards).isEmpty();
+    }
+
+    @Test
+    void newCardRequiresBothFullCallsignsEvenForOneHistoricalQso() {
+        var source = qsos.get(QSO);
+        var original = source.getSpec();
+        source.setSpec(new Qso.Spec(original.callsignId(), original.activityId(), historicalFields("BG4ABC"),
+            original.createdBy(), original.createdAt(), original.updatedBy(), original.updatedAt()));
+        assertThatThrownBy(() -> service.create(alice, INSTANCE, request()).block())
+            .isInstanceOfSatisfying(CardCreationConflict.class, error ->
+                assertThat(error.reasonCode()).isEqualTo(CardCreationConflict.Reason.QSO_UNAVAILABLE));
+        assertThat(cards).isEmpty();
+    }
+
+    @Test
+    void multiQsoSnapshotEditChangesOnlySelectedSnapshotAndKeepsAssociation() {
+        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", CardDesign.Purpose.QSL,
+            null, true, false, 2L, "alice", CREATED_AT, "alice", CREATED_AT));
+        qsos.put("qso-b", qso(INSTANCE, "qso-b", "BG4ABC/P"));
+        when(client.countBy(eq(Card.class), any(ListOptions.class))).thenReturn(Mono.just(0L));
+        var created = service.create(alice, INSTANCE, new CardModels.CreateCard(
+            UUID.randomUUID().toString(), BATCH, List.of(QSO, "qso-b"))).block();
+        var originalQso = copy(qsos.get("qso-b"), Qso.class);
+
+        assertStatus(409, () -> service.edit(alice, INSTANCE, created.cardId(),
+            confirmedEdit(created.version(), changedFields())).block());
+        assertStatus(404, () -> service.editSnapshot(alice, INSTANCE, created.cardId(), "other-qso",
+            confirmedEdit(created.version(), changedFields())).block());
+        var edited = service.editSnapshot(alice, INSTANCE, created.cardId(), "qso-b",
+            confirmedEdit(created.version(), changedFields())).block();
+
+        assertThat(edited.qsoSnapshots().getFirst()).isEqualTo(created.qsoSnapshots().getFirst());
+        assertThat(edited.qsoSnapshots().get(1).call()).isEqualTo("BG5XYZ");
+        assertThat(edited.currentQsoIds()).containsExactlyInAnyOrder(QSO, "qso-b");
+        assertThat(qsos.get("qso-b")).usingRecursiveComparison().isEqualTo(originalQso);
+        assertThat(edited.qsoSnapshots().get(1).activityId())
+            .isEqualTo(created.qsoSnapshots().get(1).activityId());
     }
 
     @ParameterizedTest
@@ -214,14 +408,15 @@ class CardServiceTest {
         var source = qsos.get(QSO);
         var sourceSpec = source.getSpec();
         source.setImportOrigin(importOrigin());
-        source.setSpec(new Qso.Spec(sourceSpec.callsignId(), sourceSpec.activityId(), historicalFields("BG4ABC"),
+        source.setSpec(new Qso.Spec(sourceSpec.callsignId(), sourceSpec.activityId(),
+            fieldsWithStation(historicalFields("BG4ABC"), "BI1KBU/P"),
             sourceSpec.createdBy(), sourceSpec.createdAt(), sourceSpec.updatedBy(), sourceSpec.updatedAt()));
         var command = request();
         var created = service.create(alice, INSTANCE, command).block();
         var original = created.qsoSnapshots().getFirst();
         assertThat(original.qsoDate()).isNull();
         assertThat(original.timeOn()).isNull();
-        assertThat(original.stationCallsign()).isNull();
+        assertThat(original.stationCallsign()).isEqualTo("BI1KBU/P");
         assertThat(original.mode()).isNull();
         assertThat(original.details()).isNull();
         assertThat(original.txPwr()).isNull();
@@ -231,7 +426,7 @@ class CardServiceTest {
         var changedSource = copy(qsos.get(QSO), Qso.class);
         assertThat(service.create(alice, INSTANCE, command).block().qsoSnapshots()).containsExactly(original);
         var edited = service.edit(alice, INSTANCE, created.cardId(),
-            confirmedEdit(created.version(), historicalFields("BG4ABC/P"))).block();
+            confirmedEdit(created.version(), fieldsWithStation(historicalFields("BG4ABC/P"), "BI1KBU/P"))).block();
         var snapshot = edited.qsoSnapshots().getFirst();
         assertThat(snapshot.call()).isEqualTo("BG4ABC/P");
         assertThat(snapshot.qsoDate()).isNull();
@@ -1140,6 +1335,12 @@ class CardServiceTest {
         return JsonUtils.jsonToObject(json.toString(), QsoFields.class);
     }
 
+    private static QsoFields fieldsWithStation(QsoFields fields, String stationCallsign) {
+        var json = (com.fasterxml.jackson.databind.node.ObjectNode) JsonUtils.mapper().valueToTree(fields);
+        json.put("stationCallsign", stationCallsign);
+        return JsonUtils.jsonToObject(json.toString(), QsoFields.class);
+    }
+
     private static QsoFields historicalFields(String call) {
         return new QsoFields(null, null, null, call, null, null, null,
             null, null, null, null, null, null, null, null, null, null, null, null, null, null);
@@ -1327,6 +1528,9 @@ class CardServiceTest {
             .when(callsigns).requireOperation(alice, INSTANCE, PermissionNode.P03);
         assertThat(service.get(alice, INSTANCE, created.cardId()).block().cardId()).isEqualTo(created.cardId());
         assertThat(service.actions(alice, INSTANCE, created.cardId()).block().allowed()).isEmpty();
+        assertThat(service.note(alice, INSTANCE, created.cardId()).block().text()).isNull();
+        assertStatus(403, () -> service.editNote(alice, INSTANCE, created.cardId(),
+            new CardModels.EditNote(created.version(), "只读不能改")).block());
 
         // A hidden record remains in storage; knowing its ID must not bypass the controlled list.
         service.softDelete(alice, INSTANCE, created.cardId(), new CardModels.ChangeCard(created.version())).block();
@@ -1334,6 +1538,7 @@ class CardServiceTest {
         assertStatus(403, () -> service.status(alice, INSTANCE, created.cardId()).block());
         assertStatus(403, () -> service.actions(alice, INSTANCE, created.cardId()).block());
         assertStatus(403, () -> service.deleted(alice, INSTANCE, 1, 20).block());
+        assertStatus(403, () -> service.note(alice, INSTANCE, created.cardId()).block());
     }
 
     @Test
@@ -1372,6 +1577,135 @@ class CardServiceTest {
             new CardModels.ChangeCard(created.version())).block();
         assertThat(released.released()).isTrue();
         assertThat(released.deleted()).isFalse();
+    }
+
+    @Test
+    void independentNoteChangesDoNotRewriteContentAndKeepBeforeAfterAudit() {
+        var created = service.create(alice, INSTANCE, request()).block();
+        var before = copy(cards.get(created.cardId()), Card.class);
+        var empty = service.note(alice, INSTANCE, created.cardId()).block();
+        assertThat(empty.text()).isNull();
+        assertThat(empty.updatedAt()).isNull();
+        assertThat(empty.updatedBy()).isNull();
+        var saved = service.editNote(alice, INSTANCE, created.cardId(),
+            new CardModels.EditNote(created.version(), "  卡面网格有误\n以原日志核对  ")).block();
+        assertThat(saved.text()).isEqualTo("卡面网格有误\n以原日志核对");
+        assertThat(saved.updatedBy()).isEqualTo("alice");
+        assertThat(saved.updatedAt()).isNotNull();
+        var stored = cards.get(created.cardId());
+        assertThat(stored.getSpec()).isEqualTo(before.getSpec());
+        assertThat(stored.getImage()).isEqualTo(before.getImage());
+        assertThat(stored.getProduction()).isEqualTo(before.getProduction());
+        assertThat(stored.getReturnHistory()).isEqualTo(before.getReturnHistory());
+        assertThat(events.get(created.cardId() + ":note:" + created.version()).changes())
+            .containsExactly(new AuditEvent.Change("note.text", null, saved.text()));
+        assertThat(JsonUtils.mapper().valueToTree(service.get(alice, INSTANCE, created.cardId()).block()).has("note"))
+            .isFalse();
+        assertThat(service.editNote(alice, INSTANCE, created.cardId(),
+            new CardModels.EditNote(saved.version(), saved.text())).block()).isEqualTo(saved);
+        var cleared = service.editNote(alice, INSTANCE, created.cardId(),
+            new CardModels.EditNote(saved.version(), "   ")).block();
+        assertThat(cleared.text()).isNull();
+        assertThat(cleared.updatedBy()).isEqualTo("alice");
+        assertThat(events.get(created.cardId() + ":note:" + saved.version()).changes())
+            .containsExactly(new AuditEvent.Change("note.text", saved.text(), null));
+        assertThat(cards.get(created.cardId()).getSpec()).isEqualTo(before.getSpec());
+        verify(client, never()).update(any(Qso.class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"CREATION", "REWORK", "MADE", "DELETED", "RELEASED"})
+    void noteCanBeMaintainedInEveryExistingCardState(String state) {
+        var current = service.create(alice, INSTANCE, request()).block();
+        if (state.equals("MADE") || state.equals("REWORK")) {
+            current = service.complete(alice, INSTANCE, current.cardId(),
+                new CardModels.CompleteCard(current.version(), Card.ProductionMethod.HANDWRITTEN)).block();
+        }
+        if (state.equals("REWORK")) {
+            current = service.returnToProduction(alice, INSTANCE, current.cardId(),
+                new CardModels.ReturnCard(UUID.randomUUID().toString(), current.version())).block();
+        } else if (state.equals("DELETED")) {
+            current = service.softDelete(alice, INSTANCE, current.cardId(),
+                new CardModels.ChangeCard(current.version())).block();
+        } else if (state.equals("RELEASED")) {
+            current = service.release(alice, INSTANCE, current.cardId(),
+                new CardModels.ChangeCard(current.version())).block();
+        }
+        var before = copy(cards.get(current.cardId()), Card.class);
+        assertThat(service.actions(alice, INSTANCE, current.cardId()).block().allowed()).contains("EDIT_NOTE");
+        var note = service.editNote(alice, INSTANCE, current.cardId(),
+            new CardModels.EditNote(current.version(), "本状态的独立说明")).block();
+        assertThat(service.note(alice, INSTANCE, current.cardId()).block()).isEqualTo(note);
+        assertThat(cards.get(current.cardId()).getSpec()).isEqualTo(before.getSpec());
+        assertThat(cards.get(current.cardId()).getProduction()).isEqualTo(before.getProduction());
+        assertThat(cards.get(current.cardId()).getReturnHistory()).isEqualTo(before.getReturnHistory());
+    }
+
+    @Test
+    void noteValidatesLengthVersionOwnershipAndCurrentPermission() {
+        var card = service.create(alice, INSTANCE, request()).block();
+        assertStatus(400, () -> service.editNote(alice, INSTANCE, card.cardId(),
+            new CardModels.EditNote(null, "说明")).block());
+        assertStatus(400, () -> service.editNote(alice, INSTANCE, card.cardId(),
+            new CardModels.EditNote(card.version(), "文".repeat(2001))).block());
+        var note = service.editNote(alice, INSTANCE, card.cardId(),
+            new CardModels.EditNote(card.version(), "文".repeat(2000))).block();
+        assertStatus(409, () -> service.editNote(alice, INSTANCE, card.cardId(),
+            new CardModels.EditNote(card.version(), "过期覆盖")).block());
+        assertStatus(404, () -> service.editNote(alice, INSTANCE, "missing-card",
+            new CardModels.EditNote(1L, "不存在")).block());
+        assertStatus(403, () -> service.note(alice, "foreign-instance", card.cardId()).block());
+        doReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "实例已封锁")))
+            .when(callsigns).requireOperation(alice, INSTANCE, PermissionNode.P03);
+        assertStatus(403, () -> service.editNote(alice, INSTANCE, card.cardId(),
+            new CardModels.EditNote(note.version(), "禁止写入")).block());
+        assertThat(service.note(alice, INSTANCE, card.cardId()).block()).isEqualTo(note);
+    }
+
+    @Test
+    void noteAuditFailureIsDurableAndRecoveryPreservesOriginalNoteFacts() {
+        var card = service.create(alice, INSTANCE, request()).block();
+        var before = cards.get(card.cardId()).getSpec();
+        when(audit.append(any(AuditEvent.class))).thenReturn(Mono.error(new IllegalStateException("offline")));
+        assertStatus(503, () -> service.editNote(alice, INSTANCE, card.cardId(),
+            new CardModels.EditNote(card.version(), "已保存待补说明")).block());
+        var stored = cards.get(card.cardId());
+        var note = stored.getNote();
+        var event = stored.getPendingAudit();
+        assertThat(note.text()).isEqualTo("已保存待补说明");
+        assertThat(event.action()).isEqualTo("MANUAL_NOTE");
+        assertThat(stored.getSpec()).isEqualTo(before);
+        assertStatus(409, () -> service.editNote(alice, INSTANCE, card.cardId(),
+            new CardModels.EditNote(stored.getMetadata().getVersion(), "不可覆盖")).block());
+        assertStatus(503, () -> service.note(alice, INSTANCE, card.cardId()).block());
+        successfulAudit();
+        service.retryAudit(alice, INSTANCE, card.cardId()).block();
+        assertThat(cards.get(card.cardId()).getNote()).isEqualTo(note);
+        assertThat(cards.get(card.cardId()).getSpec()).isEqualTo(before);
+        assertThat(events.get(event.id())).isEqualTo(event);
+        assertThat(events.values().stream().filter(value -> value.action().equals("MANUAL_NOTE"))).hasSize(1);
+    }
+
+    @Test
+    void noteCannotInvalidateAnUnfinishedParcelReturnOrIgnoreRelationReadFailure() {
+        var card = service.create(alice, INSTANCE, request()).block();
+        var parcel = new Parcel();
+        parcel.setMetadata(RequestIdentity.metadata("parcel-a"));
+        parcel.setSpec(new Parcel.Spec(null, "test", List.of(new Parcel.ConfirmationGroup("group-a",
+            INSTANCE, "BI1KBU", "BG4ABC", List.of(card.cardId()), "test", null)),
+            null, "alice", CREATED_AT, "alice", CREATED_AT));
+        parcel.setReturnTask(new Parcel.ReturnTask(UUID.randomUUID().toString(), card.cardId(),
+            1L, card.version(), "alice", CREATED_AT, false, null));
+        when(client.listAll(eq(Parcel.class), any(ListOptions.class), any(Sort.class)))
+            .thenReturn(Flux.just(parcel));
+        assertStatus(409, () -> service.editNote(alice, INSTANCE, card.cardId(),
+            new CardModels.EditNote(card.version(), "锁定中不写")).block());
+        assertThat(service.actions(alice, INSTANCE, card.cardId()).block().allowed()).doesNotContain("EDIT_NOTE");
+        when(client.listAll(eq(Parcel.class), any(ListOptions.class), any(Sort.class)))
+            .thenReturn(Flux.error(new IllegalStateException("index unavailable")));
+        assertStatus(503, () -> service.editNote(alice, INSTANCE, card.cardId(),
+            new CardModels.EditNote(card.version(), "不能假定无锁")).block());
+        assertThat(cards.get(card.cardId()).getNote()).isNull();
     }
 
     private void successfulAudit() {

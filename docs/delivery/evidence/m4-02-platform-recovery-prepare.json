@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "callsignId": "instance-2f31862a-3c30-3a94-8ea3-80de66e85987",
+  "taskId": "card-build-b86d9391-d5ec-3108-bed6-df4d1cdc6bb4",
+  "qsoId": "qso-bf0d4f04-2f98-3b64-ab5f-b524d713e576",
+  "expectedCardId": "card-f71191dd-898e-3892-867e-8235e9fc8bcb",
+  "batchId": "card-batch-5c1d4d65-73a9-3130-b36c-8476ba35a258",
+  "taskVersion": 3,
+  "processStartMillis": 1792772374936
+}

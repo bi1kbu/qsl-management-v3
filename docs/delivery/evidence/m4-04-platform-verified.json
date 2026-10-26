@@ -1,0 +1,54 @@
+{
+  "runId": "b6cbd041-0877-4958-80b8-b88abab6dd34",
+  "scope": "Halo 2.23.2 single-instance real Extension probe; service restart is simulated",
+  "executedBy": "m0-admin",
+  "startedAt": "2026-10-26T07:31:01.886793677Z",
+  "finishedAt": "2026-10-26T07:31:02.569715634Z",
+  "passed": true,
+  "checks": [
+    {
+      "name": "summary-negative-batch-preserves-other-availability",
+      "passed": true,
+      "startedAt": "2026-10-26T07:31:01.886947887Z",
+      "finishedAt": "2026-10-26T07:31:02.240814493Z",
+      "evidence": {
+        "cardId": "card-62e0db2c-81ed-33cc-85d1-b2f1bc0225ba",
+        "available": -1,
+        "cardDesignId": "card-design-551ac2d1-2742-38ed-8016-3482cdd8dfa5",
+        "healthyBatchId": "card-batch-6d06f13d-a35e-3758-bf93-0141c0642496",
+        "callsignId": "instance-536a1cd2-e3a4-3c62-ac07-2e80887c7dca",
+        "batchId": "card-batch-1f729c5e-e1e0-3740-a103-ac953ad45434",
+        "anomaly": true,
+        "creatable": 4
+      }
+    },
+    {
+      "name": "summary-index-errors-never-become-zero",
+      "passed": true,
+      "startedAt": "2026-10-26T07:31:02.241014006Z",
+      "finishedAt": "2026-10-26T07:31:02.347464086Z",
+      "evidence": {
+        "injectedCountFailure": 503,
+        "callsignId": "instance-432952e3-3427-3ffa-9f05-531f083eb325",
+        "realInventoryUnchanged": 5,
+        "localIndexesNotReady": 503,
+        "injectedEmptyCount": 503,
+        "batchId": "card-batch-f47539db-3575-3bd1-a60f-926a91fc7e64"
+      }
+    },
+    {
+      "name": "delivery-pending-after-membership-removed",
+      "passed": true,
+      "startedAt": "2026-10-26T07:31:02.347631497Z",
+      "finishedAt": "2026-10-26T07:31:02.569711633Z",
+      "evidence": {
+        "callsignId": "instance-8810cd79-dcf7-3a95-8ec7-71b234b32819",
+        "cardDesignId": "card-design-75402fa4-7149-3958-9825-796f13b0eeb1",
+        "completedPending": 0,
+        "unpackedAfterCompletion": 2,
+        "pendingBeforeAndAfterRemoval": 1,
+        "batchId": "card-batch-bb19629b-7e52-3046-b596-c1dd9aa6250f"
+      }
+    }
+  ]
+}

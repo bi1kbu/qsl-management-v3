@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Toast, VAlert, VButton, VCard, VModal } from '@halo-dev/components'
-import { computed, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { writeFailure, type CallsignInstance, type RequestFailure } from '../api'
 import {
@@ -14,6 +14,7 @@ import { cardActionAllowed, cardSummary } from '../card-presentation'
 import AuditPendingNotice from '../components/AuditPendingNotice.vue'
 import CardDelivery from '../components/CardDelivery.vue'
 import CardLifecycleActions from '../components/CardLifecycleActions.vue'
+import CardNotePanel from '../components/CardNotePanel.vue'
 import { cardListQuery } from '../card-navigation'
 import CardStatusDetails from '../components/CardStatusDetails.vue'
 import CardSnapshotDetails from '../components/CardSnapshotDetails.vue'
@@ -30,6 +31,8 @@ const content = useScopedRequest<Card>()
 const status = useScopedRequest<CardSummary>()
 const actions = useScopedRequest<CardActions>()
 const lifecycleBusy = ref(false)
+const noteBusy = ref(false)
+const noteDirty = ref(false)
 const deliveryRevision = ref(0)
 const retrying = ref(false)
 const completing = ref(false)
@@ -37,7 +40,9 @@ const confirmVisible = ref(false)
 const method = ref<ProductionMethod | ''>('')
 const error = ref('')
 const needsReload = ref(false)
-const busy = computed(() => retrying.value || completing.value || lifecycleBusy.value)
+const busy = computed(
+  () => retrying.value || completing.value || lifecycleBusy.value || noteBusy.value,
+)
 const loading = computed(
   () => content.loading.value || status.loading.value || actions.loading.value,
 )
@@ -50,10 +55,11 @@ const canAct = computed(
     actions.data.value.version === content.data.value.version &&
     actions.data.value.version === status.data.value.version &&
     !needsReload.value &&
+    !noteDirty.value &&
     !busy.value &&
     !loading.value,
 )
-useUnsavedForm(ref(false), busy)
+useUnsavedForm(noteDirty, busy)
 
 function accept(card: Card) {
   content.data.value = card
@@ -66,23 +72,31 @@ const loadActions = () =>
   actions.run(() => cardApi.actions(props.instance.callsignId, cardId.value))
 const loadStatus = () =>
   status.run(() => cardApi.cardStatus(props.instance.callsignId, cardId.value))
+// 作用域请求会丢弃旧结果；整条读取链也须在离页或重读后停止后续请求。
+let loadRevision = 0
+onScopeDispose(() => loadRevision++)
 const load = async () => {
+  const revision = ++loadRevision
+  const callsignId = props.instance.callsignId
+  const id = cardId.value
   confirmVisible.value = false
   error.value = ''
   content.clear()
   actions.clear()
-  const currentStatus = await loadStatus()
+  const currentStatus = await status.run(() => cardApi.cardStatus(callsignId, id))
+  if (revision !== loadRevision) return
   if (currentStatus) {
-    const result = await content.run(() => cardApi.card(props.instance.callsignId, cardId.value))
+    const result = await content.run(() => cardApi.card(callsignId, id))
+    if (revision !== loadRevision) return
     if (result) accept(result)
-    await loadActions()
+    await actions.run(() => cardApi.actions(callsignId, id))
   }
 }
 async function refreshLifecycle(failure?: RequestFailure) {
   await load()
   if (failure) error.value = failure.message
 }
-watch(cardId, load, { immediate: true })
+watch([() => props.instance.callsignId, cardId], load, { immediate: true })
 watch([content.failure, status.failure, actions.failure], (values) => {
   for (const value of values) {
     if (value?.forbidden) emit('access-denied', value)
@@ -174,13 +188,29 @@ async function complete() {
       <AuditPendingNotice
         :pending="status.data.value.auditPending"
         :retrying="retrying"
-        :can-retry="instance.permissions.p03AuditRecovery && !completing && !loading"
+        :can-retry="instance.permissions.p03AuditRecovery && !busy && !noteDirty && !loading"
         @retry="retryAudit"
       />
       <VCard title="卡片状态">
         <CardStatusDetails :card="status.data.value" />
       </VCard>
     </template>
+    <CardNotePanel
+      v-if="content.data.value || noteDirty || noteBusy"
+      :instance="instance"
+      :card-id="cardId"
+      :card-version="status.data.value?.version"
+      :actions="actions.data.value"
+      :disabled="
+        retrying || completing || lifecycleBusy || loading || needsReload || !content.data.value
+      "
+      :refresh-token="deliveryRevision"
+      @dirty="noteDirty = $event"
+      @busy="noteBusy = $event"
+      @saved="load"
+      @refresh="load"
+      @access-denied="emit('access-denied', $event)"
+    />
     <RequestState :loading="content.loading.value" :failure="content.failure.value" @retry="load" />
     <template v-if="content.data.value">
       <VAlert
@@ -266,6 +296,7 @@ async function complete() {
       :disabled="
         !instance.permissions.p03Operate ||
         busy ||
+        noteDirty ||
         loading ||
         needsReload ||
         actions.data.value?.version !== status.data.value.version

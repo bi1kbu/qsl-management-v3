@@ -1,0 +1,1704 @@
+{
+  "mode": "smoke",
+  "run": "verified",
+  "checks": [
+    {
+      "check": "create independent BI1M405 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "instance is distinct from earlier fixtures",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "create isolated carddesigns",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated cardbatches",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "derived stock is 200 total, 180 initial, 180 available",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "preview forty-QSO build",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "forty same-pair QSOs plan twenty physical cards at capacity two",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read build preview items",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "preview has exactly twenty ready two-QSO cards",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "retry unchanged build request",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "duplicate build request preserves one task",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "derived stock is 200 total, 180 initial, 180 available",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "confirm twenty-card build",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "poll durable task",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "poll durable task",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "poll durable task",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read completed build results",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "completed task records twenty unique cards and forty assigned QSOs",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "completed build rejects repeated confirmation without creating more cards",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "retry completed build creation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "completed build remains idempotent",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "every generated Card freezes two source snapshots, associations and image A",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "derived stock is 200 total, 180 initial, 160 available",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "occupied QSO rejects another Card request",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "unshared operator cannot read integration Card",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "complete multi-QSO card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "MADE card cannot release before legal return",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "return made card to REWORK",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "soft delete returned multi-QSO card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "return and soft deletion preserve both active associations",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "derived stock is 200 total, 180 initial, 160 available",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "complete multi-QSO card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "MADE card cannot release before legal return",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "return made card to REWORK",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "soft delete returned multi-QSO card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "return and soft deletion preserve both active associations",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "derived stock is 200 total, 180 initial, 160 available",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "legally return REWORK to CREATION",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "release one two-QSO physical card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "release clears every association and preserves content and image",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "retry successful release with original version",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "release retry returns the same released card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "derived stock is 200 total, 180 initial, 161 available",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "legally return REWORK to CREATION",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "release one two-QSO physical card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "release clears every association and preserves content and image",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "retry successful release with original version",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "release retry returns the same released card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "derived stock is 200 total, 180 initial, 162 available",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "four associations clear while other eighteen Cards stay identical",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read carddesigns",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "replace or clear design image",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "design image replacement or clearing actually persists",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all twenty old Card image references remain frozen",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read carddesigns",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "replace or clear design image",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "design image replacement or clearing actually persists",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all twenty old Card image references remain frozen",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "superadmin cannot delete an ever-referenced image",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "ever-referenced image retains its original bytes after design changes",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "superadmin cannot delete an ever-referenced image",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "ever-referenced image retains its original bytes after design changes",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "give each card snapshot its own content",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "give each card snapshot its own content",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "derived stock is 200 total, 180 initial, 162 available",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "edit linked source QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "manual source edit actually changes the intended QSO",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "edit linked source QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "manual source edit actually changes the intended QSO",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "manual source edits preserves all Card fields and both independent snapshots",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "manual source edits preserves the complete derived inventory response",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "upload two source merge rows",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "preview merge source",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirm source import for manual matching",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "poll durable task",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "poll durable task",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read source review rows",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "similar source records require explicit manual merge",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "review explicit source merge target",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "explicitly merge source row into linked QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "manual source merge actually changes the selected linked QSO",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "review explicit source merge target",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "explicitly merge source row into linked QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "manual source merge actually changes the selected linked QSO",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "manual import merges preserves all Card fields and both independent snapshots",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "manual import merges preserves the complete derived inventory response",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "both source rig fields start empty",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "preview selected source batch fill",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirm selected fill",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "poll durable task",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "poll durable task",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "bulk fill actually changes both linked source QSOs",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "source bulk fill preserves all Card fields and both independent snapshots",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "source bulk fill preserves the complete derived inventory response",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "preview linked sources ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "both source QSOs can export ADI",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "download linked sources ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ADI retains both external N/Y source confirmations",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ADI export preserves all Card fields and both independent snapshots",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ADI export preserves the complete derived inventory response",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "preview linked sources ADX",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "both source QSOs can export ADX",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "download linked sources ADX",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ADX retains both external N/Y source confirmations",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ADX export preserves all Card fields and both independent snapshots",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ADX export preserves the complete derived inventory response",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "export preview and download preserve all source QSO fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read system delivery facts",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "external confirmation values do not become system delivery or receipt facts",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "build preview, repeated preview, get and items are audited",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "full multi-QSO card reads are audited",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "ADI export preview and download are audited",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "ADX export preview and download are audited",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read carddesigns",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze task or result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze task or result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze task or result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze task or result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze task or result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze task or result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze source provenance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze source provenance",
+      "status": 200,
+      "passed": true
+    }
+  ],
+  "checkCount": 339,
+  "passedCheckCount": 339,
+  "passed": true
+}

@@ -1,0 +1,13 @@
+{
+  "at": "2026-10-23T17:10:19.421669+00:00",
+  "version": "3.0.0-m4.3.0",
+  "sha256": "272a1467b39d5d0b4fd92f4d98326aea8057ed6df0323e277ebd48ab43e9626c",
+  "passed": true,
+  "checks": [
+    "desktop note survives actual Docker restart",
+    "desktop note did not change original card business values",
+    "installed ordinary plugin version matches",
+    "ordinary JAR contains no test Probe classes",
+    "ordinary JAR contains no bundled Jackson classes"
+  ]
+}

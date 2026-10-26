@@ -337,6 +337,25 @@ export default definePlugin({
             meta: { title: 'QSL 制卡', permissions, menu: { name: 'QSL 制卡', priority: 30 } },
           },
           {
+            path: 'builds',
+            name: 'QslCardBuildsSection',
+            component: RouterView,
+            meta: { title: '批量建卡', permissions },
+            children: [
+              {
+                path: '',
+                name: 'QslCardBuilds',
+                component: () => import('./views/CardBuilds.vue'),
+              },
+              {
+                path: ':taskId',
+                name: 'QslCardBuildDetail',
+                component: () => import('./views/CardBuilds.vue'),
+                meta: { title: '批量建卡任务' },
+              },
+            ],
+          },
+          {
             path: 'packing',
             name: 'QslParcelCreate',
             component: () => import('./views/ParcelCreate.vue'),

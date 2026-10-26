@@ -17,19 +17,25 @@ import com.bi1kbu.qsl.qso.QsoChanges;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
+import reactor.core.publisher.Flux;
 import run.halo.app.extension.ListOptions;
 import run.halo.app.extension.PageRequestImpl;
 import run.halo.app.extension.ReactiveExtensionClient;
 
 @Component
 public class CardService {
+    private static final Sort CARD_ORDER = Sort.by(Sort.Order.desc("metadata.creationTimestamp"),
+        Sort.Order.asc("metadata.name"));
     private final ReactiveExtensionClient client;
     private final CallsignService callsigns;
     private final StockService stock;
@@ -59,66 +65,98 @@ public class CardService {
             .flatMap(instance -> {
             String id = RequestIdentity.name("card", callsignId + ":" + actor.username(), input.requestId());
             String batchId = InputText.required(input.batchId(), "批次编号", 128);
-            if (input.qsoIds() == null || input.qsoIds().size() != 1) {
-                return Mono.error(InputText.invalid("每张卡须选择一条 QSO"));
-            }
-            String qsoId = InputText.required(input.qsoIds().getFirst(), "QSO 编号", 128);
+            List<String> qsoIds = requestedQsoIds(input.qsoIds());
+            Map<String, Long> qsoVersions = requestedVersions(input.qsoVersions(), qsoIds);
+            requirePreviewVersion(input.designVersion());
+            requirePreviewVersion(input.batchVersion());
             return client.fetch(Card.class, id)
                 .flatMap(card -> {
                     var spec = card.getSpec();
                     // Compare the command, not today's QSO/design content with yesterday's snapshot.
                     if (!spec.callsignId().equals(callsignId) || !spec.createdBy().equals(actor.username())
                         || !spec.batchId().equals(batchId)
-                        || !spec.qsoSnapshots().stream().map(Card.QsoSnapshot::qsoId).toList().equals(List.of(qsoId))) {
+                        || !spec.qsoSnapshots().stream().map(Card.QsoSnapshot::qsoId).toList().equals(qsoIds)) {
                         return Mono.error(conflict("此请求编号已用于其他建卡内容，请重新发起"));
                     }
                     return parcels.forCard(callsignId, id).doOnNext(ParcelCardRelations.Relation::requireNoReturn)
                         .then(completePending(card, "CREATE")).flatMap(current -> readContent(actor, current));
                 })
-                .switchIfEmpty(Mono.defer(() -> qsoOperations.run(() -> newCard(actor, callsignId, id, batchId, qsoId))))
+                .switchIfEmpty(Mono.defer(() -> qsoOperations.run(() -> newCard(actor, callsignId, id,
+                    batchId, qsoIds, qsoVersions, input.designVersion(), input.batchVersion()))))
                 .flatMap(this::cardView);
         }));
     }
 
-    private Mono<Card> newCard(Actor actor, String callsignId, String id, String batchId, String qsoId) {
-        return stock.requireBatch(callsignId, batchId).flatMap(batch -> stock.inventory(batch)
+    private Mono<Card> newCard(Actor actor, String callsignId, String id, String batchId,
+                               List<String> qsoIds, Map<String, Long> qsoVersions,
+                               Long designVersion, Long batchVersion) {
+        return stock.requireBatch(callsignId, batchId)
+            .onErrorMap(ResponseStatusException.class, error -> error.getStatusCode() == HttpStatus.NOT_FOUND
+                ? new CardCreationConflict(HttpStatus.NOT_FOUND, CardCreationConflict.Reason.STOCK_UNAVAILABLE,
+                    "当前实例中不存在此批次") : error)
+            .flatMap(batch -> stock.inventory(batch)
             .flatMap(inventory -> {
+                if (batchVersion != null && !batchVersion.equals(batch.getMetadata().getVersion())) {
+                    return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_CHANGED,
+                        "批次已变化，请刷新预览"));
+                }
                 if (batch.getPendingAudit() != null) {
-                    return Mono.error(conflict("批次创建审计尚待补记，请先在库存管理中完成补记"));
+                    return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
+                        "批次创建审计尚待补记，请先在库存管理中完成补记"));
+                }
+                if (!batch.getSpec().isEnabled() || batch.getSpec().isDeleted()) {
+                    return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
+                        "批次已禁用或软删除，不能新建卡片"));
                 }
                 if (inventory.anomaly()) {
-                    return Mono.error(conflict("批次库存出现负数，已暂停建卡，请人工核对"));
+                    return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
+                        "批次库存出现负数，已暂停建卡，请人工核对"));
                 }
-                if (inventory.available() == 0) {
-                    return Mono.error(conflict("批次可用库存不足"));
+                if (inventory.available() <= 0) {
+                    return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
+                        "批次可用库存不足"));
                 }
-                return stock.requireDesign(callsignId, batch.getSpec().cardDesignId());
+                return stock.requireDesign(callsignId, batch.getSpec().cardDesignId())
+                    .onErrorMap(ResponseStatusException.class, error -> error.getStatusCode() == HttpStatus.NOT_FOUND
+                        ? new CardCreationConflict(HttpStatus.NOT_FOUND, CardCreationConflict.Reason.STOCK_UNAVAILABLE,
+                            "当前实例中不存在此卡款") : error);
             })
             .flatMap(design -> {
-                if (design.getPendingAudit() != null) {
-                    return Mono.error(conflict("卡款创建审计尚待补记，请先在库存管理中完成补记"));
+                if (designVersion != null && !designVersion.equals(design.getMetadata().getVersion())) {
+                    return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_CHANGED,
+                        "卡款已变化，请刷新预览"));
                 }
-                return client.fetch(Qso.class, qsoId)
-                .filter(qso -> qso.getSpec().callsignId().equals(callsignId))
-                .switchIfEmpty(Mono.error(notFound("本实例中不存在此 QSO")))
-                .flatMap(qso -> {
-                    if (qso.getDeleted()) { return Mono.error(conflict("此 QSO 已软删除，不能用于新建卡片")); }
-                    return currentCardCount(qsoId).flatMap(count -> {
-                    if (count != 0) {
-                        return Mono.error(conflict("此 QSO 已关联未释放卡片，软删除不会解除关联"));
-                    }
+                if (design.getPendingAudit() != null) {
+                    return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
+                        "卡款创建审计尚待补记，请先在库存管理中完成补记"));
+                }
+                if (!design.getSpec().isEnabled() || design.getSpec().isDeleted()) {
+                    return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
+                        "卡款已禁用或软删除，不能新建卡片"));
+                }
+                if (design.getSpec().effectivePurpose() == CardDesign.Purpose.EYEBALL) {
+                    return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
+                        "此卡款仅用于眼球业务，不能新建 QSL 卡片"));
+                }
+                if (qsoIds.size() > design.getSpec().effectiveQsoCapacity()) {
+                    return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
+                        "所选 QSO 数量超过卡款通联容量"));
+                }
+                return Flux.fromIterable(qsoIds)
+                    .concatMap(qsoId -> snapshot(callsignId, qsoId, qsoVersions.get(qsoId)))
+                    .collectList().flatMap(snapshots -> {
+                    requireMatchingCallsigns(snapshots);
                     var card = new Card();
                     Instant now = Instant.now();
                     card.setMetadata(RequestIdentity.metadata(id));
                     card.setSpec(new Card.Spec(callsignId, design.getMetadata().getName(), batchId,
-                        design.getSpec().name(), List.of(new Card.QsoSnapshot(qsoId,
-                            qso.getSpec().activityId(), qso.getSpec().fields(), qso.getActivityName())), Card.Stage.CREATION,
+                        design.getSpec().name(), snapshots, Card.Stage.CREATION,
                         false, false, null, null, actor.username(), now, actor.username(), now));
                     card.setImage(design.getImage());
                     var changes = new ArrayList<>(List.of(
                         new AuditEvent.Change("cardDesignId", null, design.getMetadata().getName()),
                         new AuditEvent.Change("batchId", null, batchId),
-                        new AuditEvent.Change("qsoIds", null, qsoId),
+                        new AuditEvent.Change("qsoIds", null, String.join(",", qsoIds)),
                         new AuditEvent.Change("stage", null, Card.Stage.CREATION.name()),
                         new AuditEvent.Change("released", null, "false"),
                         new AuditEvent.Change("deleted", null, "false")));
@@ -128,9 +166,75 @@ public class CardService {
                     }
                     card.setPendingAudit(event(card, actor, now, "CREATE", "create", changes));
                     return operations.write(client.create(card)).flatMap(this::savePendingAudit);
-                    });
                 });
             }));
+    }
+
+    private Mono<Card.QsoSnapshot> snapshot(String callsignId, String qsoId, Long expectedVersion) {
+        return client.fetch(Qso.class, qsoId)
+            .filter(qso -> qso.getSpec().callsignId().equals(callsignId))
+            .switchIfEmpty(Mono.error(new CardCreationConflict(HttpStatus.NOT_FOUND,
+                CardCreationConflict.Reason.QSO_UNAVAILABLE, "本实例中不存在此 QSO")))
+            .flatMap(qso -> {
+                if (expectedVersion != null && !expectedVersion.equals(qso.getMetadata().getVersion())) {
+                    return Mono.error(creationConflict(CardCreationConflict.Reason.QSO_CHANGED,
+                        "QSO 已变化，请刷新预览"));
+                }
+                if (qso.getDeleted() || qso.getPendingAudit() != null || qso.getPendingReference() != null) {
+                    return Mono.error(creationConflict(CardCreationConflict.Reason.QSO_UNAVAILABLE,
+                        "QSO 已软删除或有待完成操作，不能用于新建卡片"));
+                }
+                if (callsignKey(qso.getSpec().fields().stationCallsign()) == null
+                    || callsignKey(qso.getSpec().fields().call()) == null) {
+                    return Mono.error(creationConflict(CardCreationConflict.Reason.QSO_UNAVAILABLE,
+                        "QSO 双方实际完整呼号须已填写才能新建卡片"));
+                }
+                return currentCardCount(qsoId).flatMap(count -> count != 0
+                    ? Mono.error(creationConflict(CardCreationConflict.Reason.QSO_UNAVAILABLE,
+                        "此 QSO 已关联未释放卡片，软删除不会解除关联"))
+                    : Mono.just(new Card.QsoSnapshot(qsoId, qso.getSpec().activityId(),
+                        qso.getSpec().fields(), qso.getActivityName())));
+            });
+    }
+
+    private static List<String> requestedQsoIds(List<String> input) {
+        if (input == null || input.isEmpty()) { throw InputText.invalid("每张卡须选择至少一条 QSO"); }
+        var ids = input.stream().map(id -> InputText.required(id, "QSO 编号", 128)).toList();
+        if (new HashSet<>(ids).size() != ids.size()) { throw InputText.invalid("同一 QSO 不得重复选择"); }
+        return ids;
+    }
+
+    private static Map<String, Long> requestedVersions(Map<String, Long> input, List<String> ids) {
+        if (input == null) { return Map.of(); }
+        if (!input.keySet().equals(new HashSet<>(ids)) || input.values().stream().anyMatch(v -> v == null || v < 0)) {
+            throw InputText.invalid("QSO 预览版本须对应全部已选 QSO 且为非负整数");
+        }
+        return input;
+    }
+
+    private static void requirePreviewVersion(Long version) {
+        if (version != null && version < 0) { throw InputText.invalid("预览版本须为非负整数"); }
+    }
+
+    private static void requireMatchingCallsigns(List<Card.QsoSnapshot> snapshots) {
+        if (snapshots.size() < 2) { return; }
+        var first = snapshots.getFirst().fields();
+        String station = callsignKey(first.stationCallsign());
+        String call = callsignKey(first.call());
+        if (station == null || call == null || snapshots.stream().skip(1).anyMatch(snapshot ->
+            !station.equals(callsignKey(snapshot.fields().stationCallsign()))
+                || !call.equals(callsignKey(snapshot.fields().call())))) {
+            throw creationConflict(CardCreationConflict.Reason.QSO_UNAVAILABLE,
+                "合卡 QSO 的双方实际完整呼号须一致且均已填写");
+        }
+    }
+
+    private static String callsignKey(String value) {
+        return value == null || value.isBlank() ? null : value.strip().toUpperCase(Locale.ROOT);
+    }
+
+    private static CardCreationConflict creationConflict(CardCreationConflict.Reason reason, String message) {
+        return new CardCreationConflict(reason, message);
     }
 
     public Mono<CardModels.CardView> get(Actor actor, String callsignId, String cardId) {
@@ -154,50 +258,83 @@ public class CardService {
     }
 
     public Mono<CardModels.Cards> list(Actor actor, String callsignId, int page, int size) {
-        return listing(actor, callsignId, page, size, false);
+        return list(actor, callsignId, CardQuery.page(page, size));
+    }
+
+    public Mono<CardModels.Cards> list(Actor actor, String callsignId, CardQuery query) {
+        return listing(actor, callsignId, query, false);
     }
 
     public Mono<CardModels.Cards> deleted(Actor actor, String callsignId, int page, int size) {
-        return listing(actor, callsignId, page, size, true);
+        return deleted(actor, callsignId, CardQuery.page(page, size));
     }
 
-    private Mono<CardModels.Cards> listing(Actor actor, String callsignId, int page, int size, boolean deleted) {
-        if (page < 1 || size < 1 || size > 100) {
-            return Mono.error(InputText.invalid("页码须大于 0，每页条数须为 1–100"));
-        }
+    public Mono<CardModels.Cards> deleted(Actor actor, String callsignId, CardQuery query) {
+        return listing(actor, callsignId, query, true);
+    }
+
+    private Mono<CardModels.Cards> listing(Actor actor, String callsignId, CardQuery query, boolean deleted) {
         return operations.run(() -> (deleted
             ? requireDeletedCardAccess(actor, callsignId)
             : callsigns.requireAccessible(actor, callsignId)).flatMap(instance ->
-            client.listBy(Card.class, ListOptions.builder()
-                    .andQuery(equal("spec.callsignId", callsignId))
-                    .andQuery(equal("spec.deleted", Boolean.toString(deleted))).build(),
-                PageRequestImpl.of(page, size, Sort.by(Sort.Order.desc("metadata.creationTimestamp"),
-                    Sort.Order.asc("metadata.name"))))
-                .map(result -> new CardModels.Cards(result.getItems().stream()
-                    .map(CardModels.CardSummary::from).toList(), page, size, result.getTotal()))));
+            listCards(callsignId, query, deleted, false)));
     }
 
     public Mono<CardModels.Cards> pending(Actor actor, String callsignId, int page, int size) {
-        if (page < 1 || size < 1 || size > 100) {
-            return Mono.error(InputText.invalid("页码须大于 0，每页条数须为 1–100"));
-        }
+        return pending(actor, callsignId, CardQuery.page(page, size));
+    }
+
+    public Mono<CardModels.Cards> pending(Actor actor, String callsignId, CardQuery query) {
         return operations.run(() -> callsigns.requireAccessible(actor, callsignId).flatMap(instance ->
             callsigns.permissions(actor, instance).flatMap(permissions -> {
-                var options = ListOptions.builder().andQuery(equal("spec.callsignId", callsignId))
-                    .andQuery(equal("auditPending", "true"));
-                if (!permissions.viewDeletedCards()) {
-                    options.andQuery(equal("spec.deleted", "false"));
-                }
-                return client.listBy(Card.class, options.build(),
-                    PageRequestImpl.of(page, size, Sort.by(Sort.Order.desc("metadata.creationTimestamp"),
-                        Sort.Order.asc("metadata.name"))))
-                    .map(result -> new CardModels.Cards(result.getItems().stream()
-                        .map(CardModels.CardSummary::from).toList(), page, size, result.getTotal()));
+                var options = query.options(callsignId,
+                    permissions.viewDeletedCards() ? null : false, true);
+                return listCards(callsignId, query, options);
             })));
+    }
+
+    private Mono<CardModels.Cards> listCards(String callsignId, CardQuery query,
+                                             boolean deleted, boolean pendingOnly) {
+        return listCards(callsignId, query, query.options(callsignId, deleted, pendingOnly));
+    }
+
+    private Mono<CardModels.Cards> listCards(String callsignId, CardQuery query, ListOptions options) {
+        if (query.delivery() == null) {
+            return client.listBy(Card.class, options,
+                    PageRequestImpl.of(query.page(), query.size(), CARD_ORDER))
+                .onErrorMap(error -> unavailableCardList(error))
+                .flatMap(result -> parcels.deliveries(callsignId).map(deliveries ->
+                    new CardModels.Cards(result.getItems().stream()
+                        .map(card -> CardModels.CardListItem.from(card,
+                            deliveries.getOrDefault(card.getMetadata().getName(), CardQuery.Delivery.UNPACKED)))
+                        .toList(), query.page(), query.size(), result.getTotal())));
+        }
+        return client.listAll(Card.class, options, CARD_ORDER)
+            .collectList().onErrorMap(error -> unavailableCardList(error))
+            .flatMap(cards -> parcels.deliveries(callsignId).map(deliveries -> {
+                var matched = cards.stream().filter(card -> query.delivery() ==
+                    deliveries.getOrDefault(card.getMetadata().getName(), CardQuery.Delivery.UNPACKED)).toList();
+                int from = (int) Math.min((long) (query.page() - 1) * query.size(), matched.size());
+                int to = (int) Math.min((long) from + query.size(), matched.size());
+                return new CardModels.Cards(matched.subList(from, to).stream()
+                    .map(card -> CardModels.CardListItem.from(card, query.delivery())).toList(),
+                    query.page(), query.size(), matched.size());
+            }));
+    }
+
+    private static Throwable unavailableCardList(Throwable error) {
+        return error instanceof ResponseStatusException ? error
+            : new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                "卡片索引不可用，无法查询卡片列表", error);
     }
 
     public Mono<CardModels.CardView> edit(Actor actor, String callsignId, String cardId,
                                         CardModels.EditCard input) {
+        return editSnapshot(actor, callsignId, cardId, null, input);
+    }
+
+    public Mono<CardModels.CardView> editSnapshot(Actor actor, String callsignId, String cardId,
+                                                 String qsoId, CardModels.EditCard input) {
         return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
             .flatMap(instance ->
             requireCard(callsignId, cardId).flatMap(card -> parcels.forCard(callsignId, cardId).flatMap(relation -> {
@@ -211,10 +348,14 @@ public class CardService {
                     return Mono.error(conflict("已完成制卡的内容不能直接编辑，须按退回流程处理"));
                 }
                 matchVersion(card, input.version());
-                if (spec.qsoSnapshots().size() != 1) {
+                if (qsoId == null && spec.qsoSnapshots().size() != 1) {
                     return Mono.error(conflict("当前编辑入口仅支持单条 QSO 卡片"));
                 }
-                var snapshot = spec.qsoSnapshots().getFirst();
+                String selectedId = qsoId == null ? spec.qsoSnapshots().getFirst().qsoId()
+                    : InputText.required(qsoId, "QSO 编号", 128);
+                var snapshot = spec.qsoSnapshots().stream()
+                    .filter(item -> item.qsoId().equals(selectedId)).findFirst()
+                    .orElseThrow(() -> notFound("卡片中不存在此 QSO 快照"));
                 var fields = QsoInput.validateEdit(input, snapshot.fields());
                 QsoInput.requireIncompleteConfirmation(fields, input.confirmIncomplete());
                 QsoInput.requireFrequencyConfirmation(fields, input.confirmFrequencyConflict());
@@ -225,7 +366,7 @@ public class CardService {
                     return readContent(actor, card);
                 }
                 Instant now = Instant.now();
-                card.setSpec(spec.editedContentBy(fields, actor.username(), now));
+                card.setSpec(spec.editedContentBy(selectedId, fields, actor.username(), now));
                 card.setPendingAudit(event(card, actor, now, "MANUAL_UPDATE", "edit:" + input.version(), changes));
                 return operations.write(client.update(card)).flatMap(this::savePendingAudit);
             })).flatMap(this::cardView)));
@@ -266,6 +407,42 @@ public class CardService {
                     new AuditEvent.Change("production.at", previousProduction == null ? null : previousProduction.at().toString(), now.toString()))));
                 return operations.write(client.update(card)).flatMap(this::savePendingAudit);
             })).flatMap(this::cardView)));
+    }
+
+    public Mono<CardModels.NoteView> note(Actor actor, String callsignId, String cardId) {
+        return operations.run(() -> callsigns.requireAccessible(actor, callsignId)
+            .then(requireReadableCard(actor, callsignId, cardId))
+            .flatMap(card -> readNote(actor, card)).map(CardModels.NoteView::from));
+    }
+
+    public Mono<CardModels.NoteView> editNote(Actor actor, String callsignId, String cardId,
+                                            CardModels.EditNote input) {
+        return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
+            .then(requireCard(callsignId, cardId))
+            .flatMap(card -> parcels.forCard(callsignId, cardId).flatMap(relation -> {
+                // The return task captured this Card version; a note cannot invalidate its recovery.
+                relation.requireNoReturn();
+                requireVersion(input.version());
+                requireNoPending(card);
+                matchVersion(card, input.version());
+                String text = InputText.optional(input.text(), "独立说明", 2000);
+                String previous = card.getNote() == null ? null : card.getNote().text();
+                if (java.util.Objects.equals(text, previous)) { return readNote(actor, card); }
+                Instant now = Instant.now();
+                // Keep production content and its business timestamps frozen even after delivery.
+                card.setNote(new Card.Note(text, actor.username(), now));
+                card.setPendingAudit(event(card, actor, now, "MANUAL_NOTE", "note:" + input.version(),
+                    List.of(new AuditEvent.Change("note.text", previous, text))));
+                return operations.write(client.update(card)).flatMap(this::savePendingAudit);
+            })).map(CardModels.NoteView::from));
+    }
+
+    private Mono<Card> readNote(Actor actor, Card card) {
+        return audit.append(event(card, actor, Instant.now(), "READ_NOTE", "note-read:" + UUID.randomUUID(),
+                List.of()))
+            .onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                "读取审计保存失败，本次未返回独立说明", error))
+            .thenReturn(card);
     }
 
     public Mono<CardModels.CardView> release(Actor actor, String callsignId, String cardId,
@@ -328,9 +505,10 @@ public class CardService {
                     } else if (card.getPendingAudit() != null) {
                         blocking = "卡片尚有操作审计待补记";
                     } else {
+                        allowed.add("EDIT_NOTE");
                         if (!spec.deleted()) { allowed.add("SOFT_DELETE"); }
                         if (relation.dispatched()) {
-                            blocking = "卡片已投递，不能退回、更正或释放";
+                            blocking = "卡片已投递，不能退回、更正制卡内容或释放";
                         } else if (!spec.released()) {
                             if (spec.stage() == Card.Stage.MADE) { allowed.add("RETURN_TO_PRODUCTION"); }
                             if (relation.parcelId() == null) {

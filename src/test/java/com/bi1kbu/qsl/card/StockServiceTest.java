@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -25,6 +26,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
+import org.springframework.data.domain.Sort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -36,6 +38,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
 import run.halo.app.extension.ListOptions;
+import run.halo.app.extension.ListResult;
+import run.halo.app.extension.PageRequest;
 import run.halo.app.extension.ReactiveExtensionClient;
 import run.halo.app.infra.utils.JsonUtils;
 
@@ -67,6 +71,10 @@ class StockServiceTest {
         when(images.view(null)).thenReturn(Mono.empty());
         when(client.fetch(eq(CardDesign.class), anyString())).thenAnswer(invocation ->
             Mono.fromSupplier(() -> copy(designs.get(invocation.getArgument(1)))));
+        when(client.fetch(eq(CardDesignOrder.class), anyString())).thenReturn(Mono.empty());
+        when(client.listAll(eq(CardDesign.class), any(ListOptions.class), any(Sort.class)))
+            .thenAnswer(invocation -> reactor.core.publisher.Flux.defer(() ->
+                reactor.core.publisher.Flux.fromIterable(designs.values().stream().map(StockServiceTest::copy).toList())));
         when(client.create(any(CardDesign.class))).thenAnswer(invocation -> Mono.fromSupplier(() -> {
             CardDesign design = invocation.getArgument(0);
             design.getMetadata().setVersion(1L);
@@ -111,6 +119,31 @@ class StockServiceTest {
         assertThatThrownBy(() -> service.createDesign(alice, "instance-a",
             new StockModels.CreateDesign(request.requestId(), "另一卡款", null)).block())
             .hasMessageContaining("409");
+    }
+
+    @Test
+    void designCapacityDefaultsToOneAndCanBeChangedWithoutChangingOriginalCreateReceipt() {
+        String requestId = UUID.randomUUID().toString();
+        var created = service.createDesign(alice, "instance-a",
+            new StockModels.CreateDesign(requestId, "测试卡款", null)).block();
+        assertThat(created.qsoCapacity()).isEqualTo(1);
+        var updated = service.updateDesign(alice, "instance-a", created.cardDesignId(),
+            new StockModels.UpdateDesign(created.version(), "测试卡款", CardDesign.Purpose.QSL,
+                null, true, null, 3L)).block();
+        assertThat(updated.qsoCapacity()).isEqualTo(3);
+        assertThat(service.createDesign(alice, "instance-a",
+            new StockModels.CreateDesign(requestId, "测试卡款", null)).block().qsoCapacity()).isEqualTo(3);
+        assertThatThrownBy(() -> service.createDesign(alice, "instance-a",
+            new StockModels.CreateDesign(requestId, "测试卡款", null, null, null, null, 2L)).block())
+            .hasMessageContaining("409");
+    }
+
+    @Test
+    void designCapacityMustBePositive() {
+        assertThatThrownBy(() -> service.createDesign(alice, "instance-a",
+            new StockModels.CreateDesign(UUID.randomUUID().toString(), "测试卡款", null,
+                null, null, null, 0L)).block()).hasMessageContaining("400");
+        assertThat(designs).isEmpty();
     }
 
     @ParameterizedTest
@@ -489,6 +522,227 @@ class StockServiceTest {
     }
 
     @Test
+    void designEditRetainsOriginalImageAndCreateRetryDoesNotOverwriteCurrentContent() {
+        var firstImage = new CardImage("image-a", "/image-a.png");
+        var secondImage = new CardImage("image-b", "/image-b.png");
+        when(images.select(alice, "image-a")).thenReturn(Mono.just(firstImage));
+        when(images.select(alice, "image-b")).thenReturn(Mono.just(secondImage));
+        when(images.view(firstImage)).thenReturn(Mono.just(mock(CardImageService.ImageView.class)));
+        when(images.view(secondImage)).thenReturn(Mono.just(mock(CardImageService.ImageView.class)));
+        var request = new StockModels.CreateDesign(UUID.randomUUID().toString(), "原名", "image-a",
+            CardDesign.Purpose.QSL, "一版", true);
+        var created = service.createDesign(alice, "instance-a", request).block();
+
+        var updated = service.updateDesign(alice, "instance-a", created.cardDesignId(),
+            new StockModels.UpdateDesign(created.version(), "新名", CardDesign.Purpose.BOTH,
+                "二版", false, "image-b")).block();
+        assertThat(updated.name()).isEqualTo("新名");
+        assertThat(updated.enabled()).isFalse();
+        assertThat(updated.purpose()).isEqualTo(CardDesign.Purpose.BOTH);
+        assertThat(designs.get(created.cardDesignId()).imagesForRetention())
+            .containsExactly(secondImage, firstImage);
+        assertThat(service.createDesign(alice, "instance-a", request).block()).isEqualTo(updated);
+        assertThatThrownBy(() -> service.createDesign(alice, "instance-a",
+            new StockModels.CreateDesign(request.requestId(), "新名", "image-a")).block())
+            .hasMessageContaining("409");
+        assertThat(events).hasSize(2);
+    }
+
+    @Test
+    void designCannotReuseOldImagePathOrEditWithStaleVersion() {
+        var original = new CardImage("image-a", "/same.png");
+        when(images.select(alice, "image-a")).thenReturn(Mono.just(original));
+        when(images.select(alice, "image-b")).thenReturn(Mono.just(new CardImage("image-b", "/same.png")));
+        when(images.view(original)).thenReturn(Mono.just(mock(CardImageService.ImageView.class)));
+        var created = service.createDesign(alice, "instance-a",
+            new StockModels.CreateDesign(UUID.randomUUID().toString(), "卡款", "image-a")).block();
+        var changed = new StockModels.UpdateDesign(created.version(), "新名", CardDesign.Purpose.QSL,
+            null, true, "image-b");
+        assertThatThrownBy(() -> service.updateDesign(alice, "instance-a", created.cardDesignId(), changed).block())
+            .hasMessageContaining("409");
+        assertThat(designs.get(created.cardDesignId()).imagesForRetention()).containsExactly(original);
+        assertThatThrownBy(() -> service.updateDesign(alice, "instance-a", created.cardDesignId(),
+            new StockModels.UpdateDesign(1L, "新名", CardDesign.Purpose.QSL,
+                null, true, "image-a")).block()).hasMessageContaining("409");
+    }
+
+    @Test
+    void designNameEditKeepsCurrentAttachmentWithoutReselectingOwnership() {
+        var image = new CardImage("image-a", "/image-a.png");
+        when(images.select(alice, "image-a")).thenReturn(Mono.just(image));
+        when(images.view(image)).thenReturn(Mono.just(mock(CardImageService.ImageView.class)));
+        var created = service.createDesign(alice, "instance-a",
+            new StockModels.CreateDesign(UUID.randomUUID().toString(), "原名", "image-a")).block();
+        when(images.select(alice, "image-a")).thenReturn(Mono.error(
+            new ResponseStatusException(HttpStatus.BAD_REQUEST, "当前附件不再归本人")));
+
+        var edited = service.updateDesign(alice, "instance-a", created.cardDesignId(),
+            new StockModels.UpdateDesign(created.version(), "更名", CardDesign.Purpose.QSL,
+                null, true, "image-a")).block();
+        assertThat(edited.name()).isEqualTo("更名");
+        assertThat(designs.get(created.cardDesignId()).imagesForRetention()).containsExactly(image);
+        verify(images, times(1)).select(alice, "image-a");
+    }
+
+    @Test
+    void deletedDesignAndBatchRemainStoredAndCannotBeEdited() {
+        var batch = createBatch(20, 18);
+        var design = service.getDesign(alice, "instance-a", batch.cardDesignId()).block();
+        var deletedDesign = service.softDeleteDesign(alice, "instance-a", design.cardDesignId(),
+            new StockModels.ChangeStock(design.version())).block();
+        assertThat(deletedDesign.deleted()).isTrue();
+        assertThatThrownBy(() -> service.createBatch(alice, "instance-a",
+            new StockModels.CreateBatch(UUID.randomUUID().toString(), design.cardDesignId(),
+                "另一批", 10L, 10L)).block()).hasMessageContaining("409");
+        assertThatThrownBy(() -> service.updateDesign(alice, "instance-a", design.cardDesignId(),
+            new StockModels.UpdateDesign(deletedDesign.version(), "更名", CardDesign.Purpose.QSL,
+                null, true, null)).block()).hasMessageContaining("409");
+        var deletedBatch = service.softDeleteBatch(alice, "instance-a", batch.batchId(),
+            new StockModels.ChangeStock(batch.version())).block();
+        assertThat(deletedBatch.deleted()).isTrue();
+        assertThat(service.getBatch(alice, "instance-a", batch.batchId()).block().occupied()).isZero();
+        assertThatThrownBy(() -> service.updateBatch(alice, "instance-a", batch.batchId(),
+            new StockModels.UpdateBatch(deletedBatch.version(), "更名", 20L, 18L, true, null)).block())
+            .hasMessageContaining("409");
+    }
+
+    @Test
+    void hiddenStockCannotLeakThroughOriginalCreateOrAuditRetry() {
+        var designCommand = new StockModels.CreateDesign(UUID.randomUUID().toString(), "隐藏卡款", null);
+        var design = service.createDesign(alice, "instance-a", designCommand).block();
+        var batchCommand = new StockModels.CreateBatch(UUID.randomUUID().toString(),
+            design.cardDesignId(), "隐藏批次", 2L, 2L);
+        var batch = service.createBatch(alice, "instance-a", batchCommand).block();
+        service.softDeleteDesign(alice, "instance-a", design.cardDesignId(),
+            new StockModels.ChangeStock(design.version())).block();
+        service.softDeleteBatch(alice, "instance-a", batch.batchId(),
+            new StockModels.ChangeStock(batch.version())).block();
+        doReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "无管理权限")))
+            .when(callsigns).requireManagement(alice, "instance-a", PermissionNode.P03);
+
+        assertThatThrownBy(() -> service.createDesign(alice, "instance-a", designCommand).block())
+            .hasMessageContaining("403");
+        assertThatThrownBy(() -> service.createBatch(alice, "instance-a", batchCommand).block())
+            .hasMessageContaining("403");
+        assertThatThrownBy(() -> service.retryDesignAudit(alice, "instance-a", design.cardDesignId()).block())
+            .hasMessageContaining("403");
+        assertThatThrownBy(() -> service.retryBatchAudit(alice, "instance-a", batch.batchId()).block())
+            .hasMessageContaining("403");
+        assertThatThrownBy(() -> service.getDesign(alice, "instance-a", design.cardDesignId()).block())
+            .hasMessageContaining("403");
+        assertThatThrownBy(() -> service.getBatch(alice, "instance-a", batch.batchId()).block())
+            .hasMessageContaining("403");
+    }
+
+    @Test
+    void blockedSuperuserCanReadAndRecoverHiddenStockWithoutBusinessManagement() {
+        var design = service.createDesign(alice, "instance-a",
+            new StockModels.CreateDesign(UUID.randomUUID().toString(), "隐藏卡款", null)).block();
+        var batch = service.createBatch(alice, "instance-a",
+            new StockModels.CreateBatch(UUID.randomUUID().toString(), design.cardDesignId(),
+                "隐藏批次", 2L, 2L)).block();
+        service.softDeleteDesign(alice, "instance-a", design.cardDesignId(),
+            new StockModels.ChangeStock(design.version())).block();
+        service.softDeleteBatch(alice, "instance-a", batch.batchId(),
+            new StockModels.ChangeStock(batch.version())).block();
+        designs.get(design.cardDesignId()).setPendingAudit(new AuditEvent(
+            design.cardDesignId() + ":blocked-retry", Instant.now(), "alice", "instance-a",
+            "CardDesign", design.cardDesignId(), "UPDATE", java.util.List.of()));
+        batches.get(batch.batchId()).setPendingAudit(new AuditEvent(
+            batch.batchId() + ":blocked-retry", Instant.now(), "alice", "instance-a",
+            "CardBatch", batch.batchId(), "UPDATE", java.util.List.of()));
+        var admin = new Actor("admin", true, true, true);
+        var blocked = new CallsignInstance();
+        blocked.setMetadata(RequestIdentity.metadata("instance-a"));
+        blocked.setSpec(new CallsignInstance.Spec("BI1KBU", "alice", "default-instance-a",
+            true, true, "alice", Instant.now(), "alice", Instant.now(), null, 0));
+        when(callsigns.requireAccessible(admin, "instance-a")).thenReturn(Mono.just(blocked));
+        doReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "封锁时不可经营")))
+            .when(callsigns).requireManagement(admin, "instance-a", PermissionNode.P03);
+        when(client.listBy(eq(CardBatch.class), any(ListOptions.class), any(PageRequest.class)))
+            .thenReturn(Mono.just(new ListResult<>(1, 20, 1,
+                java.util.List.of(copy(batches.get(batch.batchId()))))));
+
+        assertThat(service.getDesign(admin, "instance-a", design.cardDesignId()).block().deleted()).isTrue();
+        assertThat(service.getBatch(admin, "instance-a", batch.batchId()).block().deleted()).isTrue();
+        assertThat(service.listDesigns(admin, "instance-a", 1, 20, true, false).block().total()).isPositive();
+        assertThat(service.listBatches(admin, "instance-a", null, 1, 20, true, false)
+            .block().items()).hasSize(1);
+        assertThat(service.retryDesignAudit(admin, "instance-a", design.cardDesignId())
+            .block().deleted()).isTrue();
+        assertThat(service.retryBatchAudit(admin, "instance-a", batch.batchId())
+            .block().deleted()).isTrue();
+        verify(callsigns, never()).requireManagement(admin, "instance-a", PermissionNode.P03);
+    }
+
+    @Test
+    void batchEditChecksLiveOccupancyAndCreationRetryReturnsEditedState() {
+        String designId = createDesign();
+        var request = new StockModels.CreateBatch(UUID.randomUUID().toString(), designId,
+            "批次", 20L, 18L);
+        var created = service.createBatch(alice, "instance-a", request).block();
+        when(client.countBy(eq(Card.class), any(ListOptions.class))).thenReturn(Mono.just(9L));
+        assertThatThrownBy(() -> service.updateBatch(alice, "instance-a", created.batchId(),
+            new StockModels.UpdateBatch(created.version(), "批次", 20L, 8L, true, "核对")).block())
+            .hasMessageContaining("409");
+        var edited = service.updateBatch(alice, "instance-a", created.batchId(),
+            new StockModels.UpdateBatch(created.version(), "新批次", 20L, 9L, false, "实物盘点")).block();
+        assertThat(edited.available()).isZero();
+        assertThat(edited.enabled()).isFalse();
+        assertThat(service.createBatch(alice, "instance-a", request).block()).isEqualTo(edited);
+        assertThat(events.values()).anySatisfy(event -> assertThat(event.changes())
+            .contains(new AuditEvent.Change("quantityReason", null, "实物盘点")));
+    }
+
+    @Test
+    void countFailureBlocksBatchQuantityEditWithoutWriting() {
+        var batch = createBatch(20L, 18L);
+        when(client.countBy(eq(Card.class), any(ListOptions.class)))
+            .thenReturn(Mono.error(new IllegalStateException("index failed")));
+        assertThatThrownBy(() -> service.updateBatch(alice, "instance-a", batch.batchId(),
+            new StockModels.UpdateBatch(batch.version(), "新批次", 20L, 18L, true, null)).block())
+            .hasMessageContaining("503");
+        assertThat(batches.get(batch.batchId()).getSpec().name()).isEqualTo("测试批次");
+    }
+
+    @Test
+    void designEditAuditFailureKeepsSavedEditAndBlocksAnotherEditUntilRecovery() {
+        String id = createDesign();
+        var original = service.getDesign(alice, "instance-a", id).block();
+        when(audit.append(any())).thenReturn(Mono.error(new IllegalStateException("audit failed")));
+        assertThatThrownBy(() -> service.updateDesign(alice, "instance-a", id,
+            new StockModels.UpdateDesign(original.version(), "已保存", CardDesign.Purpose.QSL,
+                null, true, null)).block()).hasMessageContaining("503");
+        var pending = service.getDesign(alice, "instance-a", id).block();
+        assertThat(pending.name()).isEqualTo("已保存");
+        assertThat(pending.auditPending()).isTrue();
+        assertThatThrownBy(() -> service.updateDesign(alice, "instance-a", id,
+            new StockModels.UpdateDesign(pending.version(), "不能覆盖", CardDesign.Purpose.QSL,
+                null, true, null)).block()).hasMessageContaining("409");
+        successfulAudit();
+        assertThat(service.retryDesignAudit(alice, "instance-a", id).block().auditPending()).isFalse();
+        assertThat(events).hasSize(2);
+    }
+
+    @Test
+    void designDirectoryPaginatesAfterCatalogOrder() {
+        String lateId = createDesign();
+        String earlyId = createDesign();
+        var late = designs.get(lateId);
+        var early = designs.get(earlyId);
+        late.setSpec(new CardDesign.Spec("instance-a", late.getSpec().name(), "alice",
+            Instant.parse("2026-10-23T02:00:00Z"), "alice", late.getSpec().updatedAt()));
+        early.setSpec(new CardDesign.Spec("instance-a", early.getSpec().name(), "alice",
+            Instant.parse("2026-10-23T01:00:00Z"), "alice", early.getSpec().updatedAt()));
+
+        var first = service.listDesigns(alice, "instance-a", 1, 1).block();
+        var second = service.listDesigns(alice, "instance-a", 2, 1).block();
+        assertThat(first.total()).isEqualTo(2);
+        assertThat(first.items()).extracting(StockModels.DesignView::cardDesignId).containsExactly(earlyId);
+        assertThat(second.items()).extracting(StockModels.DesignView::cardDesignId).containsExactly(lateId);
+    }
+
+    @Test
     void foreignOrUnauthorizedAuditRetryCannotMutateObjects() {
         var batch = createBatch(20L, 18L);
         assertThatThrownBy(() -> service.retryDesignAudit(alice, "instance-b", batch.cardDesignId()).block())
@@ -523,6 +777,109 @@ class StockServiceTest {
             .hasMessageContaining("400");
         assertThatThrownBy(() -> service.pendingBatches(alice, "instance-a", null, page, size).block())
             .hasMessageContaining("400");
+    }
+
+    @Test
+    void summaryOnlyCountsUsableBatchesButStillReportsHiddenAnomalies() {
+        String id = createDesign();
+        var a = summaryBatch(id, 20, 10, true);
+        var b = summaryBatch(id, 20, 10, true);
+        var disabled = summaryBatch(id, 20, 10, false);
+        var deleted = summaryBatch(id, 20, 10, true);
+        service.softDeleteBatch(alice, "instance-a", deleted.batchId(),
+            new StockModels.ChangeStock(deleted.version())).block();
+        var pending = summaryBatch(id, 20, 10, true);
+        batches.get(pending.batchId()).setPendingAudit(new AuditEvent("pending", Instant.now(), "alice",
+            "instance-a", "CardBatch", pending.batchId(), "UPDATE", java.util.List.of()));
+        var negative = summaryBatch(id, 20, 1, false);
+        summaryCounts(id, java.util.Map.of(a.batchId(), 3L, b.batchId(), 2L,
+            disabled.batchId(), 1L, deleted.batchId(), 1L, pending.batchId(), 1L, negative.batchId(), 2L));
+
+        var result = service.summaries(alice, "instance-a", java.util.List.of(id)).block();
+        assertThat(result.items()).containsExactly(new StockModels.DesignInventory(id, 15, true));
+        assertThat(service.getBatch(alice, "instance-a", a.batchId()).block().occupied()).isEqualTo(3);
+        assertThat(service.getBatch(alice, "instance-a", negative.batchId()).block().available()).isEqualTo(-1);
+        // No cards, batches or audit facts are changed by aggregation; unused reserve stays excluded.
+        assertThat(batches.get(a.batchId()).getSpec().initialAvailable()).isEqualTo(10);
+    }
+
+    @Test
+    void unavailableDesignsHaveNoCreatableQslQuantity() {
+        String id = createDesign();
+        var batch = summaryBatch(id, 20, 18, true);
+        summaryCounts(id, java.util.Map.of(batch.batchId(), 3L));
+        var d = service.getDesign(alice, "instance-a", id).block();
+        for (var purpose : java.util.List.of(CardDesign.Purpose.EYEBALL, CardDesign.Purpose.QSL)) {
+            d = service.updateDesign(alice, "instance-a", id, new StockModels.UpdateDesign(d.version(),
+                d.name(), purpose, null, purpose == CardDesign.Purpose.EYEBALL, null)).block();
+            assertThat(service.summaries(alice, "instance-a", java.util.List.of(id)).block().items().getFirst()
+                .creatable()).isZero();
+        }
+        d = service.updateDesign(alice, "instance-a", id, new StockModels.UpdateDesign(d.version(),
+            d.name(), CardDesign.Purpose.BOTH, null, true, null)).block();
+        assertThat(service.summaries(alice, "instance-a", java.util.List.of(id)).block().items().getFirst()
+            .creatable()).isEqualTo(15);
+        designs.get(id).setPendingAudit(new AuditEvent("pending-design", Instant.now(), "alice",
+            "instance-a", "CardDesign", id, "UPDATE", java.util.List.of()));
+        assertThat(service.summaries(alice, "instance-a", java.util.List.of(id)).block().items().getFirst()
+            .creatable()).isZero();
+        designs.get(id).setPendingAudit(null);
+        service.softDeleteDesign(alice, "instance-a", id, new StockModels.ChangeStock(d.version())).block();
+        assertThat(service.summaries(alice, "instance-a", java.util.List.of(id)).block().items().getFirst()
+            .creatable()).isZero();
+    }
+
+    @Test
+    void summaryDoesNotLeakForeignOrHiddenDesignsAndValidatesSelection() {
+        String id = createDesign();
+        assertThatThrownBy(() -> service.summaries(alice, "instance-b", java.util.List.of(id)).block())
+            .hasMessageContaining("404");
+        assertThatThrownBy(() -> service.summaries(alice, "private-instance", java.util.List.of(id)).block())
+            .hasMessageContaining("403");
+        var d = service.getDesign(alice, "instance-a", id).block();
+        service.softDeleteDesign(alice, "instance-a", id, new StockModels.ChangeStock(d.version())).block();
+        when(callsigns.requireManagement(alice, "instance-a", PermissionNode.P03))
+            .thenReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN)));
+        assertThatThrownBy(() -> service.summaries(alice, "instance-a", java.util.List.of(id)).block())
+            .hasMessageContaining("403");
+        assertThatThrownBy(() -> service.summaries(alice, "instance-a", java.util.List.of())).hasMessageContaining("400");
+        assertThatThrownBy(() -> service.summaries(alice, "instance-a", java.util.List.of(id, id))).hasMessageContaining("400");
+        assertThatThrownBy(() -> service.summaries(alice, "instance-a", java.util.Collections.nCopies(101, id)))
+            .hasMessageContaining("400");
+    }
+
+    @Test
+    void summaryNeverReturnsPartialOrZeroAvailabilityAfterIndexFailure() {
+        String id = createDesign();
+        var batch = summaryBatch(id, 20, 18, true);
+        summaryCounts(id, java.util.Map.of(batch.batchId(), 3L));
+        when(client.countBy(eq(Card.class), any(ListOptions.class))).thenReturn(Mono.empty());
+        assertThatThrownBy(() -> service.summaries(alice, "instance-a", java.util.List.of(id)).block())
+            .hasMessageContaining("503");
+        when(client.listAll(eq(CardBatch.class), any(ListOptions.class), any(Sort.class)))
+            .thenReturn(reactor.core.publisher.Flux.error(new IllegalStateException("unavailable")));
+        assertThatThrownBy(() -> service.summaries(alice, "instance-a", java.util.List.of(id)).block())
+            .hasMessageContaining("503");
+        operations.indexesStopped();
+        assertThatThrownBy(() -> service.summaries(alice, "instance-a", java.util.List.of(id)).block())
+            .hasMessageContaining("索引尚未就绪");
+    }
+
+    private StockModels.BatchView summaryBatch(String designId, long total, long initial, boolean enabled) {
+        return service.createBatch(alice, "instance-a", new StockModels.CreateBatch(UUID.randomUUID().toString(),
+            designId, "summary batch", total, initial, enabled)).block();
+    }
+
+    private void summaryCounts(String designId, Map<String, Long> counts) {
+        var options = ListOptions.builder().andQuery(equal("spec.callsignId", "instance-a"))
+            .andQuery(equal("spec.cardDesignId", designId)).build();
+        when(client.listAll(eq(CardBatch.class), eq(options), any(Sort.class)))
+            .thenAnswer(call -> reactor.core.publisher.Flux.fromIterable(batches.values().stream()
+                .filter(batch -> batch.getSpec().cardDesignId().equals(designId))
+                .map(StockServiceTest::copy).toList()));
+        counts.forEach((id, count) -> when(client.countBy(Card.class, ListOptions.builder()
+            .andQuery(equal("spec.callsignId", "instance-a")).andQuery(equal("spec.batchId", id))
+            .andQuery(equal("spec.released", "false")).build())).thenReturn(Mono.just(count)));
     }
 
     private static Stream<Arguments> invalidPages() {

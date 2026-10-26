@@ -8,7 +8,11 @@ import com.bi1kbu.qsl.callsign.CallsignOperations;
 import com.bi1kbu.qsl.card.Card;
 import com.bi1kbu.qsl.card.CardBatch;
 import com.bi1kbu.qsl.card.CardDesign;
+import com.bi1kbu.qsl.card.CardDesignOrder;
 import com.bi1kbu.qsl.card.CardOperations;
+import com.bi1kbu.qsl.cardbuild.CardBuildTask;
+import com.bi1kbu.qsl.cardbuild.CardBuildItem;
+import com.bi1kbu.qsl.cardbuild.CardBuildService;
 import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.qso.QsoOperations;
 import com.bi1kbu.qsl.qso.QsoQuery;
@@ -44,10 +48,12 @@ public class QslPlugin extends BasePlugin {
     private final ReferenceOperations referenceOperations;
     private final ImportService imports;
     private final FillService fills;
+    private final CardBuildService cardBuilds;
 
     public QslPlugin(PluginContext context, SchemeManager schemes, CardOperations cardOperations,
                      CallsignOperations callsignOperations, QsoOperations qsoOperations,
-                     ReferenceOperations referenceOperations, ImportService imports, FillService fills) {
+                     ReferenceOperations referenceOperations, ImportService imports, FillService fills,
+                     CardBuildService cardBuilds) {
         super(context);
         this.schemes = schemes;
         this.cardOperations = cardOperations;
@@ -56,10 +62,21 @@ public class QslPlugin extends BasePlugin {
         this.referenceOperations = referenceOperations;
         this.imports = imports;
         this.fills = fills;
+        this.cardBuilds = cardBuilds;
     }
 
     @Override
     public void start() {
+        schemes.register(CardBuildTask.class, indexes -> {
+            indexes.add(IndexSpecs.<CardBuildTask, String>single("spec.callsignId", String.class)
+                .indexFunc(task -> task.getSpec().callsignId()));
+        });
+        schemes.register(CardBuildItem.class, indexes -> {
+            indexes.add(IndexSpecs.<CardBuildItem, String>single("taskId", String.class)
+                .indexFunc(item -> item.getSpec().taskId()));
+            indexes.add(IndexSpecs.<CardBuildItem, String>single("state", String.class)
+                .indexFunc(item -> item.getState().name()));
+        });
         schemes.register(FillTask.class, indexes -> {
             indexes.add(IndexSpecs.<FillTask, String>single("callsignId", String.class)
                 .indexFunc(task -> task.getSpec().callsignId()));
@@ -180,13 +197,29 @@ public class QslPlugin extends BasePlugin {
             indexes.add(IndexSpecs.<Qso, String>single("referencePending", String.class)
                 .indexFunc(qso -> Boolean.toString(qso.getPendingReference() != null)));
         });
+        schemes.register(CardDesignOrder.class);
         schemes.register(CardDesign.class, indexes -> {
+            indexes.add(IndexSpecs.<CardDesign, String>single("deleted", String.class)
+                .indexFunc(value -> Boolean.toString(value.getSpec().isDeleted())));
+            indexes.add(IndexSpecs.<CardDesign, String>single("enabled", String.class)
+                .indexFunc(value -> Boolean.toString(value.getSpec().isEnabled())));
+            indexes.add(IndexSpecs.<CardDesign, String>single("purpose", String.class)
+                .indexFunc(value -> value.getSpec().effectivePurpose().name()));
+            indexes.add(IndexSpecs.<CardDesign, String>single("createdAt", String.class)
+                .indexFunc(value -> value.getSpec().createdAt().toString()));
+            indexes.add(IndexSpecs.<CardDesign, String>multi("imageAttachmentNames", String.class)
+                .indexFunc(value -> value.imagesForRetention().stream()
+                    .map(com.bi1kbu.qsl.card.CardImage::attachmentName).collect(java.util.stream.Collectors.toSet())));
             indexes.add(IndexSpecs.<CardDesign, String>single("spec.callsignId", String.class)
                 .indexFunc(design -> design.getSpec().callsignId()));
             indexes.add(IndexSpecs.<CardDesign, String>single("auditPending", String.class)
                 .indexFunc(design -> Boolean.toString(design.getPendingAudit() != null)));
         });
         schemes.register(CardBatch.class, indexes -> {
+            indexes.add(IndexSpecs.<CardBatch, String>single("deleted", String.class)
+                .indexFunc(value -> Boolean.toString(value.getSpec().isDeleted())));
+            indexes.add(IndexSpecs.<CardBatch, String>single("enabled", String.class)
+                .indexFunc(value -> Boolean.toString(value.getSpec().isEnabled())));
             indexes.add(IndexSpecs.<CardBatch, String>single("spec.callsignId", String.class)
                 .indexFunc(batch -> batch.getSpec().callsignId()));
             indexes.add(IndexSpecs.<CardBatch, String>single("spec.cardDesignId", String.class)
@@ -195,12 +228,18 @@ public class QslPlugin extends BasePlugin {
                 .indexFunc(batch -> Boolean.toString(batch.getPendingAudit() != null)));
         });
         schemes.register(Card.class, indexes -> {
+            indexes.add(IndexSpecs.<Card, String>single("imageAttachmentName", String.class)
+                .indexFunc(value -> value.getImage() == null ? null : value.getImage().attachmentName()));
             indexes.add(IndexSpecs.<Card, String>single("auditPending", String.class)
                 .indexFunc(card -> Boolean.toString(card.getPendingAudit() != null)));
             indexes.add(IndexSpecs.<Card, String>single("spec.callsignId", String.class)
                 .indexFunc(card -> card.getSpec().callsignId()));
+            indexes.add(IndexSpecs.<Card, String>single("spec.cardDesignId", String.class)
+                .indexFunc(card -> card.getSpec().cardDesignId()));
             indexes.add(IndexSpecs.<Card, String>single("spec.batchId", String.class)
                 .indexFunc(card -> card.getSpec().batchId()));
+            indexes.add(IndexSpecs.<Card, String>single("spec.stage", String.class)
+                .indexFunc(card -> card.getSpec().stage().name()));
             indexes.add(IndexSpecs.<Card, String>single("spec.released", String.class)
                 .indexFunc(card -> Boolean.toString(card.getSpec().released())));
             indexes.add(IndexSpecs.<Card, String>single("spec.deleted", String.class)
@@ -227,10 +266,12 @@ public class QslPlugin extends BasePlugin {
         referenceOperations.indexesReady();
         imports.start();
         fills.start();
+        cardBuilds.start();
     }
 
     @Override
     public void stop() {
+        cardBuilds.stop();
         fills.stop();
         imports.stop();
         cardOperations.indexesStopped();
@@ -242,6 +283,7 @@ public class QslPlugin extends BasePlugin {
         schemes.unregister(schemes.get(DailyAudit.class));
         schemes.unregister(schemes.get(CardBatch.class));
         schemes.unregister(schemes.get(CardDesign.class));
+        schemes.unregister(schemes.get(CardDesignOrder.class));
         schemes.unregister(schemes.get(Qso.class));
         schemes.unregister(schemes.get(Bureau.class));
         schemes.unregister(schemes.get(SharedProfile.class));
@@ -253,5 +295,7 @@ public class QslPlugin extends BasePlugin {
         schemes.unregister(schemes.get(ImportBatch.class));
         schemes.unregister(schemes.get(FillItem.class));
         schemes.unregister(schemes.get(FillTask.class));
+        schemes.unregister(schemes.get(CardBuildItem.class));
+        schemes.unregister(schemes.get(CardBuildTask.class));
     }
 }

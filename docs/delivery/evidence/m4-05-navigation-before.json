@@ -1,0 +1,227 @@
+{
+  "at": "2026-10-26T08:25:29.587439+00:00",
+  "browser": "headless Edge, 1440x1000",
+  "passed": false,
+  "checks": [
+    {
+      "scenario": "normal return",
+      "passed": true,
+      "events": [
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c/cards/card-4f78946c-69b9-37bf-be21-6600cf41b4f1/status"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c/cards/card-4f78946c-69b9-37bf-be21-6600cf41b4f1/delivery"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c/cards/card-4f78946c-69b9-37bf-be21-6600cf41b4f1"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c/cards/card-4f78946c-69b9-37bf-be21-6600cf41b4f1/note"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c/cards/card-4f78946c-69b9-37bf-be21-6600cf41b4f1/actions"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c/cards/card-4f78946c-69b9-37bf-be21-6600cf41b4f1/note"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c/cards/card-4f78946c-69b9-37bf-be21-6600cf41b4f1/delivery"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c/cards?page=1&size=20"
+        },
+        {
+          "event": "list-mounted",
+          "path": "/console/qsl-cards/records?callsignId=instance-1c904514-0b29-3b42-aefe-cfe9ec64961c"
+        }
+      ]
+    },
+    {
+      "scenario": "return before /status response",
+      "passed": true,
+      "events": [
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c/cards/card-4f78946c-69b9-37bf-be21-6600cf41b4f1/status"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c/cards?page=1&size=20"
+        },
+        {
+          "event": "list-mounted",
+          "path": "/console/qsl-cards/records?callsignId=instance-1c904514-0b29-3b42-aefe-cfe9ec64961c"
+        }
+      ]
+    },
+    {
+      "scenario": "return before content response",
+      "passed": false,
+      "events": [
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c/cards/card-4f78946c-69b9-37bf-be21-6600cf41b4f1/status"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c/cards/card-4f78946c-69b9-37bf-be21-6600cf41b4f1/delivery"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c/cards/card-4f78946c-69b9-37bf-be21-6600cf41b4f1"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c/cards?page=1&size=20"
+        },
+        {
+          "event": "list-mounted",
+          "path": "/console/qsl-cards/records?callsignId=instance-1c904514-0b29-3b42-aefe-cfe9ec64961c"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c/cards/undefined/actions"
+        },
+        {
+          "event": "error",
+          "status": 404,
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c/cards/undefined/actions"
+        }
+      ]
+    },
+    {
+      "scenario": "return before /actions response",
+      "passed": true,
+      "events": [
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c/cards/card-4f78946c-69b9-37bf-be21-6600cf41b4f1/status"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c/cards/card-4f78946c-69b9-37bf-be21-6600cf41b4f1/delivery"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c/cards/card-4f78946c-69b9-37bf-be21-6600cf41b4f1"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c/cards/card-4f78946c-69b9-37bf-be21-6600cf41b4f1/note"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c/cards/card-4f78946c-69b9-37bf-be21-6600cf41b4f1/actions"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c/cards/card-4f78946c-69b9-37bf-be21-6600cf41b4f1/note"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c/cards/card-4f78946c-69b9-37bf-be21-6600cf41b4f1/delivery"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c"
+        },
+        {
+          "event": "request",
+          "method": "GET",
+          "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-1c904514-0b29-3b42-aefe-cfe9ec64961c/cards?page=1&size=20"
+        },
+        {
+          "event": "list-mounted",
+          "path": "/console/qsl-cards/records?callsignId=instance-1c904514-0b29-3b42-aefe-cfe9ec64961c"
+        }
+      ]
+    }
+  ]
+}

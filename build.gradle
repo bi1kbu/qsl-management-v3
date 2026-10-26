@@ -12,6 +12,10 @@ repositories {
 dependencies {
     implementation platform('run.halo.tools.platform:plugin:2.23.0')
     implementation 'com.github.houbb:pinyin:0.4.0'
+    implementation('com.github.java-json-tools:json-patch:1.13') {
+        // Halo's API exposes Jackson types; bundling a second copy violates PF4J loader identity.
+        exclude group: 'com.fasterxml.jackson.core'
+    }
     compileOnly 'run.halo.app:api'
     testImplementation 'run.halo.app:api'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
@@ -56,7 +60,7 @@ tasks.register('generateHaloTestComponents') {
         def target = probeIndex.get().asFile
         target.parentFile.mkdirs()
         target.setText(sourceIndex.get().asFile.getText('UTF-8').replace('\r\n', '\n').strip() +
-            '\ncom.bi1kbu.qsl.card.M0CardProbeEndpoint\ncom.bi1kbu.qsl.audit.M0AuditProbeEndpoint\ncom.bi1kbu.qsl.qso.M1QsoProbeEndpoint\ncom.bi1kbu.qsl.card.M1StockProbeEndpoint\ncom.bi1kbu.qsl.card.M1ProductionProbeEndpoint\ncom.bi1kbu.qsl.parcel.M1ParcelProbeEndpoint\ncom.bi1kbu.qsl.parcel.M1ReturnProbeEndpoint\ncom.bi1kbu.qsl.callsign.M2GrantProbeEndpoint\ncom.bi1kbu.qsl.callsign.M2GovernanceProbeEndpoint\ncom.bi1kbu.qsl.reference.M2ReferenceProbeEndpoint\ncom.bi1kbu.qsl.reference.M2BureauProbeEndpoint\ncom.bi1kbu.qsl.callsign.M2ActivityProbeEndpoint\ncom.bi1kbu.qsl.audit.M2AuditQueryProbeEndpoint\ncom.bi1kbu.qsl.qso.M3QsoProbeEndpoint\ncom.bi1kbu.qsl.importlog.M3ImportProbeEndpoint\ncom.bi1kbu.qsl.bulkfill.M3FillProbeEndpoint\n', 'UTF-8')
+            '\ncom.bi1kbu.qsl.card.M0CardProbeEndpoint\ncom.bi1kbu.qsl.audit.M0AuditProbeEndpoint\ncom.bi1kbu.qsl.qso.M1QsoProbeEndpoint\ncom.bi1kbu.qsl.card.M1StockProbeEndpoint\ncom.bi1kbu.qsl.card.M1ProductionProbeEndpoint\ncom.bi1kbu.qsl.parcel.M1ParcelProbeEndpoint\ncom.bi1kbu.qsl.parcel.M1ReturnProbeEndpoint\ncom.bi1kbu.qsl.callsign.M2GrantProbeEndpoint\ncom.bi1kbu.qsl.callsign.M2GovernanceProbeEndpoint\ncom.bi1kbu.qsl.reference.M2ReferenceProbeEndpoint\ncom.bi1kbu.qsl.reference.M2BureauProbeEndpoint\ncom.bi1kbu.qsl.callsign.M2ActivityProbeEndpoint\ncom.bi1kbu.qsl.audit.M2AuditQueryProbeEndpoint\ncom.bi1kbu.qsl.qso.M3QsoProbeEndpoint\ncom.bi1kbu.qsl.importlog.M3ImportProbeEndpoint\ncom.bi1kbu.qsl.bulkfill.M3FillProbeEndpoint\ncom.bi1kbu.qsl.cardbuild.M4CardBuildProbeEndpoint\ncom.bi1kbu.qsl.card.M4RelationsProbeEndpoint\n', 'UTF-8')
     }
 }
 

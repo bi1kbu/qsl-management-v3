@@ -1,0 +1,490 @@
+{
+  "mode": "readback",
+  "run": "verified",
+  "step": "read frozen fixture after ordinary-package restart",
+  "checks": [
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen final query",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen query result survives restart",
+      "status": "pass",
+      "passed": true
+    }
+  ],
+  "checkCount": 96,
+  "passedCheckCount": 96,
+  "passed": true
+}

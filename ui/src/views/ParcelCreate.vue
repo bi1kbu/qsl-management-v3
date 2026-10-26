@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { writeFailure, type CallsignInstance, type RequestFailure } from '../api'
 import { cardApi, type Card, type CardSummary, type Page } from '../card-api'
 import { parcelApi } from '../parcel-api'
-import { emptyPostalContact, postalContact, recipientCallsignSuggestion } from '../parcel-form'
+import { emptyPostalContact, parcelQsoHints, postalContact } from '../parcel-form'
 import { cardActionAllowed, cardStageText } from '../card-presentation'
 import ListPagination from '../components/ListPagination.vue'
 import PostalContactFields from '../components/PostalContactFields.vue'
@@ -24,6 +24,9 @@ const cards = useScopedRequest<Page<CardSummary>>()
 const selected = ref<Card>()
 const contact = ref(emptyPostalContact())
 const recipientCallsign = ref('')
+const selectedHints = computed(() =>
+  selected.value ? parcelQsoHints(selected.value.qsoSnapshots) : null,
+)
 const checking = ref(false)
 const addressChecking = ref(false)
 const saving = ref(false)
@@ -71,16 +74,26 @@ async function select(cardId: string) {
       return
     }
     selected.value = card
+    const hints = parcelQsoHints(card.qsoSnapshots)
     if (!Object.values(contact.value).some(Boolean)) {
-      contact.value = { ...emptyPostalContact(), address: card.qsoSnapshots[0]?.address ?? '' }
+      contact.value = {
+        ...emptyPostalContact(),
+        address:
+          hints.addressCandidates.length === 1 ? (hints.addressCandidates[0]?.address ?? '') : '',
+      }
     }
-    recipientCallsign.value = recipientCallsignSuggestion(card.qsoSnapshots[0]?.call ?? '')
+    recipientCallsign.value = hints.recipientCallsign
     needsReload.value = false
   } catch (cause) {
     fail(cause)
   } finally {
     checking.value = false
   }
+}
+
+function chooseAddress(address: string) {
+  if (busy.value || needsReload.value) return
+  contact.value = { ...contact.value, address }
 }
 
 watch(
@@ -189,8 +202,48 @@ async function save() {
       </VCard>
       <VCard v-else title="核对直邮收件资料">
         <p class="qsl-mb-4 qsl-break-all qsl-text-sm qsl-text-gray-600">
-          卡片：{{ selected.cardId }} · 卡面完整呼号：{{ selected.qsoSnapshots[0]?.call }}
+          卡片：{{ selected.cardId }} · 卡面完整呼号：{{
+            selected.qsoSnapshots.map((qso) => qso.call || '缺项').join('、') || '未记录'
+          }}
         </p>
+        <VAlert
+          v-if="selectedHints?.callsignStatus !== 'CONSISTENT'"
+          class="qsl-mb-4"
+          :closable="false"
+          type="info"
+          title="请人工确认最终接收主呼号"
+          :description="
+            selectedHints?.callsignStatus === 'MISSING'
+              ? '卡片中至少一条通联缺少对方完整呼号，因此没有预填主呼号。请依据实际收件人填写。'
+              : '卡片中通联的对方完整呼号不一致，因此没有预填主呼号。请依据实际收件人填写。'
+          "
+        />
+        <VCard v-if="(selectedHints?.addressCandidates.length ?? 0) > 1" title="卡面邮寄地址候选">
+          <p class="qsl-mb-3 qsl-text-sm qsl-text-gray-600">
+            卡片快照含多个不同地址。请明确选择实际收件地址；当前收件资料保持不变，选择候选会替换通信地址。
+          </p>
+          <div class="qsl-space-y-2">
+            <div
+              v-for="candidate in selectedHints?.addressCandidates"
+              :key="candidate.address"
+              class="qsl-flex qsl-flex-wrap qsl-items-start qsl-gap-2"
+            >
+              <VButton
+                size="sm"
+                :disabled="busy || needsReload"
+                @click="chooseAddress(candidate.address)"
+                >采用此地址</VButton
+              >
+              <span
+                class="qsl-min-w-0 qsl-flex-1 qsl-whitespace-pre-wrap qsl-break-words qsl-text-sm"
+                >{{ candidate.address }}</span
+              >
+              <span class="qsl-text-xs qsl-text-gray-500"
+                >QSO {{ candidate.qsoIds.join('、') }}</span
+              >
+            </div>
+          </div>
+        </VCard>
         <form @submit.prevent="save">
           <FormKit
             v-model="recipientCallsign"

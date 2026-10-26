@@ -1,0 +1,16 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T16:07:40.463882+00:00",
+  "mode": "smoke",
+  "step": "bulk capacity split, full-call grouping and missing-call exclusion",
+  "passed": false,
+  "checkCount": 1,
+  "passedCheckCount": 0,
+  "checks": [
+    {
+      "check": "preview task capacitySplit",
+      "status": 503,
+      "passed": false
+    }
+  ]
+}

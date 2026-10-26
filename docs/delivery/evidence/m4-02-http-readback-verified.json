@@ -1,0 +1,152 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T16:30:12.263353+00:00",
+  "mode": "readback",
+  "run": "verified",
+  "step": "ordinary package restart readback of multi-QSO cards and inventory",
+  "passed": true,
+  "checkCount": 28,
+  "passedCheckCount": 28,
+  "checks": [
+    {
+      "check": "read capacity design",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "card capacity and design read back after actual restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read smoke batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "derived inventory read back after actual restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read task items capacitySplit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "per-card results read back after actual restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read task items filterAll",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "per-card results read back after actual restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read task items staleAndFresh",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "per-card results read back after actual restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read task items versionChange",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "per-card results read back after actual restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen M4-02 card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "multi-QSO card snapshot and associations survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen M4-02 card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "multi-QSO card snapshot and associations survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen M4-02 card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "multi-QSO card snapshot and associations survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen M4-02 card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "multi-QSO card snapshot and associations survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen M4-02 card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "multi-QSO card snapshot and associations survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen M4-02 card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "multi-QSO card snapshot and associations survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen M4-02 card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "multi-QSO card snapshot and associations survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen M4-02 card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "multi-QSO card snapshot and associations survive restart",
+      "status": "pass",
+      "passed": true
+    }
+  ]
+}

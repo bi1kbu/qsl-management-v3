@@ -10,6 +10,10 @@ import run.halo.app.extension.GVK;
 public class CardBatch extends AbstractExtension {
     private Spec spec;
     private AuditEvent pendingAudit;
+    private String creationDigest;
+
+    public String getCreationDigest() { return creationDigest; }
+    public void setCreationDigest(String creationDigest) { this.creationDigest = creationDigest; }
 
     public AuditEvent getPendingAudit() {
         return pendingAudit;
@@ -28,7 +32,15 @@ public class CardBatch extends AbstractExtension {
     }
 
     public record Spec(String callsignId, String cardDesignId, String name, long totalQuantity,
-                       long initialAvailable, String createdBy, Instant createdAt,
-                       String updatedBy, Instant updatedAt) {
+                       long initialAvailable, Boolean enabled, Boolean deleted,
+                       String createdBy, Instant createdAt, String updatedBy, Instant updatedAt) {
+        public Spec(String callsignId, String cardDesignId, String name, long totalQuantity,
+                    long initialAvailable, String createdBy, Instant createdAt,
+                    String updatedBy, Instant updatedAt) {
+            this(callsignId, cardDesignId, name, totalQuantity, initialAvailable,
+                null, null, createdBy, createdAt, updatedBy, updatedAt);
+        }
+        public boolean isEnabled() { return enabled == null || enabled; }
+        public boolean isDeleted() { return Boolean.TRUE.equals(deleted); }
     }
 }

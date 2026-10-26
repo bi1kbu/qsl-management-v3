@@ -1,5 +1,22 @@
 import type { InstancePermissions } from './api'
-import type { Card, CardAction, CardActions, CardSummary, ProductionMethod } from './card-api'
+import type {
+  Card,
+  CardAction,
+  CardActions,
+  CardListItem,
+  CardSummary,
+  ProductionMethod,
+} from './card-api'
+
+export function cardDeliveryText(delivery: CardListItem['delivery']): string {
+  return {
+    UNPACKED: '未打包',
+    AWAITING_DISPATCH: '待投递',
+    DISPATCHED: '已投递未确认',
+    RECEIVED: '已确认收到',
+    RETURN_PENDING: '退包处理中',
+  }[delivery]
+}
 
 export function cardStageText(card: Pick<CardSummary, 'stage' | 'released'>): string {
   if (card.released) return '已释放'

@@ -1,0 +1,409 @@
+{
+  "mode": "readback",
+  "run": "verified",
+  "checks": [
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read carddesigns",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze task or result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze task or result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze task or result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze task or result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze task or result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze task or result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze source provenance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze source provenance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "frozen cards survive ordinary-package restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen qsos survive ordinary-package restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen batch survive ordinary-package restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen design survive ordinary-package restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen tasks survive ordinary-package restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen original image bytes survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen original image bytes survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen important-read audit records survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen important-read audit records survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen important-read audit records survive restart",
+      "status": "pass",
+      "passed": true
+    }
+  ],
+  "checkCount": 80,
+  "passedCheckCount": 80,
+  "passed": true
+}

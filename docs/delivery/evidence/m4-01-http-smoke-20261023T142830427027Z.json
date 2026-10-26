@@ -1,0 +1,25 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T14:28:30.427027+00:00",
+  "mode": "smoke",
+  "step": "QSL selection, snapshots, image versions, creation retry",
+  "passed": false,
+  "checkCount": 3,
+  "passedCheckCount": 2,
+  "checks": [
+    {
+      "check": "first card freezes image A",
+      "passed": true
+    },
+    {
+      "check": "read designA",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "update designA",
+      "status": 403,
+      "passed": false
+    }
+  ]
+}

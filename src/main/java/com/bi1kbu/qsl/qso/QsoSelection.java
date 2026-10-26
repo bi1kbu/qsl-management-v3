@@ -14,13 +14,14 @@ import run.halo.app.extension.ReactiveExtensionClient;
 
 /** Authorized, bounded selection under the same gate as QSO mutations. */
 @Component
-public class QsoExportSelection {
+public class QsoSelection {
     public static final int LIMIT = 5000;
+    private enum Mode { ACTIVE, DELETED, CARD_BUILD }
     private final ReactiveExtensionClient client;
     private final CallsignService callsigns;
     private final QsoOperations operations;
 
-    public QsoExportSelection(ReactiveExtensionClient client, CallsignService callsigns,
+    public QsoSelection(ReactiveExtensionClient client, CallsignService callsigns,
                               QsoOperations operations) {
         this.client = client;
         this.callsigns = callsigns;
@@ -30,12 +31,23 @@ public class QsoExportSelection {
     /** A null ID list means the complete filter result; selected IDs are never silently filtered. */
     public Mono<List<Qso>> select(Actor actor, String callsignId, List<String> ids,
                                   QsoQuery query, boolean deleted) {
+        return select(actor, callsignId, ids, query, deleted ? Mode.DELETED : Mode.ACTIVE);
+    }
+
+    /** Build previews include selected deleted QSO only when the caller may read hidden fields. */
+    public Mono<List<Qso>> selectForCardBuild(Actor actor, String callsignId, List<String> ids,
+                                              QsoQuery query) {
+        return select(actor, callsignId, ids, query, Mode.CARD_BUILD);
+    }
+
+    private Mono<List<Qso>> select(Actor actor, String callsignId, List<String> ids,
+                                   QsoQuery query, Mode mode) {
         return operations.run(() -> callsigns.requireAccessible(actor, callsignId)
             .flatMap(instance -> callsigns.permissions(actor, instance).flatMap(permissions -> {
-                if (deleted && !permissions.p02Manage()
+                if (mode == Mode.DELETED && !permissions.p02Manage()
                     && !(instance.getSpec().blocked() && permissions.readAudit())) {
                     return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN,
-                        "导出已软删除通联须有 P02 管理权限"));
+                        "选择已软删除通联须有 P02 管理权限"));
                 }
                 Mono<List<String>> names;
                 if (ids != null) {
@@ -45,17 +57,24 @@ public class QsoExportSelection {
                     ids.forEach(id -> InputText.required(id, "通联编号", 100));
                     names = Mono.just(ids);
                 } else {
-                    names = client.listAllNames(Qso.class, query.options(callsignId, deleted), QsoQuery.sort())
+                    names = client.listAllNames(Qso.class,
+                            query.options(callsignId, mode == Mode.DELETED), QsoQuery.sort())
                         .take(LIMIT + 1L).collectList();
                 }
                 return names.flatMap(selected -> {
-                    if (selected.isEmpty()) return Mono.error(InputText.invalid("当前范围没有可导出的通联记录"));
+                    if (selected.isEmpty()) return Mono.error(InputText.invalid("当前范围没有可用的通联记录"));
                     if (selected.size() > LIMIT) return Mono.error(InputText.invalid(
-                        "当前筛选超过 5000 条，请缩小范围后导出；系统未截断结果"));
+                        "当前筛选超过 5000 条，请缩小范围；系统未截断结果"));
                     return Flux.fromIterable(selected).concatMap(id -> client.fetch(Qso.class, id)
-                        .filter(qso -> callsignId.equals(qso.getSpec().callsignId()) && qso.getDeleted() == deleted)
+                        .filter(qso -> callsignId.equals(qso.getSpec().callsignId())
+                            && (qso.getDeleted() == (mode == Mode.DELETED)
+                                || mode == Mode.CARD_BUILD && ids != null))
                         .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND,
-                            "所选通联不存在、不属于本实例或删除状态已变化，请重新选择"))))
+                            "所选通联不存在、不属于本实例或删除状态已变化，请重新选择")))
+                        .flatMap(qso -> qso.getDeleted() && mode == Mode.CARD_BUILD
+                            ? callsigns.requireManagement(actor, callsignId,
+                                com.bi1kbu.qsl.callsign.PermissionNode.P02).thenReturn(qso)
+                            : Mono.just(qso)))
                         .collectList();
                 });
             })));

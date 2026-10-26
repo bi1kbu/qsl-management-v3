@@ -1,0 +1,104 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T14:46:46.596203+00:00",
+  "passed": true,
+  "checkCount": 24,
+  "checks": [
+    {
+      "check": "legacy read returned 200",
+      "passed": true
+    },
+    {
+      "check": "ordinary M4-01 package started",
+      "passed": true
+    },
+    {
+      "check": "legacy read returned 200",
+      "passed": true
+    },
+    {
+      "check": "m3-05-fixture.json preserves manual",
+      "passed": true
+    },
+    {
+      "check": "legacy read returned 200",
+      "passed": true
+    },
+    {
+      "check": "m3-05-fixture.json preserves historical",
+      "passed": true
+    },
+    {
+      "check": "legacy read returned 200",
+      "passed": true
+    },
+    {
+      "check": "m3-05-fixture.json preserves manualCard",
+      "passed": true
+    },
+    {
+      "check": "legacy read returned 200",
+      "passed": true
+    },
+    {
+      "check": "m3-05-fixture.json preserves historicalCard",
+      "passed": true
+    },
+    {
+      "check": "legacy read returned 200",
+      "passed": true
+    },
+    {
+      "check": "m3-05-fixture.json reads legacy stock defaults",
+      "passed": true
+    },
+    {
+      "check": "m3-05-fixture.json preserves inventory and historical metadata",
+      "passed": true
+    },
+    {
+      "check": "legacy read returned 200",
+      "passed": true
+    },
+    {
+      "check": "m3-05-fixture.json reads legacy QSL design defaults",
+      "passed": true
+    },
+    {
+      "check": "legacy read returned 200",
+      "passed": true
+    },
+    {
+      "check": "m3-05-mode-fixture.json preserves qso",
+      "passed": true
+    },
+    {
+      "check": "legacy read returned 200",
+      "passed": true
+    },
+    {
+      "check": "m3-05-mode-fixture.json preserves card",
+      "passed": true
+    },
+    {
+      "check": "legacy read returned 200",
+      "passed": true
+    },
+    {
+      "check": "m3-05-mode-fixture.json reads legacy stock defaults",
+      "passed": true
+    },
+    {
+      "check": "m3-05-mode-fixture.json preserves inventory and historical metadata",
+      "passed": true
+    },
+    {
+      "check": "legacy read returned 200",
+      "passed": true
+    },
+    {
+      "check": "m3-05-mode-fixture.json reads legacy QSL design defaults",
+      "passed": true
+    }
+  ]
+}

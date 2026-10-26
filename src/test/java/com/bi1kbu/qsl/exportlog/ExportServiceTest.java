@@ -17,7 +17,7 @@ import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.importlog.ImportSources;
 import com.bi1kbu.qsl.qso.Qso;
-import com.bi1kbu.qsl.qso.QsoExportSelection;
+import com.bi1kbu.qsl.qso.QsoSelection;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -31,7 +31,7 @@ import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
 
 class ExportServiceTest {
-    private final QsoExportSelection selection = mock(QsoExportSelection.class);
+    private final QsoSelection selection = mock(QsoSelection.class);
     private final ImportSources sources = mock(ImportSources.class);
     private final AuditWriter audit = mock(AuditWriter.class);
     private final ExportService service = new ExportService(selection, sources, audit);

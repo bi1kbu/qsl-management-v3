@@ -380,18 +380,82 @@ class ParcelServiceTest {
     }
 
     @Test
+    void softDeletedMultiQsoCardKeepsAllAssociationsUntilReturnedAndReleased() {
+        multiQsoCard();
+        var snapshots = card.getSpec().qsoSnapshots();
+        var created = create();
+        var cards = cardService();
+        var hidden = cards.softDelete(alice, INSTANCE, "card-a",
+            new CardModels.ChangeCard(card.getMetadata().getVersion())).block();
+        assertThat(hidden.currentQsoIds()).containsExactlyInAnyOrder("qso-a", "qso-b");
+        assertThat(hidden.qsoSnapshots()).hasSize(2);
+
+        var returned = service.returnCard(alice, INSTANCE, created.parcelId(), returnCommand(created)).block();
+        assertThat(returned.terminated()).isTrue();
+        assertThat(card.getSpec().stage()).isEqualTo(Card.Stage.REWORK);
+        assertThat(card.getSpec().currentQsoIds()).containsExactlyInAnyOrder("qso-a", "qso-b");
+        assertThat(card.getSpec().qsoSnapshots()).isEqualTo(snapshots);
+        assertThat(card.getSpec().deleted()).isTrue();
+        var returnHistory = card.getReturnHistory();
+        assertThat(returnHistory).hasSize(1);
+
+        var creation = cards.returnToCreation(alice, INSTANCE, "card-a",
+            new CardModels.ReturnCard(UUID.randomUUID().toString(), card.getMetadata().getVersion())).block();
+        assertThat(creation.stage()).isEqualTo(Card.Stage.CREATION);
+        assertThat(creation.currentQsoIds()).containsExactlyInAnyOrder("qso-a", "qso-b");
+        assertThat(card.getSpec().qsoSnapshots()).isEqualTo(snapshots);
+        assertThat(card.getReturnHistory()).hasSize(2);
+
+        var released = cards.release(alice, INSTANCE, "card-a",
+            new CardModels.ChangeCard(creation.version())).block();
+        assertThat(released.released()).isTrue();
+        assertThat(released.deleted()).isTrue();
+        assertThat(released.currentQsoIds()).isEmpty();
+        assertThat(card.getSpec().qsoSnapshots()).isEqualTo(snapshots);
+        assertThat(card.getReturnHistory()).containsAll(returnHistory);
+        assertThat(card.getReturnHistory()).hasSize(2);
+        assertThat(released.deletion()).isEqualTo(hidden.deletion());
+    }
+
+    @Test
     void dispatchedParcelAndCardRejectOrdinaryReturnsAndReleaseEvenAfterSoftDelete() {
+        multiQsoCard();
         var sent = dispatch(create());
         var cards = cardService();
+        var snapshots = card.getSpec().qsoSnapshots();
         var deleted = cards.softDelete(alice, INSTANCE, "card-a",
             new CardModels.ChangeCard(card.getMetadata().getVersion())).block();
+        var frozenSpec = card.getSpec();
+        var frozenProduction = card.getProduction();
+        var frozenParcel = parcels.get(sent.parcelId()).getSpec();
+        assertThat(deleted.currentQsoIds()).containsExactlyInAnyOrder("qso-a", "qso-b");
+        for (String qsoId : List.of("qso-a", "qso-b")) {
+            assertStatus(409, () -> cards.editSnapshot(alice, INSTANCE, "card-a", qsoId,
+                new CardModels.EditCard(deleted.version(), "2026-10-19", "12:34", "BI1KBU/P",
+                    "BG4ABC/P", "FT8", "20m", null, "北京", null, "上海", null, null,
+                    null, null, null, null, null, null, null, null, null)).block());
+        }
         assertStatus(409, () -> service.returnCard(alice, INSTANCE, sent.parcelId(),
             new ParcelModels.ReturnCard(UUID.randomUUID().toString(), sent.version(), "card-a", deleted.version())).block());
         assertStatus(409, () -> cards.returnToProduction(alice, INSTANCE, "card-a",
             new CardModels.ReturnCard(UUID.randomUUID().toString(), deleted.version())).block());
+        assertStatus(409, () -> cards.returnToCreation(alice, INSTANCE, "card-a",
+            new CardModels.ReturnCard(UUID.randomUUID().toString(), deleted.version())).block());
         assertStatus(409, () -> cards.release(alice, INSTANCE, "card-a",
             new CardModels.ChangeCard(deleted.version())).block());
-        assertThat(cards.actions(alice, INSTANCE, "card-a").block().allowed()).isEmpty();
+        assertThat(cards.actions(alice, INSTANCE, "card-a").block().allowed()).containsExactly("EDIT_NOTE");
+        var note = cards.editNote(alice, INSTANCE, "card-a",
+            new CardModels.EditNote(deleted.version(), "交付后补充说明")).block();
+        assertThat(note.text()).isEqualTo("交付后补充说明");
+        assertThat(cards.note(alice, INSTANCE, "card-a").block()).isEqualTo(note);
+        assertThat(card.getSpec()).isEqualTo(frozenSpec);
+        assertThat(card.getProduction()).isEqualTo(frozenProduction);
+        assertThat(parcels.get(sent.parcelId()).getSpec()).isEqualTo(frozenParcel);
+        assertThat(card.getSpec().currentQsoIds()).containsExactlyInAnyOrder("qso-a", "qso-b");
+        assertThat(card.getSpec().qsoSnapshots()).isEqualTo(snapshots);
+        assertThat(card.getSpec().released()).isFalse();
+        assertThat(parcels.get(sent.parcelId()).getSpec().currentCardIds()).containsExactly("card-a");
+        assertThat(parcels.get(sent.parcelId()).getSpec().dispatch()).isNotNull();
     }
 
     @Test
@@ -545,6 +609,15 @@ class ParcelServiceTest {
     private CardService cardService() {
         return new CardService(client, callsigns, mock(StockService.class), operations, audit,
             new CardImageService(client), qsoOperations);
+    }
+
+    private void multiQsoCard() {
+        var spec = card.getSpec();
+        var first = spec.qsoSnapshots().getFirst();
+        var second = new Card.QsoSnapshot("qso-b", first.activityId(), first.fields(), first.activityName());
+        card.setSpec(new Card.Spec(spec.callsignId(), spec.cardDesignId(), spec.batchId(), spec.designName(),
+            List.of(first, second), spec.stage(), spec.released(), spec.deleted(), spec.release(), spec.deletion(),
+            spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt()));
     }
 
     private ParcelModels.ReturnCard returnCommand(ParcelModels.ParcelView parcel) {

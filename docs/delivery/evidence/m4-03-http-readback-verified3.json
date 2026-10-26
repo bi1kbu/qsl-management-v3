@@ -1,0 +1,228 @@
+{
+  "run": "verified3",
+  "checks": [
+    {
+      "check": "read back frozen design",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "card capacity and image attachment read back unchanged",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "derived inventory reads back unchanged",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read linearCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "frozen card lifecycle, associations and snapshots read back: linearCard",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read replacement0",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "frozen card lifecycle, associations and snapshots read back: replacement0",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read replacement1",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "frozen card lifecycle, associations and snapshots read back: replacement1",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read deliveredCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "frozen card lifecycle, associations and snapshots read back: deliveredCard",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read linearParcel",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "frozen parcel dispatch and groups read back: linearParcel",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read deliveredParcel",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "frozen parcel dispatch and groups read back: deliveredParcel",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen linearA",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "source QSO reads back unchanged: linearA",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen linearB",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "source QSO reads back unchanged: linearB",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen deliveredA",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "source QSO reads back unchanged: deliveredA",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read back frozen deliveredB",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "source QSO reads back unchanged: deliveredB",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note reads back unchanged: linearCard",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note audit reads back unchanged: linearCard",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note reads back unchanged: replacement0",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note audit reads back unchanged: replacement0",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note reads back unchanged: replacement1",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note audit reads back unchanged: replacement1",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note reads back unchanged: deliveredCard",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note audit reads back unchanged: deliveredCard",
+      "status": "pass",
+      "passed": true
+    }
+  ],
+  "checkCount": 44,
+  "passedCheckCount": 44,
+  "passed": true
+}

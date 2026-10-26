@@ -1,0 +1,1833 @@
+{
+  "run": "verified2",
+  "checks": [
+    {
+      "check": "create isolated BI1M403 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "M4-03 fixture image is a local 8091 attachment",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "create design",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create batch",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "M4-03 instance is distinct from the M2-03 foreign-scope fixture",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "create linearA",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create linearB",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create deliveredA",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create deliveredB",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "new design has capacity two",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read instance governance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create linearCard",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "capacity-two Card keeps both QSO associations",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "multi-QSO Card freezes both snapshots and original image reference",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "new Card starts without an independent note",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card before note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "write note at the 2000-character limit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "saved independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "saved independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card after note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note audit advances the shared object version",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "note changes do not alter CardView business or modification fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "CardView and full content response do not expose the independent note",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note readback matches its saved normalized text",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note update does not affect derived inventory",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note accepts exactly 2000 characters",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card before note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "clear note at the 2000-character limit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "saved independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "saved independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card after note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note audit advances the shared object version",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "note changes do not alter CardView business or modification fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "CardView and full content response do not expose the independent note",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note readback matches its saved normalized text",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note update does not affect derived inventory",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card before note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "write creation-stage note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "saved independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "saved independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card after note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note audit advances the shared object version",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "note changes do not alter CardView business or modification fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "CardView and full content response do not expose the independent note",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note readback matches its saved normalized text",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note update does not affect derived inventory",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "stale note version is rejected",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "note longer than 2000 characters is rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card before note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "clear note with whitespace",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "saved independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "saved independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card after note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note audit advances the shared object version",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "note changes do not alter CardView business or modification fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "CardView and full content response do not expose the independent note",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note readback matches its saved normalized text",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note update does not affect derived inventory",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read linearCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "manually complete linearCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card before note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "write note after production",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "saved independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "saved independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card after note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note audit advances the shared object version",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "note changes do not alter CardView business or modification fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "CardView and full content response do not expose the independent note",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note readback matches its saved normalized text",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note update does not affect derived inventory",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read linearCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create linearParcel",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read linearCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "soft delete linearCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "soft-deleted two-QSO Card retains both current associations",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "soft deletion retains one inventory occupancy",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read normal card list",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read controlled deleted-card list",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "soft-deleted multi-QSO Card is hidden normally and visible in controlled list",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card before note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "write note while soft-deleted",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "saved independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "saved independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card after note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note audit advances the shared object version",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "note changes do not alter CardView business or modification fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "CardView and full content response do not expose the independent note",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note readback matches its saved normalized text",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note update does not affect derived inventory",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read linearParcel",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read linearCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "return linearCard from linearParcel",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read linearCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "single-card parcel terminates after returning its Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "parcel return enters REWORK while retaining deletion and both associations",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "parcel return retains one inventory occupancy",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card before note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "write note in REWORK",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "saved independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "saved independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card after note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note audit advances the shared object version",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "note changes do not alter CardView business or modification fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "CardView and full content response do not expose the independent note",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note readback matches its saved normalized text",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note update does not affect derived inventory",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read linearCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "return linearCard to creation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "second return enters CREATION and retains both associations",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "return to creation still retains one inventory occupancy",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card before note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "write note after return to creation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "saved independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "saved independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card after note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note audit advances the shared object version",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "note changes do not alter CardView business or modification fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "CardView and full content response do not expose the independent note",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note readback matches its saved normalized text",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note update does not affect derived inventory",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read linearCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "release linearCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "release clears every current QSO association while retaining soft deletion",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "one released multi-QSO Card restores exactly one derived inventory unit",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "release retains original snapshots, image reference and return history",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card before note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "write note after release",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "saved independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "saved independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card after note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note audit advances the shared object version",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "note changes do not alter CardView business or modification fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "CardView and full content response do not expose the independent note",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note readback matches its saved normalized text",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note update does not affect derived inventory",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card before note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "clear note after release",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "saved independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "saved independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card after note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note audit advances the shared object version",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "note changes do not alter CardView business or modification fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "CardView and full content response do not expose the independent note",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note readback matches its saved normalized text",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note update does not affect derived inventory",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "create replacement0",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "released QSO can be assigned to a new Card: linearA",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "create replacement1",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "released QSO can be assigned to a new Card: linearB",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "recreating both released QSOs occupies two new Cards",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "create deliveredCard",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read deliveredCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "manually complete deliveredCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read deliveredCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create deliveredParcel",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read deliveredParcel",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "dispatch delivered multi-QSO Card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card before note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "write note after dispatch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "saved independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "saved independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card after note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note audit advances the shared object version",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "note changes do not alter CardView business or modification fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "CardView and full content response do not expose the independent note",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note readback matches its saved normalized text",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note update does not affect derived inventory",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read deliveredCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "soft delete deliveredCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "delivered multi-QSO Card is soft-deleted without changing its stage",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card before note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "write note after delivery and soft deletion",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "saved independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "saved independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card after note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note audit advances the shared object version",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "note changes do not alter CardView business or modification fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "CardView and full content response do not expose the independent note",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note readback matches its saved normalized text",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note update does not affect derived inventory",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read deliveredCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read deliveredParcel",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "delivered Card snapshot edit is rejected",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "delivered Card snapshot edit is rejected",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "delivered Card return-to-production is rejected",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "delivered Card return-to-creation is rejected",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "delivered Card release is rejected",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "delivered parcel return is rejected",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "read deliveredCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read deliveredParcel",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "rejected delivered-card actions preserve snapshots, image and associations",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "rejected return preserves dispatch facts and confirmation-group membership",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "rejected delivered-card actions preserve derived inventory",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "unshared operator cannot read independent note",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "unshared operator cannot write independent note",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "foreign instance cannot resolve this Card",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "foreign instance cannot resolve independent note",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "foreign instance cannot write independent note",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "unshared operator cannot read Card",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "read delivered receipt link",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "receipt link exposes only its public path",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "receipt link identifies the delivered parcel and group",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read public receipt summary",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "public receipt summary returns HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "public receipt omits independent note content and fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card before note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "clear note after delivery and soft deletion",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "saved independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "saved independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read Card after note update",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note audit advances the shared object version",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "note changes do not alter CardView business or modification fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "CardView and full content response do not expose the independent note",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note readback matches its saved normalized text",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "note update does not affect derived inventory",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read instance governance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "set instance blocked state",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "blocked instance rejects note writes",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "read instance governance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "set instance blocked state",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze M4-03 design",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read derived batch inventory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read linearCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read replacement0",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read replacement1",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read deliveredCard",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read linearParcel",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read deliveredParcel",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze linearA",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze linearB",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze deliveredA",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze deliveredB",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read independent Card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note response has only its declared fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "independent note belongs to the requested Card",
+      "status": "pass",
+      "passed": true
+    }
+  ],
+  "checkCount": 365,
+  "passedCheckCount": 365,
+  "passed": false
+}

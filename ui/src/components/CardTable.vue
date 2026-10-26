@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { RouterLink } from 'vue-router'
-import type { CardSummary } from '../card-api'
-import { cardStageText } from '../card-presentation'
+import { RouterLink, useRoute } from 'vue-router'
+import type { CardListItem, CardSummary } from '../card-api'
+import { cardListQuery } from '../card-navigation'
+import { cardDeliveryText, cardStageText } from '../card-presentation'
 import { displayInstant, displayTimeText } from '../time-display'
 import { useTimeDisplay } from '../use-time-display'
 
@@ -13,6 +14,9 @@ defineProps<{
   detailRoute?: string
 }>()
 const { timeZone } = useTimeDisplay()
+const route = useRoute()
+const delivery = (card: CardSummary) =>
+  'delivery' in card ? cardDeliveryText((card as CardListItem).delivery) : ''
 </script>
 
 <template>
@@ -31,10 +35,14 @@ const { timeZone } = useTimeDisplay()
         <tr v-for="card in items" :key="card.cardId" class="hover:qsl-bg-gray-50">
           <td class="qsl-px-4 qsl-py-3">
             <strong class="qsl-font-medium">{{ card.designName }}</strong>
+            <p class="qsl-mt-1 qsl-break-all qsl-text-gray-500">
+              卡款编号：{{ card.cardDesignId }}
+            </p>
             <p class="qsl-mt-1 qsl-break-all qsl-text-gray-500">{{ card.cardId }}</p>
           </td>
           <td class="qsl-px-4 qsl-py-3">
             <p>{{ cardStageText(card) }}</p>
+            <p v-if="delivery(card)">{{ delivery(card) }}</p>
             <p v-if="card.deleted">已软删除</p>
             <p v-if="card.auditPending" class="qsl-text-amber-700">审计待补记</p>
           </td>
@@ -51,6 +59,7 @@ const { timeZone } = useTimeDisplay()
                 params: { cardId: card.cardId },
                 query: {
                   callsignId: card.callsignId,
+                  ...cardListQuery(route.query),
                   page: page || 1,
                   ...(deleted ? { deleted: 'true' } : pending ? { pending: 'true' } : {}),
                 },

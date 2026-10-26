@@ -1,0 +1,30 @@
+{
+  "target": "isolated Halo 8091",
+  "passed": true,
+  "checks": [
+    {
+      "check": "ordinary process leaves interrupted task paused and does not resume automatically",
+      "passed": true
+    },
+    {
+      "check": "saved card occupies exactly one unit before recovering its receipt",
+      "passed": true
+    },
+    {
+      "check": "manual continuation completes receipt recovery",
+      "passed": true
+    },
+    {
+      "check": "recovered receipt points to the original deterministic card",
+      "passed": true
+    },
+    {
+      "check": "recovery neither rewrites the card nor consumes inventory again",
+      "passed": true
+    },
+    {
+      "check": "repeated continuation keeps exactly one physical card",
+      "passed": true
+    }
+  ]
+}

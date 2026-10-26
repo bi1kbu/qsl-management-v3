@@ -5,6 +5,7 @@ import com.bi1kbu.qsl.audit.AuditQuery;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.card.CardModels;
+import com.bi1kbu.qsl.card.CardQuery;
 import com.bi1kbu.qsl.card.CardService;
 import com.bi1kbu.qsl.card.StockModels;
 import com.bi1kbu.qsl.card.StockService;
@@ -63,7 +64,7 @@ public class QslEndpoint implements CustomEndpoint {
                 .flatMap(result -> json(HttpStatus.OK, result)))
             .GET("/instances/{callsignId}/audit-pending", request -> access.currentActor()
                 .flatMap(actor -> cards.pending(actor, request.pathVariable("callsignId"),
-                    number(request, "page", 1), number(request, "size", 20)))
+                    cardQuery(request)))
                 .flatMap(result -> json(HttpStatus.OK, result)))
             .GET("/instances/{callsignId}/cards/{cardId}/status", request -> access.currentActor()
                 .flatMap(actor -> cards.status(actor, request.pathVariable("callsignId"),
@@ -136,13 +137,18 @@ public class QslEndpoint implements CustomEndpoint {
                 .flatMap(actor -> body(request, ApiModels.CreateQso.class)
                     .flatMap(input -> qsos.create(actor, request.pathVariable("callsignId"), input)))
                 .flatMap(result -> json(HttpStatus.CREATED, result)))
+            .GET("/instances/{callsignId}/stock-summary", request -> access.currentActor()
+                .flatMap(actor -> stock.summaries(actor, request.pathVariable("callsignId"),
+                    request.queryParams().get("cardDesignId")))
+                .flatMap(result -> json(HttpStatus.OK, result)))
             .POST("/instances/{callsignId}/carddesigns", request -> access.currentActor()
                 .flatMap(actor -> body(request, StockModels.CreateDesign.class)
                     .flatMap(input -> stock.createDesign(actor, request.pathVariable("callsignId"), input)))
                 .flatMap(result -> json(HttpStatus.CREATED, result)))
             .GET("/instances/{callsignId}/carddesigns", request -> access.currentActor()
                 .flatMap(actor -> stock.listDesigns(actor, request.pathVariable("callsignId"),
-                    number(request, "page", 1), number(request, "size", 20)))
+                    number(request, "page", 1), number(request, "size", 20),
+                    flag(request, "deleted"), flag(request, "selectable")))
                 .flatMap(result -> json(HttpStatus.OK, result)))
             .GET("/instances/{callsignId}/carddesigns/audit-pending", request -> access.currentActor()
                 .flatMap(actor -> stock.pendingDesigns(actor, request.pathVariable("callsignId"),
@@ -151,6 +157,16 @@ public class QslEndpoint implements CustomEndpoint {
             .POST("/instances/{callsignId}/carddesigns/{designId}/retry-audit", request -> access.currentActor()
                 .flatMap(actor -> stock.retryDesignAudit(actor, request.pathVariable("callsignId"),
                     request.pathVariable("designId")))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .PUT("/instances/{callsignId}/carddesigns/{designId}", request -> access.currentActor()
+                .flatMap(actor -> body(request, StockModels.UpdateDesign.class)
+                    .flatMap(input -> stock.updateDesign(actor, request.pathVariable("callsignId"),
+                        request.pathVariable("designId"), input)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .POST("/instances/{callsignId}/carddesigns/{designId}/soft-delete", request -> access.currentActor()
+                .flatMap(actor -> body(request, StockModels.ChangeStock.class)
+                    .flatMap(input -> stock.softDeleteDesign(actor, request.pathVariable("callsignId"),
+                        request.pathVariable("designId"), input)))
                 .flatMap(result -> json(HttpStatus.OK, result)))
             .GET("/instances/{callsignId}/carddesigns/{designId}", request -> access.currentActor()
                 .flatMap(actor -> stock.getDesign(actor, request.pathVariable("callsignId"),
@@ -163,7 +179,7 @@ public class QslEndpoint implements CustomEndpoint {
             .GET("/instances/{callsignId}/cardbatches", request -> access.currentActor()
                 .flatMap(actor -> stock.listBatches(actor, request.pathVariable("callsignId"),
                     request.queryParam("cardDesignId").orElse(null), number(request, "page", 1),
-                    number(request, "size", 20)))
+                    number(request, "size", 20), flag(request, "deleted"), flag(request, "selectable")))
                 .flatMap(result -> json(HttpStatus.OK, result)))
             .GET("/instances/{callsignId}/cardbatches/audit-pending", request -> access.currentActor()
                 .flatMap(actor -> stock.pendingBatches(actor, request.pathVariable("callsignId"),
@@ -174,17 +190,27 @@ public class QslEndpoint implements CustomEndpoint {
                 .flatMap(actor -> stock.retryBatchAudit(actor, request.pathVariable("callsignId"),
                     request.pathVariable("batchId")))
                 .flatMap(result -> json(HttpStatus.OK, result)))
+            .PUT("/instances/{callsignId}/cardbatches/{batchId}", request -> access.currentActor()
+                .flatMap(actor -> body(request, StockModels.UpdateBatch.class)
+                    .flatMap(input -> stock.updateBatch(actor, request.pathVariable("callsignId"),
+                        request.pathVariable("batchId"), input)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .POST("/instances/{callsignId}/cardbatches/{batchId}/soft-delete", request -> access.currentActor()
+                .flatMap(actor -> body(request, StockModels.ChangeStock.class)
+                    .flatMap(input -> stock.softDeleteBatch(actor, request.pathVariable("callsignId"),
+                        request.pathVariable("batchId"), input)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
             .GET("/instances/{callsignId}/cardbatches/{batchId}", request -> access.currentActor()
                 .flatMap(actor -> stock.getBatch(actor, request.pathVariable("callsignId"),
                     request.pathVariable("batchId")))
                 .flatMap(result -> json(HttpStatus.OK, result)))
             .GET("/instances/{callsignId}/cards/deleted", request -> access.currentActor()
                 .flatMap(actor -> cards.deleted(actor, request.pathVariable("callsignId"),
-                    number(request, "page", 1), number(request, "size", 20)))
+                    cardQuery(request)))
                 .flatMap(result -> json(HttpStatus.OK, result)))
             .GET("/instances/{callsignId}/cards", request -> access.currentActor()
                 .flatMap(actor -> cards.list(actor, request.pathVariable("callsignId"),
-                    number(request, "page", 1), number(request, "size", 20)))
+                    cardQuery(request)))
                 .flatMap(result -> json(HttpStatus.OK, result)))
             .POST("/instances/{callsignId}/cards", request -> access.currentActor()
                 .flatMap(actor -> body(request, CardModels.CreateCard.class)
@@ -194,10 +220,24 @@ public class QslEndpoint implements CustomEndpoint {
                 .flatMap(actor -> cards.get(actor, request.pathVariable("callsignId"),
                     request.pathVariable("cardId")))
                 .flatMap(result -> json(HttpStatus.OK, result)))
+            .GET("/instances/{callsignId}/cards/{cardId}/note", request -> access.currentActor()
+                .flatMap(actor -> cards.note(actor, request.pathVariable("callsignId"),
+                    request.pathVariable("cardId")))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .PUT("/instances/{callsignId}/cards/{cardId}/note", request -> access.currentActor()
+                .flatMap(actor -> body(request, CardModels.EditNote.class)
+                    .flatMap(input -> cards.editNote(actor, request.pathVariable("callsignId"),
+                        request.pathVariable("cardId"), input)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
             .PUT("/instances/{callsignId}/cards/{cardId}", request -> access.currentActor()
                 .flatMap(actor -> body(request, CardModels.EditCard.class)
                     .flatMap(input -> cards.edit(actor, request.pathVariable("callsignId"),
                         request.pathVariable("cardId"), input)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .PUT("/instances/{callsignId}/cards/{cardId}/qsos/{qsoId}", request -> access.currentActor()
+                .flatMap(actor -> body(request, CardModels.EditCard.class)
+                    .flatMap(input -> cards.editSnapshot(actor, request.pathVariable("callsignId"),
+                        request.pathVariable("cardId"), request.pathVariable("qsoId"), input)))
                 .flatMap(result -> json(HttpStatus.OK, result)))
             .POST("/instances/{callsignId}/cards/{cardId}/complete", request -> access.currentActor()
                 .flatMap(actor -> body(request, CardModels.CompleteCard.class)
@@ -264,6 +304,13 @@ public class QslEndpoint implements CustomEndpoint {
             number(request, "page", 1), number(request, "size", 20));
     }
 
+    private static CardQuery cardQuery(ServerRequest request) {
+        return CardQuery.of(request.queryParam("cardDesignId").orElse(null),
+            request.queryParam("batchId").orElse(null), request.queryParam("stage").orElse(null),
+            request.queryParam("released").orElse(null), request.queryParam("delivery").orElse(null),
+            number(request, "page", 1), number(request, "size", 20));
+    }
+
     private static <T> Mono<T> body(ServerRequest request, Class<T> type) {
         return request.bodyToMono(type).switchIfEmpty(Mono.error(
             new ResponseStatusException(HttpStatus.BAD_REQUEST, "请求内容不能为空")));
@@ -275,6 +322,14 @@ public class QslEndpoint implements CustomEndpoint {
         } catch (NumberFormatException error) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, name + " 必须是整数");
         }
+    }
+
+    private static boolean flag(ServerRequest request, String name) {
+        String value = request.queryParam(name).orElse("false");
+        if (!value.equals("true") && !value.equals("false")) {
+            throw InputText.invalid(name + " 必须是 true 或 false");
+        }
+        return value.equals("true");
     }
 
     private static Mono<ServerResponse> json(HttpStatus status, Object result) {

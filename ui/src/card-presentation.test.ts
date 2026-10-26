@@ -4,6 +4,7 @@ import {
   cardActionVisible,
   cardActionAllowed,
   cardStageText,
+  cardDeliveryText,
   cardSummary,
 } from './card-presentation'
 
@@ -55,6 +56,14 @@ const saved = (): Card => ({
   ],
   release: null,
   deletion: null,
+})
+
+it('列表寄送事实使用与筛选一致的中文状态', () => {
+  expect(
+    ['UNPACKED', 'AWAITING_DISPATCH', 'DISPATCHED', 'RECEIVED', 'RETURN_PENDING'].map((value) =>
+      cardDeliveryText(value as Parameters<typeof cardDeliveryText>[0]),
+    ),
+  ).toEqual(['未打包', '待投递', '已投递未确认', '已确认收到', '退包处理中'])
 })
 
 it('完整快照读取后摘要采用同一版本和制卡事实，不保留旧的待制卡状态', () => {

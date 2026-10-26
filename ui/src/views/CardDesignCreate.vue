@@ -6,6 +6,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { writeFailure, type CallsignInstance, type RequestFailure } from '../api'
 import { cardApi } from '../card-api'
+import { parseQsoCapacity } from '../card-capacity'
 import ImagePreview from '../components/ImagePreview.vue'
 import MyImageSelector from '../components/MyImageSelector.vue'
 import { createSubmission } from '../submission'
@@ -15,12 +16,25 @@ const props = defineProps<{ instance: CallsignInstance }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const router = useRouter()
 const name = ref('')
+const qsoCapacity = ref('1')
+const purpose = ref<'QSL' | 'EYEBALL' | 'BOTH'>('QSL')
+const designVersion = ref('')
 const image = ref<Attachment>()
 const imageSelectorVisible = ref(false)
 const saving = ref(false)
 const error = ref('')
 const saved = ref(false)
-const dirty = computed(() => !saved.value && Boolean(name.value || image.value))
+const dirty = computed(
+  () =>
+    !saved.value &&
+    Boolean(
+      name.value ||
+      qsoCapacity.value !== '1' ||
+      designVersion.value ||
+      image.value ||
+      purpose.value !== 'QSL',
+    ),
+)
 const submission = createSubmission()
 useUnsavedForm(dirty, saving)
 
@@ -30,10 +44,22 @@ async function save() {
     error.value = '请填写卡款名称。'
     return
   }
+  const capacity = parseQsoCapacity(qsoCapacity.value)
+  if (capacity === null) {
+    error.value = '卡面容量须为正整数。'
+    return
+  }
   saving.value = true
   error.value = ''
   try {
-    const input = { name: name.value, imageAttachmentName: image.value?.metadata.name || null }
+    const input = {
+      name: name.value.trim(),
+      qsoCapacity: capacity,
+      purpose: purpose.value,
+      designVersion: designVersion.value.trim() || null,
+      enabled: true,
+      imageAttachmentName: image.value?.metadata.name || null,
+    }
     const result = await cardApi.createDesign(props.instance.callsignId, {
       ...input,
       requestId: submission.forBody(input),
@@ -83,6 +109,35 @@ async function save() {
             maxlength="200"
             :delay="0"
           />
+          <FormKit
+            v-model="purpose"
+            type="select"
+            label="用途 *"
+            :options="[
+              { label: 'QSL', value: 'QSL' },
+              { label: '眼球', value: 'EYEBALL' },
+              { label: '兼用', value: 'BOTH' },
+            ]"
+            :delay="0"
+          />
+          <FormKit
+            v-model="qsoCapacity"
+            type="text"
+            inputmode="numeric"
+            label="卡面容量（QSO 数） *"
+            help="每张卡可包含的通联条数；容量不限制已有卡片。"
+            :delay="0"
+          />
+          <FormKit
+            v-model="designVersion"
+            type="text"
+            label="设计版本（可选）"
+            maxlength="128"
+            :delay="0"
+          />
+          <p class="qsl-text-xs qsl-text-gray-500">
+            新卡款默认启用。QSL 建卡只显示用途为 QSL 或兼用的卡款。
+          </p>
           <div class="qsl-space-y-3">
             <p class="qsl-text-sm qsl-font-medium qsl-text-gray-700">展示图（可选）</p>
             <ImagePreview

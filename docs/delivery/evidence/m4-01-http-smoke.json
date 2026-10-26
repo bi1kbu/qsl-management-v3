@@ -1,0 +1,69 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T14:27:01.326838+00:00",
+  "mode": "smoke",
+  "step": "QSL selection, snapshots, image versions, creation retry",
+  "passed": false,
+  "checkCount": 12,
+  "passedCheckCount": 12,
+  "checks": [
+    {
+      "check": "create M4-01 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M4-01 designA",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M4-01 designBoth",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M4-01 designEye",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M4-01 designDisabled",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M4-01 batchA",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M4-01 batchBoth",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M4-01 batchDisabled",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "isolated stock purpose and defaults persist",
+      "passed": true
+    },
+    {
+      "check": "create M4-01 qsoA",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M4-01 cardA",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "first card freezes image A",
+      "passed": true
+    }
+  ]
+}

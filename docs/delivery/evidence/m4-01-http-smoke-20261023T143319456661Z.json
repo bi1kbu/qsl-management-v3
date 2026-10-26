@@ -1,0 +1,387 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T14:33:19.456661+00:00",
+  "mode": "smoke",
+  "step": "soft delete, visibility, attachment metadata",
+  "passed": false,
+  "checkCount": 79,
+  "passedCheckCount": 78,
+  "checks": [
+    {
+      "check": "first card freezes image A",
+      "passed": true
+    },
+    {
+      "check": "read designA",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "update designA",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "design switches to image B",
+      "passed": true
+    },
+    {
+      "check": "original create retry after edit",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "original request returns edited design without rollback",
+      "passed": true
+    },
+    {
+      "check": "create M4-01 qsoB",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M4-01 cardB",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read cardA",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "new card uses B while existing card retains A",
+      "passed": true
+    },
+    {
+      "check": "read designA",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "update designA",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cardB",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "clear current image keeps previous card snapshots",
+      "passed": true
+    },
+    {
+      "check": "ever referenced image cannot be deleted",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "ever referenced image cannot be deleted",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "read batchA",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "unreleased cards derive occupied and available stock",
+      "passed": true
+    },
+    {
+      "check": "occupied exceeds requested initial stock",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "read batchA",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "update batchA",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "legal quantity edit uses current occupancy",
+      "passed": true
+    },
+    {
+      "check": "read batch quantity audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "batch quantity audit records optional reason with before and after",
+      "passed": true
+    },
+    {
+      "check": "original batch retry after edit",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "original batch request returns current edited values",
+      "passed": true
+    },
+    {
+      "check": "create M4-01 qsoC",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M4-01 cardBoth",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "BOTH purpose permits QSL card creation",
+      "passed": true
+    },
+    {
+      "check": "read batchBoth",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "update batchBoth",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create M4-01 qsoD",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "disabled batch blocks new card",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "create M4-01 batchDisabledDesign",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "disabled design blocks new card",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "eye batch may be maintained",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "find eye batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "eye-only stock remains manageable",
+      "passed": true
+    },
+    {
+      "check": "eye-only design blocks QSL creation",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "read current design order",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "order includes all visible designs once",
+      "passed": true
+    },
+    {
+      "check": "drag card design order",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "drag order persists as one catalog revision",
+      "passed": true
+    },
+    {
+      "check": "missing design rejected",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "duplicate design rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "foreign design rejected",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "create M4-01 designNew",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read order after new design",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "new design appends after dragged sequence",
+      "passed": true
+    },
+    {
+      "check": "read paginated design directory",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "directory follows persisted drag order before paging",
+      "passed": true
+    },
+    {
+      "check": "read before soft delete designBoth",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "soft delete designBoth",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read batchBoth",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read batchBoth",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "update batchBoth",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "deleted design blocks new card on existing batch",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "read before soft delete batchBoth",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "soft delete batchBoth",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "soft deleted objects retain stable IDs",
+      "passed": true
+    },
+    {
+      "check": "read cardBoth",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete existing card after stock soft delete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "stock soft deletion does not interrupt existing card production",
+      "passed": true
+    },
+    {
+      "check": "list visible card designs",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "list deleted card designs as manager",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "list QSL selectable card designs",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "design lists distinguish visible, hidden and QSL selectable records",
+      "passed": true
+    },
+    {
+      "check": "list visible batches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "list deleted batches as manager",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "batch lists exclude deleted by default and expose them to manager",
+      "passed": true
+    },
+    {
+      "check": "deleted design blocks new batch",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "unshared operator cannot read deleted stock",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "unshared operator cannot read deleted stock",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "unshared operator cannot list deleted stock",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "unshared operator cannot list deleted stock",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "design cannot cross instance scope",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "batch cannot cross instance scope",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "read retained attachment",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "rename and label retained attachment",
+      "status": 400,
+      "passed": false
+    }
+  ]
+}

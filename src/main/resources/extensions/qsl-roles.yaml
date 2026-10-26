@@ -44,6 +44,9 @@ rules:
     resources: ["instances"]
     verbs: ["get", "list"]
   - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/stock-summary"]
+    verbs: ["get", "list"]
+  - apiGroups: ["console.api.qsl.halo.run"]
     resources:
       - "instances/qsos"
       - "instances/imports"
@@ -74,13 +77,22 @@ rules:
       - "instances/carddesigns"
       - "instances/carddesigns/audit-pending"
       - "instances/carddesigns/retry-audit"
+      - "instances/carddesigns/soft-delete"
+      - "instances/carddesign-order"
+      - "instances/carddesign-order/retry-audit"
       - "instances/cardbatches"
       - "instances/cardbatches/audit-pending"
       - "instances/cardbatches/retry-audit"
+      - "instances/cardbatches/soft-delete"
       - "instances/cards"
+      - "instances/card-builds"
+      - "instances/card-builds/items"
+      - "instances/card-builds/confirm"
+      - "instances/card-builds/continue"
       - "instances/cards/complete"
       - "instances/cards/deleted"
       - "instances/cards/actions"
+      - "instances/cards/note"
       - "instances/cards/return-to-production"
       - "instances/cards/return-to-creation"
       - "instances/cards/release"
@@ -98,7 +110,7 @@ rules:
       - "instances/parcels/receipt-link"
     verbs: ["get", "list", "create"]
   - apiGroups: ["console.api.qsl.halo.run"]
-    resources: ["instances/profile", "instances/qsos", "instances/cards", "instances/parcels", "instances/activities"]
+    resources: ["instances/profile", "instances/qsos", "instances/cards", "instances/cards/qsos", "instances/cards/note", "instances/parcels", "instances/activities", "instances/carddesigns", "instances/cardbatches", "instances/carddesign-order"]
     verbs: ["update"]
   - apiGroups: ["console.api.qsl.halo.run"]
     resources: ["shared-profiles", "shared-profiles/lookup", "equipment-models", "equipment-proposals", "reference-suggestions", "qso-field-options", "bureaus", "bureaus/choices"]

@@ -6,6 +6,7 @@ import com.bi1kbu.qsl.qso.QsoDetails;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import tools.jackson.databind.annotation.JsonDeserialize;
 
@@ -13,10 +14,34 @@ public final class CardModels {
     private CardModels() {
     }
 
-    public record CreateCard(String requestId, String batchId, List<String> qsoIds) {
+    public record CreateCard(String requestId, String batchId, List<String> qsoIds,
+                             @JsonDeserialize(contentUsing = IntegerInput.class) Map<String, Long> qsoVersions,
+                             @JsonDeserialize(using = IntegerInput.class) Long designVersion,
+                             @JsonDeserialize(using = IntegerInput.class) Long batchVersion) {
+        public CreateCard(String requestId, String batchId, List<String> qsoIds) {
+            this(requestId, batchId, qsoIds, null, null, null);
+        }
+
+        public CreateCard(String requestId, String batchId, List<String> qsoIds,
+                          Map<String, Long> qsoVersions) {
+            this(requestId, batchId, qsoIds, qsoVersions, null, null);
+        }
     }
 
     public record ChangeCard(@JsonDeserialize(using = IntegerInput.class) Long version) {
+    }
+
+    public record EditNote(@JsonDeserialize(using = IntegerInput.class) Long version, String text) { }
+
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record NoteView(String cardId, Long version, String text, String updatedBy,
+                           Instant updatedAt, boolean auditPending) {
+        public static NoteView from(Card card) {
+            var note = card.getNote();
+            return new NoteView(card.getMetadata().getName(), card.getMetadata().getVersion(),
+                note == null ? null : note.text(), note == null ? null : note.actor(),
+                note == null ? null : note.at(), card.getPendingAudit() != null);
+        }
     }
 
     public record ReturnCard(String requestId, @JsonDeserialize(using = IntegerInput.class) Long version) { }
@@ -62,7 +87,7 @@ public final class CardModels {
                                   String myAntenna, String myFeedline, String txPwr, String rig,
                                   String antenna, String feedline, String rxPwr, String activityName,
                                   QsoDetails.Input details) {
-        static QsoSnapshotView from(Card.QsoSnapshot snapshot) {
+        public static QsoSnapshotView from(Card.QsoSnapshot snapshot) {
             var fields = snapshot.fields();
             return new QsoSnapshotView(snapshot.qsoId(), snapshot.activityId(),
                 fields.qsoDate() == null ? null : fields.qsoDate().toString(), fields.timeOn(),
@@ -113,6 +138,22 @@ public final class CardModels {
         }
     }
 
-    public record Cards(List<CardSummary> items, int page, int size, long total) {
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record CardListItem(String cardId, Long version, String callsignId, String cardDesignId,
+                               String batchId, String designName, Card.Stage stage, boolean released,
+                               boolean deleted, int qsoCount, String createdBy, Instant createdAt,
+                               String updatedBy, Instant updatedAt, boolean auditPending,
+                               Card.Production production, CardQuery.Delivery delivery) {
+        public static CardListItem from(Card card, CardQuery.Delivery delivery) {
+            var summary = CardSummary.from(card);
+            return new CardListItem(summary.cardId(), summary.version(), summary.callsignId(),
+                summary.cardDesignId(), summary.batchId(), summary.designName(), summary.stage(),
+                summary.released(), summary.deleted(), summary.qsoCount(), summary.createdBy(),
+                summary.createdAt(), summary.updatedBy(), summary.updatedAt(), summary.auditPending(),
+                summary.production(), delivery);
+        }
+    }
+
+    public record Cards(List<CardListItem> items, int page, int size, long total) {
     }
 }

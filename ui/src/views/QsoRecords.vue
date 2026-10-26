@@ -5,6 +5,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { type CallsignInstance, type QsoPage, type RequestFailure } from '../api'
 import ActivityPicker from '../components/ActivityPicker.vue'
 import QsoExportDialog from '../components/QsoExportDialog.vue'
+import QsoCardBuildDialog from '../components/QsoCardBuildDialog.vue'
+import { canOpenCardBuild } from '../card-build-api'
 import QsoTable from '../components/QsoTable.vue'
 import RequestState from '../components/RequestState.vue'
 import { useScopedRequest } from '../use-scoped-request'
@@ -34,6 +36,13 @@ const canFill = computed(
     !props.instance.blocked &&
     !appliedFilters.value.deleted,
 )
+const canBuildCards = computed(() =>
+  canOpenCardBuild(
+    props.instance.permissions.p03Operate,
+    props.instance.blocked,
+    appliedFilters.value.deleted,
+  ),
+)
 const canExport = computed(
   () =>
     (!props.instance.blocked || props.instance.permissions.readAudit) &&
@@ -47,12 +56,30 @@ const exportContext = ref<{
   selectedIds: string[]
   total: number
 } | null>(null)
+const cardBuildContext = ref<{
+  callsignId: string
+  filters: QsoFilters
+  selectedIds: string[]
+  total: number
+} | null>(null)
 watch(canExport, (allowed) => {
   if (!allowed) exportContext.value = null
+})
+watch(canBuildCards, (allowed) => {
+  if (!allowed) cardBuildContext.value = null
 })
 function openExport() {
   if (!canExport.value || !data.value) return
   exportContext.value = {
+    callsignId: props.instance.callsignId,
+    filters: { ...appliedFilters.value },
+    selectedIds: [...selectedIds.value],
+    total: data.value.total,
+  }
+}
+function openCardBuild() {
+  if (!canBuildCards.value || !data.value) return
+  cardBuildContext.value = {
     callsignId: props.instance.callsignId,
     filters: { ...appliedFilters.value },
     selectedIds: [...selectedIds.value],
@@ -67,6 +94,7 @@ function selectQso(id: string, selected: boolean) {
 watch([() => props.instance.callsignId, () => JSON.stringify(appliedFilters.value)], () => {
   selectedIds.value = []
   exportContext.value = null
+  cardBuildContext.value = null
 })
 const { data, loading, failure, clear, run } = useScopedRequest<QsoPage>()
 const load = () =>
@@ -173,6 +201,14 @@ function turnPage(value: number) {
         <VButton v-if="canExport" type="secondary" size="sm" :disabled="!data" @click="openExport"
           >导出日志</VButton
         >
+        <VButton
+          v-if="canBuildCards"
+          type="secondary"
+          size="sm"
+          :disabled="!data || loading"
+          @click="openCardBuild"
+          >{{ selectedIds.length ? `批量建卡所选 ${selectedIds.length} 条` : '批量建卡' }}</VButton
+        >
       </div>
     </template>
     <div class="qsl-space-y-3 qsl-p-4">
@@ -256,7 +292,7 @@ function turnPage(value: number) {
         :page="page"
         :route-query="route.query"
         :deleted="appliedFilters.deleted"
-        :selected-ids="canExport ? selectedIds : undefined"
+        :selected-ids="canExport || canBuildCards ? selectedIds : undefined"
         @select="selectQso"
       />
     </template>
@@ -280,6 +316,15 @@ function turnPage(value: number) {
       :selected-ids="exportContext.selectedIds"
       :total="exportContext.total"
       @close="exportContext = null"
+      @access-denied="emit('access-denied', $event)"
+    />
+    <QsoCardBuildDialog
+      v-if="cardBuildContext && cardBuildContext.callsignId === instance.callsignId"
+      :instance="instance"
+      :filters="cardBuildContext.filters"
+      :selected-ids="cardBuildContext.selectedIds"
+      :total="cardBuildContext.total"
+      @close="cardBuildContext = null"
       @access-denied="emit('access-denied', $event)"
     />
   </VCard>

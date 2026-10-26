@@ -1,0 +1,10 @@
+{
+  "target": "isolated Halo 8091",
+  "recordedAt": "2026-10-23T16:03:40.988028+00:00",
+  "mode": "smoke",
+  "step": "isolated instance, capacity-two card design and ample batch",
+  "passed": false,
+  "checkCount": 0,
+  "passedCheckCount": 0,
+  "checks": []
+}

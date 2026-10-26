@@ -1,0 +1,153 @@
+{
+  "runId": "aa71a628-c1b1-48d3-a392-1d95c47fe32f",
+  "scope": "Real Halo Extension storage; fault wrappers before writes or after real commit; recovery uses fresh service state, not process restart",
+  "executedBy": "m0-admin",
+  "startedAt": "2026-10-26T08:39:50.330435501Z",
+  "finishedAt": "2026-10-26T08:39:54.314284379Z",
+  "passed": true,
+  "checks": [
+    {
+      "name": "overlapping-multi-qso-unique-index",
+      "passed": true,
+      "startedAt": "2026-10-26T08:39:50.330772215Z",
+      "finishedAt": "2026-10-26T08:39:51.918753716Z",
+      "evidence": {
+        "winnerCardId": "m4-rel-card-140d7fd5-1f0f-4244-a24a-7887e1d65403",
+        "failedCardId": "m4-rel-card-8619e0e5-0371-43ab-bd8f-6c499b43f64e",
+        "callsignId": "instance-8ac7a4b3-97d5-3bef-bddc-46d2877a3e29",
+        "batchId": "card-batch-e418c8f9-21e9-3550-8b86-4ecbd5988ea3",
+        "partialAssociations": 0,
+        "sharedQsoId": "qso-c4baa179-7e4e-310c-bfd7-977eff287904",
+        "persistedWholeCards": 1,
+        "freeQsoReusedCardId": "card-cfb1c90a-9b09-326d-9034-026ea03bc836"
+      }
+    },
+    {
+      "name": "multi-qso-concurrent-service-and-repeated-buttons",
+      "passed": true,
+      "startedAt": "2026-10-26T08:39:51.919070729Z",
+      "finishedAt": "2026-10-26T08:39:52.878392580Z",
+      "evidence": {
+        "callsignId": "instance-b57d1593-67be-36ab-9a07-d68cf58b980e",
+        "batchId": "card-batch-9a7f8107-fb53-3e91-9ece-9667e4a3e569",
+        "releaseRetrySameVersion": true,
+        "releaseEvents": 1,
+        "softDeletedOccupied": 1,
+        "replacementCardId": "card-934f3684-375f-349a-b2fe-b053d89120a7",
+        "qsoIds": [
+          "qso-bff62dd1-93d6-3971-a83f-7bdb0f35bfa7",
+          "qso-6e3b0455-c855-394f-9415-3966174d4702"
+        ],
+        "cardId": "card-84ee53cc-f25d-3cad-8fd0-91001c864340"
+      }
+    },
+    {
+      "name": "multi-qso-create-before_write",
+      "passed": true,
+      "startedAt": "2026-10-26T08:39:52.878556687Z",
+      "finishedAt": "2026-10-26T08:39:53.103861723Z",
+      "evidence": {
+        "recoveredOccupied": 1,
+        "persistedCardsAtFailure": 0,
+        "fault": "BEFORE_WRITE",
+        "retrySameVersion": true,
+        "cardId": "card-4d1bf747-c903-38e9-a1b7-09c30d7e5439",
+        "callsignId": "instance-1b435c84-b41a-3018-b05a-c630ca10a636",
+        "businessAuditEvents": 1,
+        "action": "CREATE",
+        "batchId": "card-batch-d041e764-4ee6-3921-a72e-e6a73b129810",
+        "relationsPerQsoAtFailure": 0
+      }
+    },
+    {
+      "name": "multi-qso-release-before_write",
+      "passed": true,
+      "startedAt": "2026-10-26T08:39:53.104047131Z",
+      "finishedAt": "2026-10-26T08:39:53.351302576Z",
+      "evidence": {
+        "recoveredOccupied": 0,
+        "persistedCardsAtFailure": 1,
+        "fault": "BEFORE_WRITE",
+        "retrySameVersion": true,
+        "cardId": "card-dbfe4fc2-9f78-36fc-8773-0ea33293dd4c",
+        "callsignId": "instance-c3f403f3-e5dd-33fa-9942-f123361cfb80",
+        "businessAuditEvents": 1,
+        "action": "RELEASE",
+        "batchId": "card-batch-98fe2c08-1403-383d-81ad-d9d1dc215e3d",
+        "relationsPerQsoAtFailure": 1
+      }
+    },
+    {
+      "name": "multi-qso-create-after_commit",
+      "passed": true,
+      "startedAt": "2026-10-26T08:39:53.351307676Z",
+      "finishedAt": "2026-10-26T08:39:53.577949868Z",
+      "evidence": {
+        "recoveredOccupied": 1,
+        "persistedCardsAtFailure": 1,
+        "fault": "AFTER_COMMIT",
+        "retrySameVersion": true,
+        "cardId": "card-0e1031fc-8afc-3792-839a-34cbf9760714",
+        "callsignId": "instance-e4332c44-d5fe-3996-9916-244a71a8af13",
+        "businessAuditEvents": 1,
+        "action": "CREATE",
+        "batchId": "card-batch-0ff639d9-a24b-3840-b317-7d00759948fe",
+        "relationsPerQsoAtFailure": 1
+      }
+    },
+    {
+      "name": "multi-qso-release-after_commit",
+      "passed": true,
+      "startedAt": "2026-10-26T08:39:53.577955468Z",
+      "finishedAt": "2026-10-26T08:39:53.820704727Z",
+      "evidence": {
+        "recoveredOccupied": 0,
+        "persistedCardsAtFailure": 1,
+        "fault": "AFTER_COMMIT",
+        "retrySameVersion": true,
+        "cardId": "card-240002ed-e95a-3d03-8e40-50ceb792be3f",
+        "callsignId": "instance-cd3885d8-a9e1-31cb-aec6-3c86851f2558",
+        "businessAuditEvents": 1,
+        "action": "RELEASE",
+        "batchId": "card-batch-0f4a954a-740d-3544-9b70-1de4b4d37c10",
+        "relationsPerQsoAtFailure": 0
+      }
+    },
+    {
+      "name": "multi-qso-create-daily-audit-ack-lost",
+      "passed": true,
+      "startedAt": "2026-10-26T08:39:53.820893234Z",
+      "finishedAt": "2026-10-26T08:39:54.056511798Z",
+      "evidence": {
+        "businessSpecUnchanged": true,
+        "eventActor": "m0-admin",
+        "cardId": "card-f0543a47-44cf-31b2-9a97-1f36fcbca91f",
+        "callsignId": "instance-4b233955-93df-3228-81df-357d2c643665",
+        "businessAuditEvents": 1,
+        "auditPendingAfterRecovery": false,
+        "action": "CREATE",
+        "batchId": "card-batch-ea7308be-eb30-31b4-8c4d-40079535aecb",
+        "eventId": "card-f0543a47-44cf-31b2-9a97-1f36fcbca91f:create",
+        "eventOccurredAt": "2026-10-26T08:39:53.997657359Z"
+      }
+    },
+    {
+      "name": "multi-qso-release-daily-audit-ack-lost",
+      "passed": true,
+      "startedAt": "2026-10-26T08:39:54.056672304Z",
+      "finishedAt": "2026-10-26T08:39:54.314199775Z",
+      "evidence": {
+        "businessSpecUnchanged": true,
+        "eventActor": "m0-admin",
+        "cardId": "card-d2d1cb1e-28c5-3013-b946-4650b7f42cd5",
+        "callsignId": "instance-a3e21e6b-b61e-3af8-a51c-08d57db6453f",
+        "businessAuditEvents": 1,
+        "auditPendingAfterRecovery": false,
+        "action": "RELEASE",
+        "batchId": "card-batch-ca7ef144-7b48-3c1b-8e28-744d4637ee5e",
+        "eventId": "card-d2d1cb1e-28c5-3013-b946-4650b7f42cd5:release",
+        "eventOccurredAt": "2026-10-26T08:39:54.263460373Z"
+      }
+    }
+  ]
+}

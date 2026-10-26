@@ -35,10 +35,29 @@ class RoleTemplatesTest {
         assertThat(((Map<?, ?>) operator.get("metadata")).get("name"))
             .isEqualTo(AccessControl.OPERATOR_ROLE);
         assertThat(allows(operator, "instances", "list")).isTrue();
+        assertThat(allows(operator, "instances/stock-summary", "get")).isTrue();
+        assertThat(allows(operator, "instances/stock-summary", "create")).isFalse();
         assertThat(allows(operator, "instances/qsos", "create")).isTrue();
         // Halo classifies /instances/{id}/exports/{action} as instances/exports.
         assertThat(allows(operator, "instances/exports", "create")).isTrue();
         assertThat(allows(operator, "instances/cards", "update")).isTrue();
+        assertThat(allows(operator, "instances/cards/qsos", "update")).isTrue();
+        assertThat(allows(operator, "instances/cards/note", "get")).isTrue();
+        assertThat(allows(operator, "instances/cards/note", "update")).isTrue();
+        for (var resource : List.of("instances/card-builds", "instances/card-builds/items")) {
+            assertThat(allows(operator, resource, "get")).as(resource).isTrue();
+        }
+        for (var resource : List.of("instances/card-builds", "instances/card-builds/confirm",
+            "instances/card-builds/continue")) {
+            assertThat(allows(operator, resource, "create")).as(resource).isTrue();
+        }
+        for (var resource : List.of("instances/carddesigns", "instances/cardbatches", "instances/carddesign-order")) {
+            assertThat(allows(operator, resource, "update")).as(resource).isTrue();
+        }
+        for (var resource : List.of("instances/carddesigns/soft-delete", "instances/cardbatches/soft-delete")) {
+            assertThat(allows(operator, resource, "create")).as(resource).isTrue();
+        }
+        assertThat(allows(operator, "instances/carddesign-order", "get")).isTrue();
         for (var resource : List.of("instances", "instances/complete", "instances/audit",
             "instances/audit-pending", "instances/grants", "instances/grant-target")) {
             assertThat(allows(operator, resource, "create")).as(resource).isFalse();

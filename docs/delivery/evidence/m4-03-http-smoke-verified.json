@@ -1,0 +1,18 @@
+{
+  "run": "verified",
+  "checks": [
+    {
+      "check": "create isolated BI1M403 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "M4-03 fixture image is a local 8091 attachment",
+      "status": "fail",
+      "passed": false
+    }
+  ],
+  "checkCount": 2,
+  "passedCheckCount": 1,
+  "passed": false
+}

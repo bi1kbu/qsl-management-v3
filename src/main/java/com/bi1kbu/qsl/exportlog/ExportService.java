@@ -7,7 +7,7 @@ import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.importlog.ImportSources;
-import com.bi1kbu.qsl.qso.QsoExportSelection;
+import com.bi1kbu.qsl.qso.QsoSelection;
 import com.bi1kbu.qsl.qso.QsoQuery;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
@@ -29,12 +29,12 @@ public class ExportService {
         .withZone(ZoneOffset.UTC);
     private static final DateTimeFormatter FILENAME = DateTimeFormatter.ofPattern("uuuuMMdd-HHmmss")
         .withZone(ZoneOffset.UTC);
-    private final QsoExportSelection selection;
+    private final QsoSelection selection;
     private final ImportSources sources;
     private final AuditWriter audit;
     private final AdifWriter writer = new AdifWriter();
 
-    public ExportService(QsoExportSelection selection, ImportSources sources, AuditWriter audit) {
+    public ExportService(QsoSelection selection, ImportSources sources, AuditWriter audit) {
         this.selection = selection;
         this.sources = sources;
         this.audit = audit;

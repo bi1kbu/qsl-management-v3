@@ -1,0 +1,43 @@
+{
+  "at": "2026-10-26T07:57:54.803509+00:00",
+  "browser": "headless Edge, 1440x1000, administrator",
+  "checks": [
+    {
+      "check": "native stock list shows 4 creatable with anomaly",
+      "passed": true
+    },
+    {
+      "check": "batch detail preserves negative inventory and reserve",
+      "passed": true
+    },
+    {
+      "check": "failed summary request clears old quantity",
+      "passed": true
+    },
+    {
+      "check": "summary retry restores current quantity",
+      "passed": true
+    },
+    {
+      "check": "receipt filter produces exactly the received card",
+      "passed": true
+    },
+    {
+      "check": "detail and return retain delivery filter",
+      "passed": true
+    },
+    {
+      "check": "native chooser combines design batch stage released and delivery filters",
+      "passed": true
+    },
+    {
+      "check": "nonmatching combined filters show explicit empty state",
+      "passed": true
+    },
+    {
+      "check": "authorized deleted list remains reachable",
+      "passed": true
+    }
+  ],
+  "passed": true
+}

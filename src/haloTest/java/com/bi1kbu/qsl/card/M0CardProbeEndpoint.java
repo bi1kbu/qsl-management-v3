@@ -78,6 +78,15 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
                     .onErrorResume(ProbeFailure.class, failure ->
                         json(HttpStatus.INTERNAL_SERVER_ERROR, failure.report));
             }))
+            .POST("/verify-m404", request -> administrator().flatMap(actor -> {
+                if (!running.compareAndSet(false, true)) {
+                    return Mono.error(new ResponseStatusException(HttpStatus.CONFLICT, "平台探针正在执行"));
+                }
+                return Mono.fromCallable(() -> verifyM404(actor)).subscribeOn(Schedulers.boundedElastic())
+                    .doFinally(signal -> running.set(false)).cache()
+                    .flatMap(report -> json(HttpStatus.OK, report))
+                    .onErrorResume(ProbeFailure.class, failure -> json(HttpStatus.INTERNAL_SERVER_ERROR, failure.report));
+            }))
             .GET("/result", request -> administrator().flatMap(actor -> {
                 var report = lastReport;
                 return report == null
@@ -122,6 +131,102 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
         }
         lastReport = run.report(true, Instant.now());
         return lastReport;
+    }
+
+    private Report verifyM404(Actor actor) {
+        var run = new Run(UUID.randomUUID().toString(), Instant.now(), actor);
+        check(run, "summary-negative-batch-preserves-other-availability", () -> summaryAnomaly(actor));
+        check(run, "summary-index-errors-never-become-zero", () -> summaryFailure(actor));
+        check(run, "delivery-pending-after-membership-removed", () -> returnPendingQuery(actor));
+        lastReport = run.report(true, Instant.now());
+        return lastReport;
+    }
+
+    private Map<String, Object> summaryAnomaly(Actor actor) {
+        var fixture = fixture(actor, "m404-negative", 1);
+        await(client.create(rawCard(fixture, List.of(qso(fixture)))));
+        await(client.create(rawCard(fixture, List.of(qso(fixture)))));
+        var services = services(client);
+        var healthy = await(services.stock().createBatch(actor, fixture.callsignId(),
+            new StockModels.CreateBatch(requestId(), fixture.designId(), "正常批次", 9L, 5L)));
+        var result = await(services.stock().summaries(actor, fixture.callsignId(), List.of(fixture.designId())))
+            .items().getFirst();
+        var negative = await(services.stock().getBatch(actor, fixture.callsignId(), fixture.batchId()));
+        ensure(result.creatable() == 5 && result.anomaly() && negative.available() == -1,
+            "负库存被汇总掩盖或错误扣减其他正常批次");
+        var another = qso(fixture);
+        expectStatus(409, () -> await(services.cards().create(actor, fixture.callsignId(), command(fixture, another))));
+        var card = await(services.cards().create(actor, fixture.callsignId(),
+            new CardModels.CreateCard(requestId(), healthy.batchId(), List.of(another.getMetadata().getName()))));
+        ensure(await(services.stock().summaries(actor, fixture.callsignId(), List.of(fixture.designId())))
+            .items().getFirst().creatable() == 4, "正常批次新建未反映到汇总");
+        return evidence(fixture, "cardDesignId", fixture.designId(), "available", -1, "creatable", 4,
+            "anomaly", true, "healthyBatchId", healthy.batchId(), "cardId", card.cardId());
+    }
+
+    private Map<String, Object> summaryFailure(Actor actor) {
+        var fixture = fixture(actor, "m404-index", 5);
+        for (boolean empty : List.of(false, true)) {
+            var target = (ReactiveExtensionClient) Proxy.newProxyInstance(
+                ReactiveExtensionClient.class.getClassLoader(), new Class<?>[] {ReactiveExtensionClient.class},
+                (proxy, method, args) -> {
+                    if (method.getName().equals("countBy") && args[0] == Card.class) {
+                        return empty ? Mono.empty() : Mono.error(new IllegalStateException("injected count failure"));
+                    }
+                    try { return method.invoke(client, args); }
+                    catch (InvocationTargetException error) { throw error.getCause(); }
+                });
+            expectStatus(503, () -> await(services(target).stock().summaries(actor, fixture.callsignId(),
+                List.of(fixture.designId()))));
+        }
+        var stopped = new CardOperations();
+        var service = new StockService(client, callsigns, stopped, new com.bi1kbu.qsl.audit.AuditWriter(client),
+            new CardImageService(client));
+        expectStatus(503, () -> await(service.summaries(actor, fixture.callsignId(), List.of(fixture.designId()))));
+        ensure(await(services(client).stock().summaries(actor, fixture.callsignId(), List.of(fixture.designId())))
+            .items().getFirst().creatable() == 5, "故障检查改变了库存");
+        return evidence(fixture, "injectedCountFailure", 503, "injectedEmptyCount", 503,
+            "localIndexesNotReady", 503, "realInventoryUnchanged", 5);
+    }
+
+    private Map<String, Object> returnPendingQuery(Actor actor) {
+        var fixture = fixture(actor, "m404-return", 5);
+        var first = await(client.create(rawCard(fixture, List.of(qso(fixture)))));
+        var second = await(client.create(rawCard(fixture, List.of(qso(fixture)))));
+        var parcel = new com.bi1kbu.qsl.parcel.Parcel();
+        var now = Instant.now();
+        parcel.setMetadata(RequestIdentity.metadata("m404-return-" + requestId()));
+        var group = new com.bi1kbu.qsl.parcel.Parcel.ConfirmationGroup(requestId(), fixture.callsignId(),
+            "BI1M404", "BG4ABC", List.of(first.getMetadata().getName()), requestId(), null);
+        parcel.setSpec(new com.bi1kbu.qsl.parcel.Parcel.Spec(
+            new com.bi1kbu.qsl.parcel.Parcel.Contact("测试", "测试地址", null, null, null, null), requestId(),
+            List.of(group), null, actor.username(), now, actor.username(), now));
+        parcel.setReturnTask(new com.bi1kbu.qsl.parcel.Parcel.ReturnTask(requestId(), first.getMetadata().getName(),
+            0L, first.getMetadata().getVersion(), actor.username(), now, false, null));
+        parcel = await(client.create(parcel));
+        var services = services(client);
+        var query = CardQuery.of(fixture.designId(), fixture.batchId(), "CREATION", "false", "RETURN_PENDING", 1, 1);
+        ensure(await(services.cards().list(actor, fixture.callsignId(), query)).total() == 1,
+            "未移出包裹的退包任务未列为处理中");
+        parcel.setSpec(parcel.getSpec().returned(first.getMetadata().getName(), actor.username(), now));
+        parcel = await(client.update(parcel));
+        var result = await(services.cards().list(actor, fixture.callsignId(), query));
+        ensure(result.total() == 1 && result.items().getFirst().cardId().equals(first.getMetadata().getName()),
+            "已移出包裹但未完成的退包任务被误判未打包");
+        ensure(await(services.cards().list(actor, fixture.callsignId(),
+            CardQuery.of(null, null, null, null, "RETURN_PENDING", 2, 1))).items().isEmpty(),
+            "寄送过滤分页边界不正确");
+        ensure(await(services.cards().list(actor, fixture.callsignId(),
+            CardQuery.of(null, null, null, null, "UNPACKED", 1, 10))).items().getFirst().cardId()
+            .equals(second.getMetadata().getName()), "未打包过滤误含未完成退包");
+        parcel.setReturnTask(parcel.getReturnTask().finished());
+        await(client.update(parcel));
+        ensure(await(services.cards().list(actor, fixture.callsignId(), query)).total() == 0,
+            "已完成退包仍列为处理中");
+        ensure(await(services.cards().list(actor, fixture.callsignId(),
+            CardQuery.of(null, null, null, null, "UNPACKED", 1, 10))).total() == 2, "已退空包裹仍占寄送状态");
+        return evidence(fixture, "pendingBeforeAndAfterRemoval", 1, "completedPending", 0,
+            "unpackedAfterCompletion", 2, "cardDesignId", fixture.designId());
     }
 
     private void check(Run run, String name, Supplier<Map<String, Object>> test) {
