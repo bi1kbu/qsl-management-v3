@@ -2,7 +2,7 @@
 import { RouterLink, useRoute } from 'vue-router'
 import type { CardListItem, CardSummary } from '../card-api'
 import { cardListQuery } from '../card-navigation'
-import { cardDeliveryText, cardStageText } from '../card-presentation'
+import { cardDeliveryText, cardStageText, cardTypeText } from '../card-presentation'
 import { displayInstant, displayTimeText } from '../time-display'
 import { useTimeDisplay } from '../use-time-display'
 
@@ -34,7 +34,9 @@ const delivery = (card: CardSummary) =>
       <tbody class="qsl-divide-y qsl-divide-gray-100 qsl-text-gray-700">
         <tr v-for="card in items" :key="card.cardId" class="hover:qsl-bg-gray-50">
           <td class="qsl-px-4 qsl-py-3">
-            <strong class="qsl-font-medium">{{ card.designName }}</strong>
+            <strong class="qsl-font-medium"
+              >{{ card.designName }} · {{ cardTypeText(card.type) }}</strong
+            >
             <p class="qsl-mt-1 qsl-break-all qsl-text-gray-500">
               卡款编号：{{ card.cardDesignId }}
             </p>
@@ -46,7 +48,9 @@ const delivery = (card: CardSummary) =>
             <p v-if="card.deleted">已软删除</p>
             <p v-if="card.auditPending" class="qsl-text-amber-700">审计待补记</p>
           </td>
-          <td class="qsl-px-4 qsl-py-3">{{ card.qsoCount }}</td>
+          <td class="qsl-px-4 qsl-py-3">
+            {{ card.type?.startsWith('EYEBALL_') ? '不适用' : card.qsoCount }}
+          </td>
           <td class="qsl-px-4 qsl-py-3 qsl-tabular-nums">
             {{ displayTimeText(displayInstant(card.createdAt, timeZone)) }}
             <p class="qsl-mt-1 qsl-text-gray-500">{{ card.createdBy }}</p>

@@ -12,6 +12,7 @@ import {
 } from '../card-api'
 import { cardActionAllowed, cardSummary } from '../card-presentation'
 import AuditPendingNotice from '../components/AuditPendingNotice.vue'
+import CardHandoverPanel from '../components/CardHandoverPanel.vue'
 import CardDelivery from '../components/CardDelivery.vue'
 import CardLifecycleActions from '../components/CardLifecycleActions.vue'
 import CardNotePanel from '../components/CardNotePanel.vue'
@@ -20,6 +21,7 @@ import CardStatusDetails from '../components/CardStatusDetails.vue'
 import CardSnapshotDetails from '../components/CardSnapshotDetails.vue'
 import AuditObjectPanel from '../components/AuditObjectPanel.vue'
 import RequestState from '../components/RequestState.vue'
+import CardReceivedLinks from '../components/CardReceivedLinks.vue'
 import { useScopedRequest } from '../use-scoped-request'
 import { useUnsavedForm } from '../use-unsaved-form'
 
@@ -31,6 +33,8 @@ const content = useScopedRequest<Card>()
 const status = useScopedRequest<CardSummary>()
 const actions = useScopedRequest<CardActions>()
 const lifecycleBusy = ref(false)
+const handoverBusy = ref(false)
+const handoverDirty = ref(false)
 const noteBusy = ref(false)
 const noteDirty = ref(false)
 const deliveryRevision = ref(0)
@@ -41,7 +45,12 @@ const method = ref<ProductionMethod | ''>('')
 const error = ref('')
 const needsReload = ref(false)
 const busy = computed(
-  () => retrying.value || completing.value || lifecycleBusy.value || noteBusy.value,
+  () =>
+    retrying.value ||
+    completing.value ||
+    lifecycleBusy.value ||
+    noteBusy.value ||
+    handoverBusy.value,
 )
 const loading = computed(
   () => content.loading.value || status.loading.value || actions.loading.value,
@@ -59,7 +68,10 @@ const canAct = computed(
     !busy.value &&
     !loading.value,
 )
-useUnsavedForm(noteDirty, busy)
+useUnsavedForm(
+  computed(() => noteDirty.value || handoverDirty.value),
+  busy,
+)
 
 function accept(card: Card) {
   content.data.value = card
@@ -91,6 +103,12 @@ const load = async () => {
     if (result) accept(result)
     await actions.run(() => cardApi.actions(callsignId, id))
   }
+}
+async function refreshHandover(failure?: RequestFailure) {
+  if (failure) {
+    error.value = failure.message
+    needsReload.value = true
+  } else await load()
 }
 async function refreshLifecycle(failure?: RequestFailure) {
   await load()
@@ -188,7 +206,9 @@ async function complete() {
       <AuditPendingNotice
         :pending="status.data.value.auditPending"
         :retrying="retrying"
-        :can-retry="instance.permissions.p03AuditRecovery && !busy && !noteDirty && !loading"
+        :can-retry="
+          instance.permissions.p03AuditRecovery && !busy && !noteDirty && !handoverDirty && !loading
+        "
         @retry="retryAudit"
       />
       <VCard title="卡片状态">
@@ -202,7 +222,13 @@ async function complete() {
       :card-version="status.data.value?.version"
       :actions="actions.data.value"
       :disabled="
-        retrying || completing || lifecycleBusy || loading || needsReload || !content.data.value
+        retrying ||
+        completing ||
+        lifecycleBusy ||
+        handoverBusy ||
+        loading ||
+        needsReload ||
+        !content.data.value
       "
       :refresh-token="deliveryRevision"
       @dirty="noteDirty = $event"
@@ -228,6 +254,13 @@ async function complete() {
         description="可以查看卡片内容，不能编辑或确认完成制卡。"
       />
       <CardSnapshotDetails :card="content.data.value" />
+      <CardReceivedLinks
+        :callsign-id="instance.callsignId"
+        :card-id="cardId"
+        :refresh-token="deliveryRevision"
+        :disabled="busy || noteDirty || handoverDirty"
+        @access-denied="emit('access-denied', $event)"
+      />
       <div
         v-if="
           instance.permissions.p03Operate &&
@@ -305,8 +338,19 @@ async function complete() {
       @busy="lifecycleBusy = $event"
       @access-denied="emit('access-denied', $event)"
     />
+    <CardHandoverPanel
+      v-if="content.data.value?.type === 'EYEBALL_OFFLINE'"
+      :instance="instance"
+      :card="content.data.value"
+      :actions="actions.data.value"
+      :disabled="!canAct"
+      @busy="handoverBusy = $event"
+      @dirty="handoverDirty = $event"
+      @refresh="refreshHandover"
+      @access-denied="emit('access-denied', $event)"
+    />
     <CardDelivery
-      v-if="status.data.value"
+      v-if="status.data.value && status.data.value.type !== 'EYEBALL_OFFLINE'"
       :instance="instance"
       :card="status.data.value"
       :actions="actions.data.value"

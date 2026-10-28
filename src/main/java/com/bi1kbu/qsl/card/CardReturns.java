@@ -58,6 +58,7 @@ public final class CardReturns {
 
     public static void validate(Card card, Card.Stage target, Long version) {
         var spec = card.getSpec();
+        if (card.handoverLocksContent()) { throw conflict("已面交或面交未知的卡片不能退回"); }
         if (spec.released() || card.getPendingAudit() != null) {
             throw conflict("已释放或尚有审计待补记的卡片不能退回");
         }

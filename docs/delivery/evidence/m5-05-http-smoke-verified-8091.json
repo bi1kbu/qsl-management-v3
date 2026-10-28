@@ -1,0 +1,1396 @@
+{
+  "mode": "smoke",
+  "readBase": "http://127.0.0.1:8091",
+  "passed": true,
+  "checkCount": 296,
+  "passedCheckCount": 296,
+  "checks": [
+    {
+      "check": "read current ordinary package version",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "expected ordinary package is ready on isolated 8091",
+      "passed": true
+    },
+    {
+      "check": "create dedicated BI1M505 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 carddesigns",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 cardbatches",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read complete M505 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "one common batch begins at total 200 and usable 180 without physical Card occupancy",
+      "passed": true
+    },
+    {
+      "check": "create M505 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "freeze original ten QSO facts and versions",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create M505 eyeball-exchanges",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 eyeball-exchanges",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 eyeball-exchanges",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "missing historical giving facts remain independently UNKNOWN without creating any physical card",
+      "passed": true
+    },
+    {
+      "check": "create M505 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "two received QSL cards, one eye card and one souvenir have four independent stable sequential records",
+      "passed": true
+    },
+    {
+      "check": "replace selected received image while retaining the historical original reference",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "removing the original received image preserves its historical file reference",
+      "passed": true
+    },
+    {
+      "check": "read complete M505 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO, exchange declarations, four received items and image history consume no physical stock",
+      "passed": true
+    },
+    {
+      "check": "read complete M505 eyeball-exchanges",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "actual received eye card does not rewrite either historical giving declaration",
+      "passed": true
+    },
+    {
+      "check": "create M505 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read complete M505 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ten QSL cards occupy ten shared units with usable 170",
+      "passed": true
+    },
+    {
+      "check": "create M505 concrete eye Card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 concrete eye Card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 concrete eye Card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 concrete eye Card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 concrete eye Card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read complete M505 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "five online eye cards share the batch with QSL and leave usable 165",
+      "passed": true
+    },
+    {
+      "check": "create M505 concrete eye Card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 concrete eye Card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 concrete eye Card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 concrete eye Card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 concrete eye Card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read complete M505 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "AC12 exact 10 QSL plus 5 online plus 5 offline occupies 20 and leaves usable 160",
+      "passed": true
+    },
+    {
+      "check": "all twenty physical Cards use the same compatible Card design and original batch",
+      "passed": true
+    },
+    {
+      "check": "manually associate M505 physical receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "manual association creates exactly the intended current relationship",
+      "passed": true
+    },
+    {
+      "check": "read complete M505 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "manually associate M505 physical receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "manual association creates exactly the intended current relationship",
+      "passed": true
+    },
+    {
+      "check": "read complete M505 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "manually associate M505 physical receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "manual association creates exactly the intended current relationship",
+      "passed": true
+    },
+    {
+      "check": "read complete M505 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete M505 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "three manual relationships including two receipts on one Card do not occupy additional units",
+      "passed": true
+    },
+    {
+      "check": "inspect the only-received physical card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "only-received QSL remains independently unassociated without manufacturing a reply or QSO",
+      "passed": true
+    },
+    {
+      "check": "issued-only online eye registration has no invented corresponding incoming physical object",
+      "passed": true
+    },
+    {
+      "check": "M505 Card lifecycle complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete M505 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "completing offline production leaves physical occupancy unchanged",
+      "passed": true
+    },
+    {
+      "check": "record M505 explicit per-Card handover fact",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "record M505 explicit per-Card handover fact",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read partial offline per-Card handover summary",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "one of five cards is actually handed over, three are not and one remains unknown",
+      "passed": true
+    },
+    {
+      "check": "read historical unknown registration summary",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "history-only UNKNOWN declarations do not fabricate concrete cards or inventory occupancy",
+      "passed": true
+    },
+    {
+      "check": "read complete M505 eyeball-exchanges",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "actual handover and linked incoming eye card do not overwrite either explicit NOT_GIVEN history declaration",
+      "passed": true
+    },
+    {
+      "check": "read complete M505 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "per-Card actual handover and unknown state leave all twenty physical units occupied",
+      "passed": true
+    },
+    {
+      "check": "M505 Card lifecycle complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M505 Card lifecycle complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete M505 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSL and online production do not allocate another physical unit",
+      "passed": true
+    },
+    {
+      "check": "create M505 parcels",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read complete M505 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "single-Card packing does not occupy another physical card",
+      "passed": true
+    },
+    {
+      "check": "record M505 actual postal dispatch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete M505 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "actual dispatch keeps the same shared physical occupancy",
+      "passed": true
+    },
+    {
+      "check": "read isolated M505 receipt capability privately",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read M505 anonymous minimal receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "public confirmation exposes only the established minimal Card summary",
+      "passed": true
+    },
+    {
+      "check": "explicitly confirm the M505 final recipient group",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "only explicit acknowledgement records final recipient receipt",
+      "passed": true
+    },
+    {
+      "check": "read complete M505 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "final recipient confirmation does not consume or free physical stock",
+      "passed": true
+    },
+    {
+      "check": "create M505 parcels",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read complete M505 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "single-Card packing does not occupy another physical card",
+      "passed": true
+    },
+    {
+      "check": "record M505 actual postal dispatch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete M505 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "actual dispatch keeps the same shared physical occupancy",
+      "passed": true
+    },
+    {
+      "check": "read isolated M505 receipt capability privately",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read M505 anonymous minimal receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "public confirmation exposes only the established minimal Card summary",
+      "passed": true
+    },
+    {
+      "check": "explicitly confirm the M505 final recipient group",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "only explicit acknowledgement records final recipient receipt",
+      "passed": true
+    },
+    {
+      "check": "read complete M505 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "final recipient confirmation does not consume or free physical stock",
+      "passed": true
+    },
+    {
+      "check": "M505 Card lifecycle complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M505 Card lifecycle return-to-production",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M505 Card lifecycle soft-delete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M505 Card lifecycle return-to-creation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M505 Card lifecycle complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M505 Card lifecycle return-to-production",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M505 Card lifecycle soft-delete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M505 Card lifecycle return-to-creation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete M505 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "returning and soft-deleting two QSL cards still leaves the AC12 usable quantity at 160",
+      "passed": true
+    },
+    {
+      "check": "M505 Card lifecycle release",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete M505 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "first legal QSL release returns one unit to the original batch and leaves usable 161",
+      "passed": true
+    },
+    {
+      "check": "M505 Card lifecycle release",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete M505 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "AC12 two legal QSL releases leave occupied 18 and usable 162 in the same original batch",
+      "passed": true
+    },
+    {
+      "check": "release preserves original batch and full historical QSO snapshots while ending current ownership",
+      "passed": true
+    },
+    {
+      "check": "read every QSO after all M505 cross-module actions",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all ten original QSO fields, Chinese originals and versions remain exact with no new QSO or confirmation facts",
+      "passed": true
+    },
+    {
+      "check": "read complete M505 eyeball-exchanges",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original exchange facts and both giving declarations remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete M505 eyeball-exchanges",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original exchange facts and both giving declarations remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete M505 eyeball-exchanges",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original exchange facts and both giving declarations remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete M505 received-items",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received facts, fixed numbers, current images and historical references remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete M505 received-items",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received facts, fixed numbers, current images and historical references remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete M505 received-items",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received facts, fixed numbers, current images and historical references remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete M505 received-items",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received facts, fixed numbers, current images and historical references remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read four independent physical receipt summaries",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read activities after all M505 flows",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "the full cross-module flow leaves exactly four received objects and only the original default activity",
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "original fixture attachment remains readable on the selected origin",
+      "passed": true
+    },
+    {
+      "check": "fixture attachment retains exact original bytes",
+      "passed": true
+    },
+    {
+      "check": "original fixture attachment remains readable on the selected origin",
+      "passed": true
+    },
+    {
+      "check": "fixture attachment retains exact original bytes",
+      "passed": true
+    },
+    {
+      "check": "original fixture attachment remains readable on the selected origin",
+      "passed": true
+    },
+    {
+      "check": "fixture attachment retains exact original bytes",
+      "passed": true
+    }
+  ]
+}

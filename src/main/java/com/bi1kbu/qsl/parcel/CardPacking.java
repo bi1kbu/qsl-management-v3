@@ -21,6 +21,10 @@ public class CardPacking {
         }
         return requireCard(callsignId, cardId).flatMap(card -> {
             var spec = card.getSpec();
+            if (card.type() == Card.Type.EYEBALL_OFFLINE) {
+                return Mono.error(new ResponseStatusException(HttpStatus.CONFLICT,
+                    "线下眼球卡只记录面交，不能创建寄送包裹"));
+            }
             if (spec.stage() != Card.Stage.MADE || card.getProduction() == null
                 || spec.released() || spec.deleted() || card.getPendingAudit() != null) {
                 return Mono.error(new ResponseStatusException(HttpStatus.CONFLICT,
@@ -50,7 +54,9 @@ public class CardPacking {
                 var fields = snapshot.fields();
                 return new ParcelModels.PublicQso(fields.qsoDate() == null ? null
                     : fields.qsoDate().toString(), fields.mode(), fields.band());
-            }).toList()));
+            }).toList(), card.type(),
+            card.getEyeball() == null ? null : card.getEyeball().fields().exchangeDate(),
+            card.getEyeball() == null ? null : card.getEyeball().fields().exchangeTime()));
     }
 
     private Mono<Card> requireCard(String callsignId, String cardId) {

@@ -1,0 +1,274 @@
+package com.bi1kbu.qsl.card;
+
+import static com.bi1kbu.qsl.card.ReceivedCardLinks.conflict;
+import static com.bi1kbu.qsl.card.ReceivedCardLinks.forbidden;
+import static run.halo.app.extension.index.query.Queries.equal;
+
+import com.bi1kbu.qsl.api.ApiModels;
+import com.bi1kbu.qsl.api.InputText;
+import com.bi1kbu.qsl.api.RequestIdentity;
+import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.audit.AuditWriter;
+import com.bi1kbu.qsl.callsign.CallsignInstance;
+import com.bi1kbu.qsl.callsign.CallsignService;
+import com.bi1kbu.qsl.callsign.PermissionNode;
+import com.bi1kbu.qsl.parcel.ParcelCardRelations;
+import com.bi1kbu.qsl.received.ReceivedItem;
+import com.bi1kbu.qsl.received.ReceivedOperations;
+import com.bi1kbu.qsl.security.AccessControl.Actor;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+import run.halo.app.extension.ListOptions;
+import run.halo.app.extension.PageRequestImpl;
+import run.halo.app.extension.ReactiveExtensionClient;
+
+/** Card is the only persisted owner of current and historical receipt associations. */
+@Component
+public class ReceivedCardService {
+    private final ReactiveExtensionClient client;
+    private final CallsignService callsigns;
+    private final CardOperations cards;
+    private final ReceivedOperations received;
+    private final AuditWriter audit;
+    private final ReceivedCardLinks links;
+    private final ParcelCardRelations parcels;
+
+    public ReceivedCardService(ReactiveExtensionClient client, CallsignService callsigns, CardOperations cards,
+                                ReceivedOperations received, AuditWriter audit, ReceivedCardLinks links) {
+        this.client = client;
+        this.callsigns = callsigns;
+        this.cards = cards;
+        this.received = received;
+        this.audit = audit;
+        this.links = links;
+        this.parcels = new ParcelCardRelations(client);
+    }
+
+    public Mono<ReceivedCardModels.Mutation> link(Actor actor, String scope, String receivedId,
+                                                 ReceivedCardModels.Link input) {
+        return cards.run(() -> received.run(() -> writable(actor, scope, false).flatMap(access -> {
+            String cardId = InputText.required(input.cardId(), "卡片ID", 128);
+            RequestIdentity.name("received-link", cardId, input.requestId());
+            version(input.cardVersion());
+            version(input.receivedVersion());
+            String reason = InputText.optional(input.reason(), "关联原因", 2000);
+            return card(scope, cardId).flatMap(card -> readableCard(access, card).then(links.received(scope, receivedId))
+                .flatMap(item -> readableReceived(access, item).thenReturn(card))).flatMap(card -> {
+                var old = card.getReceivedLinks().stream().filter(link -> link.requestId().equals(input.requestId())).findFirst();
+                if (old.isPresent()) {
+                    var command = old.get();
+                    if (!receivedId.equals(command.receivedItemId()) || !Objects.equals(input.cardVersion(), command.cardVersion())
+                        || !Objects.equals(input.receivedVersion(), command.receivedVersion()) || !Objects.equals(reason, command.reason())) {
+                        throw conflict("关联请求编号已用于其他内容");
+                    }
+                    return acknowledge(card, eventId(cardId, "link", input.requestId()));
+                }
+                if (card.getReceivedLinks().stream().anyMatch(link -> link.unlink() != null
+                    && link.unlink().requestId().equals(input.requestId()))) { throw conflict("请求编号已用于解除关联"); }
+                matchVersion(card, input.cardVersion());
+                Instant now = Instant.now();
+                return parcels.forCard(scope, cardId).doOnNext(ParcelCardRelations.Relation::requireNoReturn)
+                    .then(links.prepare(actor, scope, card, receivedId, input.receivedVersion(), input.requestId(), reason,
+                        input.cardVersion(), now)).flatMap(prepared -> {
+                    var history = new ArrayList<>(card.getReceivedLinks());
+                    history.add(prepared.link());
+                    card.setReceivedLinks(history);
+                    card.setSpec(card.getSpec().editedBy(actor.username(), now));
+                    var changes = new ArrayList<>(List.of(
+                        new AuditEvent.Change("receivedItemId", null, receivedId),
+                        new AuditEvent.Change("receivedNumber", null, prepared.link().receivedNumber()),
+                        new AuditEvent.Change("receivedVersion", null, input.receivedVersion().toString()),
+                        new AuditEvent.Change("currentReceivedIds", null, String.join(",", card.currentReceivedIds().stream().sorted().toList()))));
+                    if (reason != null) { changes.add(new AuditEvent.Change("reason", null, reason)); }
+                    if (!prepared.differences().isEmpty()) {
+                        changes.add(new AuditEvent.Change("differences", null, prepared.differences().toString()));
+                    }
+                    card.setPendingAudit(new AuditEvent(eventId(cardId, "link", input.requestId()), now, actor.username(),
+                        scope, "Card", cardId, "LINK_RECEIVED", changes));
+                    return cards.write(client.update(card)).flatMap(value -> acknowledge(value, value.getPendingAudit().id()));
+                });
+            }).map(card -> ReceivedCardModels.Mutation.from(card, receivedId));
+        })));
+    }
+
+    public Mono<ReceivedCardModels.Mutation> unlink(Actor actor, String scope, String receivedId, String cardId,
+                                                   ReceivedCardModels.Unlink input) {
+        return cards.run(() -> received.run(() -> writable(actor, scope, true).flatMap(access -> {
+            RequestIdentity.name("received-unlink", cardId, input.requestId());
+            version(input.cardVersion());
+            String reason = InputText.required(input.reason(), "解除关联原因", 2000);
+            return card(scope, cardId).flatMap(card -> readableCard(access, card).then(links.received(scope, receivedId))
+                .flatMap(item -> readableReceived(access, item).thenReturn(card))).flatMap(card -> {
+                var replay = card.getReceivedLinks().stream().filter(link -> link.unlink() != null
+                    && link.unlink().requestId().equals(input.requestId())).findFirst();
+                if (replay.isPresent()) {
+                    var old = replay.get();
+                    if (!receivedId.equals(old.receivedItemId()) || !input.cardVersion().equals(old.unlink().cardVersion())
+                        || !reason.equals(old.unlink().reason())) { throw conflict("解除关联请求编号已用于其他内容"); }
+                    return acknowledge(card, eventId(cardId, "unlink", input.requestId()));
+                }
+                if (card.getReceivedLinks().stream().anyMatch(link -> link.requestId().equals(input.requestId()))) {
+                    throw conflict("请求编号已用于建立关联");
+                }
+                return links.requireUnusedRequest(scope, receivedId, input.requestId())
+                    .then(parcels.forCard(scope, cardId).doOnNext(ParcelCardRelations.Relation::requireNoReturn))
+                    .then(Mono.defer(() -> {
+                    matchVersion(card, input.cardVersion());
+                    if (card.getPendingAudit() != null) { throw conflict("卡片尚有审计待补记，请先补记"); }
+                    if (!card.currentReceivedIds().contains(receivedId)) { throw conflict("此卡片与来物没有当前关联"); }
+                    Instant now = Instant.now();
+                    var command = new Card.ReceivedUnlink(input.requestId(), input.cardVersion(), reason, actor.username(), now);
+                    var history = card.getReceivedLinks().stream().map(link -> receivedId.equals(link.receivedItemId())
+                        && link.unlink() == null ? link.unlinked(command) : link).toList();
+                    card.setReceivedLinks(history);
+                    card.setSpec(card.getSpec().editedBy(actor.username(), now));
+                    card.setPendingAudit(new AuditEvent(eventId(cardId, "unlink", input.requestId()), now, actor.username(),
+                        scope, "Card", cardId, "UNLINK_RECEIVED", List.of(
+                            new AuditEvent.Change("currentReceivedItemId", receivedId, null),
+                            new AuditEvent.Change("reason", null, reason))));
+                    return cards.write(client.update(card)).flatMap(value -> acknowledge(value, value.getPendingAudit().id()));
+                }));
+            }).map(card -> ReceivedCardModels.Mutation.from(card, receivedId));
+        })));
+    }
+
+    public Mono<ReceivedCardModels.Candidates> candidates(Actor actor, String scope, String receivedId,
+                                                          int page, int size, Card.Type type, String call, String cardId) {
+        return cards.run(() -> received.run(() -> access(actor, scope).flatMap(access -> links.received(scope, receivedId)
+            .flatMap(item -> readableReceived(access, item).then(Mono.defer(() -> {
+                if (item.isSoftDeleted()) { throw conflict("软删除来物不能建立新关联"); }
+                if (item.getPendingAudit() != null) { throw conflict("收到实物尚有审计待补记，请先补记"); }
+                if (page < 1 || size < 1 || size > 100) { throw InputText.invalid("页码或每页数量无效"); }
+                var query = ListOptions.builder().andQuery(equal("spec.callsignId", scope))
+                    .andQuery(equal("spec.released", "false")).andQuery(equal("spec.deleted", "false"))
+                    .andQuery(equal("auditPending", "false"));
+                if (type != null) { query.andQuery(equal("type", type.name())); }
+                String normalizedCall = ReceivedCardLinks.key(InputText.optional(call, "对方完整呼号", 64));
+                if (normalizedCall != null) { query.andQuery(equal("receivedLinkCalls", normalizedCall)); }
+                String id = InputText.optional(cardId, "卡片ID", 128);
+                if (id != null) { query.andQuery(equal("metadata.name", id)); }
+                return links.managementRequired(scope, receivedId).flatMap(management ->
+                    client.listBy(Card.class, query.build(), PageRequestImpl.of(page, size,
+                        Sort.by(Sort.Order.desc("metadata.creationTimestamp"), Sort.Order.asc("metadata.name"))))
+                        .switchIfEmpty(Mono.error(ReceivedCardLinks.unavailable("候选卡片查询未返回结果")))
+                        .flatMap(result -> {
+                            if (result.getTotal() < 0 || result.getTotal() < result.getItems().size()) {
+                                throw ReceivedCardLinks.unavailable("候选卡片查询计数存在矛盾");
+                            }
+                            return Flux.fromIterable(result.getItems()).concatMap(card -> readAudit(actor, scope, "Card",
+                                card.getMetadata().getName()).thenReturn(candidate(item, card, management))).collectList()
+                                .flatMap(items -> readAudit(actor, scope, "ReceivedItem", receivedId).thenReturn(
+                                    new ReceivedCardModels.Candidates(items, page, size, result.getTotal())));
+                        }));
+            }))))));
+    }
+
+    public Mono<ReceivedCardModels.ReceivedHistory> forReceived(Actor actor, String scope, String receivedId) {
+        return cards.run(() -> received.run(() -> access(actor, scope).flatMap(access -> links.received(scope, receivedId)
+            .flatMap(item -> readableReceived(access, item).then(links.forReceived(scope, receivedId, false))
+                .flatMapMany(Flux::fromIterable).concatMap(card -> {
+                    boolean visible = canReadCard(access, card);
+                    return (visible ? readAudit(actor, scope, "Card", card.getMetadata().getName()) : Mono.<Void>empty())
+                        .thenMany(Flux.fromIterable(card.getReceivedLinks()).filter(link -> receivedId.equals(link.receivedItemId()))
+                            .map(link -> visible ? view(card, item, link) : ReceivedCardModels.LinkView.hidden(current(card, link))));
+                }).collectList().flatMap(history -> readAudit(actor, scope, "ReceivedItem", receivedId).thenReturn(
+                    new ReceivedCardModels.ReceivedHistory(receivedId, item.getMetadata().getVersion(), history)))))));
+    }
+
+    public Mono<ReceivedCardModels.CardHistory> forCard(Actor actor, String scope, String cardId) {
+        return cards.run(() -> received.run(() -> access(actor, scope).flatMap(access -> card(scope, cardId)
+            .flatMap(card -> readableCard(access, card).thenMany(Flux.fromIterable(card.getReceivedLinks()))
+                .concatMap(link -> links.received(scope, link.receivedItemId()).flatMap(item -> {
+                    if (!canReadReceived(access, item)) { return Mono.just(ReceivedCardModels.LinkView.hidden(current(card, link))); }
+                    return readAudit(actor, scope, "ReceivedItem", item.getMetadata().getName()).thenReturn(view(card, item, link));
+                })).collectList().flatMap(history -> source(actor, scope, card, access)
+                    .map(source -> new ReceivedCardModels.CardHistory(cardId, card.getMetadata().getVersion(), history, source))
+                    .defaultIfEmpty(new ReceivedCardModels.CardHistory(cardId, card.getMetadata().getVersion(), history, null)))
+                .flatMap(history -> readAudit(actor, scope, "Card", cardId).thenReturn(history))))));
+    }
+
+    private Mono<ReceivedCardModels.ReplySource> source(Actor actor, String scope, Card card, Access access) {
+        var origin = card.getReceivedReply();
+        if (origin == null) { return Mono.empty(); }
+        return links.received(scope, origin.receivedItemId()).flatMap(item -> canReadReceived(access, item)
+            ? readAudit(actor, scope, "ReceivedItem", item.getMetadata().getName()).thenReturn(
+                new ReceivedCardModels.ReplySource(true, origin.receivedItemId(), origin.receivedNumber(),
+                    item.getSpec().fields().kind(), item.getSpec().fields().call(), item.isSoftDeleted()))
+            : Mono.just(new ReceivedCardModels.ReplySource(false, null, null, null, null, null)));
+    }
+
+    private ReceivedCardModels.Candidate candidate(ReceivedItem item, Card card, boolean management) {
+        var differences = ReceivedCardLinks.differences(item.getSpec().fields(), card);
+        return new ReceivedCardModels.Candidate(card.getMetadata().getName(), card.getMetadata().getVersion(),
+            item.getMetadata().getVersion(), card.type(), card.getSpec().designName(), card.getSpec().stage(),
+            ReceivedCardLinks.calls(card), differences, management || !differences.isEmpty(), management);
+    }
+
+    private static ReceivedCardModels.LinkView view(Card card, ReceivedItem item, Card.ReceivedLink link) {
+        return new ReceivedCardModels.LinkView(true, current(card, link), card.getMetadata().getName(), card.getMetadata().getVersion(),
+            card.type(), card.getSpec().designName(), card.getSpec().released(), card.getSpec().deleted(),
+            link.receivedItemId(), link.receivedNumber(), item.getSpec().fields().kind(), item.getSpec().fields().call(),
+            item.isSoftDeleted(), link.reason(), link.actor(), link.at(), link.unlink());
+    }
+
+    private static boolean current(Card card, Card.ReceivedLink link) { return !card.getSpec().released() && link.unlink() == null; }
+
+    private Mono<Access> writable(Actor actor, String scope, boolean management) {
+        return (management ? callsigns.requireManagement(actor, scope, PermissionNode.P03)
+            : callsigns.requireOperation(actor, scope, PermissionNode.P03)).flatMap(instance -> {
+                if (instance.getSpec().blocked()) { throw forbidden("封锁实例不能办理关联业务"); }
+                return callsigns.permissions(actor, instance).map(permissions -> new Access(instance, permissions));
+            });
+    }
+
+    private Mono<Access> access(Actor actor, String scope) {
+        return callsigns.requireAccessible(actor, scope).flatMap(instance -> callsigns.permissions(actor, instance)
+            .map(permissions -> new Access(instance, permissions)));
+    }
+
+    private record Access(CallsignInstance instance, ApiModels.InstancePermissions permissions) { }
+    private static boolean canReadCard(Access access, Card card) { return !card.getSpec().deleted() || access.permissions().viewDeletedCards(); }
+    private static boolean canReadReceived(Access access, ReceivedItem item) {
+        return !item.isSoftDeleted() || access.permissions().p03Manage()
+            || (access.instance().getSpec().blocked() && access.permissions().readAudit());
+    }
+    private static Mono<Void> readableCard(Access access, Card card) {
+        return canReadCard(access, card) ? Mono.empty() : Mono.error(forbidden("无权查看已软删除的卡片"));
+    }
+    private static Mono<Void> readableReceived(Access access, ReceivedItem item) {
+        return canReadReceived(access, item) ? Mono.empty() : Mono.error(forbidden("无权读取已软删除的收到实物记录"));
+    }
+    private Mono<Card> card(String scope, String id) {
+        return client.fetch(Card.class, id).filter(card -> scope.equals(card.getSpec().callsignId()))
+            .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "本实例中不存在此卡片")));
+    }
+    private static void version(Long value) { if (value == null || value < 0) { throw InputText.invalid("须提供当前对象版本"); } }
+    private static void matchVersion(Card card, Long version) {
+        if (!version.equals(card.getMetadata().getVersion())) { throw conflict("卡片已修改，请重新读取后操作"); }
+    }
+    private static String eventId(String cardId, String action, String requestId) { return cardId + ":received-" + action + ":" + requestId; }
+    private Mono<Card> acknowledge(Card card, String eventId) {
+        if (card.getPendingAudit() == null || !eventId.equals(card.getPendingAudit().id())) { return Mono.just(card); }
+        return parcels.forCard(card.getSpec().callsignId(), card.getMetadata().getName())
+            .doOnNext(ParcelCardRelations.Relation::requireNoReturn)
+            .flatMap(relation -> audit.append(card.getPendingAudit()).then(Mono.defer(() -> {
+                card.setPendingAudit(null);
+                return cards.write(client.update(card));
+            })).onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                "关联业务已保存，审计追加或确认失败；请查询卡片状态并补记，勿重复办理", error)));
+    }
+    private Mono<Void> readAudit(Actor actor, String scope, String resource, String id) {
+        return audit.append(new AuditEvent(id + ":read-received-links:" + UUID.randomUUID(), Instant.now(),
+            actor.username(), scope, resource, id, "READ_CONTENT", List.of()))
+            .onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "读取审计失败，未返回关联内容", error));
+    }
+}

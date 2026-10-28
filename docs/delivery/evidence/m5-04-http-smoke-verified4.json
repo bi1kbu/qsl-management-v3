@@ -1,0 +1,1770 @@
+{
+  "mode": "smoke",
+  "passed": true,
+  "checkCount": 375,
+  "passedCheckCount": 375,
+  "checks": [
+    {
+      "check": "create dedicated M504 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 carddesigns",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 cardbatches",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create Card design in another owned isolated instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create foreign-scope stock",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create real QSO in another owned isolated instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create Card in another owned isolated instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read M504 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "stock counts physical unreleased Cards exactly once",
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "unshared candidate lookup denied",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "grant dedicated M504 P03",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "P03 read can inspect eligible Card candidates",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "combine candidate type, call and Card filters",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "matching candidate preserves versions and needs no explanation",
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "change dedicated M504 P03 to OPERATE",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received relation cannot cross instance",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "cross-instance relationship write denied",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "foreign Card reverse relationships cannot be read through another instance",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "read M504 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "stock counts physical unreleased Cards exactly once",
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "P03 operate establishes initial relationship",
+      "passed": true
+    },
+    {
+      "check": "read M504 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "initial link request replay preserves original relationship result",
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "one Card accepts multiple independent physical receipts",
+      "passed": true
+    },
+    {
+      "check": "read M504 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read M504 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "stock counts physical unreleased Cards exactly once",
+      "passed": true
+    },
+    {
+      "check": "relationship creation does not alter stock version or occupancy",
+      "passed": true
+    },
+    {
+      "check": "invalid candidate filter rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid candidate filter rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid candidate filter rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read current physical receipt relationship history",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "receipt history identifies its unique current Card without manufacturing QSO confirmation",
+      "passed": true
+    },
+    {
+      "check": "read one Card reverse receipt relationships",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card reverse history contains both current physical receipts",
+      "passed": true
+    },
+    {
+      "check": "P03 shared operation does not grant business audit access",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "explicit reason allows deliberate missing-call differences",
+      "passed": true
+    },
+    {
+      "check": "read M504 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "explicit reason allows a deliberate QSL and eyeball type difference",
+      "passed": true
+    },
+    {
+      "check": "read M504 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "explicit reason allows a deliberate complete-callsign difference",
+      "passed": true
+    },
+    {
+      "check": "read M504 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "linked receipt call correction requires unlink first",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "linked receipt kind correction requires unlink first",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "unrelated receipt facts remain editable while linked",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "linked Card snapshot call correction requires unlink first",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "unlink current physical-item relationship",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "change dedicated M504 P03 to MANAGE",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "unlink current physical-item relationship",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "P03 management explicitly ends the old current relationship",
+      "passed": true
+    },
+    {
+      "check": "read M504 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "unlink current physical-item relationship",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "unlink replay preserves original release identity and Card version",
+      "passed": true
+    },
+    {
+      "check": "change dedicated M504 P03 to OPERATE",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "change dedicated M504 P03 to MANAGE",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "later corrected relationship requires explicit management permission",
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read M504 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "old link request cannot revive an explicitly ended relationship",
+      "passed": true
+    },
+    {
+      "check": "read M504 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "soft delete linked physical receipt without unlinking",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "physical receipt soft deletion keeps its fixed identity",
+      "passed": true
+    },
+    {
+      "check": "change dedicated M504 P03 to OPERATE",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "relationship read cannot bypass hidden physical receipt permission",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "Card reverse view applies hidden physical receipt visibility",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "hidden receipt is represented only by an opaque current-link placeholder",
+      "passed": true
+    },
+    {
+      "check": "change dedicated M504 P03 to MANAGE",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "unlink current physical-item relationship",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read M504 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read M504 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read M504 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "unlink current physical-item relationship",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read M504 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "card lifecycle action soft-delete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card soft deletion preserves active received relationships",
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "card lifecycle action release",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "release retains physical Card while ending its current associations",
+      "passed": true
+    },
+    {
+      "check": "read link history after physical Card release",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "release clears current links and keeps Card history",
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "change dedicated M504 P03 to OPERATE",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "P03 operate may relink after the latest managed current relationship ends by release",
+      "passed": true
+    },
+    {
+      "check": "read M504 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "P03 operate may link again after release without any manual-unlink history",
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "change dedicated M504 P03 to MANAGE",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read M504 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "stock counts physical unreleased Cards exactly once",
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "QSL reply cannot invent a QSO when none is selected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "QSL reply cannot copy a real QSO from a different instance",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "reply obeys the selected Card design multi-QSO capacity",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "count real QSO before reply",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "P03 operation creates one QSL reply from real QSOs",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "QSL reply retains the complete real multi-QSO snapshots and ownership",
+      "passed": true
+    },
+    {
+      "check": "read atomic QSL reply source and initial relationship",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "reply creation persists physical Card, creation source and initial current link together",
+      "passed": true
+    },
+    {
+      "check": "retry original QSL reply request",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "QSL reply retry creates no duplicate Card or changed version",
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "reply request identity cannot be reused for a different physical source",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "reply request identity cannot switch QSL and eyeball creation types",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "read real QSO after reply",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "reply creation preserves original QSO facts and creates no synthetic log",
+      "passed": true
+    },
+    {
+      "check": "read M504 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "stock counts physical unreleased Cards exactly once",
+      "passed": true
+    },
+    {
+      "check": "another reply cannot occupy the same physical receipt or QSOs",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "unlink current physical-item relationship",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read M504 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read M504 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read creation source after later manual relationship",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original creation source does not become the most recent manually linked physical receipt",
+      "passed": true
+    },
+    {
+      "check": "card lifecycle action release",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "retry original reply after physical Card release",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "old reply request returns the released Card and never revives its current links or occupancy",
+      "passed": true
+    },
+    {
+      "check": "read released reply history",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "released reply retains history with no current relationships",
+      "passed": true
+    },
+    {
+      "check": "read M504 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "stock counts physical unreleased Cards exactly once",
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "change dedicated M504 P03 to OPERATE",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "P03 operate creates initial reply before release-permission check",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "card lifecycle action release",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "P03 operate creates a new explicit reply after the prior Card release",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "release permits a new physical reply while retaining the old released Card identity",
+      "passed": true
+    },
+    {
+      "check": "retry older reply after a later released-source reply",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "old reply request never steals the current source relationship from the newer reply",
+      "passed": true
+    },
+    {
+      "check": "card lifecycle action release",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "change dedicated M504 P03 to MANAGE",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read M504 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "stock counts physical unreleased Cards exactly once",
+      "passed": true
+    },
+    {
+      "check": "freeze pre-reply exchange registrations",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze pre-reply activities",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze pre-eyeball-reply QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "eye reply requires actual stationCallsign",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "eye reply requires actual call",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "eye reply requires actual exchangeDate",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "eye reply requires actual exchangeTime",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "reply kind rejects numeric coercion",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "create direct received-source ONLINE reply",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "direct eye reply preserves actual UTC date/time, calls and kind without fabricated exchange or QSO",
+      "passed": true
+    },
+    {
+      "check": "retry direct eye reply creation",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "direct eye reply retry preserves Card identity and original snapshots",
+      "passed": true
+    },
+    {
+      "check": "correct independent direct-reply eye snapshot",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read M504 received-items",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "retry original reply after Card-face correction",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "direct eye snapshot correction preserves source facts and original request returns current Card",
+      "passed": true
+    },
+    {
+      "check": "inspect direct eye reply creation provenance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "direct eye reply initial relationship shares its creation write",
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "eye reply requires actual stationCallsign",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "eye reply requires actual call",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "eye reply requires actual exchangeDate",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "eye reply requires actual exchangeTime",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "offline reply requires actual occasion",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "reply kind rejects numeric coercion",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "create direct received-source OFFLINE reply",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "direct eye reply preserves actual UTC date/time, calls and kind without fabricated exchange or QSO",
+      "passed": true
+    },
+    {
+      "check": "retry direct eye reply creation",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "direct eye reply retry preserves Card identity and original snapshots",
+      "passed": true
+    },
+    {
+      "check": "correct independent direct-reply eye snapshot",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read M504 received-items",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "retry original reply after Card-face correction",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "direct eye snapshot correction preserves source facts and original request returns current Card",
+      "passed": true
+    },
+    {
+      "check": "inspect direct eye reply creation provenance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "direct eye reply initial relationship shares its creation write",
+      "passed": true
+    },
+    {
+      "check": "offline direct reply begins explicitly not handed over",
+      "passed": true
+    },
+    {
+      "check": "complete ordinary offline direct-reply production",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "record ordinary actual offline direct-reply handover",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received-source card uses established offline handover rules",
+      "passed": true
+    },
+    {
+      "check": "read post-reply exchanges",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read post-reply activities",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read post-reply QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "direct eyeball replies create no exchange registration, activity or QSO",
+      "passed": true
+    },
+    {
+      "check": "read M504 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "stock counts physical unreleased Cards exactly once",
+      "passed": true
+    },
+    {
+      "check": "read original online reply source before hiding physical receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read M504 received-items",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "hide received reply source while retaining Card and history",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "change dedicated M504 P03 to OPERATE",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read source visibility as P03 operator without hidden-receipt access",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "creation source and relationship history do not reveal a hidden physical receipt",
+      "passed": true
+    },
+    {
+      "check": "change dedicated M504 P03 to MANAGE",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "raw Extension cannot bypass received-link invariants",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "raw Extension cannot bypass received-link invariants",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read M504 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read dedicated instance governance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "block only dedicated M504 fixture instance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "blocked instance denies owner relation reads",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "blocked superuser retains source and relation inspection",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "blocked superuser cannot create a physical reply Card",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "blocked superuser may recover existing Card audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "reread dedicated blocked instance governance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "restore only dedicated fixture instance availability",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "business audit preserves the original operator on manual relationship creation",
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    }
+  ]
+}

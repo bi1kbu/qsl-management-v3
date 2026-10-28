@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { VDescription, VDescriptionItem } from '@halo-dev/components'
 import type { CardSummary } from '../card-api'
-import { cardStageText, productionMethodText } from '../card-presentation'
+import { cardStageText, cardTypeText, productionMethodText } from '../card-presentation'
+import { handoverStatusText } from '../handover-form'
 import { displayInstant, displayTimeText } from '../time-display'
 import { useTimeDisplay } from '../use-time-display'
 
@@ -11,12 +12,18 @@ const { timeZone } = useTimeDisplay()
 
 <template>
   <VDescription>
+    <VDescriptionItem label="卡片类型" :content="cardTypeText(card.type)" />
     <VDescriptionItem label="卡片编号" :content="card.cardId" />
     <VDescriptionItem label="卡款" :content="card.designName" />
     <VDescriptionItem label="状态" :content="cardStageText(card)" />
     <VDescriptionItem
+      v-if="card.type === 'EYEBALL_OFFLINE' && card.handover"
+      label="面交状态"
+      :content="handoverStatusText(card.handover.status)"
+    />
+    <VDescriptionItem
       label="软删除"
-      :content="card.deleted ? '是；未释放时仍占用库存及 QSO' : '否'"
+      :content="card.deleted ? '是；未释放时仍占用库存和来源关联' : '否'"
     />
     <VDescriptionItem label="批次 ID" :content="card.batchId" />
     <VDescriptionItem

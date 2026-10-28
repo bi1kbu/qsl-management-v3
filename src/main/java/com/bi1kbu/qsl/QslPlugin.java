@@ -6,6 +6,10 @@ import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignGrant;
 import com.bi1kbu.qsl.callsign.CallsignOperations;
 import com.bi1kbu.qsl.card.Card;
+import com.bi1kbu.qsl.eyeball.EyeballExchange;
+import com.bi1kbu.qsl.received.ReceivedItem;
+import com.bi1kbu.qsl.received.ReceivedImage;
+import com.bi1kbu.qsl.received.ReceivedOperations;
 import com.bi1kbu.qsl.card.CardBatch;
 import com.bi1kbu.qsl.card.CardDesign;
 import com.bi1kbu.qsl.card.CardDesignOrder;
@@ -43,6 +47,7 @@ import run.halo.app.plugin.PluginContext;
 public class QslPlugin extends BasePlugin {
     private final SchemeManager schemes;
     private final CardOperations cardOperations;
+    private final ReceivedOperations receivedOperations;
     private final CallsignOperations callsignOperations;
     private final QsoOperations qsoOperations;
     private final ReferenceOperations referenceOperations;
@@ -53,10 +58,11 @@ public class QslPlugin extends BasePlugin {
     public QslPlugin(PluginContext context, SchemeManager schemes, CardOperations cardOperations,
                      CallsignOperations callsignOperations, QsoOperations qsoOperations,
                      ReferenceOperations referenceOperations, ImportService imports, FillService fills,
-                     CardBuildService cardBuilds) {
+                     CardBuildService cardBuilds, ReceivedOperations receivedOperations) {
         super(context);
         this.schemes = schemes;
         this.cardOperations = cardOperations;
+        this.receivedOperations = receivedOperations;
         this.callsignOperations = callsignOperations;
         this.qsoOperations = qsoOperations;
         this.referenceOperations = referenceOperations;
@@ -227,7 +233,44 @@ public class QslPlugin extends BasePlugin {
             indexes.add(IndexSpecs.<CardBatch, String>single("auditPending", String.class)
                 .indexFunc(batch -> Boolean.toString(batch.getPendingAudit() != null)));
         });
+        schemes.register(ReceivedItem.class, indexes -> {
+            indexes.add(IndexSpecs.<ReceivedItem, String>single("spec.callsignId", String.class)
+                .indexFunc(item -> item.getSpec().callsignId()));
+            indexes.add(IndexSpecs.<ReceivedItem, Long>single("spec.sequence", Long.class)
+                .indexFunc(item -> item.getSpec().sequence()));
+            indexes.add(IndexSpecs.<ReceivedItem, String>single("instanceNumber", String.class)
+                .unique(true).indexFunc(item -> item.getSpec().callsignId() + ":" + item.getSpec().sequence()));
+            indexes.add(IndexSpecs.<ReceivedItem, String>single("softDeleted", String.class)
+                .indexFunc(item -> Boolean.toString(item.isSoftDeleted())));
+            indexes.add(IndexSpecs.<ReceivedItem, String>single("spec.fields.kind", String.class)
+                .indexFunc(item -> item.getSpec().fields().kind().name()));
+            indexes.add(IndexSpecs.<ReceivedItem, String>single("spec.fields.call", String.class)
+                .indexFunc(item -> item.getSpec().fields().call()));
+            indexes.add(IndexSpecs.<ReceivedItem, String>single("spec.fields.receivedDate", String.class)
+                .indexFunc(item -> item.getSpec().fields().receivedDate()));
+            indexes.add(IndexSpecs.<ReceivedItem, String>multi("imageAttachmentNames", String.class)
+                .indexFunc(item -> java.util.stream.Stream.concat(item.getImages().stream(),
+                    item.getImageHistory().stream()).map(ReceivedImage::attachmentName).collect(java.util.stream.Collectors.toSet())));
+        });
+        schemes.register(EyeballExchange.class, indexes -> {
+            indexes.add(IndexSpecs.<EyeballExchange, String>single("kind", String.class)
+                .indexFunc(value -> value.kind().name()));
+            indexes.add(IndexSpecs.<EyeballExchange, String>single("spec.callsignId", String.class)
+                .indexFunc(value -> value.getSpec().callsignId()));
+        });
         schemes.register(Card.class, indexes -> {
+            indexes.add(IndexSpecs.<Card, String>multi("currentReceivedIds", String.class)
+                .unique(true).indexFunc(Card::currentReceivedIds));
+            indexes.add(IndexSpecs.<Card, String>multi("allReceivedIds", String.class)
+                .indexFunc(Card::allReceivedIds));
+            indexes.add(IndexSpecs.<Card, String>multi("receivedLinkCalls", String.class)
+                .indexFunc(card -> new java.util.HashSet<>(com.bi1kbu.qsl.card.ReceivedCardLinks.calls(card))));
+            indexes.add(IndexSpecs.<Card, String>single("handoverStatus", String.class)
+                .indexFunc(card -> card.getHandover() == null ? null : card.getHandover().status().name()));
+            indexes.add(IndexSpecs.<Card, String>single("type", String.class)
+                .indexFunc(card -> card.type().name()));
+            indexes.add(IndexSpecs.<Card, String>single("exchangeId", String.class)
+                .indexFunc(card -> card.getEyeball() == null ? null : card.getEyeball().exchangeId()));
             indexes.add(IndexSpecs.<Card, String>single("imageAttachmentName", String.class)
                 .indexFunc(value -> value.getImage() == null ? null : value.getImage().attachmentName()));
             indexes.add(IndexSpecs.<Card, String>single("auditPending", String.class)
@@ -261,6 +304,7 @@ public class QslPlugin extends BasePlugin {
         });
         // Scheme registration synchronously rebuilds each index in Halo 2.23.2.
         cardOperations.indexesReady();
+        receivedOperations.indexesReady();
         callsignOperations.indexesReady();
         qsoOperations.indexesReady();
         referenceOperations.indexesReady();
@@ -275,11 +319,14 @@ public class QslPlugin extends BasePlugin {
         fills.stop();
         imports.stop();
         cardOperations.indexesStopped();
+        receivedOperations.indexesStopped();
         callsignOperations.indexesStopped();
         qsoOperations.indexesStopped();
         referenceOperations.indexesStopped();
         schemes.unregister(schemes.get(Parcel.class));
         schemes.unregister(schemes.get(Card.class));
+        schemes.unregister(schemes.get(EyeballExchange.class));
+        schemes.unregister(schemes.get(ReceivedItem.class));
         schemes.unregister(schemes.get(DailyAudit.class));
         schemes.unregister(schemes.get(CardBatch.class));
         schemes.unregister(schemes.get(CardDesign.class));

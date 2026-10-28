@@ -1,0 +1,772 @@
+{
+  "checks": [
+    {
+      "check": "complete isolated M4-05 baseline is available",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "ordinary package HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "requested ordinary package has started",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen baseline contains twenty QSL cards and forty QSOs",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cards HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cardbatches HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read carddesigns HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freeze task or result HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freeze task or result HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freeze task or result HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freeze task or result HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freeze task or result HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freeze task or result HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freeze source provenance HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freeze source provenance HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen top-level resource set is unchanged",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "all frozen card identities remain",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 1 exposes explicit QSL type and no eye relationship",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "card baseline predates the allowed M5-01 fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 1 preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 2 exposes explicit QSL type and no eye relationship",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "card baseline predates the allowed M5-01 fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 2 preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 3 exposes explicit QSL type and no eye relationship",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "card baseline predates the allowed M5-01 fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 3 preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 4 exposes explicit QSL type and no eye relationship",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "card baseline predates the allowed M5-01 fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 4 preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 5 exposes explicit QSL type and no eye relationship",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "card baseline predates the allowed M5-01 fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 5 preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 6 exposes explicit QSL type and no eye relationship",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "card baseline predates the allowed M5-01 fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 6 preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 7 exposes explicit QSL type and no eye relationship",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "card baseline predates the allowed M5-01 fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 7 preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 8 exposes explicit QSL type and no eye relationship",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "card baseline predates the allowed M5-01 fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 8 preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 9 exposes explicit QSL type and no eye relationship",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "card baseline predates the allowed M5-01 fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 9 preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 10 exposes explicit QSL type and no eye relationship",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "card baseline predates the allowed M5-01 fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 10 preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 11 exposes explicit QSL type and no eye relationship",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "card baseline predates the allowed M5-01 fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 11 preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 12 exposes explicit QSL type and no eye relationship",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "card baseline predates the allowed M5-01 fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 12 preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 13 exposes explicit QSL type and no eye relationship",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "card baseline predates the allowed M5-01 fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 13 preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 14 exposes explicit QSL type and no eye relationship",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "card baseline predates the allowed M5-01 fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 14 preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 15 exposes explicit QSL type and no eye relationship",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "card baseline predates the allowed M5-01 fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 15 preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 16 exposes explicit QSL type and no eye relationship",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "card baseline predates the allowed M5-01 fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 16 preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 17 exposes explicit QSL type and no eye relationship",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "card baseline predates the allowed M5-01 fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 17 preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 18 exposes explicit QSL type and no eye relationship",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "card baseline predates the allowed M5-01 fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 18 preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 19 exposes explicit QSL type and no eye relationship",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "card baseline predates the allowed M5-01 fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 19 preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 20 exposes explicit QSL type and no eye relationship",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "card baseline predates the allowed M5-01 fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card 20 preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy batch classifies its entire frozen occupancy as QSL and zero as online eye",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "batch baseline predates allowed usage fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "batch baseline predates allowed usage fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy batch preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy qsos preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy design preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy tasks preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy image 1 preserves its complete original bytes",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy image 2 preserves its complete original bytes",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen source has one original import attachment",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy original import metadata HTTP 200",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy original import file is still available",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy import preserves its complete original bytes",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy audit group 1 preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy audit group 2 preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy audit group 3 preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "original private fixture preserves every frozen field and JSON type",
+      "status": "pass",
+      "passed": true
+    }
+  ],
+  "checkCount": 153,
+  "passedCheckCount": 153,
+  "passed": true
+}

@@ -1,0 +1,1039 @@
+{
+  "mode": "smoke",
+  "run": "verified2",
+  "checks": [
+    {
+      "check": "create independent BI1M502 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "unshared operator denied",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "grant only dedicated instance P03",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "invalid offline facts or enum coercion rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid offline facts or enum coercion rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid offline facts or enum coercion rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid offline facts or enum coercion rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid offline facts or enum coercion rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid offline facts or enum coercion rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid offline facts or enum coercion rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid offline facts or enum coercion rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid offline facts or enum coercion rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid offline facts or enum coercion rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid offline facts or enum coercion rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid offline facts or enum coercion rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "P03 creates offline source",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated eyeball-exchanges",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated eyeball-exchanges",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "omitted direction remains unknown independently of other side giving",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "create dedicated eyeball-exchanges",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "M502 HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "historical and partner-only declarations create no physical cards",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "M502 HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "historical and partner-only declarations create no physical cards",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "M502 HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "historical and partner-only declarations create no physical cards",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "M502 HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M502 HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "source declarations create no QSO or activity",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "M502 HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "source kind filtering paginates without disclosing private notes",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "offline source cannot convert to online",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "online source cannot convert to offline",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "source instance isolation",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "source aggregate cannot cross instance boundary",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "raw Extension write cannot bypass source rules",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "raw Extension write cannot bypass source rules",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "create dedicated carddesigns",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated cardbatches",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read complete cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "three derived occupancy categories sum to physical stock",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "create one offline physical card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create one offline physical card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create one offline physical card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "new offline cards freeze occasion and start explicitly not handed over",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "create dedicated eyeball-cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read complete cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "three derived occupancy categories sum to physical stock",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped handover summary",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "summary distinguishes each card and includes hidden unreleased facts",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "M502 HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "offline card type filters before pagination",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "filter cards by OFFLINE_PENDING",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "delivery filtering returns exactly the expected physical cards",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "filter cards by UNPACKED",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "delivery filtering returns exactly the expected physical cards",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "M502 HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "source correction never rewrites old card occasion",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "M502 HTTP",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "source creation replay preserves correction",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "M502 HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete eyeball-exchanges",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "card occasion and message edits do not change source or sibling",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "M502 HTTP",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "card creation replay preserves edited snapshot and one occupancy",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "offline card requires its own occasion on every edit",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "card instance isolation",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "record or validate explicit handover fact",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "card action complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "made active offline card cannot enter postal parcel",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "record or validate explicit handover fact",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "record or validate explicit handover fact",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "record or validate explicit handover fact",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "record or validate explicit handover fact",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "record or validate explicit handover fact",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "record or validate explicit handover fact",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "record or validate explicit handover fact",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "record or validate explicit handover fact",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "record or validate explicit handover fact",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "record or validate explicit handover fact",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "record or validate explicit handover fact",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "same handover replay preserves original actor server time and version",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "record or validate explicit handover fact",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "record or validate explicit handover fact",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "record or validate explicit handover fact",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "actual handover blocks return of made card",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "filter cards by HANDED_OVER",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "delivery filtering returns exactly the expected physical cards",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped handover summary",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "summary distinguishes each card and includes hidden unreleased facts",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "write independent card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note persists without changing handover",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read complete cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "card action soft-delete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "soft deletion and note preserve immutable actual handover",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read complete cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "three derived occupancy categories sum to physical stock",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "record or validate explicit handover fact",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "unknown freezes card face",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "unknown freezes creation-stage release",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "card action complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "unknown freezes return even after production",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped handover summary",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "summary distinguishes each card and includes hidden unreleased facts",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "filter cards by OFFLINE_UNKNOWN",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "delivery filtering returns exactly the expected physical cards",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "write independent card note",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent note persists without changing handover",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read complete cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "record or validate explicit handover fact",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "card action return-to-production",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "card action return-to-creation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "card action release",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "verified card releases once while retaining source and return history",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read complete cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "three derived occupancy categories sum to physical stock",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "record or validate explicit handover fact",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "card action soft-delete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped handover summary",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "summary distinguishes each card and includes hidden unreleased facts",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "filter cards by OFFLINE_UNKNOWN",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "delivery filtering returns exactly the expected physical cards",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "change only dedicated instance grant to read-only",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped handover summary",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "summary distinguishes each card and includes hidden unreleased facts",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read-only user cannot inspect hidden card content",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "record or validate explicit handover fact",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "read-only sharing cannot create offline declaration",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "record or validate explicit handover fact",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "verification does not unhide or release card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped handover summary",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "summary distinguishes each card and includes hidden unreleased facts",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read complete cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "three derived occupancy categories sum to physical stock",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "record or validate explicit handover fact",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "card action complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated parcels",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "M502 HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "direct-post workflow preserves online or QSL card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "record or validate explicit handover fact",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "card action complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated parcels",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "M502 HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "direct-post workflow preserves online or QSL card",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read complete qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete eyeball-exchanges",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all handover actions preserve source declarations and real QSO",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "superadmin can inspect dedicated handover status",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "actual handover retains dedicated business audit",
+      "status": "pass",
+      "passed": true
+    }
+  ],
+  "checkCount": 206,
+  "passedCheckCount": 206,
+  "passed": true
+}

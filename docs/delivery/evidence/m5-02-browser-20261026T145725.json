@@ -1,0 +1,65 @@
+{
+  "run": "20261026T145725",
+  "at": "2026-10-26T14:57:25.849523+00:00",
+  "browser": "independent headless Edge",
+  "viewport": "1440x1100",
+  "scope": "M5-02 desktop only; no backend narrow-screen acceptance",
+  "checks": [
+    {
+      "check": "installed final ordinary plugin version matches requested desktop target",
+      "passed": true
+    },
+    {
+      "check": "new registration preserves ONLINE as the initial selection",
+      "passed": true
+    },
+    {
+      "check": "offline registration defaults both independent giving facts to UNKNOWN",
+      "passed": true
+    },
+    {
+      "check": "occasion, both full callsigns and UTC date/time are required before registration writes",
+      "passed": true
+    },
+    {
+      "check": "offline form excludes the ONLINE source field",
+      "passed": true
+    },
+    {
+      "check": "saved offline declaration remains separate with empty online source",
+      "passed": true
+    },
+    {
+      "check": "existing registration has no kind conversion control",
+      "passed": true
+    },
+    {
+      "check": "offline registration and giving declarations do not occupy inventory",
+      "passed": true
+    }
+  ],
+  "errors": [
+    {
+      "kind": "http",
+      "status": 400,
+      "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-27ec2dfb-9c80-3651-b835-038ecc9e8dd8/cards/eyeball-summary"
+    },
+    {
+      "kind": "http",
+      "status": 503,
+      "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-27ec2dfb-9c80-3651-b835-038ecc9e8dd8/eyeball-cards"
+    }
+  ],
+  "screenshots": [
+    "docs/delivery/evidence/m5-02-browser-20261026T145725-registration.png",
+    "docs/delivery/evidence/m5-02-browser-20261026T145725-failure.png"
+  ],
+  "pluginVersion": "3.0.0-m5.2.0",
+  "failure": {
+    "stage": "two physical cards and independent occasion snapshots",
+    "kind": "AssertionError"
+  },
+  "passed": false,
+  "testCount": 8,
+  "finishedAt": "2026-10-26T14:57:37.788973+00:00"
+}

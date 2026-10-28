@@ -1,0 +1,19 @@
+{
+  "createdAt": "2026-10-28T13:29:25.596822+00:00",
+  "command": ".\\gradlew.bat build --console=plain",
+  "result": "BUILD SUCCESSFUL",
+  "java": {
+    "files": 85,
+    "tests": 1142,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "ui": {
+    "files": 31,
+    "tests": 166,
+    "failed": 0
+  },
+  "log": ".tmp/m5-05-build-full.log",
+  "scope": "Current workspace build; no production source changes for M5-05; no redeployment"
+}

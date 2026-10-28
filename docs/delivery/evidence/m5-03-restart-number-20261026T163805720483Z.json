@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "check": "read active numbers after actual restart",
+      "passed": true
+    },
+    {
+      "check": "read retired numbers after actual restart",
+      "passed": true
+    },
+    {
+      "check": "bounded dedicated fixture enumerates every issued number",
+      "passed": true
+    },
+    {
+      "check": "actual restart continues from highest issued sequence",
+      "passed": true
+    },
+    {
+      "check": "post-restart original request is idempotent",
+      "passed": true
+    }
+  ]
+}

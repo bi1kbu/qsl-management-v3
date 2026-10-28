@@ -1,0 +1,53 @@
+{
+  "run": "finalwording",
+  "sourceRun": "verified3",
+  "at": "2026-10-28T06:49:57.937246+00:00",
+  "browser": "independent headless Edge",
+  "viewport": "1440x1100",
+  "readOnly": true,
+  "differenceTextOnly": true,
+  "checks": [
+    {
+      "check": "final ordinary package identity matches readback target",
+      "passed": true
+    },
+    {
+      "check": "final candidate comparison uses Chinese business type labels and values without internal enums",
+      "passed": true
+    },
+    {
+      "check": "type presentation keeps both complete counterpart calls and their original suffixes unchanged",
+      "passed": true
+    },
+    {
+      "check": "final UI readback makes zero business write requests",
+      "passed": true
+    },
+    {
+      "check": "final UI readback has zero console errors, page exceptions and unintended HTTP errors",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    "docs/delivery/evidence/m5-04-browser-readback-finalwording-chinese-difference-label.png"
+  ],
+  "pluginVersion": "3.0.0-m5.4.1",
+  "passed": true,
+  "testCount": 5,
+  "finishedAt": "2026-10-28T06:50:02.821419+00:00",
+  "visualReview": {
+    "reviewedAt": "2026-10-28T06:50:18.050551+00:00",
+    "reviewedScreenshotCount": 1,
+    "reviewedScreenshots": [
+      "docs/delivery/evidence/m5-04-browser-readback-finalwording-chinese-difference-label.png"
+    ],
+    "businessTypeValuesVerified": true,
+    "originalFullCallsignsVerified": true,
+    "observations": [
+      "The actual final ordinary UI renders the type difference as received eyeball card and own QSL card in the established business labels.",
+      "Both full counterpart calls keep the original /9 and /P suffixes unchanged.",
+      "No internal EYEBALL enum remains in the displayed type difference."
+    ]
+  }
+}

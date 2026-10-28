@@ -1,0 +1,191 @@
+{
+  "at": "2026-10-26T13:58:15.533189+00:00",
+  "browser": "independent anonymous headless Edge",
+  "scope": "public receipt desktop and 390px only; excludes backend narrow-screen acceptance",
+  "checks": [
+    {
+      "check": "desktop EYEBALL_ONLINE reads the unchanged already-confirmed anonymous receipt",
+      "passed": true
+    },
+    {
+      "check": "desktop EYEBALL_ONLINE shows type, card ID and UTC exchange date/time",
+      "passed": true
+    },
+    {
+      "check": "desktop EYEBALL_ONLINE excludes source/location/message and artificial QSO table",
+      "passed": true
+    },
+    {
+      "check": "desktop EYEBALL_ONLINE confirmed receipt exposes no usable confirmation action",
+      "passed": true
+    },
+    {
+      "check": "desktop EYEBALL_ONLINE content fits viewport without horizontal page overflow",
+      "passed": true
+    },
+    {
+      "check": "desktop QSL reads the unchanged already-confirmed anonymous receipt",
+      "passed": true
+    },
+    {
+      "check": "desktop QSL preserves the original QSO date/mode/band summary",
+      "passed": true
+    },
+    {
+      "check": "desktop QSL confirmed receipt exposes no usable confirmation action",
+      "passed": true
+    },
+    {
+      "check": "desktop QSL content fits viewport without horizontal page overflow",
+      "passed": true
+    },
+    {
+      "check": "public390 EYEBALL_ONLINE reads the unchanged already-confirmed anonymous receipt",
+      "passed": true
+    },
+    {
+      "check": "public390 EYEBALL_ONLINE shows type, card ID and UTC exchange date/time",
+      "passed": true
+    },
+    {
+      "check": "public390 EYEBALL_ONLINE excludes source/location/message and artificial QSO table",
+      "passed": true
+    },
+    {
+      "check": "public390 EYEBALL_ONLINE confirmed receipt exposes no usable confirmation action",
+      "passed": true
+    },
+    {
+      "check": "public390 EYEBALL_ONLINE content fits viewport without horizontal page overflow",
+      "passed": true
+    },
+    {
+      "check": "public390 QSL reads the unchanged already-confirmed anonymous receipt",
+      "passed": true
+    },
+    {
+      "check": "public390 QSL preserves the original QSO date/mode/band summary",
+      "passed": true
+    },
+    {
+      "check": "public390 QSL confirmed receipt exposes no usable confirmation action",
+      "passed": true
+    },
+    {
+      "check": "public390 QSL content fits viewport without horizontal page overflow",
+      "passed": true
+    },
+    {
+      "check": "all browser requests remain anonymous and read-only with no HTTP or page errors",
+      "passed": false
+    }
+  ],
+  "errors": [],
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/apis/api.qsl.halo.run/v1alpha1/receipt",
+      "allowed": true,
+      "anonymous": true
+    },
+    {
+      "method": "GET",
+      "path": "/plugins/qsl-management/assets/receipt.css",
+      "allowed": true,
+      "anonymous": false
+    },
+    {
+      "method": "GET",
+      "path": "/plugins/qsl-management/assets/receipt.js",
+      "allowed": true,
+      "anonymous": false
+    },
+    {
+      "method": "POST",
+      "path": "/apis/api.qsl.halo.run/v1alpha1/receipt/view",
+      "allowed": true,
+      "anonymous": true
+    },
+    {
+      "method": "GET",
+      "path": "/apis/api.qsl.halo.run/v1alpha1/receipt",
+      "allowed": true,
+      "anonymous": false
+    },
+    {
+      "method": "GET",
+      "path": "/plugins/qsl-management/assets/receipt.css",
+      "allowed": true,
+      "anonymous": false
+    },
+    {
+      "method": "GET",
+      "path": "/plugins/qsl-management/assets/receipt.js",
+      "allowed": true,
+      "anonymous": false
+    },
+    {
+      "method": "POST",
+      "path": "/apis/api.qsl.halo.run/v1alpha1/receipt/view",
+      "allowed": true,
+      "anonymous": true
+    },
+    {
+      "method": "GET",
+      "path": "/apis/api.qsl.halo.run/v1alpha1/receipt",
+      "allowed": true,
+      "anonymous": true
+    },
+    {
+      "method": "GET",
+      "path": "/plugins/qsl-management/assets/receipt.css",
+      "allowed": true,
+      "anonymous": false
+    },
+    {
+      "method": "GET",
+      "path": "/plugins/qsl-management/assets/receipt.js",
+      "allowed": true,
+      "anonymous": false
+    },
+    {
+      "method": "POST",
+      "path": "/apis/api.qsl.halo.run/v1alpha1/receipt/view",
+      "allowed": true,
+      "anonymous": true
+    },
+    {
+      "method": "GET",
+      "path": "/apis/api.qsl.halo.run/v1alpha1/receipt",
+      "allowed": true,
+      "anonymous": false
+    },
+    {
+      "method": "GET",
+      "path": "/plugins/qsl-management/assets/receipt.css",
+      "allowed": true,
+      "anonymous": false
+    },
+    {
+      "method": "GET",
+      "path": "/plugins/qsl-management/assets/receipt.js",
+      "allowed": true,
+      "anonymous": false
+    },
+    {
+      "method": "POST",
+      "path": "/apis/api.qsl.halo.run/v1alpha1/receipt/view",
+      "allowed": true,
+      "anonymous": true
+    }
+  ],
+  "screenshots": [
+    "docs/delivery/evidence/m5-01-receipt-browser-20261026T135815-desktop-eyeball_online.png",
+    "docs/delivery/evidence/m5-01-receipt-browser-20261026T135815-desktop-qsl.png",
+    "docs/delivery/evidence/m5-01-receipt-browser-20261026T135815-public390-eyeball_online.png",
+    "docs/delivery/evidence/m5-01-receipt-browser-20261026T135815-public390-qsl.png"
+  ],
+  "failure": "all browser requests remain anonymous and read-only with no HTTP or page errors",
+  "passed": false,
+  "testCount": 19
+}

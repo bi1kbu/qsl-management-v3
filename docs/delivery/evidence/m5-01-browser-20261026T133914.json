@@ -1,0 +1,108 @@
+{
+  "run": "20261026T133914",
+  "browser": "independent headless Edge",
+  "viewport": "1440x1100",
+  "timezone": "Asia/Shanghai",
+  "checks": [
+    {
+      "check": "incomplete registration remains in form with date/time error",
+      "passed": true
+    },
+    {
+      "check": "blank own callsign is reported before submit",
+      "passed": true
+    },
+    {
+      "check": "local display selection leaves UTC input date/time unchanged",
+      "passed": true
+    },
+    {
+      "check": "empty source is valid and required exchange facts save with seconds",
+      "passed": true
+    },
+    {
+      "check": "registration does not occupy inventory",
+      "passed": true
+    },
+    {
+      "check": "eye-card detail shows complete independent facts without QSO content",
+      "passed": true
+    },
+    {
+      "check": "eye creation returns eye type and empty QSO snapshots",
+      "passed": true
+    },
+    {
+      "check": "editing eye-card snapshot preserves source registration fields",
+      "passed": true
+    },
+    {
+      "check": "type and source-registration filters survive detail/edit/list round trip",
+      "passed": true
+    },
+    {
+      "check": "editing source location/message preserves already-created card snapshot",
+      "passed": true
+    },
+    {
+      "check": "UTC/local display converts cross-day correctly without storage changes",
+      "passed": true
+    },
+    {
+      "check": "eye card completes production through actual method confirmation",
+      "passed": true
+    },
+    {
+      "check": "packing suggests counterpart main callsign while recipient/address remain manual and exclude location/message",
+      "passed": true
+    },
+    {
+      "check": "shared stock UI exposes QSL/online-eye split and server derives one occupied card",
+      "passed": true
+    },
+    {
+      "check": "no browser exceptions or plugin HTTP errors during the flow",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    "docs/delivery/evidence/m5-01-browser-20261026T133914-registration.png",
+    "docs/delivery/evidence/m5-01-browser-20261026T133914-eye-card.png",
+    "docs/delivery/evidence/m5-01-browser-20261026T133914-packing.png",
+    "docs/delivery/evidence/m5-01-browser-20261026T133914-stock.png"
+  ],
+  "navigation": [
+    "/console/qsl-cards/eyeball/new?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4",
+    "/console/qsl-cards/eyeball/new?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4",
+    "/console/qsl-cards/eyeball/new?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4",
+    "/console/qsl-cards/eyeball/eyeball-exchange-f67d868a-33f5-3256-b238-b2a5f5af82c4?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4",
+    "/console/qsl-cards/eyeball/eyeball-exchange-f67d868a-33f5-3256-b238-b2a5f5af82c4?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4",
+    "/console/qsl-cards/records/eye-card-c2756e57-111e-3fb8-9612-ecabf2629a80?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4&type=EYEBALL_ONLINE&exchangeId=eyeball-exchange-f67d868a-33f5-3256-b238-b2a5f5af82c4",
+    "/console/qsl-cards/records/eye-card-c2756e57-111e-3fb8-9612-ecabf2629a80?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4&type=EYEBALL_ONLINE&exchangeId=eyeball-exchange-f67d868a-33f5-3256-b238-b2a5f5af82c4",
+    "/console/qsl-cards/records/eye-card-c2756e57-111e-3fb8-9612-ecabf2629a80/edit?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4&type=EYEBALL_ONLINE&exchangeId=eyeball-exchange-f67d868a-33f5-3256-b238-b2a5f5af82c4",
+    "/console/qsl-cards/records/eye-card-c2756e57-111e-3fb8-9612-ecabf2629a80/edit?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4&type=EYEBALL_ONLINE&exchangeId=eyeball-exchange-f67d868a-33f5-3256-b238-b2a5f5af82c4",
+    "/console/qsl-cards/records/eye-card-c2756e57-111e-3fb8-9612-ecabf2629a80?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4&type=EYEBALL_ONLINE&exchangeId=eyeball-exchange-f67d868a-33f5-3256-b238-b2a5f5af82c4",
+    "/console/qsl-cards/records/eye-card-c2756e57-111e-3fb8-9612-ecabf2629a80?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4&type=EYEBALL_ONLINE&exchangeId=eyeball-exchange-f67d868a-33f5-3256-b238-b2a5f5af82c4",
+    "/console/qsl-cards/records?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4&type=EYEBALL_ONLINE&exchangeId=eyeball-exchange-f67d868a-33f5-3256-b238-b2a5f5af82c4",
+    "/console/qsl-cards/records?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4&type=EYEBALL_ONLINE&exchangeId=eyeball-exchange-f67d868a-33f5-3256-b238-b2a5f5af82c4",
+    "/console/qsl-cards/records/eye-card-c2756e57-111e-3fb8-9612-ecabf2629a80?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4&page=1&type=EYEBALL_ONLINE&exchangeId=eyeball-exchange-f67d868a-33f5-3256-b238-b2a5f5af82c4",
+    "/console/qsl-cards/records/eye-card-c2756e57-111e-3fb8-9612-ecabf2629a80?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4&page=1&type=EYEBALL_ONLINE&exchangeId=eyeball-exchange-f67d868a-33f5-3256-b238-b2a5f5af82c4",
+    "/console/qsl-cards/eyeball/eyeball-exchange-f67d868a-33f5-3256-b238-b2a5f5af82c4?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4",
+    "/console/qsl-cards/eyeball/eyeball-exchange-f67d868a-33f5-3256-b238-b2a5f5af82c4?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4",
+    "/console/qsl-cards/eyeball/eyeball-exchange-f67d868a-33f5-3256-b238-b2a5f5af82c4?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4",
+    "/console/qsl-cards/eyeball/eyeball-exchange-f67d868a-33f5-3256-b238-b2a5f5af82c4?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4",
+    "/console/qsl-cards/records/eye-card-c2756e57-111e-3fb8-9612-ecabf2629a80?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4",
+    "/console/qsl-cards/records/eye-card-c2756e57-111e-3fb8-9612-ecabf2629a80?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4",
+    "/console/qsl-cards/records/eye-card-c2756e57-111e-3fb8-9612-ecabf2629a80?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4",
+    "/console/qsl-cards/records/eye-card-c2756e57-111e-3fb8-9612-ecabf2629a80?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4",
+    "/console/qsl-cards/packing?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4&cardId=eye-card-c2756e57-111e-3fb8-9612-ecabf2629a80",
+    "/console/qsl-cards/packing?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4&cardId=eye-card-c2756e57-111e-3fb8-9612-ecabf2629a80",
+    "/console/qsl-cards/stock/card-design-2e5427a7-6126-3110-ac07-752735b01ee5?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4",
+    "/console/qsl-cards/stock/card-design-2e5427a7-6126-3110-ac07-752735b01ee5?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4",
+    "/console/qsl-cards/stock/card-design-2e5427a7-6126-3110-ac07-752735b01ee5?callsignId=instance-a812aefb-a2f6-3fce-b762-e8b67e4e87b4"
+  ],
+  "passed": true,
+  "at": "2026-10-26T13:39:28.577705+00:00",
+  "fixture": "m5-01-browser-20261026T133914.json"
+}

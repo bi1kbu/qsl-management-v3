@@ -8,6 +8,14 @@ import type {
   ProductionMethod,
 } from './card-api'
 
+export function cardTypeText(type: CardSummary['type']): string {
+  return type === 'EYEBALL_OFFLINE'
+    ? '线下眼球卡'
+    : type === 'EYEBALL_ONLINE'
+      ? '线上眼球卡'
+      : 'QSL 卡'
+}
+
 export function cardDeliveryText(delivery: CardListItem['delivery']): string {
   return {
     UNPACKED: '未打包',
@@ -15,6 +23,9 @@ export function cardDeliveryText(delivery: CardListItem['delivery']): string {
     DISPATCHED: '已投递未确认',
     RECEIVED: '已确认收到',
     RETURN_PENDING: '退包处理中',
+    OFFLINE_PENDING: '待面交',
+    OFFLINE_UNKNOWN: '面交状态未知',
+    HANDED_OVER: '已面交',
   }[delivery]
 }
 
@@ -51,6 +62,8 @@ export function cardActionVisible(
 // 完整读取和写入响应是本次内容的依据，不能只同步审计标记而留下旧状态、旧版本。
 export function cardSummary(card: Card): CardSummary {
   return {
+    ...(card.type ? { type: card.type } : {}),
+    ...(card.handover !== undefined ? { handover: card.handover } : {}),
     cardId: card.cardId,
     version: card.version,
     callsignId: card.callsignId,

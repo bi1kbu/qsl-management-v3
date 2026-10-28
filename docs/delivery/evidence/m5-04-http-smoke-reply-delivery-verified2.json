@@ -1,0 +1,272 @@
+{
+  "mode": "smoke",
+  "passed": true,
+  "checkCount": 59,
+  "passedCheckCount": 59,
+  "checks": [
+    {
+      "check": "read ordinary package version before incremental delivery",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "the expected final ordinary package is started",
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 carddesigns",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 cardbatches",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create one direct-source online eye reply without exchange registration",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "the new postal Card has a received source and no synthetic exchange or QSO",
+      "passed": true
+    },
+    {
+      "check": "complete direct-source online Card production",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "direct-source Card follows the normal production lifecycle",
+      "passed": true
+    },
+    {
+      "check": "pack the direct-source online Card into one postal parcel",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "record the actual postal dispatch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "owner reads the dedicated public receipt link privately",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "public receipt capability belongs to the new isolated parcel",
+      "passed": true
+    },
+    {
+      "check": "anonymous reads the direct-source online parcel returns expected HTTP status",
+      "passed": true
+    },
+    {
+      "check": "public receipt contains only the established sender, recipient, Card summary and confirmation time",
+      "passed": true
+    },
+    {
+      "check": "direct-source public eye summary preserves actual UTC exchange facts without invented QSO",
+      "passed": true
+    },
+    {
+      "check": "anonymous public content reveals no received source, received ID, reason, private note or face message",
+      "passed": true
+    },
+    {
+      "check": "parcel receipt remains unconfirmed until explicit recipient acknowledgement",
+      "passed": true
+    },
+    {
+      "check": "anonymous explicitly confirms the one-Card group returns expected HTTP status",
+      "passed": true
+    },
+    {
+      "check": "public receipt contains only the established sender, recipient, Card summary and confirmation time",
+      "passed": true
+    },
+    {
+      "check": "direct-source public eye summary preserves actual UTC exchange facts without invented QSO",
+      "passed": true
+    },
+    {
+      "check": "anonymous public content reveals no received source, received ID, reason, private note or face message",
+      "passed": true
+    },
+    {
+      "check": "repeat the same public acknowledgement returns expected HTTP status",
+      "passed": true
+    },
+    {
+      "check": "direct-source postal receipt records one stable confirmation identity and time",
+      "passed": true
+    },
+    {
+      "check": "read the confirmed public receipt again returns expected HTTP status",
+      "passed": true
+    },
+    {
+      "check": "confirmed public read preserves the same permitted summary",
+      "passed": true
+    },
+    {
+      "check": "read M504 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read M504 received-items",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "postal packing, dispatch and receipt preserve complete source facts and independent Card content",
+      "passed": true
+    },
+    {
+      "check": "owner reads original creation source and private association reason",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "the original received source and current private reason remain available only through authorized history",
+      "passed": true
+    },
+    {
+      "check": "read M504 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "the entire postal flow occupies exactly one physical online eye Card",
+      "passed": true
+    },
+    {
+      "check": "read exchange registrations after direct-source delivery",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read QSO after direct-source delivery",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read activities after direct-source delivery",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "direct-source postal delivery creates no exchange registration, QSO or extra activity",
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M504 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    }
+  ]
+}

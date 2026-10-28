@@ -1,3 +1,4 @@
+import type { Card } from './card-api'
 import type { PostalContact } from './parcel-api'
 
 /** Only the unambiguous suffix forms agreed for packing are suggested. */
@@ -45,6 +46,19 @@ export function parcelQsoHints(snapshots: ParcelQsoSnapshotHint[]) {
     recipientCallsign: fullCallsign ? recipientCallsignSuggestion(fullCallsign) : '',
     addressCandidates: [...addresses.values()],
   }
+}
+
+export function parcelCardHints(card: Pick<Card, 'type' | 'eyeball' | 'qsoSnapshots'>) {
+  if (card.type === 'EYEBALL_ONLINE' && card.eyeball) {
+    const fullCallsign = card.eyeball.fields.call.trim()
+    return {
+      callsignStatus: fullCallsign ? 'CONSISTENT' : 'MISSING',
+      fullCallsign,
+      recipientCallsign: recipientCallsignSuggestion(fullCallsign),
+      addressCandidates: [],
+    }
+  }
+  return parcelQsoHints(card.qsoSnapshots)
 }
 
 export function emptyPostalContact(): PostalContact {

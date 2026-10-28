@@ -1,0 +1,449 @@
+{
+  "mode": "readback",
+  "run": "verified2",
+  "checks": [
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen fields and versions survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "all frozen fields and versions survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "all frozen fields and versions survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "all frozen fields and versions survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "all frozen fields and versions survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "all frozen fields and versions survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "all frozen fields and versions survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "all frozen fields and versions survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "all frozen fields and versions survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "all frozen fields and versions survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "all frozen fields and versions survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "all frozen fields and versions survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "all frozen fields and versions survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "all frozen fields and versions survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "all frozen fields and versions survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "all frozen fields and versions survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "all frozen fields and versions survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "all frozen fields and versions survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "all frozen fields and versions survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "all frozen fields and versions survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "all frozen fields and versions survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read complete cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "three derived occupancy categories sum to physical stock",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped handover summary",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "summary distinguishes each card and includes hidden unreleased facts",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen original business audit remains unchanged",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen original business audit remains unchanged",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen original business audit remains unchanged",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen original business audit remains unchanged",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen original business audit remains unchanged",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen original business audit remains unchanged",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen original business audit remains unchanged",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen original business audit remains unchanged",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen original business audit remains unchanged",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen original business audit remains unchanged",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen original business audit remains unchanged",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen original business audit remains unchanged",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen original business audit remains unchanged",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read private object audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities remain unique",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen original business audit remains unchanged",
+      "status": "pass",
+      "passed": true
+    }
+  ],
+  "checkCount": 88,
+  "passedCheckCount": 88,
+  "passed": true
+}

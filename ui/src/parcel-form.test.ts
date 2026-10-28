@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { parcelQsoHints, recipientCallsignSuggestion } from './parcel-form'
+import { emptyEyeballFields } from './eyeball-form'
+import { parcelCardHints, parcelQsoHints, recipientCallsignSuggestion } from './parcel-form'
 
 it('对完整呼号仅建议已确认的简单后缀归并，保留原始呼号交由卡片显示', () => {
   expect(recipientCallsignSuggestion(' bi1abc ')).toBe('BI1ABC')
@@ -52,4 +53,38 @@ it('地址候选去除空值和首尾空白后去重，并保留来源QSO', () =
     { address: '1 Main St', qsoIds: ['q1', 'q2'] },
     { address: '2 Side St', qsoIds: ['q3'] },
   ])
+})
+
+it('眼球卡用独立卡面完整呼号建议收件主体，地点留言不作为地址候选', () => {
+  const card: Parameters<typeof parcelCardHints>[0] = {
+    type: 'EYEBALL_ONLINE',
+    qsoSnapshots: [],
+    eyeball: {
+      exchangeId: 'exchange-1',
+      kind: 'ONLINE',
+      occasion: null,
+      fields: {
+        ...emptyEyeballFields('BI1KBU'),
+        call: 'JA1ABC/P',
+        location: '上海某场地',
+        message: '联系文字',
+      },
+    },
+  }
+  expect(parcelCardHints(card)).toEqual({
+    callsignStatus: 'CONSISTENT',
+    fullCallsign: 'JA1ABC/P',
+    recipientCallsign: 'JA1ABC',
+    addressCandidates: [],
+  })
+  if (!card.eyeball) throw new Error('眼球测试卡须包含卡面快照')
+  card.eyeball.exchangeId = null
+  expect(parcelCardHints(card)).toEqual({
+    callsignStatus: 'CONSISTENT',
+    fullCallsign: 'JA1ABC/P',
+    recipientCallsign: 'JA1ABC',
+    addressCandidates: [],
+  })
+  card.eyeball.fields.call = 'JA1/BI1ABC'
+  expect(parcelCardHints(card).recipientCallsign).toBe('')
 })

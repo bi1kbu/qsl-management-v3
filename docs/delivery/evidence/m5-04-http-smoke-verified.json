@@ -1,0 +1,112 @@
+{
+  "mode": "smoke",
+  "passed": false,
+  "checkCount": 21,
+  "passedCheckCount": 19,
+  "checks": [
+    {
+      "check": "create dedicated M504 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 carddesigns",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 cardbatches",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create Card design in another owned isolated instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create foreign-scope stock",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create real QSO in another owned isolated instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create Card in another owned isolated instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read M504 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "stock counts physical unreleased Cards exactly once",
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "unshared candidate lookup denied",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "grant dedicated M504 P03",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "P03 read can inspect eligible Card candidates",
+      "status": 503,
+      "passed": false
+    },
+    {
+      "check": "failure during link authorization, instance ownership and current uniqueness",
+      "passed": false,
+      "errorType": "AssertionError"
+    }
+  ]
+}

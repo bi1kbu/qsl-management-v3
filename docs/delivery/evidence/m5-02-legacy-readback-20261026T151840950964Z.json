@@ -1,0 +1,472 @@
+{
+  "checks": [
+    {
+      "check": "complete isolated M5-01 baseline is available",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "ordinary package returns expected HTTP status",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "requested ordinary M5-02 package has started",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "all dynamic frozen targets have unique baselines",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object returns expected HTTP status",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object returns expected HTTP status",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object returns expected HTTP status",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object returns expected HTTP status",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object returns expected HTTP status",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object returns expected HTTP status",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object returns expected HTTP status",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object returns expected HTTP status",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object returns expected HTTP status",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object returns expected HTTP status",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object returns expected HTTP status",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object returns expected HTTP status",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object returns expected HTTP status",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object returns expected HTTP status",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object returns expected HTTP status",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "all original frozen resources remain present",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "snapshot target belongs to its original instance",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen resource 1 retains all frozen fields and JSON types",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "snapshot target belongs to its original instance",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy exchange exposes correct added kind",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy exchange exposes correct added offline",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen resource 2 retains all frozen fields and JSON types",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "snapshot target belongs to its original instance",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy exchange exposes correct added kind",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy exchange exposes correct added offline",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen resource 3 retains all frozen fields and JSON types",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "snapshot target belongs to its original instance",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen resource 4 retains all frozen fields and JSON types",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "snapshot target belongs to its original instance",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy batch exposes correct added offlineEyeballOccupied",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen resource 5 retains all frozen fields and JSON types",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "snapshot target belongs to its original instance",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen resource 6 retains all frozen fields and JSON types",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "snapshot target belongs to its original instance",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy batch exposes correct added offlineEyeballOccupied",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen resource 7 retains all frozen fields and JSON types",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "snapshot target belongs to its original instance",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen resource 8 retains all frozen fields and JSON types",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "snapshot target belongs to its original instance",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy batch exposes correct added offlineEyeballOccupied",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen resource 9 retains all frozen fields and JSON types",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "snapshot target belongs to its original instance",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen resource 10 retains all frozen fields and JSON types",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "snapshot target belongs to its original instance",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card exposes correct added handover",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen resource 11 retains all frozen fields and JSON types",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "snapshot target belongs to its original instance",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card exposes correct added handover",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy online snapshot exposes correct added kind",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy online snapshot exposes correct added occasion",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen resource 12 retains all frozen fields and JSON types",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "snapshot target belongs to its original instance",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy card exposes correct added handover",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy online snapshot exposes correct added kind",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "legacy online snapshot exposes correct added occasion",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen resource 13 retains all frozen fields and JSON types",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "snapshot target belongs to its original instance",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen resource 14 retains all frozen fields and JSON types",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "snapshot target belongs to its original instance",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen resource 15 retains all frozen fields and JSON types",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "original card image preserves its complete original bytes",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "every frozen public receipt has a complete comparison baseline",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "original public confirmation is already recorded",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "anonymous receipt view returns expected HTTP status",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "public confirmation and permitted summary 1 retains all frozen fields and JSON types",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "original public confirmation is already recorded",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "anonymous receipt view returns expected HTTP status",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "public confirmation and permitted summary 2 retains all frozen fields and JSON types",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read scoped audit page returns expected HTTP status",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "audit entries retain unique identities",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen audit baseline has unique event identities",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen audit group 1 retains all frozen fields and JSON types",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read scoped audit page returns expected HTTP status",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "audit entries retain unique identities",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen audit baseline has unique event identities",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen audit group 2 retains all frozen fields and JSON types",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read scoped audit page returns expected HTTP status",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "audit entries retain unique identities",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen audit baseline has unique event identities",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen audit group 3 retains all frozen fields and JSON types",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read scoped audit page returns expected HTTP status",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "audit entries retain unique identities",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen audit baseline has unique event identities",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen audit group 4 retains all frozen fields and JSON types",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read scoped audit page returns expected HTTP status",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "audit entries retain unique identities",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen audit baseline has unique event identities",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen audit group 5 retains all frozen fields and JSON types",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "original M5-01 fixture bytes remain unchanged",
+      "status": "pass",
+      "passed": true
+    }
+  ],
+  "checkCount": 93,
+  "passedCheckCount": 93,
+  "passed": true
+}

@@ -5,6 +5,7 @@ import com.bi1kbu.qsl.audit.AuditQuery;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.card.CardModels;
+import com.bi1kbu.qsl.card.Card;
 import com.bi1kbu.qsl.card.CardQuery;
 import com.bi1kbu.qsl.card.CardService;
 import com.bi1kbu.qsl.card.StockModels;
@@ -148,7 +149,7 @@ public class QslEndpoint implements CustomEndpoint {
             .GET("/instances/{callsignId}/carddesigns", request -> access.currentActor()
                 .flatMap(actor -> stock.listDesigns(actor, request.pathVariable("callsignId"),
                     number(request, "page", 1), number(request, "size", 20),
-                    flag(request, "deleted"), flag(request, "selectable")))
+                    flag(request, "deleted"), flag(request, "selectable"), usage(request)))
                 .flatMap(result -> json(HttpStatus.OK, result)))
             .GET("/instances/{callsignId}/carddesigns/audit-pending", request -> access.currentActor()
                 .flatMap(actor -> stock.pendingDesigns(actor, request.pathVariable("callsignId"),
@@ -179,7 +180,7 @@ public class QslEndpoint implements CustomEndpoint {
             .GET("/instances/{callsignId}/cardbatches", request -> access.currentActor()
                 .flatMap(actor -> stock.listBatches(actor, request.pathVariable("callsignId"),
                     request.queryParam("cardDesignId").orElse(null), number(request, "page", 1),
-                    number(request, "size", 20), flag(request, "deleted"), flag(request, "selectable")))
+                    number(request, "size", 20), flag(request, "deleted"), flag(request, "selectable"), usage(request)))
                 .flatMap(result -> json(HttpStatus.OK, result)))
             .GET("/instances/{callsignId}/cardbatches/audit-pending", request -> access.currentActor()
                 .flatMap(actor -> stock.pendingBatches(actor, request.pathVariable("callsignId"),
@@ -216,6 +217,24 @@ public class QslEndpoint implements CustomEndpoint {
                 .flatMap(actor -> body(request, CardModels.CreateCard.class)
                     .flatMap(input -> cards.create(actor, request.pathVariable("callsignId"), input)))
                 .flatMap(result -> json(HttpStatus.CREATED, result)))
+            .POST("/instances/{callsignId}/eyeball-cards", request -> access.currentActor()
+                .flatMap(actor -> body(request, CardModels.CreateEyeball.class)
+                    .flatMap(input -> cards.createEyeball(actor, request.pathVariable("callsignId"), input)))
+                .flatMap(result -> json(HttpStatus.CREATED, result)))
+            .PUT("/instances/{callsignId}/cards/{cardId}/eyeball", request -> access.currentActor()
+                .flatMap(actor -> body(request, CardModels.EditEyeball.class)
+                    .flatMap(input -> cards.editEyeball(actor, request.pathVariable("callsignId"),
+                        request.pathVariable("cardId"), input)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .GET("/instances/{callsignId}/cards/eyeball-summary", request -> access.currentActor()
+                .flatMap(actor -> cards.eyeballSummary(actor, request.pathVariable("callsignId"),
+                    request.queryParam("exchangeId").orElse(null)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .POST("/instances/{callsignId}/cards/{cardId}/handover", request -> access.currentActor()
+                .flatMap(actor -> body(request, CardModels.ChangeHandover.class)
+                    .flatMap(input -> cards.recordHandover(actor, request.pathVariable("callsignId"),
+                        request.pathVariable("cardId"), input)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
             .GET("/instances/{callsignId}/cards/{cardId}", request -> access.currentActor()
                 .flatMap(actor -> cards.get(actor, request.pathVariable("callsignId"),
                     request.pathVariable("cardId")))
@@ -304,11 +323,16 @@ public class QslEndpoint implements CustomEndpoint {
             number(request, "page", 1), number(request, "size", 20));
     }
 
+    private static Card.Type usage(ServerRequest request) {
+        return CardQuery.type(request.queryParam("usage").orElse("QSL"));
+    }
+
     private static CardQuery cardQuery(ServerRequest request) {
         return CardQuery.of(request.queryParam("cardDesignId").orElse(null),
             request.queryParam("batchId").orElse(null), request.queryParam("stage").orElse(null),
             request.queryParam("released").orElse(null), request.queryParam("delivery").orElse(null),
-            number(request, "page", 1), number(request, "size", 20));
+            number(request, "page", 1), number(request, "size", 20),
+            request.queryParam("type").orElse(null), request.queryParam("exchangeId").orElse(null));
     }
 
     private static <T> Mono<T> body(ServerRequest request, Class<T> type) {

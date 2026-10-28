@@ -1,0 +1,147 @@
+{
+  "mode": "readback",
+  "passed": true,
+  "checkCount": 32,
+  "passedCheckCount": 32,
+  "checks": [
+    {
+      "check": "read frozen M504 response after actual restart",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "business content, versions and relations survive actual restart",
+      "passed": true
+    },
+    {
+      "check": "read frozen M504 response after actual restart",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "business content, versions and relations survive actual restart",
+      "passed": true
+    },
+    {
+      "check": "read frozen M504 response after actual restart",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "business content, versions and relations survive actual restart",
+      "passed": true
+    },
+    {
+      "check": "read frozen M504 response after actual restart",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "business content, versions and relations survive actual restart",
+      "passed": true
+    },
+    {
+      "check": "read frozen M504 response after actual restart",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "business content, versions and relations survive actual restart",
+      "passed": true
+    },
+    {
+      "check": "read frozen M504 response after actual restart",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "business content, versions and relations survive actual restart",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "original audit actor, UTC time and event identity survive actual restart",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "original audit actor, UTC time and event identity survive actual restart",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "original audit actor, UTC time and event identity survive actual restart",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "original audit actor, UTC time and event identity survive actual restart",
+      "passed": true
+    },
+    {
+      "check": "read instance-filtered M504 business audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter contains only selected object",
+      "passed": true
+    },
+    {
+      "check": "audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "original audit actor, UTC time and event identity survive actual restart",
+      "passed": true
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "run": "20261026T133333",
+  "browser": "independent headless Edge",
+  "viewport": "1440x1100",
+  "timezone": "Asia/Shanghai",
+  "checks": [
+    {
+      "check": "incomplete registration remains in form with date/time error",
+      "passed": true
+    },
+    {
+      "check": "blank own callsign is reported before submit",
+      "passed": true
+    },
+    {
+      "check": "local display selection leaves UTC input date/time unchanged",
+      "passed": true
+    },
+    {
+      "check": "complete desktop flow",
+      "passed": false
+    }
+  ],
+  "errors": [],
+  "screenshots": [],
+  "failure": "'source'",
+  "passed": false,
+  "at": "2026-10-26T13:33:39.331734+00:00",
+  "fixture": "m5-01-browser-20261026T133333.json"
+}

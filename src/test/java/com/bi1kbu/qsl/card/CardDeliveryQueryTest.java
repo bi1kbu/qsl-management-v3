@@ -38,7 +38,7 @@ class CardDeliveryQueryTest {
     private final CallsignService callsigns = mock(CallsignService.class);
     private final CardOperations operations = new CardOperations();
     private final CardService service = new CardService(client, callsigns, mock(StockService.class),
-        operations, mock(AuditWriter.class), new CardImageService(client), new QsoOperations());
+        operations, mock(AuditWriter.class), new CardImageService(client), new QsoOperations(), com.bi1kbu.qsl.received.ReceivedTestSupport.readyOperations());
     private final Actor actor = new Actor("alice", false, true, true);
     private final CallsignInstance instance = new CallsignInstance();
 

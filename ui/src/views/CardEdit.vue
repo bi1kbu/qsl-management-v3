@@ -14,6 +14,9 @@ import { writeFailure, type CallsignInstance, type QsoInput, type RequestFailure
 import { cardApi, type Card, type CardSummary, type CardActions } from '../card-api'
 import { cardActionAllowed, cardStageText, cardSummary } from '../card-presentation'
 import AuditPendingNotice from '../components/AuditPendingNotice.vue'
+import EyeballFieldsForm from '../components/EyeballFieldsForm.vue'
+import { eyeballApi, type EyeballFields } from '../eyeball-api'
+import { eyeballFormErrors, eyeballOccasionErrors } from '../eyeball-form'
 import QsoFieldsForm from '../components/QsoFieldsForm.vue'
 import QsoIncompleteNotice from '../components/QsoIncompleteNotice.vue'
 import RequestState from '../components/RequestState.vue'
@@ -31,9 +34,17 @@ const content = useScopedRequest<Card>()
 const status = useScopedRequest<CardSummary>()
 const actions = useScopedRequest<CardActions>()
 const form = ref<QsoInput>()
+const eyeballForm = ref<EyeballFields>()
+const occasion = ref('')
+const editedContent = computed(() =>
+  eyeballForm.value ? { fields: eyeballForm.value, occasion: occasion.value } : form.value,
+)
 const selectedQsoId = ref('')
 const baseline = ref('')
-const dirty = computed(() => !!form.value && JSON.stringify(form.value) !== baseline.value)
+const dirty = computed(
+  () =>
+    !!(eyeballForm.value || form.value) && JSON.stringify(editedContent.value) !== baseline.value,
+)
 const saving = ref(false)
 const retrying = ref(false)
 const needsReload = ref(false)
@@ -66,7 +77,9 @@ function accept(card: Card) {
     card.qsoSnapshots.find((qso) => qso.qsoId === selectedQsoId.value) ?? card.qsoSnapshots[0]
   selectedQsoId.value = snapshot?.qsoId ?? ''
   form.value = snapshot ? qsoToForm(snapshot) : undefined
-  baseline.value = JSON.stringify(form.value)
+  eyeballForm.value = card.eyeball ? { ...card.eyeball.fields } : undefined
+  occasion.value = card.eyeball?.occasion || ''
+  baseline.value = JSON.stringify(editedContent.value)
   needsReload.value = false
 }
 
@@ -96,6 +109,7 @@ function chooseSnapshot(qsoId: string) {
 
 async function load() {
   form.value = undefined
+  eyeballForm.value = undefined
   status.clear()
   actions.clear()
   const record = await content.run(() => cardApi.card(props.instance.callsignId, cardId.value))
@@ -144,7 +158,43 @@ async function fail(cause: unknown) {
 }
 
 async function save(confirmedInput?: string) {
-  if (!canEdit.value || !form.value || !content.data.value) return
+  if (!canEdit.value || !content.data.value) return
+  if (eyeballForm.value && content.data.value.eyeball) {
+    const validation = [
+      ...eyeballFormErrors(eyeballForm.value),
+      ...eyeballOccasionErrors(content.data.value.eyeball.kind, occasion.value),
+    ]
+    if (validation.length) {
+      await showErrors(validation)
+      return
+    }
+    saving.value = true
+    let saved = false
+    try {
+      accept(
+        await eyeballApi.updateCard(props.instance.callsignId, cardId.value, {
+          version: content.data.value.version,
+          fields: { ...eyeballForm.value },
+          occasion: content.data.value.type === 'EYEBALL_OFFLINE' ? occasion.value : null,
+        }),
+      )
+      saved = true
+    } catch (cause) {
+      await fail(cause)
+    } finally {
+      saving.value = false
+    }
+    if (saved) {
+      Toast.success('眼球卡内容已保存，来源记录保持不变。')
+      await router.push({
+        name: 'QslCardDetail',
+        params: { cardId: cardId.value },
+        query: { callsignId: props.instance.callsignId, ...cardListQuery(route.query) },
+      })
+    }
+    return
+  }
+  if (!form.value) return
   const validation = qsoFormErrors(form.value, true)
   if (validation.length) {
     await showErrors(validation)
@@ -247,7 +297,7 @@ async function retryAudit() {
     <template v-if="content.data.value">
       <p class="qsl-text-xs qsl-text-gray-500">
         {{ instance.callsign }} · {{ cardId }} · 编辑始终使用
-        UTC。保存只更正这张卡的制卡内容，不回写原始通联。
+        UTC。保存只更正这张卡的制卡内容，不回写来源记录。
       </p>
       <QsoIncompleteNotice v-if="form" :input="form" />
       <VCard title="固定的来源与归属">
@@ -255,12 +305,18 @@ async function retryAudit() {
           <VDescriptionItem label="卡款" :content="content.data.value.designName" />
           <VDescriptionItem label="批次 ID" :content="content.data.value.batchId" />
           <VDescriptionItem
+            v-if="!content.data.value.eyeball"
             label="原始 QSO ID"
             :content="content.data.value.qsoSnapshots.map((qso) => qso.qsoId).join('、')"
           />
+          <VDescriptionItem
+            v-if="content.data.value.eyeball?.exchangeId"
+            label="来源登记 ID"
+            :content="content.data.value.eyeball.exchangeId"
+          />
         </VDescription>
         <p class="qsl-mt-3 qsl-text-xs qsl-text-gray-500">
-          所属实例、原始通联与活动、卡款、批次及图片保持不变。
+          所属实例、来源关联、卡款、批次及图片保持不变。
         </p>
       </VCard>
       <VAlert
@@ -312,7 +368,27 @@ async function retryAudit() {
           >
         </div>
       </VCard>
-      <form v-if="form" class="qsl-space-y-4" novalidate @submit.prevent="save()">
+      <form v-if="eyeballForm" class="qsl-space-y-4" novalidate @submit.prevent="save()">
+        <FormKit
+          v-if="content.data.value.type === 'EYEBALL_OFFLINE'"
+          v-model="occasion"
+          type="text"
+          label="交换场合名称 *"
+          :disabled="!canEdit"
+          :delay="0"
+          help="只更正本卡的场合名称快照，不回写来源记录。"
+        />
+        <EyeballFieldsForm v-model="eyeballForm" :disabled="!canEdit" />
+        <VButton
+          v-if="instance.permissions.p03Operate"
+          type="secondary"
+          :loading="saving"
+          :disabled="!canEdit || !dirty"
+          @click="save()"
+          >保存卡片更正</VButton
+        >
+      </form>
+      <form v-else-if="form" class="qsl-space-y-4" novalidate @submit.prevent="save()">
         <QsoFieldsForm :allow-incomplete="true" v-model="form" :disabled="!canEdit" />
         <VButton
           v-if="instance.permissions.p03Operate"
@@ -324,7 +400,7 @@ async function retryAudit() {
         >
       </form>
       <VAlert
-        v-else-if="content.data.value && !content.data.value.qsoSnapshots.length"
+        v-else-if="content.data.value && !content.data.value.qsoSnapshots.length && !eyeballForm"
         :closable="false"
         type="info"
         title="这张卡没有可更正的通联快照"

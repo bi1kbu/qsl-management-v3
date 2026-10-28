@@ -337,6 +337,31 @@ export default definePlugin({
             meta: { title: 'QSL 制卡', permissions, menu: { name: 'QSL 制卡', priority: 30 } },
           },
           {
+            path: 'eyeball',
+            name: 'QslEyeballSection',
+            component: RouterView,
+            meta: { title: '眼球换卡', permissions, menu: { name: '眼球换卡', priority: 40 } },
+            children: [
+              {
+                path: '',
+                name: 'QslEyeballExchanges',
+                component: () => import('./views/EyeballExchanges.vue'),
+              },
+              {
+                path: 'new',
+                name: 'QslEyeballCreate',
+                component: () => import('./views/EyeballExchangeDetail.vue'),
+                meta: { title: '新增眼球登记' },
+              },
+              {
+                path: ':exchangeId',
+                name: 'QslEyeballDetail',
+                component: () => import('./views/EyeballExchangeDetail.vue'),
+                meta: { title: '眼球登记详情' },
+              },
+            ],
+          },
+          {
             path: 'builds',
             name: 'QslCardBuildsSection',
             component: RouterView,
@@ -377,6 +402,31 @@ export default definePlugin({
                 name: 'QslParcelDetail',
                 component: () => import('./views/ParcelDetail.vue'),
                 meta: { title: '包裹详情' },
+              },
+            ],
+          },
+          {
+            path: 'received',
+            name: 'QslReceivedSection',
+            component: RouterView,
+            meta: { title: '已收卡片', permissions, menu: { name: '已收卡片', priority: 70 } },
+            children: [
+              {
+                path: '',
+                name: 'QslReceivedItems',
+                component: () => import('./views/ReceivedItems.vue'),
+              },
+              {
+                path: 'new',
+                name: 'QslReceivedCreate',
+                component: () => import('./views/ReceivedItemDetail.vue'),
+                meta: { title: '登记收到实物' },
+              },
+              {
+                path: ':receivedId',
+                name: 'QslReceivedDetail',
+                component: () => import('./views/ReceivedItemDetail.vue'),
+                meta: { title: '收到实物详情' },
               },
             ],
           },

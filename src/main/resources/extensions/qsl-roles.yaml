@@ -84,6 +84,19 @@ rules:
       - "instances/cardbatches/audit-pending"
       - "instances/cardbatches/retry-audit"
       - "instances/cardbatches/soft-delete"
+      - "instances/received-items"
+      - "instances/received-items/status"
+      - "instances/received-items/retry-audit"
+      - "instances/received-items/soft-delete"
+      - "instances/received-items/card-candidates"
+      - "instances/received-items/card-links"
+      - "instances/received-items/card-links/unlink"
+      - "instances/received-items/reply-qsl"
+      - "instances/received-items/reply-eyeball"
+      - "instances/eyeball-exchanges"
+      - "instances/eyeball-exchanges/status"
+      - "instances/eyeball-exchanges/retry-audit"
+      - "instances/eyeball-cards"
       - "instances/cards"
       - "instances/card-builds"
       - "instances/card-builds/items"
@@ -92,6 +105,8 @@ rules:
       - "instances/cards/complete"
       - "instances/cards/deleted"
       - "instances/cards/actions"
+      - "instances/cards/handover"
+      - "instances/cards/eyeball-summary"
       - "instances/cards/note"
       - "instances/cards/return-to-production"
       - "instances/cards/return-to-creation"
@@ -100,6 +115,7 @@ rules:
       - "instances/cards/status"
       - "instances/cards/retry-audit"
       - "instances/cards/delivery"
+      - "instances/cards/received-links"
       - "instances/parcels"
       - "instances/parcels/audit-pending"
       - "instances/parcels/status"
@@ -110,7 +126,7 @@ rules:
       - "instances/parcels/receipt-link"
     verbs: ["get", "list", "create"]
   - apiGroups: ["console.api.qsl.halo.run"]
-    resources: ["instances/profile", "instances/qsos", "instances/cards", "instances/cards/qsos", "instances/cards/note", "instances/parcels", "instances/activities", "instances/carddesigns", "instances/cardbatches", "instances/carddesign-order"]
+    resources: ["instances/profile", "instances/qsos", "instances/cards", "instances/cards/qsos", "instances/cards/eyeball", "instances/eyeball-exchanges", "instances/received-items", "instances/cards/note", "instances/parcels", "instances/activities", "instances/carddesigns", "instances/cardbatches", "instances/carddesign-order"]
     verbs: ["update"]
   - apiGroups: ["console.api.qsl.halo.run"]
     resources: ["shared-profiles", "shared-profiles/lookup", "equipment-models", "equipment-proposals", "reference-suggestions", "qso-field-options", "bureaus", "bureaus/choices"]

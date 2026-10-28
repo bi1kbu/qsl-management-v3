@@ -8,16 +8,23 @@ const deliveries = [
   'DISPATCHED',
   'RECEIVED',
   'RETURN_PENDING',
+  'OFFLINE_PENDING',
+  'OFFLINE_UNKNOWN',
+  'HANDED_OVER',
 ] as const
 const single = (value: LocationQuery[string]) => (typeof value === 'string' ? value : '')
 
 export function cardFiltersFromQuery(query: LocationQuery): CardFilters {
+  const type = single(query.type)
+  const exchangeId = single(query.exchangeId)
   const cardDesignId = single(query.cardDesignId)
   const batchId = single(query.batchId)
   const stage = single(query.stage)
   const released = single(query.released)
   const delivery = single(query.delivery)
   return {
+    ...(type === 'QSL' || type === 'EYEBALL_ONLINE' || type === 'EYEBALL_OFFLINE' ? { type } : {}),
+    ...(exchangeId ? { exchangeId } : {}),
     ...(cardDesignId ? { cardDesignId } : {}),
     ...(batchId ? { batchId } : {}),
     ...(stages.some((item) => item === stage) ? { stage: stage as CardFilters['stage'] } : {}),
@@ -30,6 +37,8 @@ export function cardFiltersFromQuery(query: LocationQuery): CardFilters {
 
 export function cardFiltersQuery(filters: CardFilters): LocationQueryRaw {
   return {
+    ...(filters.type ? { type: filters.type } : {}),
+    ...(filters.exchangeId ? { exchangeId: filters.exchangeId } : {}),
     ...(filters.cardDesignId ? { cardDesignId: filters.cardDesignId } : {}),
     ...(filters.batchId ? { batchId: filters.batchId } : {}),
     ...(filters.stage ? { stage: filters.stage } : {}),

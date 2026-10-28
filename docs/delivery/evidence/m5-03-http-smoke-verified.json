@@ -1,0 +1,691 @@
+{
+  "mode": "smoke",
+  "passed": true,
+  "checkCount": 141,
+  "passedCheckCount": 141,
+  "checks": [
+    {
+      "check": "create isolated receipt instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated receipt instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "unshared receipt access denied",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "grant fixture P03",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "invalid date, type or card callsign rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid date, type or card callsign rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid date, type or card callsign rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid date, type or card callsign rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid date, type or card callsign rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid date, type or card callsign rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid date, type or card callsign rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "create or replay physical receipt",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "date-only receipt and first instance number",
+      "passed": true
+    },
+    {
+      "check": "create or replay physical receipt",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "same creation request returns identical original",
+      "passed": true
+    },
+    {
+      "check": "correct physical receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create or replay physical receipt",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "old creation retry returns current edited content",
+      "passed": true
+    },
+    {
+      "check": "stale edit cannot replace later correction",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "request identifier cannot be reused for different facts",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "create or replay physical receipt",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create or replay physical receipt",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "concurrent physical receipt",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "concurrent physical receipt",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "concurrent physical receipt",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "concurrent physical receipt",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "concurrent physical receipt",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "concurrent physical receipt",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "concurrent physical receipt",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "concurrent physical receipt",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "concurrent physical receipt",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "concurrent physical receipt",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "concurrent numbering crosses numeric 9/10 without repeats",
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "different instance has its own sequence",
+      "passed": true
+    },
+    {
+      "check": "physical item cannot cross instance",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "raw extension cannot bypass received invariants",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "raw extension cannot bypass received invariants",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all receipt query conditions compose exactly",
+      "passed": true
+    },
+    {
+      "check": "summary excludes full notes and file references",
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "single-sided date query includes old object",
+      "passed": true
+    },
+    {
+      "check": "invalid list query rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid list query rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid list query rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid list query rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid list query rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid list query rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "create or replay physical receipt",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "saved filename is Halo name at selection",
+      "passed": true
+    },
+    {
+      "check": "cannot newly select someone else attachment",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "duplicate image and enum ordinal rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "duplicate image and enum ordinal rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "native ordinary image metadata remains editable",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "correct physical receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "collaborator retains other uploader image and removed original filename history",
+      "passed": true
+    },
+    {
+      "check": "removed and repurposed images both retain original reference",
+      "passed": true
+    },
+    {
+      "check": "superuser cannot delete ever-referenced file",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "file address replacement forbidden",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "JSON Patch file replacement forbidden",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "superuser cannot delete ever-referenced file",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "file address replacement forbidden",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "JSON Patch file replacement forbidden",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "P03 operation cannot soft delete",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "manager soft deletes without releasing or unlinking images",
+      "passed": true
+    },
+    {
+      "check": "operator cannot inspect hidden item",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "operator cannot inspect hidden item",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "operator hidden list denied",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "read physical receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "soft deletion preserves all current and historic attachments",
+      "passed": true
+    },
+    {
+      "check": "soft-deleted physical receipt cannot be edited",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "soft deletion never releases file protection",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "create or replay physical receipt",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "soft-deleted highest number is not reused",
+      "passed": true
+    },
+    {
+      "check": "change fixture P03 grant",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read physical receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read-only cannot register",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "change fixture P03 grant",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read physical receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "shared P03 manager can inspect hidden receipt",
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "blocked instance denies ordinary receipt access",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "read physical receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "blocked superuser may inspect hidden receipts",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "blocked superuser can recover receipt audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "blocked superuser cannot continue receipt business writes",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "receiving creates no qsos or inventory use",
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "receiving creates no cards or inventory use",
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "receiving creates no parcels or inventory use",
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "receiving creates no eyeball-exchanges or inventory use",
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "receiving creates no cardbatches or inventory use",
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "receiving creates no additional activity",
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "every receipt retains business audit",
+      "passed": true
+    }
+  ]
+}

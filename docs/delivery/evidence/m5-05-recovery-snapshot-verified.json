@@ -1,0 +1,37 @@
+{
+  "run": "verified",
+  "command": "snapshot",
+  "at": "2026-10-28T13:35:07.407504+00:00",
+  "passed": true,
+  "checks": [
+    {
+      "check": "source frozen fixture remains byte-for-byte unchanged",
+      "passed": true
+    },
+    {
+      "check": "source ordinary plugin is started before cold backup",
+      "passed": true
+    },
+    {
+      "check": "all current, historical and Card image references have explicit original attachment baselines",
+      "passed": true
+    },
+    {
+      "check": "source attachment original bytes match its frozen fixture",
+      "passed": true
+    },
+    {
+      "check": "source attachment original bytes match its frozen fixture",
+      "passed": true
+    },
+    {
+      "check": "source attachment original bytes match its frozen fixture",
+      "passed": true
+    }
+  ],
+  "fixtureSha256": "1dbed8b0784ba0c49f6aa865619a21649a8f43e9843accf8ce06e6a8b219c76f",
+  "snapshotSha256": "50129a5633e0fdbc608b2df793d413c490afe44b209ebbcb91ad81c030adab58",
+  "attachmentCount": 3,
+  "referencedAttachmentCount": 3,
+  "pluginVersion": "3.0.0-m5.4.1"
+}

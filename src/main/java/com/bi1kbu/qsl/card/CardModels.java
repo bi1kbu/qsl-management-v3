@@ -1,6 +1,7 @@
 package com.bi1kbu.qsl.card;
 
 import com.bi1kbu.qsl.api.IntegerInput;
+import com.bi1kbu.qsl.eyeball.EyeballFields;
 import com.bi1kbu.qsl.api.QsoInput;
 import com.bi1kbu.qsl.qso.QsoDetails;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -27,6 +28,23 @@ public final class CardModels {
             this(requestId, batchId, qsoIds, qsoVersions, null, null);
         }
     }
+
+    public record CreateEyeball(String requestId, String batchId, String exchangeId,
+                               @JsonDeserialize(using = IntegerInput.class) Long exchangeVersion,
+                               @JsonDeserialize(using = IntegerInput.class) Long designVersion,
+                               @JsonDeserialize(using = IntegerInput.class) Long batchVersion) { }
+
+    public record EditEyeball(@JsonDeserialize(using = IntegerInput.class) Long version,
+                              EyeballFields fields, String occasion) {
+        public EditEyeball(Long version, EyeballFields fields) { this(version, fields, null); }
+    }
+
+    public record ChangeHandover(@JsonDeserialize(using = IntegerInput.class) Long version,
+                                 @JsonDeserialize(using = HandoverStatusInput.class) Card.HandoverStatus status,
+                                 String date, String time) { }
+
+    public record EyeballCardSummary(String exchangeId, long unreleased, long notHandedOver,
+                                     long handedOver, long unknown, long released) { }
 
     public record ChangeCard(@JsonDeserialize(using = IntegerInput.class) Long version) {
     }
@@ -109,7 +127,8 @@ public final class CardModels {
                            Card.Action deletion, String createdBy, Instant createdAt,
                            String updatedBy, Instant updatedAt, boolean auditPending,
                            CardImageService.ImageView image, Card.Production production,
-                           List<Card.ReturnRecord> returnHistory) {
+                           List<Card.ReturnRecord> returnHistory, Card.Type type,
+                           Card.EyeballSnapshot eyeball, String currentExchangeId, Card.Handover handover) {
         public static CardView from(Card card, CardImageService.ImageView image) {
             var spec = card.getSpec();
             return new CardView(card.getMetadata().getName(), card.getMetadata().getVersion(),
@@ -118,7 +137,8 @@ public final class CardModels {
                 spec.qsoSnapshots().stream().map(QsoSnapshotView::from).toList(),
                 spec.release(), spec.deletion(), spec.createdBy(), spec.createdAt(),
                 spec.updatedBy(), spec.updatedAt(), card.getPendingAudit() != null, image,
-                card.getProduction(), card.getReturnHistory());
+                card.getProduction(), card.getReturnHistory(), card.type(), card.getEyeball(),
+                card.currentExchangeId(), card.getHandover());
         }
     }
 
@@ -127,14 +147,14 @@ public final class CardModels {
                               String batchId, String designName, Card.Stage stage, boolean released,
                               boolean deleted, int qsoCount, String createdBy, Instant createdAt,
                               String updatedBy, Instant updatedAt, boolean auditPending,
-                              Card.Production production) {
+                              Card.Production production, Card.Type type, Card.Handover handover) {
         public static CardSummary from(Card card) {
             var spec = card.getSpec();
             return new CardSummary(card.getMetadata().getName(), card.getMetadata().getVersion(),
                 spec.callsignId(), spec.cardDesignId(), spec.batchId(), spec.designName(), spec.stage(),
                 spec.released(), spec.deleted(), spec.qsoSnapshots().size(), spec.createdBy(),
                 spec.createdAt(), spec.updatedBy(), spec.updatedAt(), card.getPendingAudit() != null,
-                card.getProduction());
+                card.getProduction(), card.type(), card.getHandover());
         }
     }
 
@@ -143,14 +163,14 @@ public final class CardModels {
                                String batchId, String designName, Card.Stage stage, boolean released,
                                boolean deleted, int qsoCount, String createdBy, Instant createdAt,
                                String updatedBy, Instant updatedAt, boolean auditPending,
-                               Card.Production production, CardQuery.Delivery delivery) {
+                               Card.Production production, CardQuery.Delivery delivery, Card.Type type) {
         public static CardListItem from(Card card, CardQuery.Delivery delivery) {
             var summary = CardSummary.from(card);
             return new CardListItem(summary.cardId(), summary.version(), summary.callsignId(),
                 summary.cardDesignId(), summary.batchId(), summary.designName(), summary.stage(),
                 summary.released(), summary.deleted(), summary.qsoCount(), summary.createdBy(),
                 summary.createdAt(), summary.updatedBy(), summary.updatedAt(), summary.auditPending(),
-                summary.production(), delivery);
+                summary.production(), delivery, summary.type());
         }
     }
 

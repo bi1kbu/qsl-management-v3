@@ -39,6 +39,12 @@ watch(failure, (value) => {
         >包裹投递</VButton
       >
     </div>
+    <VButton :route="{ name: 'QslEyeballExchanges', query: { callsignId: instance.callsignId } }"
+      >眼球换卡</VButton
+    >
+    <VButton :route="{ name: 'QslReceivedItems', query: { callsignId: instance.callsignId } }"
+      >已收卡片</VButton
+    >
     <VCard title="近期卡片" :body-class="['!qsl-p-0']">
       <RequestState :loading="loading" :failure="failure" @retry="load" />
       <template v-if="data"

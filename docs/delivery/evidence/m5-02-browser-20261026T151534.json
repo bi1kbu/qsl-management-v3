@@ -1,0 +1,142 @@
+{
+  "run": "20261026T151534",
+  "at": "2026-10-26T15:15:34.687563+00:00",
+  "browser": "independent headless Edge",
+  "viewport": "1440x1100",
+  "scope": "M5-02 desktop only; no backend narrow-screen acceptance",
+  "checks": [
+    {
+      "check": "installed final ordinary plugin version matches requested desktop target",
+      "passed": true
+    },
+    {
+      "check": "new registration preserves ONLINE as the initial selection",
+      "passed": true
+    },
+    {
+      "check": "offline registration defaults both independent giving facts to UNKNOWN",
+      "passed": true
+    },
+    {
+      "check": "occasion, both full callsigns and UTC date/time are required before registration writes",
+      "passed": true
+    },
+    {
+      "check": "offline form excludes the ONLINE source field",
+      "passed": true
+    },
+    {
+      "check": "saved offline declaration remains separate with empty online source",
+      "passed": true
+    },
+    {
+      "check": "existing registration has no kind conversion control",
+      "passed": true
+    },
+    {
+      "check": "newly saved registration summary never requests an empty exchange ID",
+      "passed": true
+    },
+    {
+      "check": "offline registration and giving declarations do not occupy inventory",
+      "passed": true
+    },
+    {
+      "check": "one source creates two distinct offline cards with independent initial snapshots and NOT_HANDED_OVER status",
+      "passed": true
+    },
+    {
+      "check": "registration-only note is absent from the card view",
+      "passed": true
+    },
+    {
+      "check": "editing source occasion leaves both existing card snapshots unchanged",
+      "passed": true
+    },
+    {
+      "check": "editing one card occasion preserves source and the other card snapshot",
+      "passed": true
+    },
+    {
+      "check": "actual handover UTC input initially uses the independent card exchange time",
+      "passed": true
+    },
+    {
+      "check": "actual handover time remains required before confirmation write",
+      "passed": true
+    },
+    {
+      "check": "actual UTC date/time and separate recording actor/time persist on the handed card",
+      "passed": true
+    },
+    {
+      "check": "handed card exposes no edit, return, release or parcel action",
+      "passed": true
+    },
+    {
+      "check": "handed card still accepts independent notes without changing frozen content",
+      "passed": true
+    },
+    {
+      "check": "UNKNOWN pauses card editing and release while keeping explicit verification",
+      "passed": true
+    },
+    {
+      "check": "verification restores NOT_HANDED_OVER and normal allowed card editing",
+      "passed": true
+    },
+    {
+      "check": "verified second card completes production without claiming it was handed over",
+      "passed": true
+    },
+    {
+      "check": "registration summary counts one handed and one not handed instead of treating all cards as handed",
+      "passed": true
+    },
+    {
+      "check": "historical declaration conflict is visible without overwriting per-card counts or counterpart giving fact",
+      "passed": true
+    },
+    {
+      "check": "real type/source/delivery filtering selects only the handed offline card",
+      "passed": true
+    },
+    {
+      "check": "pending handover filtering keeps the separate second card",
+      "passed": true
+    },
+    {
+      "check": "exchange list kind filter is selected through the actual UI",
+      "passed": true
+    },
+    {
+      "check": "existing ONLINE entry remains selectable with its source field and without offline occasion",
+      "passed": true
+    },
+    {
+      "check": "shared inventory shows QSL/online/offline split and counts each physical card once through handover",
+      "passed": true
+    },
+    {
+      "check": "offline card details do not query the parcel delivery endpoint",
+      "passed": true
+    },
+    {
+      "check": "desktop flow has no page exceptions or unintended plugin HTTP errors",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    "docs/delivery/evidence/m5-02-browser-20261026T151534-registration.png",
+    "docs/delivery/evidence/m5-02-browser-20261026T151534-handed-card.png",
+    "docs/delivery/evidence/m5-02-browser-20261026T151534-unknown-card.png",
+    "docs/delivery/evidence/m5-02-browser-20261026T151534-partial-summary.png",
+    "docs/delivery/evidence/m5-02-browser-20261026T151534-card-filters.png",
+    "docs/delivery/evidence/m5-02-browser-20261026T151534-stock.png"
+  ],
+  "pluginVersion": "3.0.0-m5.2.1",
+  "passed": true,
+  "testCount": 30,
+  "finishedAt": "2026-10-26T15:16:08.249682+00:00"
+}

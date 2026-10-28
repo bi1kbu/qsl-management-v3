@@ -12,7 +12,7 @@ import {
   auditRouteQuery,
   recentAuditDays,
 } from '../audit-query'
-import { auditResourceText, auditValueText } from '../audit-presentation'
+import { auditActionText, auditResourceText, auditValueText } from '../audit-presentation'
 import { displayInstant, displayTimeText } from '../time-display'
 import { useScopedRequest } from '../use-scoped-request'
 import { useTimeDisplay } from '../use-time-display'
@@ -208,7 +208,9 @@ function turnPage(value: number) {
               <td class="qsl-break-words qsl-px-4 qsl-py-3 qsl-align-top">{{ item.actor }}</td>
               <td class="qsl-px-4 qsl-py-3 qsl-align-top">
                 <p>{{ auditResourceText(item.resource) }}</p>
-                <p class="qsl-mt-1 qsl-break-all">{{ item.action }}</p>
+                <p class="qsl-mt-1 qsl-break-all">
+                  {{ auditActionText(item.resource, item.action) }}
+                </p>
               </td>
               <td class="qsl-break-all qsl-px-4 qsl-py-3 qsl-align-top">
                 <p>{{ item.objectId }}</p>

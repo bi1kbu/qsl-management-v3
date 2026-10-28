@@ -303,7 +303,7 @@ public class M1ReturnProbeEndpoint implements CustomEndpoint {
         var audit = new AuditWriter(target);
         var images = new CardImageService(target);
         return new CardService(target, callsigns, new StockService(target, callsigns, operations, audit, images),
-            operations, audit, images, com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations());
+            operations, audit, images, com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations());
     }
     private ReactiveExtensionClient failing(int step, boolean afterCommit) {
         var writes = new AtomicInteger();

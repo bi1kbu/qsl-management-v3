@@ -1,0 +1,556 @@
+{
+  "passed": false,
+  "checkCount": 137,
+  "passedCheckCount": 135,
+  "checks": [
+    {
+      "check": "complete original M5-03 and explicit number fixtures are available on 8091",
+      "passed": true
+    },
+    {
+      "check": "recorded post-freeze number check belongs to the original instance",
+      "passed": true
+    },
+    {
+      "check": "read ordinary plugin version returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "requested ordinary package is started for legacy received readback",
+      "passed": true
+    },
+    {
+      "check": "the sole expected addition is the completed active OTHER numbering object",
+      "passed": true
+    },
+    {
+      "check": "recorded number-check fields match its original explicit command",
+      "passed": true
+    },
+    {
+      "check": "read the recorded post-freeze number object returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "post-freeze number-check object retains every saved field, identity, timestamp and version",
+      "passed": true
+    },
+    {
+      "check": "the recorded later number follows the frozen maximum without reusing a soft-deleted number",
+      "passed": true
+    },
+    {
+      "check": "frozen received target remains inside its original isolated instances",
+      "passed": true
+    },
+    {
+      "check": "read original frozen M5-03 response returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "original frozen response 1 retains all fields and JSON types",
+      "passed": true
+    },
+    {
+      "check": "frozen received target remains inside its original isolated instances",
+      "passed": true
+    },
+    {
+      "check": "read original frozen M5-03 response returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "original frozen response 2 retains all fields and JSON types",
+      "passed": true
+    },
+    {
+      "check": "frozen received target remains inside its original isolated instances",
+      "passed": true
+    },
+    {
+      "check": "read original frozen M5-03 response returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "original frozen response 3 retains all fields and JSON types",
+      "passed": true
+    },
+    {
+      "check": "frozen received target remains inside its original isolated instances",
+      "passed": true
+    },
+    {
+      "check": "read original frozen M5-03 response returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "original frozen response 4 retains all fields and JSON types",
+      "passed": true
+    },
+    {
+      "check": "frozen received target remains inside its original isolated instances",
+      "passed": true
+    },
+    {
+      "check": "read original frozen M5-03 response returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "original frozen response 5 retains all fields and JSON types",
+      "passed": true
+    },
+    {
+      "check": "frozen received target remains inside its original isolated instances",
+      "passed": true
+    },
+    {
+      "check": "read original frozen M5-03 response returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "original frozen response 6 retains all fields and JSON types",
+      "passed": true
+    },
+    {
+      "check": "frozen received target remains inside its original isolated instances",
+      "passed": true
+    },
+    {
+      "check": "read original frozen M5-03 response returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "original frozen response 7 retains all fields and JSON types",
+      "passed": true
+    },
+    {
+      "check": "frozen received target remains inside its original isolated instances",
+      "passed": true
+    },
+    {
+      "check": "read original frozen M5-03 response returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "original frozen response 8 retains all fields and JSON types",
+      "passed": true
+    },
+    {
+      "check": "frozen received target remains inside its original isolated instances",
+      "passed": true
+    },
+    {
+      "check": "read original frozen M5-03 response returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "original frozen response 9 retains all fields and JSON types",
+      "passed": true
+    },
+    {
+      "check": "frozen received target remains inside its original isolated instances",
+      "passed": true
+    },
+    {
+      "check": "read original frozen M5-03 response returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "original frozen response 10 retains all fields and JSON types",
+      "passed": true
+    },
+    {
+      "check": "frozen received target remains inside its original isolated instances",
+      "passed": true
+    },
+    {
+      "check": "read original frozen M5-03 response returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "original frozen response 11 retains all fields and JSON types",
+      "passed": true
+    },
+    {
+      "check": "frozen received target remains inside its original isolated instances",
+      "passed": true
+    },
+    {
+      "check": "read original frozen M5-03 response returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "original frozen response 12 retains all fields and JSON types",
+      "passed": true
+    },
+    {
+      "check": "frozen received target remains inside its original isolated instances",
+      "passed": true
+    },
+    {
+      "check": "read original frozen M5-03 response returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "original frozen response 13 retains all fields and JSON types",
+      "passed": true
+    },
+    {
+      "check": "frozen received target remains inside its original isolated instances",
+      "passed": true
+    },
+    {
+      "check": "read original frozen M5-03 response returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "original frozen response 14 retains all fields and JSON types",
+      "passed": true
+    },
+    {
+      "check": "frozen received target remains inside its original isolated instances",
+      "passed": true
+    },
+    {
+      "check": "read original frozen M5-03 response returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "original frozen response 15 retains all fields and JSON types",
+      "passed": true
+    },
+    {
+      "check": "frozen received target remains inside its original isolated instances",
+      "passed": true
+    },
+    {
+      "check": "read original frozen M5-03 response returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "original frozen response 16 retains all fields and JSON types",
+      "passed": true
+    },
+    {
+      "check": "frozen received target remains inside its original isolated instances",
+      "passed": true
+    },
+    {
+      "check": "read original frozen M5-03 response returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "every frozen list has an explicitly understood query",
+      "passed": true
+    },
+    {
+      "check": "the original dedicated list contains every matching frozen receipt",
+      "passed": true
+    },
+    {
+      "check": "original list changes only by the exact recorded post-freeze numbering object",
+      "passed": true
+    },
+    {
+      "check": "frozen received target remains inside its original isolated instances",
+      "passed": true
+    },
+    {
+      "check": "read original frozen M5-03 response returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "every frozen list has an explicitly understood query",
+      "passed": true
+    },
+    {
+      "check": "the original dedicated list contains every matching frozen receipt",
+      "passed": true
+    },
+    {
+      "check": "original list changes only by the exact recorded post-freeze numbering object",
+      "passed": true
+    },
+    {
+      "check": "frozen received target remains inside its original isolated instances",
+      "passed": true
+    },
+    {
+      "check": "read original frozen M5-03 response returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "original frozen response 19 retains all fields and JSON types",
+      "passed": true
+    },
+    {
+      "check": "both original active and soft-deleted lists were checked without ignoring extra rows",
+      "passed": true
+    },
+    {
+      "check": "all protected current and historical image references have original byte baselines",
+      "passed": true
+    },
+    {
+      "check": "read complete original received-item audit range returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "audit filter includes only the selected original physical receipt",
+      "passed": true
+    },
+    {
+      "check": "received audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "all original received business audit events retain exact content with no unexpected business actions",
+      "passed": true
+    },
+    {
+      "check": "read complete original received-item audit range returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "audit filter includes only the selected original physical receipt",
+      "passed": true
+    },
+    {
+      "check": "received audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "all original received business audit events retain exact content with no unexpected business actions",
+      "passed": true
+    },
+    {
+      "check": "read complete original received-item audit range returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "audit filter includes only the selected original physical receipt",
+      "passed": true
+    },
+    {
+      "check": "received audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "all original received business audit events retain exact content with no unexpected business actions",
+      "passed": true
+    },
+    {
+      "check": "read complete original received-item audit range returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "audit filter includes only the selected original physical receipt",
+      "passed": true
+    },
+    {
+      "check": "received audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "all original received business audit events retain exact content with no unexpected business actions",
+      "passed": true
+    },
+    {
+      "check": "read complete original received-item audit range returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "audit filter includes only the selected original physical receipt",
+      "passed": true
+    },
+    {
+      "check": "received audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "all original received business audit events retain exact content with no unexpected business actions",
+      "passed": true
+    },
+    {
+      "check": "read complete original received-item audit range returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "audit filter includes only the selected original physical receipt",
+      "passed": true
+    },
+    {
+      "check": "received audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "all original received business audit events retain exact content with no unexpected business actions",
+      "passed": true
+    },
+    {
+      "check": "read complete original received-item audit range returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "audit filter includes only the selected original physical receipt",
+      "passed": true
+    },
+    {
+      "check": "received audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "all original received business audit events retain exact content with no unexpected business actions",
+      "passed": true
+    },
+    {
+      "check": "read complete original received-item audit range returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "audit filter includes only the selected original physical receipt",
+      "passed": true
+    },
+    {
+      "check": "received audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "all original received business audit events retain exact content with no unexpected business actions",
+      "passed": true
+    },
+    {
+      "check": "read complete original received-item audit range returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "audit filter includes only the selected original physical receipt",
+      "passed": true
+    },
+    {
+      "check": "received audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "all original received business audit events retain exact content with no unexpected business actions",
+      "passed": true
+    },
+    {
+      "check": "read complete original received-item audit range returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "audit filter includes only the selected original physical receipt",
+      "passed": true
+    },
+    {
+      "check": "received audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "all original received business audit events retain exact content with no unexpected business actions",
+      "passed": true
+    },
+    {
+      "check": "read complete original received-item audit range returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "audit filter includes only the selected original physical receipt",
+      "passed": true
+    },
+    {
+      "check": "received audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "all original received business audit events retain exact content with no unexpected business actions",
+      "passed": true
+    },
+    {
+      "check": "read complete original received-item audit range returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "audit filter includes only the selected original physical receipt",
+      "passed": true
+    },
+    {
+      "check": "received audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "all original received business audit events retain exact content with no unexpected business actions",
+      "passed": true
+    },
+    {
+      "check": "read complete original received-item audit range returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "audit filter includes only the selected original physical receipt",
+      "passed": true
+    },
+    {
+      "check": "received audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "all original received business audit events retain exact content with no unexpected business actions",
+      "passed": true
+    },
+    {
+      "check": "read complete original received-item audit range returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "audit filter includes only the selected original physical receipt",
+      "passed": true
+    },
+    {
+      "check": "received audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "all original received business audit events retain exact content with no unexpected business actions",
+      "passed": true
+    },
+    {
+      "check": "read complete original received-item audit range returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "audit filter includes only the selected original physical receipt",
+      "passed": true
+    },
+    {
+      "check": "received audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "all original received business audit events retain exact content with no unexpected business actions",
+      "passed": true
+    },
+    {
+      "check": "read complete original received-item audit range returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "audit filter includes only the selected original physical receipt",
+      "passed": true
+    },
+    {
+      "check": "received audit event identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "later numbering object retains its single original creation audit and explicit fields",
+      "passed": false
+    },
+    {
+      "check": "legacy received readback completed",
+      "passed": false,
+      "errorType": "AssertionError"
+    }
+  ]
+}

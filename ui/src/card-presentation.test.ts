@@ -6,6 +6,7 @@ import {
   cardStageText,
   cardDeliveryText,
   cardSummary,
+  cardTypeText,
 } from './card-presentation'
 
 const saved = (): Card => ({
@@ -131,4 +132,20 @@ it('只读隐藏写入动作，操作可释放而管理才可软删除，服务�
   expect(cardActionVisible(manage, allowed, 'SOFT_DELETE', 9)).toBe(true)
   expect(cardActionVisible(manage, actions([]), 'SOFT_DELETE', 9)).toBe(false)
   expect(cardActionVisible(manage, allowed, 'SOFT_DELETE', 10)).toBe(false)
+})
+
+it('线下眼球与逐卡面交状态分别表达，不冒充包裹寄送', () => {
+  expect(cardTypeText('EYEBALL_OFFLINE')).toBe('线下眼球卡')
+  expect(cardDeliveryText('OFFLINE_PENDING')).toBe('待面交')
+  expect(cardDeliveryText('OFFLINE_UNKNOWN')).toBe('面交状态未知')
+  expect(cardDeliveryText('HANDED_OVER')).toBe('已面交')
+  const card = saved()
+  card.handover = {
+    status: 'UNKNOWN',
+    date: null,
+    time: null,
+    actor: 'maker',
+    at: '2026-10-26T00:00:00Z',
+  }
+  expect(cardSummary(card).handover).toEqual(card.handover)
 })

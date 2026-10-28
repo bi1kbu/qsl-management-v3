@@ -1,0 +1,137 @@
+{
+  "httpStatus": 500,
+  "report": {
+    "runId": "ff75e483-fcaf-4454-b6d1-9e2b5ceb3d47",
+    "startedAt": "2026-10-28T05:46:03.966990491Z",
+    "finishedAt": "2026-10-28T05:46:06.296257342Z",
+    "scope": "Fresh BI1M504P fixtures; real Halo storage. Local service recreation is not an actual process restart.",
+    "passed": false,
+    "checks": [
+      {
+        "name": "overlapping-received-unique-multi-index",
+        "passed": true,
+        "evidence": {
+          "realUniqueConflict": true,
+          "historicalSharedCards": 2,
+          "softDeletionRetainsCurrent": true,
+          "releasedHistoryRecords": 2,
+          "failedPartialRelations": 0,
+          "currentSharedAfterReplacement": 1
+        }
+      },
+      {
+        "name": "link-unlink-and-history-real-schema-roundtrip",
+        "passed": true,
+        "evidence": {
+          "originalIdentityAndUtcTimes": true,
+          "syntheticReceiptReferencesOnly": true,
+          "optionalUnlinkOmittedAndReadsNull": true,
+          "historicalLinks": 1,
+          "currentLinks": 1
+        }
+      },
+      {
+        "name": "direct-received-source-and-legacy-schema-roundtrip",
+        "passed": true,
+        "evidence": {
+          "qsoSnapshots": 0,
+          "legacySourceRemainsNull": true,
+          "exchangeIdRemainsNull": true,
+          "actualUtcTime": "12:34:56",
+          "directSourcePersisted": true
+        }
+      },
+      {
+        "name": "link-write-before_write",
+        "passed": false,
+        "evidence": {},
+        "errorType": "com.bi1kbu.qsl.card.M5ReceivedLinksProbeEndpoint$ProbeFailure",
+        "error": "预期业务拒绝，但操作成功"
+      },
+      {
+        "name": "unlink-write-before_write",
+        "passed": false,
+        "evidence": {},
+        "errorType": "org.springframework.web.server.ResponseStatusException",
+        "error": "Unexpected isolated Halo operation failure"
+      },
+      {
+        "name": "qsl-reply-create-before_write",
+        "passed": false,
+        "evidence": {},
+        "errorType": "com.bi1kbu.qsl.card.M5ReceivedLinksProbeEndpoint$ProbeFailure",
+        "error": "预期业务拒绝，但操作成功"
+      },
+      {
+        "name": "eyeball-reply-create-before_write",
+        "passed": false,
+        "evidence": {},
+        "errorType": "com.bi1kbu.qsl.card.M5ReceivedLinksProbeEndpoint$ProbeFailure",
+        "error": "预期业务拒绝，但操作成功"
+      },
+      {
+        "name": "link-write-after_commit",
+        "passed": false,
+        "evidence": {},
+        "errorType": "com.bi1kbu.qsl.card.M5ReceivedLinksProbeEndpoint$ProbeFailure",
+        "error": "预期业务拒绝，但操作成功"
+      },
+      {
+        "name": "unlink-write-after_commit",
+        "passed": false,
+        "evidence": {},
+        "errorType": "org.springframework.web.server.ResponseStatusException",
+        "error": "Unexpected isolated Halo operation failure"
+      },
+      {
+        "name": "qsl-reply-create-after_commit",
+        "passed": false,
+        "evidence": {},
+        "errorType": "com.bi1kbu.qsl.card.M5ReceivedLinksProbeEndpoint$ProbeFailure",
+        "error": "回卡故障后的真实Card存在性与故障点不符"
+      },
+      {
+        "name": "eyeball-reply-create-after_commit",
+        "passed": false,
+        "evidence": {},
+        "errorType": "com.bi1kbu.qsl.card.M5ReceivedLinksProbeEndpoint$ProbeFailure",
+        "error": "回卡故障后的真实Card存在性与故障点不符"
+      },
+      {
+        "name": "link-audit-acknowledgement-lost",
+        "passed": false,
+        "evidence": {},
+        "errorType": "com.bi1kbu.qsl.card.M5ReceivedLinksProbeEndpoint$ProbeFailure",
+        "error": "审计丢失回执后无原持久事件"
+      },
+      {
+        "name": "unlink-audit-acknowledgement-lost",
+        "passed": false,
+        "evidence": {},
+        "errorType": "org.springframework.web.server.ResponseStatusException",
+        "error": "Unexpected isolated Halo operation failure"
+      },
+      {
+        "name": "qsl-reply-audit-acknowledgement-lost",
+        "passed": false,
+        "evidence": {},
+        "errorType": "com.bi1kbu.qsl.card.M5ReceivedLinksProbeEndpoint$ProbeFailure",
+        "error": "回卡故障后的真实Card存在性与故障点不符"
+      },
+      {
+        "name": "eyeball-reply-audit-acknowledgement-lost",
+        "passed": false,
+        "evidence": {},
+        "errorType": "com.bi1kbu.qsl.card.M5ReceivedLinksProbeEndpoint$ProbeFailure",
+        "error": "回卡故障后的真实Card存在性与故障点不符"
+      },
+      {
+        "name": "link-release-concurrency",
+        "passed": false,
+        "evidence": {},
+        "errorType": "com.bi1kbu.qsl.card.M5ReceivedLinksProbeEndpoint$ProbeFailure",
+        "error": "关联释放竞态返回非版本冲突失败"
+      }
+    ]
+  }
+}

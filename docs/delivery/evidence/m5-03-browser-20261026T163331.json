@@ -1,0 +1,126 @@
+{
+  "run": "20261026T163331",
+  "at": "2026-10-26T16:33:31.690751+00:00",
+  "browser": "independent headless Edge",
+  "viewport": "1440x1100",
+  "scope": "administrator desktop received-items only; excludes backend narrow-screen and other-account browser acceptance",
+  "checks": [
+    {
+      "check": "installed ordinary package matches the requested final browser target",
+      "passed": true
+    },
+    {
+      "check": "QSL requires counterpart full callsign and a real received date before writing",
+      "passed": true
+    },
+    {
+      "check": "received date remains unchanged under local display and has no time input",
+      "passed": true
+    },
+    {
+      "check": "first item has server-assigned fixed number and only the unchanged UTC date",
+      "passed": true
+    },
+    {
+      "check": "multiple current images retain their independent side and purpose",
+      "passed": true
+    },
+    {
+      "check": "date-only detail display never shifts the stored calendar date",
+      "passed": true
+    },
+    {
+      "check": "QSL, eye and other objects are independently registered; other permits unknown callsign and name",
+      "passed": true
+    },
+    {
+      "check": "separate physical receipts receive independent instance-local immutable numbers",
+      "passed": true
+    },
+    {
+      "check": "current-image replacement and side/purpose updates keep the physical-item number",
+      "passed": true
+    },
+    {
+      "check": "removed/replaced references remain in read-only image history",
+      "passed": true
+    },
+    {
+      "check": "selected Halo filename is snapshotted without claiming an upload original name",
+      "passed": true
+    },
+    {
+      "check": "cancelled type change preserves the other-object type and entered name",
+      "passed": true
+    },
+    {
+      "check": "confirmed type edit clears the incompatible name while keeping the number",
+      "passed": true
+    },
+    {
+      "check": "kind/accurate number/full callsign/inclusive received-date filters select the expected physical receipt",
+      "passed": true
+    },
+    {
+      "check": "detail return preserves all applied received-item filters",
+      "passed": true
+    },
+    {
+      "check": "one-sided lower received-date bound accepts a long legal span",
+      "passed": true
+    },
+    {
+      "check": "one-sided upper received-date bound remains inclusive without inventing another bound",
+      "passed": true
+    },
+    {
+      "check": "inverted received-date range is clearly rejected before querying",
+      "passed": true
+    },
+    {
+      "check": "clear filters removes applied search and resets pagination",
+      "passed": true
+    },
+    {
+      "check": "manager soft-deleted receipt offers neither editing nor restore",
+      "passed": true
+    },
+    {
+      "check": "management hidden-list entry shows the retained soft-deleted number",
+      "passed": true
+    },
+    {
+      "check": "hidden physical receipt remains readable through its original identity",
+      "passed": true
+    },
+    {
+      "check": "instance switch leaves received detail and resets hidden/search/page scope",
+      "passed": true
+    },
+    {
+      "check": "received creation/edit/images/delete leave physical-card inventory and created Card count untouched",
+      "passed": true
+    },
+    {
+      "check": "every UI business write stays within this fixture received-item capability",
+      "passed": true
+    },
+    {
+      "check": "received-item desktop flow has no page exceptions or unintended plugin HTTP errors",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    "docs/delivery/evidence/m5-03-browser-20261026T163331-qsl-images.png",
+    "docs/delivery/evidence/m5-03-browser-20261026T163331-three-kinds.png",
+    "docs/delivery/evidence/m5-03-browser-20261026T163331-image-history.png",
+    "docs/delivery/evidence/m5-03-browser-20261026T163331-filtered-list.png",
+    "docs/delivery/evidence/m5-03-browser-20261026T163331-hidden-list.png",
+    "docs/delivery/evidence/m5-03-browser-20261026T163331-switched-instance.png"
+  ],
+  "pluginVersion": "3.0.0-m5.3.0",
+  "passed": true,
+  "testCount": 26,
+  "finishedAt": "2026-10-26T16:34:02.444476+00:00"
+}

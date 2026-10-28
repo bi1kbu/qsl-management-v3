@@ -1,0 +1,383 @@
+{
+  "mode": "smoke",
+  "passed": false,
+  "checkCount": 78,
+  "passedCheckCount": 76,
+  "checks": [
+    {
+      "check": "create dedicated M504 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 carddesigns",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 cardbatches",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create Card design in another owned isolated instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create foreign-scope stock",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create real QSO in another owned isolated instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create Card in another owned isolated instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read M504 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "stock counts physical unreleased Cards exactly once",
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "unshared candidate lookup denied",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "grant dedicated M504 P03",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "P03 read can inspect eligible Card candidates",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "combine candidate type, call and Card filters",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "matching candidate preserves versions and needs no explanation",
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "change dedicated M504 P03 to OPERATE",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received relation cannot cross instance",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "cross-instance relationship write denied",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "foreign Card reverse relationships cannot be read through another instance",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "read M504 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "stock counts physical unreleased Cards exactly once",
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "P03 operate establishes initial relationship",
+      "passed": true
+    },
+    {
+      "check": "read M504 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "initial link request replay preserves original relationship result",
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "one Card accepts multiple independent physical receipts",
+      "passed": true
+    },
+    {
+      "check": "read M504 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read M504 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "stock counts physical unreleased Cards exactly once",
+      "passed": true
+    },
+    {
+      "check": "relationship creation does not alter stock version or occupancy",
+      "passed": true
+    },
+    {
+      "check": "invalid candidate filter rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid candidate filter rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid candidate filter rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "read current physical receipt relationship history",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "receipt history identifies its unique current Card without manufacturing QSO confirmation",
+      "passed": true
+    },
+    {
+      "check": "read one Card reverse receipt relationships",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card reverse history contains both current physical receipts",
+      "passed": true
+    },
+    {
+      "check": "P03 shared operation does not grant business audit access",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "explicit reason allows deliberate missing-call differences",
+      "passed": true
+    },
+    {
+      "check": "read M504 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "explicit reason allows a deliberate QSL and eyeball type difference",
+      "passed": true
+    },
+    {
+      "check": "read M504 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "explicit reason allows a deliberate complete-callsign difference",
+      "passed": true
+    },
+    {
+      "check": "read M504 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "linked receipt call correction requires unlink first",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "linked receipt kind correction requires unlink first",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "unrelated receipt facts remain editable while linked",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "linked Card snapshot call correction requires unlink first",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "unlink current physical-item relationship",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "change dedicated M504 P03 to MANAGE",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "unlink current physical-item relationship",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "P03 management explicitly ends the old current relationship",
+      "passed": true
+    },
+    {
+      "check": "read M504 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "unlink current physical-item relationship",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "unlink replay preserves original release identity and Card version",
+      "passed": true
+    },
+    {
+      "check": "change dedicated M504 P03 to OPERATE",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "link one physical item to existing Card",
+      "status": 400,
+      "passed": false
+    },
+    {
+      "check": "failure during difference explanations, controlled corrections and two-step replacement",
+      "passed": false,
+      "errorType": "AssertionError"
+    }
+  ]
+}

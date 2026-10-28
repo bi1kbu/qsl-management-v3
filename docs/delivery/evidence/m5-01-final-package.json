@@ -1,0 +1,10 @@
+{
+  "at": "2026-10-26T13:57:35.781954+00:00",
+  "version": "3.0.0-m5.1.1",
+  "phase": "STARTED",
+  "lastStartTime": "2026-10-26T13:47:55.179624135Z",
+  "ordinaryJarSha256": "e1220093eb9ef5b243191f599f71740047dbad39502f2e2319a4c62a447d4326",
+  "noProbeOrBundledJackson": true,
+  "probeEndpointStatus": 404,
+  "passed": true
+}

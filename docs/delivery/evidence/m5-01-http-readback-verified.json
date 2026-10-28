@@ -1,0 +1,269 @@
+{
+  "mode": "readback",
+  "run": "verified",
+  "checks": [
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete frozen fixture object survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "complete frozen fixture object survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "complete frozen fixture object survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "complete frozen fixture object survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "complete frozen fixture object survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "complete frozen fixture object survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "complete frozen fixture object survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "complete frozen fixture object survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "complete frozen fixture object survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "complete frozen fixture object survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "complete frozen fixture object survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "complete frozen fixture object survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "complete frozen fixture object survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "complete frozen fixture object survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "complete frozen fixture object survives restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "shared inventory preserves exact QSL and eye occupancy",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "original image bytes survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read-only anonymous receipt after restart",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "public confirmation time and allowed summary survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read-only anonymous receipt after restart",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "public confirmation time and allowed summary survive restart",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read scoped audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit entries retain unique identities",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "old source and card audit entries survive unchanged",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read scoped audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit entries retain unique identities",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "old source and card audit entries survive unchanged",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read scoped audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit entries retain unique identities",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "old source and card audit entries survive unchanged",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read scoped audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit entries retain unique identities",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "old source and card audit entries survive unchanged",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read scoped audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit entries retain unique identities",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "old source and card audit entries survive unchanged",
+      "status": "pass",
+      "passed": true
+    }
+  ],
+  "checkCount": 52,
+  "passedCheckCount": 52,
+  "passed": true
+}

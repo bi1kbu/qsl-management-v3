@@ -1,0 +1,32 @@
+{
+  "run": "verified",
+  "command": "backup",
+  "at": "2026-10-28T13:36:19.801711+00:00",
+  "passed": true,
+  "checks": [
+    {
+      "check": "every archived file matches the independently read stopped source volume",
+      "passed": true
+    },
+    {
+      "check": "fixed source stopped normally before any data-volume archiving",
+      "passed": true
+    },
+    {
+      "check": "source was restarted in finally and became ready before backup returned",
+      "passed": true
+    }
+  ],
+  "fileCount": 142,
+  "archiveBytes": 21907652,
+  "archiveSha256": "6a1b405014139468a1983206ab609bbe254ef0cb8bc7db2f1a6ef7f5a995de32",
+  "snapshotSha256": "50129a5633e0fdbc608b2df793d413c490afe44b209ebbcb91ad81c030adab58",
+  "sourceLifecycle": {
+    "stopRequestedAt": "2026-10-28T13:35:53.834305+00:00",
+    "stoppedAt": "2026-10-28T13:36:02.807964+00:00",
+    "sourceFilesMatchArchive": true,
+    "sourceRestartedAt": "2026-10-28T13:36:07.224366+00:00",
+    "sourceReadyAt": "2026-10-28T13:36:19.562990+00:00"
+  },
+  "stopToReadySeconds": 25.728685
+}

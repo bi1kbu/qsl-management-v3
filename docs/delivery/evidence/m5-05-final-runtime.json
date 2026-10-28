@@ -1,0 +1,19 @@
+{
+  "at": "2026-10-28T13:43:50.565262+00:00",
+  "passed": true,
+  "checks": [
+    {
+      "check": "source 8091 still running after verification",
+      "passed": true
+    },
+    {
+      "check": "temporary 8092 target stopped normally with its volume retained",
+      "passed": true
+    }
+  ],
+  "sourceBase": "http://127.0.0.1:8091",
+  "targetBase": "http://127.0.0.1:8092",
+  "sourceRunning": true,
+  "targetExitCode": 0,
+  "backupAndTargetVolumeRetained": true
+}

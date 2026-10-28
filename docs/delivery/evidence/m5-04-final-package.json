@@ -1,0 +1,12 @@
+{
+  "at": "2026-10-28T06:46:35.786994+00:00",
+  "passed": true,
+  "base": "http://127.0.0.1:8091",
+  "version": "3.0.0-m5.4.1",
+  "phase": "STARTED",
+  "jar": "build/libs/qsl-management-3.0.0-m5.4.1.jar",
+  "sha256": "86f314d2799742063b77442ea513168e79bf6685a8b883166981f21587c46e60",
+  "probeEndpointStatus": 404,
+  "probeClasses": [],
+  "bundledJacksonClasses": []
+}

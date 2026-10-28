@@ -1,4 +1,5 @@
 import { axiosInstance } from '@halo-dev/api-client'
+import type { EyeballFields, EyeballKind } from './eyeball-api'
 import type { Qso, QsoInput } from './api'
 
 const scope = (callsignId: string) =>
@@ -11,12 +12,24 @@ export interface Page<T> {
   total: number
 }
 
+export type CardType = 'QSL' | 'EYEBALL_ONLINE' | 'EYEBALL_OFFLINE'
+
 export interface CardFilters {
+  type?: CardType
+  exchangeId?: string
   cardDesignId?: string
   batchId?: string
   stage?: 'CREATION' | 'REWORK' | 'MADE'
   released?: boolean
-  delivery?: 'UNPACKED' | 'AWAITING_DISPATCH' | 'DISPATCHED' | 'RECEIVED' | 'RETURN_PENDING'
+  delivery?:
+    | 'UNPACKED'
+    | 'AWAITING_DISPATCH'
+    | 'DISPATCHED'
+    | 'RECEIVED'
+    | 'RETURN_PENDING'
+    | 'OFFLINE_PENDING'
+    | 'OFFLINE_UNKNOWN'
+    | 'HANDED_OVER'
 }
 
 export interface CardListItem extends CardSummary {
@@ -64,6 +77,9 @@ export interface CardBatch {
   deleted: boolean
   totalQuantity: number
   initialAvailable: number
+  qslOccupied: number
+  onlineEyeballOccupied: number
+  offlineEyeballOccupied: number
   occupied: number
   available: number
   anomaly: boolean
@@ -105,6 +121,8 @@ export interface CardProduction {
 }
 
 export interface CardSummary {
+  handover?: CardHandover | null
+  type?: CardType
   cardId: string
   version: number
   callsignId: string
@@ -133,6 +151,9 @@ export type CardAction =
   | 'SOFT_DELETE'
   | 'PACK'
   | 'RESUME_RETURN'
+  | 'MARK_HANDOVER_UNKNOWN'
+  | 'VERIFY_NOT_HANDED_OVER'
+  | 'CONFIRM_HANDOVER'
 
 export interface CardActions {
   cardId: string
@@ -152,8 +173,23 @@ export interface CardNote {
   auditPending: boolean
 }
 
+export type HandoverStatus = 'NOT_HANDED_OVER' | 'HANDED_OVER' | 'UNKNOWN'
+export interface CardHandover {
+  status: HandoverStatus
+  date: string | null
+  time: string | null
+  actor: string
+  at: string
+}
 export interface Card extends Omit<CardSummary, 'qsoCount'> {
   image: CardImage | null
+  eyeball?: {
+    exchangeId: string | null
+    fields: EyeballFields
+    kind: EyeballKind
+    occasion: string | null
+  } | null
+  currentExchangeId?: string | null
   currentQsoIds: string[]
   qsoSnapshots: QsoSnapshot[]
   release: { actor: string; at: string } | null
@@ -186,7 +222,7 @@ export const cardApi = {
   async designs(
     callsignId: string,
     page = 1,
-    options: { deleted?: boolean; selectable?: boolean } = {},
+    options: { deleted?: boolean; selectable?: boolean; usage?: CardType } = {},
   ) {
     return (
       await axiosInstance.get<Page<CardDesign>>(`${scope(callsignId)}/carddesigns`, {
@@ -254,7 +290,7 @@ export const cardApi = {
     callsignId: string,
     designId: string,
     page = 1,
-    options: { deleted?: boolean; selectable?: boolean } = {},
+    options: { deleted?: boolean; selectable?: boolean; usage?: CardType } = {},
   ) {
     return (
       await axiosInstance.get<Page<CardBatch>>(`${scope(callsignId)}/cardbatches`, {
@@ -417,6 +453,18 @@ export const cardApi = {
     return (
       await axiosInstance.put<Card>(
         `${scope(callsignId)}/cards/${encodeURIComponent(cardId)}/qsos/${encodeURIComponent(qsoId)}`,
+        input,
+      )
+    ).data
+  },
+  async handover(
+    callsignId: string,
+    cardId: string,
+    input: { version: number; status: HandoverStatus; date: string | null; time: string | null },
+  ) {
+    return (
+      await axiosInstance.post<Card>(
+        `${scope(callsignId)}/cards/${encodeURIComponent(cardId)}/handover`,
         input,
       )
     ).data

@@ -1,0 +1,213 @@
+{
+  "httpStatus": 200,
+  "report": {
+    "runId": "ee38ce86-4fca-4155-9643-8e20fafd9187",
+    "startedAt": "2026-10-28T06:13:11.761293552Z",
+    "finishedAt": "2026-10-28T06:13:19.729485754Z",
+    "scope": "Fresh BI1M504P fixtures; real Halo storage. Local service recreation is not an actual process restart.",
+    "passed": true,
+    "checks": [
+      {
+        "name": "overlapping-received-unique-multi-index",
+        "passed": true,
+        "evidence": {
+          "softDeletionRetainsCurrent": true,
+          "historicalSharedCards": 2,
+          "realUniqueConflict": true,
+          "currentSharedAfterReplacement": 1,
+          "failedPartialRelations": 0,
+          "releasedHistoryRecords": 2
+        }
+      },
+      {
+        "name": "link-unlink-and-history-real-schema-roundtrip",
+        "passed": true,
+        "evidence": {
+          "syntheticReceiptReferencesOnly": true,
+          "originalIdentityAndUtcTimes": true,
+          "currentLinks": 1,
+          "historicalLinks": 1,
+          "optionalUnlinkOmittedAndReadsNull": true
+        }
+      },
+      {
+        "name": "direct-received-source-and-legacy-schema-roundtrip",
+        "passed": true,
+        "evidence": {
+          "qsoSnapshots": 0,
+          "directSourcePersisted": true,
+          "actualUtcTime": "12:34:56",
+          "exchangeIdRemainsNull": true,
+          "legacySourceRemainsNull": true
+        }
+      },
+      {
+        "name": "link-write-before_write",
+        "passed": true,
+        "evidence": {
+          "currentAtFailure": 0,
+          "action": "LINK",
+          "relationsAfterRecovery": 1,
+          "fault": "BEFORE_WRITE",
+          "sameJvmServiceRecreation": true,
+          "repeatResultUnchanged": true,
+          "gatePaused": true
+        }
+      },
+      {
+        "name": "unlink-write-before_write",
+        "passed": true,
+        "evidence": {
+          "currentAtFailure": 1,
+          "action": "UNLINK",
+          "relationsAfterRecovery": 1,
+          "fault": "BEFORE_WRITE",
+          "sameJvmServiceRecreation": true,
+          "repeatResultUnchanged": true,
+          "gatePaused": true
+        }
+      },
+      {
+        "name": "qsl-reply-create-before_write",
+        "passed": true,
+        "evidence": {
+          "persistedAtFailure": false,
+          "fault": "BEFORE_WRITE",
+          "releaseReplayDoesNotRevive": true,
+          "sameJvmServiceRecreation": true,
+          "cardAndLinkAtomic": true,
+          "sourceDigestPreserved": true,
+          "type": "QSL",
+          "recoveredPhysicalCards": 1
+        }
+      },
+      {
+        "name": "eyeball-reply-create-before_write",
+        "passed": true,
+        "evidence": {
+          "persistedAtFailure": false,
+          "fault": "BEFORE_WRITE",
+          "releaseReplayDoesNotRevive": true,
+          "sameJvmServiceRecreation": true,
+          "cardAndLinkAtomic": true,
+          "sourceDigestPreserved": true,
+          "type": "EYEBALL",
+          "recoveredPhysicalCards": 1
+        }
+      },
+      {
+        "name": "link-write-after_commit",
+        "passed": true,
+        "evidence": {
+          "currentAtFailure": 1,
+          "action": "LINK",
+          "relationsAfterRecovery": 1,
+          "fault": "AFTER_COMMIT",
+          "sameJvmServiceRecreation": true,
+          "repeatResultUnchanged": true,
+          "gatePaused": true
+        }
+      },
+      {
+        "name": "unlink-write-after_commit",
+        "passed": true,
+        "evidence": {
+          "currentAtFailure": 0,
+          "action": "UNLINK",
+          "relationsAfterRecovery": 1,
+          "fault": "AFTER_COMMIT",
+          "sameJvmServiceRecreation": true,
+          "repeatResultUnchanged": true,
+          "gatePaused": true
+        }
+      },
+      {
+        "name": "qsl-reply-create-after_commit",
+        "passed": true,
+        "evidence": {
+          "persistedAtFailure": true,
+          "fault": "AFTER_COMMIT",
+          "releaseReplayDoesNotRevive": true,
+          "sameJvmServiceRecreation": true,
+          "cardAndLinkAtomic": true,
+          "sourceDigestPreserved": true,
+          "type": "QSL",
+          "recoveredPhysicalCards": 1
+        }
+      },
+      {
+        "name": "eyeball-reply-create-after_commit",
+        "passed": true,
+        "evidence": {
+          "persistedAtFailure": true,
+          "fault": "AFTER_COMMIT",
+          "releaseReplayDoesNotRevive": true,
+          "sameJvmServiceRecreation": true,
+          "cardAndLinkAtomic": true,
+          "sourceDigestPreserved": true,
+          "type": "EYEBALL",
+          "recoveredPhysicalCards": 1
+        }
+      },
+      {
+        "name": "link-audit-acknowledgement-lost",
+        "passed": true,
+        "evidence": {
+          "action": "LINK",
+          "sameJvmServiceRecreation": true,
+          "businessUnchanged": true,
+          "originalActorAndTimePreserved": true,
+          "originalAuditEventCount": 1
+        }
+      },
+      {
+        "name": "unlink-audit-acknowledgement-lost",
+        "passed": true,
+        "evidence": {
+          "action": "UNLINK",
+          "sameJvmServiceRecreation": true,
+          "businessUnchanged": true,
+          "originalActorAndTimePreserved": true,
+          "originalAuditEventCount": 1
+        }
+      },
+      {
+        "name": "qsl-reply-audit-acknowledgement-lost",
+        "passed": true,
+        "evidence": {
+          "persistedAtFailure": true,
+          "fault": "AUDIT_ACK_LOST",
+          "releaseReplayDoesNotRevive": true,
+          "sameJvmServiceRecreation": true,
+          "cardAndLinkAtomic": true,
+          "sourceDigestPreserved": true,
+          "type": "QSL",
+          "recoveredPhysicalCards": 1
+        }
+      },
+      {
+        "name": "eyeball-reply-audit-acknowledgement-lost",
+        "passed": true,
+        "evidence": {
+          "persistedAtFailure": true,
+          "fault": "AUDIT_ACK_LOST",
+          "releaseReplayDoesNotRevive": true,
+          "sameJvmServiceRecreation": true,
+          "cardAndLinkAtomic": true,
+          "sourceDigestPreserved": true,
+          "type": "EYEBALL",
+          "recoveredPhysicalCards": 1
+        }
+      },
+      {
+        "name": "link-release-concurrency",
+        "passed": true,
+        "evidence": {
+          "releasedAfterResolution": true,
+          "realConcurrentSubscriptions": true,
+          "currentReceivedIndex": 0
+        }
+      }
+    ]
+  }
+}

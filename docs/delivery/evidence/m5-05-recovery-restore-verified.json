@@ -1,0 +1,18 @@
+{
+  "run": "verified",
+  "command": "restore",
+  "at": "2026-10-28T13:37:56.174181+00:00",
+  "passed": true,
+  "checks": [
+    {
+      "check": "restore allocated a separate fresh target container and volume without changing the source volume",
+      "passed": true
+    },
+    {
+      "check": "all restored files match the complete cold archive before Halo starts",
+      "passed": true
+    }
+  ],
+  "targetBase": "http://127.0.0.1:8092",
+  "fileHashesMatchBeforeStartup": true
+}

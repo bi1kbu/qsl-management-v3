@@ -28,24 +28,24 @@ const choices = [
     action: 'RETURN_TO_PRODUCTION',
     label: '退回制卡',
     description:
-      '沿用这张卡进入待重新制卡。已入包时从包裹移出；单卡包退空后保留历史并终结。库存和 QSO 关联保持占用，更正后须重新人工确认完成。',
+      '沿用这张卡进入待重新制卡。已入包时从包裹移出；单卡包退空后保留历史并终结。库存和来源关联保持占用，更正后须重新人工确认完成。',
   },
   {
     action: 'RETURN_TO_CREATION',
     label: '退回创建阶段',
-    description: '沿用这张卡回到创建阶段，库存和 QSO 关联保持占用。回到此阶段后才可单独办理释放。',
+    description: '沿用这张卡回到创建阶段，库存和来源关联保持占用。回到此阶段后才可单独办理释放。',
   },
   {
     action: 'RELEASE',
     label: '释放卡片',
     description:
-      '结束这张卡的当前办理，释放一张库存占用并解除当前 QSO 关联。卡片内容和历史继续保留，此操作不能撤销。',
+      '结束这张卡的当前办理，释放一张库存占用并解除当前来源关联。卡片内容和历史继续保留，此操作不能撤销。',
   },
   {
     action: 'SOFT_DELETE',
     label: '软删除卡片',
     description:
-      '卡片将移至已软删除列表，本轮不提供恢复。未释放卡仍占用库存和 QSO 关联。仅未交付卡可逐级退回后释放；已投递卡保持冻结。软删除后不能编辑或完成制卡。',
+      '卡片将移至已软删除列表，本轮不提供恢复。未释放卡仍占用库存和来源关联。仅未交付卡可逐级退回后释放；已投递或已面交卡保持冻结。软删除后不能编辑或完成制卡。',
   },
 ] satisfies { action: CardAction; label: string; description: string }[]
 const visibleChoices = computed(() =>

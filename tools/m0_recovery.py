@@ -102,39 +102,61 @@ def source_profile():
             "base": "http://127.0.0.1:8091"}
 
 
-def backup():
+def backup(*, recovery=RECOVERY, pointer=POINTER, snapshot=None, run_prefix="",
+           verify_source_files=False, ensure_source_ready=False):
     profile = source_profile()
-    snapshot = ROOT / ".dev" / "m0-recovery-snapshot.json"
+    snapshot = snapshot or ROOT / ".dev" / "m0-recovery-snapshot.json"
     if not snapshot.is_file():
         raise ValueError("Run m0_recovery_verify.py snapshot before the cold backup")
-    run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8]
-    directory = RECOVERY / run_id
+    run_id = run_prefix + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8]
+    directory = recovery / run_id
     directory.mkdir(parents=True, exist_ok=False)
     (directory / "snapshot.json").write_bytes(snapshot.read_bytes())
     (directory / "compose.dev.yaml").write_bytes((ROOT / "compose.dev.yaml").read_bytes())
     stop_attempted = False
+    lifecycle = {}
+    source_files = None
     try:
         print("Stopping only the isolated source Halo for a consistent cold backup", flush=True)
+        lifecycle["stopRequestedAt"] = datetime.now(timezone.utc).isoformat()
         stop_attempted = True
         docker("stop", "--timeout", "30", SOURCE)
         state = json.loads(docker("inspect", SOURCE))[0]["State"]
         stopped_state = {key: state[key] for key in ("Status", "Running", "ExitCode", "OOMKilled", "FinishedAt")}
         write_json(directory / "stopped-state.json", stopped_state)
+        lifecycle["stoppedAt"] = datetime.now(timezone.utc).isoformat()
         if state["Running"]:
             raise RuntimeError("Source remained running; backup refused")
         if state["ExitCode"] not in (0, 143) or state["OOMKilled"]:
             raise RuntimeError("Source did not stop gracefully; inspect stopped-state.json before retrying")
+        if verify_source_files:
+            before = docker("run", "--rm", "--network", "none", "--entrypoint", "tar",
+                            "--mount", f"type=volume,source={SOURCE_VOLUME},target=/source,readonly", IMAGE,
+                            "-czf", "-", "-C", "/source", ".", binary=True)
+            source_files = files_in_archive(io.BytesIO(before))
+            write_json(directory / "source-files.json", source_files)
         docker("run", "--rm", "--network", "none", "--entrypoint", "tar",
                "--mount", f"type=volume,source={SOURCE_VOLUME},target=/source,readonly",
                "--mount", f"type=bind,source={directory},target=/backup", IMAGE,
                "-czf", "/backup/halo-home.tar.gz", "-C", "/source", ".")
+        if source_files is not None:
+            with (directory / "halo-home.tar.gz").open("rb") as stream:
+                if files_in_archive(stream) != source_files:
+                    raise ValueError("Cold archive file hashes differ from the stopped source volume")
+            lifecycle["sourceFilesMatchArchive"] = True
     finally:
         if stop_attempted:
             try:
                 if not json.loads(docker("inspect", SOURCE))[0]["State"]["Running"]:
                     docker("start", SOURCE)
+                lifecycle["sourceRestartedAt"] = datetime.now(timezone.utc).isoformat()
+                if ensure_source_ready:
+                    ready(profile["base"])
+                    lifecycle["sourceReadyAt"] = datetime.now(timezone.utc).isoformat()
             except Exception as error:
                 raise RuntimeError("Cannot confirm source Halo restarted; inspect qsl-m0-halo before continuing") from error
+            finally:
+                write_json(directory / "source-lifecycle.json", lifecycle)
     archive = directory / "halo-home.tar.gz"
     with archive.open("rb") as stream:
         files = files_in_archive(stream)
@@ -142,19 +164,24 @@ def backup():
                 "source": profile, "archiveSha256": digest(archive), "archiveBytes": archive.stat().st_size,
                 "stoppedState": stopped_state,
                 "snapshotSha256": digest(directory / "snapshot.json"),
-                "composeSha256": digest(directory / "compose.dev.yaml"), "files": files}
+                "composeSha256": digest(directory / "compose.dev.yaml"), "files": files,
+                "sourceLifecycle": lifecycle}
+    if source_files is not None:
+        manifest["sourceFilesSha256"] = digest(directory / "source-files.json")
     write_json(directory / "manifest.json", manifest)
-    write_json(POINTER, {"directory": str(directory), "runId": run_id, "stage": "backed-up"})
-    ready(profile["base"])
-    manifest["sourceReadyAt"] = datetime.now(timezone.utc).isoformat()
+    write_json(pointer, {"directory": str(directory), "runId": run_id, "stage": "backed-up"})
+    if not ensure_source_ready:
+        ready(profile["base"])
+    manifest["sourceReadyAt"] = lifecycle.get("sourceReadyAt", datetime.now(timezone.utc).isoformat())
     write_json(directory / "manifest.json", manifest)
     print(f"PASS: cold backup saved to {directory}; {len(files)} files; sha256={manifest['archiveSha256']}")
 
 
-def restore():
-    pointer = json.loads(POINTER.read_text(encoding="utf-8"))
+def restore(*, recovery=RECOVERY, pointer_file=POINTER, name_prefix="qsl-m0-restore-",
+            recovery_label="qsl.m0.recovery"):
+    pointer = json.loads(pointer_file.read_text(encoding="utf-8"))
     directory = Path(pointer["directory"]).resolve()
-    if directory.parent != RECOVERY.resolve() or pointer["stage"] != "backed-up":
+    if directory.parent != recovery.resolve() or pointer["stage"] != "backed-up":
         raise ValueError("Restore requires a new backup directly inside this workspace's .dev/recovery")
     manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
     if manifest["source"]["image"] != IMAGE or manifest["runId"] != pointer["runId"]:
@@ -166,15 +193,17 @@ def restore():
     with (directory / "halo-home.tar.gz").open("rb") as stream:
         if files_in_archive(stream) != manifest["files"]:
             raise ValueError("Archive entries differ from the recorded manifest")
-    name = "qsl-m0-restore-" + manifest["runId"].lower()
+    name = name_prefix + manifest["runId"].lower()
+    if name == SOURCE or name == SOURCE_VOLUME:
+        raise ValueError("Restore target must never be the source container or source volume")
     if name in docker("volume", "ls", "--format", "{{.Name}}").splitlines():
         raise ValueError("Restore volume already exists; existing data will not be overwritten")
     if name in docker("ps", "-a", "--format", "{{.Names}}").splitlines():
         raise ValueError("Restore container already exists")
     # Mark the allocated target before any write; a failed restore requires a fresh backup/run.
     pointer.update({"container": name, "volume": name, "stage": "restoring", "base": TARGET_BASE})
-    write_json(POINTER, pointer)
-    docker("volume", "create", "--label", f"qsl.m0.recovery={manifest['runId']}", name)
+    write_json(pointer_file, pointer)
+    docker("volume", "create", "--label", f"{recovery_label}={manifest['runId']}", name)
     docker("run", "--rm", "--network", "none", "--entrypoint", "sh",
            "--mount", f"type=volume,source={name},target=/restore",
            "--mount", f"type=bind,source={directory},target=/backup,readonly", IMAGE,
@@ -184,14 +213,14 @@ def restore():
                       "-czf", "-", "-C", "/restore", ".", binary=True)
     if files_in_archive(io.BytesIO(restored)) != manifest["files"]:
         raise ValueError("Restored file hashes differ from the cold backup; Halo was not started")
-    docker("run", "-d", "--name", name, "--label", f"qsl.m0.recovery={manifest['runId']}",
+    docker("run", "-d", "--name", name, "--label", f"{recovery_label}={manifest['runId']}",
            "--publish", "127.0.0.1:8092:8090", "--mount", f"type=volume,source={name},target=/root/.halo2",
            "--env", "JVM_OPTS=-Xms256m -Xmx768m", "--entrypoint", "sh", IMAGE,
            "-c", JAVA_ENTRYPOINT, "--halo.external-url=http://localhost:8092", *DATABASE_ARGUMENTS)
     ready(TARGET_BASE)
     pointer.update({"stage": "restored", "fileHashesMatchBeforeStartup": True,
                     "restoredAt": datetime.now(timezone.utc).isoformat()})
-    write_json(POINTER, pointer)
+    write_json(pointer_file, pointer)
     write_json(directory / "restore.json", pointer)
     print(f"PASS: restored {len(manifest['files'])} identical files into new volume {name}; source volume untouched")
 

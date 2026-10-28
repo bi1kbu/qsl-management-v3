@@ -8,6 +8,10 @@ import ListPagination from './ListPagination.vue'
 import RequestState from './RequestState.vue'
 import { useScopedRequest } from '../use-scoped-request'
 
+withDefaults(defineProps<{ selectionHelp?: string }>(), {
+  selectionHelp: '仅列出当前账号上传的图片。选入卡款后，本实例有权访问的成员可查看该图片。',
+})
+
 const emit = defineEmits<{ select: [attachment: Attachment]; close: [] }>()
 const page = ref(1)
 const uploadVisible = ref(false)
@@ -67,7 +71,7 @@ function confirm() {
   >
     <div class="qsl-space-y-4">
       <p class="qsl-text-xs qsl-text-gray-500">
-        仅列出当前账号上传的图片。选入卡款后，本实例有权访问的成员可查看该图片。
+        {{ selectionHelp }}
       </p>
       <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
         <VButton @click="uploadVisible = !uploadVisible">{{

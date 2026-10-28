@@ -23,12 +23,22 @@ const deleted = computed(() => route.query.deleted === 'true')
 const pending = computed(() => !deleted.value && route.query.pending === 'true')
 const filters = computed(() => cardFiltersFromQuery(route.query))
 const filtered = computed(() => Object.keys(filters.value).length > 0)
-const draft = ref({ cardDesignId: '', batchId: '', stage: '', released: '', delivery: '' })
+const draft = ref({
+  type: '',
+  exchangeId: '',
+  cardDesignId: '',
+  batchId: '',
+  stage: '',
+  released: '',
+  delivery: '',
+})
 const choosing = ref(false)
 watch(
   [filters, () => props.instance.callsignId],
   ([value]) => {
     draft.value = {
+      type: value.type || '',
+      exchangeId: value.exchangeId || '',
       cardDesignId: value.cardDesignId || '',
       batchId: value.batchId || '',
       stage: value.stage || '',
@@ -71,6 +81,8 @@ const turnPage = (value: number) =>
   })
 function submitFilters() {
   const value: CardFilters = {
+    ...(draft.value.type ? { type: draft.value.type as CardFilters['type'] } : {}),
+    ...(draft.value.exchangeId.trim() ? { exchangeId: draft.value.exchangeId.trim() } : {}),
     ...(draft.value.cardDesignId.trim() ? { cardDesignId: draft.value.cardDesignId.trim() } : {}),
     ...(draft.value.batchId.trim() ? { batchId: draft.value.batchId.trim() } : {}),
     ...(draft.value.stage ? { stage: draft.value.stage as CardFilters['stage'] } : {}),
@@ -129,6 +141,19 @@ const modeQuery = (mode: 'all' | 'pending' | 'deleted', retain = true) => ({
       <form class="qsl-space-y-3" @submit.prevent="submitFilters">
         <div class="qsl-grid qsl-gap-3 md:qsl-grid-cols-2 xl:qsl-grid-cols-3">
           <FormKit
+            v-model="draft.type"
+            type="select"
+            label="卡片类型"
+            :options="[
+              { label: '全部类型', value: '' },
+              { label: 'QSL 卡', value: 'QSL' },
+              { label: '线上眼球卡', value: 'EYEBALL_ONLINE' },
+              { label: '线下眼球卡', value: 'EYEBALL_OFFLINE' },
+            ]"
+            :delay="0"
+          />
+          <FormKit v-model="draft.exchangeId" type="text" label="来源眼球登记 ID" :delay="0" />
+          <FormKit
             v-model="draft.cardDesignId"
             type="text"
             label="卡款编号"
@@ -168,7 +193,7 @@ const modeQuery = (mode: 'all' | 'pending' | 'deleted', retain = true) => ({
           <FormKit
             v-model="draft.delivery"
             type="select"
-            label="寄送状态"
+            label="交付状态"
             :options="[
               { label: '全部状态', value: '' },
               { label: '未打包', value: 'UNPACKED' },
@@ -176,6 +201,9 @@ const modeQuery = (mode: 'all' | 'pending' | 'deleted', retain = true) => ({
               { label: '已投递未确认', value: 'DISPATCHED' },
               { label: '已确认收到', value: 'RECEIVED' },
               { label: '退包处理中', value: 'RETURN_PENDING' },
+              { label: '待面交', value: 'OFFLINE_PENDING' },
+              { label: '面交状态未知', value: 'OFFLINE_UNKNOWN' },
+              { label: '已面交', value: 'HANDED_OVER' },
             ]"
             :delay="0"
           />
@@ -232,10 +260,10 @@ const modeQuery = (mode: 'all' | 'pending' | 'deleted', retain = true) => ({
           filtered
             ? '请调整筛选条件后重试。'
             : deleted
-              ? '软删除不会释放库存或 QSO 关联；可在详情逐级退回后释放。'
+              ? '软删除不会释放库存或来源关联；可在详情逐级退回后释放。'
               : pending
                 ? '业务写入与审计均已确认。'
-                : '从 QSL 制卡选择真实通联、卡款和批次，核对后创建。'
+                : '从 QSL 制卡或眼球换卡创建卡片。'
         "
       />
       <CardTable v-else :items="data.items" :page="page" :pending="pending" :deleted="deleted" />

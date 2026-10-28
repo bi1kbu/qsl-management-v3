@@ -59,11 +59,12 @@ class CardServiceTest {
     private final com.bi1kbu.qsl.qso.QsoOperations qsoOperations = new com.bi1kbu.qsl.qso.QsoOperations();
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
     private final CallsignService callsigns = mock(CallsignService.class);
-    private final StockService stock = mock(StockService.class);
     private final CardOperations operations = new CardOperations();
     private final AuditWriter audit = mock(AuditWriter.class);
     private final CardImageService images = new CardImageService(client);
-    private final CardService service = new CardService(client, callsigns, stock, operations, audit, images, qsoOperations);
+    private final StockService stock = org.mockito.Mockito.spy(
+        new StockService(client, callsigns, operations, audit, images));
+    private final CardService service = new CardService(client, callsigns, stock, operations, audit, images, qsoOperations, com.bi1kbu.qsl.received.ReceivedTestSupport.readyOperations());
     private final Actor alice = new Actor("alice", false, true, true);
     private final Map<String, Card> cards = new HashMap<>();
     private final Map<String, Qso> qsos = new HashMap<>();
@@ -100,16 +101,16 @@ class CardServiceTest {
         design.setMetadata(RequestIdentity.metadata(DESIGN));
         design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", "alice", CREATED_AT,
             "alice", CREATED_AT));
-        when(stock.requireDesign(INSTANCE, DESIGN)).thenAnswer(invocation ->
-            Mono.fromSupplier(() -> copy(design, CardDesign.class)));
+        org.mockito.Mockito.doAnswer(invocation -> Mono.fromSupplier(() -> copy(design, CardDesign.class)))
+            .when(stock).requireDesign(INSTANCE, DESIGN);
         batch = new CardBatch();
         batch.setMetadata(RequestIdentity.metadata(BATCH));
         batch.getMetadata().setVersion(1L);
         batch.setSpec(new CardBatch.Spec(INSTANCE, DESIGN, "首批", 200, 180,
             "alice", CREATED_AT, "alice", CREATED_AT));
-        when(stock.requireBatch(INSTANCE, BATCH)).thenReturn(Mono.just(batch));
-        when(stock.inventory(any(CardBatch.class))).thenAnswer(invocation ->
-            Mono.fromSupplier(() -> inventory(180)));
+        doReturn(Mono.just(batch)).when(stock).requireBatch(INSTANCE, BATCH);
+        org.mockito.Mockito.doAnswer(invocation -> Mono.fromSupplier(() -> inventory(180)))
+            .when(stock).inventory(any(CardBatch.class));
         qsos.put(QSO, qso(INSTANCE, QSO, "BG4ABC/P"));
 
         when(client.fetch(eq(Card.class), anyString())).thenAnswer(invocation -> Mono.defer(() -> {
@@ -721,8 +722,8 @@ class CardServiceTest {
         assertStatus(404, () -> service.create(alice, INSTANCE,
             new CardModels.CreateCard(UUID.randomUUID().toString(), BATCH,
                 List.of("foreign-qso"))).block());
-        when(stock.requireBatch(INSTANCE, "foreign-batch")).thenReturn(Mono.error(
-            new ResponseStatusException(HttpStatus.NOT_FOUND, "当前实例中不存在此批次")));
+        doReturn(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "当前实例中不存在此批次")))
+            .when(stock).requireBatch(INSTANCE, "foreign-batch");
         assertStatus(404, () -> service.create(alice, INSTANCE,
             new CardModels.CreateCard(UUID.randomUUID().toString(), "foreign-batch",
                 List.of(QSO))).block());
@@ -766,9 +767,9 @@ class CardServiceTest {
 
     @Test
     void zeroOrNegativeAvailableStockRejectsCreateWithoutUsingReserveQuantity() {
-        when(stock.inventory(any(CardBatch.class))).thenReturn(Mono.just(inventory(0)));
+        doReturn(Mono.just(inventory(0))).when(stock).inventory(any(CardBatch.class));
         assertStatus(409, () -> service.create(alice, INSTANCE, request()).block());
-        when(stock.inventory(any(CardBatch.class))).thenReturn(Mono.just(inventory(-1)));
+        doReturn(Mono.just(inventory(-1))).when(stock).inventory(any(CardBatch.class));
         assertStatus(409, () -> service.create(alice, INSTANCE, request()).block());
         verify(client, never()).create(any(Card.class));
     }
@@ -785,8 +786,8 @@ class CardServiceTest {
 
     @Test
     void inventoryFailureCannotBecomeZeroOccupancyOrCreateSuccess() {
-        when(stock.inventory(any(CardBatch.class))).thenReturn(Mono.error(
-            new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "库存统计不可用")));
+        doReturn(Mono.error(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "库存统计不可用")))
+            .when(stock).inventory(any(CardBatch.class));
 
         assertStatus(503, () -> service.create(alice, INSTANCE, request()).block());
         verify(client, never()).create(any(Card.class));
@@ -1504,7 +1505,7 @@ class CardServiceTest {
     private CardService serviceAfterIndexRebuild() {
         var restarted = new CardOperations();
         restarted.indexesReady();
-        return new CardService(client, callsigns, stock, restarted, audit, images, qsoOperations);
+        return new CardService(client, callsigns, stock, restarted, audit, images, qsoOperations, com.bi1kbu.qsl.received.ReceivedTestSupport.readyOperations());
     }
 
     private void successfulUpdates() {

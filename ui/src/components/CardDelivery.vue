@@ -18,8 +18,13 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const delivery = useScopedRequest<Awaited<ReturnType<typeof parcelApi.forCard>>>()
-const load = () =>
-  delivery.run(() => parcelApi.forCard(props.instance.callsignId, props.card.cardId))
+const load = () => {
+  if (props.card.type === 'EYEBALL_OFFLINE') {
+    delivery.clear()
+    return
+  }
+  return delivery.run(() => parcelApi.forCard(props.instance.callsignId, props.card.cardId))
+}
 watch(() => [props.card.cardId, props.card.version, props.refreshToken], load, { immediate: true })
 watch(delivery.failure, (failure) => {
   if (failure?.forbidden) emit('access-denied', failure)
@@ -27,7 +32,7 @@ watch(delivery.failure, (failure) => {
 </script>
 
 <template>
-  <VCard title="寄送与收件">
+  <VCard v-if="card.type !== 'EYEBALL_OFFLINE'" title="寄送与收件">
     <RequestState
       :loading="delivery.loading.value"
       :failure="delivery.failure.value"

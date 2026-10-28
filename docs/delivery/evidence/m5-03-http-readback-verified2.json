@@ -1,0 +1,386 @@
+{
+  "mode": "readback",
+  "passed": true,
+  "checkCount": 86,
+  "passedCheckCount": 86,
+  "checks": [
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all received facts, versions, numbers and refs survive restart",
+      "passed": true
+    },
+    {
+      "check": "all received facts, versions, numbers and refs survive restart",
+      "passed": true
+    },
+    {
+      "check": "all received facts, versions, numbers and refs survive restart",
+      "passed": true
+    },
+    {
+      "check": "all received facts, versions, numbers and refs survive restart",
+      "passed": true
+    },
+    {
+      "check": "all received facts, versions, numbers and refs survive restart",
+      "passed": true
+    },
+    {
+      "check": "all received facts, versions, numbers and refs survive restart",
+      "passed": true
+    },
+    {
+      "check": "all received facts, versions, numbers and refs survive restart",
+      "passed": true
+    },
+    {
+      "check": "all received facts, versions, numbers and refs survive restart",
+      "passed": true
+    },
+    {
+      "check": "all received facts, versions, numbers and refs survive restart",
+      "passed": true
+    },
+    {
+      "check": "all received facts, versions, numbers and refs survive restart",
+      "passed": true
+    },
+    {
+      "check": "all received facts, versions, numbers and refs survive restart",
+      "passed": true
+    },
+    {
+      "check": "all received facts, versions, numbers and refs survive restart",
+      "passed": true
+    },
+    {
+      "check": "all received facts, versions, numbers and refs survive restart",
+      "passed": true
+    },
+    {
+      "check": "all received facts, versions, numbers and refs survive restart",
+      "passed": true
+    },
+    {
+      "check": "all received facts, versions, numbers and refs survive restart",
+      "passed": true
+    },
+    {
+      "check": "all received facts, versions, numbers and refs survive restart",
+      "passed": true
+    },
+    {
+      "check": "all received facts, versions, numbers and refs survive restart",
+      "passed": true
+    },
+    {
+      "check": "all received facts, versions, numbers and refs survive restart",
+      "passed": true
+    },
+    {
+      "check": "all received facts, versions, numbers and refs survive restart",
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter returns only this physical item",
+      "passed": true
+    },
+    {
+      "check": "original received audit identities and contents retained",
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter returns only this physical item",
+      "passed": true
+    },
+    {
+      "check": "original received audit identities and contents retained",
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter returns only this physical item",
+      "passed": true
+    },
+    {
+      "check": "original received audit identities and contents retained",
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter returns only this physical item",
+      "passed": true
+    },
+    {
+      "check": "original received audit identities and contents retained",
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter returns only this physical item",
+      "passed": true
+    },
+    {
+      "check": "original received audit identities and contents retained",
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter returns only this physical item",
+      "passed": true
+    },
+    {
+      "check": "original received audit identities and contents retained",
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter returns only this physical item",
+      "passed": true
+    },
+    {
+      "check": "original received audit identities and contents retained",
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter returns only this physical item",
+      "passed": true
+    },
+    {
+      "check": "original received audit identities and contents retained",
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter returns only this physical item",
+      "passed": true
+    },
+    {
+      "check": "original received audit identities and contents retained",
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter returns only this physical item",
+      "passed": true
+    },
+    {
+      "check": "original received audit identities and contents retained",
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter returns only this physical item",
+      "passed": true
+    },
+    {
+      "check": "original received audit identities and contents retained",
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter returns only this physical item",
+      "passed": true
+    },
+    {
+      "check": "original received audit identities and contents retained",
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter returns only this physical item",
+      "passed": true
+    },
+    {
+      "check": "original received audit identities and contents retained",
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter returns only this physical item",
+      "passed": true
+    },
+    {
+      "check": "original received audit identities and contents retained",
+      "passed": true
+    },
+    {
+      "check": "received HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit filter returns only this physical item",
+      "passed": true
+    },
+    {
+      "check": "original received audit identities and contents retained",
+      "passed": true
+    },
+    {
+      "check": "stored image bytes retained after actual restart",
+      "passed": true
+    },
+    {
+      "check": "stored image bytes retained after actual restart",
+      "passed": true
+    },
+    {
+      "check": "stored image bytes retained after actual restart",
+      "passed": true
+    }
+  ]
+}

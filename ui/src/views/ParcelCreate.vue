@@ -5,8 +5,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { writeFailure, type CallsignInstance, type RequestFailure } from '../api'
 import { cardApi, type Card, type CardSummary, type Page } from '../card-api'
 import { parcelApi } from '../parcel-api'
-import { emptyPostalContact, parcelQsoHints, postalContact } from '../parcel-form'
-import { cardActionAllowed, cardStageText } from '../card-presentation'
+import { emptyPostalContact, parcelCardHints, postalContact } from '../parcel-form'
+import { cardActionAllowed, cardStageText, cardTypeText } from '../card-presentation'
 import ListPagination from '../components/ListPagination.vue'
 import PostalContactFields from '../components/PostalContactFields.vue'
 import ParcelAddressPicker from '../components/ParcelAddressPicker.vue'
@@ -24,9 +24,7 @@ const cards = useScopedRequest<Page<CardSummary>>()
 const selected = ref<Card>()
 const contact = ref(emptyPostalContact())
 const recipientCallsign = ref('')
-const selectedHints = computed(() =>
-  selected.value ? parcelQsoHints(selected.value.qsoSnapshots) : null,
-)
+const selectedHints = computed(() => (selected.value ? parcelCardHints(selected.value) : null))
 const checking = ref(false)
 const addressChecking = ref(false)
 const saving = ref(false)
@@ -65,6 +63,10 @@ async function select(cardId: string) {
       parcelApi.forCard(props.instance.callsignId, cardId),
       cardApi.actions(props.instance.callsignId, cardId),
     ])
+    if (card.type === 'EYEBALL_OFFLINE') {
+      error.value = '线下眼球卡只办理面交，请在卡片详情核对面交事实。'
+      return
+    }
     if (delivery.parcel) {
       error.value = '此卡已经入包，请在包裹投递中查看已有包裹。'
       return
@@ -74,7 +76,7 @@ async function select(cardId: string) {
       return
     }
     selected.value = card
-    const hints = parcelQsoHints(card.qsoSnapshots)
+    const hints = parcelCardHints(card)
     if (!Object.values(contact.value).some(Boolean)) {
       contact.value = {
         ...emptyPostalContact(),
@@ -164,7 +166,7 @@ async function save() {
           <VEmpty
             v-if="!cards.data.value.items.length"
             title="此页没有卡片"
-            message="请先完成 QSL 制卡，再选择卡片打包。"
+            message="请先完成制卡，再选择卡片打包。"
           />
           <div v-else class="qsl-overflow-x-auto">
             <table
@@ -181,11 +183,16 @@ async function save() {
               <tbody class="qsl-divide-y qsl-divide-gray-100 qsl-text-gray-700">
                 <tr v-for="card in cards.data.value.items" :key="card.cardId">
                   <td class="qsl-break-all qsl-px-4 qsl-py-3">{{ card.cardId }}</td>
-                  <td class="qsl-px-4 qsl-py-3">{{ card.designName }}</td>
+                  <td class="qsl-px-4 qsl-py-3">
+                    {{ card.designName }} · {{ cardTypeText(card.type) }}
+                  </td>
                   <td class="qsl-px-4 qsl-py-3">{{ cardStageText(card) }}</td>
                   <td class="qsl-px-4 qsl-py-3">
-                    <VButton size="sm" :disabled="busy" @click="select(card.cardId)"
-                      >核对打包资格</VButton
+                    <VButton
+                      size="sm"
+                      :disabled="busy || card.type === 'EYEBALL_OFFLINE'"
+                      @click="select(card.cardId)"
+                      >{{ card.type === 'EYEBALL_OFFLINE' ? '仅面交' : '核对打包资格' }}</VButton
                     >
                   </td>
                 </tr>
@@ -203,7 +210,9 @@ async function save() {
       <VCard v-else title="核对直邮收件资料">
         <p class="qsl-mb-4 qsl-break-all qsl-text-sm qsl-text-gray-600">
           卡片：{{ selected.cardId }} · 卡面完整呼号：{{
-            selected.qsoSnapshots.map((qso) => qso.call || '缺项').join('、') || '未记录'
+            selectedHints?.fullCallsign ||
+            selected.qsoSnapshots.map((qso) => qso.call || '缺项').join('、') ||
+            '未记录'
           }}
         </p>
         <VAlert

@@ -76,7 +76,10 @@ public final class ParcelModels {
     public record ReceiptLink(String path) { }
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record PublicQso(String qsoDate, String mode, String band) { }
-    public record PublicCard(String cardId, List<PublicQso> qsos) { }
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record PublicCard(String cardId, List<PublicQso> qsos,
+                             com.bi1kbu.qsl.card.Card.Type type,
+                             String exchangeDate, String exchangeTime) { }
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record PublicReceipt(String senderCallsign, String recipientCallsign,
                                 List<PublicCard> cards, Instant confirmedAt) { }

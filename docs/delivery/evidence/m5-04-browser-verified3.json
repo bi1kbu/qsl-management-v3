@@ -1,0 +1,162 @@
+{
+  "run": "verified3",
+  "at": "2026-10-28T06:15:23.039018+00:00",
+  "browser": "independent headless Edge",
+  "viewport": "1440x1100",
+  "scope": "desktop owner/manager and restricted operator source visibility; no release/relink permission case",
+  "checks": [
+    {
+      "check": "actual installed ordinary package matches requested browser target",
+      "passed": true
+    },
+    {
+      "check": "exact Card lookup returns only the selected same-instance candidate",
+      "passed": true
+    },
+    {
+      "check": "server candidate comparison exposes independent type and full-call differences",
+      "passed": true
+    },
+    {
+      "check": "missing difference reason disables association before any UI business write",
+      "passed": true
+    },
+    {
+      "check": "actual UI explicitly creates the selected current association",
+      "passed": true
+    },
+    {
+      "check": "two-step correction has an observable unassociated state before replacement",
+      "passed": true
+    },
+    {
+      "check": "exact Card lookup returns only the selected same-instance candidate",
+      "passed": true
+    },
+    {
+      "check": "server marks corrected replacement as a management action",
+      "passed": true
+    },
+    {
+      "check": "current and ended relationships coexist with original unlink reason and identity",
+      "passed": true
+    },
+    {
+      "check": "Card detail shows the reverse current physical receipt and a permitted navigation",
+      "passed": true
+    },
+    {
+      "check": "actual QSL reply contains the explicitly chosen real QSO snapshot",
+      "passed": true
+    },
+    {
+      "check": "actual QSL UI reply adds no fake QSO and preserves source facts",
+      "passed": true
+    },
+    {
+      "check": "ONLINE direct reply does not substitute received date, midnight or default calls",
+      "passed": true
+    },
+    {
+      "check": "ONLINE UI reply creates one received-source Card without exchange or QSO identity",
+      "passed": true
+    },
+    {
+      "check": "ONLINE UI reply preserves the actually entered UTC date and second precision",
+      "passed": true
+    },
+    {
+      "check": "ONLINE direct reply refresh does not mistake absent exchange registration for release",
+      "passed": true
+    },
+    {
+      "check": "OFFLINE direct reply does not substitute received date, midnight or default calls",
+      "passed": true
+    },
+    {
+      "check": "OFFLINE UI reply creates one received-source Card without exchange or QSO identity",
+      "passed": true
+    },
+    {
+      "check": "OFFLINE UI reply preserves the actually entered UTC date and second precision",
+      "passed": true
+    },
+    {
+      "check": "OFFLINE direct reply refresh does not mistake absent exchange registration for release",
+      "passed": true
+    },
+    {
+      "check": "direct UI eye replies create neither exchange registrations nor synthetic QSO",
+      "passed": true
+    },
+    {
+      "check": "instance switch leaves the original detail and removes its object and filter scope",
+      "passed": true
+    },
+    {
+      "check": "restricted Card detail renders opaque source/history without physical receipt number, ID or navigation",
+      "passed": true
+    },
+    {
+      "check": "site read-only Card inspection reuses the authorized source and relation display",
+      "passed": true
+    },
+    {
+      "check": "manual links consume no inventory; each actual UI reply contributes exactly one physical Card",
+      "passed": true
+    },
+    {
+      "check": "all six UI writes are the intended isolated link/unlink/relink and three explicit replies",
+      "passed": true
+    },
+    {
+      "check": "desktop flows report zero console errors, page exceptions or unintended business HTTP errors",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    "docs/delivery/evidence/m5-04-browser-verified3-candidate-differences.png",
+    "docs/delivery/evidence/m5-04-browser-verified3-current-link-after-refresh.png",
+    "docs/delivery/evidence/m5-04-browser-verified3-two-step-history.png",
+    "docs/delivery/evidence/m5-04-browser-verified3-card-reverse-link.png",
+    "docs/delivery/evidence/m5-04-browser-verified3-qsl-reply-review.png",
+    "docs/delivery/evidence/m5-04-browser-verified3-qsl-reply-source.png",
+    "docs/delivery/evidence/m5-04-browser-verified3-online-reply-form.png",
+    "docs/delivery/evidence/m5-04-browser-verified3-online-reply-source.png",
+    "docs/delivery/evidence/m5-04-browser-verified3-offline-reply-form.png",
+    "docs/delivery/evidence/m5-04-browser-verified3-offline-reply-source.png",
+    "docs/delivery/evidence/m5-04-browser-verified3-switched-instance.png",
+    "docs/delivery/evidence/m5-04-browser-verified3-restricted-source.png",
+    "docs/delivery/evidence/m5-04-browser-verified3-site-source-readonly.png"
+  ],
+  "pluginVersion": "3.0.0-m5.4.1",
+  "passed": true,
+  "testCount": 27,
+  "finishedAt": "2026-10-28T06:15:50.555372+00:00",
+  "visualReview": {
+    "reviewedAt": "2026-10-28T06:16:47.455416+00:00",
+    "reviewedScreenshotCount": 13,
+    "reviewedScreenshots": [
+      "docs/delivery/evidence/m5-04-browser-verified3-candidate-differences.png",
+      "docs/delivery/evidence/m5-04-browser-verified3-current-link-after-refresh.png",
+      "docs/delivery/evidence/m5-04-browser-verified3-two-step-history.png",
+      "docs/delivery/evidence/m5-04-browser-verified3-card-reverse-link.png",
+      "docs/delivery/evidence/m5-04-browser-verified3-qsl-reply-review.png",
+      "docs/delivery/evidence/m5-04-browser-verified3-qsl-reply-source.png",
+      "docs/delivery/evidence/m5-04-browser-verified3-online-reply-form.png",
+      "docs/delivery/evidence/m5-04-browser-verified3-online-reply-source.png",
+      "docs/delivery/evidence/m5-04-browser-verified3-offline-reply-form.png",
+      "docs/delivery/evidence/m5-04-browser-verified3-offline-reply-source.png",
+      "docs/delivery/evidence/m5-04-browser-verified3-switched-instance.png",
+      "docs/delivery/evidence/m5-04-browser-verified3-restricted-source.png",
+      "docs/delivery/evidence/m5-04-browser-verified3-site-source-readonly.png"
+    ],
+    "desktopLayoutVerified": true,
+    "observations": [
+      "Native Halo desktop forms, association history, QSL review and independent eyeball snapshots remain readable without clipped content.",
+      "Restricted operator source and relation cards show opaque placeholders without receipt identity or navigation.",
+      "Candidate comparison in the tested m5.4.1 bundle displayed the raw type field label; local UI mapping has been corrected to the Chinese type label for the final ordinary bundle."
+    ]
+  }
+}

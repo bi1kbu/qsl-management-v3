@@ -1,0 +1,65 @@
+{
+  "run": "verified2",
+  "at": "2026-10-28T06:14:24.572164+00:00",
+  "browser": "independent headless Edge",
+  "viewport": "1440x1100",
+  "scope": "desktop owner/manager and restricted operator source visibility; no release/relink permission case",
+  "checks": [
+    {
+      "check": "actual installed ordinary package matches requested browser target",
+      "passed": true
+    },
+    {
+      "check": "exact Card lookup returns only the selected same-instance candidate",
+      "passed": true
+    },
+    {
+      "check": "server candidate comparison exposes independent type and full-call differences",
+      "passed": true
+    },
+    {
+      "check": "missing difference reason disables association before any UI business write",
+      "passed": true
+    },
+    {
+      "check": "actual UI explicitly creates the selected current association",
+      "passed": true
+    },
+    {
+      "check": "two-step correction has an observable unassociated state before replacement",
+      "passed": true
+    },
+    {
+      "check": "exact Card lookup returns only the selected same-instance candidate",
+      "passed": true
+    },
+    {
+      "check": "server marks corrected replacement as a management action",
+      "passed": true
+    },
+    {
+      "check": "current and ended relationships coexist with original unlink reason and identity",
+      "passed": true
+    },
+    {
+      "check": "Card detail shows the reverse current physical receipt and a permitted navigation",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    "docs/delivery/evidence/m5-04-browser-verified2-candidate-differences.png",
+    "docs/delivery/evidence/m5-04-browser-verified2-current-link-after-refresh.png",
+    "docs/delivery/evidence/m5-04-browser-verified2-two-step-history.png",
+    "docs/delivery/evidence/m5-04-browser-verified2-card-reverse-link.png",
+    "docs/delivery/evidence/m5-04-browser-verified2-failure.png"
+  ],
+  "pluginVersion": "3.0.0-m5.4.1",
+  "failure": {
+    "stage": "QSL reply chooses a real QSO and explicitly creates plus associates",
+    "type": "Error"
+  },
+  "passed": false,
+  "testCount": 10,
+  "finishedAt": "2026-10-28T06:14:39.611231+00:00"
+}

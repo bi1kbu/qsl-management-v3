@@ -1,0 +1,1038 @@
+{
+  "mode": "readback",
+  "readBase": "http://127.0.0.1:8091",
+  "passed": false,
+  "checkCount": 233,
+  "passedCheckCount": 231,
+  "checks": [
+    {
+      "check": "read recovery package version",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "the same verified package is started on the selected readback origin",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read frozen M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all frozen facts, versions, stock, numbering and relationships survive recovery",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": true
+    },
+    {
+      "check": "read instance-scoped M505 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit identities are unique and belong only to the selected object",
+      "passed": true
+    },
+    {
+      "check": "all original business audits retain identity, actor, UTC time and content without new business actions",
+      "passed": false
+    },
+    {
+      "check": "failure during read all frozen M505 resources on the selected recovery origin",
+      "passed": false,
+      "errorType": "AssertionError"
+    }
+  ]
+}

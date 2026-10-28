@@ -8,8 +8,10 @@ import { cardSummary } from '../card-presentation'
 import { parcelApi } from '../parcel-api'
 import { parcelReceiptText, parcelStageText } from '../parcel-presentation'
 import AuditObjectPanel from '../components/AuditObjectPanel.vue'
+import CardHandoverPanel from '../components/CardHandoverPanel.vue'
 import CardStatusDetails from '../components/CardStatusDetails.vue'
 import CardSnapshotDetails from '../components/CardSnapshotDetails.vue'
+import CardReceivedLinks from '../components/CardReceivedLinks.vue'
 import QsoDetails from '../components/QsoDetails.vue'
 import RequestState from '../components/RequestState.vue'
 import { useScopedRequest } from '../use-scoped-request'
@@ -43,7 +45,8 @@ async function load() {
   if (props.resource === 'Qso') await qso.run(() => api.qso(selectedCallsignId, selectedObjectId))
   else {
     const current = await card.run(() => cardApi.card(selectedCallsignId, selectedObjectId))
-    if (current) await delivery.run(() => parcelApi.forCard(selectedCallsignId, selectedObjectId))
+    if (current && current.type !== 'EYEBALL_OFFLINE')
+      await delivery.run(() => parcelApi.forCard(selectedCallsignId, selectedObjectId))
   }
 }
 watch([callsignId, objectId, () => props.resource], load, { immediate: true })
@@ -84,7 +87,20 @@ const businessRoute = computed(() => ({
         <template v-if="card.data.value">
           <VCard title="卡片状态"><CardStatusDetails :card="cardSummary(card.data.value)" /></VCard>
           <CardSnapshotDetails :card="card.data.value" />
-          <VCard title="寄送与收件">
+          <CardReceivedLinks
+            :callsign-id="callsignId"
+            :card-id="card.data.value.cardId"
+            :refresh-token="card.data.value.version"
+            @access-denied="emit('access-denied', $event)"
+          />
+          <CardHandoverPanel
+            v-if="card.data.value.type === 'EYEBALL_OFFLINE'"
+            :instance="instance"
+            :card="card.data.value"
+            :actions="undefined"
+            :disabled="true"
+          />
+          <VCard v-else title="寄送与收件">
             <RequestState
               :loading="delivery.loading.value"
               :failure="delivery.failure.value"

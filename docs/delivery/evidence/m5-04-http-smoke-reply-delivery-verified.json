@@ -1,0 +1,65 @@
+{
+  "mode": "smoke",
+  "passed": false,
+  "checkCount": 12,
+  "passedCheckCount": 10,
+  "checks": [
+    {
+      "check": "read ordinary package version before incremental delivery",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "the expected final ordinary package is started",
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 carddesigns",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 cardbatches",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M504 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create one direct-source online eye reply without exchange registration",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "the new postal Card has a received source and no synthetic exchange or QSO",
+      "passed": true
+    },
+    {
+      "check": "complete direct-source online Card production",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "direct-source Card follows the normal production lifecycle",
+      "passed": true
+    },
+    {
+      "check": "pack the direct-source online Card into one postal parcel",
+      "status": 400,
+      "passed": false
+    },
+    {
+      "check": "failure during single-Card postal packing, dispatch and anonymous receipt",
+      "passed": false,
+      "errorType": "AssertionError"
+    }
+  ]
+}

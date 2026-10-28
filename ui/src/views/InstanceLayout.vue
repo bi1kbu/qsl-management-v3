@@ -39,19 +39,23 @@ async function selectInstance(event: Event) {
   const select = event.target as HTMLSelectElement
   const nextId = select.value
   // Resource identifiers belong to their original instance; switching leaves their detail page.
-  const listRoute = route.params.activityId
-    ? 'QslActivities'
-    : route.params.qsoId
-      ? 'QslQsoRecords'
-      : route.name === 'QslQsoImports' || route.name === 'QslQsoImportDetail'
-        ? 'QslQsoImports'
-        : route.params.cardId
-          ? 'QslCardRecords'
-          : route.params.parcelId
-            ? 'QslParcels'
-            : route.params.designId
-              ? 'QslStock'
-              : undefined
+  const listRoute = route.params.receivedId
+    ? 'QslReceivedItems'
+    : route.params.activityId
+      ? 'QslActivities'
+      : route.params.exchangeId
+        ? 'QslEyeballExchanges'
+        : route.params.qsoId
+          ? 'QslQsoRecords'
+          : route.name === 'QslQsoImports' || route.name === 'QslQsoImportDetail'
+            ? 'QslQsoImports'
+            : route.params.cardId
+              ? 'QslCardRecords'
+              : route.params.parcelId
+                ? 'QslParcels'
+                : route.params.designId
+                  ? 'QslStock'
+                  : undefined
   await router.push(
     listRoute
       ? { name: listRoute, query: { callsignId: nextId } }
@@ -181,15 +185,27 @@ function accessDenied(failure: RequestFailure) {
                 >活动管理</RouterLink
               >
             </template>
-            <template v-if="route.params.cardId || route.params.designId">
+            <template
+              v-if="route.params.cardId || route.params.designId || route.params.receivedId"
+            >
               <span> / </span>
               <RouterLink
                 :to="{
-                  name: route.params.cardId ? 'QslCardRecords' : 'QslStock',
+                  name: route.params.receivedId
+                    ? 'QslReceivedItems'
+                    : route.params.cardId
+                      ? 'QslCardRecords'
+                      : 'QslStock',
                   query: { callsignId },
                 }"
                 class="hover:qsl-text-gray-900 hover:qsl-underline"
-                >{{ route.params.cardId ? '卡片记录' : '库存管理' }}</RouterLink
+                >{{
+                  route.params.receivedId
+                    ? '已收卡片'
+                    : route.params.cardId
+                      ? '卡片记录'
+                      : '库存管理'
+                }}</RouterLink
               >
             </template>
             <span v-if="route.meta.title !== moduleTitle"> / {{ route.meta.title }}</span>
@@ -208,7 +224,7 @@ function accessDenied(failure: RequestFailure) {
           <RouterView v-slot="{ Component }">
             <component
               :is="Component"
-              :key="`${callsignId}:${String(route.params.qsoId || route.params.cardId || route.params.designId || route.params.activityId || '')}`"
+              :key="`${callsignId}:${String(route.params.receivedId || route.params.qsoId || route.params.cardId || route.params.designId || route.params.activityId || '')}`"
               :instance="current.data.value"
               @instance-updated="instanceUpdated"
               @access-denied="accessDenied"

@@ -42,6 +42,13 @@
     for (const card of value.cards) {
       const section = text('section', '', 'card')
       section.append(text('p', card.cardId, 'card-id'))
+      if (card.type === 'EYEBALL_ONLINE') {
+        section.append(text('p', '线上眼球卡'))
+        section.append(text('p', `交换时间（UTC）：${card.exchangeDate || '未记录'} ${card.exchangeTime || '未记录'}`))
+        element('cards').append(section)
+        continue
+      }
+      section.append(text('p', 'QSL 卡'))
       const table = document.createElement('table')
       const header = document.createElement('tr')
       for (const title of ['通联日期（UTC）', '模式', '波段']) header.append(text('th', title))

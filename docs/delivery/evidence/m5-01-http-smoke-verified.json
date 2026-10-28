@@ -1,0 +1,819 @@
+{
+  "mode": "smoke",
+  "run": "verified",
+  "checks": [
+    {
+      "check": "create isolated BI1M501 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "new instance differs from previous fixtures",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "unshared operator cannot list exchanges",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "grant P03 on isolated instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "invalid or incomplete UTC exchange rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid or incomplete UTC exchange rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid or incomplete UTC exchange rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid or incomplete UTC exchange rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid or incomplete UTC exchange rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid or incomplete UTC exchange rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid or incomplete UTC exchange rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "P03 operator creates exchange",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated eyeball-exchanges",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "source location and message may remain unknown",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "exchange callsign normalizes without changing UTC seconds",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "M501 HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M501 HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "exchange creates neither QSO nor extra activity",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "exchange belongs to exactly one instance",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "raw Extension write entry is denied",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "raw Extension write entry is denied",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "raw Extension write entry is denied",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "superadmin can read exchange",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M501 HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "exchange pagination returns no unlogged private content",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "create isolated carddesigns",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated cardbatches",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated carddesigns",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated cardbatches",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated carddesigns",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated cardbatches",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "shared inventory preserves exact QSL and eye occupancy",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "M501 HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "eye selector returns only inventory allowed for requested usage and design",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "unknown stock usage rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "M501 HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "eye selector returns only inventory allowed for requested usage and design",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "unknown stock usage rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "create isolated qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "eye-only design rejects QSL creation",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "create isolated cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "QSL-only design rejects eye creation",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "P03 creates first eye card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolated eyeball-cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "one exchange permits multiple eye cards without invented QSO",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "mixed cards freeze the selected original image",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "shared inventory preserves exact QSL and eye occupancy",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "eye card cannot be read through another instance",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "invalid card filter rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid card filter rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid card filter rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid card filter rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "M501 HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M501 HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "type and exchange filters paginate before response",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "edit source after both cards exist",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "source edit leaves both complete card snapshots unchanged",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "replay original exchange creation",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "creation replay returns current source without overwriting edit",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "request identity rejects different source",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "exchange edit still requires date and time",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "exchange edit still requires date and time",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "stale exchange version cannot overwrite facts",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "edit first eye card snapshot",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read eyeball-exchanges",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "card edit leaves source and sibling card unchanged",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "replay original eye creation",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "card creation replay preserves current card and original stock use",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "stale card edit cannot overwrite snapshot",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "read cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "shared inventory preserves exact QSL and eye occupancy",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "change only isolated instance P03 grant",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read eyeball-exchanges",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read-only sharing cannot create exchange",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "read-only sharing cannot recover exchange audit",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "read-only sharing cannot edit card",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "complete first eye card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "made card content is frozen",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "create isolated parcels",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read-only cannot obtain receipt token",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "dispatch one isolated physical card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "dispatch permits unknown country and postcode",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "owner reads receipt link",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "wrong receipt token unavailable",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "anonymous reads minimal receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "public receipt exposes only permitted card summary fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "public eye summary has UTC exchange facts only",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "anonymous explicitly confirms whole group",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "repeat same confirmation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "receipt confirmation remains idempotent",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "complete ordinary QSL regression card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create isolated parcels",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read-only cannot obtain receipt token",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "dispatch one isolated physical card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "dispatch permits unknown country and postcode",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "owner reads receipt link",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "wrong receipt token unavailable",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "anonymous reads minimal receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "public receipt exposes only permitted card summary fields",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "public QSL retains original QSO summary",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "anonymous explicitly confirms whole group",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "repeat same confirmation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "receipt confirmation remains idempotent",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "complete sibling eye card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "made eye card cannot release directly",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "eye lifecycle return-to-production",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "shared inventory preserves exact QSL and eye occupancy",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "current source association follows release only",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "eye lifecycle soft-delete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "shared inventory preserves exact QSL and eye occupancy",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "current source association follows release only",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "eye lifecycle return-to-creation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "shared inventory preserves exact QSL and eye occupancy",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "current source association follows release only",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "eye lifecycle release",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "shared inventory preserves exact QSL and eye occupancy",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "current source association follows release only",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "release preserves original source snapshot and complete return history",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read-only user cannot inspect hidden card",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "sibling lifecycle preserves delivered eye and real QSL facts",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read eyeball-exchanges",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "card release preserves independent source registration",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all card workflows preserve complete real QSO",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete fixture object",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read scoped audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit entries retain unique identities",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read scoped audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit entries retain unique identities",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read scoped audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit entries retain unique identities",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read scoped audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit entries retain unique identities",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "read scoped audit page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit entries retain unique identities",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "exchange creation correction and important reads retain audit evidence",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "check": "frozen card image bytes remain available",
+      "status": "pass",
+      "passed": true
+    }
+  ],
+  "checkCount": 162,
+  "passedCheckCount": 162,
+  "passed": true
+}

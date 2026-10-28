@@ -1,0 +1,24 @@
+{
+  "mode": "smoke",
+  "run": "verified",
+  "checks": [
+    {
+      "check": "create independent BI1M502 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "unshared operator denied",
+      "status": 503,
+      "passed": false
+    },
+    {
+      "check": "failure in new independent instance and strict offline source input",
+      "status": "fail",
+      "passed": false
+    }
+  ],
+  "checkCount": 3,
+  "passedCheckCount": 1,
+  "passed": false
+}

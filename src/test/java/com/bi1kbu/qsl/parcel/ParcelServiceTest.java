@@ -608,7 +608,7 @@ class ParcelServiceTest {
 
     private CardService cardService() {
         return new CardService(client, callsigns, mock(StockService.class), operations, audit,
-            new CardImageService(client), qsoOperations);
+            new CardImageService(client), qsoOperations, com.bi1kbu.qsl.received.ReceivedTestSupport.readyOperations());
     }
 
     private void multiQsoCard() {

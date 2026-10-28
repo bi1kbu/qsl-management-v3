@@ -1,6 +1,10 @@
 package com.bi1kbu.qsl.card;
 
 import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.eyeball.EyeballFields;
+import com.bi1kbu.qsl.eyeball.EyeballExchange;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import io.swagger.v3.oas.annotations.media.Schema;
 import com.bi1kbu.qsl.qso.QsoFields;
 import java.time.Instant;
 import java.util.List;
@@ -13,6 +17,79 @@ import run.halo.app.extension.GVK;
     plural = "cards", singular = "card")
 public class Card extends AbstractExtension {
     private Spec spec;
+    private EyeballSnapshot eyeball;
+
+    public enum Type { QSL, EYEBALL_ONLINE, EYEBALL_OFFLINE }
+
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record EyeballSnapshot(@Schema(nullable = true) String exchangeId, EyeballFields fields,
+                                  EyeballExchange.Kind kind, @Schema(nullable = true) String occasion) {
+        public EyeballSnapshot {
+            // Published M5-01 snapshots predate the kind field and are all online exchanges.
+            kind = kind == null ? EyeballExchange.Kind.ONLINE : kind;
+        }
+        public EyeballSnapshot(String exchangeId, EyeballFields fields) {
+            this(exchangeId, fields, EyeballExchange.Kind.ONLINE, null);
+        }
+    }
+
+    public enum HandoverStatus { NOT_HANDED_OVER, HANDED_OVER, UNKNOWN }
+
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record Handover(HandoverStatus status, @Schema(nullable = true) String date,
+                           @Schema(nullable = true) String time, String actor, Instant at) { }
+
+    private Handover handover;
+    public Handover getHandover() { return handover; }
+    public void setHandover(Handover value) { handover = value; }
+
+    public boolean handoverLocksContent() {
+        return type() == Type.EYEBALL_OFFLINE && handover.status() != HandoverStatus.NOT_HANDED_OVER;
+    }
+
+    public EyeballSnapshot getEyeball() { return eyeball; }
+    public void setEyeball(EyeballSnapshot value) { eyeball = value; }
+
+    // All published cards before M5 contain QSO snapshots and have no eyeball content.
+    public Type type() {
+        return eyeball == null ? Type.QSL : eyeball.kind() == EyeballExchange.Kind.OFFLINE
+            ? Type.EYEBALL_OFFLINE : Type.EYEBALL_ONLINE;
+    }
+
+    public String currentExchangeId() {
+        return eyeball == null || spec.released() ? null : eyeball.exchangeId();
+    }
+
+    private List<ReceivedLink> receivedLinks;
+    private ReceivedReply receivedReply;
+
+    public List<ReceivedLink> getReceivedLinks() { return receivedLinks == null ? List.of() : receivedLinks; }
+    public void setReceivedLinks(List<ReceivedLink> value) { receivedLinks = List.copyOf(value); }
+    public ReceivedReply getReceivedReply() { return receivedReply; }
+    public void setReceivedReply(ReceivedReply value) { receivedReply = value; }
+
+    public Set<String> currentReceivedIds() {
+        return spec.released() ? Set.of() : getReceivedLinks().stream().filter(link -> link.unlink() == null)
+            .map(ReceivedLink::receivedItemId).collect(Collectors.toSet());
+    }
+
+    public Set<String> allReceivedIds() {
+        return getReceivedLinks().stream().map(ReceivedLink::receivedItemId).collect(Collectors.toSet());
+    }
+
+    public record ReceivedLink(String requestId, String receivedItemId, String receivedNumber,
+                               @Schema(nullable = true) Long cardVersion, Long receivedVersion,
+                               @Schema(nullable = true) String reason, String actor, Instant at,
+                               @Schema(nullable = true) ReceivedUnlink unlink) {
+        public ReceivedLink unlinked(ReceivedUnlink value) {
+            return new ReceivedLink(requestId, receivedItemId, receivedNumber, cardVersion,
+                receivedVersion, reason, actor, at, value);
+        }
+    }
+
+    public record ReceivedUnlink(String requestId, Long cardVersion, String reason, String actor, Instant at) { }
+    public record ReceivedReply(String receivedItemId, String receivedNumber, String digest) { }
+
     private AuditEvent pendingAudit;
     private CardImage image;
     private Production production;
@@ -99,6 +176,11 @@ public class Card extends AbstractExtension {
                 ? new QsoSnapshot(previous.qsoId(), previous.activityId(), fields, previous.activityName())
                 : previous).toList();
             return new Spec(callsignId, cardDesignId, batchId, designName, snapshots, stage,
+                released, deleted, release, deletion, createdBy, createdAt, actor, at);
+        }
+
+        public Spec editedBy(String actor, Instant at) {
+            return new Spec(callsignId, cardDesignId, batchId, designName, qsoSnapshots, stage,
                 released, deleted, release, deletion, createdBy, createdAt, actor, at);
         }
 

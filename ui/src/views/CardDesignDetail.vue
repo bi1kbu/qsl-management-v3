@@ -585,7 +585,9 @@ async function retryAudit(batchId?: string) {
                   <th class="qsl-px-4 qsl-py-3 qsl-font-medium">批次</th>
                   <th class="qsl-px-4 qsl-py-3 qsl-font-medium">批次数量</th>
                   <th class="qsl-px-4 qsl-py-3 qsl-font-medium">初始可用</th>
-                  <th class="qsl-px-4 qsl-py-3 qsl-font-medium">未释放占用</th>
+                  <th class="qsl-px-4 qsl-py-3 qsl-font-medium">
+                    占用（QSL / 线上眼球 / 线下眼球 / 合计）
+                  </th>
                   <th class="qsl-px-4 qsl-py-3 qsl-font-medium">当前可用</th>
                   <th class="qsl-px-4 qsl-py-3 qsl-font-medium">状态</th>
                   <th class="qsl-px-4 qsl-py-3 qsl-font-medium">操作</th>
@@ -599,7 +601,11 @@ async function retryAudit(batchId?: string) {
                   </td>
                   <td class="qsl-px-4 qsl-py-3 qsl-tabular-nums">{{ batch.totalQuantity }}</td>
                   <td class="qsl-px-4 qsl-py-3 qsl-tabular-nums">{{ batch.initialAvailable }}</td>
-                  <td class="qsl-px-4 qsl-py-3 qsl-tabular-nums">{{ batch.occupied }}</td>
+                  <td class="qsl-px-4 qsl-py-3 qsl-tabular-nums">
+                    {{ batch.qslOccupied }} / {{ batch.onlineEyeballOccupied }} /
+                    {{ batch.offlineEyeballOccupied }} /
+                    {{ batch.occupied }}
+                  </td>
                   <td
                     class="qsl-px-4 qsl-py-3 qsl-tabular-nums"
                     :class="{ 'qsl-text-red-600': batch.anomaly }"

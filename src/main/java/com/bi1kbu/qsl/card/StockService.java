@@ -205,15 +205,21 @@ public class StockService {
 
     public Mono<StockModels.Designs> listDesigns(Actor actor, String callsignId, int page, int size,
                                                   boolean deleted, boolean selectable) {
-        return designsPage(actor, callsignId, page, size, false, deleted, selectable);
+        return listDesigns(actor, callsignId, page, size, deleted, selectable, Card.Type.QSL);
+    }
+
+    public Mono<StockModels.Designs> listDesigns(Actor actor, String callsignId, int page, int size,
+                                                  boolean deleted, boolean selectable, Card.Type usage) {
+        return designsPage(actor, callsignId, page, size, false, deleted, selectable, usage);
     }
 
     public Mono<StockModels.Designs> pendingDesigns(Actor actor, String callsignId, int page, int size) {
-        return designsPage(actor, callsignId, page, size, true, false, false);
+        return designsPage(actor, callsignId, page, size, true, false, false, Card.Type.QSL);
     }
 
     private Mono<StockModels.Designs> designsPage(Actor actor, String callsignId, int page, int size,
-                                                  boolean pendingOnly, boolean deleted, boolean selectable) {
+                                                  boolean pendingOnly, boolean deleted,
+                                                  boolean selectable, Card.Type usage) {
         validatePage(page, size);
         if (deleted && selectable) { throw InputText.invalid("可选卡款不包含已删除记录"); }
         return operations.run(() -> (deleted
@@ -226,7 +232,8 @@ public class StockService {
             }
             if (selectable) {
                 options.andQuery(equal("enabled", "true"))
-                    .andQuery(or(equal("purpose", "QSL"), equal("purpose", "BOTH")))
+                    .andQuery(or(equal("purpose", usage == Card.Type.QSL ? "QSL" : "EYEBALL"),
+                        equal("purpose", "BOTH")))
                     .andQuery(equal("auditPending", "false"));
             }
             return client.listAll(CardDesign.class, options.build(), Sort.unsorted()).collectList()
@@ -384,17 +391,23 @@ public class StockService {
 
     public Mono<StockModels.Batches> listBatches(Actor actor, String callsignId, String designId,
                                                  int page, int size, boolean deleted, boolean selectable) {
-        return batchesPage(actor, callsignId, designId, page, size, false, deleted, selectable);
+        return listBatches(actor, callsignId, designId, page, size, deleted, selectable, Card.Type.QSL);
+    }
+
+    public Mono<StockModels.Batches> listBatches(Actor actor, String callsignId, String designId,
+                                                 int page, int size, boolean deleted, boolean selectable,
+                                                 Card.Type usage) {
+        return batchesPage(actor, callsignId, designId, page, size, false, deleted, selectable, usage);
     }
 
     public Mono<StockModels.Batches> pendingBatches(Actor actor, String callsignId, String designId,
                                                     int page, int size) {
-        return batchesPage(actor, callsignId, designId, page, size, true, false, false);
+        return batchesPage(actor, callsignId, designId, page, size, true, false, false, Card.Type.QSL);
     }
 
     private Mono<StockModels.Batches> batchesPage(Actor actor, String callsignId, String designId,
                                                   int page, int size, boolean pendingOnly,
-                                                  boolean deleted, boolean selectable) {
+                                                  boolean deleted, boolean selectable, Card.Type usage) {
         validatePage(page, size);
         if (deleted && selectable) { throw InputText.invalid("可选批次不包含已删除记录"); }
         String selectedDesign = InputText.optional(designId, "卡款编号", 128);
@@ -419,8 +432,12 @@ public class StockService {
             Mono<Void> selection = selectedDesign == null ? Mono.empty()
                 : requireDesign(callsignId, selectedDesign).flatMap(design -> {
                     if (selectable && (design.getSpec().isDeleted() || !design.getSpec().isEnabled()
-                        || design.getSpec().effectivePurpose() == CardDesign.Purpose.EYEBALL)) {
-                        return Mono.error(conflict("此卡款当前不可用于新建 QSL 卡片"));
+                        || design.getPendingAudit() != null
+                        || !allowsUsage(design.getSpec().effectivePurpose(), usage))) {
+                        return Mono.error(conflict(usage == Card.Type.QSL
+                            ? "此卡款当前不可用于新建 QSL 卡片"
+                            : usage == Card.Type.EYEBALL_OFFLINE ? "此卡款当前不可用于新建线下眼球卡片"
+                                : "此卡款当前不可用于新建线上眼球卡片"));
                     }
                     return Mono.<Void>empty();
                 });
@@ -466,8 +483,7 @@ public class StockService {
     private Mono<StockModels.DesignInventory> summarizeDesign(CardDesign design) {
         String id = design.getMetadata().getName();
         var spec = design.getSpec();
-        boolean usable = spec.isEnabled() && !spec.isDeleted() && design.getPendingAudit() == null
-            && spec.effectivePurpose() != CardDesign.Purpose.EYEBALL;
+        boolean usable = spec.isEnabled() && !spec.isDeleted() && design.getPendingAudit() == null;
         // Include hidden/disabled batches in anomaly detection, but never in new-card availability.
         var options = ListOptions.builder().andQuery(equal("spec.callsignId", spec.callsignId()))
             .andQuery(equal("spec.cardDesignId", id)).build();
@@ -491,28 +507,114 @@ public class StockService {
                 "当前呼号实例中不存在此批次")));
     }
 
-    // The caller holds CardOperations so the count cannot observe an in-flight card write.
+    // The caller holds CardOperations so all counts see the same local card-write boundary.
     Mono<StockModels.BatchView> inventory(CardBatch batch) {
         var spec = batch.getSpec();
-        var options = ListOptions.builder()
-            .andQuery(equal("spec.callsignId", spec.callsignId()))
-            .andQuery(equal("spec.batchId", batch.getMetadata().getName()))
-            .andQuery(equal("spec.released", "false"))
-            .build();
-        // Soft deletion does not release a physical card, so it must not filter this count.
-        return Mono.defer(() -> client.countBy(Card.class, options))
-            .switchIfEmpty(Mono.error(new IllegalStateException("库存索引未返回计数")))
-            .onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                "库存统计暂不可用，请稍后重试；本次未取得可用数量", error))
-            .map(occupied -> {
+        var totalOptions = occupancyOptions(batch, null);
+        var onlineOptions = occupancyOptions(batch, Card.Type.EYEBALL_ONLINE);
+        var offlineOptions = occupancyOptions(batch, Card.Type.EYEBALL_OFFLINE);
+        // Soft deletion does not release a physical card, so no query filters deleted cards.
+        return occupancyCount(totalOptions).flatMap(occupied -> occupancyCount(onlineOptions)
+            .flatMap(onlineEyeballOccupied -> occupancyCount(offlineOptions)
+            .map(offlineEyeballOccupied -> {
+                if (occupied < 0 || onlineEyeballOccupied < 0 || offlineEyeballOccupied < 0
+                    || onlineEyeballOccupied > occupied
+                    || offlineEyeballOccupied > occupied - onlineEyeballOccupied) {
+                    throw new IllegalStateException("卡片分类占用计数与总占用不一致");
+                }
                 long available = spec.initialAvailable() - occupied;
+                long qslOccupied = occupied - onlineEyeballOccupied - offlineEyeballOccupied;
                 return new StockModels.BatchView(batch.getMetadata().getName(), spec.callsignId(),
                     batch.getMetadata().getVersion(), spec.cardDesignId(), spec.name(),
-                    spec.totalQuantity(), spec.initialAvailable(), occupied, available, available < 0,
+                    spec.totalQuantity(), spec.initialAvailable(), occupied, qslOccupied,
+                    onlineEyeballOccupied, offlineEyeballOccupied, available, available < 0,
                     spec.isEnabled(), spec.isDeleted(),
                     spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt(),
                     batch.getPendingAudit() != null);
-            });
+            }))).onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                "库存统计暂不可用，请稍后重试；本次未取得可用数量", error));
+    }
+
+    private static ListOptions occupancyOptions(CardBatch batch, Card.Type usage) {
+        var options = ListOptions.builder()
+            .andQuery(equal("spec.callsignId", batch.getSpec().callsignId()))
+            .andQuery(equal("spec.batchId", batch.getMetadata().getName()))
+            .andQuery(equal("spec.released", "false"));
+        if (usage != null) { options.andQuery(equal("type", usage.name())); }
+        return options.build();
+    }
+
+    private Mono<Long> occupancyCount(ListOptions options) {
+        return Mono.defer(() -> client.countBy(Card.class, options))
+            .switchIfEmpty(Mono.error(new IllegalStateException("库存索引未返回计数")));
+    }
+
+    record CardStock(CardBatch batch, CardDesign design) { }
+
+    // Creation owns CardOperations; stock validation and the subsequent Card write stay in that gate.
+    Mono<CardStock> forNewCard(String callsignId, String batchId, Long designVersion,
+                              Long batchVersion, Card.Type type) {
+        return requireBatch(callsignId, batchId)
+            .onErrorMap(ResponseStatusException.class, error -> error.getStatusCode() == HttpStatus.NOT_FOUND
+                ? new CardCreationConflict(HttpStatus.NOT_FOUND, CardCreationConflict.Reason.STOCK_UNAVAILABLE,
+                    "当前实例中不存在此批次") : error)
+            .flatMap(batch -> inventory(batch).flatMap(inventory -> {
+                if (batchVersion != null && !batchVersion.equals(batch.getMetadata().getVersion())) {
+                    return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_CHANGED,
+                        "批次已变化，请刷新预览"));
+                }
+                if (batch.getPendingAudit() != null) {
+                    return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
+                        "批次创建审计尚待补记，请先在库存管理中完成补记"));
+                }
+                if (!batch.getSpec().isEnabled() || batch.getSpec().isDeleted()) {
+                    return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
+                        "批次已禁用或软删除，不能新建卡片"));
+                }
+                if (inventory.anomaly()) {
+                    return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
+                        "批次库存出现负数，已暂停建卡，请人工核对"));
+                }
+                if (inventory.available() <= 0) {
+                    return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
+                        "批次可用库存不足"));
+                }
+                return requireDesign(callsignId, batch.getSpec().cardDesignId())
+                    .onErrorMap(ResponseStatusException.class, error -> error.getStatusCode() == HttpStatus.NOT_FOUND
+                        ? new CardCreationConflict(HttpStatus.NOT_FOUND, CardCreationConflict.Reason.STOCK_UNAVAILABLE,
+                            "当前实例中不存在此卡款") : error)
+                    .map(design -> {
+                        if (designVersion != null && !designVersion.equals(design.getMetadata().getVersion())) {
+                            throw creationConflict(CardCreationConflict.Reason.STOCK_CHANGED,
+                                "卡款已变化，请刷新预览");
+                        }
+                        if (design.getPendingAudit() != null) {
+                            throw creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
+                                "卡款创建审计尚待补记，请先在库存管理中完成补记");
+                        }
+                        if (!design.getSpec().isEnabled() || design.getSpec().isDeleted()) {
+                            throw creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
+                                "卡款已禁用或软删除，不能新建卡片");
+                        }
+                        if (!allowsUsage(design.getSpec().effectivePurpose(), type)) {
+                            throw creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
+                                type == Card.Type.QSL ? "此卡款仅用于眼球业务，不能新建 QSL 卡片"
+                                    : type == Card.Type.EYEBALL_OFFLINE
+                                        ? "此卡款仅用于 QSL 业务，不能新建线下眼球卡片"
+                                        : "此卡款仅用于 QSL 业务，不能新建线上眼球卡片");
+                        }
+                        return new CardStock(batch, design);
+                    });
+            }));
+    }
+
+    private static boolean allowsUsage(CardDesign.Purpose purpose, Card.Type usage) {
+        return purpose == CardDesign.Purpose.BOTH || (usage == Card.Type.QSL
+            ? purpose == CardDesign.Purpose.QSL : purpose == CardDesign.Purpose.EYEBALL);
+    }
+
+    private static CardCreationConflict creationConflict(CardCreationConflict.Reason reason, String message) {
+        return new CardCreationConflict(reason, message);
     }
 
     private Mono<CardDesign> savePendingAudit(CardDesign design) {

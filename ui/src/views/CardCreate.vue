@@ -22,11 +22,26 @@ import { displayQsoTime, displayTimeText } from '../time-display'
 import { useScopedRequest } from '../use-scoped-request'
 import { useTimeDisplay } from '../use-time-display'
 import { useUnsavedForm } from '../use-unsaved-form'
+import { commandMustKeepOriginal, receivedCardApi, type QslReplyInput } from '../received-card-api'
+import { receivedApi, type ReceivedItem } from '../received-api'
+import { receivedToForm } from '../received-form'
+import ReceivedFacts from '../components/ReceivedFacts.vue'
+import { receivedListQuery } from '../received-navigation'
 
 const props = defineProps<{ instance: CallsignInstance }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const router = useRouter()
 const route = useRoute()
+const receivedId = computed(() =>
+  typeof route.query.receivedId === 'string' ? route.query.receivedId : '',
+)
+const received = useScopedRequest<ReceivedItem>()
+const associationReason = ref('')
+const loadReceived = () =>
+  receivedId.value
+    ? received.run(() => receivedApi.get(props.instance.callsignId, receivedId.value))
+    : received.clear()
+watch(receivedId, loadReceived, { immediate: true })
 const { timeZone } = useTimeDisplay()
 const step = ref(1)
 const qsoPage = ref(1)
@@ -43,15 +58,27 @@ const checking = ref(false)
 const saving = ref(false)
 const saved = ref(false)
 const error = ref('')
+const pendingCreate = ref<Parameters<typeof cardApi.createCard>[1]>()
+const pendingReply = ref<QslReplyInput>()
+const uncertainCreate = ref(false)
 const submission = createSubmission()
 const dirty = computed(
   () =>
     !saved.value &&
-    Boolean(selectedQsos.value.length || selectedDesign.value || selectedBatch.value),
+    Boolean(
+      pendingCreate.value ||
+      selectedQsos.value.length ||
+      selectedDesign.value ||
+      selectedBatch.value,
+    ),
 )
 const busy = computed(() => saving.value || checking.value)
 const selectionBlocked = computed(() =>
   Boolean(
+    (receivedId.value &&
+      (!received.data.value ||
+        received.data.value.softDeleted ||
+        received.data.value.auditPending)) ||
     selectedQsos.value.some(
       (qso) =>
         qso.auditPending ||
@@ -111,17 +138,36 @@ const loadRequestedQso = async () => {
   }
 }
 watch(requestedQsoId, loadRequestedQso, { immediate: true })
+watch(receivedId, () => {
+  selectedQsos.value = []
+  selectedDesign.value = undefined
+  selectedBatch.value = undefined
+  pendingCreate.value = undefined
+  pendingReply.value = undefined
+  uncertainCreate.value = false
+  associationReason.value = ''
+  submission.reset()
+  saved.value = false
+  step.value = 1
+  error.value = ''
+  batches.clear()
+  requestedQso.clear()
+})
 watch(qsoPage, loadQsos)
 watch(designPage, loadDesigns)
 watch(batchPage, loadBatches)
-watch([qsos.failure, designs.failure, batches.failure, requestedQso.failure], (values) => {
-  for (const value of values) {
-    if (value?.forbidden) emit('access-denied', value)
-  }
-})
+watch(
+  [qsos.failure, designs.failure, batches.failure, requestedQso.failure, received.failure],
+  (values) => {
+    for (const value of values) {
+      if (value?.forbidden) emit('access-denied', value)
+    }
+  },
+)
 
 function toggleQso(qso: Qso) {
-  if (busy.value || !hasCardBuildCallsigns(qso.stationCallsign, qso.call)) return
+  if (busy.value || pendingCreate.value || !hasCardBuildCallsigns(qso.stationCallsign, qso.call))
+    return
   const chosen = selectedQsos.value.some((item) => item.qsoId === qso.qsoId)
   selectedQsos.value = chosen
     ? selectedQsos.value.filter((item) => item.qsoId !== qso.qsoId)
@@ -129,7 +175,12 @@ function toggleQso(qso: Qso) {
 }
 
 function selectDesign(design: CardDesign) {
-  if (busy.value || selectedDesign.value?.cardDesignId === design.cardDesignId) return
+  if (
+    busy.value ||
+    pendingCreate.value ||
+    selectedDesign.value?.cardDesignId === design.cardDesignId
+  )
+    return
   selectedDesign.value = design
   selectedBatch.value = undefined
   batchPage.value = 1
@@ -142,8 +193,8 @@ async function selectionFailed(cause: unknown, duringSave = false) {
     failure.status === 403 || failure.status === 404
       ? '所选卡款或批次可能已删除、停用或发生变化。请重新选择；如仍无法读取，请检查当前权限。'
       : failure.message
-  if (failure.forbidden) emit('access-denied', failure)
-  if (!duringSave || failure.status === 403 || failure.status === 404) {
+  if (failure.forbidden && !uncertainCreate.value) emit('access-denied', failure)
+  if (!pendingCreate.value && (!duringSave || failure.status === 403 || failure.status === 404)) {
     step.value = 2
     if (failure.status === 403 || failure.status === 404) {
       selectedDesign.value = undefined
@@ -161,14 +212,18 @@ async function review() {
   checking.value = true
   error.value = ''
   try {
-    const [currentQsos, design, batch] = await Promise.all([
+    const [currentQsos, design, batch, currentReceived] = await Promise.all([
       Promise.all(selectedQsos.value.map((qso) => api.qso(props.instance.callsignId, qso.qsoId))),
       cardApi.design(props.instance.callsignId, selectedDesign.value.cardDesignId),
       cardApi.batch(props.instance.callsignId, selectedBatch.value.batchId),
+      receivedId.value
+        ? receivedApi.get(props.instance.callsignId, receivedId.value)
+        : Promise.resolve(undefined),
     ])
     selectedQsos.value = currentQsos
     selectedDesign.value = design
     selectedBatch.value = batch
+    if (currentReceived) received.data.value = currentReceived
     if (selectionBlocked.value) {
       error.value =
         '所选通联、卡款或批次当前已不可用于 QSL 建卡。请返回重新选择；已创建卡片不受影响。'
@@ -195,7 +250,7 @@ async function save() {
     !selectedQsos.value.length ||
     !selectedDesign.value ||
     !selectedBatch.value ||
-    selectionBlocked.value
+    (!pendingCreate.value && selectionBlocked.value)
   )
     return
   saving.value = true
@@ -203,18 +258,31 @@ async function save() {
   let createAttempted = false
   try {
     const batch = selectedBatch.value
-    const input = {
+    const input = pendingCreate.value ?? {
       batchId: batch.batchId,
       qsoIds: selectedQsos.value.map((qso) => qso.qsoId),
       qsoVersions: Object.fromEntries(selectedQsos.value.map((qso) => [qso.qsoId, qso.version])),
       designVersion: selectedDesign.value.version,
       batchVersion: batch.version,
     }
+    if (!pendingCreate.value)
+      pendingCreate.value = { ...input, requestId: submission.forBody(input) }
+    if (receivedId.value && !pendingReply.value) {
+      if (!received.data.value) return
+      pendingReply.value = {
+        card: pendingCreate.value,
+        receivedVersion: received.data.value.version,
+        reason: associationReason.value || null,
+      }
+    }
     createAttempted = true
-    const card = await cardApi.createCard(props.instance.callsignId, {
-      ...input,
-      requestId: submission.forBody(input),
-    })
+    const card = pendingReply.value
+      ? await receivedCardApi.replyQsl(
+          props.instance.callsignId,
+          receivedId.value,
+          pendingReply.value,
+        )
+      : await cardApi.createCard(props.instance.callsignId, pendingCreate.value)
     saved.value = true
     saving.value = false
     await router.push({
@@ -223,6 +291,15 @@ async function save() {
       query: { callsignId: props.instance.callsignId },
     })
   } catch (cause) {
+    if (createAttempted) {
+      const failure = writeFailure(cause)
+      uncertainCreate.value = commandMustKeepOriginal(uncertainCreate.value, failure.status)
+      if (!uncertainCreate.value) {
+        pendingCreate.value = undefined
+        pendingReply.value = undefined
+        submission.reset()
+      }
+    }
     await selectionFailed(cause, createAttempted)
   } finally {
     saving.value = false
@@ -240,8 +317,28 @@ async function save() {
       description="当前账号不能创建卡片，可从卡片记录查看已有卡片。"
     />
     <template v-else>
+      <RequestState
+        :loading="received.loading.value"
+        :failure="received.failure.value"
+        @retry="loadReceived"
+      />
+      <VCard v-if="received.data.value" :title="`回卡来源 · ${received.data.value.number}`">
+        <ReceivedFacts :fields="receivedToForm(received.data.value.fields)" />
+        <p class="qsl-mt-3 qsl-text-xs qsl-text-gray-500">
+          请选择真实通联；没有真实QSO时，返回实物详情保留待处理。创建成功后占用一张库存，并同时建立当前关联。
+        </p>
+        <VButton
+          :disabled="busy || !!pendingCreate"
+          :route="{
+            name: 'QslReceivedDetail',
+            params: { receivedId },
+            query: { callsignId: instance.callsignId, ...receivedListQuery(route.query) },
+          }"
+          >返回实物详情</VButton
+        >
+      </VCard>
       <VButton
-        v-if="!instance.blocked"
+        v-if="!instance.blocked && !receivedId"
         type="secondary"
         size="sm"
         :route="{ name: 'QslCardBuilds', query: { callsignId: instance.callsignId } }"
@@ -278,6 +375,13 @@ async function save() {
           >每次创建一张 QSL 卡片，可选多条 QSO；双方完整呼号（含后缀）须分别一致。</span
         >
       </p>
+      <VAlert
+        v-if="pendingCreate"
+        :closable="false"
+        type="warning"
+        title="原建卡请求已保留"
+        description="输入与请求编号已冻结。恢复权限或服务后重试原请求，核对已创建结果；不要另起请求重复建卡。"
+      />
       <VAlert
         v-if="error"
         :closable="false"
@@ -494,6 +598,16 @@ async function save() {
         </div>
       </template>
       <template v-else-if="selectedQsos.length && selectedDesign && selectedBatch">
+        <FormKit
+          v-if="receivedId"
+          v-model="associationReason"
+          type="textarea"
+          label="差异关联原因"
+          help="来物类型、对方完整呼号与卡面存在差异或缺项时必填；完整呼号包含后缀。"
+          maxlength="2000"
+          :disabled="busy || !!pendingCreate"
+          :delay="0"
+        />
         <VCard title="卡款与库存"
           ><div class="qsl-space-y-2 qsl-text-sm qsl-text-gray-700">
             <ImagePreview
@@ -524,13 +638,19 @@ async function save() {
           张库存并进入待制卡状态；提交时重新校验当前库存及每条 QSO 最多属于一张未释放卡。
         </p>
         <div class="qsl-flex qsl-flex-wrap qsl-gap-3">
-          <VButton :disabled="busy" @click="step = 2">返回修改选择</VButton
+          <VButton :disabled="busy || !!pendingCreate" @click="step = 2">返回修改选择</VButton
           ><VButton
             type="secondary"
             :loading="saving"
-            :disabled="busy || selectionBlocked"
+            :disabled="busy || (!pendingCreate && selectionBlocked)"
             @click="save"
-            >确认创建卡片</VButton
+            >{{
+              pendingCreate
+                ? '重试原建卡请求'
+                : receivedId
+                  ? '确认创建一张QSL回卡并关联实物'
+                  : '确认创建卡片'
+            }}</VButton
           >
         </div>
       </template>

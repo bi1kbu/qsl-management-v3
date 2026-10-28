@@ -1,0 +1,96 @@
+{
+  "run": "final",
+  "sourceRun": "verified3",
+  "at": "2026-10-28T06:25:53.126392+00:00",
+  "browser": "independent headless Edge",
+  "viewport": "1440x1100",
+  "readOnly": true,
+  "checks": [
+    {
+      "check": "final ordinary package identity matches readback target",
+      "passed": true
+    },
+    {
+      "check": "final ordinary UI reads the same current link, old link and explicit management unlink history",
+      "passed": true
+    },
+    {
+      "check": "qsl Card identity, version and independent snapshot survive ordinary-package restart",
+      "passed": true
+    },
+    {
+      "check": "qsl final detail keeps received-source provenance separate from absent exchange registration",
+      "passed": true
+    },
+    {
+      "check": "online Card identity, version and independent snapshot survive ordinary-package restart",
+      "passed": true
+    },
+    {
+      "check": "online final detail keeps received-source provenance separate from absent exchange registration",
+      "passed": true
+    },
+    {
+      "check": "offline Card identity, version and independent snapshot survive ordinary-package restart",
+      "passed": true
+    },
+    {
+      "check": "offline final detail keeps received-source provenance separate from absent exchange registration",
+      "passed": true
+    },
+    {
+      "check": "final operator UI keeps hidden receipt identity and source navigation opaque",
+      "passed": true
+    },
+    {
+      "check": "final site read-only inspection retains the authorized source and hidden-state label",
+      "passed": true
+    },
+    {
+      "check": "final candidate comparison displays the Chinese type label rather than the internal field key",
+      "passed": true
+    },
+    {
+      "check": "final UI readback makes zero business write requests",
+      "passed": true
+    },
+    {
+      "check": "final UI readback has zero console errors, page exceptions and unintended HTTP errors",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    "docs/delivery/evidence/m5-04-browser-readback-final-retained-current-history.png",
+    "docs/delivery/evidence/m5-04-browser-readback-final-qsl-retained-source.png",
+    "docs/delivery/evidence/m5-04-browser-readback-final-online-retained-source.png",
+    "docs/delivery/evidence/m5-04-browser-readback-final-offline-retained-source.png",
+    "docs/delivery/evidence/m5-04-browser-readback-final-restricted-retained-source.png",
+    "docs/delivery/evidence/m5-04-browser-readback-final-site-retained-source.png",
+    "docs/delivery/evidence/m5-04-browser-readback-final-chinese-difference-label.png"
+  ],
+  "pluginVersion": "3.0.0-m5.4.1",
+  "passed": true,
+  "testCount": 13,
+  "finishedAt": "2026-10-28T06:26:11.729643+00:00",
+  "visualReview": {
+    "reviewedAt": "2026-10-28T06:26:31.705119+00:00",
+    "reviewedScreenshotCount": 7,
+    "reviewedScreenshots": [
+      "docs/delivery/evidence/m5-04-browser-readback-final-retained-current-history.png",
+      "docs/delivery/evidence/m5-04-browser-readback-final-qsl-retained-source.png",
+      "docs/delivery/evidence/m5-04-browser-readback-final-online-retained-source.png",
+      "docs/delivery/evidence/m5-04-browser-readback-final-offline-retained-source.png",
+      "docs/delivery/evidence/m5-04-browser-readback-final-restricted-retained-source.png",
+      "docs/delivery/evidence/m5-04-browser-readback-final-site-retained-source.png",
+      "docs/delivery/evidence/m5-04-browser-readback-final-chinese-difference-label.png"
+    ],
+    "desktopLayoutVerified": true,
+    "chineseTypeLabelVerified": true,
+    "observations": [
+      "Final ordinary bundle shows the Chinese type label in the candidate comparison.",
+      "Current and historical relationships, QSL and direct online/offline eye snapshots retain their source and UTC facts after actual restart.",
+      "Restricted operator source and relationship remain opaque; superuser read-only site view retains authorized source details."
+    ]
+  }
+}

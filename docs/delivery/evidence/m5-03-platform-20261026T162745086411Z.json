@@ -1,0 +1,88 @@
+{
+  "httpStatus": 200,
+  "report": {
+    "runId": "e0f99134-0302-4198-a89b-d2709e9518c6",
+    "startedAt": "2026-10-26T16:27:43.338169730Z",
+    "finishedAt": "2026-10-26T16:27:45.076505071Z",
+    "scope": "Fresh BI1M503P instances; real Halo storage; fault recovery rebuilds local services/gates in the same JVM, not an actual restart",
+    "passed": true,
+    "checks": [
+      {
+        "name": "long-sequence-sorts-numerically",
+        "passed": true,
+        "evidence": {
+          "numericBoundaries": [
+            9,
+            10,
+            999999,
+            1000000
+          ],
+          "nextAfterSoftDeletedMaximum": 1000001
+        }
+      },
+      {
+        "name": "instance-number-unique-including-soft-deletion",
+        "passed": true,
+        "evidence": {
+          "distinctScopes": 2,
+          "duplicateSoftDeletedRejected": true,
+          "duplicateActiveRejected": true
+        }
+      },
+      {
+        "name": "nullable-current-and-historical-images-persist",
+        "passed": true,
+        "evidence": {
+          "nullablePurposePreserved": true,
+          "historicalImages": 1,
+          "currentImages": 1,
+          "syntheticReferencesOnly": true
+        }
+      },
+      {
+        "name": "real-version-conflict-preserves-newer-record",
+        "passed": true,
+        "evidence": {
+          "newerFactsPreserved": true,
+          "realVersionConflictRejected": true
+        }
+      },
+      {
+        "name": "manual-audit-recovery-preserves-original-event",
+        "passed": true,
+        "evidence": {
+          "repeatRetryUnchanged": true,
+          "originalEventCount": 1,
+          "manualRetryPreservedActorAndTime": true,
+          "sameJvmServiceRecreation": true
+        }
+      },
+      {
+        "name": "received-write-before_write",
+        "passed": true,
+        "evidence": {
+          "receivedGatePaused": true,
+          "sameRequestNumberPreserved": true,
+          "independentLocalCardGateAvailable": true,
+          "recoveredObjects": 1,
+          "persistedAtFailure": false,
+          "sameJvmServiceRecreation": true,
+          "faultPosition": "BEFORE_WRITE"
+        }
+      },
+      {
+        "name": "received-write-after_commit",
+        "passed": true,
+        "evidence": {
+          "receivedGatePaused": true,
+          "sameRequestNumberPreserved": true,
+          "independentLocalCardGateAvailable": true,
+          "recoveredObjects": 1,
+          "persistedAtFailure": true,
+          "sameJvmServiceRecreation": true,
+          "faultPosition": "AFTER_COMMIT"
+        }
+      }
+    ]
+  }
+}

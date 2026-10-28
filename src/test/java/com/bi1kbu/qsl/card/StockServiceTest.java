@@ -31,6 +31,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -321,7 +322,7 @@ class StockServiceTest {
     @Test
     void inventoryCountsAllUnreleasedCardsAndReportsNegativeAvailabilityWithoutUsingReserve() {
         var batch = createBatch(200L, 180L);
-        when(client.countBy(eq(Card.class), any(ListOptions.class))).thenReturn(Mono.just(181L));
+        when(client.countBy(Card.class, occupancyOptions(batch.batchId(), null))).thenReturn(Mono.just(181L));
 
         var result = service.getBatch(alice, "instance-a", batch.batchId()).block();
 
@@ -366,7 +367,7 @@ class StockServiceTest {
 
         assertThatThrownBy(() -> service.getBatch(alice, "instance-a", batch.batchId()).block())
             .hasMessageContaining("503");
-        verify(client, times(1)).countBy(eq(Card.class), any(ListOptions.class));
+        verify(client, times(3)).countBy(eq(Card.class), any(ListOptions.class));
     }
 
     @Test
@@ -681,7 +682,7 @@ class StockServiceTest {
         var request = new StockModels.CreateBatch(UUID.randomUUID().toString(), designId,
             "批次", 20L, 18L);
         var created = service.createBatch(alice, "instance-a", request).block();
-        when(client.countBy(eq(Card.class), any(ListOptions.class))).thenReturn(Mono.just(9L));
+        when(client.countBy(Card.class, occupancyOptions(created.batchId(), null))).thenReturn(Mono.just(9L));
         assertThatThrownBy(() -> service.updateBatch(alice, "instance-a", created.batchId(),
             new StockModels.UpdateBatch(created.version(), "批次", 20L, 8L, true, "核对")).block())
             .hasMessageContaining("409");
@@ -804,7 +805,7 @@ class StockServiceTest {
     }
 
     @Test
-    void unavailableDesignsHaveNoCreatableQslQuantity() {
+    void enabledEyeballDesignsHaveCreatableQuantityAndUnavailableDesignsDoNot() {
         String id = createDesign();
         var batch = summaryBatch(id, 20, 18, true);
         summaryCounts(id, java.util.Map.of(batch.batchId(), 3L));
@@ -813,7 +814,7 @@ class StockServiceTest {
             d = service.updateDesign(alice, "instance-a", id, new StockModels.UpdateDesign(d.version(),
                 d.name(), purpose, null, purpose == CardDesign.Purpose.EYEBALL, null)).block();
             assertThat(service.summaries(alice, "instance-a", java.util.List.of(id)).block().items().getFirst()
-                .creatable()).isZero();
+                .creatable()).isEqualTo(purpose == CardDesign.Purpose.EYEBALL ? 15 : 0);
         }
         d = service.updateDesign(alice, "instance-a", id, new StockModels.UpdateDesign(d.version(),
             d.name(), CardDesign.Purpose.BOTH, null, true, null)).block();
@@ -863,6 +864,202 @@ class StockServiceTest {
         operations.indexesStopped();
         assertThatThrownBy(() -> service.summaries(alice, "instance-a", java.util.List.of(id)).block())
             .hasMessageContaining("索引尚未就绪");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Card.Type.class, names = {"EYEBALL_ONLINE", "EYEBALL_OFFLINE"})
+    void selectableEyeballDesignsUseEyeballAndBothPurposeQuery(Card.Type usage) {
+        String id = createDesign();
+        var original = service.getDesign(alice, "instance-a", id).block();
+        service.updateDesign(alice, "instance-a", id, new StockModels.UpdateDesign(original.version(),
+            original.name(), CardDesign.Purpose.EYEBALL, null, true, null)).block();
+        var options = ListOptions.builder().andQuery(equal("spec.callsignId", "instance-a"))
+            .andQuery(equal("deleted", "false")).andQuery(equal("enabled", "true"))
+            .andQuery(run.halo.app.extension.index.query.Queries.or(equal("purpose", "EYEBALL"),
+                equal("purpose", "BOTH"))).andQuery(equal("auditPending", "false")).build();
+        when(client.listAll(eq(CardDesign.class), eq(options), any(Sort.class)))
+            .thenReturn(reactor.core.publisher.Flux.just(copy(designs.get(id))));
+
+        var result = service.listDesigns(alice, "instance-a", 1, 20, false, true, usage).block();
+        assertThat(result.items()).extracting(StockModels.DesignView::cardDesignId).containsExactly(id);
+        verify(client).listAll(CardDesign.class, options, Sort.unsorted());
+    }
+
+    @ParameterizedTest
+    @MethodSource("cardPurposes")
+    void selectableBatchesAndCreationUseTheSamePurposeRule(CardDesign.Purpose purpose,
+                                                          Card.Type usage, boolean allowed) {
+        String id = createDesign();
+        var original = service.getDesign(alice, "instance-a", id).block();
+        var design = service.updateDesign(alice, "instance-a", id,
+            new StockModels.UpdateDesign(original.version(), original.name(), purpose,
+                null, true, null)).block();
+        var batch = summaryBatch(id, 20, 18, true);
+        when(client.listBy(eq(CardBatch.class), any(ListOptions.class), any(PageRequest.class)))
+            .thenReturn(Mono.just(new ListResult<CardBatch>(1, 20, 1, java.util.List.of(
+                copy(batches.get(batch.batchId()))))));
+        if (allowed) {
+            assertThat(service.listBatches(alice, "instance-a", id, 1, 20, false, true, usage)
+                .block().items()).extracting(StockModels.BatchView::batchId).containsExactly(batch.batchId());
+            var stock = operations.run(() -> service.forNewCard("instance-a", batch.batchId(),
+                design.version(), batch.version(), usage)).block();
+            assertThat(stock.design().getMetadata().getName()).isEqualTo(id);
+            assertThat(stock.batch().getMetadata().getName()).isEqualTo(batch.batchId());
+        } else {
+            assertThatThrownBy(() -> service.listBatches(alice, "instance-a", id, 1, 20,
+                false, true, usage).block()).hasMessageContaining("409");
+            assertThatThrownBy(() -> operations.run(() -> service.forNewCard("instance-a", batch.batchId(),
+                design.version(), batch.version(), usage)).block())
+                .isInstanceOfSatisfying(CardCreationConflict.class, error ->
+                    assertThat(error.reasonCode()).isEqualTo(CardCreationConflict.Reason.STOCK_UNAVAILABLE));
+        }
+    }
+
+    @Test
+    void omittedUsageStillRestrictsSelectableBatchesToQslPurpose() {
+        String id = createDesign();
+        var original = service.getDesign(alice, "instance-a", id).block();
+        service.updateDesign(alice, "instance-a", id, new StockModels.UpdateDesign(original.version(),
+            original.name(), CardDesign.Purpose.EYEBALL, null, true, null)).block();
+        assertThatThrownBy(() -> service.listBatches(alice, "instance-a", id, 1, 20, false, true).block())
+            .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
+                assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                assertThat(error.getReason()).isEqualTo("此卡款当前不可用于新建 QSL 卡片");
+            });
+    }
+
+    @Test
+    void offlineSelectionCannotReadStockWithoutInstancePermission() {
+        when(callsigns.requireAccessible(alice, "instance-a"))
+            .thenReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "无权访问")));
+        assertThatThrownBy(() -> service.listDesigns(alice, "instance-a", 1, 20, false, true,
+            Card.Type.EYEBALL_OFFLINE).block()).hasMessageContaining("403");
+        assertThatThrownBy(() -> service.listBatches(alice, "instance-a", "design-a", 1, 20, false, true,
+            Card.Type.EYEBALL_OFFLINE).block()).hasMessageContaining("403");
+        verify(client, never()).fetch(eq(CardDesign.class), anyString());
+        verify(client, never()).countBy(eq(Card.class), any(ListOptions.class));
+    }
+
+    private static Stream<Arguments> cardPurposes() {
+        return Stream.of(
+            Arguments.of(CardDesign.Purpose.QSL, Card.Type.QSL, true),
+            Arguments.of(CardDesign.Purpose.QSL, Card.Type.EYEBALL_ONLINE, false),
+            Arguments.of(CardDesign.Purpose.EYEBALL, Card.Type.QSL, false),
+            Arguments.of(CardDesign.Purpose.EYEBALL, Card.Type.EYEBALL_ONLINE, true),
+            Arguments.of(CardDesign.Purpose.BOTH, Card.Type.QSL, true),
+            Arguments.of(CardDesign.Purpose.BOTH, Card.Type.EYEBALL_ONLINE, true),
+            Arguments.of(CardDesign.Purpose.QSL, Card.Type.EYEBALL_OFFLINE, false),
+            Arguments.of(CardDesign.Purpose.EYEBALL, Card.Type.EYEBALL_OFFLINE, true),
+            Arguments.of(CardDesign.Purpose.BOTH, Card.Type.EYEBALL_OFFLINE, true));
+    }
+
+    @Test
+    void batchUsageSharesTotalInventoryAndIncludesSoftDeletedUnreleasedCards() {
+        var batch = createBatch(20, 18);
+        var totalOptions = occupancyOptions(batch.batchId(), null);
+        var eyeOptions = occupancyOptions(batch.batchId(), Card.Type.EYEBALL_ONLINE);
+        var offlineOptions = occupancyOptions(batch.batchId(), Card.Type.EYEBALL_OFFLINE);
+        when(client.countBy(Card.class, totalOptions)).thenReturn(Mono.just(12L));
+        when(client.countBy(Card.class, eyeOptions)).thenReturn(Mono.just(4L));
+        when(client.countBy(Card.class, offlineOptions)).thenReturn(Mono.just(3L));
+        org.mockito.Mockito.clearInvocations(client);
+
+        var result = service.getBatch(alice, "instance-a", batch.batchId()).block();
+        assertThat(result.occupied()).isEqualTo(12);
+        assertThat(result.qslOccupied()).isEqualTo(5);
+        assertThat(result.onlineEyeballOccupied()).isEqualTo(4);
+        assertThat(result.offlineEyeballOccupied()).isEqualTo(3);
+        assertThat(result.available()).isEqualTo(6);
+        assertThat(result.anomaly()).isFalse();
+        // No query filters soft deletion; all exclude released cards and other batches/instances.
+        verify(client).countBy(Card.class, totalOptions);
+        verify(client).countBy(Card.class, eyeOptions);
+        verify(client).countBy(Card.class, offlineOptions);
+    }
+
+    @ParameterizedTest
+    @MethodSource("exactOccupancyCounts")
+    void allEyeOccupancyCanExactlyFillTheTotalWithoutOverflow(long total, long online, long offline) {
+        var batch = createBatch(20, 18);
+        when(client.countBy(Card.class, occupancyOptions(batch.batchId(), null))).thenReturn(Mono.just(total));
+        when(client.countBy(Card.class, occupancyOptions(batch.batchId(), Card.Type.EYEBALL_ONLINE)))
+            .thenReturn(Mono.just(online));
+        when(client.countBy(Card.class, occupancyOptions(batch.batchId(), Card.Type.EYEBALL_OFFLINE)))
+            .thenReturn(Mono.just(offline));
+        var result = service.getBatch(alice, "instance-a", batch.batchId()).block();
+        assertThat(result.occupied()).isEqualTo(total);
+        assertThat(result.qslOccupied()).isZero();
+        assertThat(result.onlineEyeballOccupied()).isEqualTo(online);
+        assertThat(result.offlineEyeballOccupied()).isEqualTo(offline);
+        assertThat(result.available()).isEqualTo(18 - total);
+    }
+
+    private static Stream<Arguments> exactOccupancyCounts() {
+        return Stream.of(Arguments.of(0L, 0L, 0L), Arguments.of(3L, 1L, 2L),
+            Arguments.of(Long.MAX_VALUE, Long.MAX_VALUE - 1, 1L));
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidOccupancyCounts")
+    void inconsistentUsageCountsFailInsteadOfInventingAnInventory(long total, long online, long offline) {
+        var batch = createBatch(20, 18);
+        when(client.countBy(Card.class, occupancyOptions(batch.batchId(), null))).thenReturn(Mono.just(total));
+        when(client.countBy(Card.class, occupancyOptions(batch.batchId(), Card.Type.EYEBALL_ONLINE)))
+            .thenReturn(Mono.just(online));
+        when(client.countBy(Card.class, occupancyOptions(batch.batchId(), Card.Type.EYEBALL_OFFLINE)))
+            .thenReturn(Mono.just(offline));
+        assertThatThrownBy(() -> service.getBatch(alice, "instance-a", batch.batchId()).block())
+            .hasMessageContaining("503").hasRootCauseMessage("卡片分类占用计数与总占用不一致");
+    }
+
+    private static Stream<Arguments> invalidOccupancyCounts() {
+        return Stream.of(Arguments.of(3L, 4L, 0L), Arguments.of(-1L, 0L, 0L),
+            Arguments.of(3L, -1L, 0L), Arguments.of(3L, 0L, -1L), Arguments.of(3L, 2L, 2L),
+            Arguments.of(Long.MAX_VALUE, Long.MAX_VALUE, 1L));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Card.Type.class, names = {"EYEBALL_ONLINE", "EYEBALL_OFFLINE"})
+    void missingOrFailedUsageCountNeverReturnsTheKnownTotalAsSuccess(Card.Type usage) {
+        var batch = createBatch(20, 18);
+        when(client.countBy(Card.class, occupancyOptions(batch.batchId(), null))).thenReturn(Mono.just(3L));
+        when(client.countBy(Card.class, occupancyOptions(batch.batchId(), usage))).thenReturn(Mono.empty());
+        assertThatThrownBy(() -> service.getBatch(alice, "instance-a", batch.batchId()).block())
+            .hasMessageContaining("503").hasRootCauseMessage("库存索引未返回计数");
+        when(client.countBy(Card.class, occupancyOptions(batch.batchId(), usage)))
+            .thenReturn(Mono.error(new IllegalStateException("usage index unavailable")));
+        assertThatThrownBy(() -> service.getBatch(alice, "instance-a", batch.batchId()).block())
+            .hasMessageContaining("503").hasRootCauseMessage("usage index unavailable");
+    }
+
+    @Test
+    void newCardStockKeepsVersionFailureAndUnknownBatchReasons() {
+        var batch = createBatch(20, 18);
+        assertThatThrownBy(() -> operations.run(() -> service.forNewCard("instance-a", batch.batchId(),
+            null, batch.version() + 1, Card.Type.QSL)).block())
+            .isInstanceOfSatisfying(CardCreationConflict.class, error -> {
+                assertThat(error.reasonCode()).isEqualTo(CardCreationConflict.Reason.STOCK_CHANGED);
+                assertThat(error.getReason()).isEqualTo("批次已变化，请刷新预览");
+            });
+        assertThatThrownBy(() -> operations.run(() -> service.forNewCard("instance-a", batch.batchId(),
+            100L, batch.version(), Card.Type.EYEBALL_ONLINE)).block())
+            .isInstanceOfSatisfying(CardCreationConflict.class, error -> {
+                assertThat(error.reasonCode()).isEqualTo(CardCreationConflict.Reason.STOCK_CHANGED);
+                assertThat(error.getReason()).isEqualTo("卡款已变化，请刷新预览");
+            });
+        assertThatThrownBy(() -> operations.run(() -> service.forNewCard("instance-b", batch.batchId(),
+            null, null, Card.Type.EYEBALL_ONLINE)).block())
+            .isInstanceOfSatisfying(CardCreationConflict.class, error -> {
+                assertThat(error.reasonCode()).isEqualTo(CardCreationConflict.Reason.STOCK_UNAVAILABLE);
+                assertThat(error.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+            });
+    }
+
+    private static ListOptions occupancyOptions(String batchId, Card.Type usage) {
+        var options = ListOptions.builder().andQuery(equal("spec.callsignId", "instance-a"))
+            .andQuery(equal("spec.batchId", batchId)).andQuery(equal("spec.released", "false"));
+        if (usage != null) { options.andQuery(equal("type", usage.name())); }
+        return options.build();
     }
 
     private StockModels.BatchView summaryBatch(String designId, long total, long initial, boolean enabled) {

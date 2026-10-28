@@ -7,6 +7,9 @@ import com.bi1kbu.qsl.api.QsoInput;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
+import com.bi1kbu.qsl.eyeball.EyeballFields;
+import com.bi1kbu.qsl.eyeball.EyeballExchange;
+import com.bi1kbu.qsl.eyeball.EyeballSources;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.callsign.PermissionNode;
@@ -15,12 +18,14 @@ import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.qso.QsoOperations;
 import com.bi1kbu.qsl.qso.QsoChanges;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
+import com.bi1kbu.qsl.received.ReceivedOperations;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -45,10 +50,13 @@ public class CardService {
     private final ParcelCardRelations parcels;
     private final CardReturns returns;
     private final QsoOperations qsoOperations;
+    private final EyeballSources eyeballSources;
+    private final ReceivedOperations receivedOperations;
+    private final ReceivedCardLinks receivedLinks;
 
     public CardService(ReactiveExtensionClient client, CallsignService callsigns,
                        StockService stock, CardOperations operations, AuditWriter audit,
-                       CardImageService images, QsoOperations qsoOperations) {
+                       CardImageService images, QsoOperations qsoOperations, ReceivedOperations receivedOperations) {
         this.client = client;
         this.callsigns = callsigns;
         this.stock = stock;
@@ -58,6 +66,9 @@ public class CardService {
         this.qsoOperations = qsoOperations;
         this.parcels = new ParcelCardRelations(client);
         this.returns = new CardReturns(client, operations, audit);
+        this.eyeballSources = new EyeballSources(client);
+        this.receivedOperations = receivedOperations;
+        this.receivedLinks = new ReceivedCardLinks(client, callsigns);
     }
 
     public Mono<CardModels.CardView> create(Actor actor, String callsignId, CardModels.CreateCard input) {
@@ -90,54 +101,28 @@ public class CardService {
     private Mono<Card> newCard(Actor actor, String callsignId, String id, String batchId,
                                List<String> qsoIds, Map<String, Long> qsoVersions,
                                Long designVersion, Long batchVersion) {
-        return stock.requireBatch(callsignId, batchId)
-            .onErrorMap(ResponseStatusException.class, error -> error.getStatusCode() == HttpStatus.NOT_FOUND
-                ? new CardCreationConflict(HttpStatus.NOT_FOUND, CardCreationConflict.Reason.STOCK_UNAVAILABLE,
-                    "当前实例中不存在此批次") : error)
-            .flatMap(batch -> stock.inventory(batch)
-            .flatMap(inventory -> {
-                if (batchVersion != null && !batchVersion.equals(batch.getMetadata().getVersion())) {
-                    return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_CHANGED,
-                        "批次已变化，请刷新预览"));
-                }
-                if (batch.getPendingAudit() != null) {
-                    return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
-                        "批次创建审计尚待补记，请先在库存管理中完成补记"));
-                }
-                if (!batch.getSpec().isEnabled() || batch.getSpec().isDeleted()) {
-                    return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
-                        "批次已禁用或软删除，不能新建卡片"));
-                }
-                if (inventory.anomaly()) {
-                    return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
-                        "批次库存出现负数，已暂停建卡，请人工核对"));
-                }
-                if (inventory.available() <= 0) {
-                    return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
-                        "批次可用库存不足"));
-                }
-                return stock.requireDesign(callsignId, batch.getSpec().cardDesignId())
-                    .onErrorMap(ResponseStatusException.class, error -> error.getStatusCode() == HttpStatus.NOT_FOUND
-                        ? new CardCreationConflict(HttpStatus.NOT_FOUND, CardCreationConflict.Reason.STOCK_UNAVAILABLE,
-                            "当前实例中不存在此卡款") : error);
-            })
-            .flatMap(design -> {
-                if (designVersion != null && !designVersion.equals(design.getMetadata().getVersion())) {
-                    return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_CHANGED,
-                        "卡款已变化，请刷新预览"));
-                }
-                if (design.getPendingAudit() != null) {
-                    return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
-                        "卡款创建审计尚待补记，请先在库存管理中完成补记"));
-                }
-                if (!design.getSpec().isEnabled() || design.getSpec().isDeleted()) {
-                    return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
-                        "卡款已禁用或软删除，不能新建卡片"));
-                }
-                if (design.getSpec().effectivePurpose() == CardDesign.Purpose.EYEBALL) {
-                    return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
-                        "此卡款仅用于眼球业务，不能新建 QSL 卡片"));
-                }
+        return draftQslCard(actor, callsignId, id, batchId, qsoIds, qsoVersions, designVersion, batchVersion)
+            .flatMap(this::saveNewCard);
+    }
+
+    /** Caller holds Card and Qso operations through this draft's eventual create. */
+    Mono<Card> draftQslCard(Actor actor, String callsignId, String id, CardModels.CreateCard input) {
+        if (input == null) { throw InputText.invalid("须提供回卡内容"); }
+        String batchId = InputText.required(input.batchId(), "批次编号", 128);
+        var ids = requestedQsoIds(input.qsoIds());
+        var versions = requestedVersions(input.qsoVersions(), ids);
+        requirePreviewVersion(input.designVersion());
+        requirePreviewVersion(input.batchVersion());
+        return draftQslCard(actor, callsignId, id, batchId, ids, versions,
+            input.designVersion(), input.batchVersion());
+    }
+
+    private Mono<Card> draftQslCard(Actor actor, String callsignId, String id, String batchId,
+                                   List<String> qsoIds, Map<String, Long> qsoVersions,
+                                   Long designVersion, Long batchVersion) {
+        return stock.forNewCard(callsignId, batchId, designVersion, batchVersion, Card.Type.QSL)
+            .flatMap(available -> {
+                var design = available.design();
                 if (qsoIds.size() > design.getSpec().effectiveQsoCapacity()) {
                     return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
                         "所选 QSO 数量超过卡款通联容量"));
@@ -165,9 +150,237 @@ public class CardService {
                         changes.add(new AuditEvent.Change("imagePath", null, card.getImage().path()));
                     }
                     card.setPendingAudit(event(card, actor, now, "CREATE", "create", changes));
-                    return operations.write(client.create(card)).flatMap(this::savePendingAudit);
+                    return Mono.just(card);
                 });
+            });
+    }
+
+    public Mono<CardModels.CardView> createEyeball(Actor actor, String callsignId,
+                                                   CardModels.CreateEyeball input) {
+        return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
+            .flatMap(instance -> {
+                String id = RequestIdentity.name("eye-card", callsignId + ":" + actor.username(), input.requestId());
+                String batchId = InputText.required(input.batchId(), "批次编号", 128);
+                String exchangeId = InputText.required(input.exchangeId(), "交换登记编号", 128);
+                requireVersion(input.exchangeVersion());
+                requireVersion(input.designVersion());
+                requireVersion(input.batchVersion());
+                return client.fetch(Card.class, id).flatMap(card -> {
+                    var spec = card.getSpec();
+                    if (card.type() == Card.Type.QSL || !spec.callsignId().equals(callsignId)
+                        || !spec.createdBy().equals(actor.username()) || !spec.batchId().equals(batchId)
+                        || !Objects.equals(card.getEyeball().exchangeId(), exchangeId)) {
+                        return Mono.error(conflict("此请求编号已用于其他眼球建卡内容，请重新发起"));
+                    }
+                    return parcels.forCard(callsignId, id).doOnNext(ParcelCardRelations.Relation::requireNoReturn)
+                        .then(completePending(card, "CREATE")).flatMap(current -> readContent(actor, current));
+                }).switchIfEmpty(Mono.defer(() -> eyeballSources.requireForCard(callsignId, exchangeId,
+                        input.exchangeVersion())
+                    .flatMap(exchange -> draftEyeballCard(actor, callsignId, id, batchId,
+                        input.designVersion(), input.batchVersion(), new Card.EyeballSnapshot(exchangeId,
+                            exchange.getSpec().fields(), exchange.kind(),
+                            exchange.getOffline() == null ? null : exchange.getOffline().occasion()))
+                        .flatMap(this::saveNewCard)))).flatMap(this::cardView);
             }));
+    }
+
+    /** A received-item reply supplies no exchange ID; delivery kind remains explicit. */
+    Mono<Card> draftEyeballCard(Actor actor, String callsignId, String id, String batchId,
+                               Long designVersion, Long batchVersion, Card.EyeballSnapshot source) {
+        requireVersion(designVersion);
+        requireVersion(batchVersion);
+        var fields = EyeballFields.validate(source.fields());
+        String occasion = source.kind() == EyeballExchange.Kind.OFFLINE
+            ? InputText.required(source.occasion(), "交换场合名称", 500)
+            : InputText.optional(source.occasion(), "交换场合名称", 500);
+        if (source.kind() == EyeballExchange.Kind.ONLINE && occasion != null) {
+            throw InputText.invalid("线上眼球卡不保存线下交换场合");
+        }
+        return stock.forNewCard(callsignId, batchId, designVersion, batchVersion,
+            source.kind() == EyeballExchange.Kind.OFFLINE ? Card.Type.EYEBALL_OFFLINE : Card.Type.EYEBALL_ONLINE)
+            .map(available -> {
+                var card = new Card();
+                Instant now = Instant.now();
+                var design = available.design();
+                card.setMetadata(RequestIdentity.metadata(id));
+                card.setSpec(new Card.Spec(callsignId, design.getMetadata().getName(), batchId,
+                    design.getSpec().name(), List.of(), Card.Stage.CREATION, false, false,
+                    null, null, actor.username(), now, actor.username(), now));
+                card.setEyeball(new Card.EyeballSnapshot(source.exchangeId(), fields, source.kind(), occasion));
+                if (card.type() == Card.Type.EYEBALL_OFFLINE) {
+                    card.setHandover(new Card.Handover(Card.HandoverStatus.NOT_HANDED_OVER,
+                        null, null, actor.username(), now));
+                }
+                card.setImage(design.getImage());
+                var changes = new ArrayList<>(List.of(
+                    new AuditEvent.Change("type", null, card.type().name()),
+                    new AuditEvent.Change("cardDesignId", null, card.getSpec().cardDesignId()),
+                    new AuditEvent.Change("batchId", null, batchId),
+                    new AuditEvent.Change("stage", null, Card.Stage.CREATION.name()),
+                    new AuditEvent.Change("released", null, "false"),
+                    new AuditEvent.Change("deleted", null, "false")));
+                if (source.exchangeId() != null) {
+                    changes.add(new AuditEvent.Change("exchangeId", null, source.exchangeId()));
+                }
+                changes.addAll(eyeballChanges(null, fields));
+                if (card.type() == Card.Type.EYEBALL_OFFLINE) {
+                    changes.add(new AuditEvent.Change("eyeball.occasion", null, occasion));
+                    changes.add(new AuditEvent.Change("handover.status", null, "NOT_HANDED_OVER"));
+                }
+                if (card.getImage() != null) {
+                    changes.add(new AuditEvent.Change("imageAttachmentName", null, card.getImage().attachmentName()));
+                    changes.add(new AuditEvent.Change("imagePath", null, card.getImage().path()));
+                }
+                card.setPendingAudit(event(card, actor, now, "CREATE", "create", changes));
+                return card;
+            });
+    }
+
+    Mono<Card> saveNewCard(Card card) {
+        return operations.write(client.create(card)).flatMap(this::savePendingAudit);
+    }
+
+    Mono<Card> replayCreation(Actor actor, Card card) {
+        return requireReadableCard(actor, card.getSpec().callsignId(), card.getMetadata().getName())
+            .flatMap(current -> parcels.forCard(current.getSpec().callsignId(), current.getMetadata().getName())
+                .doOnNext(ParcelCardRelations.Relation::requireNoReturn)
+                .then(current.getPendingAudit() != null && "CREATE".equals(current.getPendingAudit().action())
+                    ? savePendingAudit(current) : Mono.just(current)))
+            .flatMap(current -> readContent(actor, current));
+    }
+
+    public Mono<CardModels.CardView> editEyeball(Actor actor, String callsignId, String cardId,
+                                                CardModels.EditEyeball input) {
+        return operations.run(() -> receivedOperations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
+            .flatMap(instance -> requireCard(callsignId, cardId).flatMap(card ->
+                parcels.forCard(callsignId, cardId).flatMap(relation -> {
+                    relation.requireNoReturn();
+                    requireVersion(input.version());
+                    requireNoPending(card);
+                    requireActive(card);
+                    if (card.type() == Card.Type.QSL) {
+                        return Mono.error(conflict("此入口仅用于眼球卡内容"));
+                    }
+                    requireUnhanded(card);
+                    if (card.getSpec().stage() == Card.Stage.MADE) {
+                        return Mono.error(conflict("已完成制卡的内容不能直接编辑，须按退回流程处理"));
+                    }
+                    relation.requireUnpacked();
+                    matchVersion(card, input.version());
+                    var fields = EyeballFields.validate(input.fields());
+                    String occasion = card.type() == Card.Type.EYEBALL_OFFLINE
+                        ? InputText.required(input.occasion(), "交换场合名称", 500)
+                        : InputText.optional(input.occasion(), "交换场合名称", 500);
+                    if (card.type() == Card.Type.EYEBALL_ONLINE && occasion != null) {
+                        throw InputText.invalid("线上眼球卡不保存线下交换场合");
+                    }
+                    var changes = new ArrayList<>(eyeballChanges(card.getEyeball().fields(), fields));
+                    if (!Objects.equals(card.getEyeball().occasion(), occasion)) {
+                        changes.add(new AuditEvent.Change("eyeball.occasion", card.getEyeball().occasion(), occasion));
+                    }
+                    if (changes.isEmpty()) { return readContent(actor, card); }
+                    Instant now = Instant.now();
+                    var proposed = new Card();
+                    proposed.setSpec(card.getSpec().editedBy(actor.username(), now));
+                    proposed.setEyeball(new Card.EyeballSnapshot(card.getEyeball().exchangeId(), fields,
+                        card.getEyeball().kind(), occasion));
+                    return receivedLinks.requireCardEdit(card, proposed).then(Mono.defer(() -> {
+                        card.setEyeball(proposed.getEyeball());
+                        card.setSpec(proposed.getSpec());
+                        card.setPendingAudit(event(card, actor, now, "MANUAL_UPDATE", "edit:" + input.version(), changes));
+                        return operations.write(client.update(card)).flatMap(this::savePendingAudit);
+                    }));
+                })).flatMap(this::cardView))));
+    }
+
+    private static List<AuditEvent.Change> eyeballChanges(EyeballFields before, EyeballFields after) {
+        return java.util.stream.Stream.of(
+            new AuditEvent.Change("eyeball.stationCallsign", before == null ? null : before.stationCallsign(), after.stationCallsign()),
+            new AuditEvent.Change("eyeball.call", before == null ? null : before.call(), after.call()),
+            new AuditEvent.Change("eyeball.exchangeDate", before == null ? null : before.exchangeDate(), after.exchangeDate()),
+            new AuditEvent.Change("eyeball.exchangeTime", before == null ? null : before.exchangeTime(), after.exchangeTime()),
+            new AuditEvent.Change("eyeball.location", before == null ? null : before.location(), after.location()),
+            new AuditEvent.Change("eyeball.message", before == null ? null : before.message(), after.message()))
+            .filter(change -> !Objects.equals(change.before(), change.after())).toList();
+    }
+
+    public Mono<CardModels.CardView> recordHandover(Actor actor, String callsignId, String cardId,
+                                                    CardModels.ChangeHandover input) {
+        return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
+            .then(Mono.defer(() -> requireCard(callsignId, cardId))).flatMap(card -> {
+                requireVersion(input.version());
+                if (card.type() != Card.Type.EYEBALL_OFFLINE) { throw conflict("只有线下眼球卡可以记录面交"); }
+                if (card.getSpec().released()) { throw conflict("已释放卡片不能记录面交"); }
+                if (input.status() == null) { throw InputText.invalid("请选择面交状态"); }
+                String date = InputText.optional(input.date(), "实际面交UTC日期", 10);
+                String time = InputText.optional(input.time(), "实际面交UTC时间", 8);
+                if (input.status() == Card.HandoverStatus.HANDED_OVER) {
+                    if (card.getSpec().stage() != Card.Stage.MADE || card.getProduction() == null) {
+                        throw conflict("须先确认实际完成制卡，才能记录已面交");
+                    }
+                    var facts = card.getEyeball().fields();
+                    var normalized = EyeballFields.validate(new EyeballFields(facts.stationCallsign(),
+                        facts.call(), date, time, null, null));
+                    date = normalized.exchangeDate();
+                    time = normalized.exchangeTime();
+                } else if (date != null || time != null) {
+                    throw InputText.invalid("未面交或未知不能填写实际面交日期时间");
+                }
+                var before = card.getHandover();
+                if (before.status() == input.status() && Objects.equals(before.date(), date)
+                    && Objects.equals(before.time(), time)) {
+                    return completePending(card, "RECORD_HANDOVER").flatMap(current -> readContent(actor, current));
+                }
+                if (before.status() == Card.HandoverStatus.HANDED_OVER) {
+                    throw conflict("已面交事实不能撤销或改写；可补充独立说明");
+                }
+                requireNoPending(card);
+                matchVersion(card, input.version());
+                Instant now = Instant.now();
+                card.setHandover(new Card.Handover(input.status(), date, time, actor.username(), now));
+                card.setSpec(card.getSpec().editedBy(actor.username(), now));
+                card.setPendingAudit(event(card, actor, now, "RECORD_HANDOVER", "handover:" + input.version(),
+                    java.util.stream.Stream.of(
+                        new AuditEvent.Change("handover.status", before.status().name(), input.status().name()),
+                        new AuditEvent.Change("handover.date", before.date(), date),
+                        new AuditEvent.Change("handover.time", before.time(), time),
+                        new AuditEvent.Change("handover.actor", before.actor(), actor.username()),
+                        new AuditEvent.Change("handover.at", before.at().toString(), now.toString()))
+                        .filter(change -> !Objects.equals(change.before(), change.after())).toList()));
+                return operations.write(client.update(card)).flatMap(this::savePendingAudit);
+            }).flatMap(this::cardView));
+    }
+
+    public Mono<CardModels.EyeballCardSummary> eyeballSummary(Actor actor, String callsignId, String exchangeId) {
+        return operations.run(() -> callsigns.requireAccessible(actor, callsignId)
+            .then(Mono.defer(() -> eyeballSources.requireExisting(callsignId, exchangeId))).flatMap(exchange -> {
+                if (exchange.kind() != EyeballExchange.Kind.OFFLINE) {
+                    throw InputText.invalid("面交汇总只适用于线下交换登记");
+                }
+                String id = exchange.getMetadata().getName();
+                return exchangeCount(callsignId, id, false, null).flatMap(total ->
+                    exchangeCount(callsignId, id, false, Card.HandoverStatus.NOT_HANDED_OVER).flatMap(waiting ->
+                    exchangeCount(callsignId, id, false, Card.HandoverStatus.HANDED_OVER).flatMap(handed ->
+                    exchangeCount(callsignId, id, false, Card.HandoverStatus.UNKNOWN).flatMap(unknown ->
+                    exchangeCount(callsignId, id, true, null).map(released -> {
+                        if (waiting > total || handed > total - waiting || unknown != total - waiting - handed) {
+                            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "面交分类计数不一致，请核对数据和索引");
+                        }
+                        return new CardModels.EyeballCardSummary(id, total, waiting, handed, unknown, released);
+                    })))));
+            }));
+    }
+
+    private Mono<Long> exchangeCount(String callsignId, String id, boolean released, Card.HandoverStatus status) {
+        var options = ListOptions.builder().andQuery(equal("spec.callsignId", callsignId))
+            .andQuery(equal("exchangeId", id)).andQuery(equal("type", Card.Type.EYEBALL_OFFLINE.name()))
+            .andQuery(equal("spec.released", Boolean.toString(released)));
+        if (status != null) { options.andQuery(equal("handoverStatus", status.name())); }
+        return client.countBy(Card.class, options.build())
+            .filter(count -> count >= 0)
+            .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "面交计数未返回有效结果")))
+            .onErrorMap(error -> error instanceof ResponseStatusException ? error
+                : new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "面交计数失败", error));
     }
 
     private Mono<Card.QsoSnapshot> snapshot(String callsignId, String qsoId, Long expectedVersion) {
@@ -306,14 +519,14 @@ public class CardService {
                 .flatMap(result -> parcels.deliveries(callsignId).map(deliveries ->
                     new CardModels.Cards(result.getItems().stream()
                         .map(card -> CardModels.CardListItem.from(card,
-                            deliveries.getOrDefault(card.getMetadata().getName(), CardQuery.Delivery.UNPACKED)))
+                            cardDelivery(card, deliveries)))
                         .toList(), query.page(), query.size(), result.getTotal())));
         }
         return client.listAll(Card.class, options, CARD_ORDER)
             .collectList().onErrorMap(error -> unavailableCardList(error))
             .flatMap(cards -> parcels.deliveries(callsignId).map(deliveries -> {
                 var matched = cards.stream().filter(card -> query.delivery() ==
-                    deliveries.getOrDefault(card.getMetadata().getName(), CardQuery.Delivery.UNPACKED)).toList();
+                    cardDelivery(card, deliveries)).toList();
                 int from = (int) Math.min((long) (query.page() - 1) * query.size(), matched.size());
                 int to = (int) Math.min((long) from + query.size(), matched.size());
                 return new CardModels.Cards(matched.subList(from, to).stream()
@@ -328,6 +541,17 @@ public class CardService {
                 "卡片索引不可用，无法查询卡片列表", error);
     }
 
+    private static CardQuery.Delivery cardDelivery(Card card, Map<String, CardQuery.Delivery> parcels) {
+        if (card.type() != Card.Type.EYEBALL_OFFLINE) {
+            return parcels.getOrDefault(card.getMetadata().getName(), CardQuery.Delivery.UNPACKED);
+        }
+        return switch (card.getHandover().status()) {
+            case NOT_HANDED_OVER -> CardQuery.Delivery.OFFLINE_PENDING;
+            case HANDED_OVER -> CardQuery.Delivery.HANDED_OVER;
+            case UNKNOWN -> CardQuery.Delivery.OFFLINE_UNKNOWN;
+        };
+    }
+
     public Mono<CardModels.CardView> edit(Actor actor, String callsignId, String cardId,
                                         CardModels.EditCard input) {
         return editSnapshot(actor, callsignId, cardId, null, input);
@@ -335,7 +559,7 @@ public class CardService {
 
     public Mono<CardModels.CardView> editSnapshot(Actor actor, String callsignId, String cardId,
                                                  String qsoId, CardModels.EditCard input) {
-        return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
+        return operations.run(() -> receivedOperations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
             .flatMap(instance ->
             requireCard(callsignId, cardId).flatMap(card -> parcels.forCard(callsignId, cardId).flatMap(relation -> {
                 relation.requireNoReturn();
@@ -348,6 +572,9 @@ public class CardService {
                     return Mono.error(conflict("已完成制卡的内容不能直接编辑，须按退回流程处理"));
                 }
                 matchVersion(card, input.version());
+                if (card.type() != Card.Type.QSL) {
+                    return Mono.error(conflict("眼球卡请使用眼球内容编辑入口"));
+                }
                 if (qsoId == null && spec.qsoSnapshots().size() != 1) {
                     return Mono.error(conflict("当前编辑入口仅支持单条 QSO 卡片"));
                 }
@@ -366,10 +593,14 @@ public class CardService {
                     return readContent(actor, card);
                 }
                 Instant now = Instant.now();
-                card.setSpec(spec.editedContentBy(selectedId, fields, actor.username(), now));
-                card.setPendingAudit(event(card, actor, now, "MANUAL_UPDATE", "edit:" + input.version(), changes));
-                return operations.write(client.update(card)).flatMap(this::savePendingAudit);
-            })).flatMap(this::cardView)));
+                var proposed = new Card();
+                proposed.setSpec(spec.editedContentBy(selectedId, fields, actor.username(), now));
+                return receivedLinks.requireCardEdit(card, proposed).then(Mono.defer(() -> {
+                    card.setSpec(proposed.getSpec());
+                    card.setPendingAudit(event(card, actor, now, "MANUAL_UPDATE", "edit:" + input.version(), changes));
+                    return operations.write(client.update(card)).flatMap(this::savePendingAudit);
+                }));
+            })).flatMap(this::cardView))));
     }
 
     public Mono<CardModels.CardView> complete(Actor actor, String callsignId, String cardId,
@@ -455,6 +686,7 @@ public class CardService {
                 if (card.getSpec().released()) {
                     return completePending(card, "RELEASE").flatMap(current -> readContent(actor, current));
                 }
+                requireUnhanded(card);
                 relation.requireUnpacked();
                 requireNoPending(card);
                 if (card.getSpec().stage() != Card.Stage.CREATION) {
@@ -463,10 +695,15 @@ public class CardService {
                 matchVersion(card, input.version());
                 Instant now = Instant.now();
                 String currentQsoIds = String.join(",", card.getSpec().currentQsoIds().stream().sorted().toList());
+                String exchangeId = card.currentExchangeId();
                 card.setSpec(card.getSpec().releasedBy(actor.username(), now));
-                card.setPendingAudit(event(card, actor, now, "RELEASE", "release", List.of(
+                var changes = new ArrayList<>(List.of(
                     new AuditEvent.Change("released", "false", "true"),
-                    new AuditEvent.Change("currentQsoIds", currentQsoIds, ""))));
+                    new AuditEvent.Change("currentQsoIds", currentQsoIds, "")));
+                if (exchangeId != null) {
+                    changes.add(new AuditEvent.Change("currentExchangeId", exchangeId, null));
+                }
+                card.setPendingAudit(event(card, actor, now, "RELEASE", "release", changes));
                 return operations.write(client.update(card)).flatMap(this::savePendingAudit);
             })).flatMap(this::cardView)));
     }
@@ -521,6 +758,26 @@ public class CardService {
                                     } else if (card.getProduction() != null) { allowed.add("PACK"); }
                                 }
                             } else { blocking = "卡片仍在包裹中，须从原包裹退回制卡"; }
+                        }
+                    }
+                    if (!relation.returnPending() && card.getPendingAudit() == null
+                        && card.type() == Card.Type.EYEBALL_OFFLINE && !spec.released()) {
+                        allowed.remove("PACK");
+                        var handover = card.getHandover().status();
+                        if (card.handoverLocksContent()) {
+                            allowed.removeAll(java.util.Set.of("EDIT", "RETURN_TO_PRODUCTION", "RETURN_TO_CREATION", "RELEASE"));
+                        }
+                        if (handover == Card.HandoverStatus.HANDED_OVER) {
+                            allowed.remove("COMPLETE");
+                            blocking = "卡片已面交，内容和实际面交时间冻结，可补独立说明";
+                        } else {
+                            if (handover == Card.HandoverStatus.UNKNOWN) {
+                                allowed.add("VERIFY_NOT_HANDED_OVER");
+                                blocking = "面交情况未知，须先核实才能更正卡面、退回或释放";
+                            } else { allowed.add("MARK_HANDOVER_UNKNOWN"); }
+                            if (spec.stage() == Card.Stage.MADE && card.getProduction() != null) {
+                                allowed.add("CONFIRM_HANDOVER");
+                            }
                         }
                     }
                     if (!permissions.p03Operate()) {
@@ -589,7 +846,7 @@ public class CardService {
                     "无权查看已软删除的卡片"))));
     }
 
-    private Mono<CardModels.CardView> cardView(Card card) {
+    Mono<CardModels.CardView> cardView(Card card) {
         return images.view(card.getImage()).map(image -> CardModels.CardView.from(card, image))
             .defaultIfEmpty(CardModels.CardView.from(card, null));
     }
@@ -611,6 +868,12 @@ public class CardService {
     private static void requireNoPending(Card card) {
         if (card.getPendingAudit() != null) {
             throw conflict("卡片尚有操作审计待补记，请先通过审计补记接口完成核对");
+        }
+    }
+
+    private static void requireUnhanded(Card card) {
+        if (card.handoverLocksContent()) {
+            throw conflict("已面交或面交未知的卡片不能更正内容、退回或释放");
         }
     }
 

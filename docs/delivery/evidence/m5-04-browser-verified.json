@@ -1,0 +1,50 @@
+{
+  "run": "verified",
+  "at": "2026-10-28T05:47:03.783307+00:00",
+  "browser": "independent headless Edge",
+  "viewport": "1440x1100",
+  "scope": "desktop owner/manager and restricted operator source visibility; no release/relink permission case",
+  "checks": [
+    {
+      "check": "actual installed ordinary package matches requested browser target",
+      "passed": true
+    }
+  ],
+  "errors": [
+    {
+      "kind": "http",
+      "context": "owner-manager",
+      "status": 503,
+      "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-949d3feb-e4c7-3846-8401-02feb23c0885/received-items/received-item-bc4dc93e-5170-3399-86aa-3d012acff10a/card-links"
+    },
+    {
+      "kind": "consoleerror",
+      "context": "owner-manager",
+      "message": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "kind": "http",
+      "context": "owner-manager",
+      "status": 503,
+      "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-949d3feb-e4c7-3846-8401-02feb23c0885/received-items/received-item-bc4dc93e-5170-3399-86aa-3d012acff10a/card-links"
+    },
+    {
+      "kind": "consoleerror",
+      "context": "owner-manager",
+      "message": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    }
+  ],
+  "screenshots": [],
+  "pluginVersion": "3.0.0-m5.4.0",
+  "failure": {
+    "stage": "manual candidate comparison and required difference reason",
+    "type": "TimeoutError"
+  },
+  "failureScreenshotUnavailable": true,
+  "passed": false,
+  "testCount": 1,
+  "finishedAt": "2026-10-28T05:47:29.987971+00:00",
+  "diagnosticScreenshots": [
+    "docs/delivery/evidence/m5-04-browser-verified-index-unavailable.png"
+  ]
+}

@@ -1,0 +1,276 @@
+package com.bi1kbu.qsl.received;
+
+import static run.halo.app.extension.index.query.Queries.equal;
+
+import com.bi1kbu.qsl.api.InputText;
+import com.bi1kbu.qsl.card.CardOperations;
+import com.bi1kbu.qsl.card.ReceivedCardLinks;
+import com.bi1kbu.qsl.api.RequestIdentity;
+import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.audit.AuditWriter;
+import com.bi1kbu.qsl.callsign.CallsignService;
+import com.bi1kbu.qsl.callsign.CallsignInstance;
+import com.bi1kbu.qsl.callsign.PermissionNode;
+import com.bi1kbu.qsl.security.AccessControl.Actor;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
+import reactor.core.publisher.Mono;
+import run.halo.app.extension.ListOptions;
+import run.halo.app.extension.PageRequestImpl;
+import run.halo.app.extension.ReactiveExtensionClient;
+
+@Component
+public class ReceivedService {
+    private final ReactiveExtensionClient client;
+    private final CallsignService callsigns;
+    private final ReceivedOperations operations;
+    private final AuditWriter audit;
+    private final ReceivedImages images;
+    private final CardOperations cardOperations;
+    private final ReceivedCardLinks cardLinks;
+
+    public ReceivedService(ReactiveExtensionClient client, CallsignService callsigns,
+                           ReceivedOperations operations, AuditWriter audit, ReceivedImages images,
+                           CardOperations cardOperations, ReceivedCardLinks cardLinks) {
+        this.client = client;
+        this.callsigns = callsigns;
+        this.operations = operations;
+        this.audit = audit;
+        this.images = images;
+        this.cardOperations = cardOperations;
+        this.cardLinks = cardLinks;
+    }
+
+    public Mono<ReceivedModels.Page> list(Actor actor, String callsignId, int page, int size,
+                                         boolean deleted, ReceivedItem.Kind kind, String number,
+                                         String call, String from, String to) {
+        return operations.run(() -> (deleted ? requireHiddenRead(actor, callsignId)
+            : callsigns.requireAccessible(actor, callsignId)).flatMap(instance -> {
+                var query = ReceivedQuery.of(kind, number, call, from, to, page, size);
+                return client.listBy(ReceivedItem.class, query.options(callsignId, deleted),
+                        PageRequestImpl.of(page, size, ReceivedQuery.sort()))
+                    .map(result -> new ReceivedModels.Page(result.getItems().stream()
+                        .map(ReceivedModels.Summary::from).toList(), page, size, result.getTotal()));
+            }));
+    }
+
+    public Mono<ReceivedModels.View> get(Actor actor, String callsignId, String id) {
+        return operations.run(() -> callsigns.requireAccessible(actor, callsignId)
+            .then(Mono.defer(() -> fetch(callsignId, id))).flatMap(value -> visible(actor, value))
+            .flatMap(value -> readContent(actor, value)).flatMap(this::view));
+    }
+
+    public Mono<ReceivedModels.Summary> status(Actor actor, String callsignId, String id) {
+        // Direct reads still let the caller establish an uncertain write's persisted outcome.
+        return callsigns.requireAccessible(actor, callsignId).then(Mono.defer(() -> fetch(callsignId, id)))
+            .flatMap(value -> visible(actor, value)).map(ReceivedModels.Summary::from);
+    }
+
+    public Mono<ReceivedModels.View> create(Actor actor, String callsignId, ReceivedModels.Create input) {
+        return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
+            .flatMap(instance -> {
+                var fields = ReceivedFields.validate(input.fields());
+                var selected = ReceivedImages.normalize(input.images());
+                String digest = digest(fields, selected);
+                String id = RequestIdentity.name("received-item", callsignId + ":" + actor.username(), input.requestId());
+                return client.fetch(ReceivedItem.class, id).flatMap(value -> {
+                    if (!value.getSpec().callsignId().equals(callsignId)
+                        || !value.getSpec().createdBy().equals(actor.username())
+                        || !digest.equals(value.getCreationDigest())) {
+                        return Mono.error(conflict("请求编号已用于其他收到实物内容，请重新发起"));
+                    }
+                    // Replays use original command identity, never current attachment availability or later edit audit.
+                    return visible(actor, value).flatMap(current -> current.getPendingAudit() != null
+                        && "CREATE".equals(current.getPendingAudit().action()) ? finishAudit(current) : Mono.just(current))
+                        .flatMap(current -> readContent(actor, current));
+                }).switchIfEmpty(Mono.defer(() -> images.select(actor, selected, List.of()).flatMap(references ->
+                    nextSequence(callsignId).flatMap(sequence -> {
+                        Instant now = Instant.now();
+                        var value = new ReceivedItem();
+                        value.setMetadata(RequestIdentity.metadata(id));
+                        value.setSpec(new ReceivedItem.Spec(callsignId, sequence, fields,
+                            actor.username(), now, actor.username(), now));
+                        value.setImages(references);
+                        value.setCreationDigest(digest);
+                        return save(value, null, actor, now, "CREATE", "create");
+                    })))).flatMap(this::view);
+            }));
+    }
+
+    public Mono<ReceivedModels.View> edit(Actor actor, String callsignId, String id, ReceivedModels.Edit input) {
+        return cardOperations.run(() -> operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
+            .then(Mono.defer(() -> fetch(callsignId, id))).flatMap(value -> visible(actor, value)).flatMap(value -> {
+                version(value, input.version());
+                if (value.isSoftDeleted()) { throw conflict("已软删除的收到实物不能更正"); }
+                var fields = ReceivedFields.validate(input.fields());
+                var selected = ReceivedImages.normalize(input.images());
+                return cardLinks.requireReceivedEdit(value, fields)
+                    .then(images.select(actor, selected, value.getImages())).flatMap(references -> {
+                    var before = Data.from(value);
+                    if (fields.equals(before.fields()) && references.equals(before.images())) {
+                        return readContent(actor, value);
+                    }
+                    Instant now = Instant.now();
+                    var s = value.getSpec();
+                    value.setSpec(new ReceivedItem.Spec(callsignId, s.sequence(), fields,
+                        s.createdBy(), s.createdAt(), actor.username(), now));
+                    value.setImageHistory(ReceivedImages.history(value.getImages(), value.getImageHistory(), references));
+                    value.setImages(references);
+                    return save(value, before, actor, now, "UPDATE", "edit:" + input.version());
+                });
+            }).flatMap(this::view)));
+    }
+
+    public Mono<ReceivedModels.Summary> softDelete(Actor actor, String callsignId, String id, ReceivedModels.Delete input) {
+        return operations.run(() -> callsigns.requireManagement(actor, callsignId, PermissionNode.P03)
+            .then(Mono.defer(() -> fetch(callsignId, id))).flatMap(value -> {
+                version(value, input.version());
+                if (value.isSoftDeleted()) { return Mono.just(value); }
+                var before = Data.from(value);
+                Instant now = Instant.now();
+                var s = value.getSpec();
+                value.setSpec(new ReceivedItem.Spec(callsignId, s.sequence(), s.fields(),
+                    s.createdBy(), s.createdAt(), actor.username(), now));
+                value.setSoftDeleted(true);
+                return save(value, before, actor, now, "SOFT_DELETE", "delete:" + input.version());
+            }).map(ReceivedModels.Summary::from));
+    }
+
+    public Mono<ReceivedModels.Summary> retryAudit(Actor actor, String callsignId, String id) {
+        return operations.run(() -> callsigns.requireAuditRecovery(actor, callsignId, PermissionNode.P03)
+            .then(Mono.defer(() -> fetch(callsignId, id))).flatMap(value -> visible(actor, value))
+            .flatMap(this::finishAudit).map(ReceivedModels.Summary::from));
+    }
+
+    private Mono<Long> nextSequence(String callsignId) {
+        return client.listBy(ReceivedItem.class, ListOptions.builder()
+                .andQuery(equal("spec.callsignId", callsignId)).build(),
+                PageRequestImpl.of(1, 1, Sort.by(Sort.Order.desc("spec.sequence"))))
+            .map(result -> {
+                if (result.getItems().isEmpty()) {
+                    if (result.getTotal() != 0) { throw unavailable("收到实物序号查询不完整，不能继续发号"); }
+                    return 1L;
+                }
+                Long max = result.getItems().getFirst().getSpec().sequence();
+                if (max == null || max < 1) { throw unavailable("收到实物现有序号无效，不能继续发号"); }
+                if (max == Long.MAX_VALUE) { throw conflict("收到实物编号已达支持上限，不能继续发号"); }
+                return max + 1;
+            });
+    }
+
+    private Mono<ReceivedItem> fetch(String callsignId, String id) {
+        return client.fetch(ReceivedItem.class, id).filter(value -> value.getSpec().callsignId().equals(callsignId))
+            .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "本实例中不存在此收到实物记录")));
+    }
+
+    private Mono<ReceivedItem> visible(Actor actor, ReceivedItem value) {
+        return value.isSoftDeleted()
+            ? requireHiddenRead(actor, value.getSpec().callsignId()).thenReturn(value)
+            : Mono.just(value);
+    }
+
+    private Mono<CallsignInstance> requireHiddenRead(Actor actor, String callsignId) {
+        return callsigns.requireAccessible(actor, callsignId).flatMap(instance -> callsigns.permissions(actor, instance)
+            .flatMap(granted -> granted.p03Manage() || (instance.getSpec().blocked() && granted.readAudit())
+                ? Mono.just(instance) : Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "无权读取此实例已软删除的收到实物记录"))));
+    }
+
+    private static void version(ReceivedItem value, Long version) {
+        if (version == null || version < 0) { throw InputText.invalid("须提供当前收到实物版本"); }
+        if (value.getPendingAudit() != null) { throw conflict("收到实物尚有审计待补记，请先补记"); }
+        if (!version.equals(value.getMetadata().getVersion())) { throw conflict("收到实物已修改，请重新读取后操作"); }
+    }
+
+    private Mono<ReceivedModels.View> view(ReceivedItem value) {
+        return images.view(value.getImages()).zipWith(images.view(value.getImageHistory()))
+            .map(result -> ReceivedModels.View.from(value, result.getT1(), result.getT2()));
+    }
+
+    private Mono<ReceivedItem> save(ReceivedItem value, Data before, Actor actor, Instant now,
+                                     String action, String command) {
+        var changes = changes(before, Data.from(value));
+        if (before == null) {
+            changes.addFirst(new AuditEvent.Change("sequence", null, value.getSpec().sequence().toString()));
+        }
+        value.setPendingAudit(event(value, actor, now, action, command, changes));
+        return operations.write(before == null ? client.create(value) : client.update(value)).flatMap(this::finishAudit);
+    }
+
+    private Mono<ReceivedItem> finishAudit(ReceivedItem value) {
+        if (value.getPendingAudit() == null) { return Mono.just(value); }
+        return audit.append(value.getPendingAudit()).then(Mono.defer(() -> {
+            value.setPendingAudit(null);
+            return operations.write(client.update(value));
+        })).onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+            "收到实物已保存，审计追加或确认失败；请查询记录状态并补记，勿重复新建", error));
+    }
+
+    private Mono<ReceivedItem> readContent(Actor actor, ReceivedItem value) {
+        return audit.append(event(value, actor, Instant.now(), "READ_CONTENT", "read:" + UUID.randomUUID(), List.of()))
+            .onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                "读取审计保存失败，本次未返回实物内容；可通过状态接口核对记录", error)).thenReturn(value);
+    }
+
+    private static AuditEvent event(ReceivedItem value, Actor actor, Instant now, String action,
+                                      String command, List<AuditEvent.Change> changes) {
+        String id = value.getMetadata().getName();
+        return new AuditEvent(id + ":" + command, now, actor.username(), value.getSpec().callsignId(),
+            "ReceivedItem", id, action, changes);
+    }
+
+    private static List<AuditEvent.Change> changes(Data before, Data after) {
+        String[] names = {"fields.kind", "fields.call", "fields.receivedDate", "fields.name", "fields.note",
+            "images", "imageHistory", "softDeleted"};
+        var old = before == null ? new String[names.length] : before.values();
+        var next = after.values();
+        var result = new ArrayList<AuditEvent.Change>();
+        for (int index = 0; index < names.length; index++) {
+            if (!Objects.equals(old[index], next[index])) {
+                result.add(new AuditEvent.Change(names[index], old[index], next[index]));
+            }
+        }
+        return result;
+    }
+
+    private static String digest(ReceivedFields fields, List<ReceivedModels.ImageInput> selected) {
+        var values = new ArrayList<String>();
+        values.add(fields.kind().name());
+        values.add(fields.call());
+        values.add(fields.receivedDate());
+        values.add(fields.name());
+        values.add(fields.note());
+        values.add(Integer.toString(selected.size()));
+        for (var image : selected) {
+            values.add(image.attachmentName());
+            values.add(image.side().name());
+            values.add(image.purpose());
+        }
+        return RequestIdentity.digest(values.toArray(String[]::new));
+    }
+
+    private record Data(ReceivedFields fields, List<ReceivedImage> images, List<ReceivedImage> history, boolean deleted) {
+        static Data from(ReceivedItem value) {
+            return new Data(value.getSpec().fields(), value.getImages(), value.getImageHistory(), value.isSoftDeleted());
+        }
+        String[] values() {
+            return new String[] {fields.kind().name(), fields.call(), fields.receivedDate(), fields.name(), fields.note(),
+                images.toString(), history.toString(), Boolean.toString(deleted)};
+        }
+    }
+
+    private static ResponseStatusException conflict(String message) {
+        return new ResponseStatusException(HttpStatus.CONFLICT, message);
+    }
+
+    private static ResponseStatusException unavailable(String message) {
+        return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, message);
+    }
+}

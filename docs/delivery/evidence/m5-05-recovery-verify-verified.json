@@ -1,0 +1,48 @@
+{
+  "run": "verified",
+  "command": "verify",
+  "at": "2026-10-28T13:39:28.358588+00:00",
+  "passed": true,
+  "checks": [
+    {
+      "check": "the same ordinary plugin version starts in the restored target",
+      "passed": true
+    },
+    {
+      "check": "original native attachment metadata and stable references restore exactly",
+      "passed": true
+    },
+    {
+      "check": "original Card, current and historical received-image bytes are read from 8092 and match",
+      "passed": true
+    },
+    {
+      "check": "original native attachment metadata and stable references restore exactly",
+      "passed": true
+    },
+    {
+      "check": "original Card, current and historical received-image bytes are read from 8092 and match",
+      "passed": true
+    },
+    {
+      "check": "original native attachment metadata and stable references restore exactly",
+      "passed": true
+    },
+    {
+      "check": "original Card, current and historical received-image bytes are read from 8092 and match",
+      "passed": true
+    },
+    {
+      "check": "business readback consumes the exact immutable fixture bytes copied inside this backup",
+      "passed": true
+    },
+    {
+      "check": "restored controlled M5 business, relations, original audit and public receipt readback succeeds",
+      "passed": true
+    }
+  ],
+  "pluginVersion": "3.0.0-m5.4.1",
+  "targetBase": "http://127.0.0.1:8092",
+  "attachmentCount": 3,
+  "rawExtensionReadClaimed": false
+}

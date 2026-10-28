@@ -78,17 +78,28 @@ public final class StockModels {
 
     public record BatchView(String batchId, String callsignId, Long version, String cardDesignId,
                             String name, long totalQuantity, long initialAvailable,
-                            long occupied, long available, boolean anomaly, boolean enabled,
+                            long occupied, long qslOccupied, long onlineEyeballOccupied, long offlineEyeballOccupied,
+                            long available, boolean anomaly, boolean enabled,
                             boolean deleted,
                             String createdBy, Instant createdAt,
                             String updatedBy, Instant updatedAt, boolean auditPending) {
+        public BatchView(String batchId, String callsignId, Long version, String cardDesignId,
+                         String name, long totalQuantity, long initialAvailable,
+                         long occupied, long available, boolean anomaly, boolean enabled,
+                         boolean deleted, String createdBy, Instant createdAt,
+                         String updatedBy, Instant updatedAt, boolean auditPending) {
+            this(batchId, callsignId, version, cardDesignId, name, totalQuantity, initialAvailable,
+                occupied, occupied, 0, 0, available, anomaly, enabled, deleted, createdBy, createdAt,
+                updatedBy, updatedAt, auditPending);
+        }
+
         public BatchView(String batchId, String callsignId, Long version, String cardDesignId,
                          String name, long totalQuantity, long initialAvailable,
                          long occupied, long available, boolean anomaly,
                          String createdBy, Instant createdAt,
                          String updatedBy, Instant updatedAt, boolean auditPending) {
             this(batchId, callsignId, version, cardDesignId, name, totalQuantity, initialAvailable,
-                occupied, available, anomaly, true, false, createdBy, createdAt,
+                occupied, occupied, 0, 0, available, anomaly, true, false, createdBy, createdAt,
                 updatedBy, updatedAt, auditPending);
         }
     }

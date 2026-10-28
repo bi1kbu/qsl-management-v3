@@ -1,0 +1,81 @@
+{
+  "run": "20261026T133701",
+  "browser": "independent headless Edge",
+  "viewport": "1440x1100",
+  "timezone": "Asia/Shanghai",
+  "checks": [
+    {
+      "check": "incomplete registration remains in form with date/time error",
+      "passed": true
+    },
+    {
+      "check": "blank own callsign is reported before submit",
+      "passed": true
+    },
+    {
+      "check": "local display selection leaves UTC input date/time unchanged",
+      "passed": true
+    },
+    {
+      "check": "empty source is valid and required exchange facts save with seconds",
+      "passed": true
+    },
+    {
+      "check": "registration does not occupy inventory",
+      "passed": true
+    },
+    {
+      "check": "eye-card detail shows complete independent facts without QSO content",
+      "passed": true
+    },
+    {
+      "check": "eye creation returns eye type and empty QSO snapshots",
+      "passed": true
+    },
+    {
+      "check": "editing eye-card snapshot preserves source registration fields",
+      "passed": true
+    },
+    {
+      "check": "type and source-registration filters survive detail/edit/list round trip",
+      "passed": true
+    },
+    {
+      "check": "editing source location/message preserves already-created card snapshot",
+      "passed": true
+    },
+    {
+      "check": "complete desktop flow",
+      "passed": false
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    "docs/delivery/evidence/m5-01-browser-20261026T133701-registration.png",
+    "docs/delivery/evidence/m5-01-browser-20261026T133701-eye-card.png"
+  ],
+  "navigation": [
+    "/console/qsl-cards/eyeball/new?callsignId=instance-823fd7f7-ef82-3e0a-a0ee-13e9e7178ad3",
+    "/console/qsl-cards/eyeball/new?callsignId=instance-823fd7f7-ef82-3e0a-a0ee-13e9e7178ad3",
+    "/console/qsl-cards/eyeball/new?callsignId=instance-823fd7f7-ef82-3e0a-a0ee-13e9e7178ad3",
+    "/console/qsl-cards/eyeball/eyeball-exchange-8b9548eb-3ebe-30c9-8459-53f4866373e9?callsignId=instance-823fd7f7-ef82-3e0a-a0ee-13e9e7178ad3",
+    "/console/qsl-cards/eyeball/eyeball-exchange-8b9548eb-3ebe-30c9-8459-53f4866373e9?callsignId=instance-823fd7f7-ef82-3e0a-a0ee-13e9e7178ad3",
+    "/console/qsl-cards/records/eye-card-3d897bd9-405b-33a1-88f7-f0d75db50678?callsignId=instance-823fd7f7-ef82-3e0a-a0ee-13e9e7178ad3&type=EYEBALL_ONLINE&exchangeId=eyeball-exchange-8b9548eb-3ebe-30c9-8459-53f4866373e9",
+    "/console/qsl-cards/records/eye-card-3d897bd9-405b-33a1-88f7-f0d75db50678?callsignId=instance-823fd7f7-ef82-3e0a-a0ee-13e9e7178ad3&type=EYEBALL_ONLINE&exchangeId=eyeball-exchange-8b9548eb-3ebe-30c9-8459-53f4866373e9",
+    "/console/qsl-cards/records/eye-card-3d897bd9-405b-33a1-88f7-f0d75db50678/edit?callsignId=instance-823fd7f7-ef82-3e0a-a0ee-13e9e7178ad3&type=EYEBALL_ONLINE&exchangeId=eyeball-exchange-8b9548eb-3ebe-30c9-8459-53f4866373e9",
+    "/console/qsl-cards/records/eye-card-3d897bd9-405b-33a1-88f7-f0d75db50678/edit?callsignId=instance-823fd7f7-ef82-3e0a-a0ee-13e9e7178ad3&type=EYEBALL_ONLINE&exchangeId=eyeball-exchange-8b9548eb-3ebe-30c9-8459-53f4866373e9",
+    "/console/qsl-cards/records/eye-card-3d897bd9-405b-33a1-88f7-f0d75db50678?callsignId=instance-823fd7f7-ef82-3e0a-a0ee-13e9e7178ad3&type=EYEBALL_ONLINE&exchangeId=eyeball-exchange-8b9548eb-3ebe-30c9-8459-53f4866373e9",
+    "/console/qsl-cards/records/eye-card-3d897bd9-405b-33a1-88f7-f0d75db50678?callsignId=instance-823fd7f7-ef82-3e0a-a0ee-13e9e7178ad3&type=EYEBALL_ONLINE&exchangeId=eyeball-exchange-8b9548eb-3ebe-30c9-8459-53f4866373e9",
+    "/console/qsl-cards/records?callsignId=instance-823fd7f7-ef82-3e0a-a0ee-13e9e7178ad3&type=EYEBALL_ONLINE&exchangeId=eyeball-exchange-8b9548eb-3ebe-30c9-8459-53f4866373e9",
+    "/console/qsl-cards/records?callsignId=instance-823fd7f7-ef82-3e0a-a0ee-13e9e7178ad3&type=EYEBALL_ONLINE&exchangeId=eyeball-exchange-8b9548eb-3ebe-30c9-8459-53f4866373e9",
+    "/console/qsl-cards/records/eye-card-3d897bd9-405b-33a1-88f7-f0d75db50678?callsignId=instance-823fd7f7-ef82-3e0a-a0ee-13e9e7178ad3&page=1&type=EYEBALL_ONLINE&exchangeId=eyeball-exchange-8b9548eb-3ebe-30c9-8459-53f4866373e9",
+    "/console/qsl-cards/records/eye-card-3d897bd9-405b-33a1-88f7-f0d75db50678?callsignId=instance-823fd7f7-ef82-3e0a-a0ee-13e9e7178ad3&page=1&type=EYEBALL_ONLINE&exchangeId=eyeball-exchange-8b9548eb-3ebe-30c9-8459-53f4866373e9",
+    "/console/qsl-cards/eyeball/eyeball-exchange-8b9548eb-3ebe-30c9-8459-53f4866373e9?callsignId=instance-823fd7f7-ef82-3e0a-a0ee-13e9e7178ad3",
+    "/console/qsl-cards/eyeball/eyeball-exchange-8b9548eb-3ebe-30c9-8459-53f4866373e9?callsignId=instance-823fd7f7-ef82-3e0a-a0ee-13e9e7178ad3",
+    "/console/qsl-cards/eyeball/eyeball-exchange-8b9548eb-3ebe-30c9-8459-53f4866373e9?callsignId=instance-823fd7f7-ef82-3e0a-a0ee-13e9e7178ad3"
+  ],
+  "failure": "Locator expected to be visible\nActual value: None\nError: element(s) not found \nCall log:\n  - Expect \"to_be_visible\" with timeout 20000ms\n  - waiting for get_by_text(\"2026-10-25 23:50:15 UTC\", exact=True)\n",
+  "passed": false,
+  "at": "2026-10-26T13:37:28.787650+00:00",
+  "fixture": "m5-01-browser-20261026T133701.json"
+}

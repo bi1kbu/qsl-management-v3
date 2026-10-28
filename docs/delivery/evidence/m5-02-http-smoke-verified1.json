@@ -1,0 +1,94 @@
+{
+  "mode": "smoke",
+  "run": "verified1",
+  "checks": [
+    {
+      "check": "create independent BI1M502 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "unshared operator denied",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "grant only dedicated instance P03",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "invalid offline facts or enum coercion rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid offline facts or enum coercion rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid offline facts or enum coercion rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid offline facts or enum coercion rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid offline facts or enum coercion rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid offline facts or enum coercion rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid offline facts or enum coercion rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid offline facts or enum coercion rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid offline facts or enum coercion rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid offline facts or enum coercion rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid offline facts or enum coercion rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid offline facts or enum coercion rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "P03 creates offline source",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "failure in new independent instance and strict offline source input",
+      "status": "fail",
+      "passed": false
+    }
+  ],
+  "checkCount": 17,
+  "passedCheckCount": 16,
+  "passed": false
+}

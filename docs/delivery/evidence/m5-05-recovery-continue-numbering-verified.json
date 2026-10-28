@@ -1,0 +1,32 @@
+{
+  "run": "verified",
+  "command": "continue-numbering",
+  "at": "2026-10-28T13:41:01.297235+00:00",
+  "passed": true,
+  "checks": [
+    {
+      "check": "restored active and hidden sequence records all belong to the exact dedicated fixture instance",
+      "passed": true
+    },
+    {
+      "check": "the separate highest-numbered soft-deleted specimen is restored above the four main physical receipts",
+      "passed": true
+    },
+    {
+      "check": "restored target accepts the explicit synthetic numbering command",
+      "passed": true
+    },
+    {
+      "check": "complete restore continues above the maximum including soft-deleted receipts without reusing their numbers",
+      "passed": true
+    },
+    {
+      "check": "replaying the same restored command returns the original receipt and creates no extra sequence or record",
+      "passed": true
+    }
+  ],
+  "targetBase": "http://127.0.0.1:8092",
+  "previousMaximum": 5,
+  "nextSequence": 6,
+  "replayAddedRecords": 0
+}
