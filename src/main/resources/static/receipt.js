@@ -38,6 +38,8 @@
     element('sender').textContent = value.senderCallsign
     element('recipient').textContent = value.recipientCallsign
     element('count').textContent = `（${value.cards.length} 张）`
+    element('resend-note').hidden = !value.hasSubsequentShipment
+    element('resend-note').textContent = '本组有原卡曾安排后续寄送。本入口只确认原次寄送，后续包裹请使用对应的新链接。'
     element('cards').replaceChildren()
     for (const card of value.cards) {
       const section = text('section', '', 'card')

@@ -24,6 +24,15 @@ public class CallsignAccess {
         return access.actorFor(actor.username()).flatMap(current -> currentPermissions(current, instance));
     }
 
+    /** Existing cards retain authorization; blocking still stops new business. */
+    public Mono<InstancePermissions> cardPermissions(Actor actor, CallsignInstance instance) {
+        return access.actorFor(actor.username()).flatMap(current -> accountPermissions(current, instance)
+            .map(granted -> !instance.getSpec().blocked() ? granted
+                : new InstancePermissions(false, false, false, false, false, false,
+                    false, current.superuser(), granted.viewDeletedCards(), granted.readReceiptLink(),
+                    false, false, granted.p03AuditRecovery(), granted.p03Operate(), granted.p03Manage())));
+    }
+
     private Mono<InstancePermissions> currentPermissions(Actor actor, CallsignInstance instance) {
         var spec = instance.getSpec();
         if (actor.superuser()) {
@@ -31,7 +40,14 @@ public class CallsignAccess {
                 ? new InstancePermissions(false, false, false, false, false, false, false, true, true, false, true, true, true)
                 : all(true));
         }
-        if (spec.blocked() || !actor.operator()) { return Mono.error(forbidden()); }
+        if (spec.blocked()) { return Mono.error(forbidden()); }
+        return accountPermissions(actor, instance);
+    }
+
+    private Mono<InstancePermissions> accountPermissions(Actor actor, CallsignInstance instance) {
+        var spec = instance.getSpec();
+        if (actor.superuser()) { return Mono.just(all(true)); }
+        if (!actor.operator()) { return Mono.error(forbidden()); }
         if (spec.ownerUsername().equals(actor.username()) && actor.callsignAdmin()) {
             return client.fetch(User.class, actor.username())
                 .filter(user -> spec.ownerAccountCreatedAt() != null

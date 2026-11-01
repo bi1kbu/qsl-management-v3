@@ -43,7 +43,7 @@ public class CallsignService {
         return operations.run(() -> actors.actorFor(actor.username()).flatMap(this::listVisible));
     }
 
-    private Mono<ApiModels.Instances> listVisible(Actor actor) {
+    private Mono<List<CallsignInstance>> candidates(Actor actor) {
             if (!actor.operator()) { return Mono.error(CallsignAccess.forbidden()); }
             var sort = Sort.by(Sort.Order.desc("metadata.creationTimestamp"), Sort.Order.asc("metadata.name"));
             var owned = ListOptions.builder();
@@ -62,7 +62,11 @@ public class CallsignService {
                         return new ArrayList<>(merged.values());
                     }));
             }
-            return candidates.flatMapMany(Flux::fromIterable)
+            return candidates;
+    }
+
+    private Mono<ApiModels.Instances> listVisible(Actor actor) {
+            return candidates(actor).flatMapMany(Flux::fromIterable)
                 .concatMap(instance -> permissions(actor, instance)
                     .map(granted -> instance)
                     .onErrorResume(ResponseStatusException.class, error -> error.getStatusCode().value() == 403
@@ -137,6 +141,23 @@ public class CallsignService {
 
     public Mono<ApiModels.Instance> get(Actor actor, String callsignId) {
         return requireAccessible(actor, callsignId).flatMap(instance -> view(actor, instance));
+    }
+
+    public Mono<ApiModels.Instances> listCardInstances(Actor actor) {
+        return operations.run(() -> actors.actorFor(actor.username()).flatMap(current ->
+            candidates(current).flatMapMany(Flux::fromIterable)
+                .filter(instance -> instance.getSpec().ready())
+                .concatMap(instance -> cardPermissions(current, instance)
+                    .flatMap(granted -> view(instance, granted))
+                    .onErrorResume(ResponseStatusException.class, error -> error.getStatusCode().value() == 403
+                        ? Mono.empty() : Mono.error(error)))
+                .collectList().map(items -> new ApiModels.Instances(items, List.of(),
+                    current.callsignAdmin(), current.superuser(), current.superuser(), current.superuser()))));
+    }
+
+    public Mono<ApiModels.Instance> cardContext(Actor actor, String callsignId) {
+        return requireCardAccessible(actor, callsignId).flatMap(instance -> cardPermissions(actor, instance)
+            .flatMap(granted -> view(instance, granted)));
     }
 
     public Mono<ApiModels.Instance> editProfile(Actor actor, String callsignId, ApiModels.EditProfile input) {
@@ -221,8 +242,12 @@ public class CallsignService {
     }
 
     private Mono<ApiModels.Instance> view(Actor actor, CallsignInstance instance) {
+        return permissions(actor, instance).flatMap(granted -> view(instance, granted));
+    }
+
+    private Mono<ApiModels.Instance> view(CallsignInstance instance, ApiModels.InstancePermissions granted) {
         var spec = instance.getSpec();
-        return permissions(actor, instance).flatMap(granted -> client.fetch(Activity.class, spec.defaultActivityId())
+        return client.fetch(Activity.class, spec.defaultActivityId())
             .switchIfEmpty(Mono.error(conflict("默认活动缺失，需要核对实例数据")))
             .map(activity -> {
                 verifyDefaultActivity(instance, activity);
@@ -230,7 +255,7 @@ public class CallsignService {
                     spec.createdAt(), new ApiModels.DefaultActivity(activity.getMetadata().getName(), activity.getSpec().name()),
                     granted, instance.getMetadata().getVersion(), profileOf(instance), spec.updatedBy(), spec.updatedAt(),
                     instance.getPendingAudit() != null, spec.blocked());
-            }));
+            });
     }
 
     private static CallsignProfile profileOf(CallsignInstance instance) {
@@ -272,6 +297,38 @@ public class CallsignService {
 
     public Mono<ApiModels.InstancePermissions> permissions(Actor actor, CallsignInstance instance) {
         return access.permissions(actor, instance);
+    }
+
+    public Mono<ApiModels.InstancePermissions> cardPermissions(Actor actor, CallsignInstance instance) {
+        return access.cardPermissions(actor, instance);
+    }
+
+    public Mono<CallsignInstance> requireCardAccessible(Actor actor, String callsignId) {
+        return requireVisible(actor, callsignId).flatMap(instance -> cardPermissions(actor, instance)
+            .thenReturn(instance)).map(instance -> {
+                if (!instance.getSpec().ready()) { throw conflict("呼号实例尚未完成创建"); }
+                return instance;
+            });
+    }
+
+    public Mono<CallsignInstance> requireCardContinuation(Actor actor, String callsignId) {
+        return requireCardAccessible(actor, callsignId).flatMap(instance -> cardPermissions(actor, instance)
+            .flatMap(granted -> granted.canContinueCards() ? Mono.just(instance) : Mono.error(CallsignAccess.forbidden())));
+    }
+
+    public Mono<CallsignInstance> requireCardManagement(Actor actor, String callsignId) {
+        return requireCardAccessible(actor, callsignId).flatMap(instance -> cardPermissions(actor, instance)
+            .flatMap(granted -> granted.canManageExistingCards() ? Mono.just(instance) : Mono.error(CallsignAccess.forbidden())));
+    }
+
+    public Mono<CallsignInstance> requireCardAuditRecovery(Actor actor, String callsignId) {
+        return requireCardAccessible(actor, callsignId).flatMap(instance -> cardPermissions(actor, instance)
+            .flatMap(granted -> granted.p03AuditRecovery() ? Mono.just(instance) : Mono.error(CallsignAccess.forbidden())));
+    }
+
+    public Mono<Actor> requireParcelAdministrator(Actor actor) {
+        return actors.actorFor(actor.username()).filter(Actor::superuser)
+            .switchIfEmpty(Mono.error(CallsignAccess.forbidden()));
     }
 
     public Mono<CallsignInstance> requireOperation(Actor actor, String callsignId, PermissionNode node) {

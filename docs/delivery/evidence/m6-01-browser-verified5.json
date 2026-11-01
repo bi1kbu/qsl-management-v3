@@ -1,0 +1,117 @@
+{
+  "run": "verified5",
+  "at": "2026-10-28T15:29:17.732495+00:00",
+  "browser": "independent headless Edge",
+  "viewport": "1440x1100",
+  "checks": [
+    {
+      "check": "expected ordinary package is actually started",
+      "passed": true
+    },
+    {
+      "check": "reuse only the earlier dedicated source pool with zero UI writes and no parcels; original failed evidence remains immutable",
+      "passed": true
+    },
+    {
+      "check": "ordinary single-known-suffix Card fixes the initial recipient main call",
+      "passed": true
+    },
+    {
+      "check": "choosing a different deterministic recipient reports change-group guidance without changing the selection",
+      "passed": true
+    },
+    {
+      "check": "complex complete calls retain an explicit manual main-call field",
+      "passed": true
+    },
+    {
+      "check": "actual UI mutation returns the expected business result",
+      "passed": true
+    },
+    {
+      "check": "actual UI creates one same-instance group containing QSL and online eye Cards",
+      "passed": true
+    },
+    {
+      "check": "actual UI mutation returns the expected business result",
+      "passed": true
+    },
+    {
+      "check": "UI append reuses the selected active group and preserves its email",
+      "passed": true
+    },
+    {
+      "check": "actual UI mutation returns the expected business result",
+      "passed": true
+    },
+    {
+      "check": "UI obtains the explicitly selected group capability",
+      "passed": true
+    },
+    {
+      "check": "public group page contains exactly its own selected Card identities",
+      "passed": true
+    },
+    {
+      "check": "anonymous multi-card group view omits contact, email, private eye facts and foreign groups",
+      "passed": true
+    },
+    {
+      "check": "375px public multi-card page has no horizontal overflow",
+      "passed": true
+    },
+    {
+      "check": "390px public whole-group confirmation remains inside the viewport",
+      "passed": true
+    },
+    {
+      "check": "390px explicit confirmation records receipt of the complete selected group",
+      "passed": true
+    },
+    {
+      "check": "actual UI mutation returns the expected business result",
+      "passed": true
+    },
+    {
+      "check": "site UI saves distinct scoped groups with a manually adjusted Bureau snapshot",
+      "passed": true
+    },
+    {
+      "check": "editing this physical parcel never writes back to the formal Bureau",
+      "passed": true
+    },
+    {
+      "check": "scoped UI shows common physical contact while foreign groups, emails and Cards remain absent",
+      "passed": false
+    }
+  ],
+  "errors": [
+    {
+      "kind": "console",
+      "context": "superuser",
+      "message": "检查更新失败: TypeError: Failed to fetch\n    at http://127.0.0.1:8091/apis/api.console.halo.run/v1alpha1/plugins/-/bundle.js?t=1793201369028:7:10278"
+    }
+  ],
+  "screenshots": [
+    "docs/delivery/evidence/m6-01-browser-verified5-direct-multi-card.png",
+    "docs/delivery/evidence/m6-01-browser-verified5-public-375-own-group.png",
+    "docs/delivery/evidence/m6-01-browser-verified5-public-390-whole-group-confirmation.png",
+    "docs/delivery/evidence/m6-01-browser-verified5-public-390-confirmed.png",
+    "docs/delivery/evidence/m6-01-browser-verified5-site-complete-bureau.png",
+    "docs/delivery/evidence/m6-01-browser-verified5-failure.png"
+  ],
+  "pluginVersion": "3.0.0-m6.1.1",
+  "failure": {
+    "stage": "partial view and full-parcel management jump",
+    "type": "AssertionError"
+  },
+  "passed": false,
+  "testCount": 20,
+  "uiWriteCount": 5,
+  "applicationConsoleErrorCount": 1,
+  "pageExceptionCount": 0,
+  "unexpectedHttpCount": 0,
+  "expectedUnavailableHttpCount": 0,
+  "browserNetworkConsoleCount": 1,
+  "finishedAt": "2026-10-28T15:29:35.915754+00:00"
+}

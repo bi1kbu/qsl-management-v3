@@ -1,0 +1,134 @@
+{
+  "httpStatus": 200,
+  "report": {
+    "runId": "48da9450-3c1c-450d-b6a1-f09db8d2f693",
+    "startedAt": "2026-10-28T15:02:03.729824196Z",
+    "finishedAt": "2026-10-28T15:02:32.778443738Z",
+    "scope": "Real Halo storage on fresh BI1M601P instances; fault recovery rebuilds local services/gates in the same JVM, not process restart",
+    "passed": true,
+    "checks": [
+      {
+        "name": "whole-multi-card-unique-index-rejects-overlap-without-partial-membership",
+        "passed": true,
+        "evidence": {
+          "originalMembership": 1,
+          "orphanMemberships": 0,
+          "duplicateRejected": true
+        }
+      },
+      {
+        "name": "nullable-group-mail-and-multi-instance-index-persist",
+        "passed": true,
+        "evidence": {
+          "secondInstanceIndexed": true,
+          "nullableMailPersisted": true,
+          "groups": 2
+        }
+      },
+      {
+        "name": "legacy-single-contact-mail-migrates-without-cross-instance-disclosure",
+        "passed": true,
+        "evidence": {
+          "legacyGroupMailRetained": true,
+          "duplicatePhysicalMailRemoved": true,
+          "tokenRetained": true,
+          "otherScopeLegacyMailExposed": false
+        }
+      },
+      {
+        "name": "real-parcel-version-conflict-preserves-newer-contact",
+        "passed": true,
+        "evidence": {
+          "staleRejected": true,
+          "newerContactPreserved": true
+        }
+      },
+      {
+        "name": "create-failure-before-write",
+        "passed": true,
+        "evidence": {
+          "localGatePaused": true,
+          "afterCommit": false,
+          "objectExistedBeforeRetry": false,
+          "sameJvmRecovery": true,
+          "auditPending": false
+        }
+      },
+      {
+        "name": "dispatch-failure-before-write",
+        "passed": true,
+        "evidence": {
+          "localGatePaused": true,
+          "afterCommit": false,
+          "objectExistedBeforeRetry": true,
+          "sameJvmRecovery": true,
+          "auditPending": false
+        }
+      },
+      {
+        "name": "create-acknowledgement-lost-after-real-commit",
+        "passed": true,
+        "evidence": {
+          "localGatePaused": true,
+          "afterCommit": true,
+          "objectExistedBeforeRetry": true,
+          "sameJvmRecovery": true,
+          "auditPending": false
+        }
+      },
+      {
+        "name": "dispatch-acknowledgement-lost-after-real-commit",
+        "passed": true,
+        "evidence": {
+          "localGatePaused": true,
+          "afterCommit": true,
+          "objectExistedBeforeRetry": true,
+          "sameJvmRecovery": true,
+          "auditPending": false
+        }
+      },
+      {
+        "name": "mixed-instance-pending-events-survive-audit-acknowledgement-loss",
+        "passed": true,
+        "evidence": {
+          "exactOriginalEvents": true,
+          "durableInstanceEvents": 2,
+          "sameJvmRecovery": true,
+          "specAndTokensUnchanged": true
+        }
+      },
+      {
+        "name": "concurrent-group-confirmations-retain-independent-original-times",
+        "passed": true,
+        "evidence": {
+          "groupsConfirmed": 2,
+          "groupCardCounts": [
+            1,
+            1
+          ],
+          "originalReplayTimeRetained": true
+        }
+      },
+      {
+        "name": "confirmed-other-group-cannot-acknowledge-pending-confirmation",
+        "passed": true,
+        "evidence": {
+          "pendingEventUnchanged": true,
+          "originalGroupTimesRetained": true,
+          "originalEventCount": 1,
+          "sameJvmRecovery": true,
+          "otherConfirmedGroupReplayRejected": true
+        }
+      },
+      {
+        "name": "consecutive-single-card-returns-preserve-other-members-and-old-replay",
+        "passed": true,
+        "evidence": {
+          "terminatedAfterLast": true,
+          "consecutiveReturns": 2,
+          "oldReplayWrites": 0
+        }
+      }
+    ]
+  }
+}

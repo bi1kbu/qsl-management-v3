@@ -11,10 +11,10 @@ import org.springframework.web.server.ResponseStatusException;
 class CardQueryTest {
     @Test
     void optionalExactFiltersAndPageAreParsed() {
-        var query = CardQuery.of(" design-a ", " batch-a ", "REWORK", "false", 2, 100);
+        var query = CardQuery.of(" design-a ", " batch-a ", "MADE", "false", 2, 100);
         assertThat(query.cardDesignId()).isEqualTo("design-a");
         assertThat(query.batchId()).isEqualTo("batch-a");
-        assertThat(query.stage()).isEqualTo(Card.Stage.REWORK);
+        assertThat(query.stage()).isEqualTo(Card.Stage.MADE);
         assertThat(query.released()).isFalse();
         assertThat(query.delivery()).isNull();
         assertThat(query.page()).isEqualTo(2);

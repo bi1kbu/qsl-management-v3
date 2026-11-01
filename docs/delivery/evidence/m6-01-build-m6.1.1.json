@@ -1,0 +1,37 @@
+{
+  "checkedAt": "2026-10-28T15:23:19.731121+00:00",
+  "version": "3.0.0-m6.1.1",
+  "command": ".\\gradlew.bat build haloTestJar --console=plain",
+  "passed": true,
+  "java": {
+    "files": 87,
+    "tests": 1175,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "ui": {
+    "files": 33,
+    "tests": 178
+  },
+  "jars": [
+    {
+      "name": "qsl-management-3.0.0-m6.1.1.jar",
+      "sha256": "cf337fa3b0c20caa792d216984a3ef95614efeaf3987c8b48e0db146865342cc",
+      "size": 4614346
+    },
+    {
+      "name": "qsl-management-3.0.0-m6.1.1-halo-test.jar",
+      "sha256": "2de1d837a28c580267d18ddfaab59c9a05854103a6ad60e135e1a0348e6f24d9",
+      "size": 1987844
+    }
+  ],
+  "ordinaryFinalBuild": {
+    "checkedAt": "2026-10-28T15:36:03.080558+00:00",
+    "command": ".\\gradlew.bat build --console=plain",
+    "passed": true,
+    "change": "Removed draft group selection is synchronized before the next card selection",
+    "sha256": "069ea118a57022e3de4281798933af85a339db7fc7411e82a467c13cf7a25ec7",
+    "size": 4614379
+  }
+}

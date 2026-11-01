@@ -13,6 +13,7 @@ const props = withDefaults(
     referenceEnabled?: boolean
     activityCandidates?: ActivityCandidates
     allowIncomplete?: boolean
+    readonlyCall?: boolean
   }>(),
   { referenceEnabled: false, allowIncomplete: false },
 )
@@ -128,6 +129,7 @@ function selectActivityCandidate(field: ActivityCandidateField, value: unknown) 
       <FormKit
         outer-class="!qsl-py-0"
         v-model="form.call"
+        :readonly="readonlyCall"
         type="text"
         :label="`对方完整呼号${allowIncomplete ? '' : ' *'}`"
         :required="!allowIncomplete"

@@ -23,7 +23,7 @@ const { timeZone } = useTimeDisplay()
     />
     <VDescriptionItem
       label="软删除"
-      :content="card.deleted ? '是；未释放时仍占用库存和来源关联' : '否'"
+      :content="card.deleted ? '是；软删除本身不释放库存或结束关联' : '否'"
     />
     <VDescriptionItem label="批次 ID" :content="card.batchId" />
     <VDescriptionItem
@@ -35,14 +35,23 @@ const { timeZone } = useTimeDisplay()
       :content="`${card.updatedBy} · ${displayTimeText(displayInstant(card.updatedAt, timeZone))}`"
     />
     <template v-if="card.production">
-      <VDescriptionItem
-        label="最近一次制作方式"
-        :content="productionMethodText(card.production.method)"
-      />
+      <VDescriptionItem label="制作方式" :content="productionMethodText(card.production.method)" />
       <VDescriptionItem label="确认人" :content="card.production.actor" />
       <VDescriptionItem
-        label="最近一次确认完成时间"
+        label="确认完成时间"
         :content="displayTimeText(displayInstant(card.production.at, timeZone))"
+      />
+    </template>
+    <template v-if="card.voiding">
+      <VDescriptionItem label="作废原因" :content="card.voiding.reason" />
+      <VDescriptionItem label="作废人" :content="card.voiding.actor" />
+      <VDescriptionItem
+        label="作废时间"
+        :content="displayTimeText(displayInstant(card.voiding.at, timeZone))"
+      />
+      <VDescriptionItem
+        label="作废耗用"
+        content="旧卡仍计入耗用，当前来源及来物关联已结束；另建卡会另占一张。"
       />
     </template>
   </VDescription>

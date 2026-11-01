@@ -57,7 +57,7 @@ const loading = computed(
 )
 const canAct = computed(
   () =>
-    props.instance.permissions.p03Operate &&
+    props.instance.permissions.canContinueCards &&
     !!content.data.value &&
     !!status.data.value &&
     !!actions.data.value &&
@@ -247,7 +247,7 @@ async function complete() {
         description="请重新读取实际记录后再核对；当前不允许继续编辑或确认完成制卡。"
       />
       <VAlert
-        v-else-if="!instance.permissions.p03Operate"
+        v-else-if="!instance.permissions.canContinueCards"
         :closable="false"
         type="info"
         title="当前业务无操作权限"
@@ -259,11 +259,10 @@ async function complete() {
         :card-id="cardId"
         :refresh-token="deliveryRevision"
         :disabled="busy || noteDirty || handoverDirty"
-        @access-denied="emit('access-denied', $event)"
       />
       <div
         v-if="
-          instance.permissions.p03Operate &&
+          instance.permissions.canContinueCards &&
           (cardActionAllowed(actions.data.value, 'COMPLETE', status.data.value?.version) ||
             cardActionAllowed(actions.data.value, 'EDIT', status.data.value?.version))
         "
@@ -327,7 +326,7 @@ async function complete() {
       :card="status.data.value"
       :actions="actions.data.value"
       :disabled="
-        !instance.permissions.p03Operate ||
+        !instance.permissions.canContinueCards ||
         busy ||
         noteDirty ||
         loading ||
@@ -356,7 +355,6 @@ async function complete() {
       :actions="actions.data.value"
       :refresh-token="deliveryRevision"
       :disabled="!canAct"
-      @access-denied="emit('access-denied', $event)"
     />
     <AuditObjectPanel
       v-if="content.data.value"

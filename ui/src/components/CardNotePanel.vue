@@ -42,7 +42,7 @@ const versionChanged = computed(
 )
 const canEdit = computed(
   () =>
-    props.instance.permissions.p03Operate &&
+    props.instance.permissions.canContinueCards &&
     cardActionAllowed(props.actions, 'EDIT_NOTE', props.cardVersion) &&
     note.data.value?.version === props.cardVersion &&
     !props.disabled &&
@@ -206,7 +206,7 @@ async function save() {
         独立说明不更改卡面快照、打印内容或公开收件确认。
       </p>
       <VButton
-        v-if="instance.permissions.p03Operate"
+        v-if="instance.permissions.canContinueCards"
         class="qsl-mt-3"
         :disabled="!canEdit"
         @click="openEditor"

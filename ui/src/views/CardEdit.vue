@@ -56,7 +56,7 @@ const loading = computed(
 )
 const canEdit = computed(
   () =>
-    props.instance.permissions.p03Operate &&
+    props.instance.permissions.canContinueCards &&
     !!status.data.value &&
     cardActionAllowed(actions.data.value, 'EDIT', status.data.value.version) &&
     !needsReload.value &&
@@ -331,7 +331,7 @@ async function retryAudit() {
         "
       />
       <VAlert
-        v-else-if="!instance.permissions.p03Operate"
+        v-else-if="!instance.permissions.canContinueCards"
         :closable="false"
         type="info"
         title="当前业务无操作权限"
@@ -378,9 +378,13 @@ async function retryAudit() {
           :delay="0"
           help="只更正本卡的场合名称快照，不回写来源记录。"
         />
-        <EyeballFieldsForm v-model="eyeballForm" :disabled="!canEdit" />
+        <VAlert
+          type="info"
+          title="对方完整呼号已固定；更正时请先退回并释放此卡，修正来源后重新建卡。直接从来物建立的眼球卡请释放后从来物重新建立。"
+        />
+        <EyeballFieldsForm :readonly-call="true" v-model="eyeballForm" :disabled="!canEdit" />
         <VButton
-          v-if="instance.permissions.p03Operate"
+          v-if="instance.permissions.canContinueCards"
           type="secondary"
           :loading="saving"
           :disabled="!canEdit || !dirty"
@@ -389,9 +393,18 @@ async function retryAudit() {
         >
       </form>
       <form v-else-if="form" class="qsl-space-y-4" novalidate @submit.prevent="save()">
-        <QsoFieldsForm :allow-incomplete="true" v-model="form" :disabled="!canEdit" />
+        <VAlert
+          type="info"
+          title="对方完整呼号已固定；更正时请先退回并释放此卡，修正来源后重新建卡。"
+        />
+        <QsoFieldsForm
+          :readonly-call="true"
+          :allow-incomplete="true"
+          v-model="form"
+          :disabled="!canEdit"
+        />
         <VButton
-          v-if="instance.permissions.p03Operate"
+          v-if="instance.permissions.canContinueCards"
           type="secondary"
           :loading="saving"
           :disabled="!canEdit || !dirty"

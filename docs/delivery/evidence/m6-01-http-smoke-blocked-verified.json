@@ -1,0 +1,321 @@
+{
+  "passed": false,
+  "mode": "smoke",
+  "checkCount": 67,
+  "passedCheckCount": 65,
+  "checks": [
+    {
+      "check": "read the final ordinary package for blocked lifecycle verification",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "the explicitly requested final package is running",
+      "passed": true
+    },
+    {
+      "check": "provision only this lifecycle fixture operator",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create a distinct lifecycle-only BI1M601 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "grant only new instance A to the new operator",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 carddesigns",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cardbatches",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 eyeball-exchanges",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create the second original physical Card before blocking",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read the same original batch while its instance is blocked",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "only legal physical Card release changes the original batch derived stock",
+      "passed": true
+    },
+    {
+      "check": "read only the new lifecycle instance governance",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "block the new lifecycle instance before every continuation action",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read current Card continuation context under the original operator grant",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "blocking retains operation rights without granting management rights",
+      "passed": true
+    },
+    {
+      "check": "blocking still refuses a new Card under the original operator",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "correct existing QSL non-callsign snapshot content while blocked",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "correct existing online eye non-callsign content while blocked",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "both Card corrections preserve the complete recipient call and independent original source facts",
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create explicitly selected M601 parcel",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "the original operator packs both made existing Cards while blocked",
+      "passed": true
+    },
+    {
+      "check": "blocking continuation never bypasses the packed Card release prerequisite",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "read the same original batch while its instance is blocked",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "only legal physical Card release changes the original batch derived stock",
+      "passed": true
+    },
+    {
+      "check": "return one selected Card without changing other members",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "blocked parcel return records the original package history and requires remaking the same physical Card",
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card return-to-creation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "blocked original operator can complete the second return step without allocating or releasing stock",
+      "passed": true
+    },
+    {
+      "check": "return one selected Card without changing other members",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "blocked parcel return records the original package history and requires remaking the same physical Card",
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card return-to-creation",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "blocked original operator can complete the second return step without allocating or releasing stock",
+      "passed": true
+    },
+    {
+      "check": "the emptied physical parcel preserves only its inactive historical group",
+      "passed": true
+    },
+    {
+      "check": "read the same original batch while its instance is blocked",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "only legal physical Card release changes the original batch derived stock",
+      "passed": true
+    },
+    {
+      "check": "operation-only grant cannot soft-delete even an old blocked Card",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card soft-delete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "authorized blocked soft deletion keeps the original QSO association and physical occupancy",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "existing P03 operation grant retains full hidden Card read while blocked",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original owner retains controlled full read of the hidden blocked Card",
+      "passed": true
+    },
+    {
+      "check": "read the same original batch while its instance is blocked",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "only legal physical Card release changes the original batch derived stock",
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card release",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read the same original batch while its instance is blocked",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "only legal physical Card release changes the original batch derived stock",
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card release",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read the same original batch while its instance is blocked",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "only legal physical Card release changes the original batch derived stock",
+      "passed": true
+    },
+    {
+      "check": "legal releases restore only the two original batch units and retain all snapshots and return history",
+      "passed": true
+    },
+    {
+      "check": "authorized superuser reads original QSO while its instance is blocked",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "the blocked full Card lifecycle never changes original QSO facts or version",
+      "passed": true
+    },
+    {
+      "check": "authorized superuser reads original exchange while its instance is blocked",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "the blocked full Card lifecycle never changes original exchange facts or version",
+      "passed": true
+    },
+    {
+      "check": "verify governance remained blocked through both releases",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "every correction, completion, packing, return, hiding and release occurred before unblocking",
+      "passed": true
+    },
+    {
+      "check": "read final isolated governance version",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "unblock only after the complete blocked lifecycle for normal immutable source readback",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 404,
+      "passed": false
+    },
+    {
+      "check": "failure during finish isolated fixture governance then freeze all final business facts and audit history",
+      "passed": false,
+      "errorType": "AssertionError"
+    }
+  ]
+}

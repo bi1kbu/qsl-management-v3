@@ -1,0 +1,616 @@
+{
+  "at": "2026-11-01T02:04:49.434409+00:00",
+  "passed": true,
+  "checkCount": 135,
+  "passedCheckCount": 135,
+  "checks": [
+    {
+      "check": "M602 anonymous view",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "resume preserves the exact already committed group receipt; no confirmation replay",
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous view",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "resume preserves the exact already committed group receipt; no confirmation replay",
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous view",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "resume preserves the exact already committed group receipt; no confirmation replay",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "three original active groups still have exactly three confirmation events",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create explicitly selected M601 parcel",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "record explicit physical dispatch without optional email or tracking",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous view",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "read one group capability privately",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous view",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "opening the public page records no receipt",
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous view",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "cancelling the whole-group dialog records no receipt",
+      "passed": true
+    },
+    {
+      "check": "server accepted exactly one browser whole-group confirmation",
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous view",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "unknown browser result is recovered by reading the original receipt",
+      "passed": true
+    },
+    {
+      "check": "375px public page has no horizontal overflow",
+      "passed": true
+    },
+    {
+      "check": "public page has no script errors or unexpected API statuses",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "lost browser response and reload create no second confirmation event",
+      "passed": true
+    },
+    {
+      "check": "M601 HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "restore only the dedicated fixture to its original unblocked state",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO facts and versions unchanged by confirmation or return",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO facts and versions unchanged by confirmation or return",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO facts and versions unchanged by confirmation or return",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO facts and versions unchanged by confirmation or return",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO facts and versions unchanged by confirmation or return",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO facts and versions unchanged by confirmation or return",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "group operations neither occupy nor release inventory",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "group operations neither occupy nor release inventory",
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    }
+  ]
+}

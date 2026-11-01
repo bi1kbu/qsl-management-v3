@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   Toast,
+  Dialog,
   VAlert,
   VButton,
   VCard,
@@ -11,41 +12,74 @@ import {
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { writeFailure, type CallsignInstance, type RequestFailure } from '../api'
-import { parcelApi, type Parcel, type ParcelSummary } from '../parcel-api'
-import { parcelCanOperate, parcelReturnPending, parcelStageText } from '../parcel-presentation'
-import ParcelReturnActions from '../components/ParcelReturnActions.vue'
-import { emptyPostalContact, postalContact } from '../parcel-form'
+import { parcelApi, type Parcel, type ParcelSummary, type ParcelRoute } from '../parcel-api'
+import { parcelCanOperate, parcelStageText } from '../parcel-presentation'
+import ParcelMovementActions from '../components/ParcelMovementActions.vue'
+import { emptyPostalContact } from '../parcel-form'
 import AuditPendingNotice from '../components/AuditPendingNotice.vue'
-import PostalContactFields from '../components/PostalContactFields.vue'
+import ParcelRouteContact from '../components/ParcelRouteContact.vue'
+import ParcelEmailPicker from '../components/ParcelEmailPicker.vue'
+import ParcelAddCards from '../components/ParcelAddCards.vue'
+import { parcelListQuery } from '../parcel-navigation'
+import { packingContact } from '../parcel-packing'
 import RequestState from '../components/RequestState.vue'
 import { displayInstant, displayTimeText } from '../time-display'
 import { useTimeDisplay } from '../use-time-display'
 import { useScopedRequest } from '../use-scoped-request'
 import { useUnsavedForm } from '../use-unsaved-form'
 
-const props = defineProps<{ instance: CallsignInstance }>()
+const props = defineProps<{
+  instance?: CallsignInstance
+  instances?: CallsignInstance[]
+  crossInstance?: boolean
+}>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const route = useRoute()
 const parcelId = computed(() => String(route.params.parcelId))
+const scopeId = computed(() => (props.crossInstance ? undefined : props.instance?.callsignId))
+const instances = computed(() => props.instances || (props.instance ? [props.instance] : []))
 const content = useScopedRequest<Parcel>()
 const status = useScopedRequest<ParcelSummary>()
 const { timeZone } = useTimeDisplay()
 const busy = ref(false)
 const returning = ref(false)
-const anyBusy = computed(() => busy.value || returning.value)
+const adding = ref(false)
+const addBusy = ref(false)
+const addDirty = ref(false)
+const addFrozen = ref(false)
+const addressBusy = ref(false)
+const lastParcel = ref<Parcel>()
+const anyBusy = computed(() => busy.value || returning.value || addBusy.value || addressBusy.value)
 const retrying = ref(false)
 const error = ref('')
 const needsReload = ref(false)
 const editing = ref(false)
 const contact = ref(emptyPostalContact())
+const postalRoute = ref<ParcelRoute>('DIRECT')
+const bureau = ref<{ id: string; version: number; name: string }>()
+const groupEmails = ref<{ groupId: string; email: string; recipientCallsign: string }[]>([])
+const editBody = computed(() => ({
+  ...packingContact(
+    postalRoute.value,
+    contact.value,
+    bureau.value?.id || null,
+    bureau.value?.version ?? null,
+  ),
+  groupEmails: groupEmails.value.map((group) => ({
+    groupId: group.groupId,
+    email: group.email || null,
+  })),
+}))
+const editBaseline = ref('')
 const confirmVisible = ref(false)
 const method = ref('')
 const trackingNumber = ref('')
-const receiptLink = ref('')
+const receiptLinks = ref<Record<string, string>>({})
 const loading = computed(() => content.loading.value || status.loading.value)
 const canAct = computed(
   () =>
-    props.instance.permissions.p03Operate &&
+    !!status.data.value?.canManage &&
+    !status.data.value.partial &&
     !anyBusy.value &&
     !loading.value &&
     !needsReload.value &&
@@ -56,7 +90,7 @@ const canAct = computed(
 )
 const canReadLink = computed(
   () =>
-    props.instance.permissions.readReceiptLink &&
+    (props.crossInstance || !!props.instance?.permissions.readReceiptLink) &&
     !anyBusy.value &&
     !loading.value &&
     !needsReload.value &&
@@ -65,38 +99,64 @@ const canReadLink = computed(
 )
 const dirty = computed(
   () =>
-    editing.value &&
-    !!content.data.value &&
-    JSON.stringify(postalContact(contact.value)) !==
-      JSON.stringify(postalContact(content.data.value)),
+    editing.value && !!content.data.value && JSON.stringify(editBody.value) !== editBaseline.value,
 )
-useUnsavedForm(dirty, anyBusy)
+useUnsavedForm(
+  computed(() => dirty.value || addDirty.value),
+  anyBusy,
+)
 
 function accept(parcel: Parcel) {
   content.data.value = parcel
   status.data.value = parcel
-  contact.value = postalContact(parcel)
+  lastParcel.value = parcel
+  contact.value = { ...emptyPostalContact(), ...parcel, email: '' }
+  postalRoute.value = parcel.route
+  bureau.value =
+    parcel.bureauId && parcel.bureauVersion !== null
+      ? { id: parcel.bureauId, version: parcel.bureauVersion, name: parcel.bureauName || '卡片局' }
+      : undefined
+  groupEmails.value = parcel.groups
+    .filter((group) => group.active)
+    .map((group) => ({
+      groupId: group.groupId,
+      recipientCallsign: group.recipientCallsign,
+      email: group.email || '',
+    }))
+  editBaseline.value = JSON.stringify(editBody.value)
   needsReload.value = false
 }
 
-const loadStatus = () =>
-  status.run(() => parcelApi.status(props.instance.callsignId, parcelId.value))
+const loadStatus = () => status.run(() => parcelApi.status(scopeId.value, parcelId.value))
 async function load() {
   editing.value = false
   confirmVisible.value = false
-  receiptLink.value = ''
+  receiptLinks.value = {}
   error.value = ''
   content.clear()
   if (await loadStatus()) {
-    const result = await content.run(() => parcelApi.get(props.instance.callsignId, parcelId.value))
+    const result = await content.run(() => parcelApi.get(scopeId.value, parcelId.value))
     if (result) accept(result)
   }
+}
+function reload() {
+  if (anyBusy.value) return
+  if (dirty.value)
+    Dialog.warning({
+      title: '重新读取并放弃尚未保存的资料更改？',
+      description: '服务端最新包裹将替换当前编辑输入。本次追加选择保留。',
+      confirmText: '重新读取',
+      cancelText: '保留输入',
+      showCancel: true,
+      onConfirm: () => void load(),
+    })
+  else void load()
 }
 async function refreshLifecycle(failure?: RequestFailure) {
   await load()
   if (failure) error.value = failure.message
 }
-watch(parcelId, load, { immediate: true })
+watch([parcelId, scopeId], load, { immediate: true })
 watch([content.failure, status.failure], (failures) => {
   for (const failure of failures) if (failure?.forbidden) emit('access-denied', failure)
 })
@@ -105,7 +165,7 @@ async function failed(cause: unknown) {
   const failure = writeFailure(cause)
   error.value = failure.message
   needsReload.value = true
-  receiptLink.value = ''
+  receiptLinks.value = {}
   if (failure.forbidden) emit('access-denied', failure)
   else if (failure.status === undefined || failure.status >= 500) await loadStatus()
 }
@@ -116,9 +176,9 @@ async function saveContact() {
   error.value = ''
   try {
     accept(
-      await parcelApi.edit(props.instance.callsignId, parcelId.value, {
+      await parcelApi.edit(scopeId.value, parcelId.value, {
         version: content.data.value.version,
-        ...postalContact(contact.value),
+        ...editBody.value,
       }),
     )
     editing.value = false
@@ -139,7 +199,7 @@ function openDispatch() {
 
 function openEdit() {
   if (!canAct.value || !content.data.value) return
-  contact.value = postalContact(content.data.value)
+  accept(content.data.value)
   editing.value = true
 }
 
@@ -149,7 +209,7 @@ async function dispatch() {
   error.value = ''
   try {
     accept(
-      await parcelApi.dispatch(props.instance.callsignId, parcelId.value, {
+      await parcelApi.dispatch(scopeId.value, parcelId.value, {
         version: content.data.value.version,
         method: method.value,
         trackingNumber: trackingNumber.value || null,
@@ -166,11 +226,18 @@ async function dispatch() {
 }
 
 async function retryAudit() {
-  if (anyBusy.value || !props.instance.permissions.p03AuditRecovery) return
+  if (
+    anyBusy.value ||
+    status.data.value?.partial ||
+    !status.data.value?.canRetryAudit ||
+    dirty.value ||
+    addDirty.value
+  )
+    return
   busy.value = true
   retrying.value = true
   try {
-    status.data.value = await parcelApi.retryAudit(props.instance.callsignId, parcelId.value)
+    status.data.value = await parcelApi.retryAudit(scopeId.value, parcelId.value)
     await load()
     Toast.success('审计已补记。')
   } catch (cause) {
@@ -181,13 +248,16 @@ async function retryAudit() {
   }
 }
 
-async function showLink() {
+async function showLink(groupId: string) {
   if (!canReadLink.value) return
   busy.value = true
   error.value = ''
   try {
-    const result = await parcelApi.link(props.instance.callsignId, parcelId.value)
-    receiptLink.value = new URL(result.path, window.location.origin).href
+    const result = await parcelApi.link(scopeId.value, parcelId.value, groupId)
+    receiptLinks.value = {
+      ...receiptLinks.value,
+      [groupId]: new URL(result.path, window.location.origin).href,
+    }
   } catch (cause) {
     await failed(cause)
   } finally {
@@ -195,13 +265,32 @@ async function showLink() {
   }
 }
 
-async function copyLink() {
+async function copyLink(groupId: string) {
   try {
-    await navigator.clipboard.writeText(receiptLink.value)
+    await navigator.clipboard.writeText(receiptLinks.value[groupId] || '')
     Toast.success('确认链接已复制。')
   } catch {
     Toast.warning('浏览器未允许复制，请从下方文本框手动复制链接。')
   }
+}
+function cancelAdd() {
+  if (anyBusy.value || addFrozen.value) return
+  if (addDirty.value)
+    Dialog.warning({
+      title: '放弃本次尚未保存的追加选择？',
+      description: '已保存的包裹和卡片保持，尚未提交的追加选择将丢弃。',
+      confirmText: '放弃本次选择',
+      cancelText: '继续核对',
+      showCancel: true,
+      onConfirm: () => {
+        adding.value = false
+      },
+    })
+  else adding.value = false
+}
+function added() {
+  adding.value = false
+  void load()
 }
 </script>
 
@@ -210,25 +299,51 @@ async function copyLink() {
     <RequestState
       :loading="loading"
       :failure="status.failure.value || content.failure.value"
-      @retry="load"
+      @retry="reload"
     />
     <VAlert v-if="error" :closable="false" type="error" title="请核对操作结果" :description="error">
       <template #actions
-        ><VButton :disabled="anyBusy" @click="load">重新读取并核对</VButton></template
+        ><VButton :disabled="anyBusy" @click="reload">重新读取并核对</VButton></template
       >
     </VAlert>
     <template v-if="status.data.value">
+      <VButton
+        v-if="status.data.value.partial && status.data.value.canManage"
+        :route="{ name: 'QslCrossParcelDetail', params: { parcelId } }"
+        >查看整包并办理</VButton
+      >
+      <VAlert
+        v-if="status.data.value.partial"
+        type="info"
+        :closable="false"
+        title="仅显示本实例有权内容"
+        description="共同物理寄送快照可查看；不展示其他实例的确认组、邮箱、卡片或数量。混合包裹整体修改及退卡仅由超管办理。"
+      />
       <AuditPendingNotice
         :pending="status.data.value.auditPending"
         :retrying="retrying"
-        :can-retry="instance.permissions.p03AuditRecovery && !anyBusy && !loading"
+        :can-retry="
+          !status.data.value.partial &&
+          status.data.value.canRetryAudit &&
+          !anyBusy &&
+          !loading &&
+          !dirty &&
+          !addDirty
+        "
         @retry="retryAudit"
       />
       <VCard title="包裹状态">
         <VDescription>
           <VDescriptionItem label="包裹编号" :content="parcelId" />
           <VDescriptionItem label="投递状态" :content="parcelStageText(status.data.value)" />
-          <VDescriptionItem label="路线" content="直邮" />
+          <VDescriptionItem
+            label="路线"
+            :content="
+              status.data.value.route === 'DIRECT'
+                ? '个人直邮'
+                : `卡片局中转 · ${status.data.value.bureauName || '未记录名称'}`
+            "
+          />
           <template v-if="status.data.value.dispatch">
             <VDescriptionItem label="投递方式" :content="status.data.value.dispatch.method" />
             <VDescriptionItem
@@ -243,33 +358,52 @@ async function copyLink() {
           </template>
         </VDescription>
       </VCard>
-      <VCard v-if="status.data.value.returnTask" title="退回历史">
-        <VDescription>
-          <VDescriptionItem
-            label="结果"
-            :content="status.data.value.returnTask.completed ? '已退回制卡' : '退回未完成'"
-          />
-          <VDescriptionItem label="办理人" :content="status.data.value.returnTask.actor" />
-          <VDescriptionItem
-            label="开始时间"
-            :content="displayTimeText(displayInstant(status.data.value.returnTask.at, timeZone))"
-          />
-          <VDescriptionItem label="原卡片编号" :content="status.data.value.returnTask.cardId" />
-        </VDescription>
-        <VButton
-          class="qsl-mt-3"
-          :route="{
-            name: 'QslCardDetail',
-            params: { cardId: status.data.value.returnTask.cardId },
-            query: { callsignId: instance.callsignId },
-          }"
-          >查看退回卡片</VButton
-        >
+      <VCard
+        v-if="
+          status.data.value.recalls.length ||
+          status.data.value.removals.length ||
+          status.data.value.resendOrigins.length
+        "
+        title="实物办理历史"
+      >
+        <ul class="qsl-space-y-3 qsl-text-sm">
+          <li
+            v-for="recall in status.data.value.recalls"
+            :key="recall.requestId"
+            class="qsl-break-all"
+          >
+            {{ recall.cardId }} · 登记取回日期（UTC）：{{ recall.at.slice(0, 10) }} ·
+            {{ recall.actor }}
+            <p v-if="recall.note" class="qsl-whitespace-pre-wrap qsl-text-gray-600">
+              {{ recall.note }}
+            </p>
+            <p v-if="recall.cancellation" class="qsl-text-gray-600">
+              已撤销 · {{ recall.cancellation.actor }} ·
+              {{ displayTimeText(displayInstant(recall.cancellation.at, timeZone)) }} ·
+              {{ recall.cancellation.reason }}
+            </p>
+          </li>
+          <li
+            v-for="removal in status.data.value.removals"
+            :key="removal.requestId"
+            class="qsl-break-all"
+          >
+            {{ removal.cardId }} · 移出待寄 · {{ removal.actor }} ·
+            {{ displayTimeText(displayInstant(removal.at, timeZone)) }}
+          </li>
+          <li
+            v-for="source in status.data.value.resendOrigins"
+            :key="`${source.cardId}:${source.recallId}`"
+            class="qsl-break-all"
+          >
+            {{ source.cardId }} · 原卡重寄，前次包裹：{{ source.parcelId }}
+          </li>
+        </ul>
       </VCard>
       <VCard
         v-for="group in status.data.value.groups"
         :key="group.groupId"
-        :title="`收件确认 · ${group.recipientCallsign}`"
+        :title="`${group.active ? '收件确认' : '已退空历史组'} · ${group.recipientCallsign}`"
       >
         <VDescription>
           <VDescriptionItem label="发起呼号" :content="group.senderCallsign" />
@@ -277,7 +411,7 @@ async function copyLink() {
           <VDescriptionItem
             label="收件结果"
             :content="
-              status.data.value.terminated || parcelReturnPending(status.data.value)
+              !group.active || status.data.value.terminated
                 ? '不适用'
                 : group.receipt
                   ? '已确认收到'
@@ -298,7 +432,7 @@ async function copyLink() {
             :route="{
               name: 'QslCardDetail',
               params: { cardId },
-              query: { callsignId: instance.callsignId },
+              query: { callsignId: group.callsignId },
             }"
             >查看卡片内容</VButton
           >
@@ -310,7 +444,30 @@ async function copyLink() {
         <p class="qsl-mb-3 qsl-text-xs qsl-text-gray-500">
           请保存或取消收件资料编辑后，再办理卡片退回。
         </p>
-        <PostalContactFields v-model="contact" :disabled="busy || needsReload" />
+        <ParcelRouteContact
+          v-model:route="postalRoute"
+          v-model:contact="contact"
+          v-model:bureau="bureau"
+          :groups="
+            groupEmails.map((group) => ({
+              key: group.groupId,
+              recipientCallsign: group.recipientCallsign,
+            }))
+          "
+          :disabled="anyBusy || needsReload"
+          @busy="addressBusy = $event"
+          @access-denied="emit('access-denied', $event)"
+        />
+        <VCard
+          v-for="group in groupEmails"
+          :key="group.groupId"
+          :title="`本次确认组邮箱 · ${group.recipientCallsign}`"
+          ><ParcelEmailPicker
+            v-model="group.email"
+            :recipient-callsign="group.recipientCallsign"
+            :disabled="anyBusy || needsReload"
+            @access-denied="emit('access-denied', $event)"
+        /></VCard>
         <div class="qsl-flex qsl-gap-2">
           <VButton
             type="secondary"
@@ -333,27 +490,72 @@ async function copyLink() {
           <VDescriptionItem label="邮编" :content="content.data.value.postalCode || '未记录'" />
           <VDescriptionItem label="国家/地区" :content="content.data.value.country || '未记录'" />
           <VDescriptionItem label="电话" :content="content.data.value.phone || '未记录'" />
-          <VDescriptionItem label="邮箱" :content="content.data.value.email || '未记录'" />
+          <VDescriptionItem
+            v-for="group in content.data.value.groups.filter((group) => group.active)"
+            :key="group.groupId"
+            :label="`${group.senderCallsign} → ${group.recipientCallsign} 本组邮箱`"
+            :content="group.email || '未填写（不影响投递和确认）'"
+          />
         </VDescription>
         <div
           v-if="
             !content.data.value.dispatch &&
-            instance.permissions.p03Operate &&
-            !content.data.value.terminated &&
-            !parcelReturnPending(content.data.value)
+            content.data.value.canManage &&
+            !content.data.value.partial &&
+            !content.data.value.terminated
           "
           class="qsl-mt-4 qsl-flex qsl-gap-2"
         >
-          <VButton :disabled="!canAct" @click="openEdit">编辑收件资料</VButton>
-          <VButton type="secondary" :disabled="!canAct" @click="openDispatch">确认完成投递</VButton>
+          <VButton :disabled="!canAct || adding" @click="openEdit">编辑收件资料与组邮箱</VButton>
+          <VButton :disabled="!canAct || editing || adding" @click="adding = true"
+            >向此包裹追加卡片</VButton
+          >
+          <VButton type="secondary" :disabled="!canAct || editing || adding" @click="openDispatch"
+            >确认完成投递</VButton
+          >
         </div>
       </template>
     </VCard>
-    <ParcelReturnActions
-      v-if="status.data.value"
+    <template v-if="adding && lastParcel"
+      ><ParcelAddCards
+        :scope-id="scopeId"
+        :parcel="lastParcel"
+        :instances="instances"
+        :disabled="
+          !!lastParcel.partial ||
+          !lastParcel.canManage ||
+          !parcelCanOperate(lastParcel) ||
+          !!lastParcel.dispatch ||
+          busy ||
+          returning ||
+          addressBusy ||
+          loading ||
+          needsReload
+        "
+        @busy="addBusy = $event"
+        @dirty="addDirty = $event"
+        @frozen="addFrozen = $event"
+        @reload="load"
+        @saved="added"
+        @access-denied="emit('access-denied', $event)"
+      /><VButton :disabled="anyBusy || addFrozen" @click="cancelAdd"
+        >取消本次追加</VButton
+      ></template
+    >
+    <ParcelMovementActions
+      v-if="lastParcel && !lastParcel.partial"
       :instance="instance"
-      :parcel="status.data.value"
-      :disabled="!instance.permissions.p03Operate || anyBusy || loading || needsReload || editing"
+      :cross-instance="crossInstance"
+      :parcel="status.data.value || lastParcel"
+      :disabled="
+        !!status.data.value?.partial ||
+        !status.data.value?.canManage ||
+        anyBusy ||
+        loading ||
+        needsReload ||
+        editing ||
+        adding
+      "
       @busy="returning = $event"
       @refresh="refreshLifecycle"
       @access-denied="emit('access-denied', $event)"
@@ -361,29 +563,37 @@ async function copyLink() {
     <VCard
       v-if="
         status.data.value?.dispatch &&
-        instance.permissions.readReceiptLink &&
+        (crossInstance || instance?.permissions.readReceiptLink) &&
         parcelCanOperate(status.data.value)
       "
       title="收件确认链接"
     >
       <p class="qsl-mb-4 qsl-text-sm qsl-text-gray-600">
-        请将此链接提供给最终收卡人，由对方实际收到本次全部卡片后主动确认。
+        请将此链接提供给最终收卡人，由对方实际收到本组全部卡片后主动确认。
       </p>
-      <VButton :disabled="!canReadLink" @click="showLink">获取本次确认链接</VButton>
-      <div v-if="receiptLink" class="qsl-mt-3 qsl-space-y-2">
-        <FormKit type="textarea" label="专属确认链接" :model-value="receiptLink" readonly />
-        <VButton @click="copyLink">复制链接</VButton>
+      <div
+        v-for="group in status.data.value.groups.filter((group) => group.active)"
+        :key="group.groupId"
+        class="qsl-mt-3 qsl-space-y-2"
+      >
+        <p class="qsl-text-sm">{{ group.senderCallsign }} → {{ group.recipientCallsign }}</p>
+        <VButton :disabled="!canReadLink || editing || adding" @click="showLink(group.groupId)"
+          >获取本组确认链接</VButton
+        ><template v-if="receiptLinks[group.groupId]"
+          ><FormKit
+            type="textarea"
+            label="本组专属确认链接"
+            :model-value="receiptLinks[group.groupId]"
+            readonly
+          /><VButton @click="copyLink(group.groupId)">复制本组链接</VButton></template
+        >
       </div>
     </VCard>
     <VButton
       :disabled="anyBusy"
       :route="{
-        name: 'QslParcels',
-        query: {
-          callsignId: instance.callsignId,
-          page: route.query.page,
-          ...(route.query.pending === 'true' ? { pending: 'true' } : {}),
-        },
+        name: crossInstance ? 'QslCrossParcels' : 'QslParcels',
+        query: parcelListQuery(route.query, scopeId),
       }"
       >返回包裹投递</VButton
     >

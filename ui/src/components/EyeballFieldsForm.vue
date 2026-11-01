@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { EyeballFields } from '../eyeball-api'
 const fields = defineModel<EyeballFields>({ required: true })
-defineProps<{ disabled: boolean }>()
+defineProps<{ disabled: boolean; readonlyCall?: boolean }>()
 </script>
 <template>
   <div class="qsl-grid qsl-gap-3 md:qsl-grid-cols-2">
@@ -19,6 +19,7 @@ defineProps<{ disabled: boolean }>()
       label="对方完整呼号 *"
       maxlength="64"
       :disabled="disabled"
+      :readonly="readonlyCall"
       :delay="0"
     />
     <FormKit

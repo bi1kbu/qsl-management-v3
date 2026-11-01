@@ -1,0 +1,125 @@
+{
+  "at": "2026-11-01T02:04:03.411071+00:00",
+  "passed": false,
+  "checkCount": 25,
+  "passedCheckCount": 23,
+  "checks": [
+    {
+      "check": "M602 anonymous view",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "resume preserves the exact already committed group receipt; no confirmation replay",
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous view",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "resume preserves the exact already committed group receipt; no confirmation replay",
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous view",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "resume preserves the exact already committed group receipt; no confirmation replay",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "three original active groups still have exactly three confirmation events",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create explicitly selected M601 parcel",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "return one selected Card without changing other members",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "last-card return terminates parcel without deleting group history",
+      "passed": true
+    },
+    {
+      "check": "empty terminated parcel cannot dispatch",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "append explicit Card selection with a stable request identity",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous view",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous confirm",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create explicitly selected M601 parcel",
+      "status": 409,
+      "passed": false
+    },
+    {
+      "check": "failure during new independent parcel cannot accept another parcels capability",
+      "passed": false,
+      "errorType": "AssertionError"
+    }
+  ]
+}

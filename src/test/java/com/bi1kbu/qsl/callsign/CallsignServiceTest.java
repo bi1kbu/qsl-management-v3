@@ -312,6 +312,41 @@ class CallsignServiceTest {
     }
 
     @Test
+    void blockedInstanceRetainsOnlyExistingCardContextAndCurrentAuthorization() {
+        var original = service.create(alice, request("BI1KBU")).block();
+        String id = original.callsignId();
+        var stored = instances.get(id);
+        var spec = stored.getSpec();
+        stored.setSpec(new CallsignInstance.Spec(spec.callsign(), spec.ownerUsername(), spec.defaultActivityId(),
+            true, true, spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt(),
+            spec.ownerAccountCreatedAt(), spec.grantGeneration()));
+        var context = service.cardContext(alice, id).block();
+        assertThat(context.blocked()).isTrue();
+        assertThat(context.permissions().canContinueCards()).isTrue();
+        assertThat(context.permissions().canManageExistingCards()).isTrue();
+        assertThat(context.permissions().p03Operate()).isFalse();
+        assertThat(context.permissions().p02Operate()).isFalse();
+        assertThat(service.requireCardContinuation(alice, id).block()).isNotNull();
+        assertThat(service.requireCardManagement(alice, id).block()).isNotNull();
+        assertThat(service.requireCardAuditRecovery(alice, id).block()).isNotNull();
+        assertThat(service.listCardInstances(alice).block().items()).extracting(ApiModels.Instance::callsignId)
+            .containsExactly(id);
+        assertStatus(403, () -> service.get(alice, id).block());
+        assertStatus(403, () -> service.requireOperation(alice, id, PermissionNode.P03).block());
+        assertStatus(403, () -> service.cardContext(bob, id).block());
+        when(roles.actorFor("alice")).thenReturn(Mono.just(new Actor("alice", false, false, false)));
+        assertStatus(403, () -> service.requireCardContinuation(alice, id).block());
+        assertStatus(403, () -> service.cardContext(alice, id).block());
+    }
+
+    @Test
+    void wholeParcelAuthorityUsesCurrentRoleRatherThanQueuedActor() {
+        assertThat(service.requireParcelAdministrator(admin).block()).isEqualTo(admin);
+        when(roles.actorFor(admin.username())).thenReturn(Mono.just(new Actor(admin.username(), false, true, true)));
+        assertStatus(403, () -> service.requireParcelAdministrator(admin).block());
+    }
+
+    @Test
     void missingOrForeignDefaultActivityIsReportedInsteadOfFabricated() {
         var original = service.create(alice, request("BI1KBU")).block();
         String activityId = original.defaultActivity().activityId();

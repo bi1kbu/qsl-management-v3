@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "source8091Running": true,
+  "target8092Stopped": true,
+  "targetExitCode": 0,
+  "sourceVolumePreserved": true,
+  "targetVolumePreserved": true,
+  "archivesPreserved": true
+}

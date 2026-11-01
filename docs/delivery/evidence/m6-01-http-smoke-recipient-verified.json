@@ -1,0 +1,42 @@
+{
+  "passed": false,
+  "mode": "smoke",
+  "checkCount": 7,
+  "passedCheckCount": 5,
+  "checks": [
+    {
+      "check": "read deployed final recipient-rule package",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "the requested recipient-rule package has started",
+      "passed": true
+    },
+    {
+      "check": "create a separate recipient-rule instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 carddesigns",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cardbatches",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 503,
+      "passed": false
+    },
+    {
+      "check": "failure during fresh small recipient fixture and explicit original source facts",
+      "passed": false,
+      "errorType": "AssertionError"
+    }
+  ]
+}

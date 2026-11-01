@@ -151,6 +151,7 @@ async function unlink(link: ReceivedLinkView) {
           }}<template v-if="link.viewable">
             · {{ cardTypeText(link.type ?? undefined) }} · {{ link.designName
             }}<span v-if="link.deleted"> · 卡片已软删除</span
+            ><span v-if="link.voided"> · 卡片已作废（保留耗用）</span
             ><span v-if="link.released"> · 卡片已释放</span></template
           >
         </p>

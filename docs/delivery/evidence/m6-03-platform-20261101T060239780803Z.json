@@ -1,0 +1,194 @@
+{
+  "httpStatus": 200,
+  "report": {
+    "runId": "59ebe883-b760-4b57-aae7-467c56fd24a2",
+    "startedAt": "2026-11-01T06:01:13.345189029Z",
+    "finishedAt": "2026-11-01T06:02:32.785503474Z",
+    "scope": "Real Halo storage on fresh BI1M601P instances; fault recovery rebuilds local services/gates in the same JVM, not process restart",
+    "passed": true,
+    "checks": [
+      {
+        "name": "whole-multi-card-unique-index-rejects-overlap-without-partial-membership",
+        "passed": true,
+        "evidence": {
+          "duplicateRejected": true,
+          "orphanMemberships": 0,
+          "originalMembership": 1
+        }
+      },
+      {
+        "name": "nullable-group-mail-and-multi-instance-index-persist",
+        "passed": true,
+        "evidence": {
+          "nullableMailPersisted": true,
+          "secondInstanceIndexed": true,
+          "groups": 2
+        }
+      },
+      {
+        "name": "legacy-single-contact-mail-migrates-without-cross-instance-disclosure",
+        "passed": true,
+        "evidence": {
+          "otherScopeLegacyMailExposed": false,
+          "tokenRetained": true,
+          "duplicatePhysicalMailRemoved": true,
+          "legacyGroupMailRetained": true
+        }
+      },
+      {
+        "name": "first-recipient-matches-certain-main-and-complex-selection-remains-manual",
+        "passed": true,
+        "evidence": {
+          "certainMainMismatchRejectedOnCreateAndAdd": true,
+          "complexManualSelectionsAccepted": true,
+          "businessTypes": [
+            "QSL",
+            "EYEBALL_ONLINE"
+          ],
+          "noExtraResolveRule": true
+        }
+      },
+      {
+        "name": "real-parcel-version-conflict-preserves-newer-contact",
+        "passed": true,
+        "evidence": {
+          "staleRejected": true,
+          "newerContactPreserved": true
+        }
+      },
+      {
+        "name": "create-failure-before-write",
+        "passed": true,
+        "evidence": {
+          "sameJvmRecovery": true,
+          "objectExistedBeforeRetry": false,
+          "afterCommit": false,
+          "localGatePaused": true,
+          "auditPending": false
+        }
+      },
+      {
+        "name": "dispatch-failure-before-write",
+        "passed": true,
+        "evidence": {
+          "sameJvmRecovery": true,
+          "objectExistedBeforeRetry": true,
+          "afterCommit": false,
+          "localGatePaused": true,
+          "auditPending": false
+        }
+      },
+      {
+        "name": "create-acknowledgement-lost-after-real-commit",
+        "passed": true,
+        "evidence": {
+          "sameJvmRecovery": true,
+          "objectExistedBeforeRetry": true,
+          "afterCommit": true,
+          "localGatePaused": true,
+          "auditPending": false
+        }
+      },
+      {
+        "name": "dispatch-acknowledgement-lost-after-real-commit",
+        "passed": true,
+        "evidence": {
+          "sameJvmRecovery": true,
+          "objectExistedBeforeRetry": true,
+          "afterCommit": true,
+          "localGatePaused": true,
+          "auditPending": false
+        }
+      },
+      {
+        "name": "mixed-instance-pending-events-survive-audit-acknowledgement-loss",
+        "passed": true,
+        "evidence": {
+          "specAndTokensUnchanged": true,
+          "sameJvmRecovery": true,
+          "durableInstanceEvents": 2,
+          "exactOriginalEvents": true
+        }
+      },
+      {
+        "name": "concurrent-group-confirmations-retain-independent-original-times",
+        "passed": true,
+        "evidence": {
+          "groupCardCounts": [
+            1,
+            1
+          ],
+          "groupsConfirmed": 2,
+          "originalReplayTimeRetained": true
+        }
+      },
+      {
+        "name": "confirmed-other-group-cannot-acknowledge-pending-confirmation",
+        "passed": true,
+        "evidence": {
+          "otherConfirmedGroupReplayRejected": true,
+          "sameJvmRecovery": true,
+          "originalEventCount": 1,
+          "originalGroupTimesRetained": true,
+          "pendingEventUnchanged": true
+        }
+      },
+      {
+        "name": "consecutive-single-card-returns-preserve-other-members-and-old-replay",
+        "passed": true,
+        "evidence": {
+          "consecutiveReturns": 2,
+          "terminatedAfterLast": true,
+          "oldReplayWrites": 0
+        }
+      },
+      {
+        "name": "m603-partial-original-card-resending-independent-confirmations",
+        "passed": true,
+        "evidence": {
+          "currentMemberships": 1,
+          "cardUnchanged": true,
+          "originalAndNewConfirmationsIndependent": true,
+          "historicalMemberships": 2
+        }
+      },
+      {
+        "name": "m603-cancel-wrong-recall-before-ever-repacking",
+        "passed": true,
+        "evidence": {
+          "everRepackedCancellationRejected": true,
+          "removedCardStillMade": true,
+          "wrongRecallCancellationRestoresRelation": true
+        }
+      },
+      {
+        "name": "m603-remove-real-audit-ack-loss-holds-current-membership",
+        "passed": true,
+        "evidence": {
+          "eventCount": 1,
+          "originalCommandRecovered": true,
+          "membershipHeldUntilAuditComplete": true
+        }
+      },
+      {
+        "name": "m603-recall-real-audit-ack-loss-holds-current-membership",
+        "passed": true,
+        "evidence": {
+          "eventCount": 1,
+          "originalCommandRecovered": true,
+          "membershipHeldUntilAuditComplete": true
+        }
+      },
+      {
+        "name": "m603-void-real-audit-ack-loss-holds-qso-and-retains-stock",
+        "passed": true,
+        "evidence": {
+          "voidedConsumptionRetained": true,
+          "newPhysicalCardConsumesOneMore": true,
+          "qsoSlotHeldUntilAuditComplete": true,
+          "snapshotUnchanged": true
+        }
+      }
+    ]
+  }
+}

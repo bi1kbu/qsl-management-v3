@@ -1,0 +1,42 @@
+{
+  "run": "verified4",
+  "at": "2026-10-28T15:27:08.449845+00:00",
+  "browser": "independent headless Edge",
+  "viewport": "1440x1100",
+  "checks": [
+    {
+      "check": "expected ordinary package is actually started",
+      "passed": true
+    },
+    {
+      "check": "ordinary single-known-suffix Card fixes the initial recipient main call",
+      "passed": true
+    },
+    {
+      "check": "choosing a different deterministic recipient reports change-group guidance without changing the selection",
+      "passed": true
+    },
+    {
+      "check": "complex complete calls retain an explicit manual main-call field",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    "docs/delivery/evidence/m6-01-browser-verified4-failure.png"
+  ],
+  "pluginVersion": "3.0.0-m6.1.1",
+  "failure": {
+    "stage": "same-instance multi-card direct packing through the real UI",
+    "type": "TimeoutError"
+  },
+  "passed": false,
+  "testCount": 4,
+  "uiWriteCount": 0,
+  "applicationConsoleErrorCount": 0,
+  "pageExceptionCount": 0,
+  "unexpectedHttpCount": 0,
+  "expectedUnavailableHttpCount": 0,
+  "browserNetworkConsoleCount": 0,
+  "finishedAt": "2026-10-28T15:27:44.186387+00:00"
+}

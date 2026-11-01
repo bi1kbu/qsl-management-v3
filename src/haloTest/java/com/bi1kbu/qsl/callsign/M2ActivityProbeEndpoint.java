@@ -236,7 +236,7 @@ public class M2ActivityProbeEndpoint implements CustomEndpoint {
             });
         var operations = new CallsignOperations();
         operations.indexesReady();
-        var broken = new ActivityService(client, callsigns, operations, new AuditWriter(brokenAudit));
+        var broken = new ActivityService(client, callsigns, operations, new AuditWriter(brokenAudit, new com.bi1kbu.qsl.audit.AuditOperations()));
         expectStatus(503, () -> await(broken.create(owner, callsignId, input)));
         ensure(fired.get(), "活动日审计故障未注入");
         var value = await(client.get(Activity.class, id));

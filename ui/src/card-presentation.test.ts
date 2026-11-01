@@ -18,6 +18,7 @@ const saved = (): Card => ({
   version: 9,
   stage: 'MADE',
   released: false,
+  voiding: null,
   deleted: false,
   auditPending: false,
   createdBy: 'owner',
@@ -61,10 +62,10 @@ const saved = (): Card => ({
 
 it('列表寄送事实使用与筛选一致的中文状态', () => {
   expect(
-    ['UNPACKED', 'AWAITING_DISPATCH', 'DISPATCHED', 'RECEIVED', 'RETURN_PENDING'].map((value) =>
+    ['UNPACKED', 'AWAITING_DISPATCH', 'DISPATCHED', 'RECEIVED', 'OPERATION_PENDING'].map((value) =>
       cardDeliveryText(value as Parameters<typeof cardDeliveryText>[0]),
     ),
-  ).toEqual(['未打包', '待投递', '已投递未确认', '已确认收到', '退包处理中'])
+  ).toEqual(['未打包', '待投递', '已投递未确认', '已确认收到', '包裹操作待补审计'])
 })
 
 it('完整快照读取后摘要采用同一版本和制卡事实，不保留旧的待制卡状态', () => {
@@ -81,13 +82,15 @@ it('完整快照读取后摘要采用同一版本和制卡事实，不保留旧�
   expect(cardStageText(summary)).toBe('已制卡')
 })
 
-it('重新制卡与释放是独立状态，软删除不伪装为释放', () => {
+it('作废保留耗用，软删除和释放分别表达', () => {
   const card = cardSummary(saved())
   expect(cardStageText({ ...card, stage: 'CREATION' })).toBe('待制卡')
-  expect(cardStageText({ ...card, stage: 'REWORK' })).toBe('待重新制卡')
-  const deleted = { ...card, stage: 'REWORK' as const, deleted: true }
-  expect(cardStageText(deleted)).toBe('待重新制卡')
+  const deleted = { ...card, deleted: true }
+  expect(cardStageText(deleted)).toBe('已制卡')
   expect(cardStageText({ ...card, released: true })).toBe('已释放')
+  const voiding = { version: 9, reason: '印错', actor: 'manager', at: card.updatedAt }
+  expect(cardStageText({ ...card, voiding })).toBe('已作废（保留耗用）')
+  expect(cardSummary({ ...saved(), voiding }).voiding).toEqual(voiding)
 })
 
 const actions = (allowed: CardActions['allowed']): CardActions => ({
@@ -96,7 +99,7 @@ const actions = (allowed: CardActions['allowed']): CardActions => ({
   allowed,
   blocking: null,
   parcelId: null,
-  returnPending: false,
+  operationPending: false,
 })
 
 it('动作未读取、读取失败或版本过时时不依据卡片制作阶段推断权限', () => {
@@ -109,26 +112,28 @@ it('动作未读取、读取失败或版本过时时不依据卡片制作阶段�
 })
 
 it('被锁定退回任务只呈现服务端授予的继续动作，软删后仍可逐级退回释放', () => {
-  const pending = { ...actions(['RESUME_RETURN']), returnPending: true, parcelId: 'parcel-1' }
-  expect(cardActionAllowed(pending, 'RESUME_RETURN', 9)).toBe(true)
+  const pending = { ...actions(['RECALL_CARD']), operationPending: true, parcelId: 'parcel-1' }
+  expect(cardActionAllowed(pending, 'RECALL_CARD', 9)).toBe(true)
   for (const action of ['EDIT', 'COMPLETE', 'PACK', 'SOFT_DELETE', 'RELEASE'] as const) {
     expect(cardActionAllowed(pending, action, 9)).toBe(false)
   }
-  const deleted = actions(['RETURN_TO_CREATION'])
-  expect(cardActionAllowed(deleted, 'RETURN_TO_CREATION', 9)).toBe(true)
+  const deleted = actions(['VOID'])
+  expect(cardActionAllowed(deleted, 'VOID', 9)).toBe(true)
   expect(cardActionAllowed(deleted, 'COMPLETE', 9)).toBe(false)
   expect(cardActionAllowed(actions(['RELEASE']), 'RELEASE', 9)).toBe(true)
 })
 
 it('只读隐藏写入动作，操作可释放而管理才可软删除，服务端拒绝与版本变化始终优先', () => {
-  const allowed = actions(['EDIT', 'PACK', 'RELEASE', 'SOFT_DELETE'])
-  const read = { p03Operate: false, p03Manage: false }
-  const operate = { p03Operate: true, p03Manage: false }
-  const manage = { p03Operate: true, p03Manage: true }
+  const allowed = actions(['EDIT', 'PACK', 'RELEASE', 'SOFT_DELETE', 'VOID'])
+  const read = { canContinueCards: false, canManageExistingCards: false }
+  const operate = { canContinueCards: true, canManageExistingCards: false }
+  const manage = { canContinueCards: true, canManageExistingCards: true }
   for (const action of allowed.allowed)
     expect(cardActionVisible(read, allowed, action, 9)).toBe(false)
   expect(cardActionVisible(operate, allowed, 'RELEASE', 9)).toBe(true)
   expect(cardActionVisible(operate, allowed, 'SOFT_DELETE', 9)).toBe(false)
+  expect(cardActionVisible(operate, allowed, 'VOID', 9)).toBe(false)
+  expect(cardActionVisible(manage, allowed, 'VOID', 9)).toBe(true)
   expect(cardActionVisible(manage, allowed, 'SOFT_DELETE', 9)).toBe(true)
   expect(cardActionVisible(manage, actions([]), 'SOFT_DELETE', 9)).toBe(false)
   expect(cardActionVisible(manage, allowed, 'SOFT_DELETE', 10)).toBe(false)

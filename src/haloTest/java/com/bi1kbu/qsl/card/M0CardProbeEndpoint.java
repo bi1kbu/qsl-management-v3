@@ -3,6 +3,7 @@ package com.bi1kbu.qsl.card;
 import static run.halo.app.extension.index.query.Queries.equal;
 
 import com.bi1kbu.qsl.api.ApiModels;
+import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.qso.Qso;
@@ -100,7 +101,7 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
     private QsoService qsoService() {
         var operations = new QsoOperations();
         operations.indexesReady();
-        return new QsoService(client, callsigns, new com.bi1kbu.qsl.audit.AuditWriter(client), operations,
+        return new QsoService(client, callsigns, new com.bi1kbu.qsl.audit.AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()), operations,
             QsoProbeSupport.createReferences(client, access),
             com.bi1kbu.qsl.qso.QsoProbeSupport.createActivities(client, callsigns));
     }
@@ -180,7 +181,7 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
                 List.of(fixture.designId()))));
         }
         var stopped = new CardOperations();
-        var service = new StockService(client, callsigns, stopped, new com.bi1kbu.qsl.audit.AuditWriter(client),
+        var service = new StockService(client, callsigns, stopped, new com.bi1kbu.qsl.audit.AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()),
             new CardImageService(client));
         expectStatus(503, () -> await(service.summaries(actor, fixture.callsignId(), List.of(fixture.designId()))));
         ensure(await(services(client).stock().summaries(actor, fixture.callsignId(), List.of(fixture.designId())))
@@ -201,25 +202,30 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
         parcel.setSpec(new com.bi1kbu.qsl.parcel.Parcel.Spec(
             new com.bi1kbu.qsl.parcel.Parcel.Contact("测试", "测试地址", null, null, null, null), requestId(),
             List.of(group), null, actor.username(), now, actor.username(), now));
-        parcel.setReturnTask(new com.bi1kbu.qsl.parcel.Parcel.ReturnTask(requestId(), first.getMetadata().getName(),
-            0L, first.getMetadata().getVersion(), actor.username(), now, false, null));
+        String movementId = requestId();
+        parcel.setRemovals(List.of(new com.bi1kbu.qsl.parcel.Parcel.Removal(movementId, first.getMetadata().getName(),
+            0L, first.getMetadata().getVersion(), actor.username(), now)));
+        parcel.setAssignments(List.of(new com.bi1kbu.qsl.parcel.Parcel.Assignment(first.getMetadata().getName(), group.groupId())));
+        parcel.setPendingAudits(List.of(new AuditEvent(parcel.getMetadata().getName() + ":remove_card:" + movementId,
+            now, actor.username(), fixture.callsignId(), "Parcel", parcel.getMetadata().getName(), "REMOVE_CARD",
+            List.of(new AuditEvent.Change("movementRequestId", null, movementId)))));
         parcel = await(client.create(parcel));
         var services = services(client);
-        var query = CardQuery.of(fixture.designId(), fixture.batchId(), "CREATION", "false", "RETURN_PENDING", 1, 1);
+        var query = CardQuery.of(fixture.designId(), fixture.batchId(), "CREATION", "false", "OPERATION_PENDING", 1, 1);
         ensure(await(services.cards().list(actor, fixture.callsignId(), query)).total() == 1,
-            "未移出包裹的退包任务未列为处理中");
+            "未移出包裹的移出待寄审计未列为处理中");
         parcel.setSpec(parcel.getSpec().returned(first.getMetadata().getName(), actor.username(), now));
         parcel = await(client.update(parcel));
         var result = await(services.cards().list(actor, fixture.callsignId(), query));
         ensure(result.total() == 1 && result.items().getFirst().cardId().equals(first.getMetadata().getName()),
-            "已移出包裹但未完成的退包任务被误判未打包");
+            "已移出包裹但未完成的移出待寄审计被误判未打包");
         ensure(await(services.cards().list(actor, fixture.callsignId(),
-            CardQuery.of(null, null, null, null, "RETURN_PENDING", 2, 1))).items().isEmpty(),
+            CardQuery.of(null, null, null, null, "OPERATION_PENDING", 2, 1))).items().isEmpty(),
             "寄送过滤分页边界不正确");
         ensure(await(services.cards().list(actor, fixture.callsignId(),
             CardQuery.of(null, null, null, null, "UNPACKED", 1, 10))).items().getFirst().cardId()
-            .equals(second.getMetadata().getName()), "未打包过滤误含未完成退包");
-        parcel.setReturnTask(parcel.getReturnTask().finished());
+            .equals(second.getMetadata().getName()), "未打包过滤误含审计未完成的移出待寄");
+        parcel.setPendingAudits(List.of());
         await(client.update(parcel));
         ensure(await(services.cards().list(actor, fixture.callsignId(), query)).total() == 0,
             "已完成退包仍列为处理中");
@@ -270,7 +276,7 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
         var second = qso(fixture);
         var candidate = rawCard(fixture, List.of(first, second));
         // Make the later index key conflict, exercising rollback after the earlier key was inserted.
-        var indexOrder = new ArrayList<>(candidate.getSpec().currentQsoIds());
+        var indexOrder = new ArrayList<>(candidate.currentQsoIds());
         String freeId = indexOrder.getFirst();
         String occupiedId = indexOrder.getLast();
         var blockerQso = first.getMetadata().getName().equals(occupiedId) ? first : second;
@@ -330,7 +336,7 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
     private Map<String, Object> notReady(Actor actor) {
         var fixture = fixture(actor, "not-ready", 1);
         var operations = new CardOperations();
-        var stock = new StockService(client, callsigns, operations, new com.bi1kbu.qsl.audit.AuditWriter(client), new com.bi1kbu.qsl.card.CardImageService(client));
+        var stock = new StockService(client, callsigns, operations, new com.bi1kbu.qsl.audit.AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()), new com.bi1kbu.qsl.card.CardImageService(client));
         expectStatus(503, () -> await(stock.getBatch(actor, fixture.callsignId(), fixture.batchId())));
         return evidence(fixture, "inventoryStatus", 503, "returnedZero", false);
     }
@@ -518,9 +524,9 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
     private Services services(ReactiveExtensionClient target) {
         var operations = new CardOperations();
         operations.indexesReady();
-        var stock = new StockService(target, callsigns, operations, new com.bi1kbu.qsl.audit.AuditWriter(target), new com.bi1kbu.qsl.card.CardImageService(target));
+        var stock = new StockService(target, callsigns, operations, new com.bi1kbu.qsl.audit.AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations()), new com.bi1kbu.qsl.card.CardImageService(target));
         return new Services(stock, new CardService(target, callsigns, stock, operations,
-            new com.bi1kbu.qsl.audit.AuditWriter(target), new com.bi1kbu.qsl.card.CardImageService(target), com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations()));
+            new com.bi1kbu.qsl.audit.AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations()), new com.bi1kbu.qsl.card.CardImageService(target), com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations()));
     }
 
     private static CardModels.CreateCard command(Fixture fixture, Qso qso) {

@@ -138,8 +138,8 @@ public class M4RelationsProbeEndpoint implements CustomEndpoint {
         var loser = winner.getMetadata().getName().equals(a.getMetadata().getName()) ? b : a;
         ensure(!await(client.fetch(Card.class, loser.getMetadata().getName()).hasElement()), "失败整卡仍持久化");
         ensure(winner.getSpec().qsoSnapshots().size() == 2 && count(shared) == 1, "成功卡快照或共享关联不完整");
-        String freeId = loser.getSpec().currentQsoIds().stream()
-            .filter(id -> !winner.getSpec().currentQsoIds().contains(id)).findFirst().orElseThrow();
+        String freeId = loser.currentQsoIds().stream()
+            .filter(id -> !winner.currentQsoIds().contains(id)).findFirst().orElseThrow();
         ensure(count(freeId) == 0, "失败多 QSO 卡留下部分关联索引");
         var free = freeId.equals(first.getMetadata().getName()) ? first : last;
         var reused = await(services(client).cards().create(actor, fixture.callsignId(), command(fixture, List.of(free))));
@@ -306,7 +306,7 @@ public class M4RelationsProbeEndpoint implements CustomEndpoint {
     private Services services(ReactiveExtensionClient target) {
         var operations = new CardOperations();
         operations.indexesReady();
-        var audit = new AuditWriter(target);
+        var audit = new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations());
         var images = new CardImageService(target);
         var stock = new StockService(target, callsigns, operations, audit, images);
         return new Services(stock, new CardService(target, callsigns, stock, operations, audit, images,

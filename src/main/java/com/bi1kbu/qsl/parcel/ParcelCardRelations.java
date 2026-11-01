@@ -12,7 +12,7 @@ import reactor.core.publisher.Mono;
 import run.halo.app.extension.ListOptions;
 import run.halo.app.extension.ReactiveExtensionClient;
 
-/** Reads Parcel-owned membership and durable return locks without calling a service. */
+/** Reads Parcel-owned membership, receipt facts and pending movement locks. */
 public final class ParcelCardRelations {
     private final ReactiveExtensionClient client;
 
@@ -23,13 +23,14 @@ public final class ParcelCardRelations {
                 .andQuery(equal("relatedCardIds", cardId)).build(), Sort.by("metadata.name"))
             .take(2).collectList().map(items -> {
                 if (items.size() > 1 || (!items.isEmpty()
-                    && !callsignId.equals(items.getFirst().getSpec().callsignId()))) {
+                    && !callsignId.equals(scopeOf(items.getFirst(), cardId)))) {
                     throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "卡片包裹关系异常，请人工核对");
                 }
-                if (items.isEmpty()) { return new Relation(null, false, false); }
+                if (items.isEmpty()) { return new Relation(null, false, false, false); }
                 var parcel = items.getFirst();
-                return new Relation(parcel.getMetadata().getName(), parcel.returnPending(),
-                    parcel.getSpec().dispatch() != null);
+                return new Relation(parcel.getMetadata().getName(), parcel.auditPending(),
+                    parcel.getSpec().dispatch() != null, parcel.getSpec().groups().stream()
+                        .anyMatch(group -> group.cardIds().contains(cardId) && group.receipt() != null));
             }).onErrorMap(error -> error instanceof ResponseStatusException ? error
                 : new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "卡片包裹关系索引不可用，无法核对允许动作", error));
@@ -38,43 +39,36 @@ public final class ParcelCardRelations {
     /** Reads all Parcel facts for one instance once; receipt belongs to the card's group. */
     public Mono<Map<String, CardQuery.Delivery>> deliveries(String callsignId) {
         return client.listAll(Parcel.class, ListOptions.builder()
-                .andQuery(equal("spec.callsignId", callsignId)).build(), Sort.unsorted())
+                .andQuery(equal("callsignIds", callsignId)).build(), Sort.unsorted())
             .collectList().map(items -> {
                 var deliveries = new HashMap<String, CardQuery.Delivery>();
                 var owners = new HashMap<String, String>();
+                var recalled = new java.util.HashSet<String>();
                 for (var parcel : items) {
-                    if (parcel.getSpec() == null || parcel.getSpec().groups() == null
-                        || parcel.getSpec().groups().isEmpty()
-                        || !callsignId.equals(parcel.getSpec().callsignId())) {
-                        throw unavailable("包裹实例归属异常，请人工核对");
-                    }
-                    String parcelId = parcel.getMetadata().getName();
-                    for (var group : parcel.getSpec().groups()) {
-                        if (!callsignId.equals(group.callsignId()) || group.cardIds() == null) {
-                            throw unavailable("包裹确认组归属异常，请人工核对");
+                    if (!parcel.callsignIds().contains(callsignId)) { throw unavailable("包裹实例归属异常，请人工核对"); }
+                    parcel.getRecalls().stream().filter(recall -> recall.cancellation() == null
+                        && callsignId.equals(parcel.cardScope(recall.cardId()))).forEach(recall -> recalled.add(recall.cardId()));
+                    for (String cardId : parcel.relatedCardIds()) {
+                        if (!callsignId.equals(parcel.cardScope(cardId))) { continue; }
+                        putOwner(owners, cardId, parcel.getMetadata().getName());
+                        if (parcel.getSpec().groups().stream().filter(value -> value.cardIds().contains(cardId)).count() > 1) {
+                            throw unavailable("卡片在同一包裹中重复归组，请人工核对");
                         }
-                        var delivery = group.receipt() != null ? CardQuery.Delivery.RECEIVED
+                        var group = parcel.getSpec().groups().stream().filter(value -> value.cardIds().contains(cardId)).findFirst();
+                        var delivery = parcel.auditPending() ? CardQuery.Delivery.OPERATION_PENDING
+                            : group.orElseThrow().receipt() != null ? CardQuery.Delivery.RECEIVED
                             : parcel.getSpec().dispatch() != null ? CardQuery.Delivery.DISPATCHED
                             : CardQuery.Delivery.AWAITING_DISPATCH;
-                        for (String cardId : group.cardIds()) {
-                            putOwner(owners, cardId, parcelId);
-                            deliveries.put(cardId, delivery);
-                        }
-                    }
-                    if (parcel.returnPending()) {
-                        String cardId = parcel.getReturnTask().cardId();
-                        if (cardId == null || cardId.isBlank()
-                            || (owners.putIfAbsent(cardId, parcelId) != null
-                                && !parcelId.equals(owners.get(cardId)))) {
-                            throw unavailable("卡片包裹关系异常，请人工核对");
-                        }
-                        deliveries.put(cardId, CardQuery.Delivery.RETURN_PENDING);
+                        deliveries.put(cardId, delivery);
                     }
                 }
+                recalled.forEach(id -> deliveries.putIfAbsent(id, CardQuery.Delivery.WAITING_RESEND));
                 return Map.copyOf(deliveries);
             }).onErrorMap(error -> error instanceof ResponseStatusException ? error
                 : unavailable("卡片包裹关系索引不可用，无法查询寄送状态", error));
     }
+
+    private static String scopeOf(Parcel parcel, String cardId) { return parcel.cardScope(cardId); }
 
     private static void putOwner(Map<String, String> owners, String cardId, String parcelId) {
         if (cardId == null || cardId.isBlank() || owners.putIfAbsent(cardId, parcelId) != null) {
@@ -90,14 +84,21 @@ public final class ParcelCardRelations {
         return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, message, cause);
     }
 
-    public record Relation(String parcelId, boolean returnPending, boolean dispatched) {
-        public void requireNoReturn() {
-            if (returnPending) { throw conflict("卡片退回尚未完成，请先继续原包裹退回任务"); }
+    public record Relation(String parcelId, boolean operationPending, boolean dispatched, boolean receiptConfirmed) {
+        public void requireReady() {
+            if (operationPending) { throw conflict("所在包裹尚有审计待完成，请先补记"); }
+        }
+        public void requireVoidable() {
+            requireReady();
+            if (parcelId != null && !(dispatched && receiptConfirmed)) {
+                throw conflict(dispatched ? "尚未确认收到；须先登记实际取回后再作废"
+                    : "卡片仍在待投递包裹中，请先移出待寄");
+            }
         }
         public void requireUnpacked() {
-            requireNoReturn();
-            if (parcelId != null) { throw conflict(dispatched ? "卡片已经投递，不能退回或释放"
-                : "卡片仍在包裹中，请先从原包裹退回制卡"); }
+            requireReady();
+            if (parcelId != null) { throw conflict(dispatched ? "卡片已经投递；实际取回原卡后才能办理后续"
+                : "卡片仍在包裹中，请先移出待寄"); }
         }
         private static ResponseStatusException conflict(String message) {
             return new ResponseStatusException(HttpStatus.CONFLICT, message);

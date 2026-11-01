@@ -1,0 +1,84 @@
+{
+  "passed": true,
+  "checkCount": 19,
+  "passedCheckCount": 19,
+  "checks": [
+    {
+      "check": "recovery is restricted to the original failed isolated recipient fixture",
+      "passed": true
+    },
+    {
+      "check": "one immutable original failed request trace exists",
+      "passed": true
+    },
+    {
+      "check": "the original QSO create failed only at its saved audit boundary",
+      "passed": true
+    },
+    {
+      "check": "read only the failed fixture QSO collection",
+      "passed": true
+    },
+    {
+      "check": "exactly one original source exists before recovery",
+      "passed": true
+    },
+    {
+      "check": "read the persisted original source before audit recovery",
+      "passed": true
+    },
+    {
+      "check": "the saved source has its original audit pending in the correct instance",
+      "passed": true
+    },
+    {
+      "check": "saved source retains the original command facts, resolved main, original person and creation time",
+      "passed": true
+    },
+    {
+      "check": "acknowledge the saved original audit event without a create request",
+      "passed": true
+    },
+    {
+      "check": "audit acknowledgement changes only the acknowledgement flag and object version",
+      "passed": true
+    },
+    {
+      "check": "repeat original audit recovery safely",
+      "passed": true
+    },
+    {
+      "check": "already acknowledged recovery is a stable read with no new object version",
+      "passed": true
+    },
+    {
+      "check": "read the source original event after recovery",
+      "passed": true
+    },
+    {
+      "check": "exactly one original source audit event exists after repeated recovery",
+      "passed": true
+    },
+    {
+      "check": "recovered event retains its original identity, scope, action, person and UTC instant",
+      "passed": true
+    },
+    {
+      "check": "recovered creation changes exactly preserve every original field and activity fact",
+      "passed": true
+    },
+    {
+      "check": "read source collection after both audit acknowledgements",
+      "passed": true
+    },
+    {
+      "check": "audit recovery never duplicates the original QSO source",
+      "passed": true
+    },
+    {
+      "check": "failed fixture and original 503 request evidence remain byte-for-byte unchanged",
+      "passed": true
+    }
+  ],
+  "errorType": null
+}

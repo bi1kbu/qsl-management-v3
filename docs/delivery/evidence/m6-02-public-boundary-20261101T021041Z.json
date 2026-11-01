@@ -1,0 +1,79 @@
+{
+  "at": "2026-11-01T02:10:41.733806+00:00",
+  "checks": [
+    {
+      "check": "public Card membership exactly matches its persisted active group and excludes removed or other-group Cards",
+      "passed": true
+    },
+    {
+      "check": "public Card membership exactly matches its persisted active group and excludes removed or other-group Cards",
+      "passed": true
+    },
+    {
+      "check": "public Card membership exactly matches its persisted active group and excludes removed or other-group Cards",
+      "passed": true
+    },
+    {
+      "check": "public Card membership exactly matches its persisted active group and excludes removed or other-group Cards",
+      "passed": true
+    },
+    {
+      "check": "public page transport prevents caching, referrer leakage and framing",
+      "passed": true
+    },
+    {
+      "check": "malformed anonymous confirmation is rejected before any business action",
+      "passed": true
+    },
+    {
+      "check": "malformed anonymous confirmation is rejected before any business action",
+      "passed": true
+    },
+    {
+      "check": "malformed anonymous confirmation is rejected before any business action",
+      "passed": true
+    },
+    {
+      "check": "invalid public capability returns only uncached generic failure",
+      "passed": true
+    },
+    {
+      "check": "invalid public capability returns only uncached generic failure",
+      "passed": true
+    },
+    {
+      "check": "invalid public capability returns only uncached generic failure",
+      "passed": true
+    },
+    {
+      "check": "invalid public capability returns only uncached generic failure",
+      "passed": true
+    },
+    {
+      "check": "invalid public capability returns only uncached generic failure",
+      "passed": true
+    },
+    {
+      "check": "invalid public capability returns only uncached generic failure",
+      "passed": true
+    },
+    {
+      "check": "GET cannot perform receipt confirmation",
+      "passed": true
+    },
+    {
+      "check": "incomplete link shows no content or confirmation action",
+      "passed": true
+    },
+    {
+      "check": "invalid capability has a clear 375px failure page without content, retries or script errors",
+      "passed": true
+    },
+    {
+      "check": "frozen fixture remains byte-identical",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "checkCount": 18
+}

@@ -1,0 +1,568 @@
+{
+  "passed": false,
+  "checkCount": 140,
+  "passedCheckCount": 138,
+  "checks": [
+    {
+      "check": "legacy comparison remains on isolated source 8091",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "the explicitly requested M601 ordinary package is started",
+      "passed": true
+    },
+    {
+      "check": "the selected original M5 fixture is complete and unchanged in provenance",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "old unblocked instance validates exact added canContinueCards",
+      "passed": true
+    },
+    {
+      "check": "old unblocked instance validates exact added canManageExistingCards",
+      "passed": true
+    },
+    {
+      "check": "m5-02-verified2 frozen response 1 preserves every original field and JSON type",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "m5-02-verified2 frozen response 2 preserves every original field and JSON type",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "m5-02-verified2 frozen response 3 preserves every original field and JSON type",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "m5-02-verified2 frozen response 4 preserves every original field and JSON type",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "m5-02-verified2 frozen response 5 preserves every original field and JSON type",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "m5-02-verified2 frozen response 6 preserves every original field and JSON type",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "m5-02-verified2 frozen response 7 preserves every original field and JSON type",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "m5-02-verified2 frozen response 8 preserves every original field and JSON type",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "m5-02-verified2 frozen response 9 preserves every original field and JSON type",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "legacy list count and ordering remain comparable",
+      "passed": true
+    },
+    {
+      "check": "legacy list count and ordering remain comparable",
+      "passed": true
+    },
+    {
+      "check": "legacy list count and ordering remain comparable",
+      "passed": true
+    },
+    {
+      "check": "m5-02-verified2 frozen response 10 preserves every original field and JSON type",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "legacy list count and ordering remain comparable",
+      "passed": true
+    },
+    {
+      "check": "legacy list count and ordering remain comparable",
+      "passed": true
+    },
+    {
+      "check": "legacy list count and ordering remain comparable",
+      "passed": true
+    },
+    {
+      "check": "m5-02-verified2 frozen response 11 preserves every original field and JSON type",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "legacy list count and ordering remain comparable",
+      "passed": true
+    },
+    {
+      "check": "legacy list count and ordering remain comparable",
+      "passed": true
+    },
+    {
+      "check": "legacy list count and ordering remain comparable",
+      "passed": true
+    },
+    {
+      "check": "m5-02-verified2 frozen response 12 preserves every original field and JSON type",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "legacy list count and ordering remain comparable",
+      "passed": true
+    },
+    {
+      "check": "legacy list count and ordering remain comparable",
+      "passed": true
+    },
+    {
+      "check": "legacy list count and ordering remain comparable",
+      "passed": true
+    },
+    {
+      "check": "m5-02-verified2 frozen response 13 preserves every original field and JSON type",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "legacy list count and ordering remain comparable",
+      "passed": true
+    },
+    {
+      "check": "m5-02-verified2 frozen response 14 preserves every original field and JSON type",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "legacy list count and ordering remain comparable",
+      "passed": true
+    },
+    {
+      "check": "legacy list count and ordering remain comparable",
+      "passed": true
+    },
+    {
+      "check": "legacy list count and ordering remain comparable",
+      "passed": true
+    },
+    {
+      "check": "m5-02-verified2 frozen response 15 preserves every original field and JSON type",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "m5-02-verified2 frozen response 16 preserves every original field and JSON type",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "m5-02-verified2 frozen response 17 preserves every original field and JSON type",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "old single-instance package still reads as DIRECT without route rewrite",
+      "passed": true
+    },
+    {
+      "check": "old single-instance parcel validates exact added bureauId",
+      "passed": true
+    },
+    {
+      "check": "old single-instance parcel validates exact added bureauName",
+      "passed": true
+    },
+    {
+      "check": "old single-instance parcel validates exact added bureauVersion",
+      "passed": true
+    },
+    {
+      "check": "old single-instance parcel validates exact added partial",
+      "passed": true
+    },
+    {
+      "check": "old single-instance parcel validates exact added canManage",
+      "passed": true
+    },
+    {
+      "check": "old single-instance parcel validates exact added canRetryAudit",
+      "passed": true
+    },
+    {
+      "check": "old single-instance parcel validates exact added returnPending",
+      "passed": true
+    },
+    {
+      "check": "old parcel keeps every original confirmation group identity",
+      "passed": true
+    },
+    {
+      "check": "old direct group validates exact added email",
+      "passed": true
+    },
+    {
+      "check": "old direct group validates exact added active",
+      "passed": true
+    },
+    {
+      "check": "legacy list count and ordering remain comparable",
+      "passed": true
+    },
+    {
+      "check": "legacy list count and ordering remain comparable",
+      "passed": true
+    },
+    {
+      "check": "m5-02-verified2 frozen response 18 preserves every original field and JSON type",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "old single-instance package still reads as DIRECT without route rewrite",
+      "passed": true
+    },
+    {
+      "check": "old single-instance parcel validates exact added bureauId",
+      "passed": true
+    },
+    {
+      "check": "old single-instance parcel validates exact added bureauName",
+      "passed": true
+    },
+    {
+      "check": "old single-instance parcel validates exact added bureauVersion",
+      "passed": true
+    },
+    {
+      "check": "old single-instance parcel validates exact added partial",
+      "passed": true
+    },
+    {
+      "check": "old single-instance parcel validates exact added canManage",
+      "passed": true
+    },
+    {
+      "check": "old single-instance parcel validates exact added canRetryAudit",
+      "passed": true
+    },
+    {
+      "check": "old single-instance parcel validates exact added returnPending",
+      "passed": true
+    },
+    {
+      "check": "old parcel keeps every original confirmation group identity",
+      "passed": true
+    },
+    {
+      "check": "old direct group validates exact added email",
+      "passed": true
+    },
+    {
+      "check": "old direct group validates exact added active",
+      "passed": true
+    },
+    {
+      "check": "legacy list count and ordering remain comparable",
+      "passed": true
+    },
+    {
+      "check": "legacy list count and ordering remain comparable",
+      "passed": true
+    },
+    {
+      "check": "m5-02-verified2 frozen response 19 preserves every original field and JSON type",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "m5-02-verified2 frozen response 20 preserves every original field and JSON type",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "m5-02-verified2 frozen response 21 preserves every original field and JSON type",
+      "passed": true
+    },
+    {
+      "check": "original audit object has an exact frozen instance-scoped detail target",
+      "passed": true
+    },
+    {
+      "check": "legacy object still belongs to one exact original instance",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "legacy audit page contains only the original requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "original audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "all originally frozen audit events preserve their exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only known empty-change read audits may be added to the original objects",
+      "passed": true
+    },
+    {
+      "check": "original audit object has an exact frozen instance-scoped detail target",
+      "passed": true
+    },
+    {
+      "check": "legacy object still belongs to one exact original instance",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "legacy audit page contains only the original requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "original audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "all originally frozen audit events preserve their exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only known empty-change read audits may be added to the original objects",
+      "passed": true
+    },
+    {
+      "check": "original audit object has an exact frozen instance-scoped detail target",
+      "passed": true
+    },
+    {
+      "check": "legacy object still belongs to one exact original instance",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "legacy audit page contains only the original requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "original audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "all originally frozen audit events preserve their exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only known empty-change read audits may be added to the original objects",
+      "passed": true
+    },
+    {
+      "check": "original audit object has an exact frozen instance-scoped detail target",
+      "passed": true
+    },
+    {
+      "check": "legacy object still belongs to one exact original instance",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "legacy audit page contains only the original requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "original audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "all originally frozen audit events preserve their exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only known empty-change read audits may be added to the original objects",
+      "passed": true
+    },
+    {
+      "check": "original audit object has an exact frozen instance-scoped detail target",
+      "passed": true
+    },
+    {
+      "check": "legacy object still belongs to one exact original instance",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "legacy audit page contains only the original requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "original audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "all originally frozen audit events preserve their exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only known empty-change read audits may be added to the original objects",
+      "passed": true
+    },
+    {
+      "check": "original audit object has an exact frozen instance-scoped detail target",
+      "passed": true
+    },
+    {
+      "check": "legacy object still belongs to one exact original instance",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "legacy audit page contains only the original requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "original audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "all originally frozen audit events preserve their exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only known empty-change read audits may be added to the original objects",
+      "passed": true
+    },
+    {
+      "check": "original audit object has an exact frozen instance-scoped detail target",
+      "passed": true
+    },
+    {
+      "check": "legacy object still belongs to one exact original instance",
+      "passed": true
+    },
+    {
+      "check": "original controlled or anonymous read returns HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "legacy audit page contains only the original requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "original audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "all originally frozen audit events preserve their exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only known empty-change read audits may be added to the original objects",
+      "passed": false
+    },
+    {
+      "check": "legacy M5 comparison completed",
+      "passed": false,
+      "errorType": "AssertionError"
+    }
+  ]
+}

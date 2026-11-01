@@ -1,0 +1,51 @@
+{
+  "passed": false,
+  "checkCount": 10,
+  "checks": [
+    {
+      "check": "starts from permanent retention",
+      "passed": true
+    },
+    {
+      "check": "native overview settings load with permanent default",
+      "passed": true
+    },
+    {
+      "check": "invalid input does not save or delete",
+      "passed": true
+    },
+    {
+      "check": "cancelled finite policy preview leaves live policy unchanged",
+      "passed": true
+    },
+    {
+      "check": "safe UI test policy has zero expiry candidates",
+      "passed": true
+    },
+    {
+      "check": "confirmed finite policy persists with safe cutoff",
+      "passed": true
+    },
+    {
+      "check": "manual cleanup response: 200, OK",
+      "passed": true
+    },
+    {
+      "check": "manual cleanup completes without deleting a live shard",
+      "passed": true
+    },
+    {
+      "check": "cleanup preserves policy business modification fields",
+      "passed": true
+    },
+    {
+      "check": "permanent policy restored and manual cleanup disabled",
+      "passed": true
+    }
+  ],
+  "pageErrors": [],
+  "screenshots": [
+    "m6-04-20261101T080138433459Z-preview.png",
+    "m6-04-20261101T080138433459Z-settings.png"
+  ]
+}

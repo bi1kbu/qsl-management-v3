@@ -7,7 +7,6 @@ import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -59,17 +58,19 @@ public class AuditService {
     }
 
     private Mono<RangePage> readRange(AuditQuery query, String scope) {
-        var options = ListOptions.builder().andQuery(between("spec.date", query.from().toString(), true,
-            query.to().toString(), true)).build();
+        // Halo multi-value indexes do not implement range queries; scalar bounds locate candidate shards.
+        var options = ListOptions.builder()
+            .andQuery(between("occurrenceFrom", "0000-01-01", true, query.to().toString(), true))
+            .andQuery(between("occurrenceTo", query.from().toString(), true, "9999-12-31", true)).build();
         return Mono.defer(() -> {
             var result = new RangeResult(query);
             // Halo listAll batches complete documents. Resolve only indexed names, then load one day at a time.
             return client.listAllNames(DailyAudit.class, options, Sort.by(Sort.Order.desc("spec.date"),
                     Sort.Order.desc("metadata.name")))
-                .concatMap(name -> client.get(DailyAudit.class, name), 1)
-                .doOnNext(day -> day.getSpec().entries().stream()
+                .concatMap(name -> client.fetch(DailyAudit.class, name), 1)
+                .filter(day -> day.getMetadata().getDeletionTimestamp() == null)
+                .doOnNext(day -> day.getSpec().entries().reversed().stream()
                     .filter(event -> query.matches(event, scope))
-                    .sorted(Comparator.comparing(AuditEvent::occurredAt).thenComparing(AuditEvent::id).reversed())
                     .forEach(result::accept))
                 .then(Mono.fromSupplier(result::page));
         });
@@ -102,20 +103,9 @@ public class AuditService {
     private Mono<Page> read(String dateText, String callsignId, String objectId, int page, int size) {
         LocalDate date = AuditQuery.date(dateText);
         AuditQuery.validatePage(page, size);
-        return client.fetch(DailyAudit.class, AuditWriter.dayName(date))
-            .map(day -> day.getSpec().entries())
-            .defaultIfEmpty(List.of())
-            .map(entries -> {
-                var scoped = entries.stream()
-                    .filter(event -> callsignId == null || callsignId.equals(event.callsignId()))
-                    .filter(event -> objectId == null || objectId.equals(event.objectId()))
-                    .sorted(Comparator.comparing(AuditEvent::occurredAt).thenComparing(AuditEvent::id))
-                    .toList();
-                // Filter before pagination and totals: a shared daily document is not an access scope.
-                int from = (int) Math.min((long) (page - 1) * size, scoped.size());
-                int to = (int) Math.min((long) from + size, scoped.size());
-                return new Page(date, AuditWriter.ZONE.getId(), scoped.subList(from, to), page, size, scoped.size());
-            });
+        var query = new AuditQuery(date, date, null, null, null, null, objectId, page, size);
+        return readRange(query, callsignId).map(result -> new Page(date, result.zone(), result.items(),
+            result.page(), result.size(), result.total()));
     }
 
     private static ResponseStatusException forbidden() {

@@ -72,9 +72,9 @@ it.each([
   await cardApi[method]('station/a', 2, {
     cardDesignId: 'design-1',
     batchId: 'batch-1',
-    stage: 'REWORK',
+    stage: 'MADE',
     released: false,
-    delivery: 'RETURN_PENDING',
+    delivery: 'OPERATION_PENDING',
   })
   expect(get).toHaveBeenCalledWith(
     `/apis/console.api.qsl.halo.run/v1alpha1/instances/station%2Fa${suffix}`,
@@ -82,9 +82,9 @@ it.each([
       params: {
         cardDesignId: 'design-1',
         batchId: 'batch-1',
-        stage: 'REWORK',
+        stage: 'MADE',
         released: false,
-        delivery: 'RETURN_PENDING',
+        delivery: 'OPERATION_PENDING',
         page: 2,
         size: 20,
       },

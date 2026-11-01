@@ -20,13 +20,13 @@ final class M2ReferenceProbeSupport {
     static Harness harness(ReactiveExtensionClient client, AccessControl access, CallsignService callsigns) {
         var operations = new ReferenceOperations();
         operations.indexesReady();
-        var audit = new ReferenceAudit(client, operations, new AuditWriter(client));
+        var audit = new ReferenceAudit(client, operations, new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()));
         var models = new EquipmentService(client, operations, audit, access);
         var profiles = new SharedProfileService(client, operations, audit, access, models);
         var references = new ReferenceService(operations, models, profiles, audit);
         var qsoOperations = new QsoOperations();
         qsoOperations.indexesReady();
-        var qsos = new QsoService(client, callsigns, new AuditWriter(client), qsoOperations,
+        var qsos = new QsoService(client, callsigns, new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()), qsoOperations,
             new QsoReferences(references),
             com.bi1kbu.qsl.qso.QsoProbeSupport.createActivities(client, callsigns));
         return new Harness(models, profiles, references, qsos);

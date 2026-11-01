@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { VButton, VCard } from '@halo-dev/components'
 import { watch } from 'vue'
-import type { RequestFailure } from '../api'
 import { receivedCardApi, type CardReceivedLinks } from '../received-card-api'
 import { receivedTypeText } from '../received-form'
 import { displayInstant, displayTimeText } from '../time-display'
@@ -15,15 +14,11 @@ const props = defineProps<{
   refreshToken?: number
   disabled?: boolean
 }>()
-const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const links = useScopedRequest<CardReceivedLinks>()
 const { timeZone } = useTimeDisplay()
 const load = () => links.run(() => receivedCardApi.forCard(props.callsignId, props.cardId))
 watch([() => props.callsignId, () => props.cardId, () => props.refreshToken], load, {
   immediate: true,
-})
-watch(links.failure, (failure) => {
-  if (failure?.forbidden) emit('access-denied', failure)
 })
 </script>
 <template>

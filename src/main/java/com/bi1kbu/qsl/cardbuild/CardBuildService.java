@@ -144,9 +144,6 @@ public class CardBuildService {
     public Mono<CardBuildModels.Tasks> list(Actor actor, String callsignId, int page, int size) {
         page(page, size);
         return operations.run(() -> callsigns.requireAuditRecovery(actor, callsignId, PermissionNode.P03)
-            .then(audit.append(new AuditEvent("list-card-build:" + UUID.randomUUID(), Instant.now(),
-                actor.username(), callsignId, "CardBuildTask", callsignId,
-                "LIST_CARD_BUILDS", List.of())))
             .then(client.listBy(CardBuildTask.class, ListOptions.builder()
                     .andQuery(equal("spec.callsignId", callsignId)).build(),
                 PageRequestImpl.of(page, size, Sort.by(Sort.Order.desc("metadata.creationTimestamp"),

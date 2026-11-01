@@ -1,0 +1,1068 @@
+{
+  "passed": true,
+  "mode": "readback",
+  "checkCount": 246,
+  "passedCheckCount": 246,
+  "checks": [
+    {
+      "check": "read restarted M601 package version",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "the explicitly expected ordinary version is started while the original fixture provenance is preserved",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete frozen M601 response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original M601 facts, versions, route, groups, members and permissions remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "every original M601 audit event preserves its exact identity, actor, UTC time and content",
+      "passed": true
+    },
+    {
+      "check": "only recognized empty-change reads may follow the frozen M601 audit baseline",
+      "passed": true
+    },
+    {
+      "check": "read original anonymous M601 receipt capability",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original group capability, exact Card set and confirmation time survive the restart",
+      "passed": true
+    },
+    {
+      "check": "read original anonymous M601 receipt capability",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original group capability, exact Card set and confirmation time survive the restart",
+      "passed": true
+    },
+    {
+      "check": "read original anonymous M601 receipt capability",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original group capability, exact Card set and confirmation time survive the restart",
+      "passed": true
+    },
+    {
+      "check": "read original anonymous M601 receipt capability",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original group capability, exact Card set and confirmation time survive the restart",
+      "passed": true
+    },
+    {
+      "check": "read original anonymous M601 receipt capability",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original group capability, exact Card set and confirmation time survive the restart",
+      "passed": true
+    },
+    {
+      "check": "read original anonymous M601 receipt capability",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original group capability, exact Card set and confirmation time survive the restart",
+      "passed": true
+    },
+    {
+      "check": "original frozen M601 fixture bytes remain unchanged",
+      "passed": true
+    }
+  ]
+}

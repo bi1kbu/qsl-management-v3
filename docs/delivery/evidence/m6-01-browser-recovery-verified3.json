@@ -1,0 +1,41 @@
+{
+  "run": "verified3",
+  "at": "2026-10-28T15:26:53.695922+00:00",
+  "checks": [
+    {
+      "check": "recovery target is the exact new browser fixture instance",
+      "passed": true
+    },
+    {
+      "check": "original request deterministically identifies the original actor-owned Card",
+      "passed": true
+    },
+    {
+      "check": "exact original command recovers the saved Card without another identity",
+      "passed": true
+    },
+    {
+      "check": "original Card actor, business time, creation stage and batch remain unchanged",
+      "passed": true
+    },
+    {
+      "check": "recovery creates zero additional Cards",
+      "passed": true
+    },
+    {
+      "check": "recovery neither consumes another stock unit nor changes the independent batch",
+      "passed": true
+    },
+    {
+      "check": "one original CREATE event retains its original event ID, actor and UTC business time",
+      "passed": true
+    },
+    {
+      "check": "all audit events recorded before recovery remain identical",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "checkCount": 8,
+  "finishedAt": "2026-10-28T15:26:54.281000+00:00"
+}

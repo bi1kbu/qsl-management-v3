@@ -1,0 +1,25 @@
+{
+  "suite": "M6-03",
+  "verifiedAt": "2026-11-01T06:16:26.262687+00:00",
+  "version": "3.0.0-m6.3.1",
+  "phase": "STARTED",
+  "lastStartTime": "2026-11-01T06:12:11.511353182Z",
+  "artifact": "build/libs/qsl-management-3.0.0-m6.3.1.jar",
+  "sha256": "d61222a656b73c2fc8d7ce2f2b6a9d9ecd05665adf82924fdf39fd45fcde5385",
+  "containerSha256": "d61222a656b73c2fc8d7ce2f2b6a9d9ecd05665adf82924fdf39fd45fcde5385",
+  "probeStatus": 404,
+  "java": {
+    "tests": 1188,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "uiTests": 178,
+  "buildPassed": true,
+  "testEnvironmentReset": {
+    "container": "qsl-m0-halo",
+    "port": 8091,
+    "volume": "qsl-m0_halo-data",
+    "legacyReturnDataMigrated": false
+  }
+}

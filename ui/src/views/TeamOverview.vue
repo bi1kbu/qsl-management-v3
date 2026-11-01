@@ -200,7 +200,7 @@ function createdAt(value: string) {
       <template v-if="data">
         <VCard v-if="data.canManageSiteGovernance" title="实例治理">
           <p class="qsl-mb-3 qsl-text-sm qsl-text-gray-600">
-            分配既有实例所有者，或手动封锁、解封。封锁暂停普通后台访问和原收件确认链接，不改变库存和寄送事实；解封恢复当前有效授权和原链接。
+            分配既有实例所有者，或手动封锁、解封。封锁后，已有卡片按当前有效授权完整续办，原收件确认链接继续有效；新建卡片及其他业务写入暂停。解封不恢复已撤销或失效的共享授权，库存和寄送事实保持。
           </p>
           <VButton :route="{ name: 'QslCallsignAssignment' }">呼号分配</VButton>
           <RequestState

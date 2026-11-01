@@ -1,0 +1,27 @@
+{
+  "run": "verified",
+  "at": "2026-10-28T15:01:51.288558+00:00",
+  "browser": "independent headless Edge",
+  "viewport": "1440x1100",
+  "checks": [
+    {
+      "check": "expected ordinary package is actually started",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    "docs/delivery/evidence/m6-01-browser-verified-failure.png"
+  ],
+  "pluginVersion": "3.0.0-m6.1.0",
+  "failure": {
+    "stage": "same-instance multi-card direct packing through the real UI",
+    "type": "AssertionError"
+  },
+  "passed": false,
+  "testCount": 1,
+  "uiWriteCount": 0,
+  "applicationConsoleErrorCount": 0,
+  "browserNetworkConsoleCount": 0,
+  "finishedAt": "2026-10-28T15:02:28.280374+00:00"
+}

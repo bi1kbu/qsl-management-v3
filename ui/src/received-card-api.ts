@@ -10,6 +10,7 @@ export interface ReceivedLinkView {
   cardVersion: number | null
   type: CardType | null
   designName: string | null
+  voided: boolean | null
   released: boolean | null
   deleted: boolean | null
   receivedItemId: string | null

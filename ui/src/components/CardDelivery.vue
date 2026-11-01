@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { VButton, VCard } from '@halo-dev/components'
 import { watch } from 'vue'
-import type { CallsignInstance, RequestFailure } from '../api'
+import type { CallsignInstance } from '../api'
 import type { CardActions, CardSummary } from '../card-api'
 import { parcelApi } from '../parcel-api'
 import { cardActionVisible } from '../card-presentation'
-import { parcelStageText, parcelReceiptText } from '../parcel-presentation'
+import { parcelStageText, parcelCardReceiptText } from '../parcel-presentation'
 import RequestState from './RequestState.vue'
 import { useScopedRequest } from '../use-scoped-request'
 
@@ -16,7 +16,6 @@ const props = defineProps<{
   refreshToken: number
   disabled: boolean
 }>()
-const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const delivery = useScopedRequest<Awaited<ReturnType<typeof parcelApi.forCard>>>()
 const load = () => {
   if (props.card.type === 'EYEBALL_OFFLINE') {
@@ -26,9 +25,6 @@ const load = () => {
   return delivery.run(() => parcelApi.forCard(props.instance.callsignId, props.card.cardId))
 }
 watch(() => [props.card.cardId, props.card.version, props.refreshToken], load, { immediate: true })
-watch(delivery.failure, (failure) => {
-  if (failure?.forbidden) emit('access-denied', failure)
-})
 </script>
 
 <template>
@@ -42,7 +38,7 @@ watch(delivery.failure, (failure) => {
       <template v-if="delivery.data.value.parcel">
         <p class="qsl-mb-3 qsl-text-sm qsl-text-gray-600">
           {{ parcelStageText(delivery.data.value.parcel) }} ·
-          {{ parcelReceiptText(delivery.data.value.parcel) }}
+          {{ parcelCardReceiptText(delivery.data.value.parcel, card.cardId) }}
         </p>
         <VButton
           :route="{
@@ -55,7 +51,17 @@ watch(delivery.failure, (failure) => {
       </template>
       <template v-else>
         <p class="qsl-mb-3 qsl-text-sm qsl-text-gray-600">
-          {{ actions?.returnPending ? '退回处理中，寄送关系待任务完成后确认' : '尚未入包' }}
+          {{
+            card.voiding
+              ? '此卡已作废，寄送历史保留。'
+              : delivery.data.value.history.some((parcel) =>
+                    parcel.recalls.some(
+                      (recall) => recall.cardId === card.cardId && !recall.cancellation,
+                    ),
+                  )
+                ? '已取回待重寄'
+                : '当前尚未入包'
+          }}
         </p>
         <VButton
           v-if="cardActionVisible(instance.permissions, actions, 'PACK', card.version)"
@@ -67,6 +73,38 @@ watch(delivery.failure, (failure) => {
           >打包此卡片</VButton
         >
       </template>
+      <div v-if="delivery.data.value.history.length" class="qsl-mt-4 qsl-border-t qsl-pt-3">
+        <p class="qsl-mb-2 qsl-text-sm qsl-font-medium">历史寄送与入包记录</p>
+        <ul class="qsl-space-y-2 qsl-text-sm">
+          <li v-for="parcel in delivery.data.value.history" :key="parcel.parcelId">
+            <VButton
+              size="sm"
+              :route="{
+                name: 'QslParcelDetail',
+                params: { parcelId: parcel.parcelId },
+                query: { callsignId: instance.callsignId },
+              }"
+              >{{ parcel.parcelId }}</VButton
+            >
+            <p class="qsl-mt-1 qsl-text-gray-600">
+              {{ parcelStageText(parcel) }} ·
+              {{
+                parcel.groups.some((group) => group.cardIds.includes(card.cardId))
+                  ? parcelCardReceiptText(parcel, card.cardId)
+                  : '已移出本包裹'
+              }}<span
+                v-if="
+                  parcel.recalls.some(
+                    (recall) => recall.cardId === card.cardId && !recall.cancellation,
+                  )
+                "
+              >
+                · 已登记取回</span
+              >
+            </p>
+          </li>
+        </ul>
+      </div>
     </template>
   </VCard>
 </template>

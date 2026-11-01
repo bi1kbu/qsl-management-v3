@@ -13,24 +13,101 @@ import run.halo.app.extension.GVK;
 public class Parcel extends AbstractExtension {
     private Spec spec;
     private AuditEvent pendingAudit;
-    private ReturnTask returnTask;
+    private Route route;
+    private BureauSnapshot bureau;
+    private List<GroupContact> groupContacts = List.of();
+    private List<AuditEvent> pendingAudits = List.of();
+    private List<Addition> additions = List.of();
+    private List<Assignment> assignments = List.of();
+    private List<Recall> recalls = List.of();
+    private List<Removal> removals = List.of();
+    private List<ResendOrigin> resendOrigins = List.of();
 
-    public ReturnTask getReturnTask() { return returnTask; }
-    public void setReturnTask(ReturnTask value) { returnTask = value; }
-    public boolean returnPending() { return returnTask != null && !returnTask.completed(); }
-    public Set<String> relatedCardIds() {
-        var ids = new java.util.HashSet<>(spec.currentCardIds());
-        if (returnPending()) { ids.add(returnTask.cardId()); }
-        return Set.copyOf(ids);
-    }
-    public record ReturnTask(String requestId, String cardId, Long version, Long cardVersion,
-                             String actor, Instant at, boolean completed,
-                             com.bi1kbu.qsl.card.Card.Production previousProduction) {
-        public ReturnTask finished() {
-            return new ReturnTask(requestId, cardId, version, cardVersion, actor, at, true, previousProduction);
+    public record Recall(String requestId, String cardId, Long version, Long cardVersion,
+                         String actor, Instant at, @io.swagger.v3.oas.annotations.media.Schema(nullable = true) String note,
+                         @io.swagger.v3.oas.annotations.media.Schema(nullable = true) RecallCancellation cancellation) {
+        public Recall cancelled(RecallCancellation value) {
+            return new Recall(requestId, cardId, version, cardVersion, actor, at, note, value);
         }
     }
+    public record RecallCancellation(String requestId, Long version, String reason, String actor, Instant at) { }
+    public record Removal(String requestId, String cardId, Long version, Long cardVersion,
+                          String actor, Instant at) { }
+    public record ResendOrigin(String cardId, String parcelId, String recallId) { }
+    public List<Recall> getRecalls() { return recalls; }
+    public void setRecalls(List<Recall> value) { recalls = List.copyOf(value); }
+    public List<Removal> getRemovals() { return removals; }
+    public void setRemovals(List<Removal> value) { removals = List.copyOf(value); }
+    public List<ResendOrigin> getResendOrigins() { return resendOrigins; }
+    public void setResendOrigins(List<ResendOrigin> value) { resendOrigins = List.copyOf(value); }
 
+    public Recall activeRecall(String cardId) {
+        return recalls.stream().filter(value -> value.cardId().equals(cardId)
+            && value.cancellation() == null).findFirst().orElse(null);
+    }
+
+    private boolean movementPending(String action, String requestId) {
+        return pendingEvents().stream().anyMatch(event -> event.action().equals(action)
+            && event.changes().stream().anyMatch(change -> change.field().equals("movementRequestId")
+                && requestId.equals(change.after())));
+    }
+
+    public record Assignment(String cardId, String groupId) { }
+    public List<Assignment> getAssignments() { return assignments; }
+    public void setAssignments(List<Assignment> value) { assignments = List.copyOf(value); }
+    public Set<String> allCardIds() {
+        var ids = new java.util.HashSet<>(spec.currentCardIds());
+        assignments.forEach(value -> ids.add(value.cardId()));
+        return Set.copyOf(ids);
+    }
+    public enum Route { DIRECT, BUREAU }
+    public record BureauSnapshot(String id, Long version, String name) { }
+    public record GroupContact(String groupId, String email) { }
+    public record Addition(String requestId, String actor, String digest, Instant at) { }
+    public Route getRoute() { return route; }
+    public void setRoute(Route value) { route = value; }
+    public Route route() { return route == null ? Route.DIRECT : route; }
+    public BureauSnapshot getBureau() { return bureau; }
+    public void setBureau(BureauSnapshot value) { bureau = value; }
+    public List<GroupContact> getGroupContacts() { return groupContacts; }
+    public void setGroupContacts(List<GroupContact> value) { groupContacts = List.copyOf(value); }
+    public String groupEmail(String groupId) {
+        return groupContacts.stream().filter(value -> value.groupId().equals(groupId))
+            .map(value -> java.util.Optional.ofNullable(value.email())).findFirst()
+            .orElseGet(() -> java.util.Optional.ofNullable(route == null && spec.groups().size() == 1 ? spec.contact().email() : null))
+            .orElse(null);
+    }
+    public List<AuditEvent> getPendingAudits() { return pendingAudits; }
+    public void setPendingAudits(List<AuditEvent> value) { pendingAudits = List.copyOf(value); }
+    public boolean auditPending() { return pendingAudit != null || !pendingAudits.isEmpty(); }
+    public List<AuditEvent> pendingEvents() {
+        var values = new java.util.ArrayList<AuditEvent>(pendingAudits);
+        if (pendingAudit != null) { values.addFirst(pendingAudit); }
+        return List.copyOf(values);
+    }
+    public List<Addition> getAdditions() { return additions; }
+    public void setAdditions(List<Addition> value) { additions = List.copyOf(value); }
+    public Set<String> callsignIds() {
+        return spec.groups().stream().map(ConfirmationGroup::callsignId).collect(Collectors.toUnmodifiableSet());
+    }
+    public String cardScope(String cardId) {
+        return spec.groups().stream().filter(group -> group.cardIds().contains(cardId)
+            || assignments.stream().anyMatch(value -> value.cardId().equals(cardId) && value.groupId().equals(group.groupId())))
+            .map(ConfirmationGroup::callsignId).findFirst().orElse(null);
+    }
+
+    public Set<String> relatedCardIds() {
+        var ids = new java.util.HashSet<>(spec.currentCardIds());
+        for (var recall : recalls) {
+            if (recall.cancellation() == null && !movementPending("RECALL_CARD", recall.requestId())) {
+                ids.remove(recall.cardId());
+            }
+        }
+        // A removal is one Parcel write; hold its card until all instance audits are complete.
+        removals.stream().filter(value -> movementPending("REMOVE_CARD", value.requestId()))
+            .forEach(value -> ids.add(value.cardId()));
+        return Set.copyOf(ids);
+    }
     public Spec getSpec() { return spec; }
     public void setSpec(Spec spec) { this.spec = spec; }
     public AuditEvent getPendingAudit() { return pendingAudit; }
@@ -58,7 +135,7 @@ public class Parcel extends AbstractExtension {
                        String updatedBy, Instant updatedAt) {
         public Spec { groups = List.copyOf(groups); }
 
-        // This slice permits exactly one instance/group. Membership is the only current relation.
+        // Kept for published single-instance callers; multi-instance code uses Parcel.callsignIds().
         public String callsignId() { return groups.getFirst().callsignId(); }
         public Set<String> currentCardIds() {
             return groups.stream().flatMap(group -> group.cardIds().stream())

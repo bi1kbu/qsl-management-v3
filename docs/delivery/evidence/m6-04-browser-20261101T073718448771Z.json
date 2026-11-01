@@ -1,0 +1,12 @@
+{
+  "passed": false,
+  "checkCount": 1,
+  "checks": [
+    {
+      "check": "starts from permanent retention",
+      "passed": true
+    }
+  ],
+  "pageErrors": [],
+  "screenshots": []
+}

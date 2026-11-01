@@ -9,7 +9,7 @@ import run.halo.app.extension.ListOptions;
 public record CardQuery(String cardDesignId, String batchId, Card.Stage stage,
                         Boolean released, Delivery delivery, int page, int size,
                         Card.Type type, String exchangeId) {
-    public enum Delivery { UNPACKED, AWAITING_DISPATCH, DISPATCHED, RECEIVED, RETURN_PENDING,
+    public enum Delivery { UNPACKED, AWAITING_DISPATCH, DISPATCHED, RECEIVED, OPERATION_PENDING, WAITING_RESEND, VOIDED,
         OFFLINE_PENDING, OFFLINE_UNKNOWN, HANDED_OVER }
 
     public CardQuery {
@@ -69,7 +69,7 @@ public record CardQuery(String cardDesignId, String batchId, Card.Stage stage,
         try {
             return Card.Stage.valueOf(value);
         } catch (IllegalArgumentException error) {
-            throw InputText.invalid("stage 须为 CREATION、REWORK 或 MADE");
+            throw InputText.invalid("stage 须为 CREATION 或 MADE");
         }
     }
 

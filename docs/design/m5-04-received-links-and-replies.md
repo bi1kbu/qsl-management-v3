@@ -1,5 +1,7 @@
 # M5-04 人工关联与回卡
 
+> 2026-11-01 M6-03变更：制卡完成即冻结，移出待寄不重制；作废保留耗用并结束当前关系。本文原退回／仅交付后冻结的部分为历史阶段口径，当前开发契约及验收状态见[M6-03](m6-03-resending.md)。
+
 更新：2026-10-28。状态：功能及桌面验证完成，后台窄屏按用户决定暂缓。
 
 [开发计划](../delivery/phase-1-plan.md) · [收到实物](m5-03-received-items.md) · [收卡与附件原文](../requirements/09-received-items.md) · [GAP-09](../delivery/phase-1-gap-analysis.md#gap-09来物关联的同实例与对象一致性p1)

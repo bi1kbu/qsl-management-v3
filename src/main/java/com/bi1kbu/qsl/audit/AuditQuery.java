@@ -42,7 +42,9 @@ public record AuditQuery(LocalDate from, LocalDate to, String callsignId, String
     }
 
     boolean matches(AuditEvent event, String scope) {
-        return (scope == null || scope.equals(event.callsignId()))
+        var date = AuditWriter.dayOf(event.occurredAt());
+        return !date.isBefore(from) && !date.isAfter(to)
+            && (scope == null || scope.equals(event.callsignId()))
             && (actor == null || actor.equals(event.actor()))
             && (resource == null || resource.equals(event.resource()))
             && (action == null || action.equals(event.action()))

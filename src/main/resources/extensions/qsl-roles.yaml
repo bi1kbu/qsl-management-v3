@@ -41,7 +41,7 @@ metadata:
     rbac.authorization.halo.run/ui-permissions: '["plugin:qsl-management:use"]'
 rules:
   - apiGroups: ["console.api.qsl.halo.run"]
-    resources: ["instances"]
+    resources: ["instances", "card-instances"]
     verbs: ["get", "list"]
   - apiGroups: ["console.api.qsl.halo.run"]
     resources: ["instances/stock-summary"]
@@ -108,8 +108,7 @@ rules:
       - "instances/cards/handover"
       - "instances/cards/eyeball-summary"
       - "instances/cards/note"
-      - "instances/cards/return-to-production"
-      - "instances/cards/return-to-creation"
+      - "instances/cards/void"
       - "instances/cards/release"
       - "instances/cards/soft-delete"
       - "instances/cards/status"
@@ -120,8 +119,10 @@ rules:
       - "instances/parcels/audit-pending"
       - "instances/parcels/status"
       - "instances/parcels/dispatch"
-      - "instances/parcels/return-card"
-      - "instances/parcels/resume-return"
+      - "instances/parcels/add-cards"
+      - "instances/parcels/remove-card"
+      - "instances/parcels/recall-card"
+      - "instances/parcels/cancel-recall"
       - "instances/parcels/retry-audit"
       - "instances/parcels/receipt-link"
     verbs: ["get", "list", "create"]

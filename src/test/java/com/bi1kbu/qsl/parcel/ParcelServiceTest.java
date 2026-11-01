@@ -70,6 +70,8 @@ class ParcelServiceTest {
         when(callsigns.permissions(any(Actor.class), any(CallsignInstance.class))).thenReturn(
             Mono.just(new com.bi1kbu.qsl.api.ApiModels.InstancePermissions(
                 true, true, true, true, true, true, true, true, true, true, true, true, true)));
+        when(callsigns.cardPermissions(any(Actor.class), any(CallsignInstance.class)))
+            .thenAnswer(call -> callsigns.permissions(call.getArgument(0), call.getArgument(1)));
         when(callsigns.requireAccessible(any(Actor.class), any(String.class))).thenReturn(
             Mono.error(new org.springframework.web.server.ResponseStatusException(
                 org.springframework.http.HttpStatus.FORBIDDEN, "无权访问此呼号实例")));
@@ -79,6 +81,19 @@ class ParcelServiceTest {
             .thenAnswer(call -> callsigns.requireOperation(call.getArgument(0), call.getArgument(1), call.getArgument(2)));
         when(callsigns.requireManagement(any(Actor.class), any(String.class), any(PermissionNode.class)))
             .thenAnswer(call -> callsigns.requireAccessible(call.getArgument(0), call.getArgument(1)));
+        when(callsigns.requireCardAccessible(any(Actor.class), anyString()))
+            .thenAnswer(call -> callsigns.requireAccessible(call.getArgument(0), call.getArgument(1)));
+        when(callsigns.requireCardContinuation(any(Actor.class), anyString()))
+            .thenAnswer(call -> callsigns.requireOperation(call.getArgument(0), call.getArgument(1), PermissionNode.P03));
+        when(callsigns.requireCardManagement(any(Actor.class), anyString()))
+            .thenAnswer(call -> callsigns.requireManagement(call.getArgument(0), call.getArgument(1), PermissionNode.P03));
+        when(callsigns.requireCardAuditRecovery(any(Actor.class), anyString()))
+            .thenAnswer(call -> callsigns.requireAuditRecovery(call.getArgument(0), call.getArgument(1), PermissionNode.P03));
+        when(callsigns.requireParcelAdministrator(any(Actor.class))).thenAnswer(call -> {
+            Actor actor = call.getArgument(0);
+            return actor.superuser() ? Mono.just(actor) : Mono.error(new ResponseStatusException(
+                org.springframework.http.HttpStatus.FORBIDDEN, "需要超管"));
+        });
         operations.indexesReady();
         qsoOperations.indexesReady();
         successfulAudit();
@@ -106,12 +121,14 @@ class ParcelServiceTest {
         }));
         when(client.countBy(eq(Parcel.class), any(ListOptions.class))).thenAnswer(value ->
             Mono.fromSupplier(() -> parcels.values().stream()
-                .filter(parcel -> parcel.getSpec().currentCardIds().contains("card-a")).count()));
+                .filter(parcel -> parcel.relatedCardIds().contains("card-a")).count()));
         when(client.create(any(Parcel.class))).thenAnswer(value -> Mono.fromSupplier(() ->
             persist(value.getArgument(0), 1L)));
         when(client.listAll(eq(Parcel.class), any(ListOptions.class), any(Sort.class))).thenAnswer(value ->
             Flux.defer(() -> Flux.fromIterable(parcels.values().stream()
-                .filter(parcel -> parcel.relatedCardIds().contains("card-a"))
+                .filter(parcel -> value.<ListOptions>getArgument(1).equals(ListOptions.builder()
+                    .andQuery(run.halo.app.extension.index.query.Queries.equal("allCardIds", "card-a")).build())
+                    ? parcel.allCardIds().contains("card-a") : parcel.relatedCardIds().contains("card-a"))
                 .map(parcel -> copy(parcel, Parcel.class)).toList())));
         when(client.update(any(Card.class))).thenAnswer(value -> Mono.fromSupplier(() -> {
             Card changed = value.getArgument(0);
@@ -234,7 +251,7 @@ class ParcelServiceTest {
     }
 
     @Test
-    void credentialsAndCurrentInstanceBlockAreCheckedOnEveryAnonymousRequest() {
+    void credentialsAreCheckedAndBlockingDoesNotStopExistingCardConfirmation() {
         var sent = dispatch(create());
         var access = access(sent.parcelId(), "ALL_RECEIVED");
         assertStatus(404, () -> service.publicView(new ParcelModels.PublicAccess(sent.parcelId(),
@@ -245,8 +262,8 @@ class ParcelServiceTest {
         var spec = instance.getSpec();
         instance.setSpec(new CallsignInstance.Spec(spec.callsign(), spec.ownerUsername(),
             spec.defaultActivityId(), true, true, spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt(), spec.ownerAccountCreatedAt(), spec.grantGeneration()));
-        assertStatus(404, () -> service.publicView(access).block());
-        assertStatus(404, () -> service.confirm(access).block());
+        assertThat(service.publicView(access).block().confirmedAt()).isNull();
+        assertThat(service.confirm(access).block().confirmedAt()).isNotNull();
     }
 
     @Test
@@ -344,77 +361,40 @@ class ParcelServiceTest {
     }
 
     @Test
-    void returnedSingleCardEndsParcelAndOldRequestNeverRunsAgainAfterReproduction() {
+    void removalTerminatesEmptyParcelKeepsCardFrozenAndCanRepackWithoutNewConsumption() {
         var created = create();
-        var originalProduction = card.getProduction();
+        var original = copy(card, Card.class);
         var command = returnCommand(created);
-        var returned = service.returnCard(alice, INSTANCE, created.parcelId(), command).block();
-        assertThat(returned.terminated()).isTrue();
-        assertThat(returned.returnTask().completed()).isTrue();
-        assertThat(returned.groups()).singleElement().satisfies(group -> {
-            assertThat(group.cardIds()).isEmpty();
-            assertThat(group.callsignId()).isEqualTo(INSTANCE);
-        });
-        assertThat(card.getSpec().stage()).isEqualTo(Card.Stage.REWORK);
-        assertThat(card.getSpec().currentQsoIds()).containsExactly("qso-a");
-        assertThat(card.getSpec().released()).isFalse();
-        assertThat(card.getReturnHistory()).singleElement()
-            .satisfies(history -> assertThat(history.production()).isEqualTo(originalProduction));
-        assertStatus(409, () -> service.dispatch(alice, INSTANCE, created.parcelId(),
-            new ParcelModels.DispatchParcel(returned.version(), "平信", null)).block());
-        assertStatus(409, () -> service.edit(alice, INSTANCE, created.parcelId(),
-            new ParcelModels.EditParcel(returned.version(), "收件人", "地址", null, null, null, null)).block());
-        var cards = cardService();
-        var remade = cards.complete(alice, INSTANCE, "card-a",
-            new CardModels.CompleteCard(card.getMetadata().getVersion(), Card.ProductionMethod.EXTERNAL_PRINT)).block();
-        assertThat(service.returnCard(alice, INSTANCE, created.parcelId(), command).block()).isEqualTo(returned);
-        assertThat(card.getSpec().stage()).isEqualTo(Card.Stage.MADE);
-        assertThat(card.getMetadata().getVersion()).isEqualTo(remade.version());
-        assertThat(card.getReturnHistory()).hasSize(1);
+        var removed = service.removeCard(alice, INSTANCE, created.parcelId(), command).block();
+        assertThat(removed.terminated()).isTrue();
+        assertThat(removed.removals()).hasSize(1);
+        assertThat(card.getSpec()).isEqualTo(original.getSpec());
+        assertThat(card.getProduction()).isEqualTo(original.getProduction());
+        assertThat(card.getMetadata().getVersion()).isEqualTo(original.getMetadata().getVersion());
+        assertThat(card.currentQsoIds()).containsExactly("qso-a");
+        assertStatus(409, () -> service.dispatch(alice, INSTANCE, created.parcelId(), new ParcelModels.DispatchParcel(removed.version(), "post", null)).block());
         var repacked = service.create(alice, INSTANCE, new ParcelModels.CreateParcel(UUID.randomUUID().toString(),
-            "card-a", remade.version(), "BG4ABC", "收件人", "地址", null, null, null, null)).block();
+            "card-a", card.getMetadata().getVersion(), "BG4ABC", "收件人", "新地址", null, null, null, null)).block();
+        assertThat(service.removeCard(alice, INSTANCE, created.parcelId(), command).block()).isEqualTo(removed);
         assertThat(repacked.parcelId()).isNotEqualTo(created.parcelId());
-        var second = service.returnCard(alice, INSTANCE, repacked.parcelId(), returnCommand(repacked)).block();
-        assertThat(second.returnTask().completed()).isTrue();
-        assertThat(card.getReturnHistory()).hasSize(2);
+        assertThat(cardService().actions(alice, INSTANCE, "card-a").block().allowed()).doesNotContain("EDIT", "RELEASE");
+        assertThat(service.forCard(alice, INSTANCE, "card-a").block().history()).hasSize(2);
+        assertThat(card.getSpec().released()).isFalse();
     }
 
     @Test
-    void softDeletedMultiQsoCardKeepsAllAssociationsUntilReturnedAndReleased() {
-        multiQsoCard();
-        var snapshots = card.getSpec().qsoSnapshots();
-        var created = create();
-        var cards = cardService();
-        var hidden = cards.softDelete(alice, INSTANCE, "card-a",
-            new CardModels.ChangeCard(card.getMetadata().getVersion())).block();
+    void hiddenMultiQsoCardMayBeRemovedAndVoidedButRetainsEveryHistoricalSnapshotAndConsumption() {
+        multiQsoCard(); var snapshots = card.getSpec().qsoSnapshots();
+        var created = create(); var cards = cardService();
+        var hidden = cards.softDelete(alice, INSTANCE, "card-a", new CardModels.ChangeCard(card.getMetadata().getVersion())).block();
         assertThat(hidden.currentQsoIds()).containsExactlyInAnyOrder("qso-a", "qso-b");
-        assertThat(hidden.qsoSnapshots()).hasSize(2);
-
-        var returned = service.returnCard(alice, INSTANCE, created.parcelId(), returnCommand(created)).block();
-        assertThat(returned.terminated()).isTrue();
-        assertThat(card.getSpec().stage()).isEqualTo(Card.Stage.REWORK);
-        assertThat(card.getSpec().currentQsoIds()).containsExactlyInAnyOrder("qso-a", "qso-b");
+        service.removeCard(alice, INSTANCE, created.parcelId(), returnCommand(created)).block();
+        var voided = cards.voidCard(alice, INSTANCE, "card-a", new CardModels.VoidCard(card.getMetadata().getVersion(), "印刷错误")).block();
+        assertThat(voided.currentQsoIds()).isEmpty();
+        assertThat(voided.deleted()).isTrue(); assertThat(voided.released()).isFalse();
+        assertThat(voided.deletion()).isEqualTo(hidden.deletion());
         assertThat(card.getSpec().qsoSnapshots()).isEqualTo(snapshots);
-        assertThat(card.getSpec().deleted()).isTrue();
-        var returnHistory = card.getReturnHistory();
-        assertThat(returnHistory).hasSize(1);
-
-        var creation = cards.returnToCreation(alice, INSTANCE, "card-a",
-            new CardModels.ReturnCard(UUID.randomUUID().toString(), card.getMetadata().getVersion())).block();
-        assertThat(creation.stage()).isEqualTo(Card.Stage.CREATION);
-        assertThat(creation.currentQsoIds()).containsExactlyInAnyOrder("qso-a", "qso-b");
-        assertThat(card.getSpec().qsoSnapshots()).isEqualTo(snapshots);
-        assertThat(card.getReturnHistory()).hasSize(2);
-
-        var released = cards.release(alice, INSTANCE, "card-a",
-            new CardModels.ChangeCard(creation.version())).block();
-        assertThat(released.released()).isTrue();
-        assertThat(released.deleted()).isTrue();
-        assertThat(released.currentQsoIds()).isEmpty();
-        assertThat(card.getSpec().qsoSnapshots()).isEqualTo(snapshots);
-        assertThat(card.getReturnHistory()).containsAll(returnHistory);
-        assertThat(card.getReturnHistory()).hasSize(2);
-        assertThat(released.deletion()).isEqualTo(hidden.deletion());
+        assertStatus(409, () -> cards.release(alice, INSTANCE, "card-a", new CardModels.ChangeCard(voided.version())).block());
     }
 
     @Test
@@ -435,15 +415,12 @@ class ParcelServiceTest {
                     "BG4ABC/P", "FT8", "20m", null, "北京", null, "上海", null, null,
                     null, null, null, null, null, null, null, null, null)).block());
         }
-        assertStatus(409, () -> service.returnCard(alice, INSTANCE, sent.parcelId(),
-            new ParcelModels.ReturnCard(UUID.randomUUID().toString(), sent.version(), "card-a", deleted.version())).block());
-        assertStatus(409, () -> cards.returnToProduction(alice, INSTANCE, "card-a",
-            new CardModels.ReturnCard(UUID.randomUUID().toString(), deleted.version())).block());
-        assertStatus(409, () -> cards.returnToCreation(alice, INSTANCE, "card-a",
-            new CardModels.ReturnCard(UUID.randomUUID().toString(), deleted.version())).block());
+        assertStatus(409, () -> service.removeCard(alice, INSTANCE, sent.parcelId(),
+            new ParcelModels.MoveCard(UUID.randomUUID().toString(), sent.version(), "card-a", deleted.version())).block());
         assertStatus(409, () -> cards.release(alice, INSTANCE, "card-a",
             new CardModels.ChangeCard(deleted.version())).block());
-        assertThat(cards.actions(alice, INSTANCE, "card-a").block().allowed()).containsExactly("EDIT_NOTE");
+        assertStatus(409, () -> cards.voidCard(alice, INSTANCE, "card-a", new CardModels.VoidCard(deleted.version(), "错误")).block());
+        assertThat(cards.actions(alice, INSTANCE, "card-a").block().allowed()).containsExactlyInAnyOrder("EDIT_NOTE", "RECALL_CARD");
         var note = cards.editNote(alice, INSTANCE, "card-a",
             new CardModels.EditNote(deleted.version(), "交付后补充说明")).block();
         assertThat(note.text()).isEqualTo("交付后补充说明");
@@ -451,7 +428,7 @@ class ParcelServiceTest {
         assertThat(card.getSpec()).isEqualTo(frozenSpec);
         assertThat(card.getProduction()).isEqualTo(frozenProduction);
         assertThat(parcels.get(sent.parcelId()).getSpec()).isEqualTo(frozenParcel);
-        assertThat(card.getSpec().currentQsoIds()).containsExactlyInAnyOrder("qso-a", "qso-b");
+        assertThat(card.currentQsoIds()).containsExactlyInAnyOrder("qso-a", "qso-b");
         assertThat(card.getSpec().qsoSnapshots()).isEqualTo(snapshots);
         assertThat(card.getSpec().released()).isFalse();
         assertThat(parcels.get(sent.parcelId()).getSpec().currentCardIds()).containsExactly("card-a");
@@ -462,138 +439,76 @@ class ParcelServiceTest {
     void returnRequiresCurrentVersionsMembershipCanonicalRequestAndCurrentAccess() {
         var created = create();
         var command = returnCommand(created);
-        assertStatus(409, () -> service.resumeReturn(alice, INSTANCE, created.parcelId()).block());
-        assertStatus(400, () -> service.returnCard(alice, INSTANCE, created.parcelId(),
-            new ParcelModels.ReturnCard("invalid", created.version(), "card-a", command.cardVersion())).block());
-        assertStatus(400, () -> service.returnCard(alice, INSTANCE, created.parcelId(),
-            new ParcelModels.ReturnCard(command.requestId(), null, "card-a", command.cardVersion())).block());
-        assertStatus(409, () -> service.returnCard(alice, INSTANCE, created.parcelId(),
-            new ParcelModels.ReturnCard(command.requestId(), 0L, "card-a", command.cardVersion())).block());
-        assertStatus(409, () -> service.returnCard(alice, INSTANCE, created.parcelId(),
-            new ParcelModels.ReturnCard(command.requestId(), created.version(), "card-a", 0L)).block());
-        assertStatus(409, () -> service.returnCard(alice, INSTANCE, created.parcelId(),
-            new ParcelModels.ReturnCard(command.requestId(), created.version(), "other-card", 1L)).block());
+        assertStatus(400, () -> service.removeCard(alice, INSTANCE, created.parcelId(),
+            new ParcelModels.MoveCard("invalid", created.version(), "card-a", command.cardVersion())).block());
+        assertStatus(400, () -> service.removeCard(alice, INSTANCE, created.parcelId(),
+            new ParcelModels.MoveCard(command.requestId(), null, "card-a", command.cardVersion())).block());
+        assertStatus(409, () -> service.removeCard(alice, INSTANCE, created.parcelId(),
+            new ParcelModels.MoveCard(command.requestId(), 0L, "card-a", command.cardVersion())).block());
+        assertStatus(409, () -> service.removeCard(alice, INSTANCE, created.parcelId(),
+            new ParcelModels.MoveCard(command.requestId(), created.version(), "card-a", 0L)).block());
+        assertStatus(409, () -> service.removeCard(alice, INSTANCE, created.parcelId(),
+            new ParcelModels.MoveCard(command.requestId(), created.version(), "other-card", 1L)).block());
         var visitor = new Actor("visitor", false, false, false);
-        assertStatus(403, () -> service.returnCard(visitor, INSTANCE, created.parcelId(), command).block());
-        assertStatus(403, () -> service.resumeReturn(visitor, INSTANCE, created.parcelId()).block());
+        assertStatus(403, () -> service.removeCard(visitor, INSTANCE, created.parcelId(), command).block());
         when(callsigns.requireAccessible(alice, "other-instance")).thenReturn(Mono.just(instance));
-        assertStatus(404, () -> service.returnCard(alice, "other-instance", created.parcelId(), command).block());
-        assertThat(parcels.get(created.parcelId()).getReturnTask()).isNull();
+        assertStatus(404, () -> service.removeCard(alice, "other-instance", created.parcelId(), command).block());
+        assertThat(parcels.get(created.parcelId()).getRemovals()).isEmpty();
         assertThat(card.getSpec().stage()).isEqualTo(Card.Stage.MADE);
     }
 
     static java.util.stream.Stream<Arguments> interruptedReturnSteps() {
-        return java.util.stream.IntStream.rangeClosed(1, 7).boxed().flatMap(step ->
+        return java.util.stream.IntStream.rangeClosed(1, 3).boxed().flatMap(step ->
             java.util.stream.Stream.of(Arguments.of(step, false), Arguments.of(step, true)));
     }
 
     @Test
-    void independentAuditRetriesCannotUnlockReturnAndEveryBusinessWriterRechecksTheTask() {
-        var creationRequest = request();
-        var created = service.create(alice, INSTANCE, creationRequest).block();
-        var command = returnCommand(created);
+    void removalAuditFailureKeepsCurrentMembershipLockedUntilDurableRecovery() {
+        var created = create(); var command = returnCommand(created);
         when(audit.append(any())).thenAnswer(value -> {
             AuditEvent event = value.getArgument(0);
-            return event.action().equals("RETURN_CARD") ? Mono.error(new IllegalStateException("offline"))
+            return event.action().equals("REMOVE_CARD") ? Mono.error(new IllegalStateException("offline"))
                 : Mono.fromRunnable(() -> events.putIfAbsent(event.id(), event));
         });
-        assertStatus(503, () -> service.returnCard(alice, INSTANCE, created.parcelId(), command).block());
+        assertStatus(503, () -> service.removeCard(alice, INSTANCE, created.parcelId(), command).block());
+        assertThat(parcels.get(created.parcelId()).relatedCardIds()).containsExactly("card-a");
+        assertThat(cardService().actions(alice, INSTANCE, "card-a").block().allowed()).isEmpty();
+        assertStatus(409, () -> service.create(alice, INSTANCE, request()).block());
         successfulAudit();
         service.retryAudit(alice, INSTANCE, created.parcelId()).block();
-        var cards = cardService();
-        cards.retryAudit(alice, INSTANCE, "card-a").block();
-        assertThat(parcels.get(created.parcelId()).returnPending()).isTrue();
-        assertThat(parcels.get(created.parcelId()).getSpec().currentCardIds()).isEmpty();
-        assertThat(cards.actions(alice, INSTANCE, "card-a").block().parcelId()).isEqualTo(created.parcelId());
-        var version = card.getMetadata().getVersion();
-        assertStatus(409, () -> cards.complete(alice, INSTANCE, "card-a",
-            new CardModels.CompleteCard(version, Card.ProductionMethod.HANDWRITTEN)).block());
-        assertStatus(409, () -> cards.edit(alice, INSTANCE, "card-a", new CardModels.EditCard(version,
-            "2026-10-19", "12:34", "BI1KBU", "BG4ABC", "FT8", "20m", null,
-            "北京", null, "上海", null, null,
-            null, null, null, null, null, null, null, null, null)).block());
-        assertStatus(409, () -> cards.returnToProduction(alice, INSTANCE, "card-a",
-            new CardModels.ReturnCard(UUID.randomUUID().toString(), version)).block());
-        assertStatus(409, () -> cards.returnToCreation(alice, INSTANCE, "card-a",
-            new CardModels.ReturnCard(UUID.randomUUID().toString(), version)).block());
-        assertStatus(409, () -> cards.release(alice, INSTANCE, "card-a",
-            new CardModels.ChangeCard(version)).block());
-        assertStatus(409, () -> cards.softDelete(alice, INSTANCE, "card-a",
-            new CardModels.ChangeCard(version)).block());
-        assertStatus(409, () -> service.create(alice, INSTANCE, creationRequest).block());
-        assertStatus(409, () -> service.returnCard(alice, INSTANCE, created.parcelId(),
-            new ParcelModels.ReturnCard(UUID.randomUUID().toString(), command.version(), "card-a", version)).block());
-        var recovered = service.resumeReturn(alice, INSTANCE, created.parcelId()).block();
-        assertThat(recovered.returnTask().completed()).isTrue();
-        assertThat(cards.actions(alice, INSTANCE, "card-a").block().allowed()).contains("EDIT", "COMPLETE");
+        assertThat(parcels.get(created.parcelId()).relatedCardIds()).isEmpty();
+        assertThat(cardService().actions(alice, INSTANCE, "card-a").block().allowed()).contains("PACK", "VOID").doesNotContain("EDIT", "RELEASE");
+        assertThat(card.getSpec().stage()).isEqualTo(Card.Stage.MADE);
     }
 
     @ParameterizedTest
     @MethodSource("interruptedReturnSteps")
-    void everyReturnWriteAndAuditCanResumeWithoutChangingOriginalFacts(int failureStep, boolean afterCommit) {
-        var created = create();
-        var command = returnCommand(created);
-        var previousProduction = card.getProduction();
+    void eachRemovalWriteAndAuditRecoversOriginalFactsWithoutWritingCard(int failureStep, boolean afterCommit) {
+        var created = create(); var command = returnCommand(created); var original = copy(card, Card.class);
         var counter = new java.util.concurrent.atomic.AtomicInteger();
         var failOnce = new java.util.concurrent.atomic.AtomicBoolean(true);
         when(client.update(any(Parcel.class))).thenAnswer(value -> Mono.fromSupplier(() -> {
             Parcel changed = value.getArgument(0);
-            return injected(counter, failOnce, failureStep, afterCommit, () ->
-                persist(changed, changed.getMetadata().getVersion() + 1));
-        }));
-        when(client.update(any(Card.class))).thenAnswer(value -> Mono.fromSupplier(() -> {
-            Card changed = value.getArgument(0);
-            return injected(counter, failOnce, failureStep, afterCommit, () -> {
-                card = copy(changed, Card.class);
-                card.getMetadata().setVersion(changed.getMetadata().getVersion() + 1);
-                return copy(card, Card.class);
-            });
+            return injected(counter, failOnce, failureStep, afterCommit, () -> persist(changed, changed.getMetadata().getVersion() + 1));
         }));
         when(audit.append(any())).thenAnswer(value -> Mono.fromRunnable(() -> {
             AuditEvent event = value.getArgument(0);
-            injected(counter, failOnce, failureStep, afterCommit, () -> {
-                events.putIfAbsent(event.id(), event);
-                return event;
-            });
+            injected(counter, failOnce, failureStep, afterCommit, () -> { events.putIfAbsent(event.id(), event); return event; });
         }));
-        assertStatus(503, () -> service.returnCard(alice, INSTANCE, created.parcelId(), command).block());
-        var pending = service.status(alice, INSTANCE, created.parcelId()).block();
-        // Summary GETs use direct fetches even while a write outcome has stopped indexed work.
-        assertThat(cardService().status(alice, INSTANCE, "card-a").block()).isNotNull();
-        var savedTask = parcels.get(created.parcelId()).getReturnTask();
-        operations.indexesReady();
-        if (savedTask != null && !savedTask.completed()) {
-            assertThat(cardService().actions(alice, INSTANCE, "card-a").block().allowed())
-                .containsExactly("RESUME_RETURN");
-            assertStatus(409, () -> cardService().softDelete(alice, INSTANCE, "card-a",
-                new CardModels.ChangeCard(card.getMetadata().getVersion())).block());
-            assertStatus(409, () -> service.dispatch(alice, INSTANCE, created.parcelId(),
-                new ParcelModels.DispatchParcel(pending.version(), "平信", null)).block());
-        }
-        // Fresh queue/service models a restart; storage and durable operation receipts survive it.
-        var restarted = new CardOperations();
-        restarted.indexesReady();
+        assertStatus(503, () -> service.removeCard(alice, INSTANCE, created.parcelId(), command).block());
+        var saved = parcels.get(created.parcelId()).getRemovals();
+        var restarted = new CardOperations(); restarted.indexesReady();
         var recoveredService = new ParcelService(client, callsigns, restarted, audit, new CardPacking(client));
-        var bob = new Actor("bob", false, true, true);
-        when(callsigns.requireAccessible(bob, INSTANCE)).thenAnswer(value -> Mono.just(instance));
-        var recovered = recoveredService.returnCard(bob, INSTANCE, created.parcelId(), command).block();
-        assertThat(recovered.returnTask().completed()).isTrue();
-        assertThat(recovered.terminated()).isTrue();
-        assertThat(recovered.auditPending()).isFalse();
-        String expectedActor = savedTask == null ? "bob" : "alice";
-        assertThat(recovered.returnTask().actor()).isEqualTo(expectedActor);
-        if (savedTask != null) { assertThat(recovered.returnTask().at()).isEqualTo(savedTask.at()); }
-        assertThat(card.getSpec().updatedBy()).isEqualTo(expectedActor);
-        assertThat(card.getSpec().updatedAt()).isEqualTo(recovered.returnTask().at());
-        assertThat(card.getReturnHistory()).singleElement().satisfies(history -> {
-            assertThat(history.production()).isEqualTo(previousProduction);
-            assertThat(history.actor()).isEqualTo(expectedActor);
-            assertThat(history.at()).isEqualTo(recovered.returnTask().at());
-        });
-        assertThat(events.values().stream().filter(event -> event.action().equals("RETURN_CARD"))).hasSize(1);
-        assertThat(events.values().stream().filter(event -> event.action().equals("RETURN_TO_PRODUCTION"))).hasSize(1);
-        assertThat(recoveredService.resumeReturn(bob, INSTANCE, created.parcelId()).block()).isEqualTo(recovered);
-        assertThat(card.getPendingAudit()).isNull();
+        var recovered = recoveredService.removeCard(alice, INSTANCE, created.parcelId(), command).block();
+        assertThat(recovered.terminated()).isTrue(); assertThat(recovered.auditPending()).isFalse();
+        assertThat(recovered.removals()).hasSize(1);
+        if (!saved.isEmpty()) { assertThat(recovered.removals()).isEqualTo(saved); }
+        assertThat(card.getSpec()).isEqualTo(original.getSpec());
+        assertThat(card.getProduction()).isEqualTo(original.getProduction());
+        assertThat(card.getMetadata().getVersion()).isEqualTo(original.getMetadata().getVersion());
+        assertThat(events.values().stream().filter(event -> event.action().equals("REMOVE_CARD"))).hasSize(1);
+        assertThat(recoveredService.removeCard(alice, INSTANCE, created.parcelId(), command).block()).isEqualTo(recovered);
+        verify(client, never()).update(any(Card.class));
     }
 
     private static <T> T injected(java.util.concurrent.atomic.AtomicInteger counter,
@@ -604,6 +519,44 @@ class ParcelServiceTest {
         T result = operation.get();
         if (fail) { throw new IllegalStateException("injected after commit"); }
         return result;
+    }
+
+    @Test
+    void confirmedPostalCardCanBeVoidedWithoutPretendingItWasReturnedOrRewritingReceipt() {
+        var sent = dispatch(create());
+        var access = access(sent.parcelId(), "ALL_RECEIVED");
+        var receipt = service.confirm(access).block();
+        var originalParcel = JsonUtils.objectToJson(parcels.get(sent.parcelId()));
+        var snapshots = card.getSpec().qsoSnapshots();
+        var cards = cardService();
+        assertThat(cards.actions(alice, INSTANCE, "card-a").block().allowed()).contains("VOID").doesNotContain("RECALL_CARD");
+        var command = new CardModels.VoidCard(card.getMetadata().getVersion(), "收卡人报告污损，另制实物补寄");
+        var voided = cards.voidCard(alice, INSTANCE, "card-a", command).block();
+        assertThat(voided.voiding().reason()).isEqualTo(command.reason());
+        assertThat(voided.released()).isFalse();
+        assertThat(voided.currentQsoIds()).isEmpty();
+        assertThat(card.getSpec().qsoSnapshots()).isEqualTo(snapshots);
+        assertThat(JsonUtils.objectToJson(parcels.get(sent.parcelId()))).isEqualTo(originalParcel);
+        assertThat(service.publicView(access).block()).isEqualTo(receipt);
+        assertThat(service.confirm(access).block()).isEqualTo(receipt);
+        assertThat(parcels.get(sent.parcelId()).getRecalls()).isEmpty();
+        assertThat(cards.voidCard(alice, INSTANCE, "card-a", command).block().voiding()).isEqualTo(voided.voiding());
+    }
+
+    @Test
+    void lateOldConfirmationDoesNotPreventVoidingAnAlreadyRecalledCard() {
+        var sent = dispatch(create());
+        var access = access(sent.parcelId(), "ALL_RECEIVED");
+        var recalled = service.recallCard(alice, INSTANCE, sent.parcelId(), new ParcelModels.RecallCard(
+            UUID.randomUUID().toString(), sent.version(), "card-a", card.getMetadata().getVersion(), null)).block();
+        var receipt = service.confirm(access).block();
+        var cards = cardService();
+        var voided = cards.voidCard(alice, INSTANCE, "card-a", new CardModels.VoidCard(card.getMetadata().getVersion(), "已取回原卡损坏")).block();
+        assertThat(voided.currentQsoIds()).isEmpty();
+        assertThat(parcels.get(sent.parcelId()).getRecalls()).isEqualTo(recalled.recalls());
+        assertThat(service.publicView(access).block()).isEqualTo(receipt);
+        assertStatus(409, () -> service.cancelRecall(alice, INSTANCE, sent.parcelId(), new ParcelModels.CancelRecall(
+            UUID.randomUUID().toString(), parcels.get(sent.parcelId()).getMetadata().getVersion(), recalled.recalls().getFirst().requestId(), "不能撤销已作废实物的取回")).block());
     }
 
     private CardService cardService() {
@@ -620,8 +573,8 @@ class ParcelServiceTest {
             spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt()));
     }
 
-    private ParcelModels.ReturnCard returnCommand(ParcelModels.ParcelView parcel) {
-        return new ParcelModels.ReturnCard(UUID.randomUUID().toString(), parcel.version(), "card-a",
+    private ParcelModels.MoveCard returnCommand(ParcelModels.ParcelView parcel) {
+        return new ParcelModels.MoveCard(UUID.randomUUID().toString(), parcel.version(), "card-a",
             card.getMetadata().getVersion());
     }
 

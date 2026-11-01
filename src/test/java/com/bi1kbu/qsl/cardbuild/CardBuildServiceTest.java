@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.bi1kbu.qsl.api.RequestIdentity;
@@ -287,27 +289,57 @@ class CardBuildServiceTest {
         assertThat(task.getState()).isEqualTo(CardBuildTask.State.RUNNING);
     }
 
+    @Test
+    void ordinaryTaskListingDoesNotDependOnAuditStorageOrChangeTask() {
+        when(audit.append(any(AuditEvent.class))).thenReturn(Mono.error(
+            new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "审计暂不可用")));
+        when(client.listBy(eq(CardBuildTask.class), any(ListOptions.class),
+            any(run.halo.app.extension.PageRequest.class)))
+            .thenReturn(Mono.just(new run.halo.app.extension.ListResult<>(1, 20, 1, List.of(task))));
+        String before = run.halo.app.infra.utils.JsonUtils.objectToJson(task);
+
+        var result = service.list(alice, INSTANCE, 1, 20).block();
+
+        assertThat(result.total()).isEqualTo(1);
+        assertThat(result.items()).extracting(CardBuildModels.Task::id).containsExactly(TASK_ID);
+        assertThat(result.items().getFirst().counts()).containsEntry("READY", 1L)
+            .containsEntry("CREATED", 0L).containsEntry("SKIPPED", 0L);
+        assertThat(run.halo.app.infra.utils.JsonUtils.objectToJson(task)).isEqualTo(before);
+        verify(audit, never()).append(any(AuditEvent.class));
+        assertThat(receipts).isEmpty();
+    }
+
+    @Test
+    void ordinaryTaskListingStillRejectsUnauthorizedUsersBeforeReadingTasks() {
+        var denied = new ResponseStatusException(HttpStatus.FORBIDDEN, "无权查看任务");
+        when(callsigns.requireAuditRecovery(alice, INSTANCE, PermissionNode.P03))
+            .thenReturn(Mono.error(denied));
+        var read = new java.util.concurrent.atomic.AtomicBoolean();
+        when(client.listBy(eq(CardBuildTask.class), any(ListOptions.class),
+            any(run.halo.app.extension.PageRequest.class))).thenReturn(Mono.defer(() -> {
+                read.set(true);
+                return Mono.just(new run.halo.app.extension.ListResult<>(1, 20, 1, List.of(task)));
+            }));
+
+        assertThatThrownBy(() -> service.list(alice, INSTANCE, 1, 20).block()).isSameAs(denied);
+
+        assertThat(read.get()).isFalse();
+        verify(audit, never()).append(any(AuditEvent.class));
+    }
+
     @ParameterizedTest
-    @ValueSource(strings = {"task", "items", "list"})
+    @ValueSource(strings = {"task", "items"})
     void failedReadAuditNeverReturnsTaskContent(String entry) {
         var unavailable = new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "审计暂不可用");
         when(audit.append(any(AuditEvent.class))).thenReturn(Mono.error(unavailable));
-        var listed = new java.util.concurrent.atomic.AtomicBoolean();
-        when(client.listBy(eq(CardBuildTask.class), any(ListOptions.class),
-            any(run.halo.app.extension.PageRequest.class))).thenReturn(Mono.defer(() -> {
-                listed.set(true);
-                return Mono.just(new run.halo.app.extension.ListResult<>(1, 20, 1, List.of(task)));
-            }));
         var original = task.getSpec();
 
         assertThatThrownBy(() -> { switch (entry) {
             case "task" -> service.get(alice, INSTANCE, TASK_ID).block();
             case "items" -> service.items(alice, INSTANCE, TASK_ID, 1, 20).block();
-            case "list" -> service.list(alice, INSTANCE, 1, 20).block();
             default -> throw new AssertionError(entry);
         } }).isSameAs(unavailable);
 
-        assertThat(listed.get()).isFalse();
         assertThat(task.getSpec()).isEqualTo(original);
         assertThat(task.getMetadata().getVersion()).isEqualTo(1L);
         assertThat(receipts).isEmpty();

@@ -209,7 +209,7 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
     private CallsignService callsignService(ReactiveExtensionClient target) {
         var operations = new CallsignOperations();
         operations.indexesReady();
-        return new CallsignService(target, new AuditWriter(target), operations, access);
+        return new CallsignService(target, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations()), operations, access);
     }
 
     private static ApiModels.EditProfile profile(Long version, String callsign, String address) {
@@ -262,8 +262,8 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
         var original = await(qsos.create(actor, fixture.callsignId(), fixture.input()));
         var operations = new CardOperations();
         operations.indexesReady();
-        var stock = new StockService(client, callsigns, operations, new com.bi1kbu.qsl.audit.AuditWriter(client), new com.bi1kbu.qsl.card.CardImageService(client));
-        var cards = new CardService(client, callsigns, stock, operations, new AuditWriter(client), new com.bi1kbu.qsl.card.CardImageService(client), com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations());
+        var stock = new StockService(client, callsigns, operations, new com.bi1kbu.qsl.audit.AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()), new com.bi1kbu.qsl.card.CardImageService(client));
+        var cards = new CardService(client, callsigns, stock, operations, new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()), new com.bi1kbu.qsl.card.CardImageService(client), com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations());
         var design = await(stock.createDesign(actor, fixture.callsignId(), new StockModels.CreateDesign(key(), "M1 快照卡款", null)));
         var batch = await(stock.createBatch(actor, fixture.callsignId(), new StockModels.CreateBatch(key(),
             design.cardDesignId(), "M1 快照批次", 2L, 2L)));
@@ -414,7 +414,7 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
     private QsoService service(ReactiveExtensionClient target) {
         var operations = new QsoOperations();
         operations.indexesReady();
-        return new QsoService(target, callsigns, new AuditWriter(target), operations,
+        return new QsoService(target, callsigns, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations()), operations,
             QsoProbeSupport.createReferences(target, access),
             com.bi1kbu.qsl.qso.QsoProbeSupport.createActivities(target, callsigns));
     }

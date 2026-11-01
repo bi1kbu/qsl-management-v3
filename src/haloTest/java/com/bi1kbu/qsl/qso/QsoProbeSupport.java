@@ -23,13 +23,13 @@ public final class QsoProbeSupport {
         ReactiveExtensionClient client, com.bi1kbu.qsl.callsign.CallsignService callsigns) {
         var operations = new com.bi1kbu.qsl.callsign.CallsignOperations();
         operations.indexesReady();
-        return new com.bi1kbu.qsl.callsign.ActivityService(client, callsigns, operations, new AuditWriter(client));
+        return new com.bi1kbu.qsl.callsign.ActivityService(client, callsigns, operations, new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()));
     }
 
     public static QsoReferences createReferences(ReactiveExtensionClient client, AccessControl access) {
         var operations = new ReferenceOperations();
         operations.indexesReady();
-        var audit = new ReferenceAudit(client, operations, new AuditWriter(client));
+        var audit = new ReferenceAudit(client, operations, new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()));
         var equipment = new EquipmentService(client, operations, audit, access);
         var profiles = new SharedProfileService(client, operations, audit, access, equipment);
         return new QsoReferences(new ReferenceService(operations, equipment, profiles, audit));

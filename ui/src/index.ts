@@ -436,6 +436,43 @@ export default definePlugin({
     {
       parentName: 'Root',
       route: {
+        path: '/qsl-shipping',
+        name: 'QslCrossShipping',
+        component: () => import('./views/CrossParcelLayout.vue'),
+        meta: {
+          title: '跨呼号寄送',
+          permissions: ['plugin:qsl-management:cross-shipping'],
+          menu: {
+            name: '跨呼号寄送',
+            group: '团队（站点）',
+            priority: 30,
+            icon: markRaw(IconBookRead),
+          },
+        },
+        children: [
+          {
+            path: '',
+            name: 'QslCrossParcels',
+            component: () => import('./views/ParcelRecords.vue'),
+          },
+          {
+            path: 'packing',
+            name: 'QslCrossParcelCreate',
+            component: () => import('./views/ParcelCreate.vue'),
+            meta: { title: '跨呼号打包' },
+          },
+          {
+            path: ':parcelId',
+            name: 'QslCrossParcelDetail',
+            component: () => import('./views/ParcelDetail.vue'),
+            meta: { title: '整包详情' },
+          },
+        ],
+      },
+    },
+    {
+      parentName: 'Root',
+      route: {
         path: '/qsl-audit',
         name: 'QslSiteAudit',
         component: () => import('./views/SiteAuditLayout.vue'),

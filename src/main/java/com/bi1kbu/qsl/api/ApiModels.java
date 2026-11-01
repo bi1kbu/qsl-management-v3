@@ -37,11 +37,27 @@ public final class ApiModels {
                                       boolean p02Manage, boolean p03Operate, boolean p03Manage,
                                       boolean manageGrants, boolean readAudit, boolean viewDeletedCards,
                                       boolean readReceiptLink, boolean p01AuditRecovery,
-                                      boolean p02AuditRecovery, boolean p03AuditRecovery) {
+                                      boolean p02AuditRecovery, boolean p03AuditRecovery,
+                                      boolean canContinueCards, boolean canManageExistingCards) {
+        public InstancePermissions(boolean p01Operate, boolean p01Manage, boolean p02Operate,
+                                   boolean p02Manage, boolean p03Operate, boolean p03Manage,
+                                   boolean manageGrants, boolean readAudit, boolean viewDeletedCards,
+                                   boolean readReceiptLink, boolean p01AuditRecovery,
+                                   boolean p02AuditRecovery, boolean p03AuditRecovery) {
+            this(p01Operate, p01Manage, p02Operate, p02Manage, p03Operate, p03Manage,
+                manageGrants, readAudit, viewDeletedCards, readReceiptLink, p01AuditRecovery,
+                p02AuditRecovery, p03AuditRecovery, p03Operate, p03Manage);
+        }
     }
 
     public record Instances(List<Instance> items, List<IncompleteInstance> incompleteItems,
-                            boolean canCreate, boolean canManageSiteGrants, boolean canManageSiteGovernance) {
+                            boolean canCreate, boolean canManageSiteGrants, boolean canManageSiteGovernance,
+                            boolean canManageCrossParcels) {
+        public Instances(List<Instance> items, List<IncompleteInstance> incompleteItems,
+                         boolean canCreate, boolean canManageSiteGrants, boolean canManageSiteGovernance) {
+            this(items, incompleteItems, canCreate, canManageSiteGrants, canManageSiteGovernance,
+                canManageSiteGovernance);
+        }
     }
 
     public record CreateQso(String requestId, String qsoDate, String timeOn,

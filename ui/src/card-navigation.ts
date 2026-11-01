@@ -1,13 +1,15 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router'
 import type { CardFilters } from './card-api'
 
-const stages = ['CREATION', 'REWORK', 'MADE'] as const
+const stages = ['CREATION', 'MADE'] as const
 const deliveries = [
   'UNPACKED',
   'AWAITING_DISPATCH',
   'DISPATCHED',
   'RECEIVED',
-  'RETURN_PENDING',
+  'OPERATION_PENDING',
+  'WAITING_RESEND',
+  'VOIDED',
   'OFFLINE_PENDING',
   'OFFLINE_UNKNOWN',
   'HANDED_OVER',

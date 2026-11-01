@@ -41,6 +41,7 @@ class AuditServiceTest {
 
     @BeforeEach
     void storage() {
+        rangeStorage();
         when(client.fetch(eq(DailyAudit.class), anyString())).thenAnswer(invocation ->
             Mono.fromSupplier(() -> copy(days.get(invocation.getArgument(1)))));
         when(callsigns.requireAuditAccess(owner, "a")).thenReturn(Mono.just(new CallsignInstance()));
@@ -51,13 +52,14 @@ class AuditServiceTest {
     @Test
     void filtersBeforePageAndCountWithoutExposingOtherInstance() {
         var day = new DailyAudit();
+        day.setMetadata(com.bi1kbu.qsl.api.RequestIdentity.metadata("audit-" + DATE));
         day.setSpec(new DailyAudit.Spec(LocalDate.parse(DATE), List.of(
             event("1", "b", TIME), event("2", "a", TIME), event("3", "b", TIME), event("4", "a", TIME))));
         days.put("audit-" + DATE, day);
         var page = service.forInstance(owner, "a", DATE, null, 2, 1).block();
         assertThat(page.zone()).isEqualTo("UTC");
         assertThat(page.total()).isEqualTo(2);
-        assertThat(page.items()).extracting(AuditEvent::id).containsExactly("4");
+        assertThat(page.items()).extracting(AuditEvent::id).containsExactly("2");
         assertThat(service.forInstance(owner, "a", DATE, "card-2", 1, 100).block().total()).isEqualTo(1);
         assertThat(service.forInstance(owner, "a", DATE, null, Integer.MAX_VALUE, 100).block().items()).isEmpty();
         assertThat(service.forSite(admin, DATE, null, 1, 100).block().total()).isEqualTo(4);
@@ -85,6 +87,7 @@ class AuditServiceTest {
 
     @Test
     void queryFailureIsNotAnEmptyDay() {
+        putDay(DATE, List.of(event("failure", "a", TIME)));
         when(client.fetch(eq(DailyAudit.class), anyString())).thenReturn(Mono.error(
             new IllegalStateException("storage unavailable")));
         assertThatThrownBy(() -> service.forSite(admin, DATE, null, 1, 20).block())
@@ -129,13 +132,36 @@ class AuditServiceTest {
     }
 
     @Test
+    void occurrenceDateFindsLaterShardAndAppendOrderDoesNotSortByOccurrenceOrId() {
+        putDay(DATE, List.of(event("zzz", "a", TIME)));
+        putDay("2026-11-01", List.of(event("other-instance", "b", TIME),
+            event("excluded-date", "a", TIME.plusSeconds(86400)),
+            event("aaa", "a", TIME.minusSeconds(1))));
+        var query = AuditQuery.of("2026-10-17", DATE, null, null, null, null, null, 1, 20);
+        var page = service.forInstance(owner, "a", query).block();
+        assertThat(page.total()).isEqualTo(2);
+        assertThat(page.items()).extracting(AuditEvent::id).containsExactly("aaa", "zzz");
+        assertThat(service.forInstance(owner, "a", "2026-10-17", null, 1, 20).block().items())
+            .extracting(AuditEvent::id).containsExactly("aaa");
+    }
+
+    @Test
+    void cleanupBetweenNameLookupAndFetchIsAnAbsentDocumentNotAQueryFailure() {
+        when(client.listAllNames(eq(DailyAudit.class), any(ListOptions.class), any(Sort.class)))
+            .thenReturn(Flux.just("audit-2026-10-17", "audit-" + DATE));
+        putDay(DATE, List.of(event("kept", "a", TIME)));
+        var query = AuditQuery.of("2026-10-17", DATE, null, null, null, null, null, 1, 20);
+        assertThat(service.forSite(admin, query).block().items()).extracting(AuditEvent::id).containsExactly("kept");
+    }
+
+    @Test
     void emptyAndUnknownRangeFiltersAreEmptyButNameAndDocumentFailuresPropagate() {
         rangeStorage();
         var query = AuditQuery.of("0000-01-01", "9999-12-31", null, "unknown", "Unknown", null, null, 1, 20);
         assertThat(service.forSite(admin, query).block().total()).isZero();
         putDay(DATE, List.of(event("1", "a", TIME)));
         assertThat(service.forSite(admin, query).block().total()).isZero();
-        when(client.get(eq(DailyAudit.class), anyString())).thenReturn(Mono.error(new IllegalStateException("day failed")));
+        when(client.fetch(eq(DailyAudit.class), anyString())).thenReturn(Mono.error(new IllegalStateException("day failed")));
         assertThatThrownBy(() -> service.forSite(admin, query).block()).hasMessage("day failed");
         when(client.listAllNames(eq(DailyAudit.class), any(ListOptions.class), any(Sort.class)))
             .thenReturn(Flux.error(new IllegalStateException("index failed")));
@@ -159,6 +185,7 @@ class AuditServiceTest {
 
     private void putDay(String date, List<AuditEvent> entries) {
         var day = new DailyAudit();
+        day.setMetadata(com.bi1kbu.qsl.api.RequestIdentity.metadata("audit-" + date));
         day.setSpec(new DailyAudit.Spec(LocalDate.parse(date), entries));
         days.put("audit-" + date, day);
     }
@@ -166,7 +193,7 @@ class AuditServiceTest {
     private void rangeStorage() {
         when(client.listAllNames(eq(DailyAudit.class), any(ListOptions.class), any(Sort.class)))
             .thenAnswer(call -> Flux.fromStream(days.keySet().stream().sorted(java.util.Comparator.reverseOrder())));
-        when(client.get(eq(DailyAudit.class), anyString())).thenAnswer(call -> Mono.fromSupplier(() -> copy(days.get(call.getArgument(1)))));
+        when(client.fetch(eq(DailyAudit.class), anyString())).thenAnswer(call -> Mono.fromSupplier(() -> copy(days.get(call.getArgument(1)))));
     }
 
     private static AuditEvent event(String id, String scope, Instant at) {

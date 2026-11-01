@@ -3,6 +3,7 @@ import { IconBookRead, IconTeam, VAlert, VButton, VEmpty, VPageHeader } from '@h
 import { computed, onMounted, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { api, type CallsignInstance, type RequestFailure } from '../api'
+import { cardApi } from '../card-api'
 import RequestState from '../components/RequestState.vue'
 import TimeDisplaySwitch from '../components/TimeDisplaySwitch.vue'
 import { displayInstant, displayTimeText } from '../time-display'
@@ -26,11 +27,19 @@ const callsignId = computed(() =>
 )
 const instances = useScopedRequest<Awaited<ReturnType<typeof api.instances>>>()
 const current = useScopedRequest<CallsignInstance>()
-const loadInstances = () => instances.run(api.instances)
+const loadInstances = () =>
+  instances.run(props.module === 'cards' ? cardApi.instances : api.instances)
 const loadCurrent = () =>
-  callsignId.value ? current.run(() => api.instance(callsignId.value)) : current.clear()
+  callsignId.value
+    ? current.run(() =>
+        props.module === 'cards'
+          ? cardApi.context(callsignId.value)
+          : api.instance(callsignId.value),
+      )
+    : current.clear()
 const reloadScope = () => Promise.all([loadInstances(), loadCurrent()])
 onMounted(loadInstances)
+watch(() => props.module, reloadScope)
 watch(() => route.fullPath, loadCurrent, { immediate: true, flush: 'sync' })
 
 useInstanceRouteScope(computed(() => Boolean(current.data.value)))
@@ -152,8 +161,16 @@ function accessDenied(failure: RequestFailure) {
             v-if="current.data.value.blocked"
             :closable="false"
             type="warning"
-            title="此实例已封锁，当前仅可查看"
-            description="普通账号后台访问与原收件确认链接已暂停，超管仅可查看及办理治理操作，普通业务写入暂停。可在团队管理中解封；库存和寄送事实保持不变。"
+            :title="
+              module === 'cards'
+                ? '此实例已封锁，已有卡片按当前授权续办'
+                : '此实例已封锁，当前仅可查看'
+            "
+            :description="
+              module === 'cards'
+                ? '新建卡片、库存及新增来源业务仍暂停。已保存卡片的制卡、更正、退回、释放和寄送按服务端返回的当前续办权限办理。'
+                : '此模块业务写入已暂停。已有卡片可在卡片管理中按当前有效授权完整续办，原收件确认链接继续有效；已撤销或失效的共享授权不会恢复。可在团队管理中解封。'
+            "
           />
           <nav :aria-label="`${moduleTitle}导航`" class="qsl-text-xs qsl-text-gray-500">
             <RouterLink
@@ -186,7 +203,12 @@ function accessDenied(failure: RequestFailure) {
               >
             </template>
             <template
-              v-if="route.params.cardId || route.params.designId || route.params.receivedId"
+              v-if="
+                route.params.cardId ||
+                route.params.parcelId ||
+                route.params.designId ||
+                route.params.receivedId
+              "
             >
               <span> / </span>
               <RouterLink
@@ -195,7 +217,9 @@ function accessDenied(failure: RequestFailure) {
                     ? 'QslReceivedItems'
                     : route.params.cardId
                       ? 'QslCardRecords'
-                      : 'QslStock',
+                      : route.params.parcelId
+                        ? 'QslParcels'
+                        : 'QslStock',
                   query: { callsignId },
                 }"
                 class="hover:qsl-text-gray-900 hover:qsl-underline"
@@ -204,7 +228,9 @@ function accessDenied(failure: RequestFailure) {
                     ? '已收卡片'
                     : route.params.cardId
                       ? '卡片记录'
-                      : '库存管理'
+                      : route.params.parcelId
+                        ? '包裹投递'
+                        : '库存管理'
                 }}</RouterLink
               >
             </template>
@@ -214,7 +240,8 @@ function accessDenied(failure: RequestFailure) {
                 !(
                   current.data.value.permissions.p01Operate ||
                   current.data.value.permissions.p02Operate ||
-                  current.data.value.permissions.p03Operate
+                  current.data.value.permissions.p03Operate ||
+                  (module === 'cards' && current.data.value.permissions.canContinueCards)
                 )
               "
             >
@@ -224,7 +251,7 @@ function accessDenied(failure: RequestFailure) {
           <RouterView v-slot="{ Component }">
             <component
               :is="Component"
-              :key="`${callsignId}:${String(route.params.receivedId || route.params.qsoId || route.params.cardId || route.params.designId || route.params.activityId || '')}`"
+              :key="`${callsignId}:${String(route.params.receivedId || route.params.qsoId || route.params.cardId || route.params.parcelId || route.params.designId || route.params.activityId || '')}`"
               :instance="current.data.value"
               @instance-updated="instanceUpdated"
               @access-denied="accessDenied"

@@ -1,5 +1,7 @@
 # M4-03 状态与隐藏记录处理
 
+> 2026-11-01 M6-03变更：制卡完成即冻结，移出待寄不重制；作废保留耗用并结束当前关系。本文原退回／仅交付后冻结的部分为历史阶段口径，当前开发契约及验收状态见[M6-03](m6-03-resending.md)。
+
 更新：2026-10-24。状态：现有 QSL 功能完成，后台窄屏验收按用户决定暂缓；眼球与来物来源关系随 M5 接入。
 
 [开发计划](../delivery/phase-1-plan.md) · [M1-05退回与释放](m1-05-return-and-release.md) · [M4-02多QSO建卡](m4-02-multi-qso-and-bulk-cards.md) · [原文](../requirements/07-card-workflows.md)

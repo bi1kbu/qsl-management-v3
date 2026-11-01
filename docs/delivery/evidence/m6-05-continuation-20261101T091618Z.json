@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "base": "http://127.0.0.1:8092",
+  "pausedTaskManuallyCompleted": true,
+  "newCardCount": 1,
+  "occupied": 2,
+  "available": 8,
+  "previousHighestDeleted": "R-000002",
+  "issuedNumbers": [
+    "R-000003",
+    "R-000004"
+  ],
+  "requestReplaySameRecord": true,
+  "visibleReceivedCount": 3,
+  "protectedImageCount": 2,
+  "actualAttachmentHashesUnchanged": 5,
+  "previousTaskResponsesUnchanged": 4
+}

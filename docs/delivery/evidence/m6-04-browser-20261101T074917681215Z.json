@@ -1,0 +1,34 @@
+{
+  "passed": false,
+  "checkCount": 6,
+  "checks": [
+    {
+      "check": "starts from permanent retention",
+      "passed": true
+    },
+    {
+      "check": "native overview settings load with permanent default",
+      "passed": true
+    },
+    {
+      "check": "invalid input does not save or delete",
+      "passed": true
+    },
+    {
+      "check": "cancelled finite policy preview leaves live policy unchanged",
+      "passed": true
+    },
+    {
+      "check": "confirmed finite policy persists with safe cutoff",
+      "passed": true
+    },
+    {
+      "check": "safe test policy restored after interrupted UI run",
+      "passed": true
+    }
+  ],
+  "pageErrors": [],
+  "screenshots": [
+    "m6-04-20261101T074917681215Z-preview.png"
+  ]
+}

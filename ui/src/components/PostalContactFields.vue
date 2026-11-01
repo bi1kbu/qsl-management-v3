@@ -2,7 +2,7 @@
 import type { PostalContact } from '../parcel-api'
 
 const model = defineModel<PostalContact>({ required: true })
-defineProps<{ disabled?: boolean }>()
+withDefaults(defineProps<{ disabled?: boolean; showEmail?: boolean }>(), { showEmail: true })
 </script>
 
 <template>
@@ -42,6 +42,7 @@ defineProps<{ disabled?: boolean }>()
     />
     <FormKit v-model="model.phone" type="text" label="电话" maxlength="64" :disabled="disabled" />
     <FormKit
+      v-if="showEmail"
       v-model="model.email"
       type="email"
       label="邮箱"

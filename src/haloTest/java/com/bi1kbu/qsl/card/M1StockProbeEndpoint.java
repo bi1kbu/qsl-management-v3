@@ -270,7 +270,7 @@ public class M1StockProbeEndpoint implements CustomEndpoint {
     private StockService service(ReactiveExtensionClient target) {
         var operations = new CardOperations();
         operations.indexesReady();
-        return new StockService(target, callsigns, operations, new AuditWriter(target), new com.bi1kbu.qsl.card.CardImageService(target));
+        return new StockService(target, callsigns, operations, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations()), new com.bi1kbu.qsl.card.CardImageService(target));
     }
 
     private ReactiveExtensionClient failing(Predicate<Object> match, boolean afterCommit) {

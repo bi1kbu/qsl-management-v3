@@ -1,6 +1,6 @@
 import { axiosInstance } from '@halo-dev/api-client'
 import type { EyeballFields, EyeballKind } from './eyeball-api'
-import type { Qso, QsoInput } from './api'
+import type { api, CallsignInstance, Qso, QsoInput } from './api'
 
 const scope = (callsignId: string) =>
   `/apis/console.api.qsl.halo.run/v1alpha1/instances/${encodeURIComponent(callsignId)}`
@@ -19,14 +19,16 @@ export interface CardFilters {
   exchangeId?: string
   cardDesignId?: string
   batchId?: string
-  stage?: 'CREATION' | 'REWORK' | 'MADE'
+  stage?: 'CREATION' | 'MADE'
   released?: boolean
   delivery?:
     | 'UNPACKED'
     | 'AWAITING_DISPATCH'
     | 'DISPATCHED'
     | 'RECEIVED'
-    | 'RETURN_PENDING'
+    | 'OPERATION_PENDING'
+    | 'WAITING_RESEND'
+    | 'VOIDED'
     | 'OFFLINE_PENDING'
     | 'OFFLINE_UNKNOWN'
     | 'HANDED_OVER'
@@ -129,7 +131,8 @@ export interface CardSummary {
   cardDesignId: string
   batchId: string
   designName: string
-  stage: 'CREATION' | 'REWORK' | 'MADE'
+  stage: 'CREATION' | 'MADE'
+  voiding: { version: number; reason: string; actor: string; at: string } | null
   released: boolean
   deleted: boolean
   qsoCount: number
@@ -145,12 +148,12 @@ export type CardAction =
   | 'EDIT'
   | 'EDIT_NOTE'
   | 'COMPLETE'
-  | 'RETURN_TO_PRODUCTION'
-  | 'RETURN_TO_CREATION'
+  | 'VOID'
+  | 'REMOVE_FROM_PARCEL'
+  | 'RECALL_CARD'
   | 'RELEASE'
   | 'SOFT_DELETE'
   | 'PACK'
-  | 'RESUME_RETURN'
   | 'MARK_HANDOVER_UNKNOWN'
   | 'VERIFY_NOT_HANDED_OVER'
   | 'CONFIRM_HANDOVER'
@@ -161,7 +164,7 @@ export interface CardActions {
   allowed: CardAction[]
   blocking: string | null
   parcelId: string | null
-  returnPending: boolean
+  operationPending: boolean
 }
 
 export interface CardNote {
@@ -197,6 +200,20 @@ export interface Card extends Omit<CardSummary, 'qsoCount'> {
 }
 
 export const cardApi = {
+  async instances() {
+    return (
+      await axiosInstance.get<Awaited<ReturnType<typeof api.instances>>>(
+        '/apis/console.api.qsl.halo.run/v1alpha1/card-instances',
+      )
+    ).data
+  },
+  async context(callsignId: string) {
+    return (
+      await axiosInstance.get<CallsignInstance>(
+        `/apis/console.api.qsl.halo.run/v1alpha1/card-instances/${encodeURIComponent(callsignId)}`,
+      )
+    ).data
+  },
   async stockSummary(callsignId: string, cardDesignIds: string[]) {
     const params = new URLSearchParams()
     cardDesignIds.forEach((id) => params.append('cardDesignId', id))
@@ -391,15 +408,10 @@ export const cardApi = {
       )
     ).data
   },
-  async returnCard(
-    callsignId: string,
-    cardId: string,
-    target: 'production' | 'creation',
-    input: { requestId: string; version: number },
-  ) {
+  async voidCard(callsignId: string, cardId: string, input: { version: number; reason: string }) {
     return (
       await axiosInstance.post<Card>(
-        `${scope(callsignId)}/cards/${encodeURIComponent(cardId)}/return-to-${target}`,
+        `${scope(callsignId)}/cards/${encodeURIComponent(cardId)}/void`,
         input,
       )
     ).data

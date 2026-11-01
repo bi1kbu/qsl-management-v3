@@ -31,7 +31,7 @@ watch(failure, (value) => {
         >创建 QSL 卡片</VButton
       >
       <VButton
-        v-if="instance.permissions.p03Operate"
+        v-if="instance.permissions.canContinueCards"
         :route="{ name: 'QslParcelCreate', query: { callsignId: instance.callsignId } }"
         >卡片打包</VButton
       >

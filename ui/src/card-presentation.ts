@@ -22,16 +22,19 @@ export function cardDeliveryText(delivery: CardListItem['delivery']): string {
     AWAITING_DISPATCH: '待投递',
     DISPATCHED: '已投递未确认',
     RECEIVED: '已确认收到',
-    RETURN_PENDING: '退包处理中',
+    OPERATION_PENDING: '包裹操作待补审计',
+    WAITING_RESEND: '已取回待重寄',
+    VOIDED: '已作废',
     OFFLINE_PENDING: '待面交',
     OFFLINE_UNKNOWN: '面交状态未知',
     HANDED_OVER: '已面交',
   }[delivery]
 }
 
-export function cardStageText(card: Pick<CardSummary, 'stage' | 'released'>): string {
+export function cardStageText(card: Pick<CardSummary, 'stage' | 'released' | 'voiding'>): string {
+  if (card.voiding) return '已作废（保留耗用）'
   if (card.released) return '已释放'
-  return { CREATION: '待制卡', REWORK: '待重新制卡', MADE: '已制卡' }[card.stage]
+  return { CREATION: '待制卡', MADE: '已制卡' }[card.stage]
 }
 
 export function productionMethodText(method: ProductionMethod): string {
@@ -48,14 +51,15 @@ export function cardActionAllowed(
 }
 
 export function cardActionVisible(
-  permissions: Pick<InstancePermissions, 'p03Operate' | 'p03Manage'>,
+  permissions: Pick<InstancePermissions, 'canContinueCards' | 'canManageExistingCards'>,
   actions: CardActions | undefined,
   action: CardAction,
   version: number | undefined,
 ): boolean {
   return (
-    (action === 'SOFT_DELETE' ? permissions.p03Manage : permissions.p03Operate) &&
-    cardActionAllowed(actions, action, version)
+    (action === 'SOFT_DELETE' || action === 'VOID'
+      ? permissions.canManageExistingCards
+      : permissions.canContinueCards) && cardActionAllowed(actions, action, version)
   )
 }
 
@@ -72,6 +76,7 @@ export function cardSummary(card: Card): CardSummary {
     designName: card.designName,
     stage: card.stage,
     released: card.released,
+    voiding: card.voiding,
     deleted: card.deleted,
     qsoCount: card.qsoSnapshots.length,
     createdBy: card.createdBy,

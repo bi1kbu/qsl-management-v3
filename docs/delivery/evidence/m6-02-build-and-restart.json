@@ -1,0 +1,31 @@
+{
+  "at": "2026-11-01T02:09:01.047552+00:00",
+  "passed": true,
+  "command": ".\\gradlew.bat build --console=plain",
+  "java": {
+    "files": 88,
+    "tests": 1184,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "ui": {
+    "files": 33,
+    "tests": 178
+  },
+  "ordinaryJar": {
+    "name": "qsl-management-3.0.0-m6.1.4.jar",
+    "sha256": "28b38d3c564f71c3b5a2f90a94abdf669171c66e4bf980f727125cb97eb667e9",
+    "identicalToM601": true,
+    "containsProbeEndpoints": false
+  },
+  "actualRestart": {
+    "container": "qsl-m0-halo",
+    "port": 8091,
+    "startedAt": "2026-11-01T02:05:47.800100015Z",
+    "pluginVersion": "3.0.0-m6.1.4",
+    "phase": "STARTED",
+    "cardContextStatus": 200,
+    "probeResultStatus": 404
+  }
+}

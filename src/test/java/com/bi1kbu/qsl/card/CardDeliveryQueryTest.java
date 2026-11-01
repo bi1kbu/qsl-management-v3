@@ -44,6 +44,19 @@ class CardDeliveryQueryTest {
 
     @BeforeEach
     void ready() {
+        when(callsigns.requireCardAccessible(any(Actor.class), any(String.class)))
+            .thenAnswer(call -> callsigns.requireAccessible(call.getArgument(0), call.getArgument(1)));
+        when(callsigns.requireCardContinuation(any(Actor.class), any(String.class)))
+            .thenAnswer(call -> callsigns.requireOperation(call.getArgument(0), call.getArgument(1),
+                com.bi1kbu.qsl.callsign.PermissionNode.P03));
+        when(callsigns.requireCardManagement(any(Actor.class), any(String.class)))
+            .thenAnswer(call -> callsigns.requireManagement(call.getArgument(0), call.getArgument(1),
+                com.bi1kbu.qsl.callsign.PermissionNode.P03));
+        when(callsigns.requireCardAuditRecovery(any(Actor.class), any(String.class)))
+            .thenAnswer(call -> callsigns.requireAuditRecovery(call.getArgument(0), call.getArgument(1),
+                com.bi1kbu.qsl.callsign.PermissionNode.P03));
+        when(callsigns.cardPermissions(any(Actor.class), any(CallsignInstance.class)))
+            .thenAnswer(call -> callsigns.permissions(call.getArgument(0), call.getArgument(1)));
         operations.indexesReady();
         when(callsigns.requireAccessible(actor, INSTANCE)).thenReturn(Mono.just(instance));
         when(callsigns.permissions(actor, instance)).thenReturn(Mono.just(permissions(true)));
@@ -67,7 +80,7 @@ class CardDeliveryQueryTest {
         assertThat(result.items()).extracting(CardModels.CardListItem::delivery).containsExactly(
             CardQuery.Delivery.UNPACKED, CardQuery.Delivery.AWAITING_DISPATCH,
             CardQuery.Delivery.DISPATCHED, CardQuery.Delivery.RECEIVED,
-            CardQuery.Delivery.RETURN_PENDING);
+            CardQuery.Delivery.OPERATION_PENDING);
         assertThat(result.items()).extracting(CardModels.CardListItem::cardId)
             .containsExactly("unpacked", "awaiting", "dispatched", "received", "returning");
     }
@@ -97,10 +110,10 @@ class CardDeliveryQueryTest {
             group("group-a", List.of(), false)));
 
         var result = service.list(actor, INSTANCE,
-            CardQuery.of(null, null, null, null, "RETURN_PENDING", 1, 20)).block();
+            CardQuery.of(null, null, null, null, "OPERATION_PENDING", 1, 20)).block();
 
         assertThat(result.total()).isEqualTo(1);
-        assertThat(result.items().getFirst().delivery()).isEqualTo(CardQuery.Delivery.RETURN_PENDING);
+        assertThat(result.items().getFirst().delivery()).isEqualTo(CardQuery.Delivery.OPERATION_PENDING);
     }
 
     @Test
@@ -164,13 +177,18 @@ class CardDeliveryQueryTest {
         return card;
     }
 
-    private static Parcel parcel(String id, Parcel.Dispatch dispatch, Parcel.ReturnTask task,
+    private static Parcel parcel(String id, Parcel.Dispatch dispatch, Parcel.Removal task,
                                  Parcel.ConfirmationGroup... groups) {
         var parcel = new Parcel();
         parcel.setMetadata(RequestIdentity.metadata(id));
         parcel.setSpec(new Parcel.Spec(null, "digest", List.of(groups), dispatch,
             "alice", NOW, "alice", NOW));
-        parcel.setReturnTask(task);
+        if (task != null) {
+            parcel.setRemovals(List.of(task));
+            parcel.setAssignments(List.of(new Parcel.Assignment(task.cardId(), groups[0].groupId())));
+            parcel.setPendingAudit(new com.bi1kbu.qsl.audit.AuditEvent("pending", NOW, "alice", INSTANCE, "Parcel", id, "REMOVE_CARD",
+                List.of(new com.bi1kbu.qsl.audit.AuditEvent.Change("movementRequestId", null, task.requestId()))));
+        }
         return parcel;
     }
 
@@ -183,8 +201,8 @@ class CardDeliveryQueryTest {
         return new Parcel.Dispatch("POST", null, "alice", NOW);
     }
 
-    private static Parcel.ReturnTask returnTask(String cardId) {
-        return new Parcel.ReturnTask("request", cardId, 1L, 1L, "alice", NOW, false, null);
+    private static Parcel.Removal returnTask(String cardId) {
+        return new Parcel.Removal("request", cardId, 1L, 1L, "alice", NOW);
     }
 
     private static ApiModels.InstancePermissions permissions(boolean hidden) {

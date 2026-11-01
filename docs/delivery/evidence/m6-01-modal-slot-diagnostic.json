@@ -1,0 +1,13 @@
+{
+  "run": "final2",
+  "kind": "observed UI defect timing",
+  "privateNativeTraceRetained": true,
+  "endpointPattern": "POST /parcels/{ownFixtureParcel}/return-card",
+  "httpStatus": 200,
+  "requestStartMs": 8350.888,
+  "firstInsertBeforeErrorMs": 8352.379,
+  "responseCompletedMs": 9640.261,
+  "firstErrorBeforeResponse": true,
+  "localSourceEvidence": "Halo Modal.vue default slot roots are moved by OverlayScrollbars; dynamic sibling VAlert insertion used an anchor outside its expected parent.",
+  "fix": "Stable div contains the warning and both body paragraphs; original frozen command and explicit modal-close-before-refresh order are retained."
+}

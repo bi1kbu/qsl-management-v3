@@ -334,7 +334,7 @@ public class M1ParcelProbeEndpoint implements CustomEndpoint {
     private Fixture fixture(Actor actor, String instanceId) {
         var qsoOperations = new QsoOperations();
         qsoOperations.indexesReady();
-        var qsoService = new QsoService(client, callsigns, new AuditWriter(client), qsoOperations,
+        var qsoService = new QsoService(client, callsigns, new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()), qsoOperations,
             QsoProbeSupport.createReferences(client, access),
             com.bi1kbu.qsl.qso.QsoProbeSupport.createActivities(client, callsigns));
         var qso = await(qsoService.create(actor, instanceId, new ApiModels.CreateQso(key(), "2026-10-20", "00:00",
@@ -389,19 +389,19 @@ public class M1ParcelProbeEndpoint implements CustomEndpoint {
     private ParcelService parcels(ReactiveExtensionClient target) {
         var operations = new CardOperations();
         operations.indexesReady();
-        return new ParcelService(target, callsigns, operations, new AuditWriter(target), new CardPacking(target));
+        return new ParcelService(target, callsigns, operations, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations()), new CardPacking(target));
     }
 
     private StockService stock(ReactiveExtensionClient target) {
         var operations = new CardOperations();
         operations.indexesReady();
-        return new StockService(target, callsigns, operations, new AuditWriter(target), new CardImageService(target));
+        return new StockService(target, callsigns, operations, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations()), new CardImageService(target));
     }
 
     private CardService cards(ReactiveExtensionClient target) {
         var operations = new CardOperations();
         operations.indexesReady();
-        var audit = new AuditWriter(target);
+        var audit = new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations());
         var images = new CardImageService(target);
         return new CardService(target, callsigns, new StockService(target, callsigns, operations, audit, images),
             operations, audit, images, com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations());

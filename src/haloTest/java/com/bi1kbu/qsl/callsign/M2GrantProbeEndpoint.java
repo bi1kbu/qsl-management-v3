@@ -240,7 +240,7 @@ public class M2GrantProbeEndpoint implements CustomEndpoint {
     private Harness harness(ReactiveExtensionClient target) {
         var operations = new CallsignOperations();
         operations.indexesReady();
-        var audit = new AuditWriter(target);
+        var audit = new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations());
         var service = new CallsignService(target, audit, operations, access);
         return new Harness(service, new GrantService(target, service, operations, access, audit));
     }

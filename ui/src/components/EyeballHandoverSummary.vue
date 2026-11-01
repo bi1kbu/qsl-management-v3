@@ -23,10 +23,14 @@ watch(summary.failure, (value) => {
     <RequestState :loading="summary.loading.value" :failure="summary.failure.value" @retry="load" />
     <template v-if="summary.data.value">
       <VDescription>
-        <VDescriptionItem label="未释放卡片总计" :content="String(summary.data.value.unreleased)" />
+        <VDescriptionItem
+          label="未释放实物（含作废耗用）"
+          :content="String(summary.data.value.unreleased)"
+        />
         <VDescriptionItem label="未面交" :content="String(summary.data.value.notHandedOver)" />
         <VDescriptionItem label="已面交" :content="String(summary.data.value.handedOver)" />
         <VDescriptionItem label="面交状态未知" :content="String(summary.data.value.unknown)" />
+        <VDescriptionItem label="已作废（保留耗用）" :content="String(summary.data.value.voided)" />
         <VDescriptionItem label="已释放（历史）" :content="String(summary.data.value.released)" />
       </VDescription>
       <VAlert

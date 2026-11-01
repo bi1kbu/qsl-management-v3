@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { VButton, VCard, VEmpty } from '@halo-dev/components'
 import { ref, watch } from 'vue'
-import type { CallsignInstance, RequestFailure } from '../api'
+import type { CallsignInstance } from '../api'
 import { cardApi, type CardBatch, type CardDesign, type Page } from '../card-api'
 import { useScopedRequest } from '../use-scoped-request'
 import ListPagination from './ListPagination.vue'
@@ -15,7 +15,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   design: [id: string]
   batch: [id: string]
-  'access-denied': [failure: RequestFailure]
 }>()
 const designPage = ref(1)
 const batchPage = ref(1)
@@ -37,11 +36,6 @@ watch(
       : batches.clear(),
   { immediate: true },
 )
-watch([designs.failure, batches.failure], (failures) => {
-  failures.forEach((failure) => {
-    if (failure?.forbidden) emit('access-denied', failure)
-  })
-})
 function selectDesign(id: string) {
   batchPage.value = 1
   batchLookupId.value = id

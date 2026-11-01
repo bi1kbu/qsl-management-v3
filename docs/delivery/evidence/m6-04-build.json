@@ -1,0 +1,14 @@
+{
+  "version": "3.0.0-m6.4.3",
+  "java": {
+    "tests": 1206,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "uiTests": 178,
+  "uiEvidence": "M6.4.2 full execution; unchanged UI checks UP-TO-DATE in M6.4.3 build",
+  "build": "BUILD SUCCESSFUL",
+  "sha256": "3f7e2522e097b5a1e6e75973e33078e0b138983cc17454524c3599d1028ae03e",
+  "ordinaryJarHasProbes": false
+}

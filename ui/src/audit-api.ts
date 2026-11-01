@@ -12,6 +12,7 @@ export interface AuditChange {
 export interface AuditEvent {
   id: string
   occurredAt: string
+  recordedAt?: string | null
   actor: string
   callsignId?: string | null
   resource: string

@@ -67,6 +67,19 @@ class EyeballCardServiceTest {
 
     @BeforeEach
     void storage() {
+        when(callsigns.requireCardAccessible(any(Actor.class), any(String.class)))
+            .thenAnswer(call -> callsigns.requireAccessible(call.getArgument(0), call.getArgument(1)));
+        when(callsigns.requireCardContinuation(any(Actor.class), any(String.class)))
+            .thenAnswer(call -> callsigns.requireOperation(call.getArgument(0), call.getArgument(1),
+                com.bi1kbu.qsl.callsign.PermissionNode.P03));
+        when(callsigns.requireCardManagement(any(Actor.class), any(String.class)))
+            .thenAnswer(call -> callsigns.requireManagement(call.getArgument(0), call.getArgument(1),
+                com.bi1kbu.qsl.callsign.PermissionNode.P03));
+        when(callsigns.requireCardAuditRecovery(any(Actor.class), any(String.class)))
+            .thenAnswer(call -> callsigns.requireAuditRecovery(call.getArgument(0), call.getArgument(1),
+                com.bi1kbu.qsl.callsign.PermissionNode.P03));
+        when(callsigns.cardPermissions(any(Actor.class), any(CallsignInstance.class)))
+            .thenAnswer(call -> callsigns.permissions(call.getArgument(0), call.getArgument(1)));
         operations.indexesReady();
         // QSO indexes intentionally remain unavailable: eye cards must not depend on them.
         var instance = new CallsignInstance();
@@ -121,7 +134,11 @@ class EyeballCardServiceTest {
         var changedSource = new EyeballFields("BI1KBU", "BG5XYZ", "2026-10-27", "01:02:03", null, "来源更正");
         changeSource(changedSource);
         assertThat(service.get(alice, INSTANCE, created.cardId()).block().eyeball().fields()).isEqualTo(initial);
-        var changedCard = new EyeballFields("BI1KBU/M", "BG6XYZ/P", "2026-10-28", "02:03", "北京", "卡面更正");
+        var wrongRecipient = new EyeballFields("BI1KBU/M", "BG6XYZ/P", "2026-10-28", "02:03", "北京", "卡面更正");
+        assertStatus(409, () -> service.editEyeball(alice, INSTANCE, created.cardId(),
+            new CardModels.EditEyeball(created.version(), wrongRecipient)).block());
+        assertThat(service.get(alice, INSTANCE, created.cardId()).block().eyeball().fields()).isEqualTo(initial);
+        var changedCard = new EyeballFields("BI1KBU/M", initial.call(), "2026-10-28", "02:03", "北京", "卡面更正");
         var edited = service.editEyeball(alice, INSTANCE, created.cardId(),
             new CardModels.EditEyeball(created.version(), changedCard)).block();
         assertThat(edited.eyeball().fields()).isEqualTo(changedCard);
@@ -129,7 +146,7 @@ class EyeballCardServiceTest {
         assertThat(edited.eyeball().exchangeId()).isEqualTo(EXCHANGE);
         assertThat(events.values()).anySatisfy(event -> {
             assertThat(event.action()).isEqualTo("MANUAL_UPDATE");
-            assertThat(event.changes()).contains(new AuditEvent.Change("eyeball.call", "BG4ABC/P", "BG6XYZ/P"));
+            assertThat(event.changes()).contains(new AuditEvent.Change("eyeball.stationCallsign", "BI1KBU/P", "BI1KBU/M"));
         });
         verify(client, never()).fetch(eq(Qso.class), anyString());
         verify(client, never()).create(any(Qso.class));
@@ -154,7 +171,7 @@ class EyeballCardServiceTest {
             new CardModels.EditEyeball(historical.version(), fields)).block();
         var made = service.complete(alice, INSTANCE, edited.cardId(),
             new CardModels.CompleteCard(edited.version(), Card.ProductionMethod.HANDWRITTEN)).block();
-        new com.bi1kbu.qsl.parcel.CardPacking(client).requirePackable(INSTANCE, made.cardId(), made.version()).block();
+        new com.bi1kbu.qsl.parcel.CardPacking(client).requirePackable(INSTANCE, made.cardId(), made.version(), "BG4ABC").block();
         assertThat(made.eyeball().fields()).isEqualTo(fields);
         assertThat(exchanges.get(EXCHANGE).getSpec().fields()).isEqualTo(initial);
         assertStatus(409, () -> service.recordHandover(alice, INSTANCE, made.cardId(),
@@ -187,7 +204,7 @@ class EyeballCardServiceTest {
     void originalCreateRetryAfterEditingSourceAndCardReturnsTheSameCardWithoutRevalidatingPreviews() {
         var command = request();
         var first = service.createEyeball(alice, INSTANCE, command).block();
-        var editedFields = new EyeballFields("BI1KBU", "BG4ABC", "2026-10-27", "12:34", null, "后来更正");
+        var editedFields = new EyeballFields("BI1KBU", initial.call(), "2026-10-27", "12:34", null, "后来更正");
         var edited = service.editEyeball(alice, INSTANCE, first.cardId(),
             new CardModels.EditEyeball(first.version(), editedFields)).block();
         exchanges.clear();
@@ -295,31 +312,21 @@ class EyeballCardServiceTest {
     }
 
     @Test
-    void madeCardMustReturnThroughReworkAndCreationBeforeReleaseAndKeepsHistoricalSnapshot() {
+    void voidedEyeballKeepsConsumptionSnapshotAndSourceHistoryButEndsCurrentExchange() {
         var created = service.createEyeball(alice, INSTANCE, request()).block();
-        var made = service.complete(alice, INSTANCE, created.cardId(), new CardModels.CompleteCard(
-            created.version(), Card.ProductionMethod.HANDWRITTEN)).block();
-        assertStatus(409, () -> service.editEyeball(alice, INSTANCE, made.cardId(),
-            new CardModels.EditEyeball(made.version(), initial)).block());
-        assertStatus(409, () -> service.release(alice, INSTANCE, made.cardId(),
-            new CardModels.ChangeCard(made.version())).block());
-        var rework = service.returnToProduction(alice, INSTANCE, made.cardId(),
-            new CardModels.ReturnCard(UUID.randomUUID().toString(), made.version())).block();
-        var creation = service.returnToCreation(alice, INSTANCE, made.cardId(),
-            new CardModels.ReturnCard(UUID.randomUUID().toString(), rework.version())).block();
-        var released = service.release(alice, INSTANCE, creation.cardId(),
-            new CardModels.ChangeCard(creation.version())).block();
-        assertThat(released.released()).isTrue();
-        assertThat(released.currentExchangeId()).isNull();
-        assertThat(released.eyeball()).isEqualTo(created.eyeball());
-        assertThat(released.returnHistory()).hasSize(2);
-        assertThat(released.production()).isEqualTo(made.production());
+        var made = service.complete(alice, INSTANCE, created.cardId(), new CardModels.CompleteCard(created.version(), Card.ProductionMethod.HANDWRITTEN)).block();
+        assertStatus(409, () -> service.editEyeball(alice, INSTANCE, made.cardId(), new CardModels.EditEyeball(made.version(), initial)).block());
+        assertStatus(409, () -> service.release(alice, INSTANCE, made.cardId(), new CardModels.ChangeCard(made.version())).block());
+        var voided = service.voidCard(alice, INSTANCE, made.cardId(), new CardModels.VoidCard(made.version(), "卡面错误")).block();
+        assertThat(voided.released()).isFalse();
+        assertThat(voided.currentExchangeId()).isNull();
+        assertThat(voided.eyeball()).isEqualTo(created.eyeball());
+        assertThat(voided.production()).isEqualTo(made.production());
         assertThat(events.values()).anySatisfy(event -> {
-            assertThat(event.action()).isEqualTo("RELEASE");
+            assertThat(event.action()).isEqualTo("VOID");
             assertThat(event.changes()).contains(new AuditEvent.Change("currentExchangeId", EXCHANGE, null));
         });
-        assertStatus(409, () -> service.editEyeball(alice, INSTANCE, released.cardId(),
-            new CardModels.EditEyeball(released.version(), initial)).block());
+        assertStatus(409, () -> service.editEyeball(alice, INSTANCE, voided.cardId(), new CardModels.EditEyeball(voided.version(), initial)).block());
     }
 
     @Test
@@ -363,7 +370,7 @@ class EyeballCardServiceTest {
     @Test
     void editAuditFailureKeepsSavedContentAndRequiresRecoveryBeforeAnotherEdit() {
         var card = service.createEyeball(alice, INSTANCE, request()).block();
-        var fields = new EyeballFields("BI1KBU", "BG4ABC", "2026-10-27", "01:02:03", null, null);
+        var fields = new EyeballFields("BI1KBU", initial.call(), "2026-10-27", "01:02:03", null, null);
         when(audit.append(any())).thenReturn(Mono.error(new IllegalStateException("audit unavailable")));
         assertStatus(503, () -> service.editEyeball(alice, INSTANCE, card.cardId(),
             new CardModels.EditEyeball(card.version(), fields)).block());

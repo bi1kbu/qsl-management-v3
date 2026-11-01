@@ -76,7 +76,7 @@ public class ReceivedCardService {
                     && link.unlink().requestId().equals(input.requestId()))) { throw conflict("请求编号已用于解除关联"); }
                 matchVersion(card, input.cardVersion());
                 Instant now = Instant.now();
-                return parcels.forCard(scope, cardId).doOnNext(ParcelCardRelations.Relation::requireNoReturn)
+                return parcels.forCard(scope, cardId).doOnNext(ParcelCardRelations.Relation::requireReady)
                     .then(links.prepare(actor, scope, card, receivedId, input.receivedVersion(), input.requestId(), reason,
                         input.cardVersion(), now)).flatMap(prepared -> {
                     var history = new ArrayList<>(card.getReceivedLinks());
@@ -120,7 +120,7 @@ public class ReceivedCardService {
                     throw conflict("请求编号已用于建立关联");
                 }
                 return links.requireUnusedRequest(scope, receivedId, input.requestId())
-                    .then(parcels.forCard(scope, cardId).doOnNext(ParcelCardRelations.Relation::requireNoReturn))
+                    .then(parcels.forCard(scope, cardId).doOnNext(ParcelCardRelations.Relation::requireReady))
                     .then(Mono.defer(() -> {
                     matchVersion(card, input.cardVersion());
                     if (card.getPendingAudit() != null) { throw conflict("卡片尚有审计待补记，请先补记"); }
@@ -149,7 +149,7 @@ public class ReceivedCardService {
                 if (item.getPendingAudit() != null) { throw conflict("收到实物尚有审计待补记，请先补记"); }
                 if (page < 1 || size < 1 || size > 100) { throw InputText.invalid("页码或每页数量无效"); }
                 var query = ListOptions.builder().andQuery(equal("spec.callsignId", scope))
-                    .andQuery(equal("spec.released", "false")).andQuery(equal("spec.deleted", "false"))
+                    .andQuery(equal("voided", "false")).andQuery(equal("spec.released", "false")).andQuery(equal("spec.deleted", "false"))
                     .andQuery(equal("auditPending", "false"));
                 if (type != null) { query.andQuery(equal("type", type.name())); }
                 String normalizedCall = ReceivedCardLinks.key(InputText.optional(call, "对方完整呼号", 64));
@@ -217,10 +217,10 @@ public class ReceivedCardService {
         return new ReceivedCardModels.LinkView(true, current(card, link), card.getMetadata().getName(), card.getMetadata().getVersion(),
             card.type(), card.getSpec().designName(), card.getSpec().released(), card.getSpec().deleted(),
             link.receivedItemId(), link.receivedNumber(), item.getSpec().fields().kind(), item.getSpec().fields().call(),
-            item.isSoftDeleted(), link.reason(), link.actor(), link.at(), link.unlink());
+            item.isSoftDeleted(), link.reason(), link.actor(), link.at(), link.unlink(), card.voided());
     }
 
-    private static boolean current(Card card, Card.ReceivedLink link) { return !card.getSpec().released() && link.unlink() == null; }
+    private static boolean current(Card card, Card.ReceivedLink link) { return card.ownsCurrentRelations() && link.unlink() == null; }
 
     private Mono<Access> writable(Actor actor, String scope, boolean management) {
         return (management ? callsigns.requireManagement(actor, scope, PermissionNode.P03)
@@ -259,7 +259,7 @@ public class ReceivedCardService {
     private Mono<Card> acknowledge(Card card, String eventId) {
         if (card.getPendingAudit() == null || !eventId.equals(card.getPendingAudit().id())) { return Mono.just(card); }
         return parcels.forCard(card.getSpec().callsignId(), card.getMetadata().getName())
-            .doOnNext(ParcelCardRelations.Relation::requireNoReturn)
+            .doOnNext(ParcelCardRelations.Relation::requireReady)
             .flatMap(relation -> audit.append(card.getPendingAudit()).then(Mono.defer(() -> {
                 card.setPendingAudit(null);
                 return cards.write(client.update(card));

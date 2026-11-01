@@ -32,57 +32,64 @@ public class ParcelEndpoint implements CustomEndpoint {
 
     @Override
     public RouterFunction<ServerResponse> endpoint() {
-        return RouterFunctions.route()
-            .GET("/instances/{callsignId}/parcels/audit-pending", request -> access.currentActor()
-                .flatMap(actor -> parcels.pending(actor, scope(request), number(request, "page", 1),
-                    number(request, "size", 20))).flatMap(value -> json(HttpStatus.OK, value)))
-            .GET("/instances/{callsignId}/parcels", request -> access.currentActor()
-                .flatMap(actor -> parcels.list(actor, scope(request), number(request, "page", 1),
-                    number(request, "size", 20))).flatMap(value -> json(HttpStatus.OK, value)))
-            .POST("/instances/{callsignId}/parcels", request -> access.currentActor()
-                .flatMap(actor -> body(request, ParcelModels.CreateParcel.class)
-                    .flatMap(input -> parcels.create(actor, scope(request), input)))
-                .flatMap(value -> json(HttpStatus.CREATED, value)))
-            .GET("/instances/{callsignId}/parcels/{parcelId}", request -> access.currentActor()
-                .flatMap(actor -> parcels.get(actor, scope(request), id(request)))
-                .flatMap(value -> json(HttpStatus.OK, value)))
-            .PUT("/instances/{callsignId}/parcels/{parcelId}", request -> access.currentActor()
-                .flatMap(actor -> body(request, ParcelModels.EditParcel.class)
-                    .flatMap(input -> parcels.edit(actor, scope(request), id(request), input)))
-                .flatMap(value -> json(HttpStatus.OK, value)))
-            .GET("/instances/{callsignId}/parcels/{parcelId}/status", request -> access.currentActor()
-                .flatMap(actor -> parcels.status(actor, scope(request), id(request)))
-                .flatMap(value -> json(HttpStatus.OK, value)))
-            .POST("/instances/{callsignId}/parcels/{parcelId}/retry-audit", request -> access.currentActor()
-                .flatMap(actor -> parcels.retryAudit(actor, scope(request), id(request)))
-                .flatMap(value -> json(HttpStatus.OK, value)))
-            .POST("/instances/{callsignId}/parcels/{parcelId}/return-card", request -> access.currentActor()
-                .flatMap(actor -> body(request, ParcelModels.ReturnCard.class)
-                    .flatMap(input -> parcels.returnCard(actor, scope(request), id(request), input)))
-                .flatMap(value -> json(HttpStatus.OK, value)))
-            .POST("/instances/{callsignId}/parcels/{parcelId}/resume-return", request -> access.currentActor()
-                .flatMap(actor -> parcels.resumeReturn(actor, scope(request), id(request)))
-                .flatMap(value -> json(HttpStatus.OK, value)))
-            .POST("/instances/{callsignId}/parcels/{parcelId}/dispatch", request -> access.currentActor()
-                .flatMap(actor -> body(request, ParcelModels.DispatchParcel.class)
-                    .flatMap(input -> parcels.dispatch(actor, scope(request), id(request), input)))
-                .flatMap(value -> json(HttpStatus.OK, value)))
-            .GET("/instances/{callsignId}/parcels/{parcelId}/receipt-link", request -> access.currentActor()
-                .flatMap(actor -> parcels.link(actor, scope(request), id(request)))
-                .flatMap(value -> json(HttpStatus.OK, value)))
-            .GET("/instances/{callsignId}/cards/{cardId}/delivery", request -> access.currentActor()
+        return routes("/instances/{callsignId}/parcels").and(routes("/parcels"))
+            .and(RouterFunctions.route().GET("/instances/{callsignId}/cards/{cardId}/delivery", request -> access.currentActor()
                 .flatMap(actor -> parcels.forCard(actor, scope(request), request.pathVariable("cardId")))
-                .flatMap(value -> json(HttpStatus.OK, value)))
+                .flatMap(value -> json(HttpStatus.OK, value))).build())
             .filter((request, next) -> Mono.defer(() -> next.handle(request))
-                .onErrorResume(ResponseStatusException.class, error ->
-                    ServerResponse.status(error.getStatusCode()).contentType(MediaType.APPLICATION_JSON)
-                        .header("Cache-Control", "no-store")
-                        .bodyValue(new ApiModels.Error(error.getStatusCode().value(),
-                            error.getReason() == null ? "请求无效" : error.getReason()))))
+                .onErrorResume(ResponseStatusException.class, error -> ServerResponse.status(error.getStatusCode())
+                    .contentType(MediaType.APPLICATION_JSON).header("Cache-Control", "no-store")
+                    .bodyValue(new ApiModels.Error(error.getStatusCode().value(),
+                        error.getReason() == null ? "请求无效" : error.getReason()))));
+    }
+
+    private RouterFunction<ServerResponse> routes(String base) {
+        return RouterFunctions.route()
+            .GET(base + "/audit-pending", request -> listing(request, true))
+            .GET(base, request -> listing(request, false))
+            .POST(base, request -> access.currentActor().flatMap(actor -> body(request, ParcelModels.CreateParcel.class)
+                .flatMap(input -> parcels.create(actor, scope(request), input))).flatMap(value -> json(HttpStatus.CREATED, value)))
+            .GET(base + "/{parcelId}", request -> access.currentActor()
+                .flatMap(actor -> parcels.get(actor, scope(request), id(request))).flatMap(value -> json(HttpStatus.OK, value)))
+            .PUT(base + "/{parcelId}", request -> access.currentActor().flatMap(actor -> body(request, ParcelModels.EditParcel.class)
+                .flatMap(input -> parcels.edit(actor, scope(request), id(request), input))).flatMap(value -> json(HttpStatus.OK, value)))
+            .GET(base + "/{parcelId}/status", request -> access.currentActor()
+                .flatMap(actor -> parcels.status(actor, scope(request), id(request))).flatMap(value -> json(HttpStatus.OK, value)))
+            .POST(base + "/{parcelId}/retry-audit", request -> access.currentActor()
+                .flatMap(actor -> parcels.retryAudit(actor, scope(request), id(request))).flatMap(value -> json(HttpStatus.OK, value)))
+            .POST(base + "/{parcelId}/add-cards", request -> access.currentActor().flatMap(actor -> body(request, ParcelModels.AddCards.class)
+                .flatMap(input -> parcels.addCards(actor, scope(request), id(request), input))).flatMap(value -> json(HttpStatus.OK, value)))
+            .POST(base + "/{parcelId}/remove-card", request -> access.currentActor().flatMap(actor -> body(request, ParcelModels.MoveCard.class)
+                .flatMap(input -> parcels.removeCard(actor, scope(request), id(request), input))).flatMap(value -> json(HttpStatus.OK, value)))
+            .POST(base + "/{parcelId}/recall-card", request -> access.currentActor().flatMap(actor -> body(request, ParcelModels.RecallCard.class)
+                .flatMap(input -> parcels.recallCard(actor, scope(request), id(request), input))).flatMap(value -> json(HttpStatus.OK, value)))
+            .POST(base + "/{parcelId}/cancel-recall", request -> access.currentActor().flatMap(actor -> body(request, ParcelModels.CancelRecall.class)
+                .flatMap(input -> parcels.cancelRecall(actor, scope(request), id(request), input))).flatMap(value -> json(HttpStatus.OK, value)))
+            .POST(base + "/{parcelId}/dispatch", request -> access.currentActor().flatMap(actor -> body(request, ParcelModels.DispatchParcel.class)
+                .flatMap(input -> parcels.dispatch(actor, scope(request), id(request), input))).flatMap(value -> json(HttpStatus.OK, value)))
+            .GET(base + "/{parcelId}/receipt-link", request -> access.currentActor()
+                .flatMap(actor -> parcels.link(actor, scope(request), id(request), request.queryParam("groupId")
+                    .orElseThrow(() -> InputText.invalid("须指定确认组groupId"))))
+                .flatMap(value -> json(HttpStatus.OK, value)))
             .build();
     }
 
-    private static String scope(ServerRequest request) { return request.pathVariable("callsignId"); }
+    private Mono<ServerResponse> listing(ServerRequest request, boolean pending) {
+        return access.currentActor().flatMap(actor -> parcels.list(actor, scope(request), number(request, "page", 1),
+            number(request, "size", 20), request.queryParam("senderId").orElse(null),
+            request.queryParam("recipientCallsign").orElse(null), request.queryParam("route").orElse(null),
+            bool(request, "dispatched"), request.queryParam("received").orElse(null),
+            request.queryParam("from").orElse(null), request.queryParam("to").orElse(null), pending))
+            .flatMap(value -> json(HttpStatus.OK, value));
+    }
+    private static Boolean bool(ServerRequest request, String key) {
+        var value = request.queryParam(key).orElse(null);
+        if (value == null) { return null; }
+        if (!value.equals("true") && !value.equals("false")) { throw InputText.invalid(key + "须为true或false"); }
+        return Boolean.valueOf(value);
+    }
+
+    private static String scope(ServerRequest request) { return request.pathVariables().get("callsignId"); }
     private static String id(ServerRequest request) { return request.pathVariable("parcelId"); }
 
     private static int number(ServerRequest request, String name, int fallback) {

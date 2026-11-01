@@ -1,0 +1,149 @@
+{
+  "passed": true,
+  "stage": "anonymous 375px receipt and then management void without a physical return",
+  "checks": [
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "GET UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "GET UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "lost response replays exact command without a second physical recall",
+      "passed": true
+    },
+    {
+      "check": "GET UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "cancellation reason and original recall remain",
+      "passed": true
+    },
+    {
+      "check": "GET UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "empty parcel ends through UI",
+      "passed": true
+    },
+    {
+      "check": "GET UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "removed physical Card remains made",
+      "passed": true
+    },
+    {
+      "check": "GET UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "GET UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "confirmed postal Card is voided through native modal",
+      "passed": true
+    },
+    {
+      "check": "GET UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "void leaves original parcel and receipt byte-equivalent as JSON",
+      "passed": true
+    },
+    {
+      "check": "public resend notice fits 375px",
+      "passed": true
+    },
+    {
+      "check": "GET UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "UI movements and void never return consumed stock",
+      "passed": true
+    },
+    {
+      "check": "no uncaught plugin or public-page JavaScript errors",
+      "passed": true
+    }
+  ],
+  "screenshots": [
+    "m6-03-verified5-recall.png",
+    "m6-03-verified5-confirmed-card-void.png",
+    "m6-03-verified5-receipt-after-void-375.png",
+    "m6-03-verified5-old-receipt-resend-375.png"
+  ],
+  "errorCount": 0
+}

@@ -1,0 +1,28 @@
+{
+  "run": "verified3",
+  "at": "2026-10-28T15:19:04.698965+00:00",
+  "browser": "independent headless Edge",
+  "viewport": "1440x1100",
+  "checks": [
+    {
+      "check": "expected ordinary package is actually started",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "screenshots": [],
+  "pluginVersion": "3.0.0-m6.1.1",
+  "failure": {
+    "stage": "fresh source pool in two distinct dedicated instances",
+    "type": "AssertionError"
+  },
+  "passed": false,
+  "testCount": 1,
+  "uiWriteCount": 0,
+  "applicationConsoleErrorCount": 0,
+  "pageExceptionCount": 0,
+  "unexpectedHttpCount": 0,
+  "expectedUnavailableHttpCount": 0,
+  "browserNetworkConsoleCount": 0,
+  "finishedAt": "2026-10-28T15:19:10.813720+00:00"
+}

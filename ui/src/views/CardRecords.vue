@@ -174,7 +174,6 @@ const modeQuery = (mode: 'all' | 'pending' | 'deleted', retain = true) => ({
             :options="[
               { label: '全部阶段', value: '' },
               { label: '待制卡', value: 'CREATION' },
-              { label: '待重新制卡', value: 'REWORK' },
               { label: '已制卡', value: 'MADE' },
             ]"
             :delay="0"
@@ -200,7 +199,9 @@ const modeQuery = (mode: 'all' | 'pending' | 'deleted', retain = true) => ({
               { label: '待投递', value: 'AWAITING_DISPATCH' },
               { label: '已投递未确认', value: 'DISPATCHED' },
               { label: '已确认收到', value: 'RECEIVED' },
-              { label: '退包处理中', value: 'RETURN_PENDING' },
+              { label: '包裹操作待补审计', value: 'OPERATION_PENDING' },
+              { label: '已取回待重寄', value: 'WAITING_RESEND' },
+              { label: '已作废', value: 'VOIDED' },
               { label: '待面交', value: 'OFFLINE_PENDING' },
               { label: '面交状态未知', value: 'OFFLINE_UNKNOWN' },
               { label: '已面交', value: 'HANDED_OVER' },
@@ -237,7 +238,6 @@ const modeQuery = (mode: 'all' | 'pending' | 'deleted', retain = true) => ({
           }
         "
         @batch="(id) => (draft.batchId = id)"
-        @access-denied="(value) => emit('access-denied', value)"
       />
     </div>
     <VAlert v-if="deniedDeleted" type="warning" :closable="false" title="无权查看已软删除卡片" />

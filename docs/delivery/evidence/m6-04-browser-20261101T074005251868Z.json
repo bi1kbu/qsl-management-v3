@@ -1,0 +1,20 @@
+{
+  "passed": false,
+  "checkCount": 3,
+  "checks": [
+    {
+      "check": "starts from permanent retention",
+      "passed": true
+    },
+    {
+      "check": "native overview settings load with permanent default",
+      "passed": true
+    },
+    {
+      "check": "invalid input does not save or delete",
+      "passed": true
+    }
+  ],
+  "pageErrors": [],
+  "screenshots": []
+}

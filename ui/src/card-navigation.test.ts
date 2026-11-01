@@ -18,17 +18,17 @@ it('筛选往返详情保留全部条件与未释放 false，丢弃无效状态'
     callsignId: 'A',
     cardDesignId: 'design-1',
     batchId: 'batch-2',
-    stage: 'REWORK',
+    stage: 'MADE',
     released: 'false',
-    delivery: 'RETURN_PENDING',
+    delivery: 'OPERATION_PENDING',
   }
   expect(cardListQuery(input)).toEqual({
     page: '4',
     cardDesignId: 'design-1',
     batchId: 'batch-2',
-    stage: 'REWORK',
+    stage: 'MADE',
     released: 'false',
-    delivery: 'RETURN_PENDING',
+    delivery: 'OPERATION_PENDING',
   })
   expect(cardFiltersFromQuery({ stage: 'other', released: '0', delivery: 'unknown' })).toEqual({})
   expect(cardFiltersQuery({ released: false })).toEqual({ released: 'false' })

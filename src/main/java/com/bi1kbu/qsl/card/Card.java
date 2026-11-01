@@ -18,6 +18,24 @@ import run.halo.app.extension.GVK;
 public class Card extends AbstractExtension {
     private Spec spec;
     private EyeballSnapshot eyeball;
+    private Voiding voiding;
+
+    public record Voiding(Long version, String reason, String actor, Instant at) { }
+    public Voiding getVoiding() { return voiding; }
+    public void setVoiding(Voiding value) { voiding = value; }
+
+    public boolean voided() { return voiding != null; }
+
+    // Keep uniqueness reserved until the void's durable audit has been acknowledged.
+    public boolean ownsCurrentRelations() {
+        return !spec.released() && (!voided()
+            || pendingAudit != null && pendingAudit.action().equals("VOID"));
+    }
+
+    public Set<String> currentQsoIds() {
+        return ownsCurrentRelations() ? spec.qsoSnapshots().stream().map(QsoSnapshot::qsoId)
+            .collect(Collectors.toUnmodifiableSet()) : Set.of();
+    }
 
     public enum Type { QSL, EYEBALL_ONLINE, EYEBALL_OFFLINE }
 
@@ -57,7 +75,7 @@ public class Card extends AbstractExtension {
     }
 
     public String currentExchangeId() {
-        return eyeball == null || spec.released() ? null : eyeball.exchangeId();
+        return eyeball == null || !ownsCurrentRelations() ? null : eyeball.exchangeId();
     }
 
     private List<ReceivedLink> receivedLinks;
@@ -69,7 +87,7 @@ public class Card extends AbstractExtension {
     public void setReceivedReply(ReceivedReply value) { receivedReply = value; }
 
     public Set<String> currentReceivedIds() {
-        return spec.released() ? Set.of() : getReceivedLinks().stream().filter(link -> link.unlink() == null)
+        return !ownsCurrentRelations() ? Set.of() : getReceivedLinks().stream().filter(link -> link.unlink() == null)
             .map(ReceivedLink::receivedItemId).collect(Collectors.toSet());
     }
 
@@ -94,18 +112,11 @@ public class Card extends AbstractExtension {
     private CardImage image;
     private Production production;
     private Note note;
-    private List<ReturnRecord> returnHistory;
 
     public Note getNote() { return note; }
     public void setNote(Note value) { note = value; }
 
     public record Note(String text, String actor, Instant at) { }
-
-    public List<ReturnRecord> getReturnHistory() { return returnHistory == null ? List.of() : returnHistory; }
-    public void setReturnHistory(List<ReturnRecord> value) { returnHistory = List.copyOf(value); }
-
-    public record ReturnRecord(String requestId, Stage target, Long version, String actor,
-                               Instant at, Production production, String parcelId) { }
 
     public Production getProduction() {
         return production;
@@ -140,7 +151,7 @@ public class Card extends AbstractExtension {
     }
 
     public enum Stage {
-        CREATION, MADE, REWORK
+        CREATION, MADE
     }
 
     public enum ProductionMethod {
@@ -164,13 +175,6 @@ public class Card extends AbstractExtension {
             qsoSnapshots = List.copyOf(qsoSnapshots);
         }
 
-        // Historical snapshots stay intact. Only this predicate defines current QSO ownership;
-        // business soft deletion deliberately does not participate in it.
-        public Set<String> currentQsoIds() {
-            return released ? Set.of() : qsoSnapshots.stream().map(QsoSnapshot::qsoId)
-                .collect(Collectors.toUnmodifiableSet());
-        }
-
         public Spec editedContentBy(String qsoId, QsoFields fields, String actor, Instant at) {
             var snapshots = qsoSnapshots.stream().map(previous -> previous.qsoId().equals(qsoId)
                 ? new QsoSnapshot(previous.qsoId(), previous.activityId(), fields, previous.activityName())
@@ -186,11 +190,6 @@ public class Card extends AbstractExtension {
 
         public Spec completedBy(String actor, Instant at) {
             return new Spec(callsignId, cardDesignId, batchId, designName, qsoSnapshots, Stage.MADE,
-                released, deleted, release, deletion, createdBy, createdAt, actor, at);
-        }
-
-        public Spec returnedTo(Stage target, String actor, Instant at) {
-            return new Spec(callsignId, cardDesignId, batchId, designName, qsoSnapshots, target,
                 released, deleted, release, deletion, createdBy, createdAt, actor, at);
         }
 

@@ -1,6 +1,8 @@
 package com.bi1kbu.qsl;
 
 import com.bi1kbu.qsl.audit.DailyAudit;
+import com.bi1kbu.qsl.audit.AuditRetention;
+import com.bi1kbu.qsl.audit.AuditRetentionService;
 import com.bi1kbu.qsl.callsign.Activity;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignGrant;
@@ -46,6 +48,7 @@ import run.halo.app.plugin.PluginContext;
 @Component
 public class QslPlugin extends BasePlugin {
     private final SchemeManager schemes;
+    private final AuditRetentionService auditRetention;
     private final CardOperations cardOperations;
     private final ReceivedOperations receivedOperations;
     private final CallsignOperations callsignOperations;
@@ -58,9 +61,10 @@ public class QslPlugin extends BasePlugin {
     public QslPlugin(PluginContext context, SchemeManager schemes, CardOperations cardOperations,
                      CallsignOperations callsignOperations, QsoOperations qsoOperations,
                      ReferenceOperations referenceOperations, ImportService imports, FillService fills,
-                     CardBuildService cardBuilds, ReceivedOperations receivedOperations) {
+                     CardBuildService cardBuilds, ReceivedOperations receivedOperations, AuditRetentionService auditRetention) {
         super(context);
         this.schemes = schemes;
+        this.auditRetention = auditRetention;
         this.cardOperations = cardOperations;
         this.receivedOperations = receivedOperations;
         this.callsignOperations = callsignOperations;
@@ -109,7 +113,12 @@ public class QslPlugin extends BasePlugin {
             indexes.add(IndexSpecs.<ImportEntry, String>single("state", String.class)
                 .indexFunc(entry -> entry.getState().name()));
         });
+        schemes.register(AuditRetention.class);
         schemes.register(DailyAudit.class, indexes -> {
+            indexes.add(IndexSpecs.<DailyAudit, String>single("occurrenceFrom", String.class)
+                .indexFunc(day -> day.getSpec().occurrenceFrom()));
+            indexes.add(IndexSpecs.<DailyAudit, String>single("occurrenceTo", String.class)
+                .indexFunc(day -> day.getSpec().occurrenceTo()));
             indexes.add(IndexSpecs.<DailyAudit, String>single("spec.date", String.class)
                 .indexFunc(day -> day.getSpec().date().toString()));
         });
@@ -285,22 +294,28 @@ public class QslPlugin extends BasePlugin {
                 .indexFunc(card -> card.getSpec().stage().name()));
             indexes.add(IndexSpecs.<Card, String>single("spec.released", String.class)
                 .indexFunc(card -> Boolean.toString(card.getSpec().released())));
+            indexes.add(IndexSpecs.<Card, String>single("voided", String.class)
+                .indexFunc(card -> Boolean.toString(card.voided())));
             indexes.add(IndexSpecs.<Card, String>single("spec.deleted", String.class)
                 .indexFunc(card -> Boolean.toString(card.getSpec().deleted())));
             indexes.add(IndexSpecs.<Card, String>multi("spec.currentQsoIds", String.class)
-                .unique(true).indexFunc(card -> card.getSpec().currentQsoIds()));
+                .unique(true).indexFunc(card -> card.currentQsoIds()));
         });
         schemes.register(Parcel.class, indexes -> {
             indexes.add(IndexSpecs.<Parcel, String>single("operationPending", String.class)
-                .indexFunc(parcel -> Boolean.toString(parcel.getPendingAudit() != null || parcel.returnPending())));
+                .indexFunc(parcel -> Boolean.toString(parcel.auditPending())));
             indexes.add(IndexSpecs.<Parcel, String>multi("relatedCardIds", String.class)
                 .unique(true).indexFunc(Parcel::relatedCardIds));
             indexes.add(IndexSpecs.<Parcel, String>single("spec.callsignId", String.class)
                 .indexFunc(parcel -> parcel.getSpec().callsignId()));
+            indexes.add(IndexSpecs.<Parcel, String>multi("callsignIds", String.class)
+                .indexFunc(Parcel::callsignIds));
+            indexes.add(IndexSpecs.<Parcel, String>multi("allCardIds", String.class)
+                .indexFunc(Parcel::allCardIds));
             indexes.add(IndexSpecs.<Parcel, String>multi("spec.currentCardIds", String.class)
-                .unique(true).indexFunc(parcel -> parcel.getSpec().currentCardIds()));
+                .indexFunc(parcel -> parcel.getSpec().currentCardIds()));
             indexes.add(IndexSpecs.<Parcel, String>single("auditPending", String.class)
-                .indexFunc(parcel -> Boolean.toString(parcel.getPendingAudit() != null)));
+                .indexFunc(parcel -> Boolean.toString(parcel.auditPending())));
         });
         // Scheme registration synchronously rebuilds each index in Halo 2.23.2.
         cardOperations.indexesReady();
@@ -311,10 +326,12 @@ public class QslPlugin extends BasePlugin {
         imports.start();
         fills.start();
         cardBuilds.start();
+        auditRetention.start();
     }
 
     @Override
     public void stop() {
+        auditRetention.stop();
         cardBuilds.stop();
         fills.stop();
         imports.stop();
@@ -328,6 +345,7 @@ public class QslPlugin extends BasePlugin {
         schemes.unregister(schemes.get(EyeballExchange.class));
         schemes.unregister(schemes.get(ReceivedItem.class));
         schemes.unregister(schemes.get(DailyAudit.class));
+        schemes.unregister(schemes.get(AuditRetention.class));
         schemes.unregister(schemes.get(CardBatch.class));
         schemes.unregister(schemes.get(CardDesign.class));
         schemes.unregister(schemes.get(CardDesignOrder.class));

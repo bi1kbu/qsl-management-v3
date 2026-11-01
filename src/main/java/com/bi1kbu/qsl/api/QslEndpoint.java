@@ -75,6 +75,11 @@ public class QslEndpoint implements CustomEndpoint {
                 .flatMap(actor -> cards.retryAudit(actor, request.pathVariable("callsignId"),
                     request.pathVariable("cardId")))
                 .flatMap(result -> json(HttpStatus.OK, result)))
+            .GET("/card-instances", request -> access.currentActor().flatMap(callsigns::listCardInstances)
+                .flatMap(value -> json(HttpStatus.OK, value)))
+            .GET("/card-instances/{callsignId}", request -> access.currentActor()
+                .flatMap(actor -> callsigns.cardContext(actor, request.pathVariable("callsignId")))
+                .flatMap(value -> json(HttpStatus.OK, value)))
             .GET("/instances", request -> access.currentActor().flatMap(callsigns::list)
                 .flatMap(result -> json(HttpStatus.OK, result)))
             .POST("/instances", request -> access.currentActor().flatMap(actor ->
@@ -267,14 +272,9 @@ public class QslEndpoint implements CustomEndpoint {
                 .flatMap(actor -> cards.actions(actor, request.pathVariable("callsignId"),
                     request.pathVariable("cardId")))
                 .flatMap(result -> json(HttpStatus.OK, result)))
-            .POST("/instances/{callsignId}/cards/{cardId}/return-to-production", request -> access.currentActor()
-                .flatMap(actor -> body(request, CardModels.ReturnCard.class)
-                    .flatMap(input -> cards.returnToProduction(actor, request.pathVariable("callsignId"),
-                        request.pathVariable("cardId"), input)))
-                .flatMap(result -> json(HttpStatus.OK, result)))
-            .POST("/instances/{callsignId}/cards/{cardId}/return-to-creation", request -> access.currentActor()
-                .flatMap(actor -> body(request, CardModels.ReturnCard.class)
-                    .flatMap(input -> cards.returnToCreation(actor, request.pathVariable("callsignId"),
+            .POST("/instances/{callsignId}/cards/{cardId}/void", request -> access.currentActor()
+                .flatMap(actor -> body(request, CardModels.VoidCard.class)
+                    .flatMap(input -> cards.voidCard(actor, request.pathVariable("callsignId"),
                         request.pathVariable("cardId"), input)))
                 .flatMap(result -> json(HttpStatus.OK, result)))
             .POST("/instances/{callsignId}/cards/{cardId}/release", request -> access.currentActor()

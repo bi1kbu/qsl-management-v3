@@ -1,0 +1,150 @@
+{
+  "passed": true,
+  "checkCount": 36,
+  "checks": [
+    {
+      "check": "POST /apis/console.api.qsl.halo.run/v1alpha1/instances",
+      "passed": true
+    },
+    {
+      "check": "POST /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/qsos",
+      "passed": true
+    },
+    {
+      "check": "POST /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/qsos",
+      "passed": true
+    },
+    {
+      "check": "POST /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/carddesigns",
+      "passed": true
+    },
+    {
+      "check": "POST /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/cardbatches",
+      "passed": true
+    },
+    {
+      "check": "POST /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/card-builds",
+      "passed": true
+    },
+    {
+      "check": "two planned cards before concurrent occupancy",
+      "passed": true
+    },
+    {
+      "check": "POST /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/cards",
+      "passed": true
+    },
+    {
+      "check": "POST /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/card-builds/card-build-10b299b7-8483-3f32-8bfa-b8aeee2db79b/confirm",
+      "passed": true
+    },
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/card-builds/card-build-10b299b7-8483-3f32-8bfa-b8aeee2db79b",
+      "passed": true
+    },
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/card-builds/card-build-10b299b7-8483-3f32-8bfa-b8aeee2db79b",
+      "passed": true
+    },
+    {
+      "check": "actual result is one created and one skipped, not two planned successes",
+      "passed": true
+    },
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/card-builds/card-build-10b299b7-8483-3f32-8bfa-b8aeee2db79b/items?page=1&size=20",
+      "passed": true
+    },
+    {
+      "check": "per-card receipts match summary",
+      "passed": true
+    },
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/cardbatches/card-batch-40fbfa2d-96ab-3732-916c-30c1f5933d3b",
+      "passed": true
+    },
+    {
+      "check": "only the two actual cards occupy inventory",
+      "passed": true
+    },
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/audit?from=0000-01-01&to=9999-12-31&resource=CardBuildTask&objectId=card-build-10b299b7-8483-3f32-8bfa-b8aeee2db79b",
+      "passed": true
+    },
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/card-builds?page=1&size=20",
+      "passed": true
+    },
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/audit?from=0000-01-01&to=9999-12-31&resource=CardBuildTask&objectId=card-build-10b299b7-8483-3f32-8bfa-b8aeee2db79b",
+      "passed": true
+    },
+    {
+      "check": "ordinary task list does not append read audit",
+      "passed": true
+    },
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/card-builds/card-build-10b299b7-8483-3f32-8bfa-b8aeee2db79b",
+      "passed": true
+    },
+    {
+      "check": "important read does not mutate task content, version or modification metadata",
+      "passed": true
+    },
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/audit?from=0000-01-01&to=9999-12-31&resource=CardBuildTask&objectId=card-build-10b299b7-8483-3f32-8bfa-b8aeee2db79b",
+      "passed": true
+    },
+    {
+      "check": "task detail still appends exactly one important-read audit",
+      "passed": true
+    },
+    {
+      "check": "POST /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/qso-fills",
+      "passed": true
+    },
+    {
+      "check": "POST /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/qso-fills/qso-fill-ab940e4b-8809-3db7-965a-05b67a41e936/confirm",
+      "passed": true
+    },
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/qso-fills/qso-fill-ab940e4b-8809-3db7-965a-05b67a41e936",
+      "passed": true
+    },
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/qso-fills/qso-fill-ab940e4b-8809-3db7-965a-05b67a41e936",
+      "passed": true
+    },
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/qso-fills/qso-fill-ab940e4b-8809-3db7-965a-05b67a41e936",
+      "passed": true
+    },
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/qso-fills/qso-fill-ab940e4b-8809-3db7-965a-05b67a41e936",
+      "passed": true
+    },
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/qso-fills/qso-fill-ab940e4b-8809-3db7-965a-05b67a41e936",
+      "passed": true
+    },
+    {
+      "check": "bulk fill reports actual applied records",
+      "passed": true
+    },
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/card-builds/card-build-10b299b7-8483-3f32-8bfa-b8aeee2db79b",
+      "passed": true
+    },
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/card-builds/card-build-10b299b7-8483-3f32-8bfa-b8aeee2db79b/items?page=1&size=20",
+      "passed": true
+    },
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/qso-fills/qso-fill-ab940e4b-8809-3db7-965a-05b67a41e936",
+      "passed": true
+    },
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/qso-fills/qso-fill-ab940e4b-8809-3db7-965a-05b67a41e936/items?page=1&size=20",
+      "passed": true
+    }
+  ]
+}

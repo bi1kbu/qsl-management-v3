@@ -1,0 +1,481 @@
+{
+  "at": "2026-11-01T02:02:54.967780+00:00",
+  "passed": false,
+  "checkCount": 99,
+  "passedCheckCount": 97,
+  "checks": [
+    {
+      "check": "M601 HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "expected ordinary package is started",
+      "passed": true
+    },
+    {
+      "check": "provision only a fresh M602 operator",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create distinct same-name instance for M602",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 carddesigns",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cardbatches",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 eyeball-exchanges",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M602 online-eye snapshot",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create distinct same-name instance for M602",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 carddesigns",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cardbatches",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "grant only new instance A to the new operator",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create explicitly selected M601 parcel",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous view",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous confirm",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous view",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous confirm",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous view",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous confirm",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "no backend capability before physical dispatch",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "return one selected Card without changing other members",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "removing one Card keeps the other same-group Cards",
+      "passed": true
+    },
+    {
+      "check": "other instance and recipient groups remain byte-equivalent",
+      "passed": true
+    },
+    {
+      "check": "return one selected Card without changing other members",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "empty group retained while physical parcel remains active",
+      "passed": true
+    },
+    {
+      "check": "append explicit Card selection with a stable request identity",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "addition preserves nonempty group identity and retains empty history",
+      "passed": true
+    },
+    {
+      "check": "same-recipient replacement has a fresh group identity",
+      "passed": true
+    },
+    {
+      "check": "record explicit physical dispatch without optional email or tracking",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read one group capability privately",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read one group capability privately",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read one group capability privately",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous view",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous confirm",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous view",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous confirm",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous view",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous confirm",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous view",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous confirm",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous view",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "dispatch and anonymous view cannot imply receipt",
+      "passed": true
+    },
+    {
+      "check": "public projection exposes only approved group summary fields",
+      "passed": true
+    },
+    {
+      "check": "public summaries exclude contacts, private text, source IDs and other group data",
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous view",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "dispatch and anonymous view cannot imply receipt",
+      "passed": true
+    },
+    {
+      "check": "public projection exposes only approved group summary fields",
+      "passed": true
+    },
+    {
+      "check": "public summaries exclude contacts, private text, source IDs and other group data",
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous view",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "dispatch and anonymous view cannot imply receipt",
+      "passed": true
+    },
+    {
+      "check": "public projection exposes only approved group summary fields",
+      "passed": true
+    },
+    {
+      "check": "public summaries exclude contacts, private text, source IDs and other group data",
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous confirm",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "adjust the dedicated operator grant",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read-only staff cannot obtain confirmation capability",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "M601 HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "block only fresh A instance after concrete Cards exist",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous view",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous view",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous view",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all existing A and B group capabilities remain readable after A blocking and grant downgrade",
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous confirm",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous confirm",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "repeat confirmation keeps the first result and UTC time",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 parcels",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "only explicitly confirmed groups change, even with identical sender text and final receiver",
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous confirm",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous confirm",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "repeat confirmation keeps the first result and UTC time",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 parcels",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "only explicitly confirmed groups change, even with identical sender text and final receiver",
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous confirm",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M602 anonymous confirm",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "repeat confirmation keeps the first result and UTC time",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 parcels",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "only explicitly confirmed groups change, even with identical sender text and final receiver",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 403,
+      "passed": false
+    },
+    {
+      "check": "failure during independent whole-group confirmation with no email",
+      "passed": false,
+      "errorType": "AssertionError"
+    }
+  ]
+}

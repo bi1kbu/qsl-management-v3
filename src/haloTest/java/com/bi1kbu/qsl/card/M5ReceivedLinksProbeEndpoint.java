@@ -402,7 +402,7 @@ public class M5ReceivedLinksProbeEndpoint implements CustomEndpoint {
         gate.indexesReady();
         var receivedGate = new ReceivedOperations();
         receivedGate.indexesReady();
-        var audit = new AuditWriter(target);
+        var audit = new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations());
         var images = new CardImageService(target);
         var stock = new StockService(target, callsigns, gate, audit, images);
         var qsoGate = QsoProbeSupport.readyOperations();
@@ -483,7 +483,7 @@ public class M5ReceivedLinksProbeEndpoint implements CustomEndpoint {
         var instance = await(callsigns.create(actor, new ApiModels.CreateInstance(UUID.randomUUID().toString(), "BI1M504P")));
         var operations = new CardOperations();
         operations.indexesReady();
-        var stock = new StockService(client, callsigns, operations, new AuditWriter(client), new CardImageService(client));
+        var stock = new StockService(client, callsigns, operations, new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()), new CardImageService(client));
         var design = await(stock.createDesign(actor, instance.callsignId(), new StockModels.CreateDesign(
             UUID.randomUUID().toString(), "M504 isolated probe", null, CardDesign.Purpose.BOTH, "1", true, 2L)));
         var batch = await(stock.createBatch(actor, instance.callsignId(), new StockModels.CreateBatch(

@@ -1,0 +1,143 @@
+{
+  "passed": true,
+  "checkCount": 24,
+  "checks": [
+    {
+      "check": "GET /apis/plugin.halo.run/v1alpha1/plugins/qsl-management",
+      "expected": 200,
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "current package started",
+      "passed": true
+    },
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/audit/retention",
+      "expected": 200,
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "live policy remains forever",
+      "passed": true
+    },
+    {
+      "check": "POST /apis/console.api.qsl.halo.run/v1alpha1/audit/retention/preview",
+      "expected": 200,
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "UTC seven-day inclusive boundary",
+      "passed": true
+    },
+    {
+      "check": "POST /apis/console.api.qsl.halo.run/v1alpha1/audit/retention/preview",
+      "expected": 400,
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "POST /apis/console.api.qsl.halo.run/v1alpha1/audit/retention/preview",
+      "expected": 400,
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "POST /apis/console.api.qsl.halo.run/v1alpha1/audit/retention/preview",
+      "expected": 400,
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "POST /apis/console.api.qsl.halo.run/v1alpha1/audit/retention/preview",
+      "expected": 400,
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "POST /apis/console.api.qsl.halo.run/v1alpha1/audit/retention/preview",
+      "expected": 400,
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "POST /apis/console.api.qsl.halo.run/v1alpha1/audit/retention/preview",
+      "expected": 400,
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "POST /apis/console.api.qsl.halo.run/v1alpha1/audit/retention/preview",
+      "expected": 400,
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "PUT /apis/console.api.qsl.halo.run/v1alpha1/audit/retention",
+      "expected": 409,
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "POST /apis/console.api.qsl.halo.run/v1alpha1/audit/retention/cleanup",
+      "expected": 409,
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/audit/retention",
+      "expected": 403,
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "POST /apis/console.api.qsl.halo.run/v1alpha1/audit/retention/preview",
+      "expected": 403,
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "PUT /apis/console.api.qsl.halo.run/v1alpha1/audit/retention",
+      "expected": 403,
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "POST /apis/console.api.qsl.halo.run/v1alpha1/audit/retention/cleanup",
+      "expected": 403,
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "POST /apis/console.api.qsl.halo.run/v1alpha1/audit/retention/retry-audit",
+      "expected": 403,
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "GET /apis/qsl.halo.run/v1alpha1/auditretentions/audit-retention",
+      "expected": 403,
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/audit?from=0000-01-01&to=9999-12-31&page=1&size=1",
+      "expected": 200,
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/audit/retention",
+      "expected": 200,
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "invalid and unauthorized requests did not change live policy",
+      "passed": true
+    }
+  ],
+  "platform": null
+}

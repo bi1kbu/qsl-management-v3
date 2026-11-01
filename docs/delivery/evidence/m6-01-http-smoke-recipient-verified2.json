@@ -1,0 +1,520 @@
+{
+  "passed": true,
+  "mode": "smoke",
+  "checkCount": 111,
+  "passedCheckCount": 111,
+  "checks": [
+    {
+      "check": "read deployed final recipient-rule package",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "the requested recipient-rule package has started",
+      "passed": true
+    },
+    {
+      "check": "create a separate recipient-rule instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 carddesigns",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cardbatches",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 eyeball-exchanges",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create online eye recipient specimen",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 eyeball-exchanges",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create online eye recipient specimen",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create explicitly selected M601 parcel",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "create explicitly selected M601 parcel",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "create explicitly selected M601 parcel",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "create explicitly selected M601 parcel",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "single known suffix is removed only to the fixed normalized confirmed main",
+      "passed": true
+    },
+    {
+      "check": "append explicit Card selection with a stable request identity",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "append explicit Card selection with a stable request identity",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "append explicit Card selection with a stable request identity",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "append explicit Card selection with a stable request identity",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "plain QSL and one-suffix online eye cards retain their own fixed main when first appended",
+      "passed": true
+    },
+    {
+      "check": "create explicitly selected M601 parcel",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "append explicit Card selection with a stable request identity",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complex complete QSL and online eye calls accept the explicit manually confirmed well-formed mains",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "recipient selection never rewrites the original complete source callsign or version",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "recipient selection never rewrites the original complete source callsign or version",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "recipient selection never rewrites the original complete source callsign or version",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 eyeball-exchanges",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "recipient selection never rewrites the original complete source callsign or version",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 eyeball-exchanges",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "recipient selection never rewrites the original complete source callsign or version",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "first packing and append preserve the independently made Card and its complete callsign",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "first packing and append preserve the independently made Card and its complete callsign",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "first packing and append preserve the independently made Card and its complete callsign",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "first packing and append preserve the independently made Card and its complete callsign",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "first packing and append preserve the independently made Card and its complete callsign",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all recipient refusals, first packing and appends leave exactly five original physical Card units",
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "freeze complete M505 business response",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    },
+    {
+      "check": "read original scoped M601 audit",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "audit result contains only the requested instance and object",
+      "passed": true
+    },
+    {
+      "check": "per-instance M601 audit identities remain unique",
+      "passed": true
+    }
+  ]
+}

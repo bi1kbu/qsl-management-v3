@@ -1,0 +1,32 @@
+{
+  "passed": true,
+  "version": "3.0.0-m6.4.3",
+  "sha256": "3f7e2522e097b5a1e6e75973e33078e0b138983cc17454524c3599d1028ae03e",
+  "checkCount": 6,
+  "checks": [
+    {
+      "name": "entire policy and last cleanup result survive cold restart unchanged",
+      "passed": true
+    },
+    {
+      "name": "final policy remains permanent with no pending maintenance audit",
+      "passed": true
+    },
+    {
+      "name": "final ordinary package started",
+      "passed": true
+    },
+    {
+      "name": "test probe unavailable in ordinary package",
+      "passed": true
+    },
+    {
+      "name": "ordinary artifact matches recorded build hash",
+      "passed": true
+    },
+    {
+      "name": "actual 8091 plugin bytes match ordinary artifact",
+      "passed": true
+    }
+  ]
+}

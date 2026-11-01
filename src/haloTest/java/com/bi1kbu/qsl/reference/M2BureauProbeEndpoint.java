@@ -293,7 +293,7 @@ public class M2BureauProbeEndpoint implements CustomEndpoint {
     private BureauService service(ReactiveExtensionClient target) {
         var operations = new ReferenceOperations();
         operations.indexesReady();
-        return new BureauService(target, operations, new ReferenceAudit(target, operations, new AuditWriter(target)), access);
+        return new BureauService(target, operations, new ReferenceAudit(target, operations, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations())), access);
     }
 
     private Actor nativeAdmin(String name) {

@@ -1,0 +1,102 @@
+{
+  "passed": false,
+  "stage": "remove a made Card without reopening production",
+  "checks": [
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "GET UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "GET UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "lost response replays exact command without a second physical recall",
+      "passed": true
+    },
+    {
+      "check": "GET UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "cancellation reason and original recall remain",
+      "passed": true
+    },
+    {
+      "check": "GET UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "empty parcel ends through UI",
+      "passed": false
+    }
+  ],
+  "screenshots": [
+    "m6-03-verified4-recall.png"
+  ],
+  "errorCount": 1
+}

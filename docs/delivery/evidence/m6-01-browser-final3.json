@@ -1,0 +1,57 @@
+{
+  "run": "final3",
+  "at": "2026-10-28T15:57:17.000042+00:00",
+  "browser": "independent headless Edge",
+  "viewport": "1440x1100",
+  "checks": [
+    {
+      "check": "expected ordinary package is actually started",
+      "passed": true
+    },
+    {
+      "check": "continue only the two recorded dedicated parcels, preserving all prior evidence and avoiding duplicate mutations",
+      "passed": true
+    },
+    {
+      "check": "the previously completed blocked Card survives ordinary-package restart",
+      "passed": true
+    },
+    {
+      "check": "targeted return selects only a recorded remaining fixture Card, never replays completed business",
+      "passed": true
+    },
+    {
+      "check": "browser-only transport abort reaches no server mutation and preserves the original frozen modal request",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    "docs/delivery/evidence/m6-01-browser-final3-unknown-return-frozen.png",
+    "docs/delivery/evidence/m6-01-browser-final3-failure.png"
+  ],
+  "pluginVersion": "3.0.0-m6.1.3",
+  "continuedFrom": "final2",
+  "failure": {
+    "stage": "unknown return request remains reopenable after Escape and X",
+    "type": "AssertionError"
+  },
+  "passed": false,
+  "testCount": 5,
+  "uiWriteCount": 1,
+  "applicationConsoleErrorCount": 0,
+  "pageExceptionCount": 0,
+  "unexpectedHttpCount": 0,
+  "expectedUnavailableHttpCount": 0,
+  "browserNetworkConsoleCount": 2,
+  "hostUpdateConsoleErrorCount": 1,
+  "hostUpdateFailedRequests": [
+    {
+      "context": "return-modal-regression",
+      "endpoint": "https://releases.halo.run/api/check?repo=halo&version=2.23.2",
+      "failure": "net::ERR_NETWORK_ACCESS_DENIED"
+    }
+  ],
+  "injectedTransportAbortCount": 1,
+  "finishedAt": "2026-10-28T15:57:47.027478+00:00"
+}

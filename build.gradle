@@ -60,14 +60,17 @@ tasks.register('generateHaloTestComponents') {
         def target = probeIndex.get().asFile
         target.parentFile.mkdirs()
         target.setText(sourceIndex.get().asFile.getText('UTF-8').replace('\r\n', '\n').strip() +
-            '\ncom.bi1kbu.qsl.card.M0CardProbeEndpoint\ncom.bi1kbu.qsl.audit.M0AuditProbeEndpoint\ncom.bi1kbu.qsl.qso.M1QsoProbeEndpoint\ncom.bi1kbu.qsl.card.M1StockProbeEndpoint\ncom.bi1kbu.qsl.card.M1ProductionProbeEndpoint\ncom.bi1kbu.qsl.parcel.M1ParcelProbeEndpoint\ncom.bi1kbu.qsl.parcel.M1ReturnProbeEndpoint\ncom.bi1kbu.qsl.callsign.M2GrantProbeEndpoint\ncom.bi1kbu.qsl.callsign.M2GovernanceProbeEndpoint\ncom.bi1kbu.qsl.reference.M2ReferenceProbeEndpoint\ncom.bi1kbu.qsl.reference.M2BureauProbeEndpoint\ncom.bi1kbu.qsl.callsign.M2ActivityProbeEndpoint\ncom.bi1kbu.qsl.audit.M2AuditQueryProbeEndpoint\ncom.bi1kbu.qsl.qso.M3QsoProbeEndpoint\ncom.bi1kbu.qsl.importlog.M3ImportProbeEndpoint\ncom.bi1kbu.qsl.bulkfill.M3FillProbeEndpoint\ncom.bi1kbu.qsl.cardbuild.M4CardBuildProbeEndpoint\ncom.bi1kbu.qsl.card.M4RelationsProbeEndpoint\ncom.bi1kbu.qsl.received.M5ReceivedProbeEndpoint\ncom.bi1kbu.qsl.card.M5ReceivedLinksProbeEndpoint\n', 'UTF-8')
+            '\ncom.bi1kbu.qsl.card.M0CardProbeEndpoint\ncom.bi1kbu.qsl.audit.M0AuditProbeEndpoint\ncom.bi1kbu.qsl.qso.M1QsoProbeEndpoint\ncom.bi1kbu.qsl.card.M1StockProbeEndpoint\ncom.bi1kbu.qsl.card.M1ProductionProbeEndpoint\ncom.bi1kbu.qsl.parcel.M1ParcelProbeEndpoint\ncom.bi1kbu.qsl.callsign.M2GrantProbeEndpoint\ncom.bi1kbu.qsl.callsign.M2GovernanceProbeEndpoint\ncom.bi1kbu.qsl.reference.M2ReferenceProbeEndpoint\ncom.bi1kbu.qsl.reference.M2BureauProbeEndpoint\ncom.bi1kbu.qsl.callsign.M2ActivityProbeEndpoint\ncom.bi1kbu.qsl.audit.M2AuditQueryProbeEndpoint\ncom.bi1kbu.qsl.qso.M3QsoProbeEndpoint\ncom.bi1kbu.qsl.importlog.M3ImportProbeEndpoint\ncom.bi1kbu.qsl.bulkfill.M3FillProbeEndpoint\ncom.bi1kbu.qsl.cardbuild.M4CardBuildProbeEndpoint\ncom.bi1kbu.qsl.card.M4RelationsProbeEndpoint\ncom.bi1kbu.qsl.received.M5ReceivedProbeEndpoint\ncom.bi1kbu.qsl.card.M5ReceivedLinksProbeEndpoint\ncom.bi1kbu.qsl.parcel.M6ParcelProbeEndpoint\ncom.bi1kbu.qsl.audit.M6AuditRetentionProbeEndpoint\n', 'UTF-8')
     }
 }
 
 tasks.register('haloTestJar', Jar) {
-    dependsOn tasks.named('classes'), tasks.named('haloTestClasses'), tasks.named('generateHaloTestComponents')
+    dependsOn tasks.named('jar'), tasks.named('haloTestClasses'), tasks.named('generateHaloTestComponents')
     archiveClassifier = 'halo-test'
-    from sourceSets.main.output
+    // Probe the same bundled dependencies as the ordinary artifact, replacing only its component index.
+    from({ zipTree(tasks.named('jar').get().archiveFile.get().asFile) }) {
+        exclude 'META-INF/plugin-components.idx', 'META-INF/MANIFEST.MF'
+    }
     from sourceSets.haloTest.output
     from layout.buildDirectory.dir('haloTestResources')
     manifest.from(tasks.named('jar').get().manifest)

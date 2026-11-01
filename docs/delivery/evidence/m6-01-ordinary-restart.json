@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-10-28T15:34:57.989156+00:00",
+  "container": "qsl-m0-halo",
+  "port": 8091,
+  "startedAt": "2026-10-28T15:34:23.782662065Z",
+  "pluginVersion": "3.0.0-m6.1.1",
+  "pluginPhase": "STARTED",
+  "cardContextStatus": 200,
+  "probeResultStatus": 404,
+  "ordinaryJarSha256": "069ea118a57022e3de4281798933af85a339db7fc7411e82a467c13cf7a25ec7",
+  "passed": true
+}

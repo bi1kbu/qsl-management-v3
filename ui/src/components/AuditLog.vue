@@ -91,7 +91,7 @@ function turnPage(value: number) {
 <template>
   <div class="qsl-space-y-4">
     <p class="qsl-text-xs qsl-text-gray-500">
-      查询日期按 UTC 自然日，包含开始和结束日期；记录按发生时间倒序。显示时间：{{ label }}。
+      按原操作的 UTC 日期筛选，包含开始和结束日期；记录按实际写入顺序倒序。显示时间：{{ label }}。
       这里只显示仍在保留中的审计记录。
     </p>
     <form class="qsl-space-y-3" @submit.prevent="search">
@@ -193,7 +193,7 @@ function turnPage(value: number) {
         <table class="qsl-w-full qsl-min-w-[860px] qsl-border-collapse qsl-text-left qsl-text-xs">
           <thead class="qsl-border-b qsl-border-gray-100 qsl-bg-gray-50 qsl-text-gray-500">
             <tr>
-              <th scope="col" class="qsl-px-4 qsl-py-3">发生时间（{{ label }}）</th>
+              <th scope="col" class="qsl-px-4 qsl-py-3">操作时间（{{ label }}）</th>
               <th scope="col" class="qsl-px-4 qsl-py-3">操作者</th>
               <th scope="col" class="qsl-px-4 qsl-py-3">资源 / 动作</th>
               <th scope="col" class="qsl-px-4 qsl-py-3">对象 / 实例</th>
@@ -201,7 +201,10 @@ function turnPage(value: number) {
             </tr>
           </thead>
           <tbody class="qsl-divide-y qsl-divide-gray-100 qsl-text-gray-700">
-            <tr v-for="item in records.data.value.items" :key="item.id">
+            <tr
+              v-for="item in records.data.value.items"
+              :key="`${item.recordedAt ?? item.occurredAt}:${item.id}`"
+            >
               <td class="qsl-whitespace-nowrap qsl-px-4 qsl-py-3 qsl-align-top qsl-tabular-nums">
                 {{ displayTimeText(displayInstant(item.occurredAt, timeZone)) }}
               </td>

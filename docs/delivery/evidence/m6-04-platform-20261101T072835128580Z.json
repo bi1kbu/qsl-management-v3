@@ -1,0 +1,35 @@
+{
+  "passed": false,
+  "checkCount": 4,
+  "checks": [
+    {
+      "check": "GET /apis/plugin.halo.run/v1alpha1/plugins/qsl-management",
+      "expected": 200,
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "current package started",
+      "passed": true
+    },
+    {
+      "check": "POST /apis/console.api.qslm604probe.halo.run/v1alpha1/verify",
+      "expected": 200,
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "real Halo retention and occurrence-date index probe",
+      "passed": false
+    }
+  ],
+  "platform": {
+    "checks": [
+      "missing policy defaults to forever without creating storage",
+      "actual UTC write day selects shard and original date is preserved"
+    ],
+    "errorType": "UnsupportedOperationException",
+    "error": "Multi-value index does not support between operation",
+    "passed": false
+  }
+}

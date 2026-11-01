@@ -33,10 +33,10 @@ public final class ReceivedCardModels {
     public record LinkView(boolean viewable, boolean current, String cardId, Long cardVersion, Card.Type type,
                            String designName, Boolean released, Boolean deleted, String receivedItemId,
                            String receivedNumber, ReceivedItem.Kind kind, String call, Boolean receivedDeleted,
-                           String reason, String actor, Instant at, Card.ReceivedUnlink unlink) {
+                           String reason, String actor, Instant at, Card.ReceivedUnlink unlink, Boolean voided) {
         static LinkView hidden(boolean current) {
             return new LinkView(false, current, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null);
         }
     }
     @JsonInclude(JsonInclude.Include.ALWAYS)

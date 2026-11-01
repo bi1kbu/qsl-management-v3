@@ -68,6 +68,19 @@ class OfflineEyeballCardServiceTest {
 
     @BeforeEach
     void storage() {
+        when(callsigns.requireCardAccessible(any(Actor.class), any(String.class)))
+            .thenAnswer(call -> callsigns.requireAccessible(call.getArgument(0), call.getArgument(1)));
+        when(callsigns.requireCardContinuation(any(Actor.class), any(String.class)))
+            .thenAnswer(call -> callsigns.requireOperation(call.getArgument(0), call.getArgument(1),
+                com.bi1kbu.qsl.callsign.PermissionNode.P03));
+        when(callsigns.requireCardManagement(any(Actor.class), any(String.class)))
+            .thenAnswer(call -> callsigns.requireManagement(call.getArgument(0), call.getArgument(1),
+                com.bi1kbu.qsl.callsign.PermissionNode.P03));
+        when(callsigns.requireCardAuditRecovery(any(Actor.class), any(String.class)))
+            .thenAnswer(call -> callsigns.requireAuditRecovery(call.getArgument(0), call.getArgument(1),
+                com.bi1kbu.qsl.callsign.PermissionNode.P03));
+        when(callsigns.cardPermissions(any(Actor.class), any(CallsignInstance.class)))
+            .thenAnswer(call -> callsigns.permissions(call.getArgument(0), call.getArgument(1)));
         operations.indexesReady();
         var instance = new CallsignInstance();
         instance.setMetadata(RequestIdentity.metadata(INSTANCE));
@@ -132,7 +145,7 @@ class OfflineEyeballCardServiceTest {
         assertThat(service.get(alice, INSTANCE, second.cardId()).block()).isEqualTo(second);
         assertThat(service.get(alice, INSTANCE, third.cardId()).block()).isEqualTo(third);
         assertThat(service.eyeballSummary(alice, INSTANCE, EXCHANGE).block())
-            .isEqualTo(new CardModels.EyeballCardSummary(EXCHANGE, 3, 2, 1, 0, 0));
+            .isEqualTo(new CardModels.EyeballCardSummary(EXCHANGE, 3, 2, 1, 0, 0, 0));
         assertThat(JsonUtils.objectToJson(exchanges.get(EXCHANGE))).isEqualTo(JsonUtils.objectToJson(sourceBefore));
         verify(stock, org.mockito.Mockito.times(3)).forNewCard(INSTANCE, BATCH, 11L, 12L, Card.Type.EYEBALL_OFFLINE);
         verify(client, never()).create(any(Parcel.class));
@@ -175,7 +188,7 @@ class OfflineEyeballCardServiceTest {
         assertThat(released.eyeball()).isEqualTo(edited.eyeball());
         assertThat(released.currentExchangeId()).isNull();
         assertThat(service.eyeballSummary(alice, INSTANCE, EXCHANGE).block())
-            .isEqualTo(new CardModels.EyeballCardSummary(EXCHANGE, 0, 0, 0, 0, 1));
+            .isEqualTo(new CardModels.EyeballCardSummary(EXCHANGE, 0, 0, 0, 0, 1, 0));
         assertStatus(409, () -> service.recordHandover(alice, INSTANCE, released.cardId(),
             change(released.version(), Card.HandoverStatus.UNKNOWN)).block());
     }
@@ -190,7 +203,7 @@ class OfflineEyeballCardServiceTest {
         var handed = service.recordHandover(alice, INSTANCE, made.cardId(), hand(made.version())).block();
         assertThat(handed.handover().status()).isEqualTo(Card.HandoverStatus.HANDED_OVER);
         assertThat(service.eyeballSummary(alice, INSTANCE, EXCHANGE).block())
-            .isEqualTo(new CardModels.EyeballCardSummary(EXCHANGE, 1, 0, 1, 0, 0));
+            .isEqualTo(new CardModels.EyeballCardSummary(EXCHANGE, 1, 0, 1, 0, 0, 0));
     }
 
     @Test
@@ -239,10 +252,7 @@ class OfflineEyeballCardServiceTest {
         var frozen = service.recordHandover(alice, INSTANCE, made.cardId(), status == Card.HandoverStatus.HANDED_OVER
             ? hand(made.version()) : change(made.version(), status)).block();
         assertFrozen(frozen);
-        assertStatus(409, () -> operations.run(() -> new CardReturns(client, operations, audit).apply(INSTANCE,
-            frozen.cardId(), new Card.ReturnRecord(UUID.randomUUID().toString(), Card.Stage.REWORK,
-                frozen.version(), "alice", AT, frozen.production(), null))).block());
-        assertStatus(409, () -> new CardPacking(client).requireReturnable(INSTANCE, frozen.cardId(), frozen.version()).block());
+        assertStatus(409, () -> service.voidCard(alice, INSTANCE, frozen.cardId(), new CardModels.VoidCard(frozen.version(), "损坏")).block());
         var note = service.editNote(alice, INSTANCE, frozen.cardId(),
             new CardModels.EditNote(frozen.version(), "保留事实并补充说明")).block();
         var reread = service.get(alice, INSTANCE, frozen.cardId()).block();
@@ -294,7 +304,7 @@ class OfflineEyeballCardServiceTest {
         var unknown = create();
         service.recordHandover(alice, INSTANCE, unknown.cardId(), change(unknown.version(), Card.HandoverStatus.UNKNOWN)).block();
         assertThat(service.eyeballSummary(alice, INSTANCE, EXCHANGE).block())
-            .isEqualTo(new CardModels.EyeballCardSummary(EXCHANGE, 2, 1, 0, 1, 1));
+            .isEqualTo(new CardModels.EyeballCardSummary(EXCHANGE, 2, 1, 0, 1, 1, 0));
         var options = summaryOptions(false, Card.HandoverStatus.NOT_HANDED_OVER);
         verify(client).countBy(Card.class, options);
     }
@@ -342,7 +352,7 @@ class OfflineEyeballCardServiceTest {
         var card = status == Card.HandoverStatus.NOT_HANDED_OVER ? made
             : service.recordHandover(alice, INSTANCE, made.cardId(), status == Card.HandoverStatus.HANDED_OVER
                 ? hand(made.version()) : change(made.version(), status)).block();
-        assertStatus(409, () -> new CardPacking(client).requirePackable(INSTANCE, card.cardId(), card.version()).block());
+        assertStatus(409, () -> new CardPacking(client).requirePackable(INSTANCE, card.cardId(), card.version(), "BG4ABC").block());
         assertThat(service.actions(alice, INSTANCE, card.cardId()).block().allowed()).doesNotContain("PACK");
         verify(client, never()).create(any(Parcel.class));
     }
@@ -370,21 +380,20 @@ class OfflineEyeballCardServiceTest {
     private void assertFrozen(CardModels.CardView card) {
         assertStatus(409, () -> service.editEyeball(alice, INSTANCE, card.cardId(),
             new CardModels.EditEyeball(card.version(), fields, "不应写入")).block());
-        assertStatus(409, () -> service.returnToProduction(alice, INSTANCE, card.cardId(),
-            new CardModels.ReturnCard(UUID.randomUUID().toString(), card.version())).block());
-        assertStatus(409, () -> service.returnToCreation(alice, INSTANCE, card.cardId(),
-            new CardModels.ReturnCard(UUID.randomUUID().toString(), card.version())).block());
+        assertStatus(409, () -> service.voidCard(alice, INSTANCE, card.cardId(), new CardModels.VoidCard(card.version(), "损坏")).block());
         assertStatus(409, () -> service.release(alice, INSTANCE, card.cardId(), new CardModels.ChangeCard(card.version())).block());
     }
 
     private long count(ListOptions query) {
         for (boolean released : List.of(false, true)) {
-            for (var state : new Card.HandoverStatus[] {null, Card.HandoverStatus.NOT_HANDED_OVER,
-                Card.HandoverStatus.HANDED_OVER, Card.HandoverStatus.UNKNOWN}) {
-                if (query.equals(summaryOptions(released, state))) {
-                    return cards.values().stream().filter(card -> card.getSpec().callsignId().equals(INSTANCE)
-                        && card.type() == Card.Type.EYEBALL_OFFLINE && card.getEyeball().exchangeId().equals(EXCHANGE)
-                        && card.getSpec().released() == released && (state == null || card.getHandover().status() == state)).count();
+            for (Boolean voided : java.util.Arrays.asList(null, false, true)) {
+                for (Card.HandoverStatus state : java.util.Arrays.asList(null, Card.HandoverStatus.NOT_HANDED_OVER, Card.HandoverStatus.HANDED_OVER, Card.HandoverStatus.UNKNOWN)) {
+                    if (query.equals(summaryOptions(released, state, voided))) {
+                        return cards.values().stream().filter(card -> card.getSpec().callsignId().equals(INSTANCE)
+                            && card.type() == Card.Type.EYEBALL_OFFLINE && card.getEyeball().exchangeId().equals(EXCHANGE)
+                            && card.getSpec().released() == released && (voided == null || card.voided() == voided)
+                            && (state == null || card.getHandover().status() == state)).count();
+                    }
                 }
             }
         }
@@ -392,11 +401,27 @@ class OfflineEyeballCardServiceTest {
     }
 
     private static ListOptions summaryOptions(boolean released, Card.HandoverStatus status) {
+        return summaryOptions(released, status, status == null ? null : false);
+    }
+
+    private static ListOptions summaryOptions(boolean released, Card.HandoverStatus status, Boolean voided) {
         var options = ListOptions.builder().andQuery(equal("spec.callsignId", INSTANCE))
             .andQuery(equal("exchangeId", EXCHANGE)).andQuery(equal("type", Card.Type.EYEBALL_OFFLINE.name()))
             .andQuery(equal("spec.released", Boolean.toString(released)));
+        if (voided != null) { options.andQuery(equal("voided", voided.toString())); }
         if (status != null) { options.andQuery(equal("handoverStatus", status.name())); }
         return options.build();
+    }
+
+    @Test
+    void voidedPhysicalCardRemainsConsumedButIsNotWaitingForHandover() {
+        var made = make(create());
+        service.voidCard(alice, INSTANCE, made.cardId(), new CardModels.VoidCard(made.version(), "印错")).block();
+        var summary = service.eyeballSummary(alice, INSTANCE, EXCHANGE).block();
+        assertThat(summary.unreleased()).isEqualTo(1);
+        assertThat(summary.voided()).isEqualTo(1);
+        assertThat(summary.notHandedOver()).isZero();
+        assertThat(summary.released()).isZero();
     }
 
     private CardModels.CardView create() { return service.createEyeball(alice, INSTANCE, request()).block(); }

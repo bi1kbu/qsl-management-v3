@@ -8,10 +8,8 @@ import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignService;
-import com.bi1kbu.qsl.callsign.PermissionNode;
 import com.bi1kbu.qsl.card.CardOperations;
 import com.bi1kbu.qsl.card.Card;
-import com.bi1kbu.qsl.card.CardReturns;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -30,7 +28,6 @@ import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import run.halo.app.extension.ListOptions;
-import run.halo.app.extension.PageRequestImpl;
 import run.halo.app.extension.ReactiveExtensionClient;
 
 @Component
@@ -41,7 +38,12 @@ public class ParcelService {
     private final CardOperations operations;
     private final AuditWriter audit;
     private final CardPacking cards;
-    private final CardReturns cardReturns;
+    private final ParcelPacking packing;
+    private final ParcelAudits audits;
+    private final ParcelAccess authorization;
+    private final ParcelAssignments assignments;
+    private final ParcelResending resending;
+    private final ParcelMovements movements;
 
     public ParcelService(ReactiveExtensionClient client, CallsignService callsigns,
                          CardOperations operations, AuditWriter audit, CardPacking cards) {
@@ -50,197 +52,306 @@ public class ParcelService {
         this.operations = operations;
         this.audit = audit;
         this.cards = cards;
-        this.cardReturns = new CardReturns(client, operations, audit);
+        this.packing = new ParcelPacking(client);
+        this.audits = new ParcelAudits(client, operations, audit);
+        this.authorization = new ParcelAccess(callsigns);
+        this.assignments = new ParcelAssignments(client);
+        this.resending = new ParcelResending(client);
+        this.movements = new ParcelMovements(client, operations, cards, authorization, audits, resending);
     }
 
-    public Mono<ParcelModels.ParcelView> create(Actor actor, String callsignId,
-                                                ParcelModels.CreateParcel input) {
-        return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
-            .flatMap(instance -> {
-            String id = RequestIdentity.name("parcel", callsignId + ":" + actor.username(), input.requestId());
-            String cardId = InputText.required(input.cardId(), "卡片编号", 128);
-            requireVersion(input.cardVersion());
-            String recipientCallsign = recipientCallsign(input.recipientCallsign());
-            var contact = contact(input.recipient(), input.address(), input.postalCode(),
-                input.country(), input.phone(), input.email());
-            String digest = RequestIdentity.digest(cardId, input.cardVersion().toString(), recipientCallsign,
-                contact.recipient(), contact.address(), contact.postalCode(), contact.country(),
-                contact.phone(), contact.email());
-            return client.fetch(Parcel.class, id).flatMap(parcel -> {
-                requireNoReturn(parcel);
-                if (!parcel.getSpec().callsignId().equals(callsignId)
-                    || !parcel.getSpec().createdBy().equals(actor.username())
-                    || !parcel.getSpec().creationDigest().equals(digest)) {
-                    return Mono.error(conflict("此请求编号已用于其他打包内容，请重新发起"));
-                }
-                return completePending(parcel, "CREATE").flatMap(value -> read(actor, value, "READ_CONTACT"));
-            }).switchIfEmpty(Mono.defer(() -> cards.requirePackable(callsignId, cardId, input.cardVersion())
-                .then(currentParcelCount(cardId)).flatMap(count -> {
-                    if (count != 0) {
-                        return Mono.error(conflict("此卡片已加入当前包裹，不能重复打包"));
+    public Mono<ParcelModels.ParcelView> create(Actor actor, String scope,
+                                               ParcelModels.CreateParcel input) {
+        return operations.run(() -> Mono.defer(() -> {
+            var selections = packing.selections(scope, input.groups());
+            if (input.route() == null) { throw InputText.invalid("须选择DIRECT或BUREAU路线"); }
+            String id = RequestIdentity.name("parcel", (scope == null ? "site" : scope) + ":" + actor.username(), input.requestId());
+            var contact = contact(input.recipient(), input.address(), input.postalCode(), input.country(), input.phone(), null);
+            String digest = RequestIdentity.digest(input.route().name(), input.bureauId(),
+                input.bureauVersion() == null ? null : input.bureauVersion().toString(),
+                contact.recipient(), contact.address(), contact.postalCode(), contact.country(), contact.phone(),
+                ParcelPacking.digest(selections));
+            return requireSelections(actor, scope, selections).then(client.fetch(Parcel.class, id))
+                .flatMap(parcel -> {
+                    if (!parcel.getSpec().createdBy().equals(actor.username())
+                        || !parcel.getSpec().creationDigest().equals(digest)) {
+                        return Mono.error(conflict("此请求编号已用于其他打包内容，请重新发起"));
                     }
-                    Instant now = Instant.now();
-                    var parcel = new Parcel();
-                    parcel.setMetadata(RequestIdentity.metadata(id));
-                    parcel.setSpec(new Parcel.Spec(contact, digest,
-                        List.of(new Parcel.ConfirmationGroup(UUID.randomUUID().toString(), callsignId,
-                            instance.getSpec().callsign(), recipientCallsign, List.of(cardId), token(), null)),
-                        null, actor.username(), now, actor.username(), now));
-                    var changes = new ArrayList<>(List.of(
-                        new AuditEvent.Change("cardIds", null, cardId),
-                        new AuditEvent.Change("recipientCallsign", null, recipientCallsign),
-                        new AuditEvent.Change("route", null, "DIRECT")));
-                    changes.addAll(contactChanges(new Parcel.Contact(null, null, null, null, null, null), contact));
-                    parcel.setPendingAudit(event(parcel, actor.username(), now, "CREATE", "create", changes));
-                    return operations.write(client.create(parcel)).flatMap(this::savePendingAudit);
-                }))).map(ParcelModels.ParcelView::from);
+                    return audits.completePending(parcel, "CREATE");
+                }).switchIfEmpty(Mono.defer(() -> checkedGroups(actor, selections)
+                    .zipWith(packing.bureau(input.route(), input.bureauId(), input.bureauVersion(), null)
+                        .map(java.util.Optional::of).defaultIfEmpty(java.util.Optional.empty()))
+                    .flatMap(tuple -> {
+                        Instant now = Instant.now();
+                        var parcel = new Parcel();
+                        parcel.setMetadata(RequestIdentity.metadata(id));
+                        parcel.setRoute(input.route());
+                        parcel.setBureau(tuple.getT2().orElse(null));
+                        parcel.setSpec(new Parcel.Spec(contact, digest, tuple.getT1(), null,
+                            actor.username(), now, actor.username(), now));
+                        parcel.setAssignments(ParcelAssignments.capture(parcel));
+                        parcel.setGroupContacts(tuple.getT1().stream().map(group -> new Parcel.GroupContact(
+                            group.groupId(), selections.stream().filter(selection -> selection.callsignId().equals(group.callsignId())
+                                && selection.recipientCallsign().equals(group.recipientCallsign())).findFirst().orElseThrow().email())).toList());
+                        return resending.origins(tuple.getT1()).flatMap(origins -> {
+                            parcel.setResendOrigins(origins);
+                            audits.queueAudit(parcel, actor.username(), now, "CREATE", "create", List.of());
+                            return operations.write(client.create(parcel)).flatMap(audits::savePendingAudit);
+                        });
+                    }))).flatMap(parcel -> audits.read(actor, parcel, "READ_CONTACT", scope))
+                .flatMap(parcel -> authorization.view(actor, scope, parcel));
         }));
     }
 
-    public Mono<ParcelModels.ParcelView> get(Actor actor, String callsignId, String parcelId) {
-        return callsigns.requireAccessible(actor, callsignId).then(Mono.defer(() -> requireParcel(callsignId, parcelId)))
-            .flatMap(parcel -> read(actor, parcel, "READ_CONTACT")).map(ParcelModels.ParcelView::from);
+    public Mono<ParcelModels.ParcelView> get(Actor actor, String scope, String parcelId) {
+        return requireParcel(scope, parcelId).flatMap(parcel -> authorization.requireRead(actor, scope, parcel)
+            .then(audits.read(actor, parcel, "READ_CONTACT", scope)).flatMap(value -> authorization.view(actor, scope, value)));
     }
 
-    public Mono<ParcelModels.ParcelSummary> status(Actor actor, String callsignId, String parcelId) {
-        return callsigns.requireAccessible(actor, callsignId).then(Mono.defer(() -> requireParcel(callsignId, parcelId)))
-            .map(ParcelModels.ParcelSummary::from);
+    public Mono<ParcelModels.ParcelSummary> status(Actor actor, String scope, String parcelId) {
+        return requireParcel(scope, parcelId).flatMap(parcel -> authorization.requireRead(actor, scope, parcel)
+            .then(authorization.summary(actor, scope, parcel)));
     }
 
-    public Mono<ParcelModels.ParcelSummary> retryAudit(Actor actor, String callsignId, String parcelId) {
-        return operations.run(() -> callsigns.requireAuditRecovery(actor, callsignId, PermissionNode.P03)
-            .flatMap(instance ->
-            requireParcel(callsignId, parcelId).flatMap(this::savePendingAudit)
-                .map(ParcelModels.ParcelSummary::from)));
+    public Mono<ParcelModels.ParcelSummary> retryAudit(Actor actor, String scope, String parcelId) {
+        return operations.run(() -> requireParcel(scope, parcelId).flatMap(parcel ->
+            authorization.requireRecovery(actor, scope, parcel).then(audits.savePendingAudit(parcel))
+                .flatMap(value -> authorization.summary(actor, scope, value))));
     }
 
-    public Mono<ParcelModels.Parcels> list(Actor actor, String callsignId, int page, int size) {
-        return listing(actor, callsignId, page, size, false);
+    public Mono<ParcelModels.Parcels> list(Actor actor, String scope, int page, int size) {
+        return list(actor, scope, page, size, null, null, null, null, null, null, null, false);
     }
-
-    public Mono<ParcelModels.Parcels> pending(Actor actor, String callsignId, int page, int size) {
-        return listing(actor, callsignId, page, size, true);
+    public Mono<ParcelModels.Parcels> pending(Actor actor, String scope, int page, int size) {
+        return list(actor, scope, page, size, null, null, null, null, null, null, null, true);
     }
-
-    private Mono<ParcelModels.Parcels> listing(Actor actor, String callsignId, int page, int size,
-                                              boolean pendingOnly) {
-        if (page < 1 || size < 1 || size > 100) {
-            return Mono.error(InputText.invalid("页码须大于 0，每页条数须为 1–100"));
-        }
-        return operations.run(() -> callsigns.requireAccessible(actor, callsignId).flatMap(instance -> {
-            var options = ListOptions.builder().andQuery(equal("spec.callsignId", callsignId));
-            if (pendingOnly) {
-                options.andQuery(equal("operationPending", "true"));
+    public Mono<ParcelModels.Parcels> list(Actor actor, String scope, int page, int size,
+                                          String senderId, String recipientCallsign, String route,
+                                          Boolean dispatched, String received, String from, String to,
+                                          boolean pendingOnly) {
+        if (page < 1 || size < 1 || size > 100) { return Mono.error(InputText.invalid("页码须大于0，每页条数须为1–100")); }
+        return operations.run(() -> Mono.defer(() -> {
+            if (scope != null && senderId != null && !scope.equals(senderId)) { throw ParcelPacking.forbidden(); }
+            String sender = scope == null ? InputText.optional(senderId, "发起实例", 253) : scope;
+            String recipient = recipientCallsign == null ? null : recipientCallsign(recipientCallsign);
+            Parcel.Route selectedRoute = route == null ? null : route(route);
+            if (received != null && !List.of("NONE", "PARTIAL", "ALL").contains(received)) {
+                throw InputText.invalid("收件筛选须为NONE、PARTIAL或ALL");
             }
-            return client.listBy(Parcel.class, options.build(), PageRequestImpl.of(page, size,
-                    Sort.by(Sort.Order.desc("metadata.creationTimestamp"), Sort.Order.asc("metadata.name"))))
-                .map(result -> new ParcelModels.Parcels(result.getItems().stream()
-                    .map(ParcelModels.ParcelSummary::from).toList(), page, size, result.getTotal()));
+            var start = from == null ? null : com.bi1kbu.qsl.audit.AuditQuery.of(from, from, null, null, null, null, null, 1, 1).from();
+            var end = to == null ? null : com.bi1kbu.qsl.audit.AuditQuery.of(to, to, null, null, null, null, null, 1, 1).to();
+            if (start != null && end != null && start.isAfter(end)) { throw InputText.invalid("起始日期不能晚于结束日期"); }
+            var options = ListOptions.builder();
+            if (sender != null) { options.andQuery(equal("callsignIds", sender)); }
+            if (pendingOnly) { options.andQuery(equal("operationPending", "true")); }
+            Mono<?> permission = scope == null ? callsigns.requireParcelAdministrator(actor) : callsigns.requireCardAccessible(actor, scope);
+            return permission.thenMany(client.listAll(Parcel.class, options.build(), Sort.by(
+                    Sort.Order.desc("metadata.creationTimestamp"), Sort.Order.asc("metadata.name"))))
+                .filter(parcel -> selectedRoute == null || parcel.route() == selectedRoute)
+                .filter(parcel -> dispatched == null || dispatched == (parcel.getSpec().dispatch() != null))
+                .filter(parcel -> {
+                    var groups = parcel.getSpec().groups().stream()
+                        .filter(group -> scope == null || scope.equals(group.callsignId()))
+                        .filter(group -> sender == null || sender.equals(group.callsignId()))
+                        .filter(group -> !group.cardIds().isEmpty()).toList();
+                    if (recipient != null && groups.stream().noneMatch(group -> recipient.equals(group.recipientCallsign()))) { return false; }
+                    long confirmed = groups.stream().filter(group -> group.receipt() != null).count();
+                    String state = confirmed == 0 ? "NONE" : confirmed == groups.size() ? "ALL" : "PARTIAL";
+                    var date = parcel.getSpec().createdAt().atOffset(java.time.ZoneOffset.UTC).toLocalDate();
+                    return (received == null || received.equals(state)) && (start == null || !date.isBefore(start))
+                        && (end == null || !date.isAfter(end));
+                }).collectList().flatMap(items -> {
+                    int first = (int) Math.min((long) (page - 1) * size, items.size());
+                    int last = Math.min(first + size, items.size());
+                    return Flux.fromIterable(items.subList(first, last)).concatMap(parcel -> authorization.summary(actor, scope, parcel))
+                        .collectList().map(values -> new ParcelModels.Parcels(values, page, size, items.size()));
+                });
         }));
     }
 
-    public Mono<ParcelModels.ParcelView> edit(Actor actor, String callsignId, String parcelId,
-                                              ParcelModels.EditParcel input) {
-        return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
-            .flatMap(instance ->
-            requireParcel(callsignId, parcelId).flatMap(parcel -> {
-                requireUsable(parcel);
-                requireVersion(input.version());
-                requireNoPending(parcel);
-                if (parcel.getSpec().dispatch() != null) {
-                    return Mono.error(conflict("包裹已投递，不能修改本次收件快照"));
-                }
+    public Mono<ParcelModels.ParcelView> edit(Actor actor, String scope, String parcelId,
+                                             ParcelModels.EditParcel input) {
+        return operations.run(() -> requireParcel(scope, parcelId).flatMap(parcel ->
+            authorization.requireWrite(actor, scope, parcel).then(Mono.defer(() -> {
+                requireUsable(parcel); requireVersion(input.version()); requireNoPending(parcel);
+                if (parcel.getSpec().dispatch() != null) { throw conflict("包裹已投递，不能修改本次收件快照"); }
                 matchVersion(parcel, input.version());
-                var next = contact(input.recipient(), input.address(), input.postalCode(),
-                    input.country(), input.phone(), input.email());
-                var changes = contactChanges(parcel.getSpec().contact(), next);
-                if (changes.isEmpty()) {
-                    return read(actor, parcel, "READ_CONTACT");
-                }
-                Instant now = Instant.now();
-                parcel.setSpec(parcel.getSpec().edited(next, actor.username(), now));
-                parcel.setPendingAudit(event(parcel, actor.username(), now, "EDIT_CONTACT",
-                    "edit:" + input.version(), changes));
-                return operations.write(client.update(parcel)).flatMap(this::savePendingAudit);
-            }).map(ParcelModels.ParcelView::from)));
+                var next = contact(input.recipient(), input.address(), input.postalCode(), input.country(), input.phone(), null);
+                var nextRoute = input.route() == null ? parcel.route() : input.route();
+                var bureauId = input.route() == null && parcel.getBureau() != null ? parcel.getBureau().id() : input.bureauId();
+                var bureauVersion = input.route() == null && parcel.getBureau() != null ? parcel.getBureau().version() : input.bureauVersion();
+                var contacts = checkedEmails(parcel, input.groupEmails());
+                return packing.bureau(nextRoute, bureauId, bureauVersion, parcel.getBureau())
+                    .map(java.util.Optional::of).defaultIfEmpty(java.util.Optional.empty()).flatMap(bureau -> {
+                        var changes = new ArrayList<>(contactChanges(parcel.getSpec().contact(), next));
+                        if (parcel.route() != nextRoute) { changes.add(new AuditEvent.Change("route", parcel.route().name(), nextRoute.name())); }
+                        if (!Objects.equals(parcel.getBureau(), bureau.orElse(null))) { changes.add(new AuditEvent.Change("bureauId",
+                            parcel.getBureau() == null ? null : parcel.getBureau().id(), bureauId)); }
+                        boolean emailChanged = contacts.stream().anyMatch(value -> !Objects.equals(value.email(), parcel.groupEmail(value.groupId())));
+                        if (changes.isEmpty() && !emailChanged) { return Mono.just(parcel); }
+                        Instant now = Instant.now();
+                        var beforeEmails = parcel.getSpec().groups().stream().collect(java.util.stream.Collectors.toMap(
+                            Parcel.ConfirmationGroup::groupId, group -> java.util.Optional.ofNullable(parcel.groupEmail(group.groupId()))));
+                        parcel.setSpec(parcel.getSpec().edited(next, actor.username(), now));
+                        parcel.setRoute(nextRoute); parcel.setBureau(bureau.orElse(null)); parcel.setGroupContacts(contacts);
+                        audits.queueAudit(parcel, actor.username(), now, "EDIT_CONTACT", "edit:" + input.version(), changes,
+                            owner -> parcel.getSpec().groups().stream().filter(group -> owner.equals(group.callsignId()))
+                                .filter(group -> !Objects.equals(beforeEmails.get(group.groupId()).orElse(null), parcel.groupEmail(group.groupId())))
+                                .map(group -> new AuditEvent.Change("groups." + group.groupId() + ".email",
+                                    beforeEmails.get(group.groupId()).orElse(null), parcel.groupEmail(group.groupId()))).toList());
+                        return operations.write(client.update(parcel)).flatMap(audits::savePendingAudit);
+                    });
+            }))).flatMap(parcel -> audits.read(actor, parcel, "READ_CONTACT", scope))
+                .flatMap(parcel -> authorization.view(actor, scope, parcel)));
     }
 
-    public Mono<ParcelModels.ParcelView> dispatch(Actor actor, String callsignId, String parcelId,
-                                                  ParcelModels.DispatchParcel input) {
-        return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
-            .flatMap(instance ->
-            requireParcel(callsignId, parcelId).flatMap(parcel -> {
-                requireUsable(parcel);
+    public Mono<ParcelModels.ParcelView> addCards(Actor actor, String scope, String parcelId,
+                                                  ParcelModels.AddCards input) {
+        return operations.run(() -> requireParcel(scope, parcelId).flatMap(parcel ->
+            authorization.requireWrite(actor, scope, parcel).then(Mono.defer(() -> {
+                RequestIdentity.name("parcel-add", parcelId + ":" + actor.username(), input.requestId());
                 requireVersion(input.version());
+                var selections = packing.selections(scope, input.groups());
+                String digest = RequestIdentity.digest(input.version().toString(), ParcelPacking.digest(selections));
+                var prior = parcel.getAdditions().stream().filter(value -> value.requestId().equals(input.requestId())
+                    && value.actor().equals(actor.username())).findFirst();
+                if (prior.isPresent()) {
+                    if (!prior.get().digest().equals(digest)) {
+                        throw conflict("此请求编号已用于其他加卡内容");
+                    }
+                    return audits.completeAddition(parcel, actor.username(), input.requestId());
+                }
+                requireUsable(parcel); requireNoPending(parcel); matchVersion(parcel, input.version());
+                if (parcel.getSpec().dispatch() != null) { throw conflict("包裹已投递，不能追加卡片"); }
+                return requireSelections(actor, scope, selections).then(checkedGroups(actor, selections)).flatMap(newGroups -> {
+                    var groups = new ArrayList<>(parcel.getSpec().groups());
+                    var contacts = new ArrayList<>(parcel.getSpec().groups().stream()
+                        .map(group -> new Parcel.GroupContact(group.groupId(), parcel.groupEmail(group.groupId()))).toList());
+                    for (int i = 0; i < selections.size(); i++) {
+                        var selection = selections.get(i); var incoming = newGroups.get(i);
+                        var target = groups.stream().filter(group -> !group.cardIds().isEmpty()
+                            && group.callsignId().equals(selection.callsignId())
+                            && group.recipientCallsign().equals(selection.recipientCallsign())).findFirst();
+                        if (target.isPresent()) {
+                            var old = target.get();
+                            if (!Objects.equals(parcel.groupEmail(old.groupId()), selection.email())) {
+                                throw conflict("目标确认组邮箱不一致，请先人工核对并编辑本次组邮箱");
+                            }
+                            var ids = new ArrayList<>(old.cardIds()); ids.addAll(incoming.cardIds());
+                            groups.set(groups.indexOf(old), new Parcel.ConfirmationGroup(old.groupId(), old.callsignId(),
+                                old.senderCallsign(), old.recipientCallsign(), ids, old.token(), old.receipt()));
+                        } else { groups.add(incoming); contacts.add(new Parcel.GroupContact(incoming.groupId(), selection.email())); }
+                    }
+                    Instant now = Instant.now(); var before = parcel.getSpec();
+                    // Published single-card parcels stored their only group email in the physical contact.
+                    // Materialize that exact group before adding another, then remove the legacy copy.
+                    var previousContact = before.contact();
+                    var physical = new Parcel.Contact(previousContact.recipient(), previousContact.address(),
+                        previousContact.postalCode(), previousContact.country(), previousContact.phone(), null);
+                    var legacyGroup = parcel.getRoute() == null && before.groups().size() == 1
+                        && previousContact.email() != null ? before.groups().getFirst() : null;
+                    boolean materialized = legacyGroup != null && parcel.getGroupContacts().stream()
+                        .noneMatch(value -> value.groupId().equals(legacyGroup.groupId()));
+                    parcel.setSpec(new Parcel.Spec(physical, before.creationDigest(), groups, before.dispatch(),
+                        before.createdBy(), before.createdAt(), actor.username(), now));
+                    parcel.setGroupContacts(contacts);
+                    parcel.setAssignments(ParcelAssignments.capture(parcel));
+                    var history = new ArrayList<>(parcel.getAdditions());
+                    history.add(new Parcel.Addition(input.requestId(), actor.username(), digest, now));
+                    parcel.setAdditions(history);
+                    audits.queueAudit(parcel, actor.username(), now, "ADD_CARDS", "add:" + actor.username() + ":" + input.requestId(), List.of(),
+                        owner -> {
+                            var changes = new ArrayList<AuditEvent.Change>();
+                            selections.stream().filter(selection -> owner.equals(selection.callsignId())).forEach(selection -> {
+                                selection.cards().forEach(card -> changes.add(new AuditEvent.Change("cardIds", null, card.cardId())));
+                                var target = groups.stream().filter(group -> !group.cardIds().isEmpty()
+                                    && group.callsignId().equals(owner) && group.recipientCallsign().equals(selection.recipientCallsign())).findFirst().orElseThrow();
+                                if (before.groups().stream().noneMatch(group -> group.groupId().equals(target.groupId()))) {
+                                    changes.add(new AuditEvent.Change("groups." + target.groupId() + ".recipientCallsign", null, target.recipientCallsign()));
+                                    if (selection.email() != null) { changes.add(new AuditEvent.Change("groups." + target.groupId() + ".email", null, selection.email())); }
+                                }
+                            });
+                            if (legacyGroup != null && legacyGroup.callsignId().equals(owner)) {
+                                changes.add(new AuditEvent.Change("contact.email", previousContact.email(), null));
+                                if (materialized) { changes.add(new AuditEvent.Change("groups." + legacyGroup.groupId() + ".email", null, previousContact.email())); }
+                            }
+                            return changes;
+                        });
+                    return resending.origins(newGroups).flatMap(origins -> {
+                        var combined = new ArrayList<>(parcel.getResendOrigins());
+                        origins.stream().filter(origin -> !combined.contains(origin)).forEach(combined::add);
+                        parcel.setResendOrigins(combined);
+                        return operations.write(client.update(parcel)).flatMap(audits::savePendingAudit);
+                    });
+                });
+            }))).flatMap(parcel -> audits.read(actor, parcel, "READ_CONTACT", scope))
+                .flatMap(parcel -> authorization.view(actor, scope, parcel)));
+    }
+
+    public Mono<ParcelModels.ParcelView> dispatch(Actor actor, String scope, String parcelId,
+                                                  ParcelModels.DispatchParcel input) {
+        return operations.run(() -> requireParcel(scope, parcelId).flatMap(parcel ->
+            authorization.requireWrite(actor, scope, parcel).then(Mono.defer(() -> {
+                requireUsable(parcel); requireVersion(input.version());
                 String method = InputText.required(input.method(), "投递方式", 100);
                 String tracking = InputText.optional(input.trackingNumber(), "投递单号", 200);
                 var old = parcel.getSpec().dispatch();
                 if (old != null) {
                     if (!old.method().equals(method) || !Objects.equals(old.trackingNumber(), tracking)) {
-                        return Mono.error(conflict("此包裹已按其他内容投递，不能覆盖原投递事实"));
+                        throw conflict("此包裹已按其他内容投递，不能覆盖原投递事实");
                     }
-                    return completePending(parcel, "DISPATCH").flatMap(value -> read(actor, value, "READ_CONTACT"));
+                    return audits.completePending(parcel, "DISPATCH");
                 }
-                requireNoPending(parcel);
-                matchVersion(parcel, input.version());
+                requireNoPending(parcel); matchVersion(parcel, input.version());
                 Instant now = Instant.now();
                 parcel.setSpec(parcel.getSpec().dispatched(new Parcel.Dispatch(method, tracking, actor.username(), now)));
-                parcel.setPendingAudit(event(parcel, actor.username(), now, "DISPATCH", "dispatch", List.of(
+                audits.queueAudit(parcel, actor.username(), now, "DISPATCH", "dispatch", List.of(
                     new AuditEvent.Change("dispatch.method", null, method),
                     new AuditEvent.Change("dispatch.trackingNumber", null, tracking),
                     new AuditEvent.Change("dispatch.actor", null, actor.username()),
-                    new AuditEvent.Change("dispatch.at", null, now.toString()))));
-                return operations.write(client.update(parcel)).flatMap(this::savePendingAudit);
-            }).map(ParcelModels.ParcelView::from)));
+                    new AuditEvent.Change("dispatch.at", null, now.toString())));
+                return operations.write(client.update(parcel)).flatMap(audits::savePendingAudit);
+            }))).flatMap(parcel -> audits.read(actor, parcel, "READ_CONTACT", scope))
+                .flatMap(parcel -> authorization.view(actor, scope, parcel)));
     }
 
-    public Mono<ParcelModels.ReceiptLink> link(Actor actor, String callsignId, String parcelId) {
-        return callsigns.requireOperation(actor, callsignId, PermissionNode.P03).then(Mono.defer(() -> requireParcel(callsignId, parcelId)))
-            .flatMap(parcel -> {
-                requireUsable(parcel);
-                requireNoPending(parcel);
-                if (parcel.getSpec().dispatch() == null) {
-                    return Mono.error(conflict("完成实际投递后才可取得确认链接"));
-                }
-                return read(actor, parcel, "READ_RECEIPT_LINK");
-            }).map(parcel -> {
-                var group = parcel.getSpec().groups().getFirst();
-                return new ParcelModels.ReceiptLink("/apis/api.qsl.halo.run/v1alpha1/receipt#"
-                    + parcelId + "/" + group.groupId() + "/" + group.token());
-            });
+    public Mono<ParcelModels.ReceiptLink> link(Actor actor, String scope, String parcelId) {
+        return link(actor, scope, parcelId, null);
+    }
+    public Mono<ParcelModels.ReceiptLink> link(Actor actor, String scope, String parcelId, String groupId) {
+        return requireParcel(scope, parcelId).flatMap(parcel -> authorization.requireRead(actor, scope, parcel).then(Mono.defer(() -> {
+            requireUsable(parcel); requireNoPending(parcel);
+            if (parcel.getSpec().dispatch() == null) { throw conflict("完成实际投递后才可取得确认链接"); }
+            var selected = groupId == null && parcel.getSpec().groups().size() == 1
+                ? parcel.getSpec().groups().getFirst() : group(parcel, groupId);
+            if (selected.cardIds().isEmpty() || (scope != null && !scope.equals(selected.callsignId()))) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "本实例中不存在此确认组");
+            }
+            return callsigns.requireCardContinuation(actor, selected.callsignId())
+                .then(audits.read(actor, parcel, "READ_RECEIPT_LINK", selected.callsignId()))
+                .map(value -> new ParcelModels.ReceiptLink("/apis/api.qsl.halo.run/v1alpha1/receipt#"
+                    + parcelId + "/" + selected.groupId() + "/" + selected.token()));
+        })));
     }
 
-    public Mono<ParcelModels.DeliveryView> forCard(Actor actor, String callsignId, String cardId) {
-        return operations.run(() -> callsigns.requireAccessible(actor, callsignId).flatMap(instance ->
-            cards.requireOwned(callsignId, cardId)
-                .flatMap(card -> card.getSpec().deleted()
-                    ? callsigns.permissions(actor, instance).flatMap(permissions -> permissions.viewDeletedCards()
-                        ? Mono.just(card) : Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN,
-                            "无权查看已软删除卡片的寄送信息")))
-                    : Mono.just(card))
-                .then(client.listBy(Parcel.class,
-                    ListOptions.builder().andQuery(equal("relatedCardIds", cardId)).build(),
-                    PageRequestImpl.of(1, 2, Sort.by("metadata.name"))))
-                .map(result -> {
-                    if (result.getTotal() > 1) {
-                        throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                            "卡片包裹关系异常，请人工核对");
-                    }
-                    if (result.getItems().isEmpty()) {
-                        return new ParcelModels.DeliveryView(null);
-                    }
-                    var parcel = result.getItems().getFirst();
-                    if (!parcel.getSpec().callsignId().equals(callsignId)) {
-                        throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                            "卡片包裹归属异常，请人工核对");
-                    }
-                    return new ParcelModels.DeliveryView(ParcelModels.ParcelSummary.from(parcel));
+    public Mono<ParcelModels.DeliveryView> forCard(Actor actor, String scope, String cardId) {
+        return operations.run(() -> callsigns.requireCardAccessible(actor, scope).flatMap(instance ->
+            cards.requireOwned(scope, cardId).flatMap(card -> card.getSpec().deleted()
+                ? callsigns.cardPermissions(actor, instance).flatMap(permissions -> permissions.viewDeletedCards()
+                    ? Mono.just(card) : Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN,
+                        "无权查看已软删除卡片的寄送信息"))) : Mono.just(card))
+                .then(resending.history(scope, cardId)).flatMap(items -> {
+                    var current = items.stream().filter(parcel -> parcel.relatedCardIds().contains(cardId)).toList();
+                    if (current.size() > 1) { return Mono.error(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "卡片包裹关系异常，请人工核对")); }
+                    return Flux.fromIterable(items).concatMap(parcel -> authorization.summary(actor, scope, parcel)).collectList()
+                        .map(history -> new ParcelModels.DeliveryView(current.isEmpty() ? null : history.stream()
+                            .filter(item -> item.parcelId().equals(current.getFirst().getMetadata().getName())).findFirst().orElseThrow(), history));
                 })));
     }
 
     public Mono<ParcelModels.PublicReceipt> publicView(ParcelModels.PublicAccess input) {
         return publicParcel(input).flatMap(parcel -> {
-            if (parcel.getPendingAudit() != null) {
+            if (parcel.auditPending()) {
                 return Mono.error(unavailableLink());
             }
             return publicResult(parcel, input.groupId());
@@ -254,19 +365,19 @@ public class ParcelService {
             }
             var group = group(parcel, input.groupId());
             if (group.receipt() != null) {
-                return completePending(parcel, "CONFIRM_RECEIPT");
+                return audits.completeConfirmation(parcel, group);
             }
-            if (parcel.getPendingAudit() != null) {
+            if (parcel.auditPending()) {
                 return Mono.error(unavailableLink());
             }
             Instant now = Instant.now();
             parcel.setSpec(parcel.getSpec().received(group.groupId(), now));
-            parcel.setPendingAudit(event(parcel, "receipt-link:" + group.groupId(), now, "CONFIRM_RECEIPT",
+            parcel.setPendingAudit(ParcelAudits.event(parcel, group.callsignId(), "receipt-link:" + group.groupId(), now, "CONFIRM_RECEIPT",
                 "confirm:" + group.groupId(), List.of(
                     new AuditEvent.Change("receipt.groupId", null, group.groupId()),
                     new AuditEvent.Change("receipt.method", null, "LINK"),
                     new AuditEvent.Change("receipt.at", null, now.toString()))));
-            return operations.write(client.update(parcel)).flatMap(this::savePendingAudit);
+            return operations.write(client.update(parcel)).flatMap(audits::savePendingAudit);
         }).flatMap(parcel -> publicResult(parcel, input.groupId())));
     }
 
@@ -278,151 +389,97 @@ public class ParcelService {
         return client.fetch(Parcel.class, input.parcelId()).filter(parcel -> {
             var group = parcel.getSpec().groups().stream()
                 .filter(value -> value.groupId().equals(input.groupId())).findFirst();
-            return !parcel.returnPending() && !parcel.getSpec().terminated()
-                && parcel.getSpec().dispatch() != null && group.isPresent()
+            return !parcel.getSpec().terminated()
+                && parcel.getSpec().dispatch() != null && group.isPresent() && !group.get().cardIds().isEmpty()
                 && MessageDigest.isEqual(group.get().token().getBytes(StandardCharsets.UTF_8),
                     input.token().getBytes(StandardCharsets.UTF_8));
         }).switchIfEmpty(Mono.error(unavailableLink())).flatMap(parcel ->
             client.fetch(CallsignInstance.class, group(parcel, input.groupId()).callsignId())
-                .filter(instance -> instance.getSpec().ready() && !instance.getSpec().blocked())
+                .filter(instance -> instance.getSpec().ready())
                 .switchIfEmpty(Mono.error(unavailableLink())).thenReturn(parcel));
     }
 
     private Mono<ParcelModels.PublicReceipt> publicResult(Parcel parcel, String groupId) {
         var group = group(parcel, groupId);
-        return audit.append(event(parcel, "receipt-link:" + group.groupId(), Instant.now(), "READ_RECEIPT",
+        return audit.append(ParcelAudits.event(parcel, group.callsignId(), "receipt-link:" + group.groupId(), Instant.now(), "READ_RECEIPT",
                 "read:" + UUID.randomUUID(), List.of()))
             .onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                 "读取审计保存失败，本次未返回确认摘要", error))
             .thenMany(Flux.fromIterable(group.cardIds()))
             .concatMap(cardId -> cards.publicCard(group.callsignId(), cardId)).collectList()
-            .map(items -> new ParcelModels.PublicReceipt(group.senderCallsign(), group.recipientCallsign(),
-                items, group.receipt() == null ? null : group.receipt().at()));
+            .flatMap(items -> Flux.fromIterable(group.cardIds()).filter(id -> parcel.activeRecall(id) != null)
+                .concatMap(id -> resending.history(group.callsignId(), id).map(history -> ParcelResending.repacked(
+                    history, parcel.getMetadata().getName(), parcel.activeRecall(id).requestId())))
+                .any(Boolean::booleanValue).map(subsequent -> new ParcelModels.PublicReceipt(
+                    group.senderCallsign(), group.recipientCallsign(), items,
+                    group.receipt() == null ? null : group.receipt().at(), subsequent)));
     }
 
 
-    public Mono<ParcelModels.ParcelView> returnCard(Actor actor, String callsignId, String parcelId,
-                                                    ParcelModels.ReturnCard input) {
-        return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
-            .flatMap(instance -> {
-            RequestIdentity.name("return", parcelId, input.requestId());
-            requireVersion(input.version());
-            requireVersion(input.cardVersion());
-            String cardId = InputText.required(input.cardId(), "卡片编号", 128);
-            return requireParcel(callsignId, parcelId).flatMap(parcel -> {
-                var task = parcel.getReturnTask();
-                if (task != null) {
-                    if (!task.requestId().equals(input.requestId()) || !task.cardId().equals(cardId)
-                        || !task.version().equals(input.version()) || !task.cardVersion().equals(input.cardVersion())) {
-                        return Mono.error(conflict("此包裹已有其他退回请求，请继续原任务或核对历史"));
-                    }
-                    return continueReturn(parcel);
-                }
-                requireUsable(parcel);
-                requireNoPending(parcel);
-                matchVersion(parcel, input.version());
-                if (parcel.getSpec().dispatch() != null) {
-                    return Mono.error(conflict("包裹已投递，不能退回或更正卡片"));
-                }
-                if (!parcel.getSpec().currentCardIds().contains(cardId)) {
-                    return Mono.error(conflict("指定卡片不在此包裹中"));
-                }
-                return cards.requireReturnable(callsignId, cardId, input.cardVersion()).flatMap(card -> {
-                    parcel.setReturnTask(new Parcel.ReturnTask(input.requestId(), cardId,
-                        input.version(), input.cardVersion(), actor.username(), Instant.now(), false,
-                        card.getProduction()));
-                    return operations.write(client.update(parcel)).flatMap(this::continueReturn);
-                });
-            }).flatMap(parcel -> read(actor, parcel, "READ_CONTACT")).map(ParcelModels.ParcelView::from);
-        }));
+    public Mono<ParcelModels.ParcelView> removeCard(Actor actor, String scope, String parcelId, ParcelModels.MoveCard input) {
+        return operations.run(() -> requireParcel(scope, parcelId).flatMap(parcel -> movements.remove(actor, scope, parcel, input))
+            .flatMap(parcel -> authorization.view(actor, scope, parcel)));
     }
 
-    public Mono<ParcelModels.ParcelView> resumeReturn(Actor actor, String callsignId, String parcelId) {
-        return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
-            .flatMap(instance ->
-            requireParcel(callsignId, parcelId).flatMap(parcel -> {
-                if (parcel.getReturnTask() == null) {
-                    return Mono.error(conflict("此包裹没有退回任务"));
-                }
-                return continueReturn(parcel);
-            }).flatMap(parcel -> read(actor, parcel, "READ_CONTACT")).map(ParcelModels.ParcelView::from)));
+    public Mono<ParcelModels.ParcelView> recallCard(Actor actor, String scope, String parcelId, ParcelModels.RecallCard input) {
+        return operations.run(() -> requireParcel(scope, parcelId).flatMap(parcel -> movements.recall(actor, scope, parcel, input))
+            .flatMap(parcel -> authorization.view(actor, scope, parcel)));
     }
 
-    private Mono<Parcel> continueReturn(Parcel parcel) {
-        var task = parcel.getReturnTask();
-        if (task.completed()) { return Mono.just(parcel); }
-        String parcelId = parcel.getMetadata().getName();
-        String operationId = parcelId + ":" + task.requestId();
-        return cardReturns.apply(parcel.getSpec().callsignId(), task.cardId(),
-                new Card.ReturnRecord(operationId, Card.Stage.REWORK, task.cardVersion(), task.actor(),
-                    task.at(), task.previousProduction(), parcelId))
-            .then(Mono.defer(() -> {
-                if (!parcel.getSpec().currentCardIds().contains(task.cardId())) { return Mono.just(parcel); }
-                parcel.setSpec(parcel.getSpec().returned(task.cardId(), task.actor(), task.at()));
-                parcel.setPendingAudit(event(parcel, task.actor(), task.at(), "RETURN_CARD", "return:" + task.requestId(),
-                    List.of(new AuditEvent.Change("currentCardIds", task.cardId(), ""),
-                        new AuditEvent.Change("terminated", "false", "true"))));
-                return operations.write(client.update(parcel));
-            })).flatMap(value -> {
-                var pending = value.getPendingAudit();
-                if (pending != null && !pending.id().equals(parcelId + ":return:" + task.requestId())) {
-                    return Mono.error(conflict("包裹存在其他操作审计，不能完成退回任务"));
-                }
-                return (pending == null ? Mono.<Void>empty() : audit.append(pending))
-                    .then(Mono.defer(() -> {
-                        value.setPendingAudit(null);
-                        value.setReturnTask(task.finished());
-                        return operations.write(client.update(value));
-                    }));
-            }).onErrorMap(error -> error instanceof ResponseStatusException status
-                && status.getStatusCode().value() == 409 ? error : new ResponseStatusException(
-                    HttpStatus.SERVICE_UNAVAILABLE, "包裹退回尚未全部完成；请查询状态并手动继续原退回任务", error));
+    public Mono<ParcelModels.ParcelView> cancelRecall(Actor actor, String scope, String parcelId, ParcelModels.CancelRecall input) {
+        return operations.run(() -> requireParcel(scope, parcelId).flatMap(parcel -> movements.cancelRecall(actor, scope, parcel, input))
+            .flatMap(parcel -> authorization.view(actor, scope, parcel)));
     }
 
-    private Mono<Parcel> requireParcel(String callsignId, String id) {
-        return client.fetch(Parcel.class, id).filter(parcel -> parcel.getSpec().callsignId().equals(callsignId))
+    private Mono<Parcel> requireParcel(String scope, String id) {
+        return client.fetch(Parcel.class, id).filter(parcel -> scope == null || parcel.callsignIds().contains(scope))
             .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "本实例中不存在此包裹")));
     }
 
     private Mono<Long> currentParcelCount(String cardId) {
         return client.countBy(Parcel.class, ListOptions.builder()
-                .andQuery(equal("spec.currentCardIds", cardId)).build())
+                .andQuery(equal("relatedCardIds", cardId)).build())
             .switchIfEmpty(Mono.error(new IllegalStateException("卡片包裹关联计数未返回结果")))
             .onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                 "卡片包裹关联索引不可用，不能打包", error));
     }
 
-    private Mono<Parcel> completePending(Parcel parcel, String action) {
-        if (parcel.getPendingAudit() != null && !parcel.getPendingAudit().action().equals(action)) {
-            return Mono.error(conflict("包裹尚有其他操作审计待补记，请先补记后核对"));
+    private Mono<Void> requireSelections(Actor actor, String scope, List<ParcelPacking.Selection> selections) {
+        var owners = selections.stream().map(ParcelPacking.Selection::callsignId).distinct().toList();
+        Mono<?> administrator = scope == null || owners.size() > 1 ? callsigns.requireParcelAdministrator(actor) : Mono.empty();
+        return administrator.thenMany(Flux.fromIterable(owners).concatMap(owner -> callsigns.requireCardContinuation(actor, owner))).then();
+    }
+    private Mono<List<Parcel.ConfirmationGroup>> checkedGroups(Actor actor, List<ParcelPacking.Selection> selections) {
+        return Flux.fromIterable(selections).concatMap(selection ->
+            callsigns.requireCardContinuation(actor, selection.callsignId()).flatMap(instance ->
+                Flux.fromIterable(selection.cards()).concatMap(card -> cards.requirePackable(selection.callsignId(), card.cardId(), card.cardVersion(), selection.recipientCallsign())
+                    .then(assignments.requireRecipient(selection.callsignId(), card.cardId(), selection.recipientCallsign()))
+                    .then(currentParcelCount(card.cardId())).doOnNext(count -> {
+                        if (count != 0) { throw conflict("此卡片已加入当前包裹，不能重复打包"); }
+                    })).then(Mono.fromSupplier(() -> new Parcel.ConfirmationGroup(UUID.randomUUID().toString(), selection.callsignId(),
+                        instance.getSpec().callsign(), selection.recipientCallsign(), selection.cards().stream()
+                            .map(ParcelModels.CardReference::cardId).toList(), token(), null))))).collectList();
+    }
+    private static List<Parcel.GroupContact> checkedEmails(Parcel parcel, List<ParcelModels.GroupEmail> inputs) {
+        var contacts = new java.util.LinkedHashMap<String, Parcel.GroupContact>();
+        for (var group : parcel.getSpec().groups()) { contacts.put(group.groupId(), new Parcel.GroupContact(group.groupId(), parcel.groupEmail(group.groupId()))); }
+        if (inputs == null) { throw InputText.invalid("须提供本次确认组邮箱清单，可明确留空"); }
+        var seen = new java.util.HashSet<String>();
+        for (var input : inputs) {
+            if (input == null) { throw InputText.invalid("组邮箱项不能为空"); }
+            String id = input.groupId() == null && parcel.getSpec().groups().size() == 1 ? parcel.getSpec().groups().getFirst().groupId() : input.groupId();
+            var group = parcel.getSpec().groups().stream().filter(value -> value.groupId().equals(id)).findFirst()
+                .orElseThrow(() -> InputText.invalid("邮箱项须指定本包裹确认组"));
+            if (group.cardIds().isEmpty()) { throw conflict("历史空组不能更改邮箱"); }
+            if (!seen.add(id)) { throw InputText.invalid("确认组邮箱不能重复指定"); }
+            contacts.put(id, new Parcel.GroupContact(id, ParcelPacking.email(input.email())));
         }
-        return savePendingAudit(parcel);
+        return List.copyOf(contacts.values());
     }
-
-    private Mono<Parcel> savePendingAudit(Parcel parcel) {
-        if (parcel.getPendingAudit() == null) {
-            return Mono.just(parcel);
-        }
-        return audit.append(parcel.getPendingAudit()).then(Mono.defer(() -> {
-            parcel.setPendingAudit(null);
-            return operations.write(client.update(parcel));
-        })).onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-            "包裹业务已保存，审计追加或确认失败；请查询状态并补记，勿重新打包", error));
-    }
-
-    private Mono<Parcel> read(Actor actor, Parcel parcel, String action) {
-        return audit.append(event(parcel, actor.username(), Instant.now(), action,
-                "read:" + UUID.randomUUID(), List.of()))
-            .onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                "读取审计保存失败，本次未返回寄送资料或确认入口；可通过状态接口核对包裹", error))
-            .thenReturn(parcel);
-    }
-
-    private static AuditEvent event(Parcel parcel, String actor, Instant at, String action,
-                                    String suffix, List<AuditEvent.Change> changes) {
-        String id = parcel.getMetadata().getName();
-        return new AuditEvent(id + ":" + suffix, at, actor, parcel.getSpec().callsignId(),
-            "Parcel", id, action, changes);
+    private static String cardScope(Parcel parcel, String cardId) { return parcel.cardScope(cardId); }
+    private static Parcel.Route route(String input) {
+        try { return Parcel.Route.valueOf(input); }
+        catch (IllegalArgumentException error) { throw InputText.invalid("路线须为DIRECT或BUREAU"); }
     }
 
     static String recipientCallsign(String value) {
@@ -445,7 +502,7 @@ public class ParcelService {
             InputText.optional(country, "国家或地区", 200), InputText.optional(phone, "电话", 64), checkedEmail);
     }
 
-    private static List<AuditEvent.Change> contactChanges(Parcel.Contact old, Parcel.Contact next) {
+    static List<AuditEvent.Change> contactChanges(Parcel.Contact old, Parcel.Contact next) {
         String[] names = {"recipient", "address", "postalCode", "country", "phone", "email"};
         String[] before = {old.recipient(), old.address(), old.postalCode(), old.country(), old.phone(), old.email()};
         String[] after = {next.recipient(), next.address(), next.postalCode(), next.country(), next.phone(), next.email()};
@@ -480,15 +537,10 @@ public class ParcelService {
     }
 
     private static void requireNoPending(Parcel parcel) {
-        if (parcel.getPendingAudit() != null) { throw conflict("包裹尚有操作审计待补记，请先补记后核对"); }
-    }
-
-    private static void requireNoReturn(Parcel parcel) {
-        if (parcel.returnPending()) { throw conflict("包裹退回尚未完成，请继续原任务"); }
+        if (parcel.auditPending()) { throw conflict("包裹尚有操作审计待补记，请先补记后核对"); }
     }
 
     private static void requireUsable(Parcel parcel) {
-        requireNoReturn(parcel);
         if (parcel.getSpec().terminated()) { throw conflict("包裹已因退空终结，不能复用或投递"); }
     }
 

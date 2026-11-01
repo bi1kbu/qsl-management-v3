@@ -91,7 +91,6 @@ const businessRoute = computed(() => ({
             :callsign-id="callsignId"
             :card-id="card.data.value.cardId"
             :refresh-token="card.data.value.version"
-            @access-denied="emit('access-denied', $event)"
           />
           <CardHandoverPanel
             v-if="card.data.value.type === 'EYEBALL_OFFLINE'"

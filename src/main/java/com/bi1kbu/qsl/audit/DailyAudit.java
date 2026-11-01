@@ -22,5 +22,15 @@ public class DailyAudit extends AbstractExtension {
         public Spec {
             entries = List.copyOf(entries);
         }
+
+        public String occurrenceFrom() {
+            return entries.stream().map(AuditEvent::occurredAt).min(java.util.Comparator.naturalOrder())
+                .map(AuditWriter::dayOf).orElse(date).toString();
+        }
+
+        public String occurrenceTo() {
+            return entries.stream().map(AuditEvent::occurredAt).max(java.util.Comparator.naturalOrder())
+                .map(AuditWriter::dayOf).orElse(date).toString();
+        }
     }
 }

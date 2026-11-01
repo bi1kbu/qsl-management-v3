@@ -1,0 +1,670 @@
+{
+  "passed": false,
+  "mode": "smoke",
+  "checkCount": 138,
+  "passedCheckCount": 137,
+  "checks": [
+    {
+      "check": "provision one dedicated operator without changing old users",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create a new same-name distinct M601 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create a new same-name distinct M601 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 carddesigns",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cardbatches",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 carddesigns",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cardbatches",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 eyeball-exchanges",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create one normal online eye Card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "created eye Card cannot silently change its confirmed complete recipient callsign",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "rejected eye recipient change leaves the complete original Card unchanged",
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 eyeball-exchanges",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create one normal online eye Card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "created eye Card cannot silently change its confirmed complete recipient callsign",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "rejected eye recipient change leaves the complete original Card unchanged",
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create direct received-source online eye Card for the mixed parcel",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 eyeball-exchanges",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create one completed offline Card that must remain outside postal packing",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "continue existing M601 Card complete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create explicitly selected M601 parcel",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "record explicit physical dispatch without optional email or tracking",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read one group capability privately",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Parcel recall-card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "recall keeps frozen original members and dispatch",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "recall leaves the complete physical Card unchanged",
+      "passed": true
+    },
+    {
+      "check": "create explicitly selected M601 parcel",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "append explicit Card selection with a stable request identity",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "only the original physical Card has a resend origin",
+      "passed": true
+    },
+    {
+      "check": "original group confirms independently",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "public response excludes contact data, notes, other groups and successor identifiers",
+      "passed": true
+    },
+    {
+      "check": "old link retains its original whole group and indicates later arrangements",
+      "passed": true
+    },
+    {
+      "check": "Parcel remove-card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 parcels",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Parcel cancel-recall",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "append explicit Card selection with a stable request identity",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "record explicit physical dispatch without optional email or tracking",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read one group capability privately",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read isolated public receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "public response excludes contact data, notes, other groups and successor identifiers",
+      "passed": true
+    },
+    {
+      "check": "old receipt never confirms the new parcel",
+      "passed": true
+    },
+    {
+      "check": "original group confirms independently",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "public response excludes contact data, notes, other groups and successor identifiers",
+      "passed": true
+    },
+    {
+      "check": "resend keeps an independent confirmation time",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "physical movement or void preserves consumed inventory",
+      "passed": true
+    },
+    {
+      "check": "read original-card parcel history",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "both complete parcel histories remain addressable",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 parcels",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card void",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "void retains physical consumption and ends current QSO ownership",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 parcels",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "void does not modify dispatched parcel or receipt",
+      "passed": true
+    },
+    {
+      "check": "read isolated public receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "public response excludes contact data, notes, other groups and successor identifiers",
+      "passed": true
+    },
+    {
+      "check": "void preserves the exact original public receipt",
+      "passed": true
+    },
+    {
+      "check": "void preserves printed content and historical source",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "physical movement or void preserves consumed inventory",
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "replacement is a new physical Card and consumes one additional unit",
+      "passed": true
+    },
+    {
+      "check": "Card release",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "Card void",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "create explicitly selected M601 parcel",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "record explicit physical dispatch without optional email or tracking",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read one group capability privately",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read one group capability privately",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "original group confirms independently",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "public response excludes contact data, notes, other groups and successor identifiers",
+      "passed": true
+    },
+    {
+      "check": "grant only new instance A to the new operator",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "Card void",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "adjust the dedicated operator grant",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 parcels",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card void",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card void",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 parcels",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "instance-level void leaves the entire mixed parcel unchanged",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 parcels",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "mixed projection still excludes the other instance group",
+      "passed": true
+    },
+    {
+      "check": "read isolated public receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "public response excludes contact data, notes, other groups and successor identifiers",
+      "passed": true
+    },
+    {
+      "check": "other instance confirmation remains untouched",
+      "passed": true
+    },
+    {
+      "check": "create explicitly selected M601 parcel",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "record explicit physical dispatch without optional email or tracking",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card void",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "Parcel recall-card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "adjust the dedicated operator grant",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Parcel cancel-recall",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "adjust the dedicated operator grant",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Parcel cancel-recall",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "cancellation retains its reason and original recall",
+      "passed": true
+    },
+    {
+      "check": "Card void",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "recall and cancellation never write the Card",
+      "passed": true
+    },
+    {
+      "check": "create explicitly selected M601 parcel",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "Parcel remove-card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "removing the final Card ends the pending parcel",
+      "passed": true
+    },
+    {
+      "check": "append explicit Card selection with a stable request identity",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "Card handover",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card void",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "Card handover",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card void",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Card void",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "void ends incoming-current relation while retaining the former reply source",
+      "passed": false,
+      "errorType": "KeyError"
+    }
+  ]
+}

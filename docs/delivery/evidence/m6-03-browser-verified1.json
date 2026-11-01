@@ -1,0 +1,76 @@
+{
+  "passed": false,
+  "stage": "recall UI retains the exact request after a lost successful response",
+  "checks": [
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "POST UI fixture API",
+      "passed": true
+    },
+    {
+      "check": "GET UI fixture API",
+      "passed": true
+    }
+  ],
+  "screenshots": [],
+  "errorCount": 1
+}

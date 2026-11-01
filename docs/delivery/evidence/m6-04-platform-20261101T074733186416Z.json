@@ -1,0 +1,42 @@
+{
+  "passed": true,
+  "checkCount": 4,
+  "checks": [
+    {
+      "check": "GET /apis/plugin.halo.run/v1alpha1/plugins/qsl-management",
+      "expected": 200,
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "current package started",
+      "passed": true
+    },
+    {
+      "check": "POST /apis/console.api.qslm604probe.halo.run/v1alpha1/verify",
+      "expected": 200,
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "real Halo retention and occurrence-date index probe",
+      "passed": true
+    }
+  ],
+  "platform": {
+    "checks": [
+      "missing policy defaults to forever without creating storage",
+      "actual UTC write day selects shard and original date is preserved",
+      "native scalar occurrence-date bounds locates later shards and filters scope before totals",
+      "pagination does not include other instance or site entries",
+      "expiry index counts two complete older write-day documents and protects today",
+      "Halo deletion and garbage collection physically remove only the two expired test documents",
+      "cleanup progress does not overwrite policy modifier or modification time",
+      "queries use only retained shards even when their events have old operation dates",
+      "QSO/card/parcel/inventory/import/fill/build tasks and per-item results byte-equivalent",
+      "live default policy unchanged by isolated probe"
+    ],
+    "passed": true,
+    "count": 10
+  }
+}

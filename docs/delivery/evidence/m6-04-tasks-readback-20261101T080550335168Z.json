@@ -1,0 +1,38 @@
+{
+  "passed": true,
+  "checkCount": 8,
+  "checks": [
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/card-builds/card-build-10b299b7-8483-3f32-8bfa-b8aeee2db79b",
+      "passed": true
+    },
+    {
+      "check": "task results and business modifier metadata retained after cleanup/restart",
+      "passed": true
+    },
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/card-builds/card-build-10b299b7-8483-3f32-8bfa-b8aeee2db79b/items?page=1&size=20",
+      "passed": true
+    },
+    {
+      "check": "task results and business modifier metadata retained after cleanup/restart",
+      "passed": true
+    },
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/qso-fills/qso-fill-ab940e4b-8809-3db7-965a-05b67a41e936",
+      "passed": true
+    },
+    {
+      "check": "task results and business modifier metadata retained after cleanup/restart",
+      "passed": true
+    },
+    {
+      "check": "GET /apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f9602e6e-ac0e-3c61-9840-6937fb560196/qso-fills/qso-fill-ab940e4b-8809-3db7-965a-05b67a41e936/items?page=1&size=20",
+      "passed": true
+    },
+    {
+      "check": "task results and business modifier metadata retained after cleanup/restart",
+      "passed": true
+    }
+  ]
+}

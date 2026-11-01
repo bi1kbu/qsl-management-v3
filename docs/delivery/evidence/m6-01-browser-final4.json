@@ -1,0 +1,121 @@
+{
+  "run": "final4",
+  "at": "2026-10-28T16:06:04.124512+00:00",
+  "browser": "independent headless Edge",
+  "viewport": "1440x1100",
+  "checks": [
+    {
+      "check": "expected ordinary package is actually started",
+      "passed": true
+    },
+    {
+      "check": "continue only the two recorded dedicated parcels, preserving all prior evidence and avoiding duplicate mutations",
+      "passed": true
+    },
+    {
+      "check": "the previously completed blocked Card survives ordinary-package restart",
+      "passed": true
+    },
+    {
+      "check": "targeted return selects only a recorded remaining fixture Card, never replays completed business",
+      "passed": true
+    },
+    {
+      "check": "browser-only transport abort reaches no server mutation and preserves the original frozen modal request",
+      "passed": true
+    },
+    {
+      "check": "after Escape hides the host modal the main Card panel still offers the same frozen request",
+      "passed": true
+    },
+    {
+      "check": "Escape, X and explicit reopen keep the original request without another mutation attempt",
+      "passed": true
+    },
+    {
+      "check": "actual UI mutation returns the expected business result",
+      "passed": true
+    },
+    {
+      "check": "retry submits exactly the same Card, versions and request identity after an unknown transport result",
+      "passed": true
+    },
+    {
+      "check": "successful return closes the host modal before refreshing the stable parent detail and renders the empty historical group",
+      "passed": true
+    },
+    {
+      "check": "returned group history and common contact remain readable after page refresh",
+      "passed": true
+    },
+    {
+      "check": "the new targeted return persists its own completed task without repeating previous returns",
+      "passed": true
+    },
+    {
+      "check": "ordinary-package restart preserves blocked Card context and current continuation actions",
+      "passed": true
+    },
+    {
+      "check": "anonymous GET-page plus view-only POST preserves the original confirmed group after restart and blocking",
+      "passed": true
+    },
+    {
+      "check": "the retained 375px public confirmation still has no horizontal overflow",
+      "passed": true
+    },
+    {
+      "check": "removing the selected draft group switches to the remaining same-instance group label instead of a stale UUID",
+      "passed": true
+    },
+    {
+      "check": "the empty group selector contains no stale UUID",
+      "passed": true
+    },
+    {
+      "check": "removing the last draft group leaves a clean empty selection without a dangling group identity",
+      "passed": true
+    },
+    {
+      "check": "zero application console errors and page exceptions",
+      "passed": true
+    },
+    {
+      "check": "every browser write stays inside this fresh dedicated fixture",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    "docs/delivery/evidence/m6-01-browser-final4-unknown-return-frozen.png",
+    "docs/delivery/evidence/m6-01-browser-final4-stable-return-modal-history.png",
+    "docs/delivery/evidence/m6-01-browser-final4-ordinary-blocked-card-readback.png",
+    "docs/delivery/evidence/m6-01-browser-final4-ordinary-public-375-readback.png",
+    "docs/delivery/evidence/m6-01-browser-final4-final-remove-selected-group.png"
+  ],
+  "pluginVersion": "3.0.0-m6.1.4",
+  "continuedFrom": "final3x",
+  "passed": true,
+  "testCount": 20,
+  "uiWriteCount": 2,
+  "applicationConsoleErrorCount": 0,
+  "pageExceptionCount": 0,
+  "unexpectedHttpCount": 0,
+  "expectedUnavailableHttpCount": 2,
+  "browserNetworkConsoleCount": 5,
+  "hostUpdateConsoleErrorCount": 2,
+  "hostUpdateFailedRequests": [
+    {
+      "context": "return-modal-regression",
+      "endpoint": "https://releases.halo.run/api/check?repo=halo&version=2.23.2",
+      "failure": "net::ERR_NETWORK_ACCESS_DENIED"
+    },
+    {
+      "context": "return-modal-regression",
+      "endpoint": "https://releases.halo.run/api/check?repo=halo&version=2.23.2",
+      "failure": "net::ERR_NETWORK_ACCESS_DENIED"
+    }
+  ],
+  "injectedTransportAbortCount": 1,
+  "finishedAt": "2026-10-28T16:06:26.088507+00:00"
+}

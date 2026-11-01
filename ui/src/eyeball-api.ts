@@ -11,6 +11,7 @@ export interface OfflineExchange {
 }
 export interface EyeballCardSummary {
   exchangeId: string
+  voided: number
   unreleased: number
   notHandedOver: number
   handedOver: number

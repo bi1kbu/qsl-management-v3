@@ -147,6 +147,27 @@ class ReceivedCardServiceTest {
     }
 
     @Test
+    void voidEndsCurrentLinkAndAllowsNormalRelinkingWithoutTransferringHistory() {
+        service.link(operator, "scope", "received-a", command("card-a", "received-a", null)).block();
+        var old = cards.get("card-a"); var link = old.getReceivedLinks().getFirst();
+        old.setVoiding(new Card.Voiding(old.getMetadata().getVersion(), "印错", "manager", AT.plusSeconds(60)));
+        assertThat(service.forReceived(operator, "scope", "received-a").block().items()).singleElement()
+            .satisfies(item -> { assertThat(item.current()).isFalse(); assertThat(item.voided()).isTrue(); });
+        assertThat(service.link(operator, "scope", "received-a", command("card-b", "received-a", null)).block().current()).isTrue();
+        assertThat(old.getReceivedLinks()).containsExactly(link);
+        assertThat(old.getSpec().released()).isFalse();
+        assertStatus(409, () -> service.link(operator, "scope", "received-b", command("card-a", "received-b", null)).block());
+    }
+
+    @Test
+    void voidingAnAlreadyManuallyUnlinkedCardDoesNotBypassTheManagementRequirement() {
+        service.link(operator, "scope", "received-a", command("card-a", "received-a", null)).block();
+        service.unlink(manager, "scope", "received-a", "card-a", new ReceivedCardModels.Unlink(UUID.randomUUID().toString(), cards.get("card-a").getMetadata().getVersion(), "选错")).block();
+        cards.get("card-a").setVoiding(new Card.Voiding(1L, "损坏", "manager", AT.plusSeconds(90)));
+        assertStatus(403, () -> service.link(operator, "scope", "received-a", command("card-b", "received-a", "更正关联")).block());
+    }
+
+    @Test
     void currentUniquenessScopeVersionsAndPendingAuditAreEnforced() {
         service.link(operator, "scope", "received-a", command("card-a", "received-a", null)).block();
         assertStatus(409, () -> service.link(operator, "scope", "received-a", command("card-b", "received-a", null)).block());
@@ -247,8 +268,7 @@ class ReceivedCardServiceTest {
         var parcel = new Parcel(); parcel.setMetadata(RequestIdentity.metadata("returning-parcel"));
         parcel.setSpec(new Parcel.Spec(null, "fixture", List.of(new Parcel.ConfirmationGroup("group", "scope",
             "BI1KBU", "BG1ABC/P", List.of("card-a"), "token", null)), null, "manager", AT, "manager", AT));
-        parcel.setReturnTask(new Parcel.ReturnTask(UUID.randomUUID().toString(), "card-a", 1L,
-            locked.getMetadata().getVersion(), "manager", Instant.now(), false, null));
+        parcel.setPendingAudit(new AuditEvent("pending", AT, "manager", "scope", "Parcel", "returning-parcel", "REMOVE_CARD", List.of()));
         when(client.listAll(eq(Parcel.class), any(ListOptions.class), any(Sort.class))).thenReturn(Flux.just(parcel));
         if (action.equals("read-only-replay")) {
             assertThat(service.link(operator, "scope", "received-a", original).block().current()).isTrue();
@@ -403,7 +423,7 @@ class ReceivedCardServiceTest {
     @Test
     void candidateSearchUsesExactSnapshotCallTypeAndInstanceBeforePagingAndExposesDifferences() {
         var expected = ListOptions.builder().andQuery(equal("spec.callsignId", "scope"))
-            .andQuery(equal("spec.released", "false")).andQuery(equal("spec.deleted", "false"))
+            .andQuery(equal("voided", "false")).andQuery(equal("spec.released", "false")).andQuery(equal("spec.deleted", "false"))
             .andQuery(equal("auditPending", "false")).andQuery(equal("type", "EYEBALL_ONLINE"))
             .andQuery(equal("receivedLinkCalls", "BG1ABC/P")).andQuery(equal("metadata.name", "card-a")).build();
         when(client.listBy(eq(Card.class), eq(expected), any(PageRequest.class)))

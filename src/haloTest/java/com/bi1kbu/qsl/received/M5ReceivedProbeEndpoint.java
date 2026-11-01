@@ -295,7 +295,7 @@ public class M5ReceivedProbeEndpoint implements CustomEndpoint {
         gate.indexesReady();
         var cardGate = new CardOperations();
         cardGate.indexesReady();
-        return new Services(new ReceivedService(target, callsigns, gate, new AuditWriter(target),
+        return new Services(new ReceivedService(target, callsigns, gate, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations()),
             new ReceivedImages(target, new CardImageService(target)), cardGate,
             new ReceivedCardLinks(target, callsigns)), gate);
     }

@@ -1,0 +1,119 @@
+{
+  "run": "final",
+  "at": "2026-10-28T15:35:50.734386+00:00",
+  "browser": "independent headless Edge",
+  "viewport": "1440x1100",
+  "checks": [
+    {
+      "check": "expected ordinary package is actually started",
+      "passed": true
+    },
+    {
+      "check": "continue only the two recorded dedicated parcels, preserving all prior evidence and avoiding duplicate mutations",
+      "passed": true
+    },
+    {
+      "check": "scoped UI shows common physical contact while foreign groups, emails and Cards remain absent",
+      "passed": true
+    },
+    {
+      "check": "ordinary partial view exposes no whole-parcel mutation controls",
+      "passed": true
+    },
+    {
+      "check": "even superuser scoped view directs whole-parcel management to the complete site view",
+      "passed": true
+    },
+    {
+      "check": "actual UI mutation returns the expected business result",
+      "passed": true
+    },
+    {
+      "check": "direct-source eye Card counterpart call is readonly while other editable Card fields remain available",
+      "passed": true
+    },
+    {
+      "check": "blocked Card context retains edit capability with an immutable QSL counterpart call",
+      "passed": true
+    },
+    {
+      "check": "actual UI mutation returns the expected business result",
+      "passed": true
+    },
+    {
+      "check": "authorized operator completes an existing Card through the blocked instance UI",
+      "passed": true
+    },
+    {
+      "check": "browser refresh retains blocked Card context and continuation actions",
+      "passed": true
+    },
+    {
+      "check": "optional blocked stock lookup failure leaves Card records and instance context usable",
+      "passed": true
+    },
+    {
+      "check": "actual filtered list GET succeeds",
+      "passed": true
+    },
+    {
+      "check": "combined route, dispatch, visible receipt, main-call and UTC date filters narrow the actual list",
+      "passed": true
+    },
+    {
+      "check": "native instance switch drops the old instance filters and shows only the new visible parcel scope",
+      "passed": true
+    }
+  ],
+  "errors": [
+    {
+      "kind": "console",
+      "context": "superuser-partial",
+      "message": "NotFoundError: Failed to execute 'insertBefore' on 'Node': The node before which the new node is to be inserted is not a child of this node.\n    at insert (http://127.0.0.1:8091/ui-assets/vue/vue.8fe2ef60.js:7:35005)\n    at O (http://127.0.0.1:8091/ui-assets/vue/vue.8fe2ef60.js:7:11587)\n    at N (http://127.0.0.1:8091/ui-assets/vue/vue.8fe2ef60.js:7:11044)\n    at x (http://127.0.0.1:8091/ui-assets/vue/vue.8fe2ef60.js:7:10507)\n    at ey.a [as fn] (http://127.0.0.1:8091/ui-assets/vue/vue.8fe2ef60.js:7:18005)\n    at ey.run (http://127.0.0.1:8091/ui-assets/vue/vue.8fe2ef60.js:5:7079)\n    at K (http://127.0.0.1:8091/ui-assets/vue/vue.8fe2ef60.js:7:18365)\n    at q (http://127.0.0.1:8091/ui-assets/vue/vue.8fe2ef60.js:7:16550)\n    at U (http://127.0.0.1:8091/ui-assets/vue/vue.8fe2ef60.js:7:13608)\n    at x (http://127.0.0.1:8091/ui-assets/vue/vue.8fe2ef60.js:7:10532)"
+    },
+    {
+      "kind": "console",
+      "context": "superuser-partial",
+      "message": "TypeError: Cannot destructure property 'bum' of 'e' as it is null.\n    at ei (http://127.0.0.1:8091/ui-assets/vue/vue.8fe2ef60.js:7:22879)\n    at et (http://127.0.0.1:8091/ui-assets/vue/vue.8fe2ef60.js:7:22154)\n    at el (http://127.0.0.1:8091/ui-assets/vue/vue.8fe2ef60.js:7:23073)\n    at et (http://127.0.0.1:8091/ui-assets/vue/vue.8fe2ef60.js:7:22365)\n    at el (http://127.0.0.1:8091/ui-assets/vue/vue.8fe2ef60.js:7:23073)\n    at et (http://127.0.0.1:8091/ui-assets/vue/vue.8fe2ef60.js:7:22365)\n    at el (http://127.0.0.1:8091/ui-assets/vue/vue.8fe2ef60.js:7:23073)\n    at et (http://127.0.0.1:8091/ui-assets/vue/vue.8fe2ef60.js:7:22365)\n    at el (http://127.0.0.1:8091/ui-assets/vue/vue.8fe2ef60.js:7:23073)\n    at et (http://127.0.0.1:8091/ui-assets/vue/vue.8fe2ef60.js:7:22365)"
+    }
+  ],
+  "screenshots": [
+    "docs/delivery/evidence/m6-01-browser-final-operator-partial.png",
+    "docs/delivery/evidence/m6-01-browser-final-superuser-partial-jump.png",
+    "docs/delivery/evidence/m6-01-browser-final-eye-call-readonly.png",
+    "docs/delivery/evidence/m6-01-browser-final-blocked-qsl-call-readonly.png",
+    "docs/delivery/evidence/m6-01-browser-final-blocked-card-context.png",
+    "docs/delivery/evidence/m6-01-browser-final-blocked-optional-stock-panel.png",
+    "docs/delivery/evidence/m6-01-browser-final-visible-state-query.png",
+    "docs/delivery/evidence/m6-01-browser-final-switched-instance.png",
+    "docs/delivery/evidence/m6-01-browser-final-failure.png"
+  ],
+  "pluginVersion": "3.0.0-m6.1.1",
+  "continuedFrom": "verified5",
+  "failure": {
+    "stage": "ordinary package clears removed draft group selection",
+    "type": "AssertionError"
+  },
+  "passed": false,
+  "testCount": 15,
+  "uiWriteCount": 2,
+  "applicationConsoleErrorCount": 2,
+  "pageExceptionCount": 0,
+  "unexpectedHttpCount": 0,
+  "expectedUnavailableHttpCount": 6,
+  "browserNetworkConsoleCount": 8,
+  "hostUpdateConsoleErrorCount": 2,
+  "hostUpdateFailedRequests": [
+    {
+      "context": "superuser-partial",
+      "endpoint": "https://releases.halo.run/api/check?repo=halo&version=2.23.2",
+      "failure": "net::ERR_NETWORK_ACCESS_DENIED"
+    },
+    {
+      "context": "superuser-partial",
+      "endpoint": "https://releases.halo.run/api/check?repo=halo&version=2.23.2",
+      "failure": "net::ERR_NETWORK_ACCESS_DENIED"
+    }
+  ],
+  "finishedAt": "2026-10-28T15:36:38.037665+00:00"
+}

@@ -13,6 +13,8 @@ export interface InstancePermissions {
   p02Manage: boolean
   p03Operate: boolean
   p03Manage: boolean
+  canContinueCards: boolean
+  canManageExistingCards: boolean
   manageGrants: boolean
   readAudit: boolean
   viewDeletedCards: boolean
@@ -187,6 +189,7 @@ export const api = {
         canCreate: boolean
         canManageSiteGrants: boolean
         canManageSiteGovernance: boolean
+        canManageCrossParcels: boolean
       }>(`${base}/instances`)
     ).data
   },

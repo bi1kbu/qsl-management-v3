@@ -1,0 +1,40 @@
+{
+  "passed": true,
+  "businessKinds": 22,
+  "exactBusinessObjectsExcludingAppendedAudit": 770,
+  "businessCounts": {
+    "Activity": 82,
+    "AuditRetention": 1,
+    "Bureau": 1,
+    "CallsignGrant": 2,
+    "CallsignInstance": 82,
+    "CardBatch": 87,
+    "CardBuildItem": 2,
+    "CardBuildTask": 3,
+    "CardDesignOrder": 2,
+    "CardDesign": 89,
+    "Card": 196,
+    "DailyAudit": 1,
+    "EquipmentModel": 2,
+    "EyeballExchange": 76,
+    "ImportBatch": 4,
+    "ImportEntry": 3,
+    "Parcel": 69,
+    "QsoFillItem": 2,
+    "QsoFillTask": 1,
+    "Qso": 50,
+    "ReceivedItem": 5,
+    "SharedProfile": 11
+  },
+  "originalAuditEntriesPreserved": 1627,
+  "appendedReadActions": {
+    "READ_CONTENT": 22,
+    "READ_CARD_BUILD": 2,
+    "READ_CARD_BUILD_ITEMS": 2,
+    "READ_IMPORT_RESULTS": 3,
+    "READ_IMPORT_ORIGINAL": 3,
+    "READ_CONTACT": 6,
+    "READ_RECEIPT": 4
+  },
+  "nativeDependenciesIdentityAndSpecPreserved": 31
+}
