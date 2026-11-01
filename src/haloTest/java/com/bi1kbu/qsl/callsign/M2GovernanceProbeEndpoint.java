@@ -34,8 +34,8 @@ import run.halo.app.extension.ReactiveExtensionClient;
 @Component
 public class M2GovernanceProbeEndpoint implements CustomEndpoint {
     private static final Duration WAIT = Duration.ofSeconds(45);
-    private static final String OWNER = "m0-owner-a";
-    private static final String TARGET = "m0-owner-b";
+    private static final String OWNER = "m701-probe-owner";
+    private static final String TARGET = "m701-probe-target";
     private final ReactiveExtensionClient client;
     private final AccessControl access;
     private final CallsignService callsigns;
@@ -195,7 +195,7 @@ public class M2GovernanceProbeEndpoint implements CustomEndpoint {
         ensure(event.actor().equals(administrator.username()), "接续审计丢失原操作者");
         if (committed) {
             ensure(event.occurredAt().equals(originalAt), "补记覆盖原时间");
-            if (pending != null) { ensure(event.equals(pending), "补记改变原事件"); }
+            if (pending != null) { ensure(event.withRecordedAt(null).equals(pending.withRecordedAt(null)), "补记改变原事件"); }
         }
         historicalFacts(before, current);
         expectStatus(409, () -> await(recovered.governance().changeOwner(administrator, id, change(before, TARGET))));
@@ -231,7 +231,7 @@ public class M2GovernanceProbeEndpoint implements CustomEndpoint {
         ensure(matching.size() == 1, "封锁审计缺失或重复");
         var event = matching.getFirst();
         ensure(event.actor().equals(administrator.username()) && event.occurredAt().equals(originalAt), "封锁补记覆盖原主体或时间");
-        if (pending != null) { ensure(event.equals(pending), "封锁补记改变原事件"); }
+        if (pending != null) { ensure(event.withRecordedAt(null).equals(pending.withRecordedAt(null)), "封锁补记改变原事件"); }
         var unblocked = await(recovered.governance().setBlocked(administrator, id,
             new GovernanceModels.BlockChange(finished.version(), false)));
         ensure(!unblocked.blocked(), "手动解封未生效");

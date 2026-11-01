@@ -1,0 +1,17 @@
+{
+  "base": "http://127.0.0.1:8092",
+  "passed": true,
+  "ordinaryJarSha256": "15b40f6ef68a32e03216e1c9b5340eee2cf65be526a525127271b49b2be7ef45",
+  "deployedJarHashes": [
+    "15b40f6ef68a32e03216e1c9b5340eee2cf65be526a525127271b49b2be7ef45"
+  ],
+  "ordinaryProbeClasses": 0,
+  "unavailableProbeRoutes": 21,
+  "changedArtifactEntries": [
+    "console/main.js"
+  ],
+  "sourceVersion": "3.0.0-m6.4.3",
+  "sourcePhase": "STARTED",
+  "copyVersion": "3.0.0-m6.5.0",
+  "copyPhase": "STARTED"
+}

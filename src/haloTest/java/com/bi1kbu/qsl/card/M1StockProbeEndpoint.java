@@ -170,7 +170,7 @@ public class M1StockProbeEndpoint implements CustomEndpoint {
         }
         var entries = events(id, createdAt);
         ensure(entries.size() == 1 && entries.getFirst().actor().equals(actor.username()), "审计丢失或重复");
-        ensure(pending == null || entries.getFirst().equals(pending), "补记改变了原事件的身份、时间或内容");
+        ensure(pending == null || entries.getFirst().withRecordedAt(null).equals(pending.withRecordedAt(null)), "补记改变了原事件的身份、时间或内容");
         return Map.of("callsignId", instanceId, "objectId", id, "resource", resource, "phase", phase,
             "afterCommit", afterCommit, "businessSavedBeforeRecovery", stored != null,
             "eventCountAfterTwoRetries", entries.size(), "eventId", entries.getFirst().id());
@@ -227,7 +227,7 @@ public class M1StockProbeEndpoint implements CustomEndpoint {
     }
 
     private Map<String, Object> restartFixture() {
-        var owner = new Actor("m0-owner-a", false, true, true);
+        var owner = new Actor("m701-probe-owner", false, true, true);
         String instanceId = instance(owner);
         var ready = service(client);
         var batchDesign = await(ready.createDesign(owner, instanceId, new StockModels.CreateDesign(key(), "重启批次依赖卡款", null)));

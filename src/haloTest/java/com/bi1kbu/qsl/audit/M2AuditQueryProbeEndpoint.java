@@ -118,9 +118,9 @@ public class M2AuditQueryProbeEndpoint implements CustomEndpoint {
             checks.add(new Check("exact-event-filters-and-public-site-only-events", true));
 
             var legacy = await(audit.forSite(admin, "1900-01-02", token, 1, 100));
-            ensure(legacy.items().stream().map(AuditEvent::id).toList().equals(List.of(token + "-2", token + "-3", token + "-4", token + "-5")),
-                "date旧接口未保持升序");
-            checks.add(new Check("legacy-date-keeps-ascending-response", true));
+            ensure(legacy.items().stream().map(AuditEvent::id).toList().equals(List.of(token + "-5", token + "-4", token + "-3", token + "-2")),
+                "date参数未按实际追加顺序倒序");
+            checks.add(new Check("single-date-keeps-append-descending-response", true));
 
             expectStatus(403, () -> await(audit.forSite(owner, query(null, null, null, null, token, 1, 20))));
             expectStatus(403, () -> await(audit.forInstance(owner, b.callsignId(), query(null, null, null, null, token, 1, 20))));

@@ -129,7 +129,6 @@ def smoke(admin, source):
          (409,), 'deleted QSO cannot change activity')
     fixture.update(complete=True, final=deleted, activity=activity, confirmed=confirmed, grantId=grant['grantId'])
     write_json(FIXTURE, fixture)
-    check(preserves(read(CAPTURE), legacy_snapshot(admin)), 'upgrade retains existing facts, versions and original receipt result')
 
 
 def prepare_restart(admin, source):
@@ -167,6 +166,8 @@ def main():
         state, source = read(STATE), read(SOURCE)
         assert state['base'] == source['base'] == BASE == 'http://127.0.0.1:8091'
         globals()[args.mode](state['admin'], source)
+        if args.mode == 'smoke':
+            check(preserves(read(CAPTURE), legacy_snapshot(state['admin'])), 'upgrade retains existing facts, versions and original receipt result')
         passed = True
     except Exception as error:
         write_json(ROOT / '.dev/m3-01-http-error.json', {'mode': args.mode, 'error': str(error), 'type': type(error).__name__})

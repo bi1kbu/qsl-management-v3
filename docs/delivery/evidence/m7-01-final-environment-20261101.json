@@ -1,0 +1,14 @@
+{
+  "base": "http://127.0.0.1:8092",
+  "passed": true,
+  "localOrdinaryJarSha256": "6635313d0bd25ac2ced60c70a8924f9ab0e8f7b8bb3b6151fd07911a394fa254",
+  "deployedJarHashes": [
+    "6635313d0bd25ac2ced60c70a8924f9ab0e8f7b8bb3b6151fd07911a394fa254"
+  ],
+  "ordinaryProbeClasses": 0,
+  "unavailableProbeRoutes": 21,
+  "sourceVersion": "3.0.0-m6.4.3",
+  "sourcePhase": "STARTED",
+  "copyVersion": "3.0.0-m6.5.0",
+  "copyPhase": "STARTED"
+}

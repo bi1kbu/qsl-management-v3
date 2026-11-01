@@ -1,0 +1,68 @@
+{
+  "base": "http://127.0.0.1:8092",
+  "passed": true,
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "checks": [
+    {
+      "name": "桌面录入表单保存真实QSO",
+      "ac": [
+        "AC-01",
+        "AC-18",
+        "AC-24"
+      ],
+      "passed": true
+    },
+    {
+      "name": "显示时区刷新保留且不修改UTC原记录",
+      "ac": [
+        "AC-18",
+        "AC-23"
+      ],
+      "passed": true
+    },
+    {
+      "name": "共享只读用户通过页面预览并下载标准ASCII ADI",
+      "ac": [
+        "AC-01",
+        "AC-18",
+        "AC-19"
+      ],
+      "passed": true
+    },
+    {
+      "name": "导出保留中文原文和原修改信息",
+      "ac": [
+        "AC-18",
+        "AC-23"
+      ],
+      "passed": true
+    },
+    {
+      "name": "只读直达录入页显示无操作权限",
+      "ac": [
+        "AC-15",
+        "AC-24"
+      ],
+      "passed": true
+    },
+    {
+      "name": "桌面主线无未处理JavaScript异常",
+      "ac": [
+        "AC-24"
+      ],
+      "passed": true
+    }
+  ],
+  "screenshots": [
+    "m7-01-desktop-20261101T095645Z-qso-entry.png",
+    "m7-01-desktop-20261101T095645Z-qso-detail-utc.png",
+    "m7-01-desktop-20261101T095645Z-qso-detail-local.png",
+    "m7-01-desktop-20261101T095645Z-reader-records.png",
+    "m7-01-desktop-20261101T095645Z-reader-export-preview.png",
+    "m7-01-desktop-20261101T095645Z-reader-write-denied.png"
+  ],
+  "javascriptErrorCount": 0
+}

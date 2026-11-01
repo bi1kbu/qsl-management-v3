@@ -1,0 +1,603 @@
+{
+  "phase": "M7-01",
+  "base": "http://127.0.0.1:8092",
+  "version": "3.0.0-m6.5.0",
+  "ordinaryJarSha256": "1fe2d6f2a13c71788c7189d87d25cf76f525a584c0b93e359e8900a18706d8a4",
+  "passed": false,
+  "ordinaryRestored": true,
+  "probeCount": 12,
+  "checkCount": 120,
+  "results": [
+    {
+      "probe": "M2AuditQueryProbeEndpoint-verify",
+      "httpStatus": 200,
+      "passed": true,
+      "checkCount": 5,
+      "checks": [
+        {
+          "name": "real-index-inclusive-range-and-stable-descending-order",
+          "passed": true
+        },
+        {
+          "name": "same-day-instance-filter-before-page-and-total",
+          "passed": true
+        },
+        {
+          "name": "exact-event-filters-and-public-site-only-events",
+          "passed": true
+        },
+        {
+          "name": "single-date-keeps-append-descending-response",
+          "passed": true
+        },
+        {
+          "name": "native-owner-site-and-foreign-denials-and-empty-results",
+          "passed": true
+        }
+      ],
+      "errorType": null
+    },
+    {
+      "probe": "M2ActivityProbeEndpoint-verify",
+      "httpStatus": 200,
+      "passed": true,
+      "checkCount": 5,
+      "checks": [
+        {
+          "name": "stable-default-and-default-delete-denial",
+          "passed": true
+        },
+        {
+          "name": "native-p02-grants-instance-isolation-and-list-indexes",
+          "passed": true
+        },
+        {
+          "name": "activity-edits-deletion-keep-qso-and-card-snapshots-and-create-replay",
+          "passed": true
+        },
+        {
+          "name": "pending-audit-original-identity-time-and-same-jvm-recovery",
+          "passed": true
+        },
+        {
+          "name": "pending-fixture-left-for-actual-restart",
+          "passed": true
+        }
+      ],
+      "errorType": null
+    },
+    {
+      "probe": "M4RelationsProbeEndpoint-verify",
+      "httpStatus": 200,
+      "passed": true,
+      "checkCount": 8,
+      "checks": [
+        {
+          "name": "overlapping-multi-qso-unique-index",
+          "passed": true
+        },
+        {
+          "name": "multi-qso-concurrent-service-and-repeated-buttons",
+          "passed": true
+        },
+        {
+          "name": "multi-qso-create-before_write",
+          "passed": true
+        },
+        {
+          "name": "multi-qso-release-before_write",
+          "passed": true
+        },
+        {
+          "name": "multi-qso-create-after_commit",
+          "passed": true
+        },
+        {
+          "name": "multi-qso-release-after_commit",
+          "passed": true
+        },
+        {
+          "name": "multi-qso-create-daily-audit-ack-lost",
+          "passed": true
+        },
+        {
+          "name": "multi-qso-release-daily-audit-ack-lost",
+          "passed": true
+        }
+      ],
+      "errorType": null
+    },
+    {
+      "probe": "M5ReceivedLinksProbeEndpoint-verify",
+      "httpStatus": 200,
+      "passed": true,
+      "checkCount": 16,
+      "checks": [
+        {
+          "name": "overlapping-received-unique-multi-index",
+          "passed": true
+        },
+        {
+          "name": "link-unlink-and-history-real-schema-roundtrip",
+          "passed": true
+        },
+        {
+          "name": "direct-received-source-and-legacy-schema-roundtrip",
+          "passed": true
+        },
+        {
+          "name": "link-write-before_write",
+          "passed": true
+        },
+        {
+          "name": "unlink-write-before_write",
+          "passed": true
+        },
+        {
+          "name": "qsl-reply-create-before_write",
+          "passed": true
+        },
+        {
+          "name": "eyeball-reply-create-before_write",
+          "passed": true
+        },
+        {
+          "name": "link-write-after_commit",
+          "passed": true
+        },
+        {
+          "name": "unlink-write-after_commit",
+          "passed": true
+        },
+        {
+          "name": "qsl-reply-create-after_commit",
+          "passed": true
+        },
+        {
+          "name": "eyeball-reply-create-after_commit",
+          "passed": true
+        },
+        {
+          "name": "link-audit-acknowledgement-lost",
+          "passed": true
+        },
+        {
+          "name": "unlink-audit-acknowledgement-lost",
+          "passed": true
+        },
+        {
+          "name": "qsl-reply-audit-acknowledgement-lost",
+          "passed": true
+        },
+        {
+          "name": "eyeball-reply-audit-acknowledgement-lost",
+          "passed": true
+        },
+        {
+          "name": "link-release-concurrency",
+          "passed": true
+        }
+      ],
+      "errorType": null
+    },
+    {
+      "probe": "M3ImportProbeEndpoint-verify",
+      "httpStatus": 200,
+      "passed": true,
+      "checkCount": 1,
+      "checks": [
+        {
+          "name": "native-local-original-mapping-and-manual-recovery-roundtrip",
+          "passed": true
+        }
+      ],
+      "errorType": null
+    },
+    {
+      "probe": "M1ParcelProbeEndpoint-verify",
+      "httpStatus": 200,
+      "passed": true,
+      "checkCount": 16,
+      "checks": [
+        {
+          "name": "concurrent-pack-real-unique-index",
+          "passed": true
+        },
+        {
+          "name": "concurrent-confirm-real-cas",
+          "passed": true
+        },
+        {
+          "name": "CREATE-business-before-write",
+          "passed": true
+        },
+        {
+          "name": "CREATE-business-after-commit",
+          "passed": true
+        },
+        {
+          "name": "CREATE-audit-before-write",
+          "passed": true
+        },
+        {
+          "name": "CREATE-ack-before-write",
+          "passed": true
+        },
+        {
+          "name": "DISPATCH-business-before-write",
+          "passed": true
+        },
+        {
+          "name": "DISPATCH-business-after-commit",
+          "passed": true
+        },
+        {
+          "name": "DISPATCH-audit-before-write",
+          "passed": true
+        },
+        {
+          "name": "DISPATCH-ack-before-write",
+          "passed": true
+        },
+        {
+          "name": "CONFIRM_RECEIPT-business-before-write",
+          "passed": true
+        },
+        {
+          "name": "CONFIRM_RECEIPT-business-after-commit",
+          "passed": true
+        },
+        {
+          "name": "CONFIRM_RECEIPT-audit-before-write",
+          "passed": true
+        },
+        {
+          "name": "CONFIRM_RECEIPT-ack-before-write",
+          "passed": true
+        },
+        {
+          "name": "blocked-instance-keeps-existing-card-receipt",
+          "passed": true
+        },
+        {
+          "name": "restart-pending-dispatch-and-receipt",
+          "passed": true
+        }
+      ],
+      "errorType": null
+    },
+    {
+      "probe": "M6ParcelProbeEndpoint-verify",
+      "httpStatus": 500,
+      "passed": false,
+      "checkCount": 18,
+      "checks": [
+        {
+          "name": "whole-multi-card-unique-index-rejects-overlap-without-partial-membership",
+          "passed": true
+        },
+        {
+          "name": "nullable-group-mail-and-multi-instance-index-persist",
+          "passed": true
+        },
+        {
+          "name": "legacy-single-contact-mail-migrates-without-cross-instance-disclosure",
+          "passed": true
+        },
+        {
+          "name": "first-recipient-matches-certain-main-and-complex-selection-remains-manual",
+          "passed": true
+        },
+        {
+          "name": "real-parcel-version-conflict-preserves-newer-contact",
+          "passed": true
+        },
+        {
+          "name": "create-failure-before-write",
+          "passed": true
+        },
+        {
+          "name": "dispatch-failure-before-write",
+          "passed": true
+        },
+        {
+          "name": "create-acknowledgement-lost-after-real-commit",
+          "passed": true
+        },
+        {
+          "name": "dispatch-acknowledgement-lost-after-real-commit",
+          "passed": true
+        },
+        {
+          "name": "mixed-instance-pending-events-survive-audit-acknowledgement-loss",
+          "passed": false,
+          "errorType": "com.bi1kbu.qsl.parcel.M6ParcelProbeEndpoint$ProbeFailure"
+        },
+        {
+          "name": "concurrent-group-confirmations-retain-independent-original-times",
+          "passed": true
+        },
+        {
+          "name": "confirmed-other-group-cannot-acknowledge-pending-confirmation",
+          "passed": false,
+          "errorType": "com.bi1kbu.qsl.parcel.M6ParcelProbeEndpoint$ProbeFailure"
+        },
+        {
+          "name": "consecutive-single-card-returns-preserve-other-members-and-old-replay",
+          "passed": true
+        },
+        {
+          "name": "m603-partial-original-card-resending-independent-confirmations",
+          "passed": true
+        },
+        {
+          "name": "m603-cancel-wrong-recall-before-ever-repacking",
+          "passed": true
+        },
+        {
+          "name": "m603-remove-real-audit-ack-loss-holds-current-membership",
+          "passed": true
+        },
+        {
+          "name": "m603-recall-real-audit-ack-loss-holds-current-membership",
+          "passed": true
+        },
+        {
+          "name": "m603-void-real-audit-ack-loss-holds-qso-and-retains-stock",
+          "passed": true
+        }
+      ],
+      "errorType": null
+    },
+    {
+      "probe": "M1QsoProbeEndpoint-verify",
+      "httpStatus": 500,
+      "passed": false,
+      "checkCount": 7,
+      "checks": [
+        {
+          "name": "profile-concurrent-cas-and-create-replay",
+          "passed": true
+        },
+        {
+          "name": "profile-pending-audit-recovery",
+          "passed": true
+        },
+        {
+          "name": "default-activity-audit-failure-resumes-original-create",
+          "passed": true
+        },
+        {
+          "name": "concurrent-edit-cas-and-create-replay",
+          "passed": true
+        },
+        {
+          "name": "qso-edit-keeps-card-snapshots-independent",
+          "passed": true
+        },
+        {
+          "name": "legacy-first-edit-preserves-original-command",
+          "passed": true
+        },
+        {
+          "name": "qso-audit-before-write",
+          "passed": false
+        }
+      ],
+      "errorType": null
+    },
+    {
+      "probe": "M3QsoProbeEndpoint-verify",
+      "httpStatus": 200,
+      "passed": true,
+      "checkCount": 4,
+      "checks": [
+        {
+          "name": "utc-inclusive-unlimited-combined-filters-total-stable-pagination",
+          "passed": true
+        },
+        {
+          "name": "complete-details-independent-card-activity-and-delete",
+          "passed": true
+        },
+        {
+          "name": "native-p02-read-operate-manage-and-current-grant-downgrade",
+          "passed": true
+        },
+        {
+          "name": "frequency-conflict-confirmation-create-edit-and-exact-decimals",
+          "passed": true
+        }
+      ],
+      "errorType": null
+    },
+    {
+      "probe": "M5ReceivedProbeEndpoint-verify",
+      "httpStatus": 500,
+      "passed": false,
+      "checkCount": 7,
+      "checks": [
+        {
+          "name": "long-sequence-sorts-numerically",
+          "passed": true
+        },
+        {
+          "name": "instance-number-unique-including-soft-deletion",
+          "passed": true
+        },
+        {
+          "name": "nullable-current-and-historical-images-persist",
+          "passed": true
+        },
+        {
+          "name": "real-version-conflict-preserves-newer-record",
+          "passed": true
+        },
+        {
+          "name": "manual-audit-recovery-preserves-original-event",
+          "passed": false,
+          "errorType": "com.bi1kbu.qsl.received.M5ReceivedProbeEndpoint$ProbeFailure"
+        },
+        {
+          "name": "received-write-before_write",
+          "passed": true
+        },
+        {
+          "name": "received-write-after_commit",
+          "passed": true
+        }
+      ],
+      "errorType": null
+    },
+    {
+      "probe": "M2BureauProbeEndpoint-verify",
+      "httpStatus": 500,
+      "passed": false,
+      "checkCount": 4,
+      "checks": [
+        {
+          "name": "native-current-roles-and-service-permissions",
+          "passed": true
+        },
+        {
+          "name": "real-search-enabled-deleted-pending-indexes",
+          "passed": true
+        },
+        {
+          "name": "real-halo-object-version-cas",
+          "passed": true
+        },
+        {
+          "name": "audit-failure-before-append-and-same-jvm-idempotent-recovery",
+          "passed": false
+        }
+      ],
+      "errorType": null
+    },
+    {
+      "probe": "M2ReferenceProbeEndpoint-verify",
+      "httpStatus": 200,
+      "passed": true,
+      "checkCount": 29,
+      "checks": [
+        {
+          "name": "current-native-role-fixtures",
+          "passed": true
+        },
+        {
+          "name": "platform-multivalue-model-index-and-category",
+          "passed": true
+        },
+        {
+          "name": "platform-proposal-key-unique",
+          "passed": true
+        },
+        {
+          "name": "platform-profile-subject-unique",
+          "passed": true
+        },
+        {
+          "name": "shared-operator-private-instance-and-current-viewer-denial",
+          "passed": true
+        },
+        {
+          "name": "concurrent-qso-shared-profile-and-repeated-contribution",
+          "passed": true
+        },
+        {
+          "name": "frozen-unknown-adoption-keeps-old-qso-out-of-usage",
+          "passed": true
+        },
+        {
+          "name": "soft-delete-model-candidate-profile-preservation",
+          "passed": true
+        },
+        {
+          "name": "model-business-before-write",
+          "passed": true
+        },
+        {
+          "name": "model-business-after-commit",
+          "passed": true
+        },
+        {
+          "name": "model-audit-before-write",
+          "passed": true
+        },
+        {
+          "name": "model-audit-after-commit",
+          "passed": true
+        },
+        {
+          "name": "model-ack-before-write",
+          "passed": true
+        },
+        {
+          "name": "model-ack-after-commit",
+          "passed": true
+        },
+        {
+          "name": "qso-business-before-write",
+          "passed": true
+        },
+        {
+          "name": "qso-business-after-commit",
+          "passed": true
+        },
+        {
+          "name": "qso-audit-before-write",
+          "passed": true
+        },
+        {
+          "name": "qso-audit-after-commit",
+          "passed": true
+        },
+        {
+          "name": "qso-audit_ack-before-write",
+          "passed": true
+        },
+        {
+          "name": "qso-audit_ack-after-commit",
+          "passed": true
+        },
+        {
+          "name": "qso-shared_business-before-write",
+          "passed": true
+        },
+        {
+          "name": "qso-shared_business-after-commit",
+          "passed": true
+        },
+        {
+          "name": "qso-shared_audit-before-write",
+          "passed": true
+        },
+        {
+          "name": "qso-shared_audit-after-commit",
+          "passed": true
+        },
+        {
+          "name": "qso-shared_ack-before-write",
+          "passed": true
+        },
+        {
+          "name": "qso-shared_ack-after-commit",
+          "passed": true
+        },
+        {
+          "name": "qso-reference_ack-before-write",
+          "passed": true
+        },
+        {
+          "name": "qso-reference_ack-after-commit",
+          "passed": true
+        },
+        {
+          "name": "pending-reference-left-for-actual-halo-restart",
+          "passed": true
+        }
+      ],
+      "errorType": null
+    }
+  ]
+}

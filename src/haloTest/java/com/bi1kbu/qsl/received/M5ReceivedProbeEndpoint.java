@@ -82,8 +82,8 @@ public class M5ReceivedProbeEndpoint implements CustomEndpoint {
     }
 
     private Mono<Actor> administrator(ServerRequest request) {
-        if (request.uri().getPort() != 8091) {
-            return Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "此探针仅在8091测试实例可用"));
+        if (request.uri().getPort() != 8091 && request.uri().getPort() != 8092) {
+            return Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "此探针仅在8091/8092测试实例可用"));
         }
         return access.currentActor().flatMap(actor -> actor.superuser() ? Mono.just(actor)
             : Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "收到实物探针仅允许超级管理员执行和查看")));
@@ -217,7 +217,7 @@ public class M5ReceivedProbeEndpoint implements CustomEndpoint {
         var day = await(client.get(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(event.occurredAt()))));
         var matching = day.getSpec().entries().stream().filter(row -> row.id().equals(event.id())).toList();
         ensure(current.getPendingAudit() == null && current.getSpec().equals(pending.getSpec())
-            && matching.equals(List.of(event)) && first.equals(second), "手动补记重写原操作者时间、重复事件或业务内容");
+            && matching.stream().map(value -> value.withRecordedAt(null)).toList().equals(List.of(event.withRecordedAt(null))) && first.equals(second), "手动补记重写原操作者时间、重复事件或业务内容");
         return Map.of("sameJvmServiceRecreation", true, "manualRetryPreservedActorAndTime", true,
             "originalEventCount", matching.size(), "repeatRetryUnchanged", true);
     }

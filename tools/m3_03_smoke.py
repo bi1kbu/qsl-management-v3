@@ -177,7 +177,10 @@ def smoke(admin, source):
     owner = source['users']['owner']
     viewer = source['users']['viewer']
     operator = source['users']['operator']
-    assert BASE == 'http://127.0.0.1:8091'
+    assert BASE in ('http://127.0.0.1:8091', 'http://127.0.0.1:8092')
+    if BASE.endswith(':8092'):
+        from m6_05_lifecycle import target
+        target()
     saved = read(FIXTURE) if FIXTURE.exists() else None
     if saved is not None and not saved['complete'] and set(saved['fills']) == {'batch', 'activity', 'selected'} \
         and {'primary', 'manualNew', 'anchor'}.issubset(saved['qsos']):
@@ -298,6 +301,7 @@ def smoke(admin, source):
         STEP = 'exact source version after manual edit'
         edit = {name: merged.get(name) for name in EDIT_FIELDS}
         edit.update({'version': merged['version'], 'qth': 'Manual site', 'details': merged.get('details')})
+        edit['confirmIncomplete'] = True
         manual = call('PUT', base(iid) + '/qsos/' + primary_id, edit, owner,
                       label='manually edit imported QSO')
     if not resume_noid:

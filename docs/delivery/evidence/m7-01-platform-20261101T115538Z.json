@@ -1,0 +1,228 @@
+{
+  "phase": "M7-01",
+  "base": "http://127.0.0.1:8092",
+  "version": "3.0.0-m6.5.0",
+  "ordinaryJarSha256": "6635313d0bd25ac2ced60c70a8924f9ab0e8f7b8bb3b6151fd07911a394fa254",
+  "passed": true,
+  "ordinaryRestored": true,
+  "probeCount": 4,
+  "checkCount": 45,
+  "results": [
+    {
+      "probe": "M6ParcelProbeEndpoint-verify",
+      "httpStatus": 200,
+      "passed": true,
+      "checkCount": 18,
+      "checks": [
+        {
+          "name": "whole-multi-card-unique-index-rejects-overlap-without-partial-membership",
+          "passed": true
+        },
+        {
+          "name": "nullable-group-mail-and-multi-instance-index-persist",
+          "passed": true
+        },
+        {
+          "name": "legacy-single-contact-mail-migrates-without-cross-instance-disclosure",
+          "passed": true
+        },
+        {
+          "name": "first-recipient-matches-certain-main-and-complex-selection-remains-manual",
+          "passed": true
+        },
+        {
+          "name": "real-parcel-version-conflict-preserves-newer-contact",
+          "passed": true
+        },
+        {
+          "name": "create-failure-before-write",
+          "passed": true
+        },
+        {
+          "name": "dispatch-failure-before-write",
+          "passed": true
+        },
+        {
+          "name": "create-acknowledgement-lost-after-real-commit",
+          "passed": true
+        },
+        {
+          "name": "dispatch-acknowledgement-lost-after-real-commit",
+          "passed": true
+        },
+        {
+          "name": "mixed-instance-pending-events-survive-audit-acknowledgement-loss",
+          "passed": true
+        },
+        {
+          "name": "concurrent-group-confirmations-retain-independent-original-times",
+          "passed": true
+        },
+        {
+          "name": "confirmed-other-group-cannot-acknowledge-pending-confirmation",
+          "passed": true
+        },
+        {
+          "name": "consecutive-single-card-returns-preserve-other-members-and-old-replay",
+          "passed": true
+        },
+        {
+          "name": "m603-partial-original-card-resending-independent-confirmations",
+          "passed": true
+        },
+        {
+          "name": "m603-cancel-wrong-recall-before-ever-repacking",
+          "passed": true
+        },
+        {
+          "name": "m603-remove-real-audit-ack-loss-holds-current-membership",
+          "passed": true
+        },
+        {
+          "name": "m603-recall-real-audit-ack-loss-holds-current-membership",
+          "passed": true
+        },
+        {
+          "name": "m603-void-real-audit-ack-loss-holds-qso-and-retains-stock",
+          "passed": true
+        }
+      ],
+      "errorType": null
+    },
+    {
+      "probe": "M1QsoProbeEndpoint-verify",
+      "httpStatus": 200,
+      "passed": true,
+      "checkCount": 14,
+      "checks": [
+        {
+          "name": "profile-concurrent-cas-and-create-replay",
+          "passed": true
+        },
+        {
+          "name": "profile-pending-audit-recovery",
+          "passed": true
+        },
+        {
+          "name": "default-activity-audit-failure-resumes-original-create",
+          "passed": true
+        },
+        {
+          "name": "concurrent-edit-cas-and-create-replay",
+          "passed": true
+        },
+        {
+          "name": "qso-edit-keeps-card-snapshots-independent",
+          "passed": true
+        },
+        {
+          "name": "legacy-first-edit-preserves-original-command",
+          "passed": true
+        },
+        {
+          "name": "qso-audit-before-write",
+          "passed": true
+        },
+        {
+          "name": "qso-ack-before-write",
+          "passed": true
+        },
+        {
+          "name": "qso-write-before-write",
+          "passed": true
+        },
+        {
+          "name": "qso-audit-after-commit",
+          "passed": true
+        },
+        {
+          "name": "qso-ack-after-commit",
+          "passed": true
+        },
+        {
+          "name": "qso-write-after-commit",
+          "passed": true
+        },
+        {
+          "name": "restart-pending-qso-fixture",
+          "passed": true
+        },
+        {
+          "name": "restart-incomplete-instance-fixture",
+          "passed": true
+        }
+      ],
+      "errorType": null
+    },
+    {
+      "probe": "M5ReceivedProbeEndpoint-verify",
+      "httpStatus": 200,
+      "passed": true,
+      "checkCount": 7,
+      "checks": [
+        {
+          "name": "long-sequence-sorts-numerically",
+          "passed": true
+        },
+        {
+          "name": "instance-number-unique-including-soft-deletion",
+          "passed": true
+        },
+        {
+          "name": "nullable-current-and-historical-images-persist",
+          "passed": true
+        },
+        {
+          "name": "real-version-conflict-preserves-newer-record",
+          "passed": true
+        },
+        {
+          "name": "manual-audit-recovery-preserves-original-event",
+          "passed": true
+        },
+        {
+          "name": "received-write-before_write",
+          "passed": true
+        },
+        {
+          "name": "received-write-after_commit",
+          "passed": true
+        }
+      ],
+      "errorType": null
+    },
+    {
+      "probe": "M2BureauProbeEndpoint-verify",
+      "httpStatus": 200,
+      "passed": true,
+      "checkCount": 6,
+      "checks": [
+        {
+          "name": "native-current-roles-and-service-permissions",
+          "passed": true
+        },
+        {
+          "name": "real-search-enabled-deleted-pending-indexes",
+          "passed": true
+        },
+        {
+          "name": "real-halo-object-version-cas",
+          "passed": true
+        },
+        {
+          "name": "audit-failure-before-append-and-same-jvm-idempotent-recovery",
+          "passed": true
+        },
+        {
+          "name": "audit-failure-after-append-and-same-jvm-idempotent-recovery",
+          "passed": true
+        },
+        {
+          "name": "pending-fixture-left-for-actual-halo-restart",
+          "passed": true
+        }
+      ],
+      "errorType": null
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "base": "http://127.0.0.1:8092",
+  "passed": true,
+  "checks": [
+    {
+      "name": "owner全站核查实例接口核验当前权限",
+      "passed": true,
+      "status": 403,
+      "ac": [
+        "AC-23"
+      ]
+    },
+    {
+      "name": "owner侧栏按当前权限显示全站审计入口",
+      "passed": true,
+      "visibleMenuLabels": [],
+      "ac": [
+        "AC-23",
+        "AC-24"
+      ]
+    },
+    {
+      "name": "reader全站核查实例接口核验当前权限",
+      "passed": true,
+      "status": 403,
+      "ac": [
+        "AC-23"
+      ]
+    },
+    {
+      "name": "reader侧栏按当前权限显示全站审计入口",
+      "passed": true,
+      "visibleMenuLabels": [],
+      "ac": [
+        "AC-23",
+        "AC-24"
+      ]
+    },
+    {
+      "name": "admin全站核查实例接口核验当前权限",
+      "passed": true,
+      "status": 200,
+      "ac": [
+        "AC-23"
+      ]
+    },
+    {
+      "name": "admin侧栏按当前权限显示全站审计入口",
+      "passed": true,
+      "visibleMenuLabels": [
+        "全站系统日志",
+        "分呼号通联记录",
+        "分呼号卡片纪录"
+      ],
+      "ac": [
+        "AC-23",
+        "AC-24"
+      ]
+    },
+    {
+      "name": "超管直达全站审计/logs",
+      "passed": true
+    },
+    {
+      "name": "超管直达全站审计/qsos",
+      "passed": true
+    },
+    {
+      "name": "超管直达全站审计/cards",
+      "passed": true
+    },
+    {
+      "name": "权限回归无未处理JavaScript异常",
+      "passed": true
+    }
+  ]
+}

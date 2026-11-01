@@ -1,0 +1,245 @@
+{
+  "base": "http://127.0.0.1:8092",
+  "version": "3.0.0-m6.5.0",
+  "passed": true,
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "checks": [
+    {
+      "route": "qsl-team",
+      "passed": true,
+      "apiStatuses": [
+        200
+      ]
+    },
+    {
+      "route": "qsl-reference/profiles",
+      "passed": true,
+      "apiStatuses": [
+        200
+      ]
+    },
+    {
+      "route": "qsl-reference/equipment",
+      "passed": true,
+      "apiStatuses": [
+        200
+      ]
+    },
+    {
+      "route": "qsl-reference/equipment/proposals",
+      "passed": true,
+      "apiStatuses": [
+        200
+      ]
+    },
+    {
+      "route": "qsl-reference/bureaus",
+      "passed": true,
+      "apiStatuses": [
+        200
+      ]
+    },
+    {
+      "route": "qsl-contacts/activities",
+      "passed": true,
+      "apiStatuses": [
+        200,
+        200,
+        200
+      ]
+    },
+    {
+      "route": "qsl-contacts/records",
+      "passed": true,
+      "apiStatuses": [
+        200,
+        200,
+        200
+      ]
+    },
+    {
+      "route": "qsl-contacts/imports",
+      "passed": true,
+      "apiStatuses": [
+        200,
+        200,
+        200
+      ]
+    },
+    {
+      "route": "qsl-contacts/fills",
+      "passed": true,
+      "apiStatuses": [
+        200,
+        200,
+        200
+      ]
+    },
+    {
+      "route": "qsl-cards/records",
+      "passed": true,
+      "apiStatuses": [
+        200,
+        200,
+        200
+      ]
+    },
+    {
+      "route": "qsl-cards/stock",
+      "passed": true,
+      "apiStatuses": [
+        200,
+        200,
+        200,
+        200
+      ]
+    },
+    {
+      "route": "qsl-cards/create",
+      "passed": true,
+      "apiStatuses": [
+        200,
+        200,
+        200,
+        200
+      ]
+    },
+    {
+      "route": "qsl-cards/eyeball",
+      "passed": true,
+      "apiStatuses": [
+        200,
+        200,
+        200
+      ]
+    },
+    {
+      "route": "qsl-cards/packing",
+      "passed": true,
+      "apiStatuses": [
+        200,
+        200,
+        200
+      ]
+    },
+    {
+      "route": "qsl-cards/parcels",
+      "passed": true,
+      "apiStatuses": [
+        200,
+        200,
+        200
+      ]
+    },
+    {
+      "route": "qsl-cards/received",
+      "passed": true,
+      "apiStatuses": [
+        200,
+        200,
+        200
+      ]
+    },
+    {
+      "route": "qsl-cards/builds",
+      "passed": true,
+      "apiStatuses": [
+        200,
+        200,
+        200
+      ]
+    },
+    {
+      "route": "qsl-callsign/profile",
+      "passed": true,
+      "apiStatuses": [
+        200,
+        200
+      ]
+    },
+    {
+      "route": "qsl-callsign/grants",
+      "passed": true,
+      "apiStatuses": [
+        200,
+        200,
+        200
+      ]
+    },
+    {
+      "route": "qsl-callsign/audit",
+      "passed": true,
+      "apiStatuses": [
+        200,
+        200,
+        200
+      ]
+    },
+    {
+      "route": "qsl-team/assignment",
+      "passed": true,
+      "apiStatuses": [
+        200,
+        200
+      ]
+    },
+    {
+      "route": "qsl-team/grants",
+      "passed": true,
+      "apiStatuses": [
+        200,
+        200,
+        200
+      ]
+    },
+    {
+      "route": "qsl-audit/logs",
+      "passed": true,
+      "apiStatuses": [
+        200,
+        200
+      ]
+    },
+    {
+      "route": "qsl-audit/qsos",
+      "passed": true,
+      "apiStatuses": [
+        200,
+        200
+      ]
+    },
+    {
+      "route": "qsl-audit/cards",
+      "passed": true,
+      "apiStatuses": [
+        200,
+        200
+      ]
+    },
+    {
+      "route": "qsl-shipping",
+      "passed": true,
+      "apiStatuses": [
+        200,
+        200
+      ]
+    },
+    {
+      "check": "no uncaught JavaScript errors",
+      "passed": true
+    }
+  ],
+  "screenshots": [
+    "m7-01-pages-20261101T125249Z-qsl-reference-equipment.png",
+    "m7-01-pages-20261101T125249Z-qsl-contacts-activities.png",
+    "m7-01-pages-20261101T125249Z-qsl-cards-stock.png",
+    "m7-01-pages-20261101T125249Z-qsl-cards-received.png",
+    "m7-01-pages-20261101T125249Z-qsl-callsign-grants.png",
+    "m7-01-pages-20261101T125249Z-qsl-audit-logs.png"
+  ],
+  "javascriptErrorCount": 0,
+  "scope": "read-only page loading; does not establish every control or visual state"
+}

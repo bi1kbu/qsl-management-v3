@@ -1,0 +1,667 @@
+{
+  "base": "http://127.0.0.1:8092",
+  "version": "3.0.0-m6.5.0",
+  "passed": true,
+  "errorType": null,
+  "checks": [
+    {
+      "check": "create M3-03 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolation instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "upload first",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "preview first",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "preview exposes canonical source-ID candidates from all rows",
+      "passed": true
+    },
+    {
+      "check": "confirm first",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "first import completed",
+      "passed": true
+    },
+    {
+      "check": "entries first",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "source identity is persisted on imported row",
+      "passed": true
+    },
+    {
+      "check": "QSO first import",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "missing imported facts remain empty",
+      "passed": true
+    },
+    {
+      "check": "create card design",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create card stock",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create snapshot card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "upload second",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirm second",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "second import completed",
+      "passed": true
+    },
+    {
+      "check": "entries second",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO automatically merged",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read merged source values",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "bound new source version fills QSO and unions retained ADIF values",
+      "passed": true
+    },
+    {
+      "check": "card after automatic merge",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "card snapshot does not follow QSO merge",
+      "passed": true
+    },
+    {
+      "check": "manually edit imported QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "upload repeat",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirm repeat",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "repeat import completed",
+      "passed": true
+    },
+    {
+      "check": "entries repeat",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO repeat",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "exact source version does not overwrite later manual edit",
+      "passed": true
+    },
+    {
+      "check": "upload conflict",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirm conflict",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "conflict import completed",
+      "passed": true
+    },
+    {
+      "check": "entries conflict",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "review bound conflict",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "field and retained conflicts are explicit in bound review",
+      "passed": true
+    },
+    {
+      "check": "resolve incomplete conflict choices",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "missing conflict choices return row to review without writing QSO",
+      "passed": true
+    },
+    {
+      "check": "review after rejected choices",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "resolve explicit conflict choices",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read explicitly merged retained values",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO choice result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "EXISTING QSO fact and INCOMING retained value are resolved independently",
+      "passed": true
+    },
+    {
+      "check": "upload noid",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "preview first no-ID page",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "source field choices include later rows beyond current preview page",
+      "passed": true
+    },
+    {
+      "check": "confirm noid",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "no-ID import completed",
+      "passed": true
+    },
+    {
+      "check": "entries noid",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "blank source IDs use ordinary candidate review without binding",
+      "passed": true
+    },
+    {
+      "check": "review no-ID NEW",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "no-ID review lists similar QSO candidates",
+      "passed": true
+    },
+    {
+      "check": "resolve no-ID NEW",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "explicit NEW creates separate QSO despite similarity",
+      "passed": true
+    },
+    {
+      "check": "review no-ID MERGE",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "resolve no-ID MERGE",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO no-ID merge",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "explicit no-ID MERGE fills selected target",
+      "passed": true
+    },
+    {
+      "check": "review no-ID SKIP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "resolve no-ID SKIP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "explicit no-ID SKIP persists without QSO mutation",
+      "passed": true
+    },
+    {
+      "check": "upload duplicate-id",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirm duplicate IDs",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "duplicate-ID draft remains",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "duplicate source IDs leave batch unconfirmed",
+      "passed": true
+    },
+    {
+      "check": "fill preview source batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill items source batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "import-batch scope includes original QSO through source index",
+      "passed": true
+    },
+    {
+      "check": "fill confirm source batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill source batch completed",
+      "passed": true
+    },
+    {
+      "check": "QSO batch fill",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "batch fill adds only empty field",
+      "passed": true
+    },
+    {
+      "check": "fill preview activity",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill items activity",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "activity scope freezes matching target IDs in preview",
+      "passed": true
+    },
+    {
+      "check": "fill confirm activity",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill activity completed",
+      "passed": true
+    },
+    {
+      "check": "QSO activity fill",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO activity fill new",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "activity fill handles all its current QSO targets",
+      "passed": true
+    },
+    {
+      "check": "fill preview selected",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill items selected",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "selected scope deduplicates QSO IDs",
+      "passed": true
+    },
+    {
+      "check": "fill confirm selected",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill selected completed",
+      "passed": true
+    },
+    {
+      "check": "QSO selected preserved",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO selected filled",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "selected fill preserves occupied value and fills the other target",
+      "passed": true
+    },
+    {
+      "check": "card after all fills",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "card snapshot remains independent of import and bulk fill",
+      "passed": true
+    },
+    {
+      "check": "check uncertain foreign-instance write",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "create foreign-instance QSO",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "uncertain foreign QSO is identified before reuse",
+      "passed": true
+    },
+    {
+      "check": "reject cross-instance fill target",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "reject cross-instance import batch read",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "reject cross-instance fill task read",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "unshared operator cannot inspect fill task",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "unshared operator cannot preview write",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "unshared operator cannot open write review",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "unshared visitor cannot inspect fill task",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "anonymous caller cannot inspect task",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "QSO before source-bound deletion",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "soft-delete bound QSO",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "upload deleted-binding",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "confirm deleted binding",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "deleted binding completed",
+      "passed": true
+    },
+    {
+      "check": "review deleted binding",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "soft-deleted source target retains binding and requires review",
+      "passed": true
+    },
+    {
+      "check": "resolve deleted binding NEW denied",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "review deleted binding after denial",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "resolve deleted binding SKIP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO deleted bound result",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "deleted binding cannot create another QSO or mutate old one",
+      "passed": true
+    },
+    {
+      "check": "QSO snapshot primary",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO snapshot anchor",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO snapshot manualNew",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot merged sources",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot card",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch first",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries snapshot first",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch second",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries snapshot second",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch repeat",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries snapshot repeat",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch conflict",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries snapshot conflict",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch noid",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries snapshot noid",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch duplicateId",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries snapshot duplicateId",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot batch deletedBinding",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "entries snapshot deletedBinding",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot fill batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill items snapshot batch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot fill activity",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill items snapshot activity",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "snapshot fill selected",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "fill items snapshot selected",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "private complete snapshot saved for actual restart readback",
+      "passed": true
+    }
+  ]
+}

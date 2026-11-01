@@ -1,0 +1,1308 @@
+{
+  "date": "2026-11-01",
+  "base": "http://127.0.0.1:8092",
+  "status": "desktop/server first pass complete; backend narrow layout and N1MM still deferred",
+  "build": {
+    "ordinaryJarSha256": "15b40f6ef68a32e03216e1c9b5340eee2cf65be526a525127271b49b2be7ef45",
+    "java": {
+      "tests": 1206,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "javaSuites": 90,
+    "frontendTests": 178,
+    "frontendFiles": 33,
+    "command": ".\\gradlew.bat build --console=plain",
+    "javaHome": "C:/Program Files/Java/jdk-21",
+    "buildSuccessful": true,
+    "productionSourceChanged": true,
+    "beforeMenuFixJarSha256": "6635313d0bd25ac2ced60c70a8924f9ab0e8f7b8bb3b6151fd07911a394fa254",
+    "productionFiles": [
+      "ui/src/index.ts"
+    ],
+    "backendArtifactUnchanged": true
+  },
+  "platform": {
+    "probeCount": 21,
+    "checkCount": 229,
+    "results": [
+      {
+        "probe": "M0AuditProbeEndpoint-verify",
+        "httpStatus": 200,
+        "passed": true,
+        "checkCount": 15,
+        "checks": [
+          {
+            "name": "platform-first-day-concurrent-create",
+            "passed": true
+          },
+          {
+            "name": "platform-concurrent-cas-append",
+            "passed": true
+          },
+          {
+            "name": "platform-idempotent-append",
+            "passed": true
+          },
+          {
+            "name": "platform-stale-day-version",
+            "passed": true
+          },
+          {
+            "name": "platform-utc-day-boundaries",
+            "passed": true
+          },
+          {
+            "name": "platform-delayed-utc-day-append",
+            "passed": true
+          },
+          {
+            "name": "day-append-before_write",
+            "passed": true
+          },
+          {
+            "name": "card-pending-before_write",
+            "passed": true
+          },
+          {
+            "name": "card-ack-before_write",
+            "passed": true
+          },
+          {
+            "name": "day-append-after_commit",
+            "passed": true
+          },
+          {
+            "name": "card-pending-after_commit",
+            "passed": true
+          },
+          {
+            "name": "card-ack-after_commit",
+            "passed": true
+          },
+          {
+            "name": "card-field-changes-and-read-separation",
+            "passed": true
+          },
+          {
+            "name": "card-read-failure-withholds-content",
+            "passed": true
+          },
+          {
+            "name": "restart-pending-fixture",
+            "passed": true
+          }
+        ],
+        "errorType": null,
+        "evidence": "m7-01-platform-20261101T113847Z.json"
+      },
+      {
+        "probe": "M2AuditQueryProbeEndpoint-verify",
+        "httpStatus": 200,
+        "passed": true,
+        "checkCount": 5,
+        "checks": [
+          {
+            "name": "real-index-inclusive-range-and-stable-descending-order",
+            "passed": true
+          },
+          {
+            "name": "same-day-instance-filter-before-page-and-total",
+            "passed": true
+          },
+          {
+            "name": "exact-event-filters-and-public-site-only-events",
+            "passed": true
+          },
+          {
+            "name": "single-date-keeps-append-descending-response",
+            "passed": true
+          },
+          {
+            "name": "native-owner-site-and-foreign-denials-and-empty-results",
+            "passed": true
+          }
+        ],
+        "errorType": null,
+        "evidence": "m7-01-platform-20261101T114657Z.json"
+      },
+      {
+        "probe": "M6AuditRetentionProbeEndpoint-verify",
+        "httpStatus": 200,
+        "passed": true,
+        "checkCount": 11,
+        "checks": [
+          {
+            "name": "missing policy defaults to forever without creating storage",
+            "passed": true
+          },
+          {
+            "name": "actual UTC write day selects shard and original date is preserved",
+            "passed": true
+          },
+          {
+            "name": "native scalar occurrence-date bounds locates later shards and filters scope before totals",
+            "passed": true
+          },
+          {
+            "name": "pagination does not include other instance or site entries",
+            "passed": true
+          },
+          {
+            "name": "expiry index counts two complete older write-day documents and protects today",
+            "passed": true
+          },
+          {
+            "name": "Halo deletion and garbage collection physically remove only the two expired test documents",
+            "passed": true
+          },
+          {
+            "name": "cleanup progress does not overwrite policy modifier or modification time",
+            "passed": true
+          },
+          {
+            "name": "queries use only retained shards even when their events have old operation dates",
+            "passed": true
+          },
+          {
+            "name": "native schema accepts earliest supported date and zero-candidate cleanup preserves all shards",
+            "passed": true
+          },
+          {
+            "name": "QSO/card/parcel/inventory/import/fill/build tasks and per-item results byte-equivalent",
+            "passed": true
+          },
+          {
+            "name": "live default policy unchanged by isolated probe",
+            "passed": true
+          }
+        ],
+        "errorType": null,
+        "evidence": "m7-01-platform-20261101T113847Z.json"
+      },
+      {
+        "probe": "M2ActivityProbeEndpoint-verify",
+        "httpStatus": 200,
+        "passed": true,
+        "checkCount": 5,
+        "checks": [
+          {
+            "name": "stable-default-and-default-delete-denial",
+            "passed": true
+          },
+          {
+            "name": "native-p02-grants-instance-isolation-and-list-indexes",
+            "passed": true
+          },
+          {
+            "name": "activity-edits-deletion-keep-qso-and-card-snapshots-and-create-replay",
+            "passed": true
+          },
+          {
+            "name": "pending-audit-original-identity-time-and-same-jvm-recovery",
+            "passed": true
+          },
+          {
+            "name": "pending-fixture-left-for-actual-restart",
+            "passed": true
+          }
+        ],
+        "errorType": null,
+        "evidence": "m7-01-platform-20261101T114657Z.json"
+      },
+      {
+        "probe": "M2GovernanceProbeEndpoint-verify",
+        "httpStatus": 200,
+        "passed": true,
+        "checkCount": 13,
+        "checks": [
+          {
+            "name": "fixture-accounts-current-native-roles",
+            "passed": true
+          },
+          {
+            "name": "owner-identity-grant-generations-and-history",
+            "passed": true
+          },
+          {
+            "name": "change-owner-instance_write-before-write",
+            "passed": true
+          },
+          {
+            "name": "change-owner-instance_write-after-commit",
+            "passed": true
+          },
+          {
+            "name": "change-owner-audit_write-before-write",
+            "passed": true
+          },
+          {
+            "name": "change-owner-audit_write-after-commit",
+            "passed": true
+          },
+          {
+            "name": "change-owner-ack_write-before-write",
+            "passed": true
+          },
+          {
+            "name": "change-owner-ack_write-after-commit",
+            "passed": true
+          },
+          {
+            "name": "block-audit_write-before-write",
+            "passed": true
+          },
+          {
+            "name": "block-audit_write-after-commit",
+            "passed": true
+          },
+          {
+            "name": "block-ack_write-before-write",
+            "passed": true
+          },
+          {
+            "name": "block-ack_write-after-commit",
+            "passed": true
+          },
+          {
+            "name": "owner-pending-audit-left-for-actual-restart",
+            "passed": true
+          }
+        ],
+        "errorType": null,
+        "evidence": "m7-01-platform-20261101T113847Z.json"
+      },
+      {
+        "probe": "M2GrantProbeEndpoint-verify",
+        "httpStatus": 200,
+        "passed": true,
+        "checkCount": 15,
+        "checks": [
+          {
+            "name": "fixture-accounts-current-native-roles",
+            "passed": true
+          },
+          {
+            "name": "grant-business-key-version-and-node-boundaries",
+            "passed": true
+          },
+          {
+            "name": "create-grant_write-before-write",
+            "passed": true
+          },
+          {
+            "name": "create-grant_write-after-commit",
+            "passed": true
+          },
+          {
+            "name": "create-audit_write-before-write",
+            "passed": true
+          },
+          {
+            "name": "create-audit_write-after-commit",
+            "passed": true
+          },
+          {
+            "name": "create-ack_write-before-write",
+            "passed": true
+          },
+          {
+            "name": "create-ack_write-after-commit",
+            "passed": true
+          },
+          {
+            "name": "revoke-grant_write-before-write",
+            "passed": true
+          },
+          {
+            "name": "revoke-grant_write-after-commit",
+            "passed": true
+          },
+          {
+            "name": "revoke-audit_write-before-write",
+            "passed": true
+          },
+          {
+            "name": "revoke-audit_write-after-commit",
+            "passed": true
+          },
+          {
+            "name": "revoke-ack_write-before-write",
+            "passed": true
+          },
+          {
+            "name": "revoke-ack_write-after-commit",
+            "passed": true
+          },
+          {
+            "name": "revoked-pending-audit-left-for-actual-restart",
+            "passed": true
+          }
+        ],
+        "errorType": null,
+        "evidence": "m7-01-platform-20261101T113847Z.json"
+      },
+      {
+        "probe": "M0CardProbeEndpoint-verify",
+        "httpStatus": 200,
+        "passed": true,
+        "checkCount": 13,
+        "checks": [
+          {
+            "name": "platform-concurrent-unique",
+            "passed": true
+          },
+          {
+            "name": "platform-multiple-qso-rollback",
+            "passed": true
+          },
+          {
+            "name": "platform-duplicate-name",
+            "passed": true
+          },
+          {
+            "name": "platform-stale-version",
+            "passed": true
+          },
+          {
+            "name": "platform-missing-index",
+            "passed": true
+          },
+          {
+            "name": "service-index-not-ready",
+            "passed": true
+          },
+          {
+            "name": "service-soft-delete-release",
+            "passed": true
+          },
+          {
+            "name": "service-independent-snapshots",
+            "passed": true
+          },
+          {
+            "name": "service-negative-inventory",
+            "passed": true
+          },
+          {
+            "name": "service-create-before_write",
+            "passed": true
+          },
+          {
+            "name": "service-release-before_write",
+            "passed": true
+          },
+          {
+            "name": "service-create-after_commit",
+            "passed": true
+          },
+          {
+            "name": "service-release-after_commit",
+            "passed": true
+          }
+        ],
+        "errorType": null,
+        "evidence": "m7-01-platform-20261101T113847Z.json"
+      },
+      {
+        "probe": "M0CardProbeEndpoint-verify-m404",
+        "httpStatus": 200,
+        "passed": true,
+        "checkCount": 3,
+        "checks": [
+          {
+            "name": "summary-negative-batch-preserves-other-availability",
+            "passed": true
+          },
+          {
+            "name": "summary-index-errors-never-become-zero",
+            "passed": true
+          },
+          {
+            "name": "delivery-pending-after-membership-removed",
+            "passed": true
+          }
+        ],
+        "errorType": null,
+        "evidence": "m7-01-platform-20261101T113847Z.json"
+      },
+      {
+        "probe": "M1ProductionProbeEndpoint-verify",
+        "httpStatus": 200,
+        "passed": true,
+        "checkCount": 15,
+        "checks": [
+          {
+            "name": "edit-business-before-write",
+            "passed": true
+          },
+          {
+            "name": "edit-audit-before-write",
+            "passed": true
+          },
+          {
+            "name": "edit-ack-before-write",
+            "passed": true
+          },
+          {
+            "name": "edit-business-after-commit",
+            "passed": true
+          },
+          {
+            "name": "edit-audit-after-commit",
+            "passed": true
+          },
+          {
+            "name": "edit-ack-after-commit",
+            "passed": true
+          },
+          {
+            "name": "complete-business-before-write",
+            "passed": true
+          },
+          {
+            "name": "complete-audit-before-write",
+            "passed": true
+          },
+          {
+            "name": "complete-ack-before-write",
+            "passed": true
+          },
+          {
+            "name": "complete-business-after-commit",
+            "passed": true
+          },
+          {
+            "name": "complete-audit-after-commit",
+            "passed": true
+          },
+          {
+            "name": "complete-ack-after-commit",
+            "passed": true
+          },
+          {
+            "name": "concurrent-edits-real-cas",
+            "passed": true
+          },
+          {
+            "name": "edit-vs-complete-real-cas",
+            "passed": true
+          },
+          {
+            "name": "restart-pending-production-fixture",
+            "passed": true
+          }
+        ],
+        "errorType": null,
+        "evidence": "m7-01-platform-20261101T113847Z.json"
+      },
+      {
+        "probe": "M1StockProbeEndpoint-verify",
+        "httpStatus": 200,
+        "passed": true,
+        "checkCount": 15,
+        "checks": [
+          {
+            "name": "CardDesign-audit-before-write",
+            "passed": true
+          },
+          {
+            "name": "CardDesign-ack-before-write",
+            "passed": true
+          },
+          {
+            "name": "CardDesign-business-before-write",
+            "passed": true
+          },
+          {
+            "name": "CardDesign-audit-after-commit",
+            "passed": true
+          },
+          {
+            "name": "CardDesign-ack-after-commit",
+            "passed": true
+          },
+          {
+            "name": "CardDesign-business-after-commit",
+            "passed": true
+          },
+          {
+            "name": "CardBatch-audit-before-write",
+            "passed": true
+          },
+          {
+            "name": "CardBatch-ack-before-write",
+            "passed": true
+          },
+          {
+            "name": "CardBatch-business-before-write",
+            "passed": true
+          },
+          {
+            "name": "CardBatch-audit-after-commit",
+            "passed": true
+          },
+          {
+            "name": "CardBatch-ack-after-commit",
+            "passed": true
+          },
+          {
+            "name": "CardBatch-business-after-commit",
+            "passed": true
+          },
+          {
+            "name": "stock-list-scope-pagination-and-design-filter",
+            "passed": true
+          },
+          {
+            "name": "legacy-stock-without-pending-keeps-history",
+            "passed": true
+          },
+          {
+            "name": "restart-pending-stock-fixture",
+            "passed": true
+          }
+        ],
+        "errorType": null,
+        "evidence": "m7-01-platform-20261101T113847Z.json"
+      },
+      {
+        "probe": "M4RelationsProbeEndpoint-verify",
+        "httpStatus": 200,
+        "passed": true,
+        "checkCount": 8,
+        "checks": [
+          {
+            "name": "overlapping-multi-qso-unique-index",
+            "passed": true
+          },
+          {
+            "name": "multi-qso-concurrent-service-and-repeated-buttons",
+            "passed": true
+          },
+          {
+            "name": "multi-qso-create-before_write",
+            "passed": true
+          },
+          {
+            "name": "multi-qso-release-before_write",
+            "passed": true
+          },
+          {
+            "name": "multi-qso-create-after_commit",
+            "passed": true
+          },
+          {
+            "name": "multi-qso-release-after_commit",
+            "passed": true
+          },
+          {
+            "name": "multi-qso-create-daily-audit-ack-lost",
+            "passed": true
+          },
+          {
+            "name": "multi-qso-release-daily-audit-ack-lost",
+            "passed": true
+          }
+        ],
+        "errorType": null,
+        "evidence": "m7-01-platform-20261101T114657Z.json"
+      },
+      {
+        "probe": "M5ReceivedLinksProbeEndpoint-verify",
+        "httpStatus": 200,
+        "passed": true,
+        "checkCount": 16,
+        "checks": [
+          {
+            "name": "overlapping-received-unique-multi-index",
+            "passed": true
+          },
+          {
+            "name": "link-unlink-and-history-real-schema-roundtrip",
+            "passed": true
+          },
+          {
+            "name": "direct-received-source-and-legacy-schema-roundtrip",
+            "passed": true
+          },
+          {
+            "name": "link-write-before_write",
+            "passed": true
+          },
+          {
+            "name": "unlink-write-before_write",
+            "passed": true
+          },
+          {
+            "name": "qsl-reply-create-before_write",
+            "passed": true
+          },
+          {
+            "name": "eyeball-reply-create-before_write",
+            "passed": true
+          },
+          {
+            "name": "link-write-after_commit",
+            "passed": true
+          },
+          {
+            "name": "unlink-write-after_commit",
+            "passed": true
+          },
+          {
+            "name": "qsl-reply-create-after_commit",
+            "passed": true
+          },
+          {
+            "name": "eyeball-reply-create-after_commit",
+            "passed": true
+          },
+          {
+            "name": "link-audit-acknowledgement-lost",
+            "passed": true
+          },
+          {
+            "name": "unlink-audit-acknowledgement-lost",
+            "passed": true
+          },
+          {
+            "name": "qsl-reply-audit-acknowledgement-lost",
+            "passed": true
+          },
+          {
+            "name": "eyeball-reply-audit-acknowledgement-lost",
+            "passed": true
+          },
+          {
+            "name": "link-release-concurrency",
+            "passed": true
+          }
+        ],
+        "errorType": null,
+        "evidence": "m7-01-platform-20261101T114657Z.json"
+      },
+      {
+        "probe": "M4CardBuildProbeEndpoint-verify-storage",
+        "httpStatus": 200,
+        "passed": true,
+        "checkCount": 0,
+        "checks": [],
+        "errorType": null,
+        "evidence": "m7-01-platform-20261101T113847Z.json"
+      },
+      {
+        "probe": "M3ImportProbeEndpoint-verify",
+        "httpStatus": 200,
+        "passed": true,
+        "checkCount": 1,
+        "checks": [
+          {
+            "name": "native-local-original-mapping-and-manual-recovery-roundtrip",
+            "passed": true
+          }
+        ],
+        "errorType": null,
+        "evidence": "m7-01-platform-20261101T114657Z.json"
+      },
+      {
+        "probe": "M1ParcelProbeEndpoint-verify",
+        "httpStatus": 200,
+        "passed": true,
+        "checkCount": 16,
+        "checks": [
+          {
+            "name": "concurrent-pack-real-unique-index",
+            "passed": true
+          },
+          {
+            "name": "concurrent-confirm-real-cas",
+            "passed": true
+          },
+          {
+            "name": "CREATE-business-before-write",
+            "passed": true
+          },
+          {
+            "name": "CREATE-business-after-commit",
+            "passed": true
+          },
+          {
+            "name": "CREATE-audit-before-write",
+            "passed": true
+          },
+          {
+            "name": "CREATE-ack-before-write",
+            "passed": true
+          },
+          {
+            "name": "DISPATCH-business-before-write",
+            "passed": true
+          },
+          {
+            "name": "DISPATCH-business-after-commit",
+            "passed": true
+          },
+          {
+            "name": "DISPATCH-audit-before-write",
+            "passed": true
+          },
+          {
+            "name": "DISPATCH-ack-before-write",
+            "passed": true
+          },
+          {
+            "name": "CONFIRM_RECEIPT-business-before-write",
+            "passed": true
+          },
+          {
+            "name": "CONFIRM_RECEIPT-business-after-commit",
+            "passed": true
+          },
+          {
+            "name": "CONFIRM_RECEIPT-audit-before-write",
+            "passed": true
+          },
+          {
+            "name": "CONFIRM_RECEIPT-ack-before-write",
+            "passed": true
+          },
+          {
+            "name": "blocked-instance-keeps-existing-card-receipt",
+            "passed": true
+          },
+          {
+            "name": "restart-pending-dispatch-and-receipt",
+            "passed": true
+          }
+        ],
+        "errorType": null,
+        "evidence": "m7-01-platform-20261101T114657Z.json"
+      },
+      {
+        "probe": "M6ParcelProbeEndpoint-verify",
+        "httpStatus": 200,
+        "passed": true,
+        "checkCount": 18,
+        "checks": [
+          {
+            "name": "whole-multi-card-unique-index-rejects-overlap-without-partial-membership",
+            "passed": true
+          },
+          {
+            "name": "nullable-group-mail-and-multi-instance-index-persist",
+            "passed": true
+          },
+          {
+            "name": "legacy-single-contact-mail-migrates-without-cross-instance-disclosure",
+            "passed": true
+          },
+          {
+            "name": "first-recipient-matches-certain-main-and-complex-selection-remains-manual",
+            "passed": true
+          },
+          {
+            "name": "real-parcel-version-conflict-preserves-newer-contact",
+            "passed": true
+          },
+          {
+            "name": "create-failure-before-write",
+            "passed": true
+          },
+          {
+            "name": "dispatch-failure-before-write",
+            "passed": true
+          },
+          {
+            "name": "create-acknowledgement-lost-after-real-commit",
+            "passed": true
+          },
+          {
+            "name": "dispatch-acknowledgement-lost-after-real-commit",
+            "passed": true
+          },
+          {
+            "name": "mixed-instance-pending-events-survive-audit-acknowledgement-loss",
+            "passed": true
+          },
+          {
+            "name": "concurrent-group-confirmations-retain-independent-original-times",
+            "passed": true
+          },
+          {
+            "name": "confirmed-other-group-cannot-acknowledge-pending-confirmation",
+            "passed": true
+          },
+          {
+            "name": "consecutive-single-card-returns-preserve-other-members-and-old-replay",
+            "passed": true
+          },
+          {
+            "name": "m603-partial-original-card-resending-independent-confirmations",
+            "passed": true
+          },
+          {
+            "name": "m603-cancel-wrong-recall-before-ever-repacking",
+            "passed": true
+          },
+          {
+            "name": "m603-remove-real-audit-ack-loss-holds-current-membership",
+            "passed": true
+          },
+          {
+            "name": "m603-recall-real-audit-ack-loss-holds-current-membership",
+            "passed": true
+          },
+          {
+            "name": "m603-void-real-audit-ack-loss-holds-qso-and-retains-stock",
+            "passed": true
+          }
+        ],
+        "errorType": null,
+        "evidence": "m7-01-platform-20261101T115538Z.json"
+      },
+      {
+        "probe": "M1QsoProbeEndpoint-verify",
+        "httpStatus": 200,
+        "passed": true,
+        "checkCount": 14,
+        "checks": [
+          {
+            "name": "profile-concurrent-cas-and-create-replay",
+            "passed": true
+          },
+          {
+            "name": "profile-pending-audit-recovery",
+            "passed": true
+          },
+          {
+            "name": "default-activity-audit-failure-resumes-original-create",
+            "passed": true
+          },
+          {
+            "name": "concurrent-edit-cas-and-create-replay",
+            "passed": true
+          },
+          {
+            "name": "qso-edit-keeps-card-snapshots-independent",
+            "passed": true
+          },
+          {
+            "name": "legacy-first-edit-preserves-original-command",
+            "passed": true
+          },
+          {
+            "name": "qso-audit-before-write",
+            "passed": true
+          },
+          {
+            "name": "qso-ack-before-write",
+            "passed": true
+          },
+          {
+            "name": "qso-write-before-write",
+            "passed": true
+          },
+          {
+            "name": "qso-audit-after-commit",
+            "passed": true
+          },
+          {
+            "name": "qso-ack-after-commit",
+            "passed": true
+          },
+          {
+            "name": "qso-write-after-commit",
+            "passed": true
+          },
+          {
+            "name": "restart-pending-qso-fixture",
+            "passed": true
+          },
+          {
+            "name": "restart-incomplete-instance-fixture",
+            "passed": true
+          }
+        ],
+        "errorType": null,
+        "evidence": "m7-01-platform-20261101T115538Z.json"
+      },
+      {
+        "probe": "M3QsoProbeEndpoint-verify",
+        "httpStatus": 200,
+        "passed": true,
+        "checkCount": 4,
+        "checks": [
+          {
+            "name": "utc-inclusive-unlimited-combined-filters-total-stable-pagination",
+            "passed": true
+          },
+          {
+            "name": "complete-details-independent-card-activity-and-delete",
+            "passed": true
+          },
+          {
+            "name": "native-p02-read-operate-manage-and-current-grant-downgrade",
+            "passed": true
+          },
+          {
+            "name": "frequency-conflict-confirmation-create-edit-and-exact-decimals",
+            "passed": true
+          }
+        ],
+        "errorType": null,
+        "evidence": "m7-01-platform-20261101T114657Z.json"
+      },
+      {
+        "probe": "M5ReceivedProbeEndpoint-verify",
+        "httpStatus": 200,
+        "passed": true,
+        "checkCount": 7,
+        "checks": [
+          {
+            "name": "long-sequence-sorts-numerically",
+            "passed": true
+          },
+          {
+            "name": "instance-number-unique-including-soft-deletion",
+            "passed": true
+          },
+          {
+            "name": "nullable-current-and-historical-images-persist",
+            "passed": true
+          },
+          {
+            "name": "real-version-conflict-preserves-newer-record",
+            "passed": true
+          },
+          {
+            "name": "manual-audit-recovery-preserves-original-event",
+            "passed": true
+          },
+          {
+            "name": "received-write-before_write",
+            "passed": true
+          },
+          {
+            "name": "received-write-after_commit",
+            "passed": true
+          }
+        ],
+        "errorType": null,
+        "evidence": "m7-01-platform-20261101T115538Z.json"
+      },
+      {
+        "probe": "M2BureauProbeEndpoint-verify",
+        "httpStatus": 200,
+        "passed": true,
+        "checkCount": 6,
+        "checks": [
+          {
+            "name": "native-current-roles-and-service-permissions",
+            "passed": true
+          },
+          {
+            "name": "real-search-enabled-deleted-pending-indexes",
+            "passed": true
+          },
+          {
+            "name": "real-halo-object-version-cas",
+            "passed": true
+          },
+          {
+            "name": "audit-failure-before-append-and-same-jvm-idempotent-recovery",
+            "passed": true
+          },
+          {
+            "name": "audit-failure-after-append-and-same-jvm-idempotent-recovery",
+            "passed": true
+          },
+          {
+            "name": "pending-fixture-left-for-actual-halo-restart",
+            "passed": true
+          }
+        ],
+        "errorType": null,
+        "evidence": "m7-01-platform-20261101T115538Z.json"
+      },
+      {
+        "probe": "M2ReferenceProbeEndpoint-verify",
+        "httpStatus": 200,
+        "passed": true,
+        "checkCount": 29,
+        "checks": [
+          {
+            "name": "current-native-role-fixtures",
+            "passed": true
+          },
+          {
+            "name": "platform-multivalue-model-index-and-category",
+            "passed": true
+          },
+          {
+            "name": "platform-proposal-key-unique",
+            "passed": true
+          },
+          {
+            "name": "platform-profile-subject-unique",
+            "passed": true
+          },
+          {
+            "name": "shared-operator-private-instance-and-current-viewer-denial",
+            "passed": true
+          },
+          {
+            "name": "concurrent-qso-shared-profile-and-repeated-contribution",
+            "passed": true
+          },
+          {
+            "name": "frozen-unknown-adoption-keeps-old-qso-out-of-usage",
+            "passed": true
+          },
+          {
+            "name": "soft-delete-model-candidate-profile-preservation",
+            "passed": true
+          },
+          {
+            "name": "model-business-before-write",
+            "passed": true
+          },
+          {
+            "name": "model-business-after-commit",
+            "passed": true
+          },
+          {
+            "name": "model-audit-before-write",
+            "passed": true
+          },
+          {
+            "name": "model-audit-after-commit",
+            "passed": true
+          },
+          {
+            "name": "model-ack-before-write",
+            "passed": true
+          },
+          {
+            "name": "model-ack-after-commit",
+            "passed": true
+          },
+          {
+            "name": "qso-business-before-write",
+            "passed": true
+          },
+          {
+            "name": "qso-business-after-commit",
+            "passed": true
+          },
+          {
+            "name": "qso-audit-before-write",
+            "passed": true
+          },
+          {
+            "name": "qso-audit-after-commit",
+            "passed": true
+          },
+          {
+            "name": "qso-audit_ack-before-write",
+            "passed": true
+          },
+          {
+            "name": "qso-audit_ack-after-commit",
+            "passed": true
+          },
+          {
+            "name": "qso-shared_business-before-write",
+            "passed": true
+          },
+          {
+            "name": "qso-shared_business-after-commit",
+            "passed": true
+          },
+          {
+            "name": "qso-shared_audit-before-write",
+            "passed": true
+          },
+          {
+            "name": "qso-shared_audit-after-commit",
+            "passed": true
+          },
+          {
+            "name": "qso-shared_ack-before-write",
+            "passed": true
+          },
+          {
+            "name": "qso-shared_ack-after-commit",
+            "passed": true
+          },
+          {
+            "name": "qso-reference_ack-before-write",
+            "passed": true
+          },
+          {
+            "name": "qso-reference_ack-after-commit",
+            "passed": true
+          },
+          {
+            "name": "pending-reference-left-for-actual-halo-restart",
+            "passed": true
+          }
+        ],
+        "errorType": null,
+        "evidence": "m7-01-platform-20261101T114657Z.json"
+      }
+    ]
+  },
+  "runs": [
+    {
+      "label": "new-http",
+      "evidence": "m7-01-http-20261101T095108Z.json",
+      "passed": true,
+      "checks": 52,
+      "passedChecks": 52
+    },
+    {
+      "label": "old-restored-readback",
+      "evidence": "m7-01-readback-20261101T095322Z.json",
+      "passed": true,
+      "checks": 251,
+      "passedChecks": 251
+    },
+    {
+      "label": "desktop-workflow",
+      "evidence": "m7-01-desktop-20261101T095645Z.json",
+      "passed": true,
+      "checks": 6,
+      "passedChecks": 6
+    },
+    {
+      "label": "navigation-defect",
+      "evidence": "m7-01-navigation-20261101T100601Z.json",
+      "passed": false,
+      "checks": 4,
+      "passedChecks": 2
+    },
+    {
+      "label": "new-parcel-flow",
+      "evidence": "m7-01-parcel-flow-20261101t115204z.json",
+      "passed": true,
+      "checks": 287,
+      "passedChecks": 287
+    },
+    {
+      "label": "new-parcel-readback",
+      "evidence": "m7-01-parcel-readback-20261101t120427z.json",
+      "passed": true,
+      "checks": 251,
+      "passedChecks": 251
+    },
+    {
+      "label": "real-restart",
+      "evidence": "m7-01-restart-20261101T115858Z.json",
+      "passed": true,
+      "checks": 22,
+      "passedChecks": 22
+    },
+    {
+      "label": "native-authority",
+      "evidence": "m7-01-authority-20261101T120241Z.json",
+      "passed": true,
+      "checks": 54,
+      "passedChecks": 54
+    },
+    {
+      "label": "shared-stock-images",
+      "evidence": "m7-01-shared-stock-20261101t121546z.json",
+      "passed": true,
+      "checks": 110,
+      "passedChecks": 110
+    },
+    {
+      "label": "parcel-ui",
+      "evidence": "m7-01-parcel-ui-browser-20261101T120556Z.json",
+      "passed": true,
+      "checks": 34,
+      "passedChecks": 34
+    },
+    {
+      "label": "settled-card-page",
+      "evidence": "m7-01-desktop-settled-20261101T122622Z.json",
+      "passed": true,
+      "checks": 1,
+      "passedChecks": 1
+    },
+    {
+      "label": "merge-fill",
+      "evidence": "m7-01-merge-fill-20261101T121953Z.json",
+      "passed": true,
+      "checks": 139,
+      "passedChecks": 139
+    },
+    {
+      "label": "export",
+      "evidence": "m7-01-export-20261101T122133Z.json",
+      "passed": true,
+      "checks": 62,
+      "passedChecks": 62
+    },
+    {
+      "label": "multi-qso-build",
+      "evidence": "m7-01-card-build-20261101T122308Z.json",
+      "passed": true,
+      "checks": 172,
+      "passedChecks": 172
+    },
+    {
+      "label": "routes",
+      "evidence": "m7-01-routes-20261101t123753z.json",
+      "passed": true,
+      "checks": 386,
+      "passedChecks": 386
+    },
+    {
+      "label": "qso-fields",
+      "evidence": "m7-01-qso-fields-20261101T124234Z.json",
+      "passed": true,
+      "checks": 38,
+      "passedChecks": 38
+    },
+    {
+      "label": "import-formats",
+      "evidence": "m7-01-import-formats-20261101T124749Z.json",
+      "passed": true,
+      "checks": 66,
+      "passedChecks": 66
+    },
+    {
+      "label": "page-loading",
+      "evidence": "m7-01-pages-20261101T125249Z.json",
+      "passed": true,
+      "checks": 27,
+      "passedChecks": 27
+    },
+    {
+      "label": "navigation-regression",
+      "evidence": "m7-01-navigation-20261101T131304Z.json",
+      "passed": true,
+      "checks": 10,
+      "passedChecks": 10
+    },
+    {
+      "label": "post-menu-restart-readback",
+      "evidence": "m7-01-parcel-readback-20261101t131506z.json",
+      "passed": true,
+      "checks": 251,
+      "passedChecks": 251
+    }
+  ],
+  "excludedScopes": [
+    "backend narrow layout",
+    "N1MM receiver validation"
+  ],
+  "knownDefects": [],
+  "resolvedDefects": [
+    "M701-D01"
+  ],
+  "environmentEvidence": "m7-01-menu-environment-20261101.json"
+}

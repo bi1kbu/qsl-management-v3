@@ -1,0 +1,308 @@
+{
+  "base": "http://127.0.0.1:8092",
+  "version": "3.0.0-m6.5.0",
+  "passed": false,
+  "errorType": "AssertionError",
+  "checks": [
+    {
+      "check": "create export fixture",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create isolation fixture",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create synthetic QSO",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create synthetic QSO",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create synthetic QSO",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create synthetic QSO",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create synthetic QSO",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create synthetic QSO",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create synthetic QSO",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create synthetic QSO",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create synthetic QSO",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create synthetic QSO",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create synthetic QSO",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create synthetic QSO",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create synthetic QSO",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create synthetic QSO",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create synthetic QSO",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create synthetic QSO",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create synthetic QSO",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create synthetic QSO",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create synthetic QSO",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create synthetic QSO",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create synthetic QSO",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create synthetic QSO",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "controlled export HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "preview ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "owner can preview selected QSO",
+      "passed": true
+    },
+    {
+      "check": "download ADI",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "download ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "runtime pinyin dictionary and standard ASCII ADI preserve actual UTC facts",
+      "passed": true
+    },
+    {
+      "check": "preview ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "download ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "temporary ASCII correction is applied after preview",
+      "passed": true
+    },
+    {
+      "check": "preview ADX",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "download ADX",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ADX keeps Unicode in international field",
+      "passed": true
+    },
+    {
+      "check": "controlled export HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "preview, corrections and downloads do not change QSO facts or version",
+      "passed": true
+    },
+    {
+      "check": "preview ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "all filtered results include records beyond a 20-row page",
+      "passed": true
+    },
+    {
+      "check": "download ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "complete filtered download is not truncated",
+      "passed": true
+    },
+    {
+      "check": "preview ADX",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "different ordinary Chinese and independent international original block ADX",
+      "passed": true
+    },
+    {
+      "check": "download ADX",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "preview ADX",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "preview ADI",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "preview ADI",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "preview ADI",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "preview ADI",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "preview ADI",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "preview ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "controlled export HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "download ADI",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "controlled export HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "preview ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "download ADI",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "P02 management explicitly exports a soft-deleted QSO",
+      "passed": true
+    },
+    {
+      "check": "preview ADI",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "download ADI",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "controlled export HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "important export reads have persisted audit events",
+      "passed": false
+    }
+  ]
+}

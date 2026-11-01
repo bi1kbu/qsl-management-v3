@@ -114,7 +114,7 @@ public class M1ParcelProbeEndpoint implements CustomEndpoint {
                     () -> failure(actor, instanceId, action, phase, false));
             }
         }
-        check(checks, started, "blocked-instance-invalidates-original-link", () -> blocked(actor));
+        check(checks, started, "blocked-instance-keeps-existing-card-receipt", () -> blocked(actor));
         check(checks, started, "restart-pending-dispatch-and-receipt", this::restartFixtures);
         lastReport = new Report(started, Instant.now(), true, List.copyOf(checks));
         return lastReport;
@@ -239,7 +239,7 @@ public class M1ParcelProbeEndpoint implements CustomEndpoint {
             : action.equals("DISPATCH") ? current.getSpec().dispatch().at()
             : current.getSpec().groups().getFirst().receipt().at();
         var matched = events(id, occurred).stream().filter(event -> event.action().equals(action)).toList();
-        ensure(matched.size() == 1 && (pending == null || matched.getFirst().equals(pending)),
+        ensure(matched.size() == 1 && (pending == null || matched.getFirst().withRecordedAt(null).equals(pending.withRecordedAt(null))),
             "重试丢失、替换或重复原操作审计事件");
         unchanged(actor, fixture);
         return Map.of("callsignId", instanceId, "parcelId", id, "action", action, "phase", phase,
@@ -262,22 +262,22 @@ public class M1ParcelProbeEndpoint implements CustomEndpoint {
             actor.username(), Instant.now(), original.ownerAccountCreatedAt(), original.grantGeneration()));
         await(client.update(instance));
         try {
-            expectStatus(404, () -> await(service.publicView(credentials)));
-            expectStatus(404, () -> await(service.confirm(credentials)));
+            ensure(await(service.publicView(credentials)).confirmedAt() == null, "封锁不能阻断已有卡片的公开查看，也不能被动确认");
+            ensure(await(service.confirm(credentials)).confirmedAt() != null, "封锁后已有卡片仍应允许主动确认");
         } finally {
             var current = await(client.get(CallsignInstance.class, instanceId));
             current.setSpec(original);
             await(client.update(current));
         }
-        ensure(await(service.publicView(credentials)).confirmedAt() == null, "解除封锁后原链接不可用或被动确认");
+        ensure(await(service.publicView(credentials)).confirmedAt() != null, "解除封锁不能清空已有确认");
         ensure(await(service.confirm(credentials)).confirmedAt() != null, "解除封锁后原链接不能主动确认");
         unchanged(actor, fixture);
         return Map.of("callsignId", instanceId, "parcelId", sent.parcelId(),
-            "blockedGetStatus", 404, "blockedConfirmStatus", 404, "originalTokenWorksAfterUnblock", true);
+            "blockedGetStatus", 200, "blockedConfirmStatus", 200, "originalTokenWorksAfterUnblock", true);
     }
 
     private Map<String, Object> restartFixtures() {
-        var owner = new Actor("m0-owner-a", false, true, true);
+        var owner = new Actor("m701-probe-owner", false, true, true);
         String instanceId = instance(owner);
         var dispatchFixture = fixture(owner, instanceId);
         var parcel = await(parcels(client).create(owner, instanceId, dispatchFixture.command()));

@@ -5,6 +5,7 @@ import { RouterView } from 'vue-router'
 import './style.css'
 
 const permissions = ['plugin:qsl-management:use']
+const siteAuditPermissions = ['plugin:qsl-management:site-audit']
 
 export default definePlugin({
   routes: [
@@ -478,7 +479,7 @@ export default definePlugin({
         component: () => import('./views/SiteAuditLayout.vue'),
         meta: {
           title: '全站审计',
-          permissions: ['plugin:qsl-management:site-audit'],
+          permissions: siteAuditPermissions,
           menu: {
             name: '全站审计',
             group: '团队（站点）',
@@ -496,13 +497,21 @@ export default definePlugin({
             path: 'logs',
             name: 'QslSiteAuditLog',
             component: () => import('./views/SiteAuditLog.vue'),
-            meta: { title: '全站系统日志', menu: { name: '全站系统日志', priority: 10 } },
+            meta: {
+              title: '全站系统日志',
+              permissions: siteAuditPermissions,
+              menu: { name: '全站系统日志', priority: 10 },
+            },
           },
           {
             path: 'qsos',
             name: 'QslSiteQsosSection',
             component: RouterView,
-            meta: { title: '分呼号通联记录', menu: { name: '分呼号通联记录', priority: 20 } },
+            meta: {
+              title: '分呼号通联记录',
+              permissions: siteAuditPermissions,
+              menu: { name: '分呼号通联记录', priority: 20 },
+            },
             children: [
               {
                 path: '',
@@ -523,7 +532,11 @@ export default definePlugin({
             path: 'cards',
             name: 'QslSiteCardsSection',
             component: RouterView,
-            meta: { title: '分呼号卡片纪录', menu: { name: '分呼号卡片纪录', priority: 30 } },
+            meta: {
+              title: '分呼号卡片纪录',
+              permissions: siteAuditPermissions,
+              menu: { name: '分呼号卡片纪录', priority: 30 },
+            },
             children: [
               {
                 path: '',

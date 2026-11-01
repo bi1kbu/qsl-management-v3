@@ -73,7 +73,7 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
             ? Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "本进程尚无包裹探针结果")) : response(lastReport))).build();
     }
     private Mono<Actor> administrator(ServerRequest request) {
-        if (request.uri().getPort() != 8091) { return Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "此探针仅在8091可用")); }
+        if (request.uri().getPort() != 8091 && request.uri().getPort() != 8092) { return Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "此探针仅在8091/8092测试实例可用")); }
         return access.currentActor().flatMap(callsigns::requireParcelAdministrator);
     }
     private Report verify(Actor actor) {
@@ -233,7 +233,7 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
         ensure(!await(client.get(Parcel.class, id)).auditPending(), "跨实例待补未全部恢复");
         ensure(spec.equals(JsonUtils.objectToJson(await(client.get(Parcel.class, id)).getSpec())), "补记修改了包裹业务或令牌");
         var day = await(client.get(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(pending.getFirst().occurredAt()))));
-        for (var event : pending) { ensure(day.getSpec().entries().stream().filter(value -> value.id().equals(event.id())).toList().equals(List.of(event)),
+        for (var event : pending) { ensure(day.getSpec().entries().stream().filter(value -> value.id().equals(event.id())).map(value -> value.withRecordedAt(null)).toList().equals(List.of(event.withRecordedAt(null))),
             "原事件身份、内容、操作者或时间未精确保留"); }
         return Map.of("durableInstanceEvents", 2, "exactOriginalEvents", true, "specAndTokensUnchanged", true, "sameJvmRecovery", true);
     }
@@ -266,7 +266,7 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
         ensure(await(fresh.confirm(a)).confirmedAt().equals(originalA), "A自身恢复改变原确认时间");
         ensure(await(fresh.confirm(b)).confirmedAt().equals(originalB), "B恢复后重放改变原确认时间");
         var day = await(client.get(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(pending.occurredAt()))));
-        ensure(day.getSpec().entries().stream().filter(event -> event.id().equals(pending.id())).toList().equals(List.of(pending)), "A事件未精确保留或重复追加");
+        ensure(day.getSpec().entries().stream().filter(event -> event.id().equals(pending.id())).map(event -> event.withRecordedAt(null)).toList().equals(List.of(pending.withRecordedAt(null))), "A事件未精确保留或重复追加");
         return Map.of("otherConfirmedGroupReplayRejected", true, "pendingEventUnchanged", true,
             "originalGroupTimesRetained", true, "originalEventCount", 1, "sameJvmRecovery", true);
     }

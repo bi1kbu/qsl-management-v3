@@ -1,0 +1,223 @@
+{
+  "base": "http://127.0.0.1:8092",
+  "version": "3.0.0-m6.5.0",
+  "passed": true,
+  "checks": [
+    {
+      "check": "create dedicated old account: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "create dedicated new account: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "create dedicated operator account: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "create dedicated instance A: HTTP 201",
+      "passed": true
+    },
+    {
+      "check": "create dedicated instance B: HTTP 201",
+      "passed": true
+    },
+    {
+      "check": "create dedicated instance C: HTTP 201",
+      "passed": true
+    },
+    {
+      "check": "create immutable handover business reference: HTTP 201",
+      "passed": true
+    },
+    {
+      "check": "grant native operator: HTTP 201",
+      "passed": true
+    },
+    {
+      "check": "existing operator session has access: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "change dedicated native role: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "role change leaves previous grant ineffective: HTTP 403",
+      "passed": true
+    },
+    {
+      "check": "change dedicated native role: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "role change leaves previous grant ineffective: HTTP 403",
+      "passed": true
+    },
+    {
+      "check": "native authority request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "restoring operator role does not silently restore sharing",
+      "passed": true
+    },
+    {
+      "check": "owner explicitly renews sharing: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "renewed sharing works: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "owner revokes sharing: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "revoked sharing denied in existing login session: HTTP 403",
+      "passed": true
+    },
+    {
+      "check": "native authority request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "native authority request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "change dedicated native role: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "owner downgrade suspends implicit rights: HTTP 403",
+      "passed": true
+    },
+    {
+      "check": "independent collaborator survives owner downgrade: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "change dedicated native role: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "native authority request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "restored owner role resumes ownership",
+      "passed": true
+    },
+    {
+      "check": "disable only dedicated owner: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "disabled owner existing session denied: HTTP 401",
+      "passed": true
+    },
+    {
+      "check": "collaborator remains valid while owner disabled: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "reenable dedicated owner: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "enabled owner access restored: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "native authority request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "native authority request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "explicit current-identity handover: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "handover preserves instance ID and names the current owner",
+      "passed": true
+    },
+    {
+      "check": "previous owner loses ownership access: HTTP 403",
+      "passed": true
+    },
+    {
+      "check": "handover revokes all previous sharing: HTTP 403",
+      "passed": true
+    },
+    {
+      "check": "new owner retains original independent instance: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "native authority request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "handover preserves QSO content, original creator, timestamps and version",
+      "passed": true
+    },
+    {
+      "check": "superuser cannot read QSO through another instance: HTTP 404",
+      "passed": true
+    },
+    {
+      "check": "superuser cannot migrate QSO by changing path and submitted instance: HTTP 404",
+      "passed": true
+    },
+    {
+      "check": "native authority request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "delete dedicated owner account: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "native deletion completed before same-name recreation",
+      "passed": true
+    },
+    {
+      "check": "create dedicated old account: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "native authority request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "same-name recreation has a different native account identity",
+      "passed": true
+    },
+    {
+      "check": "same-name new account cannot inherit old instance: HTTP 403",
+      "passed": true
+    },
+    {
+      "check": "native authority request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "native authority request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "explicit current-identity handover: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "explicit rebind allows new account identity: HTTP 200",
+      "passed": true
+    }
+  ]
+}

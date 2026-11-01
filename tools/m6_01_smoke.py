@@ -210,9 +210,9 @@ def add(f, parcel, groups, body=None, site=False, user=None, statuses=(200,)):
 
 
 def return_card(f, parcel, card, body=None, site=False, user=None, statuses=(200,)):
-    return f.call('POST', f.path('parcels', parcel['parcelId'], site=site) + '/return-card',
+    return f.call('POST', f.path('parcels', parcel['parcelId'], site=site) + '/remove-card',
                   body or {'requestId': token(), 'version': parcel['version'], **ref(card)}, statuses,
-                  'return one selected Card without changing other members', user=user)
+                  'move one made Card out without changing other members or its frozen production', user=user)
 
 
 def receipt(f, parcel, item, index=0, site=False, user=None):
@@ -227,7 +227,7 @@ def receipt(f, parcel, item, index=0, site=False, user=None):
 
 def confirm(f, row, expected_ids):
     before = f.call('POST', PUBLIC + '/view', row['body'], public=True, label='anonymous reads one current group')
-    f.check(set(before) == {'senderCallsign', 'recipientCallsign', 'cards', 'confirmedAt'}
+    f.check(set(before) == {'senderCallsign', 'recipientCallsign', 'cards', 'confirmedAt', 'hasSubsequentShipment'}
             and {value['cardId'] for value in before['cards']} == set(expected_ids),
             'public receipt contains exactly its own selected Card set and no group structure or contact data')
     f.check(all(set(value) == {'cardId', 'qsos', 'type', 'exchangeDate', 'exchangeTime'}
@@ -253,8 +253,9 @@ def grant(f, level, current=None):
 def change_role(f, roles):
     f.call('POST', CONSOLE + '/users/' + f.operator['name'] + '/permissions', {'roles': roles}, admin=True,
            label='change only the newly provisioned operator native role')
-    native.SESSIONS.pop((BASE, f.operator['name']), None)
-    (ROOT / '.dev' / (f.operator['name'] + '.cookies')).unlink(missing_ok=True)
+    native.SESSIONS.pop((f.read_base, f.operator['name']), None)
+    cookie_prefix = 'm0-restore-' if f.read_base.endswith(':8092') else ''
+    (ROOT / '.dev' / (cookie_prefix + f.operator['name'] + '.cookies')).unlink(missing_ok=True)
     time.sleep(2)
 
 
@@ -388,7 +389,7 @@ def direct_flow(f, a, ea):
     parcel = add(f, parcel, [group(f, 0, Y, [a[2]])])
     historical_group = next(row['groupId'] for row in parcel['groups'] if row['recipientCallsign'] == Y)
 
-    f.step = 'two consecutive returns and historical empty group isolation'
+    f.step = 'two consecutive removals and historical empty group isolation'
     first_command = {'requestId': token(), 'version': parcel['version'], **ref(a[0])}
     parcel = return_card(f, parcel, a[0], body=first_command)
     parcel = return_card(f, parcel, a[1])
@@ -406,7 +407,7 @@ def direct_flow(f, a, ea):
     parcel = return_card(f, parcel, a[2])
     f.check(any(row['groupId'] == historical_group and not row['active'] and row['cardIds'] == [] for row in parcel['groups']),
             'returning the last Card keeps a historical empty group with no current members')
-    a[2] = action(f, f.get('cards', a[2]['cardId']), 'complete')
+    a[2] = f.get('cards', a[2]['cardId'])
     add(f, parcel, [group(f, 0, X, [a[2]], 'chosen-manually@example.invalid')], statuses=(409,))
     parcel = add(f, parcel, [group(f, 0, Y, [a[2]])])
     current = next(row for row in parcel['groups'] if row['recipientCallsign'] == Y and row['active'])
@@ -475,13 +476,11 @@ def mixed_flow(f, a, b, eb, direct_eye, direct):
     create_parcel(f, command([group(f, 1, X, [b[1]])], 'BUREAU', updated), site=True, statuses=(409,))
     original_return = {'requestId': token(), 'version': mixed['version'], **ref(b[0])}
     mixed = return_card(f, mixed, b[0], body=original_return, site=True)
-    f.check(f.call('POST', f.path('parcels', mixed['parcelId'], site=True) + '/resume-return',
-            label='superuser may safely revisit the completed cross-instance return task') == mixed,
-            'cross-instance return completion retains the original task identity on idempotent continuation')
-    b[0] = action(f, f.get('cards', b[0]['cardId']), 'complete')
+
+    b[0] = f.get('cards', b[0]['cardId'])
     mixed = add(f, mixed, [group(f, 1, X, [b[0]], 'b-hidden@example.invalid')], site=True)
     f.check(return_card(f, mixed, b[0], body=original_return, site=True) == mixed,
-            'an old completed cross-instance return cannot remove a later explicitly remade and appended Card')
+            'an old completed cross-instance return cannot remove a later explicitly re-appended frozen Card')
 
     f.step = 'scoped mixed-parcel reads, private email isolation and whole-parcel permissions'
     shared = grant(f, 'READ')
@@ -504,8 +503,8 @@ def mixed_flow(f, a, b, eb, direct_eye, direct):
            statuses=(409,), label='undispatched parcel offers no receipt link even for its own group')
     for method, path, payload in (
         ('PUT', target, edit_command(mixed)), ('POST', target + '/dispatch', {'version': mixed['version'], 'method': 'POST'}),
-        ('POST', target + '/return-card', {'requestId': token(), 'version': mixed['version'], **ref(a[3])}),
-        ('POST', target + '/resume-return', None), ('POST', target + '/retry-audit', None)):
+        ('POST', target + '/remove-card', {'requestId': token(), 'version': mixed['version'], **ref(a[3])}),
+        ('POST', target + '/retry-audit', None)):
         f.call(method, path, payload, (403,), 'ordinary owner of both instances cannot perform a whole mixed-parcel operation')
     shared = grant(f, 'OPERATE', shared)
     add(f, mixed, [group(f, 0, X, [a[5]], 'a-private@example.invalid')], user=f.operator, statuses=(403,))

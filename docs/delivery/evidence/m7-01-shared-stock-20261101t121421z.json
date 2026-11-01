@@ -1,0 +1,17 @@
+{
+  "base": "http://127.0.0.1:8092",
+  "version": "3.0.0-m6.5.0",
+  "passed": false,
+  "checks": [
+    {
+      "check": "create isolated AC12 instance",
+      "status": 400,
+      "passed": false
+    },
+    {
+      "check": "fresh M701 current parcel flow",
+      "passed": false,
+      "errorType": "AssertionError"
+    }
+  ]
+}

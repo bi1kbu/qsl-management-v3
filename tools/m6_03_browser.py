@@ -13,12 +13,18 @@ from m5_03_smoke import write_json
 from m6_01_smoke import PUBLIC, token
 
 
-async def main(run, fixture_run):
-    source = json.loads((ROOT / '.dev' / f'm6-01-{fixture_run}-fixture.json').read_text(encoding='utf-8'))
-    user = json.loads((ROOT / '.dev/m2-03-fixture.json').read_text(encoding='utf-8'))['users']['owner']
-    assert source['complete'] and source['base'] == BASE == 'http://127.0.0.1:8091'
-    evidence = ROOT / 'docs/delivery/evidence' / f'm6-03-browser-{run}.json'
-    private = ROOT / '.dev' / f'm6-03-browser-{run}.json'
+async def main(run, fixture_run=None, *, source=None, user=None, base=BASE,
+               evidence_prefix='m6-03', cookie_path=None):
+    source = source if source is not None else json.loads((ROOT / '.dev' / f'm6-01-{fixture_run}-fixture.json').read_text(encoding='utf-8'))
+    user = user if user is not None else json.loads((ROOT / '.dev/m2-03-fixture.json').read_text(encoding='utf-8'))['users']['owner']
+    if base == 'http://127.0.0.1:8092':
+        from m6_05_lifecycle import target
+        target()
+    else:
+        assert base == 'http://127.0.0.1:8091'
+    assert source['complete'] and source['base'] == base
+    evidence = ROOT / 'docs/delivery/evidence' / f'{evidence_prefix}-browser-{run}.json'
+    private = ROOT / '.dev' / f'{evidence_prefix}-browser-{run}.json'
     assert not evidence.exists() and not private.exists()
     scope = source['scopes'][0]
     prefix = API + '/instances/' + scope
@@ -32,7 +38,7 @@ async def main(run, fixture_run):
     def call(method, path, body=None, public=False):
         assert path.startswith(prefix + '/') or public and path.startswith(PUBLIC + '/')
         with redirect_stdout(io.StringIO()):
-            status, value = request(method, path, body, user=None if public else user)
+            status, value = request(method, path, body, user=None if public else user, base=base)
         trace.append({'method': method, 'path': path, 'body': body, 'status': status, 'response': value})
         check(status in (200, 201), method + ' UI fixture API')
         return value
@@ -50,13 +56,14 @@ async def main(run, fixture_run):
         return parcel
 
     def parcel_url(parcel):
-        return BASE + '/console/qsl-cards/parcels/' + parcel['parcelId'] + '?callsignId=' + scope
+        return base + '/console/qsl-cards/parcels/' + parcel['parcelId'] + '?callsignId=' + scope
 
     def card_url(card):
-        return BASE + '/console/qsl-cards/records/' + card['cardId'] + '?callsignId=' + scope
+        return base + '/console/qsl-cards/records/' + card['cardId'] + '?callsignId=' + scope
 
     async def capture(page, name):
-        target = ROOT / 'docs/delivery/evidence' / f'm6-03-{run}-{name}.png'
+        await expect(page.get_by_text('正在加载...', exact=True)).to_have_count(0)
+        target = ROOT / 'docs/delivery/evidence' / f'{evidence_prefix}-{run}-{name}.png'
         await page.screenshot(path=str(target), full_page=True)
         shots.append(target.name)
 
@@ -76,7 +83,7 @@ async def main(run, fixture_run):
         received = create_parcel(cards[1], True)
         pending = create_parcel(cards[2])
         capability = call('GET', prefix + '/parcels/' + received['parcelId'] + '/receipt-link?groupId=' + received['groups'][0]['groupId'])
-        jar = http.cookiejar.LWPCookieJar(str(ROOT / '.dev' / (user['name'] + '.cookies')))
+        jar = http.cookiejar.LWPCookieJar(str(cookie_path or ROOT / '.dev' / (user['name'] + '.cookies')))
         jar.load(ignore_discard=True)
         async with async_playwright() as playwright:
             browser = await playwright.chromium.launch(channel='msedge', headless=True)
@@ -138,7 +145,7 @@ async def main(run, fixture_run):
             public_context = await browser.new_context(viewport={'width': 375, 'height': 812}, locale='zh-CN')
             public_page = await public_context.new_page()
             public_page.on('pageerror', lambda error: errors.append({'stage': stage, 'type': 'public-pageerror', 'message': str(error)}))
-            await public_page.goto(BASE + capability['path'])
+            await public_page.goto(base + capability['path'])
             await public_page.locator('#confirm').click()
             await public_page.locator('#submit').click()
             await expect(public_page.locator('#time-settings')).to_be_visible()
@@ -159,7 +166,7 @@ async def main(run, fixture_run):
             await expect(public_page.locator('#action')).to_be_hidden()
             await capture(public_page, 'receipt-after-void-375')
             old = source['publicReceipts'][0]['body']
-            await public_page.goto(BASE + PUBLIC + '#' + '/'.join(old[k] for k in ('parcelId', 'groupId', 'token')))
+            await public_page.goto(base + PUBLIC + '#' + '/'.join(old[k] for k in ('parcelId', 'groupId', 'token')))
             await expect(public_page.locator('#resend-note')).to_be_visible()
             check(await public_page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'public resend notice fits 375px')
             await capture(public_page, 'old-receipt-resend-375')
@@ -172,7 +179,7 @@ async def main(run, fixture_run):
     finally:
         write_json(private, {'passed': passed, 'stage': stage, 'trace': trace, 'errors': errors})
         write_json(evidence, {'passed': passed, 'stage': stage, 'checks': checks, 'screenshots': shots, 'errorCount': len(errors)})
-        print('M603 browser', 'PASS' if passed else 'FAIL', len(checks), stage)
+        print(evidence_prefix + ' browser', 'PASS' if passed else 'FAIL', len(checks), stage)
     return passed
 
 

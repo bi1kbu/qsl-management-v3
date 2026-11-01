@@ -1,0 +1,42 @@
+{
+  "base": "http://127.0.0.1:8092",
+  "passed": true,
+  "checks": [
+    {
+      "name": "owner全站核查实例接口拒绝非超管",
+      "passed": true,
+      "status": 403,
+      "ac": [
+        "AC-23"
+      ]
+    },
+    {
+      "name": "owner侧栏不显示超管全站审计入口",
+      "passed": true,
+      "visibleMenuLabels": [],
+      "ac": [
+        "AC-23",
+        "AC-24"
+      ]
+    },
+    {
+      "name": "reader全站核查实例接口拒绝非超管",
+      "passed": true,
+      "status": 403,
+      "ac": [
+        "AC-23"
+      ]
+    },
+    {
+      "name": "reader侧栏不显示超管全站审计入口",
+      "passed": true,
+      "visibleMenuLabels": [],
+      "ac": [
+        "AC-23",
+        "AC-24"
+      ]
+    }
+  ],
+  "acceptedEvidence": false,
+  "invalidatedReason": "早版只查a[href]，未验证页面已加载且Halo菜单不一定是a元素；该结果不作为验收通过证据，以新版具名菜单检查为准。"
+}

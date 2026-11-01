@@ -1,0 +1,186 @@
+{
+  "base": "http://127.0.0.1:8092",
+  "version": "3.0.0-m6.5.0",
+  "passed": true,
+  "errorType": null,
+  "checks": [
+    {
+      "check": "controlled HTTP",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "field options reachable by native owner role",
+      "passed": true
+    },
+    {
+      "check": "anonymous field options denied",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "check": "create complete QSO",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "single equipment and actual power retained",
+      "passed": true
+    },
+    {
+      "check": "exact numbers and unknown end date survive actual storage",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "complete create replay is idempotent",
+      "passed": true
+    },
+    {
+      "check": "conflicting frequency requires explicit confirmation",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "confirmed conflict preserves both original facts",
+      "passed": true
+    },
+    {
+      "check": "invalid query rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid query rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "invalid query rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "inclusive arbitrary UTC span combines exact filters before pagination",
+      "passed": true
+    },
+    {
+      "check": "unshared operator cannot read QSO",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "P02 operate cannot read hidden records",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "P02 operate cannot soft delete",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "new activity persists independent category candidates without legacy template",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "published single template input is converted to a candidate without losing values",
+      "passed": true
+    },
+    {
+      "check": "duplicate category candidates rejected",
+      "status": 400,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "independent activity move preserves complete facts",
+      "passed": true
+    },
+    {
+      "check": "stale activity version rejected",
+      "status": 409,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "original create replay after move returns current record",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "hidden detail denied to operator",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "management hidden list retains complete record",
+      "passed": true
+    },
+    {
+      "check": "controlled HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ordinary list excludes deleted record",
+      "passed": true
+    },
+    {
+      "check": "deleted QSO cannot change activity",
+      "status": 409,
+      "passed": true
+    }
+  ]
+}

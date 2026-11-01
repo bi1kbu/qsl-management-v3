@@ -139,8 +139,8 @@ public class M4CardBuildProbeEndpoint implements CustomEndpoint {
     }
 
     private static Mono<Void> onlyProbePort(ServerRequest request) {
-        return request.uri().getPort() == 8091 ? Mono.empty() : Mono.error(
-            new ResponseStatusException(HttpStatus.NOT_FOUND, "此探针仅在 8091 测试实例可用"));
+        return (request.uri().getPort() == 8091 || request.uri().getPort() == 8092) ? Mono.empty() : Mono.error(
+            new ResponseStatusException(HttpStatus.NOT_FOUND, "此探针仅在8091/8092测试实例可用"));
     }
 
     private Report verify() {

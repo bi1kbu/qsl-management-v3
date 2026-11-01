@@ -153,7 +153,7 @@ public class M1ProductionProbeEndpoint implements CustomEndpoint {
                 && java.util.Objects.equals(current.getProduction(), stored.getProduction()), "补记改变了原业务事实");
         }
         var matched = events(id, current.getSpec().updatedAt()).stream().filter(event -> event.id().equals(eventId)).toList();
-        ensure(matched.size() == 1 && (pending == null || matched.getFirst().equals(pending)), "补记丢失、重复或替换原事件");
+        ensure(matched.size() == 1 && (pending == null || matched.getFirst().withRecordedAt(null).equals(pending.withRecordedAt(null))), "补记丢失、重复或替换原事件");
         unchangedDependencies(actor, fixture);
         if (completion) {
             var replay = action(resumed, actor, fixture, true);
@@ -186,9 +186,9 @@ public class M1ProductionProbeEndpoint implements CustomEndpoint {
         var other = completion
             ? second.complete(actor, fixture.callsignId(), original.cardId(),
                 new CardModels.CompleteCard(original.version(), Card.ProductionMethod.HANDWRITTEN))
-            : second.edit(actor, fixture.callsignId(), original.cardId(), edit(original.version(), "BG4BBB"));
+            : second.edit(actor, fixture.callsignId(), original.cardId(), edit(original.version(), "核对地点B"));
         var results = await(Mono.zip(first.edit(actor, fixture.callsignId(), original.cardId(),
-            edit(original.version(), "BG4AAA")).materialize(), other.materialize()));
+            edit(original.version(), "核对地点A")).materialize(), other.materialize()));
         var signals = List.of(results.getT1(), results.getT2());
         ensure(signals.stream().filter(signal -> signal.isOnNext()).count() == 1, "同版本卡片写入应只有一个成功");
         var failure = signals.stream().filter(signal -> signal.isOnError()).findFirst().orElseThrow().getThrowable();
@@ -213,7 +213,7 @@ public class M1ProductionProbeEndpoint implements CustomEndpoint {
     }
 
     private Map<String, Object> restartFixture() {
-        var owner = new Actor("m0-owner-a", false, true, true);
+        var owner = new Actor("m701-probe-owner", false, true, true);
         String instanceId = instance(owner);
         var edit = fixture(owner, instanceId);
         var complete = fixture(owner, instanceId);
@@ -267,12 +267,12 @@ public class M1ProductionProbeEndpoint implements CustomEndpoint {
         return await(completion
             ? service.complete(actor, fixture.callsignId(), fixture.card().cardId(),
                 new CardModels.CompleteCard(fixture.card().version(), Card.ProductionMethod.EXTERNAL_PRINT))
-            : service.edit(actor, fixture.callsignId(), fixture.card().cardId(), edit(fixture.card().version(), "TEST-DX-EDIT")));
+            : service.edit(actor, fixture.callsignId(), fixture.card().cardId(), edit(fixture.card().version(), "核对后的通联地点")));
     }
 
-    private static CardModels.EditCard edit(Long version, String call) {
-        return new CardModels.EditCard(version, "2026-10-19", "00:00", "TEST-M103/P", call,
-            "SSB", "20m", null, "北京", null, null, "制卡测试通信地址", null,
+    private static CardModels.EditCard edit(Long version, String qth) {
+        return new CardModels.EditCard(version, "2026-10-19", "00:00", "TEST-M103/P", "BG4ABC",
+            "SSB", "20m", null, "北京", null, qth, "制卡测试通信地址", null,
             null, null, null, null, null, null, null, null, null);
     }
 

@@ -1,0 +1,48 @@
+{
+  "base": "http://127.0.0.1:8092",
+  "passed": false,
+  "checks": [
+    {
+      "name": "owner全站核查实例接口拒绝非超管",
+      "passed": true,
+      "status": 403,
+      "ac": [
+        "AC-23"
+      ]
+    },
+    {
+      "name": "owner侧栏不显示超管全站审计入口",
+      "passed": false,
+      "visibleMenuLabels": [
+        "全站系统日志",
+        "分呼号通联记录",
+        "分呼号卡片纪录"
+      ],
+      "ac": [
+        "AC-23",
+        "AC-24"
+      ]
+    },
+    {
+      "name": "reader全站核查实例接口拒绝非超管",
+      "passed": true,
+      "status": 403,
+      "ac": [
+        "AC-23"
+      ]
+    },
+    {
+      "name": "reader侧栏不显示超管全站审计入口",
+      "passed": false,
+      "visibleMenuLabels": [
+        "全站系统日志",
+        "分呼号通联记录",
+        "分呼号卡片纪录"
+      ],
+      "ac": [
+        "AC-23",
+        "AC-24"
+      ]
+    }
+  ]
+}

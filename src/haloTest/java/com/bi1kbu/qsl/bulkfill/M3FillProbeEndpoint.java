@@ -212,6 +212,7 @@ public class M3FillProbeEndpoint implements CustomEndpoint {
         edit.put("band", current.band());
         edit.put("freq", current.freq());
         edit.put("qth", MANUAL);
+        edit.put("confirmIncomplete", true);
         var edited = await(qsos.edit(owner, callsignId, firstId, read(edit, ApiModels.EditQso.class)));
         ensure(MANUAL.equals(edited.qth()) && await(client.get(FillTask.class, taskId)).getState()
             == FillTask.State.RUNNING, "重启夹具未保留RUNNING任务和人工更正");

@@ -144,8 +144,8 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
         LocalDate day = unusedDay();
         var first = event(fixture, day, "first");
         var second = event(fixture, day, "second");
-        done(Mono.when(new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()).append(first),
-            new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()).append(second)));
+        done(Mono.when(writer(client, day).append(first),
+            writer(client, day).append(second)));
         var saved = day(day);
         ensure(saved.getSpec().entries().size() == 2 && occurrences(first) == 1 && occurrences(second) == 1,
             "并发创建同一自然日丢失或重复了条目");
@@ -155,12 +155,12 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
 
     private Map<String, Object> concurrentAppend(Fixture fixture) {
         LocalDate day = unusedDay();
-        done(new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()).append(event(fixture, day, "seed")));
+        done(writer(client, day).append(event(fixture, day, "seed")));
         var conflicts = new AtomicInteger();
         var concurrentClient = concurrentFetches(day, 4, conflicts);
         List<AuditEvent> events = java.util.stream.IntStream.range(0, 4)
             .mapToObj(i -> event(fixture, day, "concurrent-" + i)).toList();
-        done(Mono.when(events.stream().map(item -> new AuditWriter(concurrentClient, new com.bi1kbu.qsl.audit.AuditOperations())
+        done(Mono.when(events.stream().map(item -> writer(concurrentClient, day)
             .append(item)).toList()));
         ensure(day(day).getSpec().entries().size() == 5
             && events.stream().allMatch(item -> occurrences(item) == 1),
@@ -198,12 +198,12 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
     private Map<String, Object> idempotentAppend(Fixture fixture) {
         LocalDate day = unusedDay();
         var event = event(fixture, day, "same-event");
-        done(Mono.when(new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()).append(event),
-            new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()).append(event)));
-        done(new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()).append(event));
+        done(Mono.when(writer(client, day).append(event),
+            writer(client, day).append(event)));
+        done(writer(client, day).append(event));
         var changed = new AuditEvent(event.id(), event.occurredAt(), event.actor(), event.callsignId(),
             event.resource(), event.objectId(), "DIFFERENT_ACTION", event.changes());
-        expectStatus(409, () -> done(new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()).append(changed)));
+        expectStatus(409, () -> done(writer(client, day).append(changed)));
         ensure(occurrences(event) == 1, "相同事件重试产生重复记录");
         return evidence(fixture, "date", day.toString(), "eventId", event.id(), "occurrences", 1,
             "differentPayloadStatus", 409);
@@ -211,9 +211,9 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
 
     private Map<String, Object> staleVersion(Fixture fixture) {
         LocalDate day = unusedDay();
-        done(new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()).append(event(fixture, day, "seed")));
+        done(writer(client, day).append(event(fixture, day, "seed")));
         var stale = day(day);
-        done(new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()).append(event(fixture, day, "next")));
+        done(writer(client, day).append(event(fixture, day, "next")));
         var error = expect(OptimisticLockingFailureException.class, () -> await(client.update(stale)));
         ensure(day(day).getSpec().entries().size() == 2, "过期版本覆盖了已追加的审计");
         return evidence(fixture, "date", day.toString(), "entries", 2,
@@ -229,8 +229,8 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
         Instant after = before.plusSeconds(1);
         var first = event(fixture, before, "before-midnight");
         var second = event(fixture, after, "after-midnight");
-        done(new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()).append(first));
-        done(new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()).append(second));
+        done(writer(client, first.occurredAt()).append(first));
+        done(writer(client, second.occurredAt()).append(second));
         ensure(AuditWriter.dayOf(before).equals(firstDay)
             && AuditWriter.dayOf(after).equals(firstDay.plusDays(1))
             && day(firstDay).getSpec().entries().equals(List.of(first))
@@ -240,8 +240,8 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
             firstDay.atTime(15, 59, 59).toInstant(ZoneOffset.UTC), "before-shanghai-midnight");
         var shanghaiAfter = event(fixture,
             firstDay.atTime(16, 0).toInstant(ZoneOffset.UTC), "after-shanghai-midnight");
-        done(new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()).append(shanghaiBefore));
-        done(new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()).append(shanghaiAfter));
+        done(writer(client, shanghaiBefore.occurredAt()).append(shanghaiBefore));
+        done(writer(client, shanghaiAfter.occurredAt()).append(shanghaiAfter));
         ensure(day(firstDay).getSpec().entries().equals(List.of(first, shanghaiBefore, shanghaiAfter))
             && day(firstDay.plusDays(1)).getSpec().entries().equals(List.of(second)),
             "上海午夜不应改变 UTC 归档日期");
@@ -258,29 +258,29 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
         var pending = event(fixture, originalDay.atTime(23, 59, 59).toInstant(ZoneOffset.UTC),
             "delayed-original-day");
         var faulty = failingClient(value -> value instanceof DailyAudit, Fault.BEFORE_WRITE);
-        expectStatus(503, () -> done(new AuditWriter(faulty, new com.bi1kbu.qsl.audit.AuditOperations()).append(pending)));
+        expectStatus(503, () -> done(writer(faulty, pending.occurredAt()).append(pending)));
         ensure(occurrences(pending) == 0, "提交前故障不应产生原事件");
-        var nextDay = event(fixture, originalDay.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant(),
-            "next-utc-day");
-        var service = new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations());
+        Instant recordedAt = originalDay.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+        var nextDay = event(fixture, recordedAt, "next-utc-day");
+        var service = writer(client, recordedAt);
         done(service.append(nextDay));
         done(service.append(pending));
         done(service.append(pending));
-        ensure(day(originalDay).getSpec().entries().equals(List.of(pending))
-            && day(originalDay.plusDays(1)).getSpec().entries().equals(List.of(nextDay)),
-            "跨日重试未归回事件原 UTC 日期，或改变/重复了原事件");
+        ensure(!await(client.fetch(DailyAudit.class, AuditWriter.dayName(originalDay)).hasElement())
+            && day(originalDay.plusDays(1)).getSpec().entries().equals(List.of(nextDay, pending.withRecordedAt(recordedAt))),
+            "迟到补记应按写入日追加、保留原操作内容，同日重试不能重复");
         return evidence(fixture, "eventId", pending.id(), "occurredAt", pending.occurredAt().toString(),
-            "originalDate", originalDay.toString(), "nextDate", originalDay.plusDays(1).toString(),
-            "occurrencesAfterRetry", 1);
+            "originalDate", originalDay.toString(), "writeDate", originalDay.plusDays(1).toString(),
+            "occurrencesAfterRetry", occurrences(originalDay.plusDays(1), pending.id()));
     }
 
     private Map<String, Object> failedAppend(Fixture fixture, Fault fault) {
         var event = event(fixture, unusedDay(), "append-fault");
         var faulty = failingClient(value -> value instanceof DailyAudit, fault);
-        expectStatus(503, () -> done(new AuditWriter(faulty, new com.bi1kbu.qsl.audit.AuditOperations()).append(event)));
+        expectStatus(503, () -> done(writer(faulty, event.occurredAt()).append(event)));
         long atFailure = occurrences(event);
         ensure(atFailure == (fault == Fault.AFTER_COMMIT ? 1 : 0), "审计故障点与数据库持久结果不符");
-        done(new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()).append(event));
+        done(writer(client, event.occurredAt()).append(event));
         ensure(occurrences(event) == 1, "审计重试丢失或重复事件");
         return evidence(fixture, "fault", fault.name(), "eventId", event.id(),
             "date", AuditWriter.dayOf(event.occurredAt()).toString(), "occurrencesAtFailure", atFailure,
@@ -477,7 +477,15 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
 
     private AuditEvent event(Fixture fixture, Instant time, String action) {
         return new AuditEvent("m0-audit-probe-" + requestId(), time, fixture.actor().username(),
-            fixture.callsignId(), "Probe", "m0-audit-probe-" + requestId(), action, List.of());
+            fixture.callsignId(), "Probe", "m0-audit-probe-" + requestId(), action, List.of()).withRecordedAt(time);
+    }
+
+    private AuditWriter writer(ReactiveExtensionClient target, LocalDate date) {
+        return writer(target, date.atTime(12, 0).toInstant(ZoneOffset.UTC));
+    }
+
+    private AuditWriter writer(ReactiveExtensionClient target, Instant recordedAt) {
+        return new AuditWriter(target, new AuditOperations(), java.time.Clock.fixed(recordedAt, ZoneOffset.UTC));
     }
 
     private DailyAudit day(LocalDate date) {

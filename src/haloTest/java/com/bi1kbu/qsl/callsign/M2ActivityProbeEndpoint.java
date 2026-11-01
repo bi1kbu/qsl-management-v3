@@ -211,7 +211,7 @@ public class M2ActivityProbeEndpoint implements CustomEndpoint {
         var after = await(client.get(Activity.class, restored.id()));
         ensure(after.getSpec().equals(value.getSpec()) && after.details().equals(value.details()) && after.getPendingAudit() == null,
             "活动补记改变事实或未完成");
-        ensure(createEvents(after).equals(List.of(pending)), "活动审计未保留原身份时间或重复写入");
+        ensure(createEvents(after).stream().map(event -> event.withRecordedAt(null)).toList().equals(List.of(pending.withRecordedAt(null))), "活动审计未保留原身份时间或重复写入");
         ensure(await(activities.retryAudit(administrator, value.getSpec().callsignId(), restored.id())).equals(restored), "重复补记不是幂等");
         return Map.of("callsignId", restored.callsignId(), "activityId", restored.id(), "originalActor", pending.actor(),
             "occurredAt", pending.occurredAt().toString(), "createAuditCount", 1,

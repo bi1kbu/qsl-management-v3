@@ -1,0 +1,13 @@
+{
+  "base": "http://127.0.0.1:8092",
+  "passed": true,
+  "checks": [
+    {
+      "check": "voided card and subordinate panels finish loading",
+      "passed": true
+    }
+  ],
+  "screenshots": [
+    "m7-01-parcel-ui-20261101T122622Z-confirmed-card-settled.png"
+  ]
+}

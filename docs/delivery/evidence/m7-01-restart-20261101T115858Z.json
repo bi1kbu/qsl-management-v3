@@ -1,0 +1,96 @@
+{
+  "base": "http://127.0.0.1:8092",
+  "version": "3.0.0-m6.5.0",
+  "ordinaryRestored": true,
+  "passed": true,
+  "checks": [
+    {
+      "check": "import real persisted interrupted fixture prepared",
+      "passed": true
+    },
+    {
+      "check": "fill real persisted interrupted fixture prepared",
+      "passed": true
+    },
+    {
+      "check": "build real persisted interrupted fixture prepared",
+      "passed": true
+    },
+    {
+      "check": "import test endpoint absent in ordinary package",
+      "passed": true
+    },
+    {
+      "check": "import actual restart paused without automatic continuation",
+      "passed": true
+    },
+    {
+      "check": "import committed QSO and later manual edit survived restart",
+      "passed": true
+    },
+    {
+      "check": "imports manual continuation completed",
+      "passed": true
+    },
+    {
+      "check": "import receipt recovered without rewriting QSO or provenance",
+      "passed": true
+    },
+    {
+      "check": "import continuation did not create a duplicate QSO",
+      "passed": true
+    },
+    {
+      "check": "fill test endpoint absent in ordinary package",
+      "passed": true
+    },
+    {
+      "check": "fill actual restart paused without automatic continuation",
+      "passed": true
+    },
+    {
+      "check": "fill committed first edit and untouched second QSO survived restart",
+      "passed": true
+    },
+    {
+      "check": "qso-fills manual continuation completed",
+      "passed": true
+    },
+    {
+      "check": "fill recovered old receipt and completed new write under original runner",
+      "passed": true
+    },
+    {
+      "check": "fill committed item retained its original operation time",
+      "passed": true
+    },
+    {
+      "check": "fill continuation preserved manual correction and raw sources while filling remaining QSO",
+      "passed": true
+    },
+    {
+      "check": "build test endpoint absent in ordinary package",
+      "passed": true
+    },
+    {
+      "check": "build actual restart paused without automatic continuation",
+      "passed": true
+    },
+    {
+      "check": "committed physical card already occupies exactly one unit",
+      "passed": true
+    },
+    {
+      "check": "card-builds manual continuation completed",
+      "passed": true
+    },
+    {
+      "check": "build receipt recovery preserved original card and inventory",
+      "passed": true
+    },
+    {
+      "check": "repeated build continuation did not allocate a second card",
+      "passed": true
+    }
+  ]
+}

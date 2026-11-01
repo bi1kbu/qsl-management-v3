@@ -1,0 +1,341 @@
+{
+  "phase": "M7-01",
+  "base": "http://127.0.0.1:8092",
+  "version": "3.0.0-m6.5.0",
+  "ordinaryJarSha256": "610ee59ccf973a75cf3d21832f4230fb87716e1d02f16633c8602b35ba1ba0a0",
+  "passed": false,
+  "ordinaryRestored": true,
+  "probeCount": 21,
+  "checkCount": 38,
+  "results": [
+    {
+      "probe": "M0AuditProbeEndpoint-verify",
+      "httpStatus": 500,
+      "passed": false,
+      "checkCount": 1,
+      "checks": [
+        {
+          "name": "platform-first-day-concurrent-create",
+          "passed": false,
+          "errorType": "run.halo.app.extension.exception.ExtensionNotFoundException"
+        }
+      ],
+      "errorType": null
+    },
+    {
+      "probe": "M2AuditQueryProbeEndpoint-verify",
+      "httpStatus": 400,
+      "passed": false,
+      "checkCount": 0,
+      "checks": [],
+      "errorType": null
+    },
+    {
+      "probe": "M6AuditRetentionProbeEndpoint-verify",
+      "httpStatus": 200,
+      "passed": true,
+      "checkCount": 11,
+      "checks": [
+        {
+          "name": "missing policy defaults to forever without creating storage",
+          "passed": true
+        },
+        {
+          "name": "actual UTC write day selects shard and original date is preserved",
+          "passed": true
+        },
+        {
+          "name": "native scalar occurrence-date bounds locates later shards and filters scope before totals",
+          "passed": true
+        },
+        {
+          "name": "pagination does not include other instance or site entries",
+          "passed": true
+        },
+        {
+          "name": "expiry index counts two complete older write-day documents and protects today",
+          "passed": true
+        },
+        {
+          "name": "Halo deletion and garbage collection physically remove only the two expired test documents",
+          "passed": true
+        },
+        {
+          "name": "cleanup progress does not overwrite policy modifier or modification time",
+          "passed": true
+        },
+        {
+          "name": "queries use only retained shards even when their events have old operation dates",
+          "passed": true
+        },
+        {
+          "name": "native schema accepts earliest supported date and zero-candidate cleanup preserves all shards",
+          "passed": true
+        },
+        {
+          "name": "QSO/card/parcel/inventory/import/fill/build tasks and per-item results byte-equivalent",
+          "passed": true
+        },
+        {
+          "name": "live default policy unchanged by isolated probe",
+          "passed": true
+        }
+      ],
+      "errorType": null
+    },
+    {
+      "probe": "M2ActivityProbeEndpoint-verify",
+      "httpStatus": 400,
+      "passed": false,
+      "checkCount": 0,
+      "checks": [],
+      "errorType": null
+    },
+    {
+      "probe": "M2GovernanceProbeEndpoint-verify",
+      "httpStatus": 500,
+      "passed": false,
+      "checkCount": 1,
+      "checks": [
+        {
+          "passed": false
+        }
+      ],
+      "errorType": null
+    },
+    {
+      "probe": "M2GrantProbeEndpoint-verify",
+      "httpStatus": 500,
+      "passed": false,
+      "checkCount": 1,
+      "checks": [
+        {
+          "passed": false
+        }
+      ],
+      "errorType": null
+    },
+    {
+      "probe": "M0CardProbeEndpoint-verify",
+      "httpStatus": 200,
+      "passed": true,
+      "checkCount": 13,
+      "checks": [
+        {
+          "name": "platform-concurrent-unique",
+          "passed": true
+        },
+        {
+          "name": "platform-multiple-qso-rollback",
+          "passed": true
+        },
+        {
+          "name": "platform-duplicate-name",
+          "passed": true
+        },
+        {
+          "name": "platform-stale-version",
+          "passed": true
+        },
+        {
+          "name": "platform-missing-index",
+          "passed": true
+        },
+        {
+          "name": "service-index-not-ready",
+          "passed": true
+        },
+        {
+          "name": "service-soft-delete-release",
+          "passed": true
+        },
+        {
+          "name": "service-independent-snapshots",
+          "passed": true
+        },
+        {
+          "name": "service-negative-inventory",
+          "passed": true
+        },
+        {
+          "name": "service-create-before_write",
+          "passed": true
+        },
+        {
+          "name": "service-release-before_write",
+          "passed": true
+        },
+        {
+          "name": "service-create-after_commit",
+          "passed": true
+        },
+        {
+          "name": "service-release-after_commit",
+          "passed": true
+        }
+      ],
+      "errorType": null
+    },
+    {
+      "probe": "M0CardProbeEndpoint-verify-m404",
+      "httpStatus": 200,
+      "passed": true,
+      "checkCount": 3,
+      "checks": [
+        {
+          "name": "summary-negative-batch-preserves-other-availability",
+          "passed": true
+        },
+        {
+          "name": "summary-index-errors-never-become-zero",
+          "passed": true
+        },
+        {
+          "name": "delivery-pending-after-membership-removed",
+          "passed": true
+        }
+      ],
+      "errorType": null
+    },
+    {
+      "probe": "M1ProductionProbeEndpoint-verify",
+      "httpStatus": 500,
+      "passed": false,
+      "checkCount": 1,
+      "checks": [
+        {
+          "name": "edit-business-before-write",
+          "passed": false
+        }
+      ],
+      "errorType": null
+    },
+    {
+      "probe": "M1StockProbeEndpoint-verify",
+      "httpStatus": 500,
+      "passed": false,
+      "checkCount": 1,
+      "checks": [
+        {
+          "name": "CardDesign-audit-before-write",
+          "passed": false
+        }
+      ],
+      "errorType": null
+    },
+    {
+      "probe": "M4RelationsProbeEndpoint-verify",
+      "httpStatus": 404,
+      "passed": false,
+      "checkCount": 0,
+      "checks": [],
+      "errorType": null
+    },
+    {
+      "probe": "M5ReceivedLinksProbeEndpoint-verify",
+      "httpStatus": 404,
+      "passed": false,
+      "checkCount": 0,
+      "checks": [],
+      "errorType": null
+    },
+    {
+      "probe": "M4CardBuildProbeEndpoint-verify-storage",
+      "httpStatus": 404,
+      "passed": false,
+      "checkCount": 0,
+      "checks": [],
+      "errorType": null
+    },
+    {
+      "probe": "M3ImportProbeEndpoint-verify",
+      "httpStatus": 400,
+      "passed": false,
+      "checkCount": 0,
+      "checks": [],
+      "errorType": null
+    },
+    {
+      "probe": "M1ParcelProbeEndpoint-verify",
+      "httpStatus": 500,
+      "passed": false,
+      "checkCount": 4,
+      "checks": [
+        {
+          "name": "concurrent-pack-real-unique-index",
+          "passed": true
+        },
+        {
+          "name": "concurrent-confirm-real-cas",
+          "passed": true
+        },
+        {
+          "name": "CREATE-business-before-write",
+          "passed": true
+        },
+        {
+          "name": "CREATE-business-after-commit",
+          "passed": false
+        }
+      ],
+      "errorType": null
+    },
+    {
+      "probe": "M6ParcelProbeEndpoint-verify",
+      "httpStatus": 404,
+      "passed": false,
+      "checkCount": 0,
+      "checks": [],
+      "errorType": null
+    },
+    {
+      "probe": "M1QsoProbeEndpoint-verify",
+      "httpStatus": 500,
+      "passed": false,
+      "checkCount": 2,
+      "checks": [
+        {
+          "name": "profile-concurrent-cas-and-create-replay",
+          "passed": true
+        },
+        {
+          "name": "profile-pending-audit-recovery",
+          "passed": false
+        }
+      ],
+      "errorType": null
+    },
+    {
+      "probe": "M3QsoProbeEndpoint-verify",
+      "httpStatus": 400,
+      "passed": false,
+      "checkCount": 0,
+      "checks": [],
+      "errorType": null
+    },
+    {
+      "probe": "M5ReceivedProbeEndpoint-verify",
+      "httpStatus": 404,
+      "passed": false,
+      "checkCount": 0,
+      "checks": [],
+      "errorType": null
+    },
+    {
+      "probe": "M2BureauProbeEndpoint-verify",
+      "httpStatus": 400,
+      "passed": false,
+      "checkCount": 0,
+      "checks": [],
+      "errorType": null
+    },
+    {
+      "probe": "M2ReferenceProbeEndpoint-verify",
+      "httpStatus": 400,
+      "passed": false,
+      "checkCount": 0,
+      "checks": [],
+      "errorType": null
+    }
+  ]
+}

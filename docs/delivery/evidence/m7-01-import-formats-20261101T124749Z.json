@@ -1,0 +1,271 @@
+{
+  "base": "http://127.0.0.1:8092",
+  "version": "3.0.0-m6.5.0",
+  "passed": true,
+  "checks": [
+    {
+      "check": "POST import-format request: HTTP 201",
+      "passed": true
+    },
+    {
+      "check": "POST import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "ADI preview preserves valid record",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "ADI original metadata and hash match uploaded bytes",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "ADI public local attachment retains exact original bytes",
+      "passed": true
+    },
+    {
+      "check": "POST import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "ADI identical bytes reuse existing batch",
+      "passed": true
+    },
+    {
+      "check": "POST import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "ADI completes one durable import",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "POST import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "ADI_UTF8 preview preserves valid record",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "ADI_UTF8 original metadata and hash match uploaded bytes",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "ADI_UTF8 public local attachment retains exact original bytes",
+      "passed": true
+    },
+    {
+      "check": "POST import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "ADI_UTF8 identical bytes reuse existing batch",
+      "passed": true
+    },
+    {
+      "check": "POST import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "ADI_UTF8 completes one durable import",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "POST import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "ADX preview preserves valid record",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "ADX original metadata and hash match uploaded bytes",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "ADX public local attachment retains exact original bytes",
+      "passed": true
+    },
+    {
+      "check": "POST import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "ADX identical bytes reuse existing batch",
+      "passed": true
+    },
+    {
+      "check": "POST import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "ADX completes one durable import",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "ordinary Unicode and independent international fields remain distinct",
+      "passed": true
+    },
+    {
+      "check": "POST import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "POST import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "imported application field survives ordinary ADI export",
+      "passed": true
+    },
+    {
+      "check": "POST import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "same-name application fields with conflicting types block a combined export",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "POST import-format request: HTTP 413",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "oversized import creates no batch",
+      "passed": true
+    },
+    {
+      "check": "DELETE import-format request: HTTP 403",
+      "passed": true
+    },
+    {
+      "check": "DELETE import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "superuser-deleted original is explicitly reported missing",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "GET import-format request: HTTP 200",
+      "passed": true
+    },
+    {
+      "check": "original deletion preserves imported result, original fields and QSO version",
+      "passed": true
+    }
+  ]
+}

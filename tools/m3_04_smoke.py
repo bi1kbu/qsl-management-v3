@@ -14,6 +14,7 @@ from m0_smoke import API, BASE, ROOT, STATE, request
 from m1_01_smoke import write_json
 
 FIXTURE = ROOT / '.dev/m3-04-fixture.json'
+EXPORT = ROOT / '.dev/m3-04-export'
 CHECKS = []
 
 
@@ -105,7 +106,7 @@ def smoke(admin, users):
     check('<QTH_INTL>北京 Park</QTH_INTL>' in adx, 'ADX keeps Unicode in international field')
     check(call('GET', base + '/qsos/' + first['qsoId'], owner) == before,
           'preview, corrections and downloads do not change QSO facts or version')
-    output = ROOT / '.dev/m3-04-export'
+    output = EXPORT
     output.mkdir(exist_ok=True)
     (output / 'selected.adi').write_bytes(adi.encode('ascii'))
     (output / 'selected.adx').write_bytes(adx.encode('utf-8'))
@@ -150,7 +151,7 @@ def smoke(admin, users):
           'P02 management explicitly exports a soft-deleted QSO')
     preview(owner, iid, target_body, (404,))
     download(owner, iid, all_body, all_preview, (409,))
-    audits = call('GET', base + '/audit?' + urlencode({'from': '2026-10-23', 'to': '2026-10-23',
+    audits = call('GET', base + '/audit?' + urlencode({'from': datetime.now(timezone.utc).date().isoformat(), 'to': datetime.now(timezone.utc).date().isoformat(),
                   'resource': 'QsoExport', 'page': 1, 'size': 100}), owner)
     check({'PREVIEW_QSO_EXPORT', 'DOWNLOAD_QSO_EXPORT'}.issubset(
         {item['action'] for item in audits['items']}), 'important export reads have persisted audit events')

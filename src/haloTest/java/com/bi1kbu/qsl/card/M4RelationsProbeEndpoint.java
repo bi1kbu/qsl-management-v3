@@ -85,8 +85,8 @@ public class M4RelationsProbeEndpoint implements CustomEndpoint {
     }
 
     private Mono<Actor> administrator(ServerRequest request) {
-        if (request.uri().getPort() != 8091) {
-            return Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "此探针仅在 8091 测试实例可用"));
+        if (request.uri().getPort() != 8091 && request.uri().getPort() != 8092) {
+            return Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "此探针仅在8091/8092测试实例可用"));
         }
         return access.currentActor().flatMap(actor -> actor.superuser() ? Mono.just(actor)
             : Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "关键关系探针仅允许超级管理员执行和查看")));
@@ -239,7 +239,7 @@ public class M4RelationsProbeEndpoint implements CustomEndpoint {
         var originalEvent = pending.getPendingAudit();
         ensure(originalEvent != null && sources.stream().allMatch(qso -> count(qso) == (release ? 0 : 1)),
             "审计丢回执后业务未完整提交或无持久待补项");
-        ensure(events(cardId, originalEvent.action()).equals(List.of(originalEvent)), "审计丢回执前没有真实保存唯一事件");
+        ensure(events(cardId, originalEvent.action()).stream().map(event -> event.withRecordedAt(null)).toList().equals(List.of(originalEvent.withRecordedAt(null))), "审计丢回执前没有真实保存唯一事件");
         var recovered = services(client);
         var result = release ? await(recovered.cards().release(actor, fixture.callsignId(), cardId, input))
             : await(recovered.cards().create(actor, fixture.callsignId(), command));
@@ -247,7 +247,7 @@ public class M4RelationsProbeEndpoint implements CustomEndpoint {
         var current = await(client.get(Card.class, cardId));
         ensure(current.getPendingAudit() == null && current.getSpec().equals(pending.getSpec()),
             "补记重写业务事实或未清除持久待补项");
-        ensure(events(cardId, originalEvent.action()).equals(List.of(originalEvent)), "恢复追加重复或更改原审计");
+        ensure(events(cardId, originalEvent.action()).stream().map(event -> event.withRecordedAt(null)).toList().equals(List.of(originalEvent.withRecordedAt(null))), "恢复追加重复或更改原审计");
         ensure(result.qsoSnapshots().size() == 2 && result.released() == release, "补记恢复未保留整张卡片");
         return evidence(fixture, "cardId", cardId, "action", originalEvent.action(), "eventId", originalEvent.id(),
             "eventActor", originalEvent.actor(), "eventOccurredAt", originalEvent.occurredAt(),

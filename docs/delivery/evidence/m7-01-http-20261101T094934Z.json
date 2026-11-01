@@ -1,0 +1,214 @@
+{
+  "base": "http://127.0.0.1:8092",
+  "passed": false,
+  "errorType": "AssertionError",
+  "checks": [
+    {
+      "name": "建立独立验收账号：owner [HTTP 200]",
+      "ac": [],
+      "passed": true
+    },
+    {
+      "name": "建立独立验收账号：operator [HTTP 200]",
+      "ac": [],
+      "passed": true
+    },
+    {
+      "name": "建立独立验收账号：reader [HTTP 200]",
+      "ac": [],
+      "passed": true
+    },
+    {
+      "name": "创建同名独立实例 [HTTP 201]",
+      "ac": [
+        "AC-01",
+        "AC-14"
+      ],
+      "passed": true
+    },
+    {
+      "name": "重复创建请求返回原实例 [HTTP 201]",
+      "ac": [
+        "AC-03"
+      ],
+      "passed": true
+    },
+    {
+      "name": "实例重试不重复创建默认活动",
+      "ac": [
+        "AC-03"
+      ],
+      "passed": true
+    },
+    {
+      "name": "创建同名独立实例 [HTTP 201]",
+      "ac": [
+        "AC-01",
+        "AC-14"
+      ],
+      "passed": true
+    },
+    {
+      "name": "重复创建请求返回原实例 [HTTP 201]",
+      "ac": [
+        "AC-03"
+      ],
+      "passed": true
+    },
+    {
+      "name": "实例重试不重复创建默认活动",
+      "ac": [
+        "AC-03"
+      ],
+      "passed": true
+    },
+    {
+      "name": "同名实例有不同固定ID",
+      "ac": [
+        "AC-01",
+        "AC-14"
+      ],
+      "passed": true
+    },
+    {
+      "name": "无授权不能读取实例：operator [HTTP 403]",
+      "ac": [
+        "AC-14",
+        "AC-15"
+      ],
+      "passed": true
+    },
+    {
+      "name": "建立只读共享：operator [HTTP 201]",
+      "ac": [
+        "AC-14"
+      ],
+      "passed": true
+    },
+    {
+      "name": "无授权不能读取实例：reader [HTTP 403]",
+      "ac": [
+        "AC-14",
+        "AC-15"
+      ],
+      "passed": true
+    },
+    {
+      "name": "建立只读共享：reader [HTTP 201]",
+      "ac": [
+        "AC-14"
+      ],
+      "passed": true
+    },
+    {
+      "name": "创建带完整呼号后缀及中文的QSO [HTTP 201]",
+      "ac": [
+        "AC-01",
+        "AC-18"
+      ],
+      "passed": true
+    },
+    {
+      "name": "完整呼号保留，主体独立识别",
+      "ac": [
+        "AC-01"
+      ],
+      "passed": true
+    },
+    {
+      "name": "正常录入归属唯一默认活动",
+      "ac": [
+        "AC-03"
+      ],
+      "passed": true
+    },
+    {
+      "name": "同时管理两个实例也不能跨实例读取QSO [HTTP 404]",
+      "ac": [
+        "AC-01",
+        "AC-27"
+      ],
+      "passed": true
+    },
+    {
+      "name": "跨实例路径不能迁移QSO [HTTP 404]",
+      "ac": [
+        "AC-27"
+      ],
+      "passed": true
+    },
+    {
+      "name": "共享只读可查看QSO [HTTP 200]",
+      "ac": [
+        "AC-15",
+        "AC-16"
+      ],
+      "passed": true
+    },
+    {
+      "name": "共享只读不能修改QSO [HTTP 403]",
+      "ac": [
+        "AC-15"
+      ],
+      "passed": true
+    },
+    {
+      "name": "共享用户不能读取实例审计 [HTTP 403]",
+      "ac": [
+        "AC-23"
+      ],
+      "passed": true
+    },
+    {
+      "name": "共享用户不能管理授权 [HTTP 403]",
+      "ac": [
+        "AC-14"
+      ],
+      "passed": true
+    },
+    {
+      "name": "共享只读可查看QSO [HTTP 200]",
+      "ac": [
+        "AC-15",
+        "AC-16"
+      ],
+      "passed": true
+    },
+    {
+      "name": "共享只读不能修改QSO [HTTP 403]",
+      "ac": [
+        "AC-15"
+      ],
+      "passed": true
+    },
+    {
+      "name": "共享用户不能读取实例审计 [HTTP 403]",
+      "ac": [
+        "AC-23"
+      ],
+      "passed": true
+    },
+    {
+      "name": "共享用户不能管理授权 [HTTP 403]",
+      "ac": [
+        "AC-14"
+      ],
+      "passed": true
+    },
+    {
+      "name": "调整专属验收共享权限 [HTTP 200]",
+      "ac": [
+        "AC-15",
+        "AC-16"
+      ],
+      "passed": true
+    },
+    {
+      "name": "P03操作维护卡款，不要求P02操作 [HTTP 403]",
+      "ac": [
+        "AC-16"
+      ],
+      "passed": false
+    }
+  ]
+}

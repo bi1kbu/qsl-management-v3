@@ -197,7 +197,7 @@ public class M2BureauProbeEndpoint implements CustomEndpoint {
         var recovered = await(fresh.retryAudit(admin, before.getMetadata().getName()));
         var after = await(client.get(Bureau.class, recovered.id()));
         ensure(after.getPendingAudit() == null && after.getSpec().equals(before.getSpec()), "补记改变业务事实或未清理待补");
-        ensure(events(after).equals(List.of(event)), "补记未保留原操作者UTC时间或重复事件");
+        ensure(events(after).stream().map(value -> value.withRecordedAt(null)).toList().equals(List.of(event.withRecordedAt(null))), "补记未保留原操作者UTC时间或重复事件");
         ensure(await(fresh.retryAudit(admin, recovered.id())).equals(recovered), "重复补记不是幂等");
         return Map.of("bureauId", recovered.id(), "originalActor", event.actor(), "occurredAt", event.occurredAt().toString(),
             "afterAuditCommit", afterCommit, "auditCountBeforeRecovery", expected, "auditCountAfterRecovery", 1,
@@ -251,7 +251,7 @@ public class M2BureauProbeEndpoint implements CustomEndpoint {
         var recovered = await(bureaus.retryAudit(administrator, input.bureauId()));
         var after = await(client.get(Bureau.class, input.bureauId()));
         ensure(!recovered.auditPending() && after.getSpec().equals(before.getSpec()), "真实重启后补记未完成或改写业务事实");
-        ensure(events(after).equals(List.of(pending)), "真实重启后原审计身份时间或幂等性错误");
+        ensure(events(after).stream().map(value -> value.withRecordedAt(null)).toList().equals(List.of(pending.withRecordedAt(null))), "真实重启后原审计身份时间或幂等性错误");
         ensure(await(bureaus.retryAudit(administrator, input.bureauId())).equals(recovered), "重复补记不是幂等");
         var result = evidence(after);
         result.put("preparedJvmStart", input.preparedJvmStart());

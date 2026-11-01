@@ -209,6 +209,7 @@ public class M3ImportProbeEndpoint implements CustomEndpoint {
         edit.put("band", importedView.band());
         edit.put("freq", importedView.freq());
         edit.put("qth", "人工更正后保留");
+        edit.put("confirmIncomplete", true);
         var edited = await(qsos.edit(owner, callsignId, qsoId, read(edit, ApiModels.EditQso.class)));
 
         if (prepareRestart) {

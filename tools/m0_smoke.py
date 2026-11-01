@@ -97,7 +97,7 @@ def session(user, base=BASE):
     return SESSIONS[session_key]
 
 
-def request(method, path, data=None, user=None, content_type="application/json", opener=None, base=BASE):
+def request(method, path, data=None, user=None, content_type="application/json", opener=None, base=BASE, timeout=30):
     if base not in (BASE, "http://127.0.0.1:8092"):
         raise ValueError("Only the isolated source and recovery Halo origins are supported")
     headers = {"Accept": "application/json", "X-Requested-With": "XMLHttpRequest"}
@@ -111,7 +111,7 @@ def request(method, path, data=None, user=None, content_type="application/json",
             data = data.encode("utf-8")
     req = urllib.request.Request(base + path, data=data, headers=headers, method=method)
     try:
-        with (opener or urllib.request.build_opener(NoRedirect())).open(req, timeout=30) as response:
+        with (opener or urllib.request.build_opener(NoRedirect())).open(req, timeout=timeout) as response:
             status, payload = response.status, response.read()
     except urllib.error.HTTPError as error:
         status, payload = error.code, error.read()

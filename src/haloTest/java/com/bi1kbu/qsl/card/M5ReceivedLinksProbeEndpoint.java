@@ -86,8 +86,8 @@ public class M5ReceivedLinksProbeEndpoint implements CustomEndpoint {
     }
 
     private Mono<Actor> administrator(ServerRequest request) {
-        if (request.uri().getPort() != 8091) {
-            return Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "此探针仅在8091测试实例可用"));
+        if (request.uri().getPort() != 8091 && request.uri().getPort() != 8092) {
+            return Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "此探针仅在8091/8092测试实例可用"));
         }
         return access.currentActor().flatMap(actor -> actor.superuser() ? Mono.just(actor)
             : Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "来物关联探针仅允许超级管理员执行和查看")));
@@ -282,7 +282,7 @@ public class M5ReceivedLinksProbeEndpoint implements CustomEndpoint {
         var day = await(client.get(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(event.occurredAt()))));
         ensure(current.getPendingAudit() == null && current.getReceivedLinks().equals(pending.getReceivedLinks())
             && current.getSpec().equals(pending.getSpec())
-            && day.getSpec().entries().stream().filter(row -> row.id().equals(event.id())).toList().equals(List.of(event)),
+            && day.getSpec().entries().stream().filter(row -> row.id().equals(event.id())).map(row -> row.withRecordedAt(null)).toList().equals(List.of(event.withRecordedAt(null))),
             "关联补审计改写业务、原操作者时间或追加重复事件");
         return Map.of("action", unlink ? "UNLINK" : "LINK", "sameJvmServiceRecreation", true,
             "originalAuditEventCount", 1, "originalActorAndTimePreserved", true, "businessUnchanged", true);
@@ -364,8 +364,8 @@ public class M5ReceivedLinksProbeEndpoint implements CustomEndpoint {
                 && current.getSpec().equals(pending.getSpec()), "提交后恢复改变原回卡来源、内容或关联操作者时间");
             var originalEvent = pending.getPendingAudit();
             var day = await(client.get(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(originalEvent.occurredAt()))));
-            ensure(day.getSpec().entries().stream().filter(event -> event.id().equals(originalEvent.id())).toList()
-                .equals(List.of(originalEvent)), "恢复回卡未保留唯一原审计事件和身份时间");
+            ensure(day.getSpec().entries().stream().filter(event -> event.id().equals(originalEvent.id())).map(event -> event.withRecordedAt(null)).toList()
+                .equals(List.of(originalEvent.withRecordedAt(null))), "恢复回卡未保留唯一原审计事件和身份时间");
         }
         var released = await(recovered.cards().release(actor, fixture.callsignId(), id,
             new CardModels.ChangeCard(first.version())));

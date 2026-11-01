@@ -53,21 +53,25 @@ def png_fixture(red, green, blue):
         b"IDAT", zlib.compress(bytes((0, red, green, blue)))) + chunk(b"IEND", b"")
 
 
-def upload_fixture(user, data, media_type, extension):
+def upload_fixture(user, data, media_type, extension, base=BASE):
+    assert base in (BASE, "http://127.0.0.1:8092")
+    if base.endswith(":8092"):
+        from m6_05_lifecycle import target
+        target()
     boundary = "qsl-m102-" + key()
     filename = "m1-02-" + key() + "." + extension
     content = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{filename}\"\r\n"
                f"Content-Type: {media_type}\r\n\r\n").encode("ascii") + data + f"\r\n--{boundary}--\r\n".encode("ascii")
     attachment = expect(request("POST", UC_ATTACHMENTS + "/-/upload", content, user,
-                        "multipart/form-data; boundary=" + boundary), [200], "native UC fixture upload")
+                        "multipart/form-data; boundary=" + boundary, base=base), [200], "native UC fixture upload")
     assert attachment["spec"]["ownerName"] == user["name"]
     assert attachment["spec"]["mediaType"] == media_type
     permalink = attachment["status"]["permalink"]
     parsed = urlsplit(permalink)
-    assert parsed.hostname in (None, "localhost", "127.0.0.1") and parsed.port in (None, 8091), "fixture must use isolated local storage"
+    assert parsed.hostname in (None, "localhost", "127.0.0.1") and parsed.port in (None, urlsplit(base).port), "fixture must use isolated local storage"
     assert parsed.path.startswith("/upload/"), "fixture must use the isolated Halo local attachment policy"
     # Read the local attachment bytes directly; the JSON helper intentionally handles text APIs only.
-    with urllib.request.urlopen(BASE + parsed.path, timeout=30) as response:
+    with urllib.request.urlopen(base + parsed.path, timeout=30) as response:
         assert response.status == 200 and response.read() == data, "uploaded attachment bytes differ"
     return attachment
 

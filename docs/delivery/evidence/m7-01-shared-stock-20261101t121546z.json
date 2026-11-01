@@ -1,0 +1,521 @@
+{
+  "base": "http://127.0.0.1:8092",
+  "version": "3.0.0-m6.5.0",
+  "passed": true,
+  "checks": [
+    {
+      "check": "create isolated AC12 instance",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "two personal local images uploaded with exact byte verification",
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 carddesigns",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cardbatches",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "AC12 total 200, initially available 180, no physical occupancy",
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 qsos",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 eyeball-exchanges",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 eyeball-exchanges",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 received-items",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "two QSL cards, one eye card and one souvenir have four independent fixed numbers",
+      "passed": true
+    },
+    {
+      "check": "change received display image while preserving original reference",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "old received image reference remains in history",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "QSO, exchange registrations, received objects and images consume no blank cards",
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create dedicated M601 cards",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ten QSL physical cards leave 170 available",
+      "passed": true
+    },
+    {
+      "check": "create M505 concrete eye Card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 concrete eye Card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 concrete eye Card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 concrete eye Card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 concrete eye Card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "five online eye cards leave 165 available",
+      "passed": true
+    },
+    {
+      "check": "create M505 concrete eye Card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 concrete eye Card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 concrete eye Card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 concrete eye Card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "create M505 concrete eye Card",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "ten QSL plus five online and five offline cards leave 160 available",
+      "passed": true
+    },
+    {
+      "check": "all twenty physical cards occupy the same original batch",
+      "passed": true
+    },
+    {
+      "check": "manually associate M505 physical receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "manual association creates exactly the intended current relationship",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "manually associate M505 physical receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "manual association creates exactly the intended current relationship",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "manually associate M505 physical receipt",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "manual association creates exactly the intended current relationship",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cards",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 eyeball-exchanges",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "received association does not rewrite historical giving declarations",
+      "passed": true
+    },
+    {
+      "check": "M505 Card lifecycle soft-delete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M505 Card lifecycle soft-delete",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "hiding two unproduced cards does not release inventory",
+      "passed": true
+    },
+    {
+      "check": "M505 Card lifecycle release",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "M505 Card lifecycle release",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "two legal unproduced QSL releases leave occupied 18 and available 162",
+      "passed": true
+    },
+    {
+      "check": "M505 Card lifecycle release",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "read complete M601 cardbatches",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "repeated release does not refund inventory twice",
+      "passed": true
+    },
+    {
+      "check": "M601 HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "legal release ends current received link and preserves its history",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 received-items",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "release preserves independently numbered incoming item",
+      "passed": true
+    },
+    {
+      "check": "M601 HTTP",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "legal release ends current received link and preserves its history",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 received-items",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "release preserves independently numbered incoming item",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "cross-module operations preserve original QSO fields and version",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "cross-module operations preserve original QSO fields and version",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "cross-module operations preserve original QSO fields and version",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "cross-module operations preserve original QSO fields and version",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "cross-module operations preserve original QSO fields and version",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "cross-module operations preserve original QSO fields and version",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "cross-module operations preserve original QSO fields and version",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "cross-module operations preserve original QSO fields and version",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "cross-module operations preserve original QSO fields and version",
+      "passed": true
+    },
+    {
+      "check": "read complete M601 qsos",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "cross-module operations preserve original QSO fields and version",
+      "passed": true
+    },
+    {
+      "check": "superuser cannot delete a currently or historically referenced image",
+      "passed": true
+    },
+    {
+      "check": "superuser cannot delete a currently or historically referenced image",
+      "passed": true
+    },
+    {
+      "check": "original fixture attachment remains readable on the selected origin",
+      "passed": true
+    },
+    {
+      "check": "fixture attachment retains exact original bytes",
+      "passed": true
+    },
+    {
+      "check": "original fixture attachment remains readable on the selected origin",
+      "passed": true
+    },
+    {
+      "check": "fixture attachment retains exact original bytes",
+      "passed": true
+    }
+  ]
+}

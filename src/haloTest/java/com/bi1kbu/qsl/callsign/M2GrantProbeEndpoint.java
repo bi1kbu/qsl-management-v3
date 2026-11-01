@@ -37,8 +37,8 @@ import run.halo.app.extension.ReactiveExtensionClient;
 @Component
 public class M2GrantProbeEndpoint implements CustomEndpoint {
     private static final Duration WAIT = Duration.ofSeconds(45);
-    private static final String OWNER = "m0-owner-a";
-    private static final String TARGET = "m0-owner-b";
+    private static final String OWNER = "m701-probe-owner";
+    private static final String TARGET = "m701-probe-target";
     private final ReactiveExtensionClient client;
     private final AccessControl access;
     private final CallsignService callsigns;
@@ -204,7 +204,7 @@ public class M2GrantProbeEndpoint implements CustomEndpoint {
         var event = matching.getFirst();
         if (committed) {
             ensure(event.actor().equals(originalActor) && event.occurredAt().equals(originalAt), "补记覆盖原操作者或时间");
-            if (pending != null) { ensure(event.equals(pending), "补记没有保留原事件"); }
+            if (pending != null) { ensure(event.withRecordedAt(null).equals(pending.withRecordedAt(null)), "补记没有保留原事件"); }
         }
         ensure(current.getSpec().createdBy().equals(OWNER) && current.getSpec().updatedBy().equals(OWNER), "补记者改写业务操作者");
         ensure(await(recovered.grants().create(owner, instanceId, command)).equals(finished), "旧创建重放改变最新授权");

@@ -174,7 +174,7 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
         ensure(await(callsigns.retryAudit(actor, original.callsignId())).equals(repaired), "基本资料重复补记改变了版本");
         var entries = await(client.get(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(pending.occurredAt()))))
             .getSpec().entries().stream().filter(event -> event.id().equals(pending.id())).toList();
-        ensure(entries.equals(List.of(pending)), "基本资料补记重复或替换了原事件");
+        ensure(entries.size() == 1 && entries.getFirst().recordedAt() != null && entries.getFirst().withRecordedAt(null).equals(pending.withRecordedAt(null)), "基本资料补记重复或替换了原事件");
         return Map.of("callsignId", original.callsignId(), "pendingDiscovered", true,
             "eventId", pending.id(), "eventsAfterRetry", 1, "businessTimeUnchanged", true);
     }
@@ -201,7 +201,7 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
             "默认活动重复或补记未完成");
         var entries = await(client.get(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(pending.occurredAt()))))
             .getSpec().entries().stream().filter(event -> event.id().equals(pending.id())).toList();
-        ensure(entries.equals(List.of(pending)), "默认活动恢复重复或替换了原事件");
+        ensure(entries.size() == 1 && entries.getFirst().recordedAt() != null && entries.getFirst().withRecordedAt(null).equals(pending.withRecordedAt(null)), "默认活动恢复重复或替换了原事件");
         return Map.of("callsignId", id, "activityId", activityId, "activityCount", activityCount,
             "originalCreateResumed", true, "eventsAfterRetry", 1);
     }
@@ -318,7 +318,7 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
         var repaired = await(service(client).retryAudit(actor, fixture.callsignId(), id));
         ensure(!repaired.auditPending() && repaired.updatedAt().equals(before.updatedAt())
             && repaired.updatedBy().equals(before.updatedBy()), "补记改变了原业务信息");
-        ensure(events(repaired).equals(List.of(pending)), "补记未保留原事件或产生重复");
+        ensure(events(repaired).stream().map(event -> event.withRecordedAt(null)).toList().equals(List.of(pending.withRecordedAt(null))), "补记未保留原事件或产生重复");
         ensure(await(service(client).retryAudit(actor, fixture.callsignId(), id)).equals(repaired), "重复补记改变了记录");
         return evidence(repaired, "afterCommit", afterCommit, "pendingDiscovered", true, "eventsAfterRetry", 1);
     }
@@ -371,7 +371,7 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
 
     private Map<String, Object> incompleteInstanceFixture(Actor administrator) {
         // The superuser-only probe deliberately creates an owner fixture for ordinary HTTP/UI recovery checks.
-        var owner = new Actor("m0-owner-a", false, true, true);
+        var owner = new Actor("m701-probe-owner", false, true, true);
         var command = new ApiModels.CreateInstance(key(), "TEST-M101-INCOMPLETE");
         String id = RequestIdentity.name("instance", owner.username(), command.requestId());
         String activityId = "default-" + id;
@@ -392,9 +392,9 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
             "未完成实例未正确分入恢复列表或泄漏到可用实例选择器");
         ensure(await(callsigns.list(administrator)).incompleteItems().contains(incomplete),
             "超管无法发现未完成实例");
-        ensure(await(callsigns.list(new Actor("m0-owner-b", false, true, true))).incompleteItems().stream()
+        ensure(await(callsigns.list(new Actor("m701-probe-target", false, true, true))).incompleteItems().stream()
             .noneMatch(item -> item.callsignId().equals(id)), "未完成实例泄漏给其他所有者");
-        expectStatus(403, () -> await(callsigns.complete(new Actor("m0-owner-b", false, true, true), id)));
+        expectStatus(403, () -> await(callsigns.complete(new Actor("m701-probe-target", false, true, true), id)));
         expectStatus(409, () -> await(callsigns.requireAccessible(owner, id)));
         var entries = await(client.get(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(pending.occurredAt()))))
             .getSpec().entries();
