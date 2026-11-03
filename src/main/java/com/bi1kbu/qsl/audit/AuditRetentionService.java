@@ -15,6 +15,7 @@ import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +26,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Sinks;
 import run.halo.app.extension.ListOptions;
 import run.halo.app.extension.ReactiveExtensionClient;
 
@@ -37,6 +39,7 @@ public class AuditRetentionService {
     private final Clock clock;
     private ScheduledExecutorService scheduler;
     private volatile boolean started;
+    private volatile Sinks.One<Void> stopped = Sinks.one();
     private volatile boolean cleaning;
     private volatile LocalDate checkedDate;
 
@@ -112,6 +115,7 @@ public class AuditRetentionService {
     }
 
     public void start() {
+        stopped = Sinks.one();
         started = true;
         scheduler = Executors.newSingleThreadScheduledExecutor(task -> {
             var thread = new Thread(task, "qsl-audit-cleanup");
@@ -126,6 +130,7 @@ public class AuditRetentionService {
 
     public void stop() {
         started = false;
+        stopped.tryEmitEmpty();
         if (scheduler != null) {
             scheduler.shutdown();
             try { scheduler.awaitTermination(10, TimeUnit.SECONDS); }
@@ -136,6 +141,19 @@ public class AuditRetentionService {
     // First check after UTC 00:15; startup after that time catches up if no check ran today.
     Mono<Void> dailyCheck() {
         return Mono.defer(() -> {
+            var stopSignal = stopped;
+            var admitted = new AtomicBoolean();
+            return operations.background(() -> {
+                admitted.set(true);
+                return checkRetention();
+            }).takeUntilOther(stopSignal.asMono().then(Mono.defer(
+                () -> admitted.get() ? Mono.never() : Mono.empty())));
+        });
+    }
+
+    private Mono<Void> checkRetention() {
+        return Mono.defer(() -> {
+            if (!started) return Mono.empty();
             var now = clock.instant().atZone(AuditWriter.ZONE);
             if (now.toLocalTime().isBefore(LocalTime.of(0, 15)) || now.toLocalDate().equals(checkedDate)) {
                 return Mono.empty();
@@ -169,7 +187,7 @@ public class AuditRetentionService {
                 throw conflict("保留策略或最近结果已变化，请刷新后重新触发");
             }
             if (value.getPendingAudit() != null) { throw conflict("请先完成维护操作的待补审计"); }
-            if (value.getSpec().days() == null) { throw conflict("当前为永久保留，不清理日文档"); }
+            if (value.getSpec().days() == null) { throw conflict("当前为永久保留，不清理审计分片"); }
             var run = new AuditRetention.Cleanup(UUID.randomUUID().toString(), actor, automatic,
                 clock.instant(), null, AuditRetentionModels.keepFrom(value.getSpec().days(), today()),
                 0, AuditRetention.Status.RUNNING, null);
@@ -204,14 +222,14 @@ public class AuditRetentionService {
             return client.fetch(DailyAudit.class, name).flatMap(day -> {
                 if (!day.getSpec().date().isBefore(run.keepFrom())
                     || !day.getSpec().date().isBefore(today())) {
-                    throw conflict("日文档不在到期范围，已停止清理");
+                    throw conflict("审计分片不在到期范围，已停止清理");
                 }
                 return day.getMetadata().getDeletionTimestamp() == null ? client.delete(day) : Mono.just(day);
             }).then();
         }).then(Mono.defer(() -> client.fetch(DailyAudit.class, name).hasElement()
                 .flatMap(exists -> exists ? Mono.<Boolean>empty() : Mono.just(true)))
             .repeatWhenEmpty(20, repeats -> repeats.delayElements(Duration.ofMillis(100)))
-            .switchIfEmpty(Mono.error(new IllegalStateException("日文档仍待Halo回收，删除结果未核实")))
+            .switchIfEmpty(Mono.error(new IllegalStateException("审计分片仍待Halo回收，删除结果未核实")))
             .then());
     }
 
@@ -221,7 +239,7 @@ public class AuditRetentionService {
             // A completion audit failure must not replace its durable event with another result.
             if (previous.status() != AuditRetention.Status.RUNNING) { return Mono.just(value); }
             var status = error == null ? AuditRetention.Status.COMPLETED : AuditRetention.Status.FAILED;
-            String message = error == null ? null : "清理中断；计数为已核实移除的日文档，最后一次结果可能待核对";
+            String message = error == null ? null : "清理中断；计数为已核实移除的审计分片，最后一次结果可能待核对";
             var ended = clock.instant();
             value.setLastCleanup(new AuditRetention.Cleanup(run.id(), run.actor(), run.automatic(),
                 run.startedAt(), ended, run.keepFrom(), previous.deletedDocuments(), status, message));

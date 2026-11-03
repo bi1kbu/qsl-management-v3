@@ -7,6 +7,9 @@ import {
   auditRequest,
   auditRouteQuery,
   recentAuditDays,
+  auditSearchError,
+  auditViewRequest,
+  auditContextRouteKey,
 } from './audit-query'
 
 it('最近7天与30天以UTC今日为末日且包含首尾，不采用本地日期', () => {
@@ -77,4 +80,38 @@ it('对象面板展开标识在筛选分页导航后保留，不能打开其他�
   expect(key).not.toBe(auditObjectPanelKey('instance-2', object))
   expect(key).not.toBe(auditObjectPanelKey('instance-1', { resource: 'Card', objectId: 'qso-1' }))
   expect(key).not.toBe(auditObjectPanelKey('instance-1', { resource: 'Qso', objectId: 'qso-2' }))
+})
+
+it('摘要固定对象与可编辑筛选分开，非法排序和过长筛选不能绕过服务端改成本地查询', () => {
+  const filters = auditFiltersFromQuery({ auditOrder: 'ASC', auditResource: 'Card' })
+  expect(
+    auditViewRequest(filters, 1, { object: { resource: 'Qso', objectId: 'q-1' } }),
+  ).toMatchObject({ order: 'ASC', resource: 'Qso', fixedResource: 'Qso', fixedObjectId: 'q-1' })
+  expect(auditSearchError(filters)).toBe('')
+  expect(auditSearchError({ ...filters, order: 'bad' })).not.toBe('')
+  expect(auditSearchError({ ...filters, actor: 'a'.repeat(254) })).not.toBe('')
+})
+
+it('只忽略审计导航；业务分页、实例、详情路径及未知参数仍触发宿主上下文重新加载', () => {
+  const route = { path: '/records/q-1', hash: '', query: { callsignId: 'a', page: '2' } }
+  const key = auditContextRouteKey(route)
+  expect(
+    auditContextRouteKey({
+      ...route,
+      query: {
+        ...route.query,
+        auditPage: '3',
+        auditActor: 'alice',
+        auditOrder: 'ASC',
+        auditOpen: 'object',
+      },
+    }),
+  ).toBe(key)
+  for (const query of [
+    { ...route.query, callsignId: 'b' },
+    { ...route.query, page: '3' },
+    { ...route.query, auditUnknown: 'x' },
+  ])
+    expect(auditContextRouteKey({ ...route, query })).not.toBe(key)
+  expect(auditContextRouteKey({ ...route, path: '/records/q-2' })).not.toBe(key)
 })

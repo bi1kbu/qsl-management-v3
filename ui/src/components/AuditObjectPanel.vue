@@ -15,8 +15,7 @@ const route = useRoute()
 const router = useRouter()
 const denied = ref(false)
 const panelKey = computed(() => auditObjectPanelKey(props.callsignId, props))
-// Both page layouts revalidate access and remount children on query navigation.
-// Keep expansion in the URL, scoped to this exact instance and object.
+// Keep expansion across audit navigation, scoped to this exact instance and object.
 const expanded = computed(() => route.query.auditOpen === panelKey.value && !denied.value)
 function toggle() {
   const open = !expanded.value
@@ -24,7 +23,7 @@ function toggle() {
   void router.replace({ query: { ...route.query, auditOpen: open ? panelKey.value : undefined } })
 }
 function accessDenied() {
-  // Close locally: rewriting the URL would remount and retry the forbidden request.
+  // Close locally and retain the denial until the user explicitly reopens the panel.
   denied.value = true
 }
 watch(

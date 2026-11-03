@@ -65,6 +65,40 @@ class AuditEndpointTest {
     }
 
     @Test
+    void summaryEndpointReturnsMetadataWithoutFieldValues() {
+        var query = AuditQuery.of("2026-11-01", "2026-11-02", null, null, null, null, null, 1, 20);
+        var at = java.time.Instant.parse("2026-11-02T00:00:00Z");
+        var item = new com.bi1kbu.qsl.audit.AuditEntrySummary("audit-2026-11-02", 0, "event-a", at,
+            at, "admin", "a", "Qso", "qso-a", "UPDATE", 2);
+        when(audit.summaries(admin, "a", new com.bi1kbu.qsl.audit.AuditViewQuery(query, null, null, com.bi1kbu.qsl.audit.AuditViewQuery.Order.DESC))).thenReturn(Mono.just(new AuditService.SummaryPage(
+            query.from(), query.to(), "UTC", List.of(item), 1, 20, 1, at, true, com.bi1kbu.qsl.audit.AuditViewQuery.Order.DESC)));
+        http.get().uri("/instances/a/audit/view?from=2026-11-01&to=2026-11-02")
+            .exchange().expectStatus().isOk().expectBody()
+            .jsonPath("items[0].changeCount").isEqualTo(2)
+            .jsonPath("items[0].changes").doesNotExist();
+        http.get().uri("/audit/view?date=2026-11-02").exchange().expectStatus().isBadRequest();
+    }
+
+    @Test
+    void detailRouteRequiresAnExplicitLocatorAndKeepsInstanceScope() {
+        var event = new com.bi1kbu.qsl.audit.AuditEvent("event-a", java.time.Instant.parse("2026-10-21T00:00:00Z"),
+            "admin", "a", "Qso", "qso-a", "CREATE", List.of());
+        when(audit.detail(admin, "a", "audit-2026-10-21", 3, "event-a")).thenReturn(Mono.just(event));
+        http.get().uri("/instances/a/audit/detail?shardName=audit-2026-10-21&entryIndex=3&eventId=event-a")
+            .exchange().expectStatus().isOk().expectBody().jsonPath("id").isEqualTo("event-a");
+        verify(audit).detail(admin, "a", "audit-2026-10-21", 3, "event-a");
+        http.get().uri("/audit/detail?entryIndex=abc").exchange().expectStatus().isBadRequest();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"order=random", "fixedResource=Qso", "fixedObjectId=qso-a"})
+    void invalidSummaryOrderOrPartialFixedScopeIsRejected(String extra) {
+        http.get().uri("/audit/view?from=2026-11-01&to=2026-11-02&" + extra)
+            .exchange().expectStatus().isBadRequest();
+        verifyNoInteractions(audit);
+    }
+
+    @Test
     void auditInstancePickerDoesNotExposeSiteListToBusinessReaders() {
         when(access.currentActor()).thenReturn(Mono.just(new AccessControl.Actor("reader", false, true, true)));
         http.get().uri("/audit/instances").exchange().expectStatus().isForbidden();

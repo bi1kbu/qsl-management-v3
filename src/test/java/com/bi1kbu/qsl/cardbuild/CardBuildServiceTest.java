@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
+import com.bi1kbu.qsl.backup.BackupVersions;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.callsign.PermissionNode;
@@ -57,7 +58,7 @@ class CardBuildServiceTest {
     private final StockService stock = mock(StockService.class);
     private final CardService cards = mock(CardService.class);
     private final CardImageService images = mock(CardImageService.class);
-    private final CardBuildOperations operations = new CardBuildOperations();
+    private final CardBuildOperations operations = new CardBuildOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final Actor alice = new Actor("alice", false, true, true);
     private final Map<String, CardBuildItem> receipts = new java.util.concurrent.ConcurrentHashMap<>();
     private CardBuildTask task;
@@ -107,6 +108,7 @@ class CardBuildServiceTest {
 
     @Test
     void existingCardWithoutReceiptCanRecoverAfterCapacityShrinks() throws Exception {
+        restoreStaleQso();
         String requestId = UUID.nameUUIDFromBytes((TASK_ID + ":card:1")
             .getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
         String cardId = RequestIdentity.name("card", INSTANCE + ":alice", requestId);
@@ -140,6 +142,66 @@ class CardBuildServiceTest {
             assertThat(item.getState()).isEqualTo(CardBuildItem.State.CREATED);
             assertThat(item.getCardId()).isEqualTo(cardId);
         });
+    }
+
+    @Test
+    void restoredStaleQsoSkipsTheWholeCardWithoutCallingTheCreationService() throws Exception {
+        restoreStaleQso();
+        var current = stock(2L, 2L);
+        when(stock.getBatch(alice, INSTANCE, BATCH)).thenReturn(Mono.just(current.batch()));
+        when(stock.getDesign(alice, INSTANCE, "design-a")).thenReturn(Mono.just(current.design()));
+        when(client.fetch(eq(Card.class), any(String.class))).thenReturn(Mono.empty());
+        var saved = new CountDownLatch(1);
+        when(client.create(any(CardBuildItem.class))).thenAnswer(call -> Mono.fromSupplier(() -> {
+            CardBuildItem item = call.getArgument(0);
+            receipts.put(item.getMetadata().getName(), item);
+            saved.countDown();
+            return item;
+        }));
+
+        service.resume(alice, INSTANCE, TASK_ID, new CardBuildModels.Continue(1L, 2L, 2L)).block();
+
+        assertThat(saved.await(5, TimeUnit.SECONDS)).isTrue();
+        assertThat(receipts.values()).singleElement().satisfies(item -> {
+            assertThat(item.getState()).isEqualTo(CardBuildItem.State.SKIPPED);
+            assertThat(item.getReason()).contains("恢复前通联已变化");
+        });
+        verify(cards, never()).create(any(), any(), any());
+    }
+
+    @Test
+    void restoredStaleStockRequiresConfirmationEvenWhenRestoredVersionNumbersCoincide() {
+        var sameNumbers = stock(1L, 2L);
+        when(stock.getBatch(alice, INSTANCE, BATCH)).thenReturn(Mono.just(sameNumbers.batch()));
+        when(stock.getDesign(alice, INSTANCE, "design-a")).thenReturn(Mono.just(sameNumbers.design()));
+        BackupVersions.rebase(task, Map.of(
+            "Qso/qso-a", new BackupVersions.VersionPair(1L, 1L),
+            "Qso/qso-b", new BackupVersions.VersionPair(1L, 1L),
+            "CardDesign/design-a", new BackupVersions.VersionPair(2L, 1L),
+            "CardBatch/" + BATCH, new BackupVersions.VersionPair(2L, 1L)));
+        task.setState(CardBuildTask.State.DRAFT);
+
+        var result = service.confirm(alice, INSTANCE, TASK_ID,
+            new CardBuildModels.Continue(1L, 1L, 1L)).block();
+
+        assertThat(result.state()).isEqualTo(CardBuildTask.State.PAUSED);
+        assertThat(result.reason()).contains("核对当前图片、容量和库存");
+        assertThat(result.stockIssue()).contains("卡款或批次已变化");
+        assertThat(BackupVersions.stockChanged(task)).isTrue();
+        when(client.fetch(eq(Card.class), any(String.class))).thenReturn(Mono.empty());
+        assertThatThrownBy(() -> service.resume(alice, INSTANCE, TASK_ID,
+            new CardBuildModels.Continue(task.getMetadata().getVersion(), null, null)).block())
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+        verify(cards, never()).create(any(), any(), any());
+    }
+
+    private void restoreStaleQso() {
+        BackupVersions.rebase(task, Map.of(
+            "Qso/qso-a", new BackupVersions.VersionPair(2L, 1L),
+            "Qso/qso-b", new BackupVersions.VersionPair(1L, 1L),
+            "CardDesign/design-a", new BackupVersions.VersionPair(1L, 1L),
+            "CardBatch/" + BATCH, new BackupVersions.VersionPair(1L, 1L)));
     }
 
     @Test

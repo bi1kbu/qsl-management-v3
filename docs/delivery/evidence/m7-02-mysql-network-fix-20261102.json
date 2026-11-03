@@ -1,0 +1,11 @@
+{
+  "runId": "20261102t022057z-e4335c64",
+  "issue": "Docker internal network leaves published Halo port without host binding",
+  "beforePorts": {
+    "8090/tcp": []
+  },
+  "afterPorts": {
+    "8090/tcp": []
+  },
+  "databaseHostPortExposed": false
+}

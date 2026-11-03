@@ -44,7 +44,7 @@ class EyeballServiceTest {
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
     private final CallsignService callsigns = mock(CallsignService.class);
-    private final CardOperations operations = new CardOperations();
+    private final CardOperations operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final AuditWriter audit = mock(AuditWriter.class);
     private final EyeballService service = new EyeballService(client, callsigns, operations, audit);
     private final EyeballSources sources = new EyeballSources(client);

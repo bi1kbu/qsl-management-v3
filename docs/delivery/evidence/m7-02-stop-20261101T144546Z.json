@@ -1,0 +1,34 @@
+{
+  "runId": "20261101t135113z-5cd86a4a",
+  "reason": "User requested stop load, investigate and propose optimization before implementation",
+  "observedAt": "2026-11-01T14:45:46.807087+00:00",
+  "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+  "stateBeforeStop": "RUNNING",
+  "countsBeforeStop": {
+    "READY": 1434,
+    "INVALID": 0,
+    "IMPORTED": 2566,
+    "REVIEW": 0,
+    "FAILED": 0,
+    "MERGED": 0,
+    "DUPLICATE": 0,
+    "SKIPPED": 0
+  },
+  "qsoTotalBeforeStop": 3567,
+  "resourcesBeforeStop": {
+    "containerCurrentBytes": 4294168576,
+    "containerPeakSinceBootBytes": 4294975488,
+    "processHwmKiB": 1176060,
+    "processRssKiB": 1068576,
+    "databaseFileBytes": 6416146432,
+    "cpuUsageMicroseconds": 2951272441,
+    "cpuThrottledPeriods": 1288,
+    "cpuThrottledMicroseconds": 41901774
+  },
+  "stoppedAt": "2026-11-01T14:45:51.36378103Z",
+  "containerRunning": false,
+  "volumeRetained": true,
+  "containerExitCode": 143,
+  "oomKilled": false,
+  "closedDatabaseBytes": 6416146432
+}

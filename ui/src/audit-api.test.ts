@@ -48,3 +48,34 @@ it('实例范围缺项不降为全站查询，拒绝与读取失败按原异常�
   })
   await expect(auditApi.instances()).rejects.toBe(failure)
 })
+
+it('摘要与详情分别读取，详情使用精确位置且保留实例范围', async () => {
+  const params = { from: '2026-11-01', to: '2026-11-02', page: 1, size: 20, order: 'DESC' }
+  const item = {
+    shardName: 'audit-2026-11-02-0000000001',
+    entryIndex: 4,
+    id: 'qso:a/create',
+    occurredAt: '2026-11-02T00:00:00Z',
+    actor: 'alice',
+    resource: 'Qso',
+    objectId: 'a',
+    action: 'CREATE',
+    changeCount: 2,
+  }
+  get.mockResolvedValue({ data: { items: [item] } })
+  await auditApi.summaries(params, 'instance/a')
+  expect(get).toHaveBeenLastCalledWith(
+    '/apis/console.api.qsl.halo.run/v1alpha1/instances/instance%2Fa/audit/view',
+    { params },
+  )
+  await auditApi.detail(item, 'instance/a')
+  expect(get).toHaveBeenLastCalledWith(
+    '/apis/console.api.qsl.halo.run/v1alpha1/instances/instance%2Fa/audit/detail',
+    {
+      params: { shardName: item.shardName, entryIndex: 4, eventId: item.id },
+    },
+  )
+  const failure = new Error('no longer authorized')
+  get.mockRejectedValue(failure)
+  await expect(auditApi.detail(item, 'instance/a')).rejects.toBe(failure)
+})

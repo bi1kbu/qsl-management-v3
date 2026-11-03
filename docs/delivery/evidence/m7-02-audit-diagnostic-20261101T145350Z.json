@@ -1,0 +1,166 @@
+{
+  "scope": "Offline typed deserialize/copy/date-index/serialize; excludes database, HTTP and Halo scheduling",
+  "vm": "Eclipse OpenJ9 VM",
+  "shuffleSeed": 702,
+  "warmupsPerSize": 15,
+  "results": [
+    {
+      "total": {
+        "maxMs": 2.50256,
+        "p95Ms": 1.930182,
+        "medianMs": 1.393476
+      },
+      "serializeUtf8": {
+        "maxMs": 1.04406,
+        "p95Ms": 0.79241,
+        "medianMs": 0.516242
+      },
+      "copyAndDateIndexes": {
+        "maxMs": 0.222383,
+        "p95Ms": 0.177246,
+        "medianMs": 0.084291
+      },
+      "events": 64,
+      "samples": 31,
+      "inputBytes": 55609,
+      "deserialize": {
+        "maxMs": 1.281254,
+        "p95Ms": 1.033883,
+        "medianMs": 0.772498
+      }
+    },
+    {
+      "total": {
+        "maxMs": 5.411386,
+        "p95Ms": 5.369992,
+        "medianMs": 4.306046
+      },
+      "serializeUtf8": {
+        "maxMs": 2.125049,
+        "p95Ms": 1.991274,
+        "medianMs": 1.669774
+      },
+      "copyAndDateIndexes": {
+        "maxMs": 0.207626,
+        "p95Ms": 0.165721,
+        "medianMs": 0.114787
+      },
+      "events": 256,
+      "samples": 31,
+      "inputBytes": 256123,
+      "deserialize": {
+        "maxMs": 3.463508,
+        "p95Ms": 3.411213,
+        "medianMs": 2.451811
+      }
+    },
+    {
+      "total": {
+        "maxMs": 13.635554,
+        "p95Ms": 10.134851,
+        "medianMs": 8.398665
+      },
+      "serializeUtf8": {
+        "maxMs": 7.707526,
+        "p95Ms": 3.863862,
+        "medianMs": 3.260814
+      },
+      "copyAndDateIndexes": {
+        "maxMs": 0.368259,
+        "p95Ms": 0.349744,
+        "medianMs": 0.154027
+      },
+      "events": 512,
+      "samples": 31,
+      "inputBytes": 523707,
+      "deserialize": {
+        "maxMs": 6.626349,
+        "p95Ms": 6.252591,
+        "medianMs": 4.919924
+      }
+    },
+    {
+      "total": {
+        "maxMs": 20.859173,
+        "p95Ms": 20.355793,
+        "medianMs": 17.150374
+      },
+      "serializeUtf8": {
+        "maxMs": 9.192358,
+        "p95Ms": 8.382663,
+        "medianMs": 6.728354
+      },
+      "copyAndDateIndexes": {
+        "maxMs": 0.295638,
+        "p95Ms": 0.295243,
+        "medianMs": 0.234529
+      },
+      "events": 1024,
+      "samples": 31,
+      "inputBytes": 1058869,
+      "deserialize": {
+        "maxMs": 14.127131,
+        "p95Ms": 13.067819,
+        "medianMs": 9.453599
+      }
+    },
+    {
+      "total": {
+        "maxMs": 37.818813,
+        "p95Ms": 37.67113,
+        "medianMs": 32.292395
+      },
+      "serializeUtf8": {
+        "maxMs": 15.529669,
+        "p95Ms": 15.231941,
+        "medianMs": 13.111394
+      },
+      "copyAndDateIndexes": {
+        "maxMs": 0.595875,
+        "p95Ms": 0.494943,
+        "medianMs": 0.403551
+      },
+      "events": 2041,
+      "samples": 31,
+      "inputBytes": 2121197,
+      "deserialize": {
+        "maxMs": 23.774705,
+        "p95Ms": 22.922602,
+        "medianMs": 18.657466
+      }
+    },
+    {
+      "total": {
+        "maxMs": 147.334899,
+        "p95Ms": 145.428242,
+        "medianMs": 123.932552
+      },
+      "serializeUtf8": {
+        "maxMs": 65.489718,
+        "p95Ms": 65.168164,
+        "medianMs": 47.929061
+      },
+      "copyAndDateIndexes": {
+        "maxMs": 4.923954,
+        "p95Ms": 1.94578,
+        "medianMs": 1.207753
+      },
+      "events": 7182,
+      "samples": 31,
+      "inputBytes": 7503809,
+      "deserialize": {
+        "maxMs": 90.046509,
+        "p95Ms": 88.108613,
+        "medianMs": 69.522138
+      }
+    }
+  ],
+  "maxHeapBytes": 2147483648,
+  "javaVersion": "21.0.10",
+  "consumed": 530053860,
+  "processors": 2,
+  "runId": "20261101t135113z-5cd86a4a",
+  "image": "halohub/halo:2.23.2@sha256:ebbfc44e6ce0cda4ab2c3cf2c76acc4f9911e380971ba91706695e848d55546f",
+  "sourceSnapshot": "stopped-20261101T144546Z",
+  "businessEnvironmentStopped": true
+}

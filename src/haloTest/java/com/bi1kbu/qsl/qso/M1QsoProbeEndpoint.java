@@ -6,6 +6,7 @@ import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.api.QsoInput;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.audit.AuditProbeSupport;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.audit.DailyAudit;
 import com.bi1kbu.qsl.callsign.Activity;
@@ -172,8 +173,7 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
             && repaired.updatedAt().equals(before.updatedAt()) && repaired.updatedBy().equals(before.updatedBy()),
             "基本资料补记改变了业务信息");
         ensure(await(callsigns.retryAudit(actor, original.callsignId())).equals(repaired), "基本资料重复补记改变了版本");
-        var entries = await(client.get(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(pending.occurredAt()))))
-            .getSpec().entries().stream().filter(event -> event.id().equals(pending.id())).toList();
+        var entries = await(AuditProbeSupport.entries(client, AuditWriter.dayOf(pending.occurredAt()))).stream().filter(event -> event.id().equals(pending.id())).toList();
         ensure(entries.size() == 1 && entries.getFirst().recordedAt() != null && entries.getFirst().withRecordedAt(null).equals(pending.withRecordedAt(null)), "基本资料补记重复或替换了原事件");
         return Map.of("callsignId", original.callsignId(), "pendingDiscovered", true,
             "eventId", pending.id(), "eventsAfterRetry", 1, "businessTimeUnchanged", true);
@@ -199,17 +199,16 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
             .andQuery(equal("spec.callsignId", id)).build()));
         ensure(activityCount == 1 && await(client.get(Activity.class, activityId)).getPendingAudit() == null,
             "默认活动重复或补记未完成");
-        var entries = await(client.get(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(pending.occurredAt()))))
-            .getSpec().entries().stream().filter(event -> event.id().equals(pending.id())).toList();
+        var entries = await(AuditProbeSupport.entries(client, AuditWriter.dayOf(pending.occurredAt()))).stream().filter(event -> event.id().equals(pending.id())).toList();
         ensure(entries.size() == 1 && entries.getFirst().recordedAt() != null && entries.getFirst().withRecordedAt(null).equals(pending.withRecordedAt(null)), "默认活动恢复重复或替换了原事件");
         return Map.of("callsignId", id, "activityId", activityId, "activityCount", activityCount,
             "originalCreateResumed", true, "eventsAfterRetry", 1);
     }
 
     private CallsignService callsignService(ReactiveExtensionClient target) {
-        var operations = new CallsignOperations();
+        var operations = new CallsignOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
-        return new CallsignService(target, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations()), operations, access);
+        return new CallsignService(target, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), operations, access);
     }
 
     private static ApiModels.EditProfile profile(Long version, String callsign, String address) {
@@ -260,10 +259,10 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
         var fixture = fixture(actor);
         var qsos = service(client);
         var original = await(qsos.create(actor, fixture.callsignId(), fixture.input()));
-        var operations = new CardOperations();
+        var operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
-        var stock = new StockService(client, callsigns, operations, new com.bi1kbu.qsl.audit.AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()), new com.bi1kbu.qsl.card.CardImageService(client));
-        var cards = new CardService(client, callsigns, stock, operations, new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()), new com.bi1kbu.qsl.card.CardImageService(client), com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations());
+        var stock = new StockService(client, callsigns, operations, new com.bi1kbu.qsl.audit.AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new com.bi1kbu.qsl.card.CardImageService(client));
+        var cards = new CardService(client, callsigns, stock, operations, new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new com.bi1kbu.qsl.card.CardImageService(client), com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations());
         var design = await(stock.createDesign(actor, fixture.callsignId(), new StockModels.CreateDesign(key(), "M1 快照卡款", null)));
         var batch = await(stock.createBatch(actor, fixture.callsignId(), new StockModels.CreateBatch(key(),
             design.cardDesignId(), "M1 快照批次", 2L, 2L)));
@@ -396,8 +395,7 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
             .noneMatch(item -> item.callsignId().equals(id)), "未完成实例泄漏给其他所有者");
         expectStatus(403, () -> await(callsigns.complete(new Actor("m701-probe-target", false, true, true), id)));
         expectStatus(409, () -> await(callsigns.requireAccessible(owner, id)));
-        var entries = await(client.get(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(pending.occurredAt()))))
-            .getSpec().entries();
+        var entries = await(AuditProbeSupport.entries(client, AuditWriter.dayOf(pending.occurredAt())));
         ensure(entries.stream().noneMatch(event -> event.id().equals(pending.id())), "待补事件已被提前完成");
         return Map.of("callsignId", id, "defaultActivityId", activityId, "ownerUsername", owner.username(),
             "createdBy", instance.getSpec().createdBy(), "createdAt", instance.getSpec().createdAt().toString(),
@@ -412,9 +410,9 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
     }
 
     private QsoService service(ReactiveExtensionClient target) {
-        var operations = new QsoOperations();
+        var operations = new QsoOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
-        return new QsoService(target, callsigns, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations()), operations,
+        return new QsoService(target, callsigns, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), operations,
             QsoProbeSupport.createReferences(target, access),
             com.bi1kbu.qsl.qso.QsoProbeSupport.createActivities(target, callsigns));
     }
@@ -442,9 +440,8 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
     }
 
     private List<AuditEvent> events(ApiModels.QsoView qso) {
-        return await(client.fetch(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(qso.updatedAt())))
-            .map(day -> day.getSpec().entries().stream().filter(event -> event.objectId().equals(qso.qsoId())).toList())
-            .defaultIfEmpty(List.of()));
+        return await(AuditProbeSupport.entries(client, AuditWriter.dayOf(qso.updatedAt()))
+            .map(auditEvents -> auditEvents.stream().filter(event -> event.objectId().equals(qso.qsoId())).toList()));
     }
 
     private static ApiModels.CreateQso input(String requestId, String call) {

@@ -1,0 +1,415 @@
+{
+  "runId": "20261102t030242z-9e251d95",
+  "at": "2026-11-02T06:03:47.375691+00:00",
+  "passed": true,
+  "method": "bounded read of file prefixes; CRC32 for every event; no SQL replay",
+  "files": [
+    {
+      "name": "binlog.000001",
+      "bytes": 2982252,
+      "events": 14200,
+      "crcAndBoundariesPassed": true
+    },
+    {
+      "name": "binlog.000002",
+      "bytes": 569751717,
+      "events": 48596,
+      "crcAndBoundariesPassed": true
+    },
+    {
+      "name": "binlog.000003",
+      "bytes": 1073915649,
+      "events": 118807,
+      "crcAndBoundariesPassed": true
+    },
+    {
+      "name": "binlog.000004",
+      "bytes": 1074070552,
+      "events": 90703,
+      "crcAndBoundariesPassed": true
+    },
+    {
+      "name": "binlog.000005",
+      "bytes": 111729352,
+      "events": 9288,
+      "crcAndBoundariesPassed": true
+    },
+    {
+      "name": "binlog.000006",
+      "bytes": 1073984446,
+      "events": 121492,
+      "crcAndBoundariesPassed": true
+    },
+    {
+      "name": "binlog.000007",
+      "bytes": 1073887818,
+      "events": 90548,
+      "crcAndBoundariesPassed": true
+    },
+    {
+      "name": "binlog.000008",
+      "bytes": 693062667,
+      "events": 58428,
+      "crcAndBoundariesPassed": true
+    },
+    {
+      "name": "binlog.000009",
+      "bytes": 261303477,
+      "events": 21942,
+      "crcAndBoundariesPassed": true
+    },
+    {
+      "name": "binlog.000010",
+      "bytes": 1273446,
+      "events": 1231,
+      "crcAndBoundariesPassed": true
+    }
+  ],
+  "extensionKinds": {
+    "extensionpointdefinitions": {
+      "events": 12,
+      "inserts": 12,
+      "wireBytes": 6128,
+      "beforeBlobBytes": 0,
+      "afterBlobBytes": 4634
+    },
+    "policytemplates": {
+      "events": 1,
+      "inserts": 1,
+      "wireBytes": 329,
+      "beforeBlobBytes": 0,
+      "afterBlobBytes": 231
+    },
+    "authproviders": {
+      "events": 6,
+      "inserts": 1,
+      "wireBytes": 6670,
+      "beforeBlobBytes": 2643,
+      "afterBlobBytes": 3174,
+      "updates": 5
+    },
+    "configmaps": {
+      "events": 23,
+      "inserts": 11,
+      "wireBytes": 18788,
+      "beforeBlobBytes": 3936,
+      "afterBlobBytes": 12128,
+      "updates": 12
+    },
+    "policies": {
+      "events": 1,
+      "inserts": 1,
+      "wireBytes": 384,
+      "beforeBlobBytes": 0,
+      "afterBlobBytes": 284
+    },
+    "notificationtemplates": {
+      "events": 6,
+      "inserts": 6,
+      "wireBytes": 7716,
+      "beforeBlobBytes": 0,
+      "afterBlobBytes": 6914
+    },
+    "settings": {
+      "events": 10,
+      "inserts": 10,
+      "wireBytes": 45241,
+      "beforeBlobBytes": 0,
+      "afterBlobBytes": 44312
+    },
+    "extensiondefinitions": {
+      "events": 13,
+      "inserts": 13,
+      "wireBytes": 7413,
+      "beforeBlobBytes": 0,
+      "afterBlobBytes": 5790
+    },
+    "groups": {
+      "events": 1,
+      "inserts": 1,
+      "wireBytes": 358,
+      "beforeBlobBytes": 0,
+      "afterBlobBytes": 257
+    },
+    "reasontypes": {
+      "events": 36,
+      "inserts": 6,
+      "wireBytes": 72624,
+      "beforeBlobBytes": 30028,
+      "afterBlobBytes": 36048,
+      "updates": 30
+    },
+    "notifierDescriptors": {
+      "events": 1,
+      "inserts": 1,
+      "wireBytes": 502,
+      "beforeBlobBytes": 0,
+      "afterBlobBytes": 378
+    },
+    "roles": {
+      "events": 756,
+      "inserts": 63,
+      "wireBytes": 1281456,
+      "beforeBlobBytes": 558164,
+      "afterBlobBytes": 613017,
+      "updates": 693
+    },
+    "users": {
+      "events": 53,
+      "inserts": 10,
+      "wireBytes": 49235,
+      "beforeBlobBytes": 18798,
+      "afterBlobBytes": 24578,
+      "updates": 43
+    },
+    "categories": {
+      "events": 3,
+      "inserts": 1,
+      "wireBytes": 3127,
+      "beforeBlobBytes": 961,
+      "afterBlobBytes": 1614,
+      "updates": 2
+    },
+    "tags": {
+      "events": 5,
+      "inserts": 1,
+      "wireBytes": 4368,
+      "beforeBlobBytes": 1512,
+      "afterBlobBytes": 1930,
+      "updates": 4
+    },
+    "plugins": {
+      "events": 114,
+      "inserts": 8,
+      "wireBytes": 338876,
+      "beforeBlobBytes": 154398,
+      "afterBlobBytes": 166279,
+      "updates": 106
+    },
+    "snapshots": {
+      "events": 2,
+      "inserts": 2,
+      "wireBytes": 4612,
+      "beforeBlobBytes": 0,
+      "afterBlobBytes": 4366
+    },
+    "themes": {
+      "events": 2,
+      "inserts": 1,
+      "wireBytes": 2706,
+      "beforeBlobBytes": 737,
+      "afterBlobBytes": 1724,
+      "updates": 1
+    },
+    "posts": {
+      "events": 5,
+      "inserts": 1,
+      "wireBytes": 17067,
+      "beforeBlobBytes": 7007,
+      "afterBlobBytes": 9125,
+      "updates": 4
+    },
+    "singlepages": {
+      "events": 5,
+      "inserts": 1,
+      "wireBytes": 10964,
+      "beforeBlobBytes": 4199,
+      "afterBlobBytes": 5776,
+      "updates": 4
+    },
+    "subscriptions": {
+      "events": 37,
+      "inserts": 19,
+      "wireBytes": 29083,
+      "beforeBlobBytes": 9525,
+      "afterBlobBytes": 14482,
+      "updates": 9,
+      "deletes": 9
+    },
+    "reverseproxies": {
+      "events": 324,
+      "inserts": 13,
+      "wireBytes": 280253,
+      "beforeBlobBytes": 100565,
+      "afterBlobBytes": 105225,
+      "updates": 311
+    },
+    "menuitems": {
+      "events": 8,
+      "inserts": 4,
+      "wireBytes": 5317,
+      "beforeBlobBytes": 1306,
+      "afterBlobBytes": 2875,
+      "updates": 4
+    },
+    "menus": {
+      "events": 1,
+      "inserts": 1,
+      "wireBytes": 400,
+      "beforeBlobBytes": 0,
+      "afterBlobBytes": 327
+    },
+    "rolebindings": {
+      "events": 8,
+      "inserts": 8,
+      "wireBytes": 3332,
+      "beforeBlobBytes": 0,
+      "afterBlobBytes": 2408
+    },
+    "remembermetokens": {
+      "events": 8239,
+      "inserts": 8,
+      "wireBytes": 7194162,
+      "beforeBlobBytes": 2838021,
+      "afterBlobBytes": 2840765,
+      "updates": 8231
+    },
+    "devices": {
+      "events": 8253,
+      "inserts": 8,
+      "wireBytes": 10242106,
+      "beforeBlobBytes": 4285764,
+      "afterBlobBytes": 4289908,
+      "updates": 8245
+    },
+    "reasons": {
+      "events": 32,
+      "inserts": 8,
+      "wireBytes": 32836,
+      "beforeBlobBytes": 14170,
+      "afterBlobBytes": 14170,
+      "updates": 16,
+      "deletes": 8
+    },
+    "notifications": {
+      "events": 8,
+      "inserts": 8,
+      "wireBytes": 11929,
+      "beforeBlobBytes": 0,
+      "afterBlobBytes": 10993
+    },
+    "callsigninstances": {
+      "events": 9,
+      "inserts": 3,
+      "wireBytes": 14996,
+      "beforeBlobBytes": 5586,
+      "afterBlobBytes": 7574,
+      "updates": 6
+    },
+    "activities": {
+      "events": 6,
+      "inserts": 3,
+      "wireBytes": 8343,
+      "beforeBlobBytes": 2928,
+      "afterBlobBytes": 4284,
+      "updates": 3
+    },
+    "dailyaudits": {
+      "events": 21080,
+      "inserts": 83,
+      "wireBytes": 5620737494,
+      "beforeBlobBytes": 2797380106,
+      "afterBlobBytes": 2819358662,
+      "updates": 20997
+    },
+    "callsigngrants": {
+      "events": 22,
+      "inserts": 11,
+      "wireBytes": 52835,
+      "beforeBlobBytes": 19495,
+      "afterBlobBytes": 28500,
+      "updates": 11
+    },
+    "qsos": {
+      "events": 21630,
+      "inserts": 10610,
+      "wireBytes": 100126073,
+      "beforeBlobBytes": 37001571,
+      "afterBlobBytes": 59432282,
+      "updates": 11020
+    },
+    "sharedprofiles": {
+      "events": 440,
+      "inserts": 110,
+      "wireBytes": 816500,
+      "beforeBlobBytes": 325190,
+      "afterBlobBytes": 400890,
+      "updates": 330
+    },
+    "attachments": {
+      "events": 10,
+      "inserts": 5,
+      "wireBytes": 10827,
+      "beforeBlobBytes": 2879,
+      "afterBlobBytes": 6078,
+      "updates": 5
+    },
+    "importbatches": {
+      "events": 35,
+      "inserts": 5,
+      "wireBytes": 74934,
+      "beforeBlobBytes": 31437,
+      "afterBlobBytes": 36067,
+      "updates": 30
+    },
+    "importentries": {
+      "events": 51000,
+      "inserts": 10200,
+      "wireBytes": 162568202,
+      "beforeBlobBytes": 66975331,
+      "afterBlobBytes": 84678871,
+      "updates": 40800
+    }
+  },
+  "eventCounts": {
+    "15": 10,
+    "35": 10,
+    "34": 112217,
+    "2": 112217,
+    "19": 119287,
+    "30": 28348,
+    "16": 112198,
+    "3": 5,
+    "31": 90922,
+    "32": 17,
+    "4": 4
+  },
+  "eventBytes": {
+    "15": 1230,
+    "35": 310,
+    "34": 8883604,
+    "2": 9236395,
+    "19": 7782015,
+    "30": 54529750,
+    "16": 3478138,
+    "3": 115,
+    "31": 5852037745,
+    "32": 11858,
+    "4": 176
+  },
+  "tableRowEventBytes": {
+    "mysql.time_zone": 73595,
+    "mysql.time_zone_name": 106293,
+    "mysql.time_zone_transition": 2062904,
+    "mysql.time_zone_transition_type": 248375,
+    "halo.extensions": 5904088186
+  },
+  "totalBinlogBytes": 5935961376,
+  "sqlCrossCheck": {
+    "dailyaudits": {
+      "currentCount": 83,
+      "currentBlobBytes": 21978556,
+      "decodedNetCountAndBytesMatch": true
+    },
+    "qsos": {
+      "currentCount": 10610,
+      "currentBlobBytes": 22430711,
+      "decodedNetCountAndBytesMatch": true
+    },
+    "importentries": {
+      "currentCount": 10200,
+      "currentBlobBytes": 17703540,
+      "decodedNetCountAndBytesMatch": true
+    }
+  }
+}

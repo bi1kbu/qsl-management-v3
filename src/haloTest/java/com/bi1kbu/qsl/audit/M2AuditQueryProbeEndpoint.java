@@ -92,7 +92,7 @@ public class M2AuditQueryProbeEndpoint implements CustomEndpoint {
             event(token + "-5", "1900-01-02T12:00:00Z", admin.username(), null, "SharedProfile", token, "MANUAL_UPDATE"),
             event(token + "-6", "1900-02-15T23:59:59Z", owner.username(), a.callsignId(), "Card", token, "CREATE"),
             event(token + "-outside-after", "1900-02-16T00:00:00Z", owner.username(), a.callsignId(), "Card", token, "CREATE"));
-        var writer = new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations());
+        var writer = new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance()));
         events.forEach(value -> await(writer.append(value)));
         var fixture = new Fixture(FROM, TO, a.callsignId(), b.callsignId(), token, events);
         var checks = new ArrayList<Check>();

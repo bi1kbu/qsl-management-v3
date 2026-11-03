@@ -1,0 +1,413 @@
+{
+  "runId": "20261102t122151z-f74e9fed",
+  "version": "3.0.0-m7.2.2",
+  "passed": true,
+  "checks": {
+    "sevenFilterPagesSameAsBaselineAndAllSelectedDetailsMatch": true,
+    "nativeRolesAndServiceScopeProtectSummariesAndDetails": true,
+    "ordinaryProbeAbsent": true,
+    "allExistingQsoAndAuditHashesUnchanged": true
+  },
+  "measurements": [
+    {
+      "label": "candidate-full",
+      "http": {
+        "samples": 20,
+        "medianMs": 475.851,
+        "p95Ms": 1867.261,
+        "maximumMs": 1996.487
+      },
+      "httpSeconds": [
+        1.3496682000113651,
+        1.9964865000220016,
+        1.8672613000089768,
+        0.8608807999989949,
+        1.2576372000039555,
+        1.01420470001176,
+        0.7323478999896906,
+        0.4717373999883421,
+        0.4813780999975279,
+        0.4799644000013359,
+        0.4297962999844458,
+        0.3067562999785878,
+        0.3053694000118412,
+        0.3161475000088103,
+        0.35947370002395473,
+        0.3120310999802314,
+        0.35063679999439046,
+        0.44296440001926385,
+        0.4802837999886833,
+        0.3266564999939874
+      ],
+      "responseBytes": [
+        27626,
+        27626,
+        27626,
+        27626,
+        27626,
+        27626,
+        27626,
+        27626,
+        27626,
+        27626,
+        27626,
+        27626,
+        27626,
+        27626,
+        27626,
+        27626,
+        27626,
+        27626,
+        27626,
+        27626
+      ],
+      "sqlDelta": [
+        {
+          "digest": "f21278c0d3b64c2828433c6118f928d7f518290ef2aaefb2fd5d51f46427a8d7",
+          "normalizedSql": "SELECT `extensions` . * FROM `extensions` WHERE `extensions` . `name` = ? LIMIT ?",
+          "count": 120,
+          "timerPs": 25113499000,
+          "sent": 120,
+          "examined": 120
+        },
+        {
+          "digest": "47136ee95388c75b11ad98f84b568d938de153cacbb1565d20b4cbb7cb53c739",
+          "normalizedSql": "SELECT `extensions` . `name` , `extensions` . `data` , `extensions` . `version` FROM `extensions` WHERE `extensions` . `name` IN (...)",
+          "count": 620,
+          "timerPs": 811213302000,
+          "sent": 6840,
+          "examined": 6840
+        }
+      ],
+      "resourcesBefore": {
+        "containerCurrentBytes": 1020170240,
+        "memoryPercentOf2GiB": 47.50537872314453,
+        "processRssKiB": 1056592,
+        "databaseFileBytes": 2070917125,
+        "cpuUsageMicroseconds": 121819507,
+        "services": {
+          "halo": {
+            "memoryCurrentBytes": 425472000,
+            "memoryPeakSinceBootBytes": 482779136,
+            "swapBytes": 0,
+            "processHwmKiB": 506416,
+            "processRssKiB": 451200,
+            "cpuUsageMicroseconds": 114339193,
+            "cpuThrottledPeriods": 539,
+            "cpuThrottledMicroseconds": 66626790,
+            "oomKills": 0
+          },
+          "mysql": {
+            "memoryCurrentBytes": 594698240,
+            "memoryPeakSinceBootBytes": 598687744,
+            "swapBytes": 0,
+            "processHwmKiB": 605392,
+            "processRssKiB": 605392,
+            "cpuUsageMicroseconds": 7480314,
+            "cpuThrottledPeriods": 52,
+            "cpuThrottledMicroseconds": 4925552,
+            "oomKills": 0
+          }
+        }
+      },
+      "resourcesAfter": {
+        "containerCurrentBytes": 1051340800,
+        "memoryPercentOf2GiB": 48.956871032714844,
+        "processRssKiB": 1083564,
+        "databaseFileBytes": 2070917125,
+        "cpuUsageMicroseconds": 142575612,
+        "services": {
+          "halo": {
+            "memoryCurrentBytes": 454180864,
+            "memoryPeakSinceBootBytes": 549072896,
+            "swapBytes": 0,
+            "processHwmKiB": 568048,
+            "processRssKiB": 478044,
+            "cpuUsageMicroseconds": 133906002,
+            "cpuThrottledPeriods": 625,
+            "cpuThrottledMicroseconds": 70883559,
+            "oomKills": 0
+          },
+          "mysql": {
+            "memoryCurrentBytes": 597159936,
+            "memoryPeakSinceBootBytes": 598687744,
+            "swapBytes": 0,
+            "processHwmKiB": 605520,
+            "processRssKiB": 605520,
+            "cpuUsageMicroseconds": 8669610,
+            "cpuThrottledPeriods": 52,
+            "cpuThrottledMicroseconds": 4925552,
+            "oomKills": 0
+          }
+        }
+      }
+    },
+    {
+      "label": "candidate-summary",
+      "http": {
+        "samples": 20,
+        "medianMs": 274.795,
+        "p95Ms": 301.554,
+        "maximumMs": 361.884
+      },
+      "httpSeconds": [
+        0.27919780000229366,
+        0.27784450000035577,
+        0.26123740000184625,
+        0.3618838000111282,
+        0.29865400001290254,
+        0.2750777999754064,
+        0.27897690000827424,
+        0.2612311999837402,
+        0.25672239999403246,
+        0.2526233999815304,
+        0.301554000005126,
+        0.2769892000069376,
+        0.2603948999894783,
+        0.27451280000968836,
+        0.28241449999040924,
+        0.26850249999552034,
+        0.2695559000130743,
+        0.2615480000094976,
+        0.2735291999997571,
+        0.28251770001952536
+      ],
+      "responseBytes": [
+        9514,
+        9514,
+        9514,
+        9514,
+        9514,
+        9514,
+        9514,
+        9514,
+        9514,
+        9514,
+        9514,
+        9514,
+        9514,
+        9514,
+        9514,
+        9514,
+        9514,
+        9514,
+        9514,
+        9514
+      ],
+      "sqlDelta": [
+        {
+          "digest": "f21278c0d3b64c2828433c6118f928d7f518290ef2aaefb2fd5d51f46427a8d7",
+          "normalizedSql": "SELECT `extensions` . * FROM `extensions` WHERE `extensions` . `name` = ? LIMIT ?",
+          "count": 120,
+          "timerPs": 14599706000,
+          "sent": 120,
+          "examined": 120
+        },
+        {
+          "digest": "47136ee95388c75b11ad98f84b568d938de153cacbb1565d20b4cbb7cb53c739",
+          "normalizedSql": "SELECT `extensions` . `name` , `extensions` . `data` , `extensions` . `version` FROM `extensions` WHERE `extensions` . `name` IN (...)",
+          "count": 620,
+          "timerPs": 514208747000,
+          "sent": 6840,
+          "examined": 6840
+        }
+      ],
+      "resourcesBefore": {
+        "containerCurrentBytes": 1058754560,
+        "memoryPercentOf2GiB": 49.302101135253906,
+        "processRssKiB": 1091300,
+        "databaseFileBytes": 2070917125,
+        "cpuUsageMicroseconds": 154928207,
+        "services": {
+          "halo": {
+            "memoryCurrentBytes": 461344768,
+            "memoryPeakSinceBootBytes": 549072896,
+            "swapBytes": 0,
+            "processHwmKiB": 568048,
+            "processRssKiB": 485752,
+            "cpuUsageMicroseconds": 145418130,
+            "cpuThrottledPeriods": 686,
+            "cpuThrottledMicroseconds": 73608323,
+            "oomKills": 0
+          },
+          "mysql": {
+            "memoryCurrentBytes": 597409792,
+            "memoryPeakSinceBootBytes": 598687744,
+            "swapBytes": 0,
+            "processHwmKiB": 605548,
+            "processRssKiB": 605548,
+            "cpuUsageMicroseconds": 9510077,
+            "cpuThrottledPeriods": 52,
+            "cpuThrottledMicroseconds": 4925552,
+            "oomKills": 0
+          }
+        }
+      },
+      "resourcesAfter": {
+        "containerCurrentBytes": 1082560512,
+        "memoryPercentOf2GiB": 50.41065216064453,
+        "processRssKiB": 1115620,
+        "databaseFileBytes": 2070917125,
+        "cpuUsageMicroseconds": 161993012,
+        "services": {
+          "halo": {
+            "memoryCurrentBytes": 486170624,
+            "memoryPeakSinceBootBytes": 549072896,
+            "swapBytes": 0,
+            "processHwmKiB": 568048,
+            "processRssKiB": 510072,
+            "cpuUsageMicroseconds": 151778166,
+            "cpuThrottledPeriods": 692,
+            "cpuThrottledMicroseconds": 73831250,
+            "oomKills": 0
+          },
+          "mysql": {
+            "memoryCurrentBytes": 596389888,
+            "memoryPeakSinceBootBytes": 598687744,
+            "swapBytes": 0,
+            "processHwmKiB": 605548,
+            "processRssKiB": 605548,
+            "cpuUsageMicroseconds": 10214846,
+            "cpuThrottledPeriods": 52,
+            "cpuThrottledMicroseconds": 4925552,
+            "oomKills": 0
+          }
+        }
+      }
+    }
+  ],
+  "baseline": {
+    "label": "baseline-full",
+    "http": {
+      "samples": 20,
+      "medianMs": 607.21,
+      "p95Ms": 992.742,
+      "maximumMs": 1107.736
+    },
+    "httpSeconds": [
+      0.6531252000131644,
+      0.5799173999985214,
+      0.626588899991475,
+      0.5858957000018563,
+      0.5500427999941166,
+      0.6278534999873955,
+      0.5858982999925502,
+      0.6300802000041585,
+      0.5337004000029992,
+      0.5664757000049576,
+      0.559059499995783,
+      0.5339380000077654,
+      0.5562831000133883,
+      0.5878307999810204,
+      1.1077356000023428,
+      0.9927416999998968,
+      0.7709962999797426,
+      0.6929084000003058,
+      0.6791817000193987,
+      0.6478833000001032
+    ],
+    "responseBytes": [
+      27626,
+      27626,
+      27626,
+      27626,
+      27626,
+      27626,
+      27626,
+      27626,
+      27626,
+      27626,
+      27626,
+      27626,
+      27626,
+      27626,
+      27626,
+      27626,
+      27626,
+      27626,
+      27626,
+      27626
+    ],
+    "sqlDelta": [
+      {
+        "digest": "f21278c0d3b64c2828433c6118f928d7f518290ef2aaefb2fd5d51f46427a8d7",
+        "normalizedSql": "SELECT `extensions` . * FROM `extensions` WHERE `extensions` . `name` = ? LIMIT ?",
+        "count": 6729,
+        "timerPs": 1243099673000,
+        "sent": 6729,
+        "examined": 6729
+      },
+      {
+        "digest": "47136ee95388c75b11ad98f84b568d938de153cacbb1565d20b4cbb7cb53c739",
+        "normalizedSql": "SELECT `extensions` . `name` , `extensions` . `data` , `extensions` . `version` FROM `extensions` WHERE `extensions` . `name` IN (...)",
+        "count": 200,
+        "timerPs": 28881941000,
+        "sent": 240,
+        "examined": 240
+      }
+    ],
+    "resourcesBefore": {
+      "containerCurrentBytes": 1013342208,
+      "memoryPercentOf2GiB": 47.18742370605469,
+      "processRssKiB": 1046180,
+      "databaseFileBytes": 2070452378,
+      "cpuUsageMicroseconds": 106328141,
+      "services": {
+        "halo": {
+          "memoryCurrentBytes": 415981568,
+          "memoryPeakSinceBootBytes": 440885248,
+          "swapBytes": 0,
+          "processHwmKiB": 465112,
+          "processRssKiB": 440972,
+          "cpuUsageMicroseconds": 98193857,
+          "cpuThrottledPeriods": 534,
+          "cpuThrottledMicroseconds": 77778095,
+          "oomKills": 0
+        },
+        "mysql": {
+          "memoryCurrentBytes": 597360640,
+          "memoryPeakSinceBootBytes": 598896640,
+          "swapBytes": 0,
+          "processHwmKiB": 605208,
+          "processRssKiB": 605208,
+          "cpuUsageMicroseconds": 8134284,
+          "cpuThrottledPeriods": 47,
+          "cpuThrottledMicroseconds": 3536573,
+          "oomKills": 0
+        }
+      }
+    },
+    "resourcesAfter": {
+      "containerCurrentBytes": 1043050496,
+      "memoryPercentOf2GiB": 48.570823669433594,
+      "processRssKiB": 1079228,
+      "databaseFileBytes": 2070452378,
+      "cpuUsageMicroseconds": 124236966,
+      "services": {
+        "halo": {
+          "memoryCurrentBytes": 446955520,
+          "memoryPeakSinceBootBytes": 460058624,
+          "swapBytes": 0,
+          "processHwmKiB": 484396,
+          "processRssKiB": 474020,
+          "cpuUsageMicroseconds": 114133043,
+          "cpuThrottledPeriods": 588,
+          "cpuThrottledMicroseconds": 79917057,
+          "oomKills": 0
+        },
+        "mysql": {
+          "memoryCurrentBytes": 596094976,
+          "memoryPeakSinceBootBytes": 598896640,
+          "swapBytes": 0,
+          "processHwmKiB": 605208,
+          "processRssKiB": 605208,
+          "cpuUsageMicroseconds": 10103923,
+          "cpuThrottledPeriods": 47,
+          "cpuThrottledMicroseconds": 3536573,
+          "oomKills": 0
+        }
+      }
+    }
+  },
+  "artifactSha256": "a4221f04fd1981e2ba1f77dab94a9aa68533c833062cda9200770127ad86cbc2"
+}

@@ -1,0 +1,32 @@
+{
+  "source": "m7-02-final-20261102T035221Z.json",
+  "events": 21075,
+  "kind": "offline size model; NOT measured speed or database result",
+  "assumptions": [
+    "same ordered events; preserve all fields",
+    "FULL before/after BLOB; one event appended per durable write",
+    "observed metadata size bounds; no 1 MiB crossing in these synthetic groups",
+    "excludes row and transaction headers, non-audit events, and database internal I/O"
+  ],
+  "metadataOverheadBytes": [
+    216,
+    217
+  ],
+  "limits": {
+    "256": {
+      "shards": 83,
+      "blobBytesLowerEstimate": 5615881498,
+      "blobBytesUpperEstimate": 5615923565
+    },
+    "128": {
+      "shards": 165,
+      "blobBytesLowerEstimate": 2817478972,
+      "blobBytesUpperEstimate": 2817520957
+    },
+    "64": {
+      "shards": 330,
+      "blobBytesLowerEstimate": 1415046509,
+      "blobBytesUpperEstimate": 1415088329
+    }
+  }
+}

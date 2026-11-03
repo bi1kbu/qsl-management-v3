@@ -1,0 +1,11 @@
+{
+  "runId": "20261102t073719z-85728568",
+  "at": "2026-11-02T07:45:29.634074+00:00",
+  "checkpoint": "1000",
+  "binlogBytes": 169288236,
+  "binlogFiles": 3,
+  "directoryLogicalBytes": 404677499,
+  "directoryAllocatedBytes": 404967424,
+  "settings": "FULL\tROW\t2592000\t1\t1\t1\t134217728",
+  "auditShardsEventsBytes": "32\t2040\t2127422"
+}

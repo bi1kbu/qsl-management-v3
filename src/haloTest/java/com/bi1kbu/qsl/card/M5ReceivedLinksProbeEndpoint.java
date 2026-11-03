@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.card;
 
+import com.bi1kbu.qsl.audit.AuditProbeSupport;
 import static run.halo.app.extension.index.query.Queries.equal;
 
 import com.bi1kbu.qsl.api.ApiModels;
@@ -279,10 +280,10 @@ public class M5ReceivedLinksProbeEndpoint implements CustomEndpoint {
         mutate(recovered, actor, fixture, id, initial.getMetadata().getName(), command, end, unlink);
         await(recovered.cards().retryAudit(actor, fixture.callsignId(), initial.getMetadata().getName()));
         var current = await(client.get(Card.class, initial.getMetadata().getName()));
-        var day = await(client.get(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(event.occurredAt()))));
+        var auditEntries = await(AuditProbeSupport.entries(client, AuditWriter.dayOf(event.occurredAt())));
         ensure(current.getPendingAudit() == null && current.getReceivedLinks().equals(pending.getReceivedLinks())
             && current.getSpec().equals(pending.getSpec())
-            && day.getSpec().entries().stream().filter(row -> row.id().equals(event.id())).map(row -> row.withRecordedAt(null)).toList().equals(List.of(event.withRecordedAt(null))),
+            && auditEntries.stream().filter(row -> row.id().equals(event.id())).map(row -> row.withRecordedAt(null)).toList().equals(List.of(event.withRecordedAt(null))),
             "关联补审计改写业务、原操作者时间或追加重复事件");
         return Map.of("action", unlink ? "UNLINK" : "LINK", "sameJvmServiceRecreation", true,
             "originalAuditEventCount", 1, "originalActorAndTimePreserved", true, "businessUnchanged", true);
@@ -363,8 +364,8 @@ public class M5ReceivedLinksProbeEndpoint implements CustomEndpoint {
                 && current.getReceivedLinks().equals(pending.getReceivedLinks())
                 && current.getSpec().equals(pending.getSpec()), "提交后恢复改变原回卡来源、内容或关联操作者时间");
             var originalEvent = pending.getPendingAudit();
-            var day = await(client.get(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(originalEvent.occurredAt()))));
-            ensure(day.getSpec().entries().stream().filter(event -> event.id().equals(originalEvent.id())).map(event -> event.withRecordedAt(null)).toList()
+            var auditEntries = await(AuditProbeSupport.entries(client, AuditWriter.dayOf(originalEvent.occurredAt())));
+            ensure(auditEntries.stream().filter(event -> event.id().equals(originalEvent.id())).map(event -> event.withRecordedAt(null)).toList()
                 .equals(List.of(originalEvent.withRecordedAt(null))), "恢复回卡未保留唯一原审计事件和身份时间");
         }
         var released = await(recovered.cards().release(actor, fixture.callsignId(), id,
@@ -392,17 +393,17 @@ public class M5ReceivedLinksProbeEndpoint implements CustomEndpoint {
     }
 
     private long businessEvents(Card card, String action) {
-        var day = await(client.get(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(card.getSpec().createdAt()))));
-        return day.getSpec().entries().stream().filter(event -> event.objectId().equals(card.getMetadata().getName())
+        var auditEntries = await(AuditProbeSupport.entries(client, AuditWriter.dayOf(card.getSpec().createdAt())));
+        return auditEntries.stream().filter(event -> event.objectId().equals(card.getMetadata().getName())
             && event.action().equals(action)).count();
     }
 
     private Services services(ReactiveExtensionClient target) {
-        var gate = new CardOperations();
+        var gate = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         gate.indexesReady();
-        var receivedGate = new ReceivedOperations();
+        var receivedGate = new ReceivedOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         receivedGate.indexesReady();
-        var audit = new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations());
+        var audit = new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance()));
         var images = new CardImageService(target);
         var stock = new StockService(target, callsigns, gate, audit, images);
         var qsoGate = QsoProbeSupport.readyOperations();
@@ -481,9 +482,9 @@ public class M5ReceivedLinksProbeEndpoint implements CustomEndpoint {
 
     private Fixture fixture(Actor actor) {
         var instance = await(callsigns.create(actor, new ApiModels.CreateInstance(UUID.randomUUID().toString(), "BI1M504P")));
-        var operations = new CardOperations();
+        var operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
-        var stock = new StockService(client, callsigns, operations, new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()), new CardImageService(client));
+        var stock = new StockService(client, callsigns, operations, new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new CardImageService(client));
         var design = await(stock.createDesign(actor, instance.callsignId(), new StockModels.CreateDesign(
             UUID.randomUUID().toString(), "M504 isolated probe", null, CardDesign.Purpose.BOTH, "1", true, 2L)));
         var batch = await(stock.createBatch(actor, instance.callsignId(), new StockModels.CreateBatch(

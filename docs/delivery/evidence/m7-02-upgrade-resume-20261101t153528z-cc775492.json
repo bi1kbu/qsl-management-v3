@@ -1,0 +1,6002 @@
+{
+  "passed": true,
+  "runId": "20261101t153528z-cc775492",
+  "beforeQso": 3570,
+  "afterQso": 5000,
+  "manualResumeAfterRestart": true,
+  "batch": {
+    "id": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+    "version": 8,
+    "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+    "filename": "m702-1001-5000.adi",
+    "sha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+    "attachmentName": "qsl-source-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+    "format": "ADI",
+    "state": "COMPLETED",
+    "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+    "sourceLabel": "M7-02 performance",
+    "createdBy": "m702-owner",
+    "createdAt": "2026-11-01T14:07:56.252404511Z",
+    "runner": "m702-owner",
+    "confirmedAt": "2026-11-01T14:08:01.009740211Z",
+    "total": 4000,
+    "prepared": true,
+    "auditPending": false,
+    "counts": {
+      "READY": 0,
+      "INVALID": 0,
+      "IMPORTED": 4000,
+      "REVIEW": 0,
+      "FAILED": 0,
+      "MERGED": 0,
+      "DUPLICATE": 0,
+      "SKIPPED": 0
+    }
+  },
+  "sample": [
+    {
+      "items": [
+        {
+          "qsoId": "qso-import-f8ca5b51-c8d3-3950-9f3d-0de78cf26882",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-04",
+          "timeOn": "11:19:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P000",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T15:48:30.189997645Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T15:48:30.189997645Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 05000"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 4000,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P000",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260104",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "111900",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 05000",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-a7b4f269-ef94-3c5f-98f0-d3b374a4fc4b",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-04",
+          "timeOn": "11:18:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P099",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T15:48:30.131913060Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T15:48:30.131913060Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 04999"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 3999,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P099",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260104",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "111800",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 04999",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-07c11df2-40ec-3d5a-a87f-8124bd87b8ba",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-04",
+          "timeOn": "11:17:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P098",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T15:48:30.087554214Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T15:48:30.087554214Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 04998"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 3998,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P098",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260104",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "111700",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 04998",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-fe8f30b9-7c1d-3372-a9fb-322aea4b209e",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-04",
+          "timeOn": "11:16:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P097",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T15:48:30.042089716Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T15:48:30.042089716Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 04997"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 3997,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P097",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260104",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "111600",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 04997",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-16feae87-dfba-32a2-ac81-349579e37887",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-04",
+          "timeOn": "11:15:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P096",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T15:48:29.991030337Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T15:48:29.991030337Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 04996"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 3996,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P096",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260104",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "111500",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 04996",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-0c965909-e592-3bdc-abff-aa0bac420daf",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-04",
+          "timeOn": "11:14:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P095",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T15:48:29.947229019Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T15:48:29.947229019Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 04995"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 3995,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P095",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260104",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "111400",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 04995",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-d7ed4ba0-6900-30d7-b8a8-fdb659c4247d",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-04",
+          "timeOn": "11:13:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P094",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T15:48:29.903932616Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T15:48:29.903932616Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 04994"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 3994,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P094",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260104",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "111300",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 04994",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-592bce6b-27de-3043-9698-14f22aad8e82",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-04",
+          "timeOn": "11:12:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P093",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T15:48:29.852723604Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T15:48:29.852723604Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 04993"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 3993,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P093",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260104",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "111200",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 04993",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-21f85e02-4ff4-3c6e-acaa-cce8ced9beca",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-04",
+          "timeOn": "11:11:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P092",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T15:48:29.809665456Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T15:48:29.809665456Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 04992"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 3992,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P092",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260104",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "111100",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 04992",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-d5110943-03ce-3c52-b8e6-42e56e34f324",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-04",
+          "timeOn": "11:10:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P091",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T15:48:29.767771674Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T15:48:29.767771674Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 04991"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 3991,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P091",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260104",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "111000",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 04991",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-0297b6d3-17f0-3434-b1ba-053c32bdd695",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-04",
+          "timeOn": "11:09:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P090",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T15:48:29.725269953Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T15:48:29.725269953Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 04990"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 3990,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P090",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260104",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "110900",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 04990",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-02a03e45-8075-3395-8b48-1b2aa4265020",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-04",
+          "timeOn": "11:08:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P089",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T15:48:29.678757514Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T15:48:29.678757514Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 04989"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 3989,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P089",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260104",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "110800",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 04989",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-b4e31a8b-b9d7-3c24-aae3-d487d39004a1",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-04",
+          "timeOn": "11:07:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P088",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T15:48:29.636197280Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T15:48:29.636197280Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 04988"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 3988,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P088",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260104",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "110700",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 04988",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-d30c46c7-9daa-30df-8edc-1ef3d9d4769c",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-04",
+          "timeOn": "11:06:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P087",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T15:48:29.594795811Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T15:48:29.594795811Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 04987"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 3987,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P087",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260104",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "110600",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 04987",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-71fd7a75-124a-3c6e-9cb4-0a031c5ff423",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-04",
+          "timeOn": "11:05:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P086",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T15:48:29.553741121Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T15:48:29.553741121Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 04986"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 3986,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P086",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260104",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "110500",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 04986",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-86e7a46d-242d-3122-b41a-e876382c373b",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-04",
+          "timeOn": "11:04:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P085",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T15:48:29.507885733Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T15:48:29.507885733Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 04985"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 3985,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P085",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260104",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "110400",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 04985",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-ef69c278-7cb5-3caf-a5b2-144c5ec58c03",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-04",
+          "timeOn": "11:03:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P084",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T15:48:29.467512898Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T15:48:29.467512898Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 04984"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 3984,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P084",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260104",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "110300",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 04984",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-2f53f009-4cd6-31fd-ac32-d730c2d03898",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-04",
+          "timeOn": "11:02:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P083",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T15:48:29.426884406Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T15:48:29.426884406Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 04983"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 3983,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P083",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260104",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "110200",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 04983",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-5abf0b2f-abd2-334b-b589-a0ace6d96b38",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-04",
+          "timeOn": "11:01:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P082",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T15:48:29.387508800Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T15:48:29.387508800Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 04982"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 3982,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P082",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260104",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "110100",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 04982",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-181ab071-41a9-3597-aec1-9eb26e673de9",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-04",
+          "timeOn": "11:00:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P081",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T15:48:29.342874691Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T15:48:29.342874691Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 04981"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 3981,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P081",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260104",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "110000",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 04981",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        }
+      ],
+      "page": 1,
+      "size": 20,
+      "total": 5000
+    },
+    {
+      "items": [
+        {
+          "qsoId": "qso-import-88917cb7-9f65-38cf-9404-a3d7a6808820",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-02",
+          "timeOn": "17:59:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P020",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T14:25:54.737704190Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T14:25:54.737704190Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 02520"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 1520,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P020",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260102",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "175900",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 02520",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-8ca87e23-9f84-3e80-a258-3cdad7d59aeb",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-02",
+          "timeOn": "17:58:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P019",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T14:25:53.849886908Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T14:25:53.849886908Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 02519"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 1519,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P019",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260102",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "175800",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 02519",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-ced22692-3977-3fc2-8264-1e58e16f6f90",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-02",
+          "timeOn": "17:57:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P018",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T14:25:52.946293159Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T14:25:52.946293159Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 02518"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 1518,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P018",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260102",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "175700",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 02518",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-fadede98-8fc0-35d1-9bad-650656fd0a03",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-02",
+          "timeOn": "17:56:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P017",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T14:25:52.036065015Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T14:25:52.036065015Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 02517"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 1517,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P017",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260102",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "175600",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 02517",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-86efce2d-a92f-3a68-a4f0-fdd9e2b7d250",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-02",
+          "timeOn": "17:55:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P016",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T14:25:51.051936705Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T14:25:51.051936705Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 02516"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 1516,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P016",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260102",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "175500",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 02516",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-9896fc54-9ee1-304e-be57-abff43fb3182",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-02",
+          "timeOn": "17:54:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P015",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T14:25:50.183534301Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T14:25:50.183534301Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 02515"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 1515,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P015",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260102",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "175400",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 02515",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-8ca5b651-6994-347e-8df4-73d10ad512e3",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-02",
+          "timeOn": "17:53:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P014",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T14:25:49.248024448Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T14:25:49.248024448Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 02514"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 1514,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P014",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260102",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "175300",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 02514",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-e8d0dacf-e8fa-311f-b5a9-5a4fdd37d804",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-02",
+          "timeOn": "17:52:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P013",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T14:25:48.374442045Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T14:25:48.374442045Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 02513"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 1513,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P013",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260102",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "175200",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 02513",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-a934eaad-553e-35d3-abad-8714c9430276",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-02",
+          "timeOn": "17:51:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P012",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T14:25:47.418006970Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T14:25:47.418006970Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 02512"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 1512,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P012",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260102",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "175100",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 02512",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-ed9b5c39-6621-3747-a661-4e0b72ef76f0",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-02",
+          "timeOn": "17:50:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P011",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T14:25:46.520420331Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T14:25:46.520420331Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 02511"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 1511,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P011",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260102",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "175000",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 02511",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-30583367-ff12-3f67-8949-cc6ee631b137",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-02",
+          "timeOn": "17:49:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P010",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T14:25:45.573661804Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T14:25:45.573661804Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 02510"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 1510,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P010",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260102",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "174900",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 02510",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-362a6f77-2bcf-3535-bd5b-f828be8af268",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-02",
+          "timeOn": "17:48:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P009",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T14:25:44.652349431Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T14:25:44.652349431Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 02509"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 1509,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P009",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260102",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "174800",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 02509",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-db1fbcc3-aa9c-3ee4-a0e4-dc6bdc920361",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-02",
+          "timeOn": "17:47:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P008",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T14:25:43.806290828Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T14:25:43.806290828Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 02508"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 1508,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P008",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260102",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "174700",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 02508",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-e95578a5-dafa-3b24-808a-dfe0b5fc556b",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-02",
+          "timeOn": "17:46:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P007",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T14:25:42.923465709Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T14:25:42.923465709Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 02507"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 1507,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P007",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260102",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "174600",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 02507",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-078fbf2b-8563-3d27-a3f8-f59249df6dcd",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-02",
+          "timeOn": "17:45:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P006",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T14:25:41.967654937Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T14:25:41.967654937Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 02506"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 1506,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P006",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260102",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "174500",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 02506",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-b5b8af45-8e4b-3f7e-8f2e-56575648663e",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-02",
+          "timeOn": "17:44:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P005",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T14:25:40.509092922Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T14:25:40.509092922Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 02505"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 1505,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P005",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260102",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "174400",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 02505",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-4f16beea-3fda-33e0-9287-36019f4ed222",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-02",
+          "timeOn": "17:43:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P004",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T14:25:39.560687479Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T14:25:39.560687479Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 02504"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 1504,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P004",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260102",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "174300",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 02504",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-39c5344d-92d0-33a3-8f89-2190b6c8c63e",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-02",
+          "timeOn": "17:42:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P003",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T14:25:38.576310933Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T14:25:38.576310933Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 02503"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 1503,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P003",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260102",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "174200",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 02503",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-0b571ab6-248c-37e2-9e10-f4377e44523e",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-02",
+          "timeOn": "17:41:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P002",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T14:25:37.629999513Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T14:25:37.629999513Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 02502"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 1502,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P002",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260102",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "174100",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 02502",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-7269c64d-20a6-3932-982d-17961c2dcb6d",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-02",
+          "timeOn": "17:40:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P001",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T14:25:36.795872626Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T14:25:36.795872626Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 02501"
+          },
+          "importOrigin": {
+            "batchId": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+            "recordNumber": 1501,
+            "fileSha256": "eac19d747e72e90cbaa2ccf35f7c53db5ddc0404a4d3ea32917ff2733efbe040",
+            "filename": "m702-1001-5000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P001",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260102",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "174000",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 02501",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        }
+      ],
+      "page": 125,
+      "size": 20,
+      "total": 5000
+    },
+    {
+      "items": [
+        {
+          "qsoId": "qso-import-9ed00d54-099c-3f9b-9ed0-6540ec161efb",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-01",
+          "timeOn": "00:19:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P020",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T13:59:16.121573817Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T13:59:16.121573817Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 00020"
+          },
+          "importOrigin": {
+            "batchId": "import-c3ee508f-841f-3e6f-827f-557c9bfde4fd",
+            "recordNumber": 20,
+            "fileSha256": "2c37344b0ce2138bdb75f570e099524f3dc8c866628091c7f49d0b3bafdc41d1",
+            "filename": "m702-1-1000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P020",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260101",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "001900",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 00020",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-6439eb93-a49a-3a19-9dcb-5bcfa7aa3246",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-01",
+          "timeOn": "00:18:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P019",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T13:59:15.986321861Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T13:59:15.986321861Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 00019"
+          },
+          "importOrigin": {
+            "batchId": "import-c3ee508f-841f-3e6f-827f-557c9bfde4fd",
+            "recordNumber": 19,
+            "fileSha256": "2c37344b0ce2138bdb75f570e099524f3dc8c866628091c7f49d0b3bafdc41d1",
+            "filename": "m702-1-1000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P019",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260101",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "001800",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 00019",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-46212d29-6cc3-3e03-8d53-b66c62454180",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-01",
+          "timeOn": "00:17:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P018",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T13:59:15.862738070Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T13:59:15.862738070Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 00018"
+          },
+          "importOrigin": {
+            "batchId": "import-c3ee508f-841f-3e6f-827f-557c9bfde4fd",
+            "recordNumber": 18,
+            "fileSha256": "2c37344b0ce2138bdb75f570e099524f3dc8c866628091c7f49d0b3bafdc41d1",
+            "filename": "m702-1-1000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P018",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260101",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "001700",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 00018",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-c8e14aad-85b4-3b4f-b068-1d5178f958b9",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-01",
+          "timeOn": "00:16:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P017",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T13:59:15.710089991Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T13:59:15.710089991Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 00017"
+          },
+          "importOrigin": {
+            "batchId": "import-c3ee508f-841f-3e6f-827f-557c9bfde4fd",
+            "recordNumber": 17,
+            "fileSha256": "2c37344b0ce2138bdb75f570e099524f3dc8c866628091c7f49d0b3bafdc41d1",
+            "filename": "m702-1-1000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P017",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260101",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "001600",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 00017",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-203674ca-84be-34bf-819d-3a2b31a87d2f",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-01",
+          "timeOn": "00:15:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P016",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T13:59:15.569564785Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T13:59:15.569564785Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 00016"
+          },
+          "importOrigin": {
+            "batchId": "import-c3ee508f-841f-3e6f-827f-557c9bfde4fd",
+            "recordNumber": 16,
+            "fileSha256": "2c37344b0ce2138bdb75f570e099524f3dc8c866628091c7f49d0b3bafdc41d1",
+            "filename": "m702-1-1000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P016",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260101",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "001500",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 00016",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-78cf839d-aab0-3a14-ab73-45e4bb98e790",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-01",
+          "timeOn": "00:14:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P015",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T13:59:15.380760437Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T13:59:15.380760437Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 00015"
+          },
+          "importOrigin": {
+            "batchId": "import-c3ee508f-841f-3e6f-827f-557c9bfde4fd",
+            "recordNumber": 15,
+            "fileSha256": "2c37344b0ce2138bdb75f570e099524f3dc8c866628091c7f49d0b3bafdc41d1",
+            "filename": "m702-1-1000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P015",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260101",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "001400",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 00015",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-8a8e5cd1-565b-3818-8885-e480bca13ae5",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-01",
+          "timeOn": "00:13:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P014",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T13:59:15.215899263Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T13:59:15.215899263Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 00014"
+          },
+          "importOrigin": {
+            "batchId": "import-c3ee508f-841f-3e6f-827f-557c9bfde4fd",
+            "recordNumber": 14,
+            "fileSha256": "2c37344b0ce2138bdb75f570e099524f3dc8c866628091c7f49d0b3bafdc41d1",
+            "filename": "m702-1-1000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P014",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260101",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "001300",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 00014",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-fb7741cc-9388-3baf-b8c4-436cc64a63b4",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-01",
+          "timeOn": "00:12:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P013",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T13:59:15.088489565Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T13:59:15.088489565Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 00013"
+          },
+          "importOrigin": {
+            "batchId": "import-c3ee508f-841f-3e6f-827f-557c9bfde4fd",
+            "recordNumber": 13,
+            "fileSha256": "2c37344b0ce2138bdb75f570e099524f3dc8c866628091c7f49d0b3bafdc41d1",
+            "filename": "m702-1-1000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P013",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260101",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "001200",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 00013",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-f97b9c55-6dd0-3d05-87fb-8eddf52e4903",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-01",
+          "timeOn": "00:11:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P012",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T13:59:14.951360164Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T13:59:14.951360164Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 00012"
+          },
+          "importOrigin": {
+            "batchId": "import-c3ee508f-841f-3e6f-827f-557c9bfde4fd",
+            "recordNumber": 12,
+            "fileSha256": "2c37344b0ce2138bdb75f570e099524f3dc8c866628091c7f49d0b3bafdc41d1",
+            "filename": "m702-1-1000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P012",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260101",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "001100",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 00012",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-30077881-49a6-3626-949b-6b65bcf572c9",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-01",
+          "timeOn": "00:10:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P011",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T13:59:14.749578040Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T13:59:14.749578040Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 00011"
+          },
+          "importOrigin": {
+            "batchId": "import-c3ee508f-841f-3e6f-827f-557c9bfde4fd",
+            "recordNumber": 11,
+            "fileSha256": "2c37344b0ce2138bdb75f570e099524f3dc8c866628091c7f49d0b3bafdc41d1",
+            "filename": "m702-1-1000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P011",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260101",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "001000",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 00011",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-62caa6ba-b185-3233-9981-1e9c04f3006a",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-01",
+          "timeOn": "00:09:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P010",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T13:59:14.632075091Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T13:59:14.632075091Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 00010"
+          },
+          "importOrigin": {
+            "batchId": "import-c3ee508f-841f-3e6f-827f-557c9bfde4fd",
+            "recordNumber": 10,
+            "fileSha256": "2c37344b0ce2138bdb75f570e099524f3dc8c866628091c7f49d0b3bafdc41d1",
+            "filename": "m702-1-1000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P010",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260101",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "000900",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 00010",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-fc414a76-52b6-3b0d-852b-dd6382885915",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-01",
+          "timeOn": "00:08:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P009",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T13:59:14.489495698Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T13:59:14.489495698Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 00009"
+          },
+          "importOrigin": {
+            "batchId": "import-c3ee508f-841f-3e6f-827f-557c9bfde4fd",
+            "recordNumber": 9,
+            "fileSha256": "2c37344b0ce2138bdb75f570e099524f3dc8c866628091c7f49d0b3bafdc41d1",
+            "filename": "m702-1-1000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P009",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260101",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "000800",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 00009",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-7ee6f90e-5a49-306b-a8e3-2cd3a6c7c113",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-01",
+          "timeOn": "00:07:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P008",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T13:59:14.360255267Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T13:59:14.360255267Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 00008"
+          },
+          "importOrigin": {
+            "batchId": "import-c3ee508f-841f-3e6f-827f-557c9bfde4fd",
+            "recordNumber": 8,
+            "fileSha256": "2c37344b0ce2138bdb75f570e099524f3dc8c866628091c7f49d0b3bafdc41d1",
+            "filename": "m702-1-1000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P008",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260101",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "000700",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 00008",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-f1a89f6d-fe0a-32b2-ba0d-05493dcfac43",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-01",
+          "timeOn": "00:06:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P007",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T13:59:14.236608661Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T13:59:14.236608661Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 00007"
+          },
+          "importOrigin": {
+            "batchId": "import-c3ee508f-841f-3e6f-827f-557c9bfde4fd",
+            "recordNumber": 7,
+            "fileSha256": "2c37344b0ce2138bdb75f570e099524f3dc8c866628091c7f49d0b3bafdc41d1",
+            "filename": "m702-1-1000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P007",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260101",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "000600",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 00007",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-f1e1654b-cf00-3c16-a3db-db803d79f91d",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-01",
+          "timeOn": "00:05:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P006",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T13:59:14.093681786Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T13:59:14.093681786Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 00006"
+          },
+          "importOrigin": {
+            "batchId": "import-c3ee508f-841f-3e6f-827f-557c9bfde4fd",
+            "recordNumber": 6,
+            "fileSha256": "2c37344b0ce2138bdb75f570e099524f3dc8c866628091c7f49d0b3bafdc41d1",
+            "filename": "m702-1-1000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P006",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260101",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "000500",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 00006",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-d341336e-7a5a-37d8-b963-66dc94a6432f",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-01",
+          "timeOn": "00:04:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P005",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T13:59:13.911164628Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T13:59:13.911164628Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 00005"
+          },
+          "importOrigin": {
+            "batchId": "import-c3ee508f-841f-3e6f-827f-557c9bfde4fd",
+            "recordNumber": 5,
+            "fileSha256": "2c37344b0ce2138bdb75f570e099524f3dc8c866628091c7f49d0b3bafdc41d1",
+            "filename": "m702-1-1000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P005",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260101",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "000400",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 00005",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-eeb21301-bcbc-3c15-b264-dc12e2c6603d",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-01",
+          "timeOn": "00:03:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P004",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T13:59:13.799100867Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T13:59:13.799100867Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 00004"
+          },
+          "importOrigin": {
+            "batchId": "import-c3ee508f-841f-3e6f-827f-557c9bfde4fd",
+            "recordNumber": 4,
+            "fileSha256": "2c37344b0ce2138bdb75f570e099524f3dc8c866628091c7f49d0b3bafdc41d1",
+            "filename": "m702-1-1000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P004",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260101",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "000300",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 00004",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-1261a8b8-932d-3480-8119-4f807786593d",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-01",
+          "timeOn": "00:02:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P003",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T13:59:13.686904776Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T13:59:13.686904776Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 00003"
+          },
+          "importOrigin": {
+            "batchId": "import-c3ee508f-841f-3e6f-827f-557c9bfde4fd",
+            "recordNumber": 3,
+            "fileSha256": "2c37344b0ce2138bdb75f570e099524f3dc8c866628091c7f49d0b3bafdc41d1",
+            "filename": "m702-1-1000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P003",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260101",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "000200",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 00003",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-1fd7c904-5bd8-350d-aceb-3251e0a8aba8",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-01",
+          "timeOn": "00:01:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P002",
+          "mode": "FT8",
+          "band": "40m",
+          "freq": "7.074",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T13:59:13.564937568Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T13:59:13.564937568Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 00002"
+          },
+          "importOrigin": {
+            "batchId": "import-c3ee508f-841f-3e6f-827f-557c9bfde4fd",
+            "recordNumber": 2,
+            "fileSha256": "2c37344b0ce2138bdb75f570e099524f3dc8c866628091c7f49d0b3bafdc41d1",
+            "filename": "m702-1-1000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P002",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260101",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "000100",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "FT8",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "40m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "7.074",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 00002",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        },
+        {
+          "qsoId": "qso-import-c095c197-ba12-38ca-9a53-eba1c4768ed3",
+          "callsignId": "instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "activityId": "default-instance-c407572d-f485-31ad-b4f3-b06a0db6b714",
+          "qsoDate": "2026-01-01",
+          "timeOn": "00:00:00",
+          "stationCallsign": "BI1M702",
+          "call": "BG4P001",
+          "mode": "SSB",
+          "band": "20m",
+          "freq": "14.2",
+          "myCity": "Test Site A",
+          "myGridsquare": null,
+          "qth": "Test Site B",
+          "address": null,
+          "gridsquare": null,
+          "createdBy": "m702-owner",
+          "createdAt": "2026-11-01T13:59:13.391159781Z",
+          "version": 1,
+          "updatedBy": "m702-owner",
+          "updatedAt": "2026-11-01T13:59:13.391159781Z",
+          "auditPending": false,
+          "callSubject": null,
+          "myRig": null,
+          "myAntenna": null,
+          "myFeedline": null,
+          "txPwr": null,
+          "rig": null,
+          "antenna": null,
+          "feedline": null,
+          "rxPwr": null,
+          "referencePending": false,
+          "referenceWarnings": [],
+          "contactProfileId": null,
+          "activityName": "默认活动",
+          "deleted": false,
+          "details": {
+            "comment": "M7-02 deterministic row 00001"
+          },
+          "importOrigin": {
+            "batchId": "import-c3ee508f-841f-3e6f-827f-557c9bfde4fd",
+            "recordNumber": 1,
+            "fileSha256": "2c37344b0ce2138bdb75f570e099524f3dc8c866628091c7f49d0b3bafdc41d1",
+            "filename": "m702-1-1000.adi",
+            "fields": [
+              {
+                "name": "STATION_CALLSIGN",
+                "value": "BI1M702",
+                "attributes": {}
+              },
+              {
+                "name": "CALL",
+                "value": "BG4P001",
+                "attributes": {}
+              },
+              {
+                "name": "QSO_DATE",
+                "value": "20260101",
+                "attributes": {}
+              },
+              {
+                "name": "TIME_ON",
+                "value": "000000",
+                "attributes": {}
+              },
+              {
+                "name": "MODE",
+                "value": "SSB",
+                "attributes": {}
+              },
+              {
+                "name": "BAND",
+                "value": "20m",
+                "attributes": {}
+              },
+              {
+                "name": "FREQ",
+                "value": "14.200",
+                "attributes": {}
+              },
+              {
+                "name": "MY_CITY",
+                "value": "Test Site A",
+                "attributes": {}
+              },
+              {
+                "name": "QTH",
+                "value": "Test Site B",
+                "attributes": {}
+              },
+              {
+                "name": "COMMENT",
+                "value": "M7-02 deterministic row 00001",
+                "attributes": {}
+              }
+            ],
+            "definitions": []
+          }
+        }
+      ],
+      "page": 250,
+      "size": 20,
+      "total": 5000
+    }
+  ],
+  "seconds": 100.86380240001017,
+  "ordinaryProbesUnavailable": true,
+  "actualRestartCardAuditRecoveredWithoutBusinessChanges": true
+}

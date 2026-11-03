@@ -7,6 +7,7 @@ import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.audit.AuditProbeSupport;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.audit.DailyAudit;
 import com.bi1kbu.qsl.callsign.CallsignService;
@@ -479,9 +480,8 @@ public class M2ReferenceProbeEndpoint implements CustomEndpoint {
     }
 
     private List<AuditEvent> events(String id, Instant at) {
-        return await(client.fetch(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(at)))
-            .map(day -> day.getSpec().entries().stream().filter(event -> event.objectId().equals(id)).toList())
-            .defaultIfEmpty(List.of()));
+        return await(AuditProbeSupport.entries(client, AuditWriter.dayOf(at))
+            .map(auditEvents -> auditEvents.stream().filter(event -> event.objectId().equals(id)).toList()));
     }
 
     private <T extends AbstractExtension> long count(Class<T> type, String index, String value) {

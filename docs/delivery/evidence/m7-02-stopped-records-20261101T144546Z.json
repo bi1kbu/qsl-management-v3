@@ -1,0 +1,26 @@
+{
+  "sourceSnapshot": "stopped-20261101T144546Z",
+  "mainQsoCount": 3570,
+  "otherQsoCount": 10,
+  "mainQsoPendingAudit": 1,
+  "batches": [
+    {
+      "id": "import-7704303e-2854-3b9d-a766-dad353eb8174",
+      "state": "DRAFT",
+      "prepared": false,
+      "pendingAudit": false
+    },
+    {
+      "id": "import-c3ee508f-841f-3e6f-827f-557c9bfde4fd",
+      "state": "COMPLETED",
+      "prepared": true,
+      "pendingAudit": false
+    },
+    {
+      "id": "import-02370722-b99f-37f9-aad6-5a24a94ca2eb",
+      "state": "RUNNING",
+      "prepared": true,
+      "pendingAudit": false
+    }
+  ]
+}

@@ -14,22 +14,22 @@ public final class QsoProbeSupport {
     private QsoProbeSupport() { }
 
     public static QsoOperations readyOperations() {
-        var operations = new QsoOperations();
+        var operations = new QsoOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
         return operations;
     }
 
     public static com.bi1kbu.qsl.callsign.ActivityService createActivities(
         ReactiveExtensionClient client, com.bi1kbu.qsl.callsign.CallsignService callsigns) {
-        var operations = new com.bi1kbu.qsl.callsign.CallsignOperations();
+        var operations = new com.bi1kbu.qsl.callsign.CallsignOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
-        return new com.bi1kbu.qsl.callsign.ActivityService(client, callsigns, operations, new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()));
+        return new com.bi1kbu.qsl.callsign.ActivityService(client, callsigns, operations, new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())));
     }
 
     public static QsoReferences createReferences(ReactiveExtensionClient client, AccessControl access) {
-        var operations = new ReferenceOperations();
+        var operations = new ReferenceOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
-        var audit = new ReferenceAudit(client, operations, new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()));
+        var audit = new ReferenceAudit(client, operations, new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())));
         var equipment = new EquipmentService(client, operations, audit, access);
         var profiles = new SharedProfileService(client, operations, audit, access, equipment);
         return new QsoReferences(new ReferenceService(operations, equipment, profiles, audit));

@@ -8,6 +8,7 @@ import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.audit.AuditProbeSupport;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.audit.DailyAudit;
 import com.bi1kbu.qsl.card.Card;
@@ -234,9 +235,9 @@ public class M2ActivityProbeEndpoint implements CustomEndpoint {
                 try { return method.invoke(client, args); }
                 catch (InvocationTargetException error) { throw error.getCause(); }
             });
-        var operations = new CallsignOperations();
+        var operations = new CallsignOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
-        var broken = new ActivityService(client, callsigns, operations, new AuditWriter(brokenAudit, new com.bi1kbu.qsl.audit.AuditOperations()));
+        var broken = new ActivityService(client, callsigns, operations, new AuditWriter(brokenAudit, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())));
         expectStatus(503, () -> await(broken.create(owner, callsignId, input)));
         ensure(fired.get(), "活动日审计故障未注入");
         var value = await(client.get(Activity.class, id));
@@ -286,10 +287,9 @@ public class M2ActivityProbeEndpoint implements CustomEndpoint {
     }
 
     private List<AuditEvent> createEvents(Activity value) {
-        return await(client.fetch(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(value.getSpec().createdAt())))
-            .map(day -> day.getSpec().entries().stream()
-                .filter(event -> event.id().equals(value.getMetadata().getName() + ":create")).toList())
-            .defaultIfEmpty(List.of()));
+        return await(AuditProbeSupport.entries(client, AuditWriter.dayOf(value.getSpec().createdAt()))
+            .map(auditEvents -> auditEvents.stream()
+                .filter(event -> event.id().equals(value.getMetadata().getName() + ":create")).toList()));
     }
 
     private Actor owner(String name) {

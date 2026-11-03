@@ -198,6 +198,12 @@ function createdAt(value: string) {
         role="status"
       />
       <template v-if="data">
+        <VCard v-if="data.canManageSiteGovernance" title="备份与恢复">
+          <p class="qsl-mb-3 qsl-text-sm qsl-text-gray-600">
+            备份全部 QSL 数据，或在空目标上预检并恢复备份。
+          </p>
+          <VButton :route="{ name: 'QslBackup' }">备份与恢复</VButton>
+        </VCard>
         <VCard v-if="data.canManageSiteGovernance" title="实例治理">
           <p class="qsl-mb-3 qsl-text-sm qsl-text-gray-600">
             分配既有实例所有者，或手动封锁、解封。封锁后，已有卡片按当前有效授权完整续办，原收件确认链接继续有效；新建卡片及其他业务写入暂停。解封不恢复已撤销或失效的共享授权，库存和寄送事实保持。

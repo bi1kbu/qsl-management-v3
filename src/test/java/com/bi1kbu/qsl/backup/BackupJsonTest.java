@@ -1,0 +1,70 @@
+package com.bi1kbu.qsl.backup;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.bi1kbu.qsl.card.CardDesign;
+import com.bi1kbu.qsl.card.CardImage;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import run.halo.app.extension.Metadata;
+
+class BackupJsonTest {
+    @TempDir Path temp;
+
+    @Test
+    void haloExtensionRoundTripsWithUtf8AndMetadata() throws Exception {
+        var design = new CardDesign();
+        var metadata = new Metadata();
+        metadata.setName("design-1");
+        design.setMetadata(metadata);
+        design.setImage(new CardImage("图片", "/图片"));
+        Path file = temp.resolve("object.json");
+        BackupJson.write(file, design);
+        byte[] bytes = Files.readAllBytes(file);
+        assertThat(new String(bytes, StandardCharsets.UTF_8)).contains("图片");
+        assertThat(bytes[0]).isEqualTo((byte) '{');
+        var restored = BackupJson.read(file, CardDesign.class);
+        assertThat(restored.getMetadata().getName()).isEqualTo("design-1");
+        assertThat(restored.getImage()).isEqualTo(design.getImage());
+        assertThatThrownBy(() -> BackupJson.write(file, design)).isInstanceOf(Exception.class);
+    }
+
+    @Test
+    void rejectsUnknownFieldsTrailingValuesAndMalformedUtf8() throws Exception {
+        Path file = temp.resolve("bad.json");
+        Files.writeString(file, "{\"unexpected\":1}", StandardCharsets.UTF_8);
+        assertThatThrownBy(() -> BackupJson.read(file, CardDesign.class)).isInstanceOf(Exception.class);
+        Files.writeString(file, "{} {}", StandardCharsets.UTF_8);
+        assertThatThrownBy(() -> BackupJson.read(file, CardDesign.class)).isInstanceOf(Exception.class);
+        Files.write(file, new byte[] {'{', '"', (byte) 0xff, '"', ':', '0', '}'});
+        assertThatThrownBy(() -> BackupJson.read(file, CardDesign.class)).isInstanceOf(Exception.class);
+    }
+    @Test
+    void enforcesExactByteLimitOnReadAndWriteAndDeletesFailedOutput() throws Exception {
+        Path file = temp.resolve("bounded.json");
+        var value = java.util.Map.of("v", 1);
+        BackupJson.write(file, value, 7);
+        assertThat(Files.size(file)).isEqualTo(7);
+        assertThat(BackupJson.read(file, Object.class, 7)).isEqualTo(value);
+        assertThatThrownBy(() -> BackupJson.read(file, Object.class, 6)).isInstanceOf(java.io.IOException.class);
+        Path tooSmall = temp.resolve("small.json");
+        assertThatThrownBy(() -> BackupJson.write(tooSmall, value, 6)).isInstanceOf(java.io.IOException.class);
+        assertThat(Files.exists(tooSmall)).isFalse();
+        assertThatThrownBy(() -> BackupJson.write(file, value, 6)).isInstanceOf(java.io.IOException.class);
+        assertThat(Files.size(file)).isEqualTo(7);
+    }
+
+    @Test
+    void rejectsExcessiveJsonNestingAndNumberLength() throws Exception {
+        Path file = temp.resolve("deep.json");
+        Files.writeString(file, "[".repeat(501) + "0" + "]".repeat(501), StandardCharsets.UTF_8);
+        assertThatThrownBy(() -> BackupJson.read(file, Object.class)).isInstanceOf(java.io.IOException.class);
+        Files.writeString(file, "1".repeat(1001), StandardCharsets.UTF_8);
+        assertThatThrownBy(() -> BackupJson.read(file, Object.class)).isInstanceOf(java.io.IOException.class);
+    }
+
+}

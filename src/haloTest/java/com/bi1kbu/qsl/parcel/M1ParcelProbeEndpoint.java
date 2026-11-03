@@ -5,6 +5,7 @@ import static run.halo.app.extension.index.query.Queries.equal;
 import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.audit.AuditProbeSupport;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.audit.DailyAudit;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
@@ -332,9 +333,9 @@ public class M1ParcelProbeEndpoint implements CustomEndpoint {
     }
 
     private Fixture fixture(Actor actor, String instanceId) {
-        var qsoOperations = new QsoOperations();
+        var qsoOperations = new QsoOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         qsoOperations.indexesReady();
-        var qsoService = new QsoService(client, callsigns, new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()), qsoOperations,
+        var qsoService = new QsoService(client, callsigns, new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), qsoOperations,
             QsoProbeSupport.createReferences(client, access),
             com.bi1kbu.qsl.qso.QsoProbeSupport.createActivities(client, callsigns));
         var qso = await(qsoService.create(actor, instanceId, new ApiModels.CreateQso(key(), "2026-10-20", "00:00",
@@ -387,21 +388,21 @@ public class M1ParcelProbeEndpoint implements CustomEndpoint {
     }
 
     private ParcelService parcels(ReactiveExtensionClient target) {
-        var operations = new CardOperations();
+        var operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
-        return new ParcelService(target, callsigns, operations, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations()), new CardPacking(target));
+        return new ParcelService(target, callsigns, operations, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new CardPacking(target));
     }
 
     private StockService stock(ReactiveExtensionClient target) {
-        var operations = new CardOperations();
+        var operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
-        return new StockService(target, callsigns, operations, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations()), new CardImageService(target));
+        return new StockService(target, callsigns, operations, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new CardImageService(target));
     }
 
     private CardService cards(ReactiveExtensionClient target) {
-        var operations = new CardOperations();
+        var operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
-        var audit = new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations());
+        var audit = new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance()));
         var images = new CardImageService(target);
         return new CardService(target, callsigns, new StockService(target, callsigns, operations, audit, images),
             operations, audit, images, com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations());
@@ -433,9 +434,8 @@ public class M1ParcelProbeEndpoint implements CustomEndpoint {
     }
 
     private List<AuditEvent> events(String id, Instant time) {
-        return await(client.fetch(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(time)))
-            .map(day -> day.getSpec().entries().stream().filter(event -> event.objectId().equals(id)).toList())
-            .defaultIfEmpty(List.of()));
+        return await(AuditProbeSupport.entries(client, AuditWriter.dayOf(time))
+            .map(auditEvents -> auditEvents.stream().filter(event -> event.objectId().equals(id)).toList()));
     }
 
     private static void requireSingleConflict(List<? extends Signal<?>> signals) {

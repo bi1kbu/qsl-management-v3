@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.card;
 
+import com.bi1kbu.qsl.backup.QslMaintenance;
 import java.util.function.Supplier;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -12,6 +13,12 @@ import reactor.core.publisher.Sinks;
 /** Serializes card/stock writes and index-dependent decisions in one Halo process. */
 @Component
 public class CardOperations {
+    private final QslMaintenance maintenance;
+
+    public CardOperations(QslMaintenance maintenance) {
+        this.maintenance = maintenance;
+    }
+
     private Mono<Void> tail = Mono.empty();
     private volatile boolean indexUncertain;
     private volatile boolean indexesReady;
@@ -26,7 +33,7 @@ public class CardOperations {
     }
 
     public <T> Mono<T> run(Supplier<Mono<T>> operation) {
-        return Mono.defer(() -> {
+        return maintenance.run(() -> Mono.defer(() -> {
             var finished = Sinks.<Void>one();
             Mono<Void> previous;
             synchronized (this) {
@@ -38,7 +45,7 @@ public class CardOperations {
                 .doFinally(signal -> finished.tryEmitEmpty())
                 // A disconnected HTTP client must not cancel a DB write after its index changed.
                 .cache();
-        });
+        }));
     }
 
     public <T> Mono<T> write(Mono<T> write) {

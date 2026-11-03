@@ -1,0 +1,114 @@
+{
+  "runId": "20261101t135113z-5cd86a4a",
+  "total": 1000,
+  "restart": true,
+  "passed": true,
+  "stopAndCopySeconds": 5.149023599980865,
+  "dockerStartCommandSeconds": 0.2829419999907259,
+  "healthReadySinceCommandSeconds": 11.861812399991322,
+  "freshPluginReadySinceCommandSeconds": 15.444743300002301,
+  "indexedSampleVerifiedSinceCommandSeconds": 15.88859039999079,
+  "auditDocuments": [
+    {
+      "name": "audit-2026-11-01",
+      "events": 2041,
+      "serializedExtensionBytes": 2121197,
+      "sha256": "61607e26cdd1600d7b2f89b8b7f243e7a86f06b8676506926b80477c55ecd77a"
+    }
+  ],
+  "sampleRows": 60,
+  "queries": {
+    "first": {
+      "samples": 20,
+      "medianMs": 56.749,
+      "p95Ms": 75.938,
+      "maximumMs": 84.78,
+      "firstRequest": {
+        "milliseconds": 58.09180001961067,
+        "responseBytes": 33404
+      },
+      "matched": 1000
+    },
+    "middle": {
+      "samples": 20,
+      "medianMs": 44.227,
+      "p95Ms": 58.164,
+      "maximumMs": 70.238,
+      "firstRequest": {
+        "milliseconds": 58.48639999749139,
+        "responseBytes": 33404
+      },
+      "matched": 1000
+    },
+    "last": {
+      "samples": 20,
+      "medianMs": 44.783,
+      "p95Ms": 52.301,
+      "maximumMs": 53.882,
+      "firstRequest": {
+        "milliseconds": 57.366799999726936,
+        "responseBytes": 33375
+      },
+      "matched": 1000
+    },
+    "modeBand": {
+      "samples": 20,
+      "medianMs": 39.725,
+      "p95Ms": 48.678,
+      "maximumMs": 49.394,
+      "firstRequest": {
+        "milliseconds": 43.87129997485317,
+        "responseBytes": 33402
+      },
+      "matched": 500
+    },
+    "exactCall": {
+      "samples": 20,
+      "medianMs": 41.184,
+      "p95Ms": 47.545,
+      "maximumMs": 48.2,
+      "firstRequest": {
+        "milliseconds": 54.777100012870505,
+        "responseBytes": 16720
+      },
+      "matched": 10
+    },
+    "date": {
+      "samples": 20,
+      "medianMs": 37.079,
+      "p95Ms": 53.717,
+      "maximumMs": 55.152,
+      "firstRequest": {
+        "milliseconds": 31.082799978321418,
+        "responseBytes": 33404
+      },
+      "matched": 1000
+    },
+    "empty": {
+      "samples": 20,
+      "medianMs": 31.194,
+      "p95Ms": 46.401,
+      "maximumMs": 49.287,
+      "firstRequest": {
+        "milliseconds": 42.8169000078924,
+        "responseBytes": 41
+      },
+      "matched": 0
+    }
+  },
+  "auditQuery": {
+    "samples": 20,
+    "medianMs": 56.843,
+    "p95Ms": 75.596,
+    "maximumMs": 82.655,
+    "matchedEvents": 1000
+  },
+  "resourceSnapshot": {
+    "containerCurrentBytes": 478539776,
+    "containerPeakSinceBootBytes": 478539776,
+    "processHwmKiB": 375924,
+    "processRssKiB": 375924,
+    "databaseFileBytes": 13131776
+  },
+  "isolationPassed": true
+}

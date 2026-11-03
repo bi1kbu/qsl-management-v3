@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.qso;
 
+import com.bi1kbu.qsl.backup.QslMaintenance;
 import java.util.function.Supplier;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -12,6 +13,12 @@ import reactor.core.publisher.Sinks;
 /** Keeps QSO writes and pending-index reads consistent in the supported single Halo process. */
 @Component
 public class QsoOperations {
+    private final QslMaintenance maintenance;
+
+    public QsoOperations(QslMaintenance maintenance) {
+        this.maintenance = maintenance;
+    }
+
     private Mono<Void> tail = Mono.empty();
     private volatile boolean indexesReady;
     private volatile boolean indexUncertain;
@@ -26,7 +33,7 @@ public class QsoOperations {
     }
 
     public <T> Mono<T> run(Supplier<Mono<T>> operation) {
-        return Mono.defer(() -> {
+        return maintenance.run(() -> Mono.defer(() -> {
             var finished = Sinks.<Void>one();
             Mono<Void> previous;
             synchronized (this) {
@@ -38,7 +45,7 @@ public class QsoOperations {
                 .doFinally(signal -> finished.tryEmitEmpty())
                 // Cancellation must not interrupt Halo between index and database updates.
                 .cache();
-        });
+        }));
     }
 
     public Mono<Qso> write(Mono<Qso> write) {

@@ -44,7 +44,7 @@ class CallsignGovernanceServiceTest {
 
     @BeforeEach
     void storage() {
-        var operations = new CallsignOperations();
+        var operations = new CallsignOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
         service = new CallsignGovernanceService(client, operations, access, audit);
         var instance = new CallsignInstance();
@@ -99,7 +99,7 @@ class CallsignGovernanceServiceTest {
 
     @Test
     void governanceListRejectsUnreadyIndexesInsteadOfReturningIncompleteResults() {
-        var unavailable = new CallsignGovernanceService(client, new CallsignOperations(), access, audit);
+        var unavailable = new CallsignGovernanceService(client, new CallsignOperations(new com.bi1kbu.qsl.backup.QslMaintenance()), access, audit);
         assertStatus(503, () -> unavailable.list(admin).block());
     }
 

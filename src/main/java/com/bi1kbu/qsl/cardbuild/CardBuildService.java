@@ -6,6 +6,7 @@ import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
+import com.bi1kbu.qsl.backup.BackupVersions;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.callsign.PermissionNode;
 import com.bi1kbu.qsl.card.Card;
@@ -189,7 +190,8 @@ public class CardBuildService {
                     saved.setRunnerIdentity(saved.getSpec().createdIdentity());
                     saved.setConfirmedAt(Instant.now());
                     saved.setSession(session);
-                    boolean changed = stockChanged(saved.getSpec().stock(), current);
+                    boolean changed = stockChanged(saved.getSpec().stock(), current)
+                        || BackupVersions.stockChanged(saved);
                     String issue = stockIssue(current);
                     boolean paused = changed || issue != null;
                     saved.setState(paused ? CardBuildTask.State.PAUSED : CardBuildTask.State.RUNNING);
@@ -238,6 +240,7 @@ public class CardBuildService {
                                                        CardBuildModels.Continue input) {
         return flushAudit(task).flatMap(saved -> {
             saved.setAdoptedStock(adopted);
+            BackupVersions.stockConfirmed(saved);
             saved.setSession(session);
             saved.setState(CardBuildTask.State.RUNNING);
             saved.setReason(null);
@@ -277,13 +280,13 @@ public class CardBuildService {
         for (var planned : initial.getSpec().plan()) {
             if (!started) { return; }
             if (planned.exclusionReason() != null) { continue; }
-            operations.run(() -> client.get(CardBuildTask.class, id)
+            operations.background(() -> client.get(CardBuildTask.class, id)
                 .switchIfEmpty(Mono.error(conflict("建卡任务已不存在")))
                 .flatMap(task -> confirmedRunner(task)
                     .flatMap(runner -> processItem(task, planned, runner)))).block();
         }
         if (!started) { return; }
-        operations.run(() -> client.get(CardBuildTask.class, id)
+        operations.background(() -> client.get(CardBuildTask.class, id)
             .switchIfEmpty(Mono.error(conflict("建卡任务已不存在")))
             .flatMap(task -> confirmedRunner(task).flatMap(runner -> {
                 task.setState(CardBuildTask.State.COMPLETED);
@@ -307,22 +310,35 @@ public class CardBuildService {
                 }
             })
             .switchIfEmpty(Mono.defer(() -> {
-                var versions = new LinkedHashMap<String, Long>();
-                for (var qso : planned.qsos()) { versions.put(qso.qsoId(), qso.version()); }
-                var adopted = task.getAdoptedStock();
-                var command = new CardModels.CreateCard(requestId(task.getMetadata().getName(), planned.number()),
-                    task.getSpec().batchId(), planned.qsos().stream()
-                        .map(CardBuildTask.QsoHint::qsoId).toList(), versions,
-                    adopted.design().version(), adopted.batch().version());
-                return cards.create(runner, task.getSpec().callsignId(), command)
-                    .flatMap(card -> saveResult(task, planned, CardBuildItem.State.CREATED,
-                        card.cardId(), null))
-                    .onErrorResume(CardCreationConflict.class, error ->
-                        error.reasonCode() == CardCreationConflict.Reason.QSO_CHANGED
-                            || error.reasonCode() == CardCreationConflict.Reason.QSO_UNAVAILABLE
-                            ? saveResult(task, planned, CardBuildItem.State.SKIPPED, null, error.getReason())
-                            : Mono.error(error));
+                if (!BackupVersions.qsoChanged(task, planned)) {
+                    return createPlannedCard(task, planned, runner);
+                }
+                // A saved card still wins over an outdated plan when only its result receipt was lost.
+                String cardId = RequestIdentity.name("card", task.getSpec().callsignId() + ":" + runner.username(),
+                    requestId(task.getMetadata().getName(), planned.number()));
+                return client.fetch(Card.class, cardId).hasElement().flatMap(created -> created
+                    ? createPlannedCard(task, planned, runner)
+                    : saveResult(task, planned, CardBuildItem.State.SKIPPED, null,
+                        "恢复前通联已变化或不存在，跳过原计划卡片"));
             }));
+    }
+
+    private Mono<CardBuildItem> createPlannedCard(CardBuildTask task, CardBuildTask.PlanCard planned,
+                                                   Actor runner) {
+        var versions = new LinkedHashMap<String, Long>();
+        for (var qso : planned.qsos()) { versions.put(qso.qsoId(), qso.version()); }
+        var adopted = task.getAdoptedStock();
+        var command = new CardModels.CreateCard(requestId(task.getMetadata().getName(), planned.number()),
+            task.getSpec().batchId(), planned.qsos().stream()
+                .map(CardBuildTask.QsoHint::qsoId).toList(), versions,
+            adopted.design().version(), adopted.batch().version());
+        return cards.create(runner, task.getSpec().callsignId(), command)
+            .flatMap(card -> saveResult(task, planned, CardBuildItem.State.CREATED, card.cardId(), null))
+            .onErrorResume(CardCreationConflict.class, error ->
+                error.reasonCode() == CardCreationConflict.Reason.QSO_CHANGED
+                    || error.reasonCode() == CardCreationConflict.Reason.QSO_UNAVAILABLE
+                    ? saveResult(task, planned, CardBuildItem.State.SKIPPED, null, error.getReason())
+                    : Mono.error(error));
     }
 
     private Mono<CardBuildItem> saveResult(CardBuildTask task, CardBuildTask.PlanCard planned,
@@ -337,7 +353,7 @@ public class CardBuildService {
     }
 
     private Mono<CardBuildTask> pause(String id, Throwable failure) {
-        return operations.run(() -> client.get(CardBuildTask.class, id).flatMap(task -> {
+        return operations.background(() -> client.get(CardBuildTask.class, id).flatMap(task -> {
             if (task.getState() == CardBuildTask.State.COMPLETED) { return Mono.just(task); }
             String previous = task.getState().name();
             task.setState(CardBuildTask.State.PAUSED);
@@ -423,7 +439,8 @@ public class CardBuildService {
                 .andQuery(equal("taskId", task.getMetadata().getName()))
                 .andQuery(equal("state", "SKIPPED")).build()))
             .flatMap(counts -> stockSnapshot(actor, task.getSpec().callsignId(), task.getSpec().batchId())
-                .map(current -> new CurrentStock(current, stockChanged(task.getAdoptedStock(), current)
+                .map(current -> new CurrentStock(current, (stockChanged(task.getAdoptedStock(), current)
+                    || BackupVersions.stockChanged(task))
                     ? "卡款或批次已变化，请核对当前图片、容量和库存" : null))
                 .onErrorResume(error -> Mono.just(new CurrentStock(null, message(error))))
                 .flatMap(current -> thaw(task.getSpec().stock()).map(original -> {

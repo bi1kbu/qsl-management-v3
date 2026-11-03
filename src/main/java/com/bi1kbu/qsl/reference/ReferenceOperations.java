@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.reference;
 
+import com.bi1kbu.qsl.backup.QslMaintenance;
 import java.util.function.Supplier;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -13,6 +14,12 @@ import run.halo.app.extension.AbstractExtension;
 /** Serializes shared value deduplication in the supported single Halo process. */
 @Component
 public class ReferenceOperations {
+    private final QslMaintenance maintenance;
+
+    public ReferenceOperations(QslMaintenance maintenance) {
+        this.maintenance = maintenance;
+    }
+
     private Mono<Void> tail = Mono.empty();
     private volatile boolean ready;
     private volatile boolean uncertain;
@@ -21,7 +28,7 @@ public class ReferenceOperations {
     public void indexesStopped() { ready = false; }
 
     public <T> Mono<T> run(Supplier<Mono<T>> operation) {
-        return Mono.defer(() -> {
+        return maintenance.run(() -> Mono.defer(() -> {
             var finished = Sinks.<Void>one();
             Mono<Void> previous;
             synchronized (this) {
@@ -33,7 +40,7 @@ public class ReferenceOperations {
                         "共享资料索引尚未就绪或写入结果待核对；请重启 Halo 重建索引后继续"))
                     : operation.get()))
                 .doFinally(signal -> finished.tryEmitEmpty()).cache();
-        });
+        }));
     }
 
     public <T extends AbstractExtension> Mono<T> write(Mono<T> write) {

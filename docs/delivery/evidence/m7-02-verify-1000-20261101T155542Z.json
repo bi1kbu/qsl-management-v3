@@ -1,0 +1,159 @@
+{
+  "runId": "20261101t155036z-0bf4f8ea",
+  "total": 1000,
+  "restart": true,
+  "passed": true,
+  "stopAndCopySeconds": 4.930567900009919,
+  "dockerStartCommandSeconds": 0.557157700008247,
+  "healthReadySinceCommandSeconds": 15.049763699993491,
+  "freshPluginReadySinceCommandSeconds": 19.83533540001372,
+  "indexedSampleVerifiedSinceCommandSeconds": 20.401854800002184,
+  "auditDocuments": [
+    {
+      "name": "audit-2026-11-01-0000000001",
+      "events": 256,
+      "serializedExtensionBytes": 257372,
+      "sha256": "210b22e43d350abd2f22cf77e2ff86e9d456849368f687ff243f124960ae684d"
+    },
+    {
+      "name": "audit-2026-11-01-0000000002",
+      "events": 256,
+      "serializedExtensionBytes": 267800,
+      "sha256": "ed73448317f7a7e0635577ed5fcf80b85568511f83a59ce4e4e8425ad468c21b"
+    },
+    {
+      "name": "audit-2026-11-01-0000000003",
+      "events": 256,
+      "serializedExtensionBytes": 267800,
+      "sha256": "ebbc598d46391bf3cd87d53bcc293cd992637d662a05a5e39f67bbc9e0aee368"
+    },
+    {
+      "name": "audit-2026-11-01-0000000004",
+      "events": 256,
+      "serializedExtensionBytes": 267800,
+      "sha256": "a80551f2b2e00c071bd50d8b1b170a4e223176cf550e46bbfca60c6fa9eacb16"
+    },
+    {
+      "name": "audit-2026-11-01-0000000005",
+      "events": 256,
+      "serializedExtensionBytes": 267794,
+      "sha256": "4d8a6fc3cb26222d41ccafbd7b22c67dd49e353b04c34831987f08484496c2f6"
+    },
+    {
+      "name": "audit-2026-11-01-0000000006",
+      "events": 256,
+      "serializedExtensionBytes": 267797,
+      "sha256": "017aa2b27f6e59caa3ce65301ba04b1ebd7868558aca95ea0e10a11036ccce93"
+    },
+    {
+      "name": "audit-2026-11-01-0000000007",
+      "events": 256,
+      "serializedExtensionBytes": 267800,
+      "sha256": "00749f1ce7a66e573599bb195b9089e7e84302c2b5fb2eb0372668e5a2cbcd13"
+    },
+    {
+      "name": "audit-2026-11-01-0000000008",
+      "events": 248,
+      "serializedExtensionBytes": 258098,
+      "sha256": "cf9dd2713b087675929b8bdd7448de1f840c58a597465253b1309c7ad7678877"
+    }
+  ],
+  "sampleRows": 60,
+  "queries": {
+    "first": {
+      "samples": 20,
+      "medianMs": 190.922,
+      "p95Ms": 325.456,
+      "maximumMs": 367.023,
+      "firstRequest": {
+        "milliseconds": 168.04009999032132,
+        "responseBytes": 33404
+      },
+      "matched": 1000
+    },
+    "middle": {
+      "samples": 20,
+      "medianMs": 111.441,
+      "p95Ms": 197.754,
+      "maximumMs": 220.073,
+      "firstRequest": {
+        "milliseconds": 128.41599999228492,
+        "responseBytes": 33404
+      },
+      "matched": 1000
+    },
+    "last": {
+      "samples": 20,
+      "medianMs": 99.906,
+      "p95Ms": 154.286,
+      "maximumMs": 210.756,
+      "firstRequest": {
+        "milliseconds": 118.26309998286888,
+        "responseBytes": 33375
+      },
+      "matched": 1000
+    },
+    "modeBand": {
+      "samples": 20,
+      "medianMs": 102.749,
+      "p95Ms": 145.138,
+      "maximumMs": 148.899,
+      "firstRequest": {
+        "milliseconds": 97.27159998146817,
+        "responseBytes": 33402
+      },
+      "matched": 500
+    },
+    "exactCall": {
+      "samples": 20,
+      "medianMs": 81.435,
+      "p95Ms": 93.334,
+      "maximumMs": 114.652,
+      "firstRequest": {
+        "milliseconds": 83.63750000717118,
+        "responseBytes": 16714
+      },
+      "matched": 10
+    },
+    "date": {
+      "samples": 20,
+      "medianMs": 34.764,
+      "p95Ms": 54.57,
+      "maximumMs": 89.693,
+      "firstRequest": {
+        "milliseconds": 92.05180002027191,
+        "responseBytes": 33404
+      },
+      "matched": 1000
+    },
+    "empty": {
+      "samples": 20,
+      "medianMs": 24.148,
+      "p95Ms": 38.633,
+      "maximumMs": 42.722,
+      "firstRequest": {
+        "milliseconds": 23.08939999784343,
+        "responseBytes": 41
+      },
+      "matched": 0
+    }
+  },
+  "auditQuery": {
+    "samples": 20,
+    "medianMs": 67.367,
+    "p95Ms": 89.655,
+    "maximumMs": 97.956,
+    "matchedEvents": 1000
+  },
+  "resourceSnapshot": {
+    "containerCurrentBytes": 364298240,
+    "containerPeakSinceBootBytes": 376111104,
+    "processHwmKiB": 398472,
+    "processRssKiB": 387112,
+    "databaseFileBytes": 12263424,
+    "cpuUsageMicroseconds": 60916793,
+    "cpuThrottledPeriods": 192,
+    "cpuThrottledMicroseconds": 6344012
+  },
+  "isolationPassed": true
+}

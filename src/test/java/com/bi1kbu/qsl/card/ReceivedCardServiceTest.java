@@ -60,8 +60,8 @@ class ReceivedCardServiceTest {
     private final CallsignService callsigns = mock(CallsignService.class);
     private final AuditWriter audit = mock(AuditWriter.class);
     private final ReceivedImages images = mock(ReceivedImages.class);
-    private final CardOperations cardOperations = new CardOperations();
-    private final ReceivedOperations receivedOperations = new ReceivedOperations();
+    private final CardOperations cardOperations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
+    private final ReceivedOperations receivedOperations = new ReceivedOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final ReceivedCardLinks links = new ReceivedCardLinks(client, callsigns);
     private final ReceivedCardService service = new ReceivedCardService(client, callsigns, cardOperations,
         receivedOperations, audit, links);
@@ -371,7 +371,7 @@ class ReceivedCardServiceTest {
         assertThat(cards.get("card-a").currentReceivedIds().contains("received-a")).isEqualTo(position.equals("after"));
         assertThat(receipts.status(operator, "scope", "received-a").block().number()).isEqualTo("R-000001");
         assertStatus(503, () -> service.link(operator, "scope", "received-a", command).block());
-        var rebuilt = new CardOperations(); rebuilt.indexesReady();
+        var rebuilt = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance()); rebuilt.indexesReady();
         var resumed = new ReceivedCardService(client, callsigns, rebuilt, receivedOperations, audit, links);
         assertThat(resumed.link(operator, "scope", "received-a", command).block().current()).isTrue();
         assertThat(cards.get("card-a").getReceivedLinks()).hasSize(1);

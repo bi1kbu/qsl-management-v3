@@ -44,7 +44,7 @@ class GrantServiceTest {
 
     @BeforeEach
     void storage() {
-        var operations = new CallsignOperations();
+        var operations = new CallsignOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
         callsigns = new CallsignService(client, audit, operations, roles);
         service = new GrantService(client, callsigns, operations, roles, audit);

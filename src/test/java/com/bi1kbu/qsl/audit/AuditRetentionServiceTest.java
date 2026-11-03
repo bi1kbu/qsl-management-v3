@@ -40,7 +40,8 @@ class AuditRetentionServiceTest {
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
     private final AuditWriter writer = mock(AuditWriter.class);
     private final Clock clock = mock(Clock.class);
-    private final AuditOperations operations = new AuditOperations();
+    private final com.bi1kbu.qsl.backup.QslMaintenance maintenance = new com.bi1kbu.qsl.backup.QslMaintenance();
+    private final AuditOperations operations = new AuditOperations(maintenance);
     private final AuditRetentionService service = new AuditRetentionService(client, operations, writer, clock);
     private final Map<String, DailyAudit> days = new HashMap<>();
     private final List<AuditEvent> events = new ArrayList<>();
@@ -66,6 +67,34 @@ class AuditRetentionServiceTest {
 
     @AfterEach
     void stop() { service.stop(); }
+
+    @Test
+    void automaticCheckWaitsForMaintenanceBeforeReadingOrCleaning() {
+        when(clock.instant()).thenReturn(NOW.plusSeconds(3600));
+        maintenance.begin("backup").block();
+
+        var waiting = service.dailyCheck().toFuture();
+
+        assertThat(waiting).isNotDone();
+        verify(client, never()).fetch(AuditRetention.class, AuditRetention.NAME);
+        maintenance.finish("backup");
+        assertThat(waiting).isCompleted();
+        assertThat(stored).isNull();
+    }
+
+    @Test
+    void stoppingAnAutomaticCheckWaitingForMaintenanceLeavesNoDelayedCleanup() {
+        when(clock.instant()).thenReturn(NOW.plusSeconds(3600));
+        maintenance.begin("backup").block();
+        var waiting = service.dailyCheck().toFuture();
+
+        service.stop();
+
+        assertThat(waiting).isCompleted();
+        maintenance.finish("backup");
+        verify(client, never()).fetch(AuditRetention.class, AuditRetention.NAME);
+        assertThat(stored).isNull();
+    }
 
     @Test
     void defaultForeverDoesNotCreateConfigurationOrRunDeletion() {
@@ -228,8 +257,8 @@ class AuditRetentionServiceTest {
         appending.get(3, java.util.concurrent.TimeUnit.SECONDS);
         assertThat(cleaning.get(3, java.util.concurrent.TimeUnit.SECONDS).lastCleanup().status())
             .isEqualTo(AuditRetention.Status.COMPLETED);
-        assertThat(days.keySet()).containsExactly("audit-2026-11-01");
-        assertThat(days.get("audit-2026-11-01").getSpec().entries())
+        assertThat(days.values()).extracting(day -> day.getSpec().date()).containsExactly(LocalDate.parse("2026-11-01"));
+        assertThat(days.values().iterator().next().getSpec().entries())
             .containsExactly(original.withRecordedAt(NOW));
     }
 

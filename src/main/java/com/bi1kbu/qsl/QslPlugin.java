@@ -3,6 +3,8 @@ package com.bi1kbu.qsl;
 import com.bi1kbu.qsl.audit.DailyAudit;
 import com.bi1kbu.qsl.audit.AuditRetention;
 import com.bi1kbu.qsl.audit.AuditRetentionService;
+import com.bi1kbu.qsl.backup.BackupJob;
+import com.bi1kbu.qsl.backup.BackupService;
 import com.bi1kbu.qsl.callsign.Activity;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignGrant;
@@ -57,11 +59,13 @@ public class QslPlugin extends BasePlugin {
     private final ImportService imports;
     private final FillService fills;
     private final CardBuildService cardBuilds;
+    private final BackupService backups;
 
     public QslPlugin(PluginContext context, SchemeManager schemes, CardOperations cardOperations,
                      CallsignOperations callsignOperations, QsoOperations qsoOperations,
                      ReferenceOperations referenceOperations, ImportService imports, FillService fills,
-                     CardBuildService cardBuilds, ReceivedOperations receivedOperations, AuditRetentionService auditRetention) {
+                     CardBuildService cardBuilds, ReceivedOperations receivedOperations, AuditRetentionService auditRetention,
+                     BackupService backups) {
         super(context);
         this.schemes = schemes;
         this.auditRetention = auditRetention;
@@ -73,10 +77,12 @@ public class QslPlugin extends BasePlugin {
         this.imports = imports;
         this.fills = fills;
         this.cardBuilds = cardBuilds;
+        this.backups = backups;
     }
 
     @Override
     public void start() {
+        schemes.register(BackupJob.class);
         schemes.register(CardBuildTask.class, indexes -> {
             indexes.add(IndexSpecs.<CardBuildTask, String>single("spec.callsignId", String.class)
                 .indexFunc(task -> task.getSpec().callsignId()));
@@ -121,6 +127,8 @@ public class QslPlugin extends BasePlugin {
                 .indexFunc(day -> day.getSpec().occurrenceTo()));
             indexes.add(IndexSpecs.<DailyAudit, String>single("spec.date", String.class)
                 .indexFunc(day -> day.getSpec().date().toString()));
+            indexes.add(IndexSpecs.<DailyAudit, String>multi("eventIds", String.class)
+                .indexFunc(day -> day.getSpec().entries().stream().map(event -> event.id()).collect(java.util.stream.Collectors.toSet())));
         });
         schemes.register(Bureau.class, indexes -> {
             indexes.add(IndexSpecs.<Bureau, String>single("search", String.class)
@@ -318,6 +326,8 @@ public class QslPlugin extends BasePlugin {
                 .indexFunc(parcel -> Boolean.toString(parcel.auditPending())));
         });
         // Scheme registration synchronously rebuilds each index in Halo 2.23.2.
+        // Re-establish an interrupted restore's maintenance hold before enabling normal business.
+        backups.start();
         cardOperations.indexesReady();
         receivedOperations.indexesReady();
         callsignOperations.indexesReady();
@@ -331,6 +341,7 @@ public class QslPlugin extends BasePlugin {
 
     @Override
     public void stop() {
+        backups.stop();
         auditRetention.stop();
         cardBuilds.stop();
         fills.stop();
@@ -362,5 +373,6 @@ public class QslPlugin extends BasePlugin {
         schemes.unregister(schemes.get(FillTask.class));
         schemes.unregister(schemes.get(CardBuildItem.class));
         schemes.unregister(schemes.get(CardBuildTask.class));
+        schemes.unregister(schemes.get(BackupJob.class));
     }
 }

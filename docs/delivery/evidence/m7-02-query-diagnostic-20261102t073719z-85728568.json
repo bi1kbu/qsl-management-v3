@@ -1,0 +1,137 @@
+{
+  "runId": "20261102t073719z-85728568",
+  "at": "2026-11-02T09:21:48.180859+00:00",
+  "passed": true,
+  "ordinaryPackage": true,
+  "coldRestart": false,
+  "cases": [
+    {
+      "case": "idle",
+      "seconds": 10.00020029998268,
+      "http": null,
+      "httpSeconds": [],
+      "sqlDelta": []
+    },
+    {
+      "case": "qso-page",
+      "seconds": 0.43825120001565665,
+      "http": {
+        "samples": 10,
+        "medianMs": 42.383,
+        "p95Ms": 65.855,
+        "maximumMs": 65.855
+      },
+      "httpSeconds": [
+        0.03125840000575408,
+        0.03681649998179637,
+        0.03076689998852089,
+        0.04376220001722686,
+        0.05032099998788908,
+        0.051939900004072115,
+        0.05511610000394285,
+        0.041003999998793006,
+        0.029691999981878325,
+        0.06585499999346212
+      ],
+      "sqlDelta": [
+        {
+          "digest": "f21278c0d3b64c2828433c6118f928d7f518290ef2aaefb2fd5d51f46427a8d7",
+          "normalizedSql": "SELECT `extensions` . * FROM `extensions` WHERE `extensions` . `name` = ? LIMIT ?",
+          "count": 40,
+          "timerPs": 4925010000,
+          "sent": 40,
+          "examined": 40
+        },
+        {
+          "digest": "47136ee95388c75b11ad98f84b568d938de153cacbb1565d20b4cbb7cb53c739",
+          "normalizedSql": "SELECT `extensions` . `name` , `extensions` . `data` , `extensions` . `version` FROM `extensions` WHERE `extensions` . `name` IN (...)",
+          "count": 90,
+          "timerPs": 13855087000,
+          "sent": 300,
+          "examined": 300
+        }
+      ]
+    },
+    {
+      "case": "audit-page",
+      "seconds": 5.552747099980479,
+      "http": {
+        "samples": 10,
+        "medianMs": 518.574,
+        "p95Ms": 849.424,
+        "maximumMs": 849.424
+      },
+      "httpSeconds": [
+        0.8494237999839243,
+        0.5460426000063308,
+        0.5347332000092138,
+        0.5221261999977287,
+        0.5140117999981157,
+        0.5782047999964561,
+        0.5015838999825064,
+        0.49861489998875186,
+        0.4903167000156827,
+        0.5150217000045814
+      ],
+      "sqlDelta": [
+        {
+          "digest": "f21278c0d3b64c2828433c6118f928d7f518290ef2aaefb2fd5d51f46427a8d7",
+          "normalizedSql": "SELECT `extensions` . * FROM `extensions` WHERE `extensions` . `name` = ? LIMIT ?",
+          "count": 3360,
+          "timerPs": 640867454000,
+          "sent": 3360,
+          "examined": 3360
+        },
+        {
+          "digest": "47136ee95388c75b11ad98f84b568d938de153cacbb1565d20b4cbb7cb53c739",
+          "normalizedSql": "SELECT `extensions` . `name` , `extensions` . `data` , `extensions` . `version` FROM `extensions` WHERE `extensions` . `name` IN (...)",
+          "count": 100,
+          "timerPs": 11963327000,
+          "sent": 120,
+          "examined": 120
+        }
+      ]
+    },
+    {
+      "case": "qso-page-after-audit",
+      "seconds": 0.3731642000202555,
+      "http": {
+        "samples": 10,
+        "medianMs": 34.366,
+        "p95Ms": 51.094,
+        "maximumMs": 51.094
+      },
+      "httpSeconds": [
+        0.03158340000663884,
+        0.051093699992634356,
+        0.03626630001235753,
+        0.0324659000034444,
+        0.030784100003074855,
+        0.029115800018189475,
+        0.04672789998585358,
+        0.02899489999981597,
+        0.038276400009635836,
+        0.045957299997098744
+      ],
+      "sqlDelta": [
+        {
+          "digest": "f21278c0d3b64c2828433c6118f928d7f518290ef2aaefb2fd5d51f46427a8d7",
+          "normalizedSql": "SELECT `extensions` . * FROM `extensions` WHERE `extensions` . `name` = ? LIMIT ?",
+          "count": 40,
+          "timerPs": 5378880000,
+          "sent": 40,
+          "examined": 40
+        },
+        {
+          "digest": "47136ee95388c75b11ad98f84b568d938de153cacbb1565d20b4cbb7cb53c739",
+          "normalizedSql": "SELECT `extensions` . `name` , `extensions` . `data` , `extensions` . `version` FROM `extensions` WHERE `extensions` . `name` IN (...)",
+          "count": 90,
+          "timerPs": 14738825000,
+          "sent": 300,
+          "examined": 300
+        }
+      ]
+    }
+  ],
+  "limits": "Cumulative database statement elapsed time is not CPU time or full HTTP time; background statements can enter a window."
+}

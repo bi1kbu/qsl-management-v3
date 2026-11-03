@@ -1,10 +1,12 @@
 # QSL Management 3.0.0
 
+当前候选普通包为`build/libs/qsl-management-3.0.0-m7.3.3.jar`。M7-03独立备份恢复功能和桌面维护演练已完成，后台窄屏暂缓；MySQL→MySQL和MySQL→H2的1,029个样本对象/2个附件恢复比对、真实中断续办及卸载重装保留通过，见[本轮报告](docs/delivery/m7-03-verification.md)及[安装维护手册](docs/operations/installation-and-maintenance.md)。8091/8092/8093保持，正式交付与既有待验项继续保留。以下M7-02数据为此前阶段证据。M7-02的[180秒CPU采样与64条/FULL分片对照](docs/delivery/m7-02-mysql-64-comparison.md)已完成：合计2核／2 GiB，1210项Java／178项UI、28项平台检查、万条、7464次并发读取、400次五人写入及最终10610条重启核对通过。总binlog减少70.8%、审计行事件字节减少74.8%；部分查询延迟变慢或波动，内存采样最高72.1%，CPU最高91.7%，75% CPU目标未达。用户已接受短峰；已完成[查询与写入定位](docs/delivery/m7-02-hotspot-diagnosis.md)，确认审计逐片读取开销、QSO串行等待及冷启动JIT影响，用户已同意[按需读取](docs/design/m7-02-audit-reading.md)，摘要/详情与页面内处理已完成构建和真实接口对照，桌面交互待补；M7-02暂不收口，用户已要求先开展[M7-03独立插件备份恢复与维护演练](docs/design/m7-03-installation-and-maintenance.md)，见[开发计划](docs/delivery/phase-1-plan.md)。8091/8092未变；[原256条报告](docs/delivery/m7-02-mysql-verification.md)及[H2历史报告](docs/delivery/m7-02-verification.md)保留，下文早期阶段描述与包版本属于历史记录。
+
 Halo 插件的首期开发工程。M0-01～05及M0阶段已完成：实例、默认活动、最小通联页面，最小卡款、批次、卡片与派生库存接口，卡片自然日审计和失败补记，以及含账号、配置和附件样本的实际冷备恢复。M1-01最小后台与QSO现为**功能完成，窄屏验收暂缓**：基本资料、QSO详情/编辑、继续创建、真实接口、桌面和重启验证通过；2026-10-19用户明确暂缓窄屏验收。M1-02最小建卡现为**功能完成，窄屏验收暂缓**：单张可选图、本人UC附件、QSO详情快捷建卡、桌面及实际重启已验证；M1-03卡片内容编辑、同源接口与人工完成制卡现为**功能完成，窄屏验收暂缓**，构建、接口/平台、桌面、真实重启及旧数据对照通过；M1-04单卡直邮、人工投递与免登录收件确认已功能完成，桌面和公开手机页验证通过，后台窄屏仍暂缓；M1-05逐级退回、软删除受控列表、释放及持久任务恢复已功能完成，后台窄屏仍暂缓；[M2-01角色与共享授权](docs/design/m2-01-roles-and-grants.md)已功能完成，后台窄屏验收暂缓；构建、接口、原生角色、桌面、待补恢复与最终普通包实际重启结果见[验证报告](docs/delivery/m2-01-verification.md)。[M2-02账号接续与实例治理](docs/design/m2-02-instance-governance.md)已功能完成，后台窄屏验收暂缓；唯一所有者接续、旧共享代际失效、手动封锁/解封、待补恢复及普通包实际重启结果见[验证报告](docs/delivery/m2-02-verification.md)。
 
-当前[M2-03共享资料](docs/design/m2-03-shared-reference-data.md)为**功能完成，后台窄屏验收暂缓**：共享档案、正式/待整理型号、完整地址选择及QSO增量补充已接入；完整构建492项Java、73项UI、29项平台检查、真实HTTP及普通包实际重启待补恢复已通过。主体更正条幅及原档案人工处理、完整地址冲突复核与包裹保存、未知型号人工采纳的桌面流程均已验证，具体证据与边界见[验证报告](docs/delivery/m2-03-verification.md)。这不表示M2全阶段完成。
+此前[M2-03共享资料](docs/design/m2-03-shared-reference-data.md)为**功能完成，后台窄屏验收暂缓**：共享档案、正式/待整理型号、完整地址选择及QSO增量补充已接入；完整构建492项Java、73项UI、29项平台检查、真实HTTP及普通包实际重启待补恢复已通过。主体更正条幅及原档案人工处理、完整地址冲突复核与包裹保存、未知型号人工采纳的桌面流程均已验证，具体证据与边界见[验证报告](docs/delivery/m2-03-verification.md)。这不表示M2全阶段完成。
 
-当前[M2-04活动与正式卡片局](docs/design/m2-04-activities-and-bureaus.md)已**功能完成，后台窄屏验收暂缓**：活动模板、选择后自动填空/覆盖确认、独立快照、正式名录维护与查询均已交付，561项Java、79项UI、真实HTTP/平台、桌面和重启验证通过，见[报告](docs/delivery/m2-04-verification.md)。下一项为M2-05审计可见范围。
+此前[M2-04活动与正式卡片局](docs/design/m2-04-activities-and-bureaus.md)已**功能完成，后台窄屏验收暂缓**：活动模板、选择后自动填空/覆盖确认、独立快照、正式名录维护与查询均已交付，561项Java、79项UI、真实HTTP/平台、桌面和重启验证通过，见[报告](docs/delivery/m2-04-verification.md)。后续阶段状态见当前开发计划。
 
 - [需求与设计导航](docs/README.md)
 - [开发计划](docs/delivery/phase-1-plan.md)
@@ -33,7 +35,7 @@ Halo 插件的首期开发工程。M0-01～05及M0阶段已完成：实例、默
 python docs/tools/structure_baseline.py --check
 ```
 
-完整构建执行 Java 测试、UI 格式检查、TypeScript 检查、UI 测试和打包。M1-05历史构建产物为 `build/libs/qsl-management-3.0.0-m1.7.jar`，**M1-05功能完成，后台窄屏验收暂缓**；303项Java、60项UI及格式/类型检查通过，18项平台检查、真实HTTP、桌面、普通包实际重启、待完成恢复和旧数据对照通过。最终包哈希及各次实际验证的对应关系见[M1-05报告](docs/delivery/m1-05-verification.md)；前序版本结果保留在各阶段专项报告。M2-01历史普通包为`build/libs/qsl-management-3.0.0-m2.1.jar`，337项Java、61项UI及完整打包通过，见[M2-01报告](docs/delivery/m2-01-verification.md)。M2-03最终普通包为`build/libs/qsl-management-3.0.0-m2.3.1.jar`，已安装到8091并实际重启；最终产物、页面及重启复验对应关系见[M2-03报告](docs/delivery/m2-03-verification.md)。当前最终普通包为`build/libs/qsl-management-3.0.0-m2.4.1.jar`，已部署8091并实际重启；`tools/m2_04_smoke.py`和`tools/m2_04_platform.py`的执行顺序、故障与最终包证据见[M2-04报告](docs/delivery/m2-04-verification.md)。UI 单独开发：
+完整构建执行 Java 测试、UI 格式检查、TypeScript 检查、UI 测试和打包。M1-05历史构建产物为 `build/libs/qsl-management-3.0.0-m1.7.jar`，**M1-05功能完成，后台窄屏验收暂缓**；303项Java、60项UI及格式/类型检查通过，18项平台检查、真实HTTP、桌面、普通包实际重启、待完成恢复和旧数据对照通过。最终包哈希及各次实际验证的对应关系见[M1-05报告](docs/delivery/m1-05-verification.md)；前序版本结果保留在各阶段专项报告。M2-01历史普通包为`build/libs/qsl-management-3.0.0-m2.1.jar`，337项Java、61项UI及完整打包通过，见[M2-01报告](docs/delivery/m2-01-verification.md)。M2-03最终普通包为`build/libs/qsl-management-3.0.0-m2.3.1.jar`，已安装到8091并实际重启；最终产物、页面及重启复验对应关系见[M2-03报告](docs/delivery/m2-03-verification.md)。M2-04阶段普通包为`build/libs/qsl-management-3.0.0-m2.4.1.jar`，已部署8091并实际重启；`tools/m2_04_smoke.py`和`tools/m2_04_platform.py`的执行顺序、故障与最终包证据见[M2-04报告](docs/delivery/m2-04-verification.md)。UI 单独开发：
 
 ```powershell
 cd ui

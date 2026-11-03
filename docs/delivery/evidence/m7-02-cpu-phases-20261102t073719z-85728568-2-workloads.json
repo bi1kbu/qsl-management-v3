@@ -1,0 +1,118 @@
+{
+  "runId": "20261102t073719z-85728568",
+  "readOnly": true,
+  "workloads": [
+    {
+      "evidence": "m7-02-tier-1000-20261102T074143Z.json",
+      "scenario": "1000",
+      "phases": {
+        "PREPARING": {
+          "seconds": 32.551894000000004,
+          "haloCpuSeconds": 36.796915999999996,
+          "mysqlCpuSeconds": 6.1699470000000005,
+          "intervals": 6,
+          "over75Intervals": 2,
+          "haloAverageCores": 1.1304078343336947,
+          "mysqlAverageCores": 0.18954187427619418
+        },
+        "RUNNING": {
+          "seconds": 146.176867,
+          "haloCpuSeconds": 71.857245,
+          "mysqlCpuSeconds": 29.86643799999999,
+          "intervals": 27,
+          "over75Intervals": 0,
+          "haloAverageCores": 0.49157740533596206,
+          "mysqlAverageCores": 0.20431713042529495
+        }
+      },
+      "above75Intervals": [
+        {
+          "fromSeconds": 0.0,
+          "toSeconds": 5.474363,
+          "phase": "PREPARING",
+          "haloCores": 1.4825116639141394,
+          "mysqlCores": 0.11999149490086793
+        },
+        {
+          "fromSeconds": 21.746599,
+          "toSeconds": 27.149008,
+          "phase": "PREPARING",
+          "haloCores": 1.3598685327230873,
+          "mysqlCores": 0.19424205016687926
+        }
+      ]
+    },
+    {
+      "evidence": "m7-02-tier-5000-20261102T074531Z.json",
+      "scenario": "5000",
+      "phases": {
+        "PREPARING": {
+          "seconds": 119.11355799999998,
+          "haloCpuSeconds": 116.13387499999999,
+          "mysqlCpuSeconds": 28.709683999999996,
+          "intervals": 22,
+          "over75Intervals": 5,
+          "haloAverageCores": 0.9749845185549743,
+          "mysqlAverageCores": 0.2410278433627178
+        },
+        "RUNNING": {
+          "seconds": 570.2758299999999,
+          "haloCpuSeconds": 339.17003199999976,
+          "mysqlCpuSeconds": 144.44944600000002,
+          "intervals": 105,
+          "over75Intervals": 0,
+          "haloAverageCores": 0.5947473383187216,
+          "mysqlAverageCores": 0.2532975069274811
+        },
+        "COMPLETED": {
+          "seconds": 6.295149,
+          "haloCpuSeconds": 4.188965,
+          "mysqlCpuSeconds": 1.049353,
+          "intervals": 1,
+          "over75Intervals": 0,
+          "haloAverageCores": 0.6654274585081306,
+          "mysqlAverageCores": 0.16669232134140113
+        }
+      },
+      "above75Intervals": [
+        {
+          "fromSeconds": 0.0,
+          "toSeconds": 5.464732,
+          "phase": "PREPARING",
+          "haloCores": 1.3987064690455087,
+          "mysqlCores": 0.1551810774984025
+        },
+        {
+          "fromSeconds": 16.250293,
+          "toSeconds": 21.655703,
+          "phase": "PREPARING",
+          "haloCores": 1.4990818457804311,
+          "mysqlCores": 0.17712624944268798
+        },
+        {
+          "fromSeconds": 21.655703000000003,
+          "toSeconds": 27.07018,
+          "phase": "PREPARING",
+          "haloCores": 1.5008882667707335,
+          "mysqlCores": 0.20697936291907787
+        },
+        {
+          "fromSeconds": 27.070179999999997,
+          "toSeconds": 32.509733,
+          "phase": "PREPARING",
+          "haloCores": 1.4979058021863194,
+          "mysqlCores": 0.20283946125720256
+        },
+        {
+          "fromSeconds": 32.509733000000004,
+          "toSeconds": 37.938377,
+          "phase": "PREPARING",
+          "haloCores": 1.4843299726414185,
+          "mysqlCores": 0.22998579387412396
+        }
+      ]
+    }
+  ],
+  "phaseAlignment": "approximate: first resource timestamp plus confirm offset; last observed poll at interval midpoint",
+  "limits": "phase boundaries have polling/collection uncertainty; these are container counters, not function profiles"
+}

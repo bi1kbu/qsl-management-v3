@@ -1,5 +1,5 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router'
-import type { AuditObject, AuditQuery } from './audit-api'
+import type { AuditObject, AuditQuery, AuditViewQuery } from './audit-api'
 
 export interface AuditFilters {
   from: string
@@ -9,6 +9,7 @@ export interface AuditFilters {
   action: string
   objectId: string
   callsignId: string
+  order: string
 }
 
 const keys = {
@@ -19,6 +20,7 @@ const keys = {
   action: 'auditAction',
   objectId: 'auditObjectId',
   callsignId: 'auditCallsignId',
+  order: 'auditOrder',
 } as const
 
 export function recentAuditDays(days: 7 | 30, now = new Date()) {
@@ -53,6 +55,7 @@ export function auditFiltersFromQuery(query: LocationQuery, now = new Date()): A
     action: read(keys.action),
     objectId: read(keys.objectId),
     callsignId: read(keys.callsignId),
+    order: read(keys.order, 'DESC'),
   }
 }
 
@@ -102,4 +105,41 @@ export function auditRouteQuery(
 
 export function auditObjectPanelKey(callsignId: string, object: AuditObject) {
   return JSON.stringify([callsignId, object.resource, object.objectId])
+}
+
+export function auditSearchError(filters: AuditFilters) {
+  const range = auditRangeError(filters)
+  if (range) return range
+  if (filters.order !== 'ASC' && filters.order !== 'DESC') return '请选择追加顺序正序或倒序。'
+  for (const [key, limit] of [
+    ['actor', 253],
+    ['resource', 100],
+    ['action', 100],
+    ['objectId', 253],
+  ] as const) {
+    if (filters[key].trim().length > limit) return `筛选值 ${key} 不能超过 ${limit} 个字符。`
+  }
+  return ''
+}
+
+export function auditViewRequest(
+  filters: AuditFilters,
+  page: number,
+  scope: { callsignId?: string; object?: AuditObject },
+): AuditViewQuery {
+  return {
+    ...auditRequest(filters, page, scope),
+    order: filters.order,
+    fixedResource: scope.object?.resource,
+    fixedObjectId: scope.object?.objectId,
+  }
+}
+
+// Only audit navigation is local to the mounted page. Business navigation still reloads its context.
+export function auditContextRouteKey(route: { path: string; hash: string; query: LocationQuery }) {
+  const auditKeys = new Set<string>([...Object.values(keys), 'auditPage', 'auditOpen'])
+  const query = Object.fromEntries(
+    Object.entries(route.query).filter(([key]) => !auditKeys.has(key)),
+  )
+  return JSON.stringify([route.path, query, route.hash])
 }

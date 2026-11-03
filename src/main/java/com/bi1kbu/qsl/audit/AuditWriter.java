@@ -1,6 +1,9 @@
 package com.bi1kbu.qsl.audit;
 
+import static run.halo.app.extension.index.query.QueryFactory.equal;
+
 import com.bi1kbu.qsl.api.RequestIdentity;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -8,18 +11,25 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
+import reactor.core.publisher.Flux;
 import reactor.util.retry.Retry;
 import run.halo.app.extension.ReactiveExtensionClient;
+import run.halo.app.extension.ListOptions;
+import run.halo.app.infra.utils.JsonUtils;
 
 @Component
 public class AuditWriter {
     public static final ZoneId ZONE = ZoneId.of("UTC");
+    private static final int MAX_EVENTS = 64;
+    private static final int TARGET_BYTES = 1024 * 1024;
     private final ReactiveExtensionClient client;
     private final AuditOperations operations;
     private final Clock clock;
@@ -57,27 +67,61 @@ public class AuditWriter {
 
     private Mono<Void> appendOnce(AuditEvent event, Instant recordedAt) {
         LocalDate date = dayOf(recordedAt);
-        String name = dayName(date);
-        return client.fetch(DailyAudit.class, name).flatMap(day -> {
-            var matching = day.getSpec().entries().stream()
-                .filter(entry -> entry.id().equals(event.id())).findFirst();
-            if (matching.isPresent()) {
-                if (!matching.get().withRecordedAt(null).equals(event.withRecordedAt(null))) {
-                    return Mono.error(new ResponseStatusException(HttpStatus.CONFLICT,
+        var matching = ListOptions.builder().andQuery(equal("spec.date", date.toString()))
+            .andQuery(equal("eventIds", event.id())).build();
+        return client.listAllNames(DailyAudit.class, matching, Sort.unsorted())
+            .concatMap(name -> client.fetch(DailyAudit.class, name), 1)
+            .concatMap(day -> Flux.fromIterable(day.getSpec().entries()))
+            .filter(entry -> entry.id().equals(event.id())).next()
+            .flatMap(existing -> {
+                if (!existing.withRecordedAt(null).equals(event.withRecordedAt(null))) {
+                    return Mono.<AuditEvent>error(new ResponseStatusException(HttpStatus.CONFLICT,
                         "审计事件编号已对应不同内容，须核对，不能覆盖原记录"));
                 }
-                return Mono.just(day);
-            }
-            var entries = new ArrayList<>(day.getSpec().entries());
-            entries.add(event.withRecordedAt(recordedAt));
-            day.setSpec(new DailyAudit.Spec(date, entries));
-            return client.update(day);
-        }).switchIfEmpty(Mono.defer(() -> {
-            var day = new DailyAudit();
-            day.setMetadata(RequestIdentity.metadata(name));
-            day.setSpec(new DailyAudit.Spec(date, List.of(event.withRecordedAt(recordedAt))));
-            return client.create(day);
-        })).then();
+                return Mono.just(existing);
+            })
+            .switchIfEmpty(Mono.defer(() -> appendToLatest(date, event.withRecordedAt(recordedAt))
+                .thenReturn(event))).then();
+    }
+
+    private Mono<DailyAudit> appendToLatest(LocalDate date, AuditEvent event) {
+        var options = ListOptions.builder().andQuery(equal("spec.date", date.toString())).build();
+        return client.listAllNames(DailyAudit.class, options,
+                Sort.by(Sort.Order.desc("metadata.name"))).next()
+            .flatMap(name -> {
+                // Legacy day documents remain read-only, including partially filled ones.
+                if (name.equals(dayName(date))) {
+                    return createShard(date, 1, event);
+                }
+                return client.fetch(DailyAudit.class, name).flatMap(current -> {
+                    long next = Long.parseLong(name.substring(dayName(date).length() + 1)) + 1;
+                    if (current.getSpec().entries().size() >= MAX_EVENTS) {
+                        return createShard(date, next, event);
+                    }
+                    var entries = new ArrayList<>(current.getSpec().entries());
+                    entries.add(event);
+                    var candidate = new DailyAudit();
+                    candidate.setMetadata(current.getMetadata());
+                    candidate.setSpec(new DailyAudit.Spec(date, entries));
+                    if (JsonUtils.objectToJson(candidate).getBytes(StandardCharsets.UTF_8).length > TARGET_BYTES) {
+                        return createShard(date, next, event);
+                    }
+                    return client.update(candidate);
+                });
+            })
+            .switchIfEmpty(Mono.defer(() -> createShard(date, 1, event)));
+    }
+
+    private Mono<DailyAudit> createShard(LocalDate date, long sequence, AuditEvent event) {
+        if (sequence > 9_999_999_999L) {
+            return Mono.error(new IllegalStateException("当日审计分片编号已耗尽"));
+        }
+        var shard = new DailyAudit();
+        shard.setMetadata(RequestIdentity.metadata(dayName(date) + "-"
+            + String.format(Locale.ROOT, "%010d", sequence)));
+        // An oversized event is preserved in full and is the only entry in its shard.
+        shard.setSpec(new DailyAudit.Spec(date, List.of(event)));
+        return client.create(shard);
     }
 
     private static boolean versionConflict(Throwable error) {

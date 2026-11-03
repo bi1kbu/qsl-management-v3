@@ -1,0 +1,446 @@
+{
+  "collectedOn": "2026-11-02",
+  "timezone": "Asia/Shanghai",
+  "tiers": [
+    {
+      "evidence": "m7-02-tier-1000-20261101T155229Z.json",
+      "target": 1000,
+      "added": 1000,
+      "importSeconds": 76.58152690000134,
+      "resources": {
+        "containerCurrentBytes": 893374464,
+        "processRssKiB": 603404,
+        "databaseFileBytes": 305627136
+      },
+      "resourceSamples": 17,
+      "samplerErrors": [],
+      "readDuringImport": null,
+      "qsoQueries": {
+        "first": {
+          "samples": 20,
+          "medianMs": 49.471,
+          "p95Ms": 76.907,
+          "maximumMs": 87.768,
+          "firstRequest": {
+            "milliseconds": 104.57370002404787,
+            "responseBytes": 33404
+          },
+          "matched": 1000
+        },
+        "middle": {
+          "samples": 20,
+          "medianMs": 46.156,
+          "p95Ms": 60.693,
+          "maximumMs": 60.917,
+          "firstRequest": {
+            "milliseconds": 58.078000001842156,
+            "responseBytes": 33404
+          },
+          "matched": 1000
+        },
+        "last": {
+          "samples": 20,
+          "medianMs": 47.398,
+          "p95Ms": 58.793,
+          "maximumMs": 61.545,
+          "firstRequest": {
+            "milliseconds": 50.61199999181554,
+            "responseBytes": 33375
+          },
+          "matched": 1000
+        },
+        "modeBand": {
+          "samples": 20,
+          "medianMs": 75.715,
+          "p95Ms": 156.88,
+          "maximumMs": 165.258,
+          "firstRequest": {
+            "milliseconds": 56.5082999819424,
+            "responseBytes": 33402
+          },
+          "matched": 500
+        },
+        "exactCall": {
+          "samples": 20,
+          "medianMs": 53.72,
+          "p95Ms": 107.68,
+          "maximumMs": 142.285,
+          "firstRequest": {
+            "milliseconds": 103.00020000431687,
+            "responseBytes": 16714
+          },
+          "matched": 10
+        },
+        "date": {
+          "samples": 20,
+          "medianMs": 45.232,
+          "p95Ms": 64.365,
+          "maximumMs": 70.468,
+          "firstRequest": {
+            "milliseconds": 50.35090001183562,
+            "responseBytes": 33404
+          },
+          "matched": 1000
+        },
+        "empty": {
+          "samples": 20,
+          "medianMs": 29.57,
+          "p95Ms": 51.906,
+          "maximumMs": 64.38,
+          "firstRequest": {
+            "milliseconds": 28.10170000884682,
+            "responseBytes": 41
+          },
+          "matched": 0
+        }
+      }
+    },
+    {
+      "evidence": "m7-02-tier-5000-20261101T155752Z.json",
+      "target": 5000,
+      "added": 4000,
+      "importSeconds": 242.31686670001363,
+      "resources": {
+        "containerCurrentBytes": 1933934592,
+        "processRssKiB": 676164,
+        "databaseFileBytes": 1250729984
+      },
+      "resourceSamples": 49,
+      "samplerErrors": [],
+      "readDuringImport": {
+        "samples": 1148,
+        "medianMs": 43.986,
+        "p95Ms": 82.238,
+        "maximumMs": 471.911,
+        "failures": 0,
+        "thinkSecondsPerReader": 1
+      },
+      "qsoQueries": {
+        "first": {
+          "samples": 20,
+          "medianMs": 30.545,
+          "p95Ms": 38.147,
+          "maximumMs": 46.802,
+          "firstRequest": {
+            "milliseconds": 57.270799996331334,
+            "responseBytes": 33483
+          },
+          "matched": 5000
+        },
+        "middle": {
+          "samples": 20,
+          "medianMs": 32.743,
+          "p95Ms": 47.482,
+          "maximumMs": 55.102,
+          "firstRequest": {
+            "milliseconds": 35.62320000492036,
+            "responseBytes": 33485
+          },
+          "matched": 5000
+        },
+        "last": {
+          "samples": 20,
+          "medianMs": 35.313,
+          "p95Ms": 54.655,
+          "maximumMs": 65.067,
+          "firstRequest": {
+            "milliseconds": 51.91710000508465,
+            "responseBytes": 33376
+          },
+          "matched": 5000
+        },
+        "modeBand": {
+          "samples": 20,
+          "medianMs": 29.456,
+          "p95Ms": 42.728,
+          "maximumMs": 43.23,
+          "firstRequest": {
+            "milliseconds": 46.72840001876466,
+            "responseBytes": 33483
+          },
+          "matched": 2500
+        },
+        "exactCall": {
+          "samples": 20,
+          "medianMs": 27.069,
+          "p95Ms": 39.952,
+          "maximumMs": 40.888,
+          "firstRequest": {
+            "milliseconds": 28.197199979331344,
+            "responseBytes": 33481
+          },
+          "matched": 50
+        },
+        "date": {
+          "samples": 20,
+          "medianMs": 38.151,
+          "p95Ms": 50.802,
+          "maximumMs": 80.367,
+          "firstRequest": {
+            "milliseconds": 34.60879999329336,
+            "responseBytes": 33463
+          },
+          "matched": 1440
+        },
+        "empty": {
+          "samples": 20,
+          "medianMs": 30.507,
+          "p95Ms": 61.1,
+          "maximumMs": 62.137,
+          "firstRequest": {
+            "milliseconds": 26.961600000504404,
+            "responseBytes": 41
+          },
+          "matched": 0
+        }
+      }
+    },
+    {
+      "evidence": "m7-02-tier-10000-20261101T160700Z.json",
+      "target": 10000,
+      "added": 5000,
+      "importSeconds": 329.5445701999997,
+      "resources": {
+        "containerCurrentBytes": 2330509312,
+        "processRssKiB": 745184,
+        "databaseFileBytes": 1629945856
+      },
+      "resourceSamples": 66,
+      "samplerErrors": [],
+      "readDuringImport": {
+        "samples": 1543,
+        "medianMs": 46.742,
+        "p95Ms": 132.844,
+        "maximumMs": 877.052,
+        "failures": 0,
+        "thinkSecondsPerReader": 1
+      },
+      "qsoQueries": {
+        "first": {
+          "samples": 20,
+          "medianMs": 51.044,
+          "p95Ms": 105.969,
+          "maximumMs": 111.357,
+          "firstRequest": {
+            "milliseconds": 45.70869999588467,
+            "responseBytes": 33504
+          },
+          "matched": 10000
+        },
+        "middle": {
+          "samples": 20,
+          "medianMs": 57.353,
+          "p95Ms": 91.553,
+          "maximumMs": 111.096,
+          "firstRequest": {
+            "milliseconds": 56.73079998814501,
+            "responseBytes": 33457
+          },
+          "matched": 10000
+        },
+        "last": {
+          "samples": 20,
+          "medianMs": 48.051,
+          "p95Ms": 57.76,
+          "maximumMs": 68.869,
+          "firstRequest": {
+            "milliseconds": 49.114599998574704,
+            "responseBytes": 33377
+          },
+          "matched": 10000
+        },
+        "modeBand": {
+          "samples": 20,
+          "medianMs": 43.164,
+          "p95Ms": 60.134,
+          "maximumMs": 70.497,
+          "firstRequest": {
+            "milliseconds": 47.299600002588704,
+            "responseBytes": 33503
+          },
+          "matched": 5000
+        },
+        "exactCall": {
+          "samples": 20,
+          "medianMs": 35.359,
+          "p95Ms": 69.658,
+          "maximumMs": 70.163,
+          "firstRequest": {
+            "milliseconds": 50.51680002361536,
+            "responseBytes": 33502
+          },
+          "matched": 100
+        },
+        "date": {
+          "samples": 20,
+          "medianMs": 35.698,
+          "p95Ms": 50.813,
+          "maximumMs": 53.557,
+          "firstRequest": {
+            "milliseconds": 40.08649999741465,
+            "responseBytes": 33463
+          },
+          "matched": 1440
+        },
+        "empty": {
+          "samples": 20,
+          "medianMs": 29.283,
+          "p95Ms": 46.764,
+          "maximumMs": 48.873,
+          "firstRequest": {
+            "milliseconds": 31.70500000123866,
+            "responseBytes": 41
+          },
+          "matched": 0
+        }
+      }
+    }
+  ],
+  "writers": [
+    {
+      "evidence": "m7-02-writers-20261101T161618Z.json",
+      "scenario": "writers",
+      "previous": 0,
+      "actualTotal": 100,
+      "submissionLatency": {
+        "samples": 100,
+        "medianMs": 319.667,
+        "p95Ms": 415.522,
+        "maximumMs": 458.041
+      },
+      "successfulResponses": 100,
+      "failedResponses": 0,
+      "backgroundImportRows": 0,
+      "resources": {
+        "containerCurrentBytes": 2688204800,
+        "processRssKiB": 979864,
+        "databaseFileBytes": 1732395008
+      }
+    },
+    {
+      "evidence": "m7-02-mixed-20261101T161634Z.json",
+      "scenario": "mixed",
+      "previous": 100,
+      "actualTotal": 300,
+      "submissionLatency": {
+        "samples": 100,
+        "medianMs": 258.399,
+        "p95Ms": 568.1,
+        "maximumMs": 727.198
+      },
+      "successfulResponses": 100,
+      "failedResponses": 0,
+      "backgroundImportRows": 100,
+      "resources": {
+        "containerCurrentBytes": 2704629760,
+        "processRssKiB": 997868,
+        "databaseFileBytes": 1732395008
+      }
+    },
+    {
+      "evidence": "m7-02-writers-main-20261101T162705Z.json",
+      "scenario": "writers-main",
+      "previous": 10000,
+      "actualTotal": 10100,
+      "submissionLatency": {
+        "samples": 100,
+        "medianMs": 813.223,
+        "p95Ms": 1260.17,
+        "maximumMs": 1566.015
+      },
+      "successfulResponses": 100,
+      "failedResponses": 0,
+      "backgroundImportRows": 0,
+      "resources": {
+        "containerCurrentBytes": 632057856,
+        "processRssKiB": 652624,
+        "databaseFileBytes": 98095104
+      }
+    },
+    {
+      "evidence": "m7-02-mixed-main-20261101T162732Z.json",
+      "scenario": "mixed-main",
+      "previous": 10100,
+      "actualTotal": 10300,
+      "submissionLatency": {
+        "samples": 100,
+        "medianMs": 664.88,
+        "p95Ms": 940.257,
+        "maximumMs": 1187.17
+      },
+      "successfulResponses": 100,
+      "failedResponses": 0,
+      "backgroundImportRows": 100,
+      "resources": {
+        "containerCurrentBytes": 712814592,
+        "processRssKiB": 683156,
+        "databaseFileBytes": 150040576
+      }
+    }
+  ],
+  "restarts": [
+    {
+      "evidence": "m7-02-verify-1000-20261101T155542Z.json",
+      "total": 1000,
+      "healthReadySinceCommandSeconds": 15.049763699993491,
+      "freshPluginReadySinceCommandSeconds": 19.83533540001372,
+      "indexedSampleVerifiedSinceCommandSeconds": 20.401854800002184,
+      "auditQuery": {
+        "samples": 20,
+        "medianMs": 67.367,
+        "p95Ms": 89.655,
+        "maximumMs": 97.956,
+        "matchedEvents": 1000
+      },
+      "shards": 8,
+      "events": 2040,
+      "auditBytes": 2122261,
+      "stoppedDatabaseBytes": 10678272
+    },
+    {
+      "evidence": "m7-02-verify-5000-20261101T160331Z.json",
+      "total": 5000,
+      "healthReadySinceCommandSeconds": 13.20940910000354,
+      "freshPluginReadySinceCommandSeconds": 31.1025867999997,
+      "indexedSampleVerifiedSinceCommandSeconds": 32.35295229998883,
+      "auditQuery": {
+        "samples": 20,
+        "medianMs": 482.111,
+        "p95Ms": 720.811,
+        "maximumMs": 780.395,
+        "matchedEvents": 5000
+      },
+      "shards": 40,
+      "events": 10045,
+      "auditBytes": 10511199,
+      "stoppedDatabaseBytes": 1272127488
+    },
+    {
+      "evidence": "m7-02-verify-10000-20261101T162304Z.json",
+      "total": 10000,
+      "healthReadySinceCommandSeconds": 10.70006159998593,
+      "freshPluginReadySinceCommandSeconds": 16.349531099986052,
+      "indexedSampleVerifiedSinceCommandSeconds": 17.17508230000385,
+      "auditQuery": {
+        "samples": 20,
+        "medianMs": 266.028,
+        "p95Ms": 327.426,
+        "maximumMs": 419.897,
+        "matchedEvents": 10000
+      },
+      "shards": 81,
+      "events": 20661,
+      "auditBytes": 21565025,
+      "stoppedDatabaseBytes": 849821696
+    }
+  ],
+  "finalEvidence": "m7-02-final-20261102T011642Z.json",
+  "ordinaryArtifactSha256": "4940796d5fb776b8207c8634a6c6c3b6a73e292c059000b6f78a1d2425b03fbe",
+  "javaBuildResults": {
+    "tests": 1209,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "buildLogSha256": "0a503b3ddb7a52971a440e4505b8467568ffbdd7e4e4e931ebcf1fe74998de4c"
+}

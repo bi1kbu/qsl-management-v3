@@ -1,0 +1,17 @@
+{
+  "at": "2026-11-02T07:24:00.158183+00:00",
+  "version": "3.0.0-m7.2.1",
+  "command": ".\\gradlew.bat build haloTestJar --console=plain --offline",
+  "passed": true,
+  "java": {
+    "tests": 1210,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "uiTests": 178,
+  "uiFiles": 33,
+  "ordinaryWithoutTestProbes": true,
+  "sha256": "b6637f217bfb3a74707651b6fdad00f06b1e6e591e245602e6792e7ecfcf883b",
+  "experimentOnly": true
+}

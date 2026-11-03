@@ -58,7 +58,7 @@ public class M6AuditRetentionProbeEndpoint implements CustomEndpoint {
     private Map<String, Object> run(Actor admin) {
         String prefix = "m604-" + UUID.randomUUID();
         String policyName = "audit-retention-" + prefix;
-        var allowed = Set.of("audit-0001-01-01", "audit-0001-01-02", "audit-0001-01-03");
+        var allowed = Set.of(LocalDate.parse("0001-01-01"), LocalDate.parse("0001-01-02"), LocalDate.parse("0001-01-03"));
         var checks = new ArrayList<String>();
         var clock = new TestClock();
         var scoped = (ReactiveExtensionClient) Proxy.newProxyInstance(ReactiveExtensionClient.class.getClassLoader(),
@@ -72,27 +72,60 @@ public class M6AuditRetentionProbeEndpoint implements CustomEndpoint {
                     args[0] = copy;
                 }
                 if (method.getName().equals("delete") && args[0] instanceof DailyAudit day) {
-                    require(allowed.contains(day.getMetadata().getName()) && day.getSpec().entries().stream()
+                    require(allowed.contains(day.getSpec().date()) && day.getSpec().entries().stream()
                         .allMatch(event -> event.id().startsWith(prefix)), "refuse non-fixture deletion");
                 }
                 try { return method.invoke(client, args); }
                 catch (InvocationTargetException error) { throw error.getCause(); }
             });
-        var operations = new AuditOperations();
+        var operations = new AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         var writer = new AuditWriter(scoped, operations, clock);
         var retention = new AuditRetentionService(scoped, operations, writer, clock);
         var query = new AuditService(client, callsigns);
         boolean ownsDays = false;
         try {
-            for (String name : allowed) { require(client.fetch(DailyAudit.class, name).block() == null, "fixture day must be empty"); }
+            for (LocalDate date : allowed) { require(!AuditProbeSupport.shards(client, date).hasElements().block(), "fixture day must be empty"); }
             ownsDays = true;
             var before = businessSnapshot();
             var originalPolicy = client.fetch(AuditRetention.class, AuditRetention.NAME).map(JsonUtils::objectToJson).block();
             require(retention.get(admin).block().policy().mode() == AuditRetentionModels.Mode.FOREVER, "default forever");
             checks.add("missing policy defaults to forever without creating storage");
             clock.at = Instant.parse("0001-01-01T00:01:00Z");
+            var legacyEvent = event(prefix + ":legacy", "a", "0000-12-29T01:00:00Z");
+            var legacy = new DailyAudit();
+            legacy.setMetadata(com.bi1kbu.qsl.api.RequestIdentity.metadata("audit-0001-01-01"));
+            legacy.setSpec(new DailyAudit.Spec(LocalDate.parse("0001-01-01"), List.of(legacyEvent)));
+            var legacySaved = client.create(legacy).block();
+            String legacyBefore = JsonUtils.objectToJson(legacySaved);
+            writer.append(legacyEvent).block();
+            require(AuditProbeSupport.shards(client, legacy.getSpec().date()).count().block() == 1, "legacy event index retry");
             var a = event(prefix + ":a", "a", "0000-12-30T01:00:00Z");
             writer.append(a).block();
+            for (int index = 0; index < 64; index++) {
+                writer.append(event(prefix + ":roll-" + index, "b", "0000-12-30T01:00:00Z")).block();
+            }
+            String text = "中文".repeat(110_000);
+            for (int index = 0; index < 3; index++) {
+                writer.append(new AuditEvent(prefix + ":bytes-" + index, a.occurredAt(), prefix, "b",
+                    "Card", prefix, "TEST", List.of(new AuditEvent.Change("text", null,
+                        index == 2 ? text.repeat(2) : text)))).block();
+            }
+            writer.append(event(prefix + ":tail", "b", "0000-12-30T01:00:00Z")).block();
+            writer.append(a).block();
+            var firstDate = LocalDate.parse("0001-01-01");
+            var shards = AuditProbeSupport.shards(client, firstDate).collectList().block();
+            require(shards.size() == 6, "legacy plus five rolling shards");
+            require(shards.stream().allMatch(shard -> shard.getSpec().entries().size() <= 64
+                && (JsonUtils.objectToJson(shard).getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 1024 * 1024
+                    || shard.getSpec().entries().size() == 1)), "count and UTF-8 byte boundaries");
+            var entries = AuditProbeSupport.entries(client, firstDate).block();
+            require(entries.stream().filter(entry -> entry.id().equals(a.id())).count() == 1, "sealed shard retry through event index");
+            require(entries.stream().filter(entry -> entry.id().equals(prefix + ":bytes-2")).findFirst().orElseThrow()
+                .changes().getFirst().after().equals(text.repeat(2)), "oversized event complete");
+            require(JsonUtils.objectToJson(client.get(DailyAudit.class, legacySaved.getMetadata().getName()).block())
+                .equals(legacyBefore), "legacy document immutable");
+            checks.add("native event index finds sealed and legacy events; rolling count/UTF-8 size and oversized contents verified");
+            checks.add("legacy document remains byte-equivalent after new writes and retries");
             clock.at = Instant.parse("0001-01-02T00:01:00Z");
             writer.append(event(prefix + ":b", "b", "0000-12-30T01:00:00Z")).block();
             writer.append(event(prefix + ":public", null, "0000-12-30T01:00:00Z")).block();
@@ -102,28 +135,29 @@ public class M6AuditRetentionProbeEndpoint implements CustomEndpoint {
             checks.add("actual UTC write day selects shard and original date is preserved");
             var filter = AuditQuery.of("0000-12-29", "0000-12-30", "a", prefix, null, null, null, 1, 20);
             var result = query.forSite(admin, filter).block();
-            require(result.total() == 2 && result.items().getFirst().id().equals(later.id()), "occurrence index and append order");
-            require(result.items().getLast().occurredAt().equals(a.occurredAt()), "original occurrence retained");
+            require(result.total() == 3 && result.items().stream().map(AuditEvent::id).toList()
+                .equals(List.of(later.id(), a.id(), legacyEvent.id())), "legacy and rolling shard append order");
+            require(result.items().getLast().occurredAt().equals(legacyEvent.occurredAt()), "original occurrence retained");
             checks.add("native scalar occurrence-date bounds locates later shards and filters scope before totals");
             var second = query.forSite(admin, AuditQuery.of("0000-12-29", "0000-12-30", "a", prefix, null, null, null, 2, 1)).block();
-            require(second.total() == 2 && second.items().getFirst().id().equals(a.id()), "page boundary");
+            require(second.total() == 3 && second.items().getFirst().id().equals(a.id()), "page boundary");
             checks.add("pagination does not include other instance or site entries");
             clock.at = Instant.parse("0001-01-03T00:01:00Z");
             writer.append(event(prefix + ":today", "a", "0000-12-29T02:00:00Z")).block();
             retention.start();
             var policy = new AuditRetentionModels.Policy(AuditRetentionModels.Mode.DAYS, 1L);
             var preview = retention.preview(admin, policy).block();
-            require(preview.expiredDocuments() == 2, "real cutoff index");
-            checks.add("expiry index counts two complete older write-day documents and protects today");
+            require(preview.expiredDocuments() == 7, "real cutoff index");
+            checks.add("expiry index counts seven legacy/rolling shards from two older UTC days and protects today");
             var settings = retention.save(admin, new AuditRetentionModels.Edit(0L, LocalDate.parse("0001-01-03"), policy)).block();
             var policyFields = client.fetch(AuditRetention.class, policyName).block().getSpec();
             var outcome = retention.cleanup(admin, new AuditRetentionModels.CleanupRequest(settings.version())).block();
-            require(outcome.lastCleanup().status() == AuditRetention.Status.COMPLETED && outcome.lastCleanup().deletedDocuments() == 2,
+            require(outcome.lastCleanup().status() == AuditRetention.Status.COMPLETED && outcome.lastCleanup().deletedDocuments() == 7,
                 "actual cleanup result");
-            require(client.fetch(DailyAudit.class, "audit-0001-01-01").block() == null
-                && client.fetch(DailyAudit.class, "audit-0001-01-02").block() == null, "physical GC completed");
-            require(client.fetch(DailyAudit.class, "audit-0001-01-03").block() != null, "today retained");
-            checks.add("Halo deletion and garbage collection physically remove only the two expired test documents");
+            require(!AuditProbeSupport.shards(client, firstDate).hasElements().block()
+                && !AuditProbeSupport.shards(client, firstDate.plusDays(1)).hasElements().block(), "physical GC completed");
+            require(AuditProbeSupport.shards(client, firstDate.plusDays(2)).hasElements().block(), "today retained");
+            checks.add("Halo deletion and garbage collection physically remove only the seven expired test shards");
             require(client.fetch(AuditRetention.class, policyName).block().getSpec().equals(policyFields), "policy metadata independent");
             checks.add("cleanup progress does not overwrite policy modifier or modification time");
             require(query.forSite(admin, filter).block().total() == 1, "only current shard retained");
@@ -149,11 +183,12 @@ public class M6AuditRetentionProbeEndpoint implements CustomEndpoint {
         } finally {
             retention.stop();
             // Cleanup only this probe's identified resources; never delete any foreign shard.
-            for (String name : ownsDays ? allowed : Set.<String>of()) {
-                var day = client.fetch(DailyAudit.class, name).block();
-                if (day != null && day.getSpec().entries().stream().allMatch(event -> event.id().startsWith(prefix)
-                    || event.resource().equals("AuditRetention") && event.actor().equals(admin.username()))) {
-                    client.delete(day).block();
+            for (LocalDate date : ownsDays ? allowed : Set.<LocalDate>of()) {
+                for (var day : AuditProbeSupport.shards(client, date).collectList().block()) {
+                    if (day.getSpec().entries().stream().allMatch(event -> event.id().startsWith(prefix)
+                        || event.resource().equals("AuditRetention") && event.actor().equals(admin.username()))) {
+                        client.delete(day).block();
+                    }
                 }
             }
             client.fetch(AuditRetention.class, policyName).flatMap(client::delete).block();

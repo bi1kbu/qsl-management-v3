@@ -259,7 +259,7 @@ public class ReferenceServiceTest {
         public final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
         public final AccessControl access = mock(AccessControl.class);
         public final AuditWriter writer = mock(AuditWriter.class);
-        public final ReferenceOperations operations = new ReferenceOperations();
+        public final ReferenceOperations operations = new ReferenceOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         public final ReferenceAudit audit = new ReferenceAudit(client, operations, writer);
         public final EquipmentService equipment = new EquipmentService(client, operations, audit, access);
         public final SharedProfileService profiles = new SharedProfileService(client, operations, audit, access, equipment);

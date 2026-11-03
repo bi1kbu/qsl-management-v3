@@ -1,0 +1,105 @@
+{
+  "stage": "M7-02 preflight",
+  "recordedAt": "20261101T134330Z",
+  "loadTestExecuted": false,
+  "host": {
+    "totalMemoryKiB": 66944176,
+    "processors": [
+      {
+        "Name": "12th Gen Intel(R) Core(TM) i7-12700KF",
+        "NumberOfCores": 12,
+        "NumberOfLogicalProcessors": 20
+      }
+    ],
+    "freeMemoryKiB": 43550992
+  },
+  "docker": {
+    "NCPU": 20,
+    "MemTotal": 33568972800,
+    "Architecture": "x86_64",
+    "OperatingSystem": "Docker Desktop (containerized)",
+    "KernelVersion": "6.18.54.1-microsoft-standard-WSL2",
+    "ServerVersion": "29.1.2"
+  },
+  "image": "halohub/halo:2.23.2@sha256:ebbfc44e6ce0cda4ab2c3cf2c76acc4f9911e380971ba91706695e848d55546f",
+  "containers": [
+    {
+      "name": "qsl-m0-halo",
+      "image": "halohub/halo:2.23.2@sha256:ebbfc44e6ce0cda4ab2c3cf2c76acc4f9911e380971ba91706695e848d55546f",
+      "state": "running",
+      "startedAt": "2026-11-01T08:57:59.296320794Z",
+      "limits": {
+        "Memory": 0,
+        "MemorySwap": 0,
+        "NanoCpus": 0,
+        "CpuQuota": 0,
+        "CpuPeriod": 0,
+        "CpusetCpus": ""
+      },
+      "javaEnvironment": [
+        "JVM_OPTS=-Xms256m -Xmx768m",
+        "JAVA_VERSION=jdk-21.0.10+7.1_openj9-0.57.0",
+        "JAVA_TOOL_OPTIONS=-XX:+IgnoreUnrecognizedVMOptions -XX:+PortableSharedCache -XX:+IdleTuningGcOnIdle -Xshareclasses:name=openj9_system_scc,cacheDir=/opt/java/.scc,readonly,nonFatal"
+      ],
+      "sample": {
+        "BlockIO": "99.6MB / 112MB",
+        "CPUPerc": "0.16%",
+        "Container": "qsl-m0-halo",
+        "ID": "ab211ccfac42",
+        "MemPerc": "1.32%",
+        "MemUsage": "421.3MiB / 31.26GiB",
+        "Name": "qsl-m0-halo",
+        "NetIO": "106kB / 271kB",
+        "PIDs": "94"
+      }
+    },
+    {
+      "name": "qsl-m6-05-m6-05-20261101t085751z-5dbbfd26",
+      "image": "halohub/halo:2.23.2@sha256:ebbfc44e6ce0cda4ab2c3cf2c76acc4f9911e380971ba91706695e848d55546f",
+      "state": "running",
+      "startedAt": "2026-11-01T13:12:49.212809193Z",
+      "limits": {
+        "Memory": 0,
+        "MemorySwap": 0,
+        "NanoCpus": 0,
+        "CpuQuota": 0,
+        "CpuPeriod": 0,
+        "CpusetCpus": ""
+      },
+      "javaEnvironment": [
+        "JVM_OPTS=-Xms256m -Xmx768m",
+        "JAVA_VERSION=jdk-21.0.10+7.1_openj9-0.57.0",
+        "JAVA_TOOL_OPTIONS=-XX:+IgnoreUnrecognizedVMOptions -XX:+PortableSharedCache -XX:+IdleTuningGcOnIdle -Xshareclasses:name=openj9_system_scc,cacheDir=/opt/java/.scc,readonly,nonFatal"
+      ],
+      "sample": {
+        "BlockIO": "110MB / 20.6MB",
+        "CPUPerc": "0.24%",
+        "Container": "qsl-m6-05-m6-05-20261101t085751z-5dbbfd26",
+        "ID": "f136380fcdd3",
+        "MemPerc": "1.82%",
+        "MemUsage": "583MiB / 31.26GiB",
+        "Name": "qsl-m6-05-m6-05-20261101t085751z-5dbbfd26",
+        "NetIO": "572kB / 4.39MB",
+        "PIDs": "92"
+      }
+    }
+  ],
+  "runtimeVersion": "openjdk version \"21.0.10\" 2026-01-20 LTS\nIBM Semeru Runtime Open Edition 21.0.10.1 (build 21.0.10+7-LTS)\nEclipse OpenJ9 VM 21.0.10.1 (build 21.0.10+7-openj9-0.57.0, JRE 21 Linux amd64-64-Bit Compressed References 20260120_735 (JIT enabled, AOT enabled)\nOpenJ9   - f0754f4102\nOMR      - c8ee95c0c\nJCL      - 4f5b2ad7237 based on jdk-21.0.10+7)",
+  "artifact": {
+    "filename": "qsl-management-3.0.0-m6.5.0.jar",
+    "sha256": "15b40f6ef68a32e03216e1c9b5340eee2cf65be526a525127271b49b2be7ef45"
+  },
+  "uiDependencies": {
+    "@halo-dev/api-client": "2.23.0",
+    "@halo-dev/components": "2.23.0",
+    "@halo-dev/ui-shared": "2.23.0",
+    "axios": "1.15.0",
+    "vue": "3.5.32",
+    "vue-router": "5.0.4"
+  },
+  "pendingDecisions": [
+    "isolated environment and resource profile",
+    "QSO scale",
+    "concurrent workload"
+  ]
+}

@@ -2,6 +2,8 @@ package com.bi1kbu.qsl.importlog;
 
 import static run.halo.app.extension.index.query.Queries.equal;
 
+import com.bi1kbu.qsl.backup.BackupMaintenanceFilter;
+import com.bi1kbu.qsl.backup.QslMaintenance;
 import com.bi1kbu.qsl.security.AccessControl;
 import java.nio.charset.StandardCharsets;
 import org.springframework.http.HttpMethod;
@@ -23,8 +25,9 @@ public class ImportOriginalGuard implements AuthenticationSecurityWebFilter {
     private static final String PATH = "/apis/storage.halo.run/v1alpha1/attachments/";
     private final ReactiveExtensionClient client;
     private final AccessControl access;
-    public ImportOriginalGuard(ReactiveExtensionClient client, AccessControl access) {
-        this.client = client; this.access = access;
+    private final QslMaintenance maintenance;
+    public ImportOriginalGuard(ReactiveExtensionClient client, AccessControl access, QslMaintenance maintenance) {
+        this.client = client; this.access = access; this.maintenance = maintenance;
     }
     @Override public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
         var method = exchange.getRequest().getMethod();
@@ -42,14 +45,14 @@ public class ImportOriginalGuard implements AuthenticationSecurityWebFilter {
                     annotations.get(ImportOriginals.SOURCE_ATTACHMENT_ANNOTATION));
             }).defaultIfEmpty(false)).flatMap(protectedSource -> {
                 if (!protectedSource) { return chain.filter(exchange); }
-                return access.currentActor().flatMap(actor -> {
+                return BackupMaintenanceFilter.withLease(maintenance, exchange, () -> access.currentActor().flatMap(actor -> {
                     if (actor.superuser()) { return chain.filter(exchange); }
                     var response = exchange.getResponse(); response.setStatusCode(HttpStatus.FORBIDDEN);
                     response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
                     byte[] message = "{\"status\":403,\"message\":\"导入原件仅允许超级管理员修改或删除，批次将保留原件缺失提示\"}"
                         .getBytes(StandardCharsets.UTF_8);
                     return response.writeWith(Mono.just(response.bufferFactory().wrap(message)));
-                });
+                }));
             });
     }
 }

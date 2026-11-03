@@ -1,0 +1,368 @@
+{
+  "runId": "20261102t073719z-85728568",
+  "baselineRunId": "20261102t030242z-9e251d95",
+  "comparisonComplete": true,
+  "m702Accepted": false,
+  "cpu75TargetPassed": false,
+  "workloads": [
+    {
+      "scenario": "1000",
+      "baselineEvidence": "m7-02-tier-1000-20261102T030654Z.json",
+      "candidateEvidence": "m7-02-tier-1000-20261102T074143Z.json",
+      "baselineResources": {
+        "cpuIntervalMaximumPercent": 80.41592289094689,
+        "cpuIntervalMeanPercent": 44.765029802489664,
+        "cpuIntervalsAbove75Percent": 2,
+        "cpuMeasuredIntervals": 38,
+        "cpuCounterResetIntervals": 0,
+        "memorySampleMaximumPercent": 68.29299926757812,
+        "memorySamplesAbove75Percent": 0,
+        "oomKillsSinceBoot": {
+          "halo": 0,
+          "mysql": 0
+        }
+      },
+      "candidateResources": {
+        "cpuIntervalMaximumPercent": 80.12515794075037,
+        "cpuIntervalMeanPercent": 40.46538639319631,
+        "cpuIntervalsAbove75Percent": 2,
+        "cpuMeasuredIntervals": 33,
+        "cpuCounterResetIntervals": 0,
+        "memorySampleMaximumPercent": 55.56449890136719,
+        "memorySamplesAbove75Percent": 0,
+        "oomKillsSinceBoot": {
+          "halo": 0,
+          "mysql": 0
+        }
+      },
+      "identicalInputBytes": true,
+      "baselineImportSeconds": 197.02665130002424,
+      "candidateImportSeconds": 176.83582609999576,
+      "baselineConcurrentRead": null,
+      "candidateConcurrentRead": null
+    },
+    {
+      "scenario": "5000",
+      "baselineEvidence": "m7-02-tier-5000-20261102T031312Z.json",
+      "candidateEvidence": "m7-02-tier-5000-20261102T074531Z.json",
+      "baselineResources": {
+        "cpuIntervalMaximumPercent": 93.99280841707105,
+        "cpuIntervalMeanPercent": 49.64454522530975,
+        "cpuIntervalsAbove75Percent": 15,
+        "cpuMeasuredIntervals": 151,
+        "cpuCounterResetIntervals": 0,
+        "memorySampleMaximumPercent": 70.88947296142578,
+        "memorySamplesAbove75Percent": 0,
+        "oomKillsSinceBoot": {
+          "halo": 0,
+          "mysql": 0
+        }
+      },
+      "candidateResources": {
+        "cpuIntervalMaximumPercent": 85.71578832577713,
+        "cpuIntervalMeanPercent": 45.550897521546986,
+        "cpuIntervalsAbove75Percent": 5,
+        "cpuMeasuredIntervals": 128,
+        "cpuCounterResetIntervals": 0,
+        "memorySampleMaximumPercent": 70.27568817138672,
+        "memorySamplesAbove75Percent": 0,
+        "oomKillsSinceBoot": {
+          "halo": 0,
+          "mysql": 0
+        }
+      },
+      "identicalInputBytes": true,
+      "baselineImportSeconds": 821.0483066000161,
+      "candidateImportSeconds": 690.4782246999966,
+      "baselineConcurrentRead": {
+        "samples": 3763,
+        "medianMs": 55.783,
+        "p95Ms": 252.014,
+        "maximumMs": 1214.761,
+        "failures": 0,
+        "thinkSecondsPerReader": 1
+      },
+      "candidateConcurrentRead": {
+        "samples": 3218,
+        "medianMs": 56.203,
+        "p95Ms": 108.918,
+        "maximumMs": 719.262,
+        "failures": 0,
+        "thinkSecondsPerReader": 1
+      }
+    },
+    {
+      "scenario": "10000",
+      "baselineEvidence": "m7-02-tier-10000-20261102T032854Z.json",
+      "candidateEvidence": "m7-02-tier-10000-20261102T080310Z.json",
+      "baselineResources": {
+        "cpuIntervalMaximumPercent": 85.5120579319387,
+        "cpuIntervalMeanPercent": 47.643100281012934,
+        "cpuIntervalsAbove75Percent": 5,
+        "cpuMeasuredIntervals": 176,
+        "cpuCounterResetIntervals": 0,
+        "memorySampleMaximumPercent": 74.51248168945312,
+        "memorySamplesAbove75Percent": 0,
+        "oomKillsSinceBoot": {
+          "halo": 0,
+          "mysql": 0
+        }
+      },
+      "candidateResources": {
+        "cpuIntervalMaximumPercent": 91.74576823946668,
+        "cpuIntervalMeanPercent": 47.0712091323417,
+        "cpuIntervalsAbove75Percent": 7,
+        "cpuMeasuredIntervals": 167,
+        "cpuCounterResetIntervals": 0,
+        "memorySampleMaximumPercent": 72.05562591552734,
+        "memorySamplesAbove75Percent": 0,
+        "oomKillsSinceBoot": {
+          "halo": 0,
+          "mysql": 0
+        }
+      },
+      "identicalInputBytes": true,
+      "baselineImportSeconds": 952.0127395000018,
+      "candidateImportSeconds": 928.1660473000084,
+      "baselineConcurrentRead": {
+        "samples": 4428,
+        "medianMs": 56.738,
+        "p95Ms": 118.385,
+        "maximumMs": 728.471,
+        "failures": 0,
+        "thinkSecondsPerReader": 1
+      },
+      "candidateConcurrentRead": {
+        "samples": 4246,
+        "medianMs": 57.022,
+        "p95Ms": 245.042,
+        "maximumMs": 1593.553,
+        "failures": 0,
+        "thinkSecondsPerReader": 1
+      }
+    },
+    {
+      "scenario": "writers",
+      "baselineEvidence": "m7-02-writers-20261102T034825Z.json",
+      "candidateEvidence": "m7-02-writers-20261102T082140Z.json",
+      "baselineResources": {
+        "cpuIntervalMaximumPercent": 79.96654028304462,
+        "cpuIntervalMeanPercent": 65.39860459079048,
+        "cpuIntervalsAbove75Percent": 1,
+        "cpuMeasuredIntervals": 8,
+        "cpuCounterResetIntervals": 0,
+        "memorySampleMaximumPercent": 72.24693298339844,
+        "memorySamplesAbove75Percent": 0,
+        "oomKillsSinceBoot": {
+          "halo": 0,
+          "mysql": 0
+        }
+      },
+      "candidateResources": {
+        "cpuIntervalMaximumPercent": 87.23328050176826,
+        "cpuIntervalMeanPercent": 67.58731626967443,
+        "cpuIntervalsAbove75Percent": 2,
+        "cpuMeasuredIntervals": 8,
+        "cpuCounterResetIntervals": 0,
+        "memorySampleMaximumPercent": 71.22745513916016,
+        "memorySamplesAbove75Percent": 0,
+        "oomKillsSinceBoot": {
+          "halo": 0,
+          "mysql": 0
+        }
+      },
+      "baselineSubmission": {
+        "samples": 100,
+        "medianMs": 2355.4,
+        "p95Ms": 3527.613,
+        "maximumMs": 4548.926
+      },
+      "candidateSubmission": {
+        "samples": 100,
+        "medianMs": 1985.968,
+        "p95Ms": 2832.435,
+        "maximumMs": 3243.741
+      }
+    },
+    {
+      "scenario": "mixed",
+      "baselineEvidence": "m7-02-mixed-20261102T034925Z.json",
+      "candidateEvidence": "m7-02-mixed-20261102T082236Z.json",
+      "baselineResources": {
+        "cpuIntervalMaximumPercent": 67.94133393097061,
+        "cpuIntervalMeanPercent": 52.81579234177021,
+        "cpuIntervalsAbove75Percent": 0,
+        "cpuMeasuredIntervals": 11,
+        "cpuCounterResetIntervals": 0,
+        "memorySampleMaximumPercent": 72.50442504882812,
+        "memorySamplesAbove75Percent": 0,
+        "oomKillsSinceBoot": {
+          "halo": 0,
+          "mysql": 0
+        }
+      },
+      "candidateResources": {
+        "cpuIntervalMaximumPercent": 57.874180216537454,
+        "cpuIntervalMeanPercent": 47.47966632913077,
+        "cpuIntervalsAbove75Percent": 0,
+        "cpuMeasuredIntervals": 6,
+        "cpuCounterResetIntervals": 0,
+        "memorySampleMaximumPercent": 71.51737213134766,
+        "memorySamplesAbove75Percent": 0,
+        "oomKillsSinceBoot": {
+          "halo": 0,
+          "mysql": 0
+        }
+      },
+      "baselineSubmission": {
+        "samples": 100,
+        "medianMs": 1294.715,
+        "p95Ms": 2309.734,
+        "maximumMs": 2539.993
+      },
+      "candidateSubmission": {
+        "samples": 100,
+        "medianMs": 552.119,
+        "p95Ms": 634.345,
+        "maximumMs": 661.289
+      }
+    },
+    {
+      "scenario": "writers-main",
+      "baselineEvidence": "m7-02-writers-main-20261102T035046Z.json",
+      "candidateEvidence": "m7-02-writers-main-20261102T082319Z.json",
+      "baselineResources": {
+        "cpuIntervalMaximumPercent": 63.48458040622237,
+        "cpuIntervalMeanPercent": 58.806296855680536,
+        "cpuIntervalsAbove75Percent": 0,
+        "cpuMeasuredIntervals": 4,
+        "cpuCounterResetIntervals": 0,
+        "memorySampleMaximumPercent": 72.73006439208984,
+        "memorySamplesAbove75Percent": 0,
+        "oomKillsSinceBoot": {
+          "halo": 0,
+          "mysql": 0
+        }
+      },
+      "candidateResources": {
+        "cpuIntervalMaximumPercent": 70.54185543192717,
+        "cpuIntervalMeanPercent": 50.962099424954395,
+        "cpuIntervalsAbove75Percent": 0,
+        "cpuMeasuredIntervals": 4,
+        "cpuCounterResetIntervals": 0,
+        "memorySampleMaximumPercent": 71.70295715332031,
+        "memorySamplesAbove75Percent": 0,
+        "oomKillsSinceBoot": {
+          "halo": 0,
+          "mysql": 0
+        }
+      },
+      "baselineSubmission": {
+        "samples": 100,
+        "medianMs": 1142.198,
+        "p95Ms": 1651.476,
+        "maximumMs": 2026.319
+      },
+      "candidateSubmission": {
+        "samples": 100,
+        "medianMs": 938.277,
+        "p95Ms": 1498.398,
+        "maximumMs": 1622.002
+      }
+    },
+    {
+      "scenario": "mixed-main",
+      "baselineEvidence": "m7-02-mixed-main-20261102T035120Z.json",
+      "candidateEvidence": "m7-02-mixed-main-20261102T082347Z.json",
+      "baselineResources": {
+        "cpuIntervalMaximumPercent": 63.81153392243386,
+        "cpuIntervalMeanPercent": 48.99126173204357,
+        "cpuIntervalsAbove75Percent": 0,
+        "cpuMeasuredIntervals": 9,
+        "cpuCounterResetIntervals": 0,
+        "memorySampleMaximumPercent": 72.55706787109375,
+        "memorySamplesAbove75Percent": 0,
+        "oomKillsSinceBoot": {
+          "halo": 0,
+          "mysql": 0
+        }
+      },
+      "candidateResources": {
+        "cpuIntervalMaximumPercent": 47.54971811548279,
+        "cpuIntervalMeanPercent": 39.693320896920454,
+        "cpuIntervalsAbove75Percent": 0,
+        "cpuMeasuredIntervals": 6,
+        "cpuCounterResetIntervals": 0,
+        "memorySampleMaximumPercent": 71.13475799560547,
+        "memorySamplesAbove75Percent": 0,
+        "oomKillsSinceBoot": {
+          "halo": 0,
+          "mysql": 0
+        }
+      },
+      "baselineSubmission": {
+        "samples": 100,
+        "medianMs": 1053.456,
+        "p95Ms": 1610.402,
+        "maximumMs": 2099.164
+      },
+      "candidateSubmission": {
+        "samples": 100,
+        "medianMs": 547.751,
+        "p95Ms": 576.579,
+        "maximumMs": 591.663
+      }
+    }
+  ],
+  "concurrentReadSuccesses": 7464,
+  "manualWriteSuccesses": 400,
+  "maxSampleMemoryPercent": 72.05562591552734,
+  "maxIntervalCpuPercent": 91.74576823946668,
+  "over75CpuIntervals": 16,
+  "measuredCpuIntervals": 352,
+  "auditResourceActionDistributionEqual": true,
+  "coldAuditDistribution": {
+    "Activity:CREATE": 3,
+    "CallsignGrant:GRANT_CREATE": 11,
+    "CallsignInstance:CREATE": 3,
+    "ImportBatch:COMPLETE_IMPORT": 5,
+    "ImportBatch:CONFIRM_IMPORT": 5,
+    "ImportBatch:PREVIEW_IMPORT": 5,
+    "ImportBatch:READ_IMPORT_ORIGINAL": 8,
+    "ImportBatch:UPLOAD_IMPORT": 5,
+    "ImportEntry:RESOLVE_IMPORT_NEW": 10200,
+    "Qso:CREATE": 410,
+    "Qso:CREATE_IMPORT": 10200,
+    "SharedProfile:CREATE_FROM_QSO": 110,
+    "SharedProfile:SUPPLEMENT_FROM_QSO": 110
+  },
+  "binlog": {
+    "baselineBytes": 5935961376,
+    "candidateBytes": 1732445495,
+    "reductionPercent": 70.81440755318013,
+    "baselineAudit": {
+      "events": 21080,
+      "inserts": 83,
+      "wireBytes": 5620737494,
+      "beforeBlobBytes": 2797380106,
+      "afterBlobBytes": 2819358662,
+      "updates": 20997
+    },
+    "candidateAudit": {
+      "events": 21080,
+      "inserts": 330,
+      "wireBytes": 1419139001,
+      "beforeBlobBytes": 696563972,
+      "afterBlobBytes": 718595569,
+      "updates": 20750
+    },
+    "auditWireReductionPercent": 74.75172959927596
+  },
+  "limitations": [
+    "One measured run per version, no fixed latency/SLA claim.",
+    "Read counts differ because five readers use one-second think time until import ends.",
+    "5000 cold audit latency and 10000 concurrent-read P95 regressed; all evidence retained.",
+    "CPU exceeds 75% during preparation, one formal-import interval and first five-writer scenario.",
+    "Further CPU direction and acceptance remain pending user decision."
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "runId": "20261102t022057z-e4335c64",
+  "recordedAt": "2026-11-02T02:45:11.192582+00:00",
+  "automaticRestartPerformed": false,
+  "resourceLimitsChanged": false,
+  "states": {
+    "halo": {
+      "Status": "running",
+      "OOMKilled": false,
+      "ExitCode": 0,
+      "StartedAt": "2026-11-02T02:34:32.119080853Z",
+      "FinishedAt": "2026-11-02T02:34:20.64661262Z"
+    },
+    "mysql": {
+      "Status": "exited",
+      "OOMKilled": true,
+      "ExitCode": 137,
+      "StartedAt": "2026-11-02T02:34:24.031978084Z",
+      "FinishedAt": "2026-11-02T02:42:27.069859699Z"
+    }
+  },
+  "lastObservedImport": {
+    "imported": 1372,
+    "ready": 2628,
+    "failed": 0,
+    "state": "RUNNING",
+    "note": "HTTP observation before database failure; not a final durable count"
+  }
+}

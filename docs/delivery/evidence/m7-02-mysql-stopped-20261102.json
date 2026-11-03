@@ -1,0 +1,21 @@
+{
+  "runId": "20261102t022057z-e4335c64",
+  "stoppedAt": "2026-11-02T02:46:46.982826+00:00",
+  "reason": "MySQL OOM; prevent repeated work while allocation decision pending",
+  "states": {
+    "halo": {
+      "Status": "exited",
+      "OOMKilled": false,
+      "ExitCode": 143,
+      "StartedAt": "2026-11-02T02:34:32.119080853Z",
+      "FinishedAt": "2026-11-02T02:46:46.578778911Z"
+    },
+    "mysql": {
+      "Status": "exited",
+      "OOMKilled": true,
+      "ExitCode": 137,
+      "StartedAt": "2026-11-02T02:34:24.031978084Z",
+      "FinishedAt": "2026-11-02T02:42:27.069859699Z"
+    }
+  }
+}

@@ -91,9 +91,9 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
     }
 
     private QsoService qsoService() {
-        var operations = new QsoOperations();
+        var operations = new QsoOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
-        return new QsoService(client, callsigns, new com.bi1kbu.qsl.audit.AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()), operations,
+        return new QsoService(client, callsigns, new com.bi1kbu.qsl.audit.AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), operations,
             QsoProbeSupport.createReferences(client, access),
             com.bi1kbu.qsl.qso.QsoProbeSupport.createActivities(client, callsigns));
     }
@@ -172,13 +172,14 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
 
     private ReactiveExtensionClient concurrentFetches(LocalDate day, int participants,
                                                        AtomicInteger conflicts) {
+        String targetName = day(day).getMetadata().getName();
         var arrived = new AtomicInteger();
         var gate = Sinks.<Void>one();
         return (ReactiveExtensionClient) Proxy.newProxyInstance(ReactiveExtensionClient.class.getClassLoader(),
             new Class<?>[] {ReactiveExtensionClient.class}, (proxy, method, args) -> {
                 Object result = invoke(method, args);
                 if (method.getName().equals("fetch") && args.length == 2 && args[0] == DailyAudit.class
-                    && args[1].equals(AuditWriter.dayName(day))) {
+                    && args[1].equals(targetName)) {
                     return ((Mono<?>) result).flatMap(value -> {
                         int position = arrived.incrementAndGet();
                         if (position == participants) {
@@ -222,7 +223,7 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
 
     private Map<String, Object> midnight(Fixture fixture) {
         LocalDate firstDay = unusedDay();
-        while (await(client.fetch(DailyAudit.class, AuditWriter.dayName(firstDay.plusDays(1))).hasElement())) {
+        while (await(AuditProbeSupport.shards(client, firstDay.plusDays(1)).hasElements())) {
             firstDay = unusedDay();
         }
         Instant before = firstDay.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().minusSeconds(1);
@@ -252,7 +253,7 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
 
     private Map<String, Object> delayedAppend(Fixture fixture) {
         LocalDate originalDay = unusedDay();
-        while (await(client.fetch(DailyAudit.class, AuditWriter.dayName(originalDay.plusDays(1))).hasElement())) {
+        while (await(AuditProbeSupport.shards(client, originalDay.plusDays(1)).hasElements())) {
             originalDay = unusedDay();
         }
         var pending = event(fixture, originalDay.atTime(23, 59, 59).toInstant(ZoneOffset.UTC),
@@ -266,7 +267,7 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
         done(service.append(nextDay));
         done(service.append(pending));
         done(service.append(pending));
-        ensure(!await(client.fetch(DailyAudit.class, AuditWriter.dayName(originalDay)).hasElement())
+        ensure(!await(AuditProbeSupport.shards(client, originalDay).hasElements())
             && day(originalDay.plusDays(1)).getSpec().entries().equals(List.of(nextDay, pending.withRecordedAt(recordedAt))),
             "迟到补记应按写入日追加、保留原操作内容，同日重试不能重复");
         return evidence(fixture, "eventId", pending.id(), "occurredAt", pending.occurredAt().toString(),
@@ -354,7 +355,7 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
         ensure(before.getSpec().equals(after.getSpec())
             && before.getMetadata().getVersion().equals(after.getMetadata().getVersion())
             && content.equals(released), "重要读取改写业务资料或存储版本");
-        var events = day(AuditWriter.dayOf(created.createdAt())).getSpec().entries().stream()
+        var events = await(AuditProbeSupport.entries(client, AuditWriter.dayOf(created.createdAt()))).stream()
             .filter(event -> event.objectId().equals(created.cardId())).toList();
         ensure(events.stream().filter(event -> event.action().equals("CREATE")).count() == 1
             && events.stream().filter(event -> event.action().equals("SOFT_DELETE")
@@ -377,7 +378,7 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
         ensure(before.getSpec().equals(after.getSpec())
             && before.getMetadata().getVersion().equals(after.getMetadata().getVersion()),
             "失败读取修改了 Card");
-        var events = day(AuditWriter.dayOf(created.createdAt())).getSpec().entries().stream()
+        var events = await(AuditProbeSupport.entries(client, AuditWriter.dayOf(created.createdAt()))).stream()
             .filter(event -> event.objectId().equals(created.cardId()) && event.action().equals("READ_CONTENT"))
             .count();
         ensure(events == 0, "写前失败仍写入了读取事件");
@@ -448,11 +449,11 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
     }
 
     private Services services(ReactiveExtensionClient target) {
-        var operations = new CardOperations();
+        var operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
-        var stock = new StockService(target, callsigns, operations, new com.bi1kbu.qsl.audit.AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations()), new com.bi1kbu.qsl.card.CardImageService(target));
+        var stock = new StockService(target, callsigns, operations, new com.bi1kbu.qsl.audit.AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new com.bi1kbu.qsl.card.CardImageService(target));
         return new Services(stock, new CardService(target, callsigns, stock, operations,
-            new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations()), new com.bi1kbu.qsl.card.CardImageService(target), com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations()));
+            new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new com.bi1kbu.qsl.card.CardImageService(target), com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations()));
     }
 
     private static String cardId(Fixture fixture, CardModels.CreateCard command) {
@@ -464,7 +465,7 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
         for (int attempt = 0; attempt < 20; attempt++) {
             LocalDate day = LocalDate.of(1900, 1, 1).plusDays(Math.floorMod(UUID.randomUUID().getLeastSignificantBits(),
                 36_500));
-            if (!await(client.fetch(DailyAudit.class, AuditWriter.dayName(day)).hasElement())) {
+            if (!await(AuditProbeSupport.shards(client, day).hasElements())) {
                 return day;
             }
         }
@@ -485,11 +486,11 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
     }
 
     private AuditWriter writer(ReactiveExtensionClient target, Instant recordedAt) {
-        return new AuditWriter(target, new AuditOperations(), java.time.Clock.fixed(recordedAt, ZoneOffset.UTC));
+        return new AuditWriter(target, new AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance()), java.time.Clock.fixed(recordedAt, ZoneOffset.UTC));
     }
 
     private DailyAudit day(LocalDate date) {
-        return await(client.get(DailyAudit.class, AuditWriter.dayName(date)));
+        return await(AuditProbeSupport.shards(client, date).single());
     }
 
     private long occurrences(AuditEvent event) {
@@ -497,9 +498,9 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
     }
 
     private long occurrences(LocalDate date, String eventId) {
-        return await(client.fetch(DailyAudit.class, AuditWriter.dayName(date))
-            .map(document -> document.getSpec().entries().stream()
-                .filter(event -> event.id().equals(eventId)).count()).defaultIfEmpty(0L));
+        return await(AuditProbeSupport.entries(client, date)
+            .map(entries -> entries.stream()
+                .filter(event -> event.id().equals(eventId)).count()));
     }
 
     private static <T> T await(Mono<T> operation) {

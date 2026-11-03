@@ -56,10 +56,10 @@ class QsoServiceTest {
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
     private final CallsignService callsigns = mock(CallsignService.class);
     private final AuditWriter audit = mock(AuditWriter.class);
-    private final QsoOperations operations = new QsoOperations();
+    private final QsoOperations operations = new QsoOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final ReferenceService shared = mock(ReferenceService.class);
     private final QsoReferences references = new QsoReferences(shared);
-    private final CallsignOperations activityOperations = new CallsignOperations();
+    private final CallsignOperations activityOperations = new CallsignOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final ActivityService activities = new ActivityService(client, callsigns, activityOperations, audit);
     private final QsoService service = new QsoService(client, callsigns, audit, operations, references, activities);
     private final Actor alice = new Actor("alice", false, true, true);

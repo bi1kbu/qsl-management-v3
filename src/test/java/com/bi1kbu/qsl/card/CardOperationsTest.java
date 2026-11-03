@@ -20,7 +20,7 @@ import reactor.core.publisher.Sinks;
 class CardOperationsTest {
     @Test
     void unreadyOrStoppedIndexesRejectBeforeStartingOperation() {
-        var operations = new CardOperations();
+        var operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         var started = new AtomicBoolean();
 
         assertUnavailable(() -> operations.run(() -> {
@@ -137,7 +137,7 @@ class CardOperationsTest {
     }
 
     private static CardOperations readyOperations() {
-        var operations = new CardOperations();
+        var operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
         return operations;
     }

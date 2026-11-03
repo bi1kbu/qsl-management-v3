@@ -2,6 +2,7 @@ package com.bi1kbu.qsl.api;
 
 import com.bi1kbu.qsl.audit.AuditService;
 import com.bi1kbu.qsl.audit.AuditQuery;
+import com.bi1kbu.qsl.audit.AuditViewQuery;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.card.CardModels;
@@ -56,6 +57,18 @@ public class QslEndpoint implements CustomEndpoint {
             .GET("/audit/instances", request -> access.currentActor()
                 .flatMap(actor -> actor.superuser() ? callsigns.list(actor)
                     : Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "全站审计仅允许超级管理员")))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .GET("/audit/view", request -> access.currentActor()
+                .flatMap(actor -> audit.summaries(actor, null, auditViewQuery(request)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .GET("/instances/{callsignId}/audit/view", request -> access.currentActor()
+                .flatMap(actor -> audit.summaries(actor, request.pathVariable("callsignId"), auditViewQuery(request)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .GET("/audit/detail", request -> access.currentActor()
+                .flatMap(actor -> auditDetail(actor, request, null))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .GET("/instances/{callsignId}/audit/detail", request -> access.currentActor()
+                .flatMap(actor -> auditDetail(actor, request, request.pathVariable("callsignId")))
                 .flatMap(result -> json(HttpStatus.OK, result)))
             .GET("/audit", request -> access.currentActor()
                 .flatMap(actor -> auditQuery(actor, request, null))
@@ -296,6 +309,11 @@ public class QslEndpoint implements CustomEndpoint {
             .build();
     }
 
+    private Mono<?> auditDetail(Actor actor, ServerRequest request, String callsignId) {
+        return audit.detail(actor, callsignId, request.queryParam("shardName").orElse(null),
+            number(request, "entryIndex", -1), request.queryParam("eventId").orElse(null));
+    }
+
     private Mono<?> auditQuery(Actor actor, ServerRequest request, String callsignId) {
         String date = request.queryParam("date").orElse(null);
         int page = number(request, "page", 1);
@@ -310,10 +328,21 @@ public class QslEndpoint implements CustomEndpoint {
             return callsignId == null ? audit.forSite(actor, date, objectId, page, size)
                 : audit.forInstance(actor, callsignId, date, objectId, page, size);
         }
-        var query = AuditQuery.of(request.queryParam("from").orElse(null), request.queryParam("to").orElse(null),
-            request.queryParam("callsignId").orElse(null), request.queryParam("actor").orElse(null),
-            request.queryParam("resource").orElse(null), request.queryParam("action").orElse(null), objectId, page, size);
+        var query = auditRangeQuery(request);
         return callsignId == null ? audit.forSite(actor, query) : audit.forInstance(actor, callsignId, query);
+    }
+
+    private static AuditViewQuery auditViewQuery(ServerRequest request) {
+        return new AuditViewQuery(auditRangeQuery(request), request.queryParam("fixedResource").orElse(null),
+            request.queryParam("fixedObjectId").orElse(null), AuditViewQuery.order(request.queryParam("order").orElse(null)));
+    }
+
+    private static AuditQuery auditRangeQuery(ServerRequest request) {
+        if (request.queryParam("date").isPresent()) { throw InputText.invalid("摘要查询须使用起止日期"); }
+        return AuditQuery.of(request.queryParam("from").orElse(null), request.queryParam("to").orElse(null),
+            request.queryParam("callsignId").orElse(null), request.queryParam("actor").orElse(null),
+            request.queryParam("resource").orElse(null), request.queryParam("action").orElse(null),
+            request.queryParam("objectId").orElse(null), number(request, "page", 1), number(request, "size", 20));
     }
 
     private static QsoQuery qsoQuery(ServerRequest request) {

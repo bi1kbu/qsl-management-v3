@@ -52,11 +52,11 @@ import run.halo.app.infra.utils.JsonUtils;
 class ParcelServiceTest {
     private static final String INSTANCE = "instance-a";
     private static final Instant ORIGINAL = Instant.parse("2026-10-20T00:00:00Z");
-    private final com.bi1kbu.qsl.qso.QsoOperations qsoOperations = new com.bi1kbu.qsl.qso.QsoOperations();
+    private final com.bi1kbu.qsl.qso.QsoOperations qsoOperations = new com.bi1kbu.qsl.qso.QsoOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
     private final CallsignService callsigns = mock(CallsignService.class);
     private final AuditWriter audit = mock(AuditWriter.class);
-    private final CardOperations operations = new CardOperations();
+    private final CardOperations operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final ParcelService service = new ParcelService(client, callsigns, operations, audit,
         new CardPacking(client));
     private final Actor alice = new Actor("alice", false, true, true);
@@ -497,7 +497,7 @@ class ParcelServiceTest {
         }));
         assertStatus(503, () -> service.removeCard(alice, INSTANCE, created.parcelId(), command).block());
         var saved = parcels.get(created.parcelId()).getRemovals();
-        var restarted = new CardOperations(); restarted.indexesReady();
+        var restarted = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance()); restarted.indexesReady();
         var recoveredService = new ParcelService(client, callsigns, restarted, audit, new CardPacking(client));
         var recovered = recoveredService.removeCard(alice, INSTANCE, created.parcelId(), command).block();
         assertThat(recovered.terminated()).isTrue(); assertThat(recovered.auditPending()).isFalse();

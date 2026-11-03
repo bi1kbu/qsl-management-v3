@@ -13,7 +13,7 @@ import reactor.core.publisher.Sinks;
 class QsoOperationsTest {
     @Test
     void disconnectCannotCancelWriteOrLetAnotherEditOvertakeIt() {
-        var operations = new QsoOperations();
+        var operations = new QsoOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
         var source = Sinks.<Qso>one();
         var cancelled = new AtomicBoolean();
@@ -35,7 +35,7 @@ class QsoOperationsTest {
 
     @Test
     void unknownWriteStopsQueuedQueriesUntilRebuildAndShutdownStopsNewWork() {
-        var operations = new QsoOperations();
+        var operations = new QsoOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         assertStatus(503, () -> operations.run(() -> Mono.just("unready")).block());
         operations.indexesReady();
         var source = Sinks.<Qso>one();
@@ -57,7 +57,7 @@ class QsoOperationsTest {
 
     @Test
     void versionConflictDoesNotPoisonFollowingOperations() {
-        var operations = new QsoOperations();
+        var operations = new QsoOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
         assertStatus(409, () -> operations.run(() -> operations.write(Mono.error(
             new OptimisticLockingFailureException("stale version")))).block());

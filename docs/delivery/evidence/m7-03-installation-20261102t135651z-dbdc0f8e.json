@@ -1,0 +1,32 @@
+{
+  "base": "http://127.0.0.1:8094",
+  "runId": "20261102t135651z-dbdc0f8e",
+  "version": "3.0.0-m7.2.3",
+  "artifactSha256": "400821606666a93a685b711f885a9e01a9d7ff972505861c9213f73d075ed6af",
+  "haloImage": "halohub/halo:2.23.2@sha256:ebbfc44e6ce0cda4ab2c3cf2c76acc4f9911e380971ba91706695e848d55546f",
+  "mysqlImage": "registry-1.docker.io/library/mysql@sha256:a0225d1ea6631c8bc2385dc4c2faba17bbf1834ecf369e1659a9a382bd8d5dd7",
+  "passed": true,
+  "checks": {
+    "nativeSetup": true,
+    "nativeOrdinaryInstall": true,
+    "restartAndCurrentPluginStart": true,
+    "emptyBusinessList": true,
+    "targetLabelsAndMounts": true,
+    "ordinaryJarWithoutProbe": true
+  },
+  "halo": {
+    "cpuLimit": 1.5,
+    "memoryBytes": 1073741824,
+    "heapMaximumMiB": 512,
+    "startedAt": "2026-11-02T14:01:21.090514594Z",
+    "pluginLastStartTime": "2026-11-02T14:01:55.571314821Z"
+  },
+  "mysql": {
+    "cpuLimit": 0.5,
+    "memoryBytes": 1073741824,
+    "version": "8.4.13"
+  },
+  "swapDisabled": true,
+  "otherEnvironmentsTargeted": false,
+  "backupRestoreImplemented": false
+}

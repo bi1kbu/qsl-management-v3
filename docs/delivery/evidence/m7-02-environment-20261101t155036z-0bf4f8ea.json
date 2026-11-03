@@ -1,0 +1,17 @@
+{
+  "base": "http://127.0.0.1:8093",
+  "runId": "20261101t155036z-0bf4f8ea",
+  "container": "qsl-m7-02-20261101t155036z-0bf4f8ea",
+  "volume": "qsl-m7-02-20261101t155036z-0bf4f8ea",
+  "stage": "ready",
+  "artifactSha256": "4940796d5fb776b8207c8634a6c6c3b6a73e292c059000b6f78a1d2425b03fbe",
+  "passed": true,
+  "version": "3.0.0-m7.2.0",
+  "image": "halohub/halo:2.23.2@sha256:ebbfc44e6ce0cda4ab2c3cf2c76acc4f9911e380971ba91706695e848d55546f",
+  "cpus": 2,
+  "containerMemoryBytes": 4294967296,
+  "swapDisabled": true,
+  "heapMaximumBytes": 2147483648,
+  "startedAt": "2026-11-01T15:51:26.408120469Z",
+  "otherEnvironmentsTargeted": false
+}

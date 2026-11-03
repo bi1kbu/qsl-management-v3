@@ -147,7 +147,7 @@ onScopeDispose(() => window.clearInterval(polling))
               : `${state.data.value.policy.days} 个 UTC 自然日`
           }}。
           <template v-if="state.data.value.keepFrom"
-            >仅清理 {{ state.data.value.keepFrom }} 之前的日文档。</template
+            >仅清理 {{ state.data.value.keepFrom }} 之前的审计分片。</template
           >
           清理不会删除业务记录、改变库存或任务结果。已经清理的审计不会因延长保留期而恢复。
         </p>
@@ -157,7 +157,7 @@ onScopeDispose(() => window.clearInterval(polling))
         >
           <p>
             {{ statusText[state.data.value.lastCleanup.status] }} · 已核实移除
-            {{ state.data.value.lastCleanup.deletedDocuments }} 个日文档
+            {{ state.data.value.lastCleanup.deletedDocuments }} 个审计分片
           </p>
           <p class="qsl-text-xs qsl-text-gray-500">
             {{ state.data.value.lastCleanup.automatic ? '自动' : '手动' }}检查 ·
@@ -183,7 +183,7 @@ onScopeDispose(() => window.clearInterval(polling))
         <p v-if="preview.data.value.keepFrom">
           保留 {{ preview.data.value.policy.days }} 个 UTC 自然日；从
           {{ preview.data.value.keepFrom }} 起保留。 此前的
-          {{ preview.data.value.expiredDocuments }} 个现存日文档将进入自动清理范围。
+          {{ preview.data.value.expiredDocuments }} 个现存审计分片将进入自动清理范围。
         </p>
         <p v-else>改为永久保留，停止按期限清理。</p>
         <p>
@@ -206,7 +206,7 @@ onScopeDispose(() => window.clearInterval(polling))
       <div class="qsl-space-y-3 qsl-text-sm">
         <p>
           按当前 {{ state.data.value.policy.days }} 天策略，清理
-          {{ state.data.value.keepFrom }} 之前的完整日文档。
+          {{ state.data.value.keepFrom }} 之前的完整审计分片。
         </p>
         <p>操作不可撤销。关闭页面后仍会继续，可以稍后刷新查看结果。</p>
       </div>

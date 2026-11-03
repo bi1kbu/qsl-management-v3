@@ -2,6 +2,7 @@ package com.bi1kbu.qsl.callsign;
 
 import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.audit.AuditProbeSupport;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.audit.DailyAudit;
 import com.bi1kbu.qsl.security.AccessControl;
@@ -283,9 +284,9 @@ public class M2GovernanceProbeEndpoint implements CustomEndpoint {
     }
 
     private Harness harness(ReactiveExtensionClient target) {
-        var operations = new CallsignOperations();
+        var operations = new CallsignOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
-        var audit = new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations());
+        var audit = new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance()));
         var service = new CallsignService(target, audit, operations, access);
         return new Harness(service, new GrantService(target, service, operations, access, audit),
             new CallsignGovernanceService(target, operations, access, audit));
@@ -319,9 +320,8 @@ public class M2GovernanceProbeEndpoint implements CustomEndpoint {
     }
 
     private List<AuditEvent> events(String id, Instant at) {
-        return await(client.fetch(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(at)))
-            .map(day -> day.getSpec().entries().stream().filter(event -> event.objectId().equals(id)).toList())
-            .defaultIfEmpty(List.of()));
+        return await(AuditProbeSupport.entries(client, AuditWriter.dayOf(at))
+            .map(auditEvents -> auditEvents.stream().filter(event -> event.objectId().equals(id)).toList()));
     }
 
     private void check(List<Check> checks, Instant started, String label, Supplier<Map<String, Object>> action) {

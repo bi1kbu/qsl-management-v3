@@ -1,0 +1,171 @@
+{
+  "runId": "20261101t155036z-0bf4f8ea",
+  "scenario": "mixed",
+  "writers": 5,
+  "writesPerPerson": 20,
+  "thinkSeconds": 0,
+  "previous": 100,
+  "backgroundImportRows": 100,
+  "passed": true,
+  "batchId": "import-48fec0e4-6919-39c7-abac-756ae4d092d4",
+  "writerWallSeconds": 6.212518300017109,
+  "submissionLatency": {
+    "samples": 100,
+    "medianMs": 258.399,
+    "p95Ms": 568.1,
+    "maximumMs": 727.198
+  },
+  "successfulResponses": 100,
+  "failedResponses": 0,
+  "perWriter": [
+    {
+      "samples": 20,
+      "medianMs": 258.005,
+      "p95Ms": 525.87,
+      "maximumMs": 727.198,
+      "writer": 0,
+      "success": 20
+    },
+    {
+      "samples": 20,
+      "medianMs": 256.335,
+      "p95Ms": 535.062,
+      "maximumMs": 710.131,
+      "writer": 1,
+      "success": 20
+    },
+    {
+      "samples": 20,
+      "medianMs": 262.369,
+      "p95Ms": 545.867,
+      "maximumMs": 704.964,
+      "writer": 2,
+      "success": 20
+    },
+    {
+      "samples": 20,
+      "medianMs": 257.793,
+      "p95Ms": 537.315,
+      "maximumMs": 713.296,
+      "writer": 3,
+      "success": 20
+    },
+    {
+      "samples": 20,
+      "medianMs": 260.819,
+      "p95Ms": 568.1,
+      "maximumMs": 678.696,
+      "writer": 4,
+      "success": 20
+    }
+  ],
+  "importFinal": {
+    "state": "COMPLETED",
+    "counts": {
+      "READY": 0,
+      "INVALID": 0,
+      "IMPORTED": 100,
+      "REVIEW": 0,
+      "FAILED": 0,
+      "MERGED": 0,
+      "DUPLICATE": 0,
+      "SKIPPED": 0
+    }
+  },
+  "actualTotal": 300,
+  "qsoAuditEvents": 300,
+  "importProgress": [
+    {
+      "seconds": 0.09804060001624748,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 97,
+        "INVALID": 0,
+        "IMPORTED": 3,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 5.122106800001347,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 83,
+        "INVALID": 0,
+        "IMPORTED": 17,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 10.149254300020402,
+      "state": "COMPLETED",
+      "counts": {
+        "READY": 0,
+        "INVALID": 0,
+        "IMPORTED": 100,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    }
+  ],
+  "resources": {
+    "intervalSeconds": 5,
+    "samples": [
+      {
+        "at": "2026-11-01T16:16:34.392151+00:00",
+        "containerCurrentBytes": 2704629760,
+        "containerPeakSinceBootBytes": 2706014208,
+        "processHwmKiB": 997868,
+        "processRssKiB": 997868,
+        "databaseFileBytes": 1732395008,
+        "cpuUsageMicroseconds": 581644454,
+        "cpuThrottledPeriods": 772,
+        "cpuThrottledMicroseconds": 30545915
+      },
+      {
+        "at": "2026-11-01T16:16:39.712114+00:00",
+        "containerCurrentBytes": 2701656064,
+        "containerPeakSinceBootBytes": 2717843456,
+        "processHwmKiB": 1008096,
+        "processRssKiB": 994600,
+        "databaseFileBytes": 1732395008,
+        "cpuUsageMicroseconds": 588913719,
+        "cpuThrottledPeriods": 777,
+        "cpuThrottledMicroseconds": 30885071
+      },
+      {
+        "at": "2026-11-01T16:16:44.875225+00:00",
+        "containerCurrentBytes": 2704527360,
+        "containerPeakSinceBootBytes": 2717843456,
+        "processHwmKiB": 1008096,
+        "processRssKiB": 996016,
+        "databaseFileBytes": 1732395008,
+        "cpuUsageMicroseconds": 595488643,
+        "cpuThrottledPeriods": 777,
+        "cpuThrottledMicroseconds": 30885071
+      },
+      {
+        "at": "2026-11-01T16:16:50.017467+00:00",
+        "containerCurrentBytes": 2703806464,
+        "containerPeakSinceBootBytes": 2717843456,
+        "processHwmKiB": 1008096,
+        "processRssKiB": 996552,
+        "databaseFileBytes": 1732395008,
+        "cpuUsageMicroseconds": 600777472,
+        "cpuThrottledPeriods": 777,
+        "cpuThrottledMicroseconds": 30885071
+      }
+    ],
+    "errors": []
+  }
+}

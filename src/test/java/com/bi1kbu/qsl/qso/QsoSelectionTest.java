@@ -24,7 +24,7 @@ import run.halo.app.extension.ReactiveExtensionClient;
 class QsoSelectionTest {
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
     private final CallsignService callsigns = mock(CallsignService.class);
-    private final QsoOperations gate = new QsoOperations();
+    private final QsoOperations gate = new QsoOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final QsoSelection selection = new QsoSelection(client, callsigns, gate);
     private final Actor reader = new Actor("reader", false, false, true);
     private final CallsignInstance instance = new CallsignInstance();

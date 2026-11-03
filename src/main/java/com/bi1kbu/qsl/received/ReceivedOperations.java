@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.received;
 
+import com.bi1kbu.qsl.backup.QslMaintenance;
 import java.util.function.Supplier;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -12,6 +13,12 @@ import reactor.core.publisher.Sinks;
 /** Serializes receipt numbering, record writes and attachment-reference decisions in one Halo process. */
 @Component
 public class ReceivedOperations {
+    private final QslMaintenance maintenance;
+
+    public ReceivedOperations(QslMaintenance maintenance) {
+        this.maintenance = maintenance;
+    }
+
     private Mono<Void> tail = Mono.empty();
     private volatile boolean indexUncertain;
     private volatile boolean indexesReady;
@@ -24,7 +31,7 @@ public class ReceivedOperations {
     public void indexesStopped() { indexesReady = false; }
 
     public <T> Mono<T> run(Supplier<Mono<T>> operation) {
-        return Mono.defer(() -> {
+        return maintenance.run(() -> Mono.defer(() -> {
             var finished = Sinks.<Void>one();
             Mono<Void> previous;
             synchronized (this) {
@@ -36,7 +43,7 @@ public class ReceivedOperations {
                 .doFinally(signal -> finished.tryEmitEmpty())
                 // Complete the storage operation even when the requesting client disconnects.
                 .cache();
-        });
+        }));
     }
 
     public <T> Mono<T> write(Mono<T> write) {

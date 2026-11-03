@@ -43,7 +43,7 @@ class ParcelMultiServiceTest {
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
     private final CallsignService callsigns = mock(CallsignService.class);
     private final AuditWriter audit = mock(AuditWriter.class);
-    private final CardOperations operations = new CardOperations();
+    private final CardOperations operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final ParcelService service = new ParcelService(client, callsigns, operations, audit, new CardPacking(client));
     private final Actor admin = new Actor("root", true, true, true);
     private final Actor alice = new Actor("alice", false, true, true);

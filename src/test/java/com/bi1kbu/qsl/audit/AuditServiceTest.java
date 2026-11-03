@@ -88,7 +88,7 @@ class AuditServiceTest {
     @Test
     void queryFailureIsNotAnEmptyDay() {
         putDay(DATE, List.of(event("failure", "a", TIME)));
-        when(client.fetch(eq(DailyAudit.class), anyString())).thenReturn(Mono.error(
+        when(client.listAll(eq(DailyAudit.class), any(ListOptions.class), any(Sort.class))).thenReturn(Flux.error(
             new IllegalStateException("storage unavailable")));
         assertThatThrownBy(() -> service.forSite(admin, DATE, null, 1, 20).block())
             .isInstanceOf(IllegalStateException.class).hasMessage("storage unavailable");
@@ -161,7 +161,7 @@ class AuditServiceTest {
         assertThat(service.forSite(admin, query).block().total()).isZero();
         putDay(DATE, List.of(event("1", "a", TIME)));
         assertThat(service.forSite(admin, query).block().total()).isZero();
-        when(client.fetch(eq(DailyAudit.class), anyString())).thenReturn(Mono.error(new IllegalStateException("day failed")));
+        when(client.listAll(eq(DailyAudit.class), any(ListOptions.class), any(Sort.class))).thenReturn(Flux.error(new IllegalStateException("day failed")));
         assertThatThrownBy(() -> service.forSite(admin, query).block()).hasMessage("day failed");
         when(client.listAllNames(eq(DailyAudit.class), any(ListOptions.class), any(Sort.class)))
             .thenReturn(Flux.error(new IllegalStateException("index failed")));
@@ -183,6 +183,111 @@ class AuditServiceTest {
         assertStatus(400, () -> AuditQuery.of(DATE, DATE, null, null, null, null, "o".repeat(254), 1, 20));
     }
 
+    @Test
+    void summaryKeepsExactTotalAndLocatorWithoutSendingFieldValues() {
+        var original = new AuditEvent("summary", TIME, "alice", "a", "Qso", "qso-a", "UPDATE",
+            List.of(new AuditEvent.Change("address", "PRIVATE-BEFORE", "PRIVATE-AFTER")));
+        putDay(DATE, List.of(original, event("foreign", "b", TIME)));
+        var query = AuditQuery.of(DATE, DATE, null, null, null, null, null, 1, 20);
+        var page = service.summaries(owner, "a", view(query)).block();
+        assertThat(page.total()).isEqualTo(1);
+        assertThat(page.loadedAt()).isNotNull();
+        assertThat(JsonUtils.objectToJson(page)).doesNotContain("PRIVATE-BEFORE", "PRIVATE-AFTER", "\"changes\"");
+        var summary = page.items().getFirst();
+        assertThat(summary.changeCount()).isEqualTo(1);
+        assertThat(service.detail(owner, "a", summary.shardName(), summary.entryIndex(), summary.id()).block())
+            .isEqualTo(original);
+        assertStatus(403, () -> service.summaries(owner, null, view(query)).block());
+        assertStatus(403, () -> service.summaries(owner, "b", view(query)).block());
+        assertStatus(400, () -> service.summaries(owner, "a",
+            view(AuditQuery.of(DATE, DATE, "b", null, null, null, null, 1, 20))).block());
+    }
+
+    @Test
+    void batchedReadRetainsAppendOrderAcrossMoreThanTwoBatches() {
+        for (int i = 1; i <= 35; i++) {
+            String name = "audit-" + DATE + "-" + String.format("%010d", i);
+            var day = new DailyAudit();
+            day.setMetadata(com.bi1kbu.qsl.api.RequestIdentity.metadata(name));
+            day.setSpec(new DailyAudit.Spec(LocalDate.parse(DATE), List.of(
+                event("old-" + i, "a", TIME), event("new-" + i, "a", TIME))));
+            days.put(name, day);
+        }
+        // The database stream deliberately disagrees with the ordered name stream.
+        when(client.listAll(eq(DailyAudit.class), any(ListOptions.class), any(Sort.class)))
+            .thenAnswer(call -> Flux.fromStream(days.keySet().stream().sorted().map(days::get)));
+        var result = service.forInstance(owner, "a", DATE, null, 2, 32).block();
+        assertThat(result.total()).isEqualTo(70);
+        assertThat(result.items()).hasSize(32);
+        assertThat(result.items().getFirst().id()).isEqualTo("new-19");
+        assertThat(result.items().getLast().id()).isEqualTo("old-4");
+    }
+
+    @Test
+    void detailRechecksScopeAndNeverReturnsAnotherEntryAfterCleanupOrWrongLocator() {
+        putDay(DATE, List.of(event("own", "a", TIME), event("foreign", "b", TIME)));
+        String shard = "audit-" + DATE;
+        assertThat(service.detail(owner, "a", shard, 0, "own").block().changes()).hasSize(1);
+        assertStatus(404, () -> service.detail(owner, "a", shard, 1, "foreign").block());
+        assertStatus(404, () -> service.detail(owner, "a", shard, 1, "own").block());
+        assertStatus(404, () -> service.detail(owner, "a", shard, 2, "own").block());
+        assertStatus(400, () -> service.detail(owner, "a", shard, -1, "own").block());
+        assertStatus(403, () -> service.detail(owner, null, shard, 0, "own").block());
+        assertStatus(403, () -> service.detail(owner, "b", shard, 1, "foreign").block());
+        when(callsigns.requireAuditAccess(owner, "a"))
+            .thenReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN)));
+        assertStatus(403, () -> service.detail(owner, "a", shard, 0, "own").block());
+        days.clear();
+        assertStatus(404, () -> service.detail(admin, null, shard, 0, "own").block());
+    }
+
+    @Test
+    void completeScopeAllowsChangingFiltersAndReversingOrderWithoutTruncation() {
+        putDay(DATE, List.of(event("old", "a", TIME.plusSeconds(10)), event("new", "a", TIME),
+            event("foreign", "b", TIME)));
+        var query = AuditQuery.of(DATE, DATE, null, null, "Qso", null, null, 1, 20);
+        var page = service.summaries(owner, "a", view(query)).block();
+        assertThat(page.complete()).isTrue();
+        assertThat(page.total()).isZero(); // No Qso matches, but the complete range may be filtered again locally.
+        assertThat(page.items()).extracting(AuditEntrySummary::id).containsExactly("new", "old");
+        var asc = service.summaries(owner, "a", new AuditViewQuery(query, null, null, AuditViewQuery.Order.ASC)).block();
+        assertThat(asc.items()).extracting(AuditEntrySummary::id).containsExactly("old", "new");
+        var fixed = service.summaries(owner, "a", new AuditViewQuery(
+            AuditQuery.of(DATE, DATE, null, null, null, null, null, 1, 20), "Card", "card-old", AuditViewQuery.Order.DESC)).block();
+        assertThat(fixed.items()).extracting(AuditEntrySummary::id).containsExactly("old");
+    }
+
+    @Test
+    void countAndUtf8ByteLimitsFallBackToAnExactServerPage() {
+        var events = new java.util.ArrayList<AuditEvent>();
+        for (int i = 0; i < 2000; i++) { events.add(event("e-" + i, "a", TIME)); }
+        putDay(DATE, events);
+        var query = AuditQuery.of(DATE, DATE, null, null, null, null, null, 2, 20);
+        var exact = service.summaries(owner, "a", view(query)).block();
+        assertThat(exact.complete()).isTrue();
+        assertThat(exact.items()).hasSize(2000);
+        events.add(event("over", "a", TIME));
+        putDay(DATE, events);
+        var over = service.summaries(owner, "a", view(query)).block();
+        assertThat(over.complete()).isFalse();
+        assertThat(over.total()).isEqualTo(2001);
+        assertThat(over.items()).hasSize(20);
+        assertThat(over.items().getFirst().id()).isEqualTo("e-1980");
+        events.clear();
+        for (int i = 0; i < 600; i++) {
+            events.add(new AuditEvent("字".repeat(400) + i, TIME, "汉".repeat(250), "a", "Card", "card", "UPDATE", List.of()));
+        }
+        putDay(DATE, events);
+        var bytes = service.summaries(owner, "a", view(query)).block();
+        assertThat(bytes.complete()).isFalse();
+        assertThat(bytes.total()).isEqualTo(600);
+        assertThat(bytes.items()).hasSize(20);
+    }
+
+    private static AuditViewQuery view(AuditQuery query) {
+        return new AuditViewQuery(query, null, null, AuditViewQuery.Order.DESC);
+    }
+
     private void putDay(String date, List<AuditEvent> entries) {
         var day = new DailyAudit();
         day.setMetadata(com.bi1kbu.qsl.api.RequestIdentity.metadata("audit-" + date));
@@ -191,8 +296,14 @@ class AuditServiceTest {
     }
 
     private void rangeStorage() {
+        when(client.listAll(eq(DailyAudit.class), any(ListOptions.class), any(Sort.class)))
+            .thenAnswer(call -> Flux.fromIterable(days.values()).map(AuditServiceTest::copy));
         when(client.listAllNames(eq(DailyAudit.class), any(ListOptions.class), any(Sort.class)))
-            .thenAnswer(call -> Flux.fromStream(days.keySet().stream().sorted(java.util.Comparator.reverseOrder())));
+            .thenAnswer(call -> {
+                Sort sort = call.getArgument(2);
+                return Flux.fromStream(days.keySet().stream().sorted(sort.getOrderFor("spec.date").isAscending()
+                    ? java.util.Comparator.naturalOrder() : java.util.Comparator.reverseOrder()));
+            });
         when(client.fetch(eq(DailyAudit.class), anyString())).thenAnswer(call -> Mono.fromSupplier(() -> copy(days.get(call.getArgument(1)))));
     }
 

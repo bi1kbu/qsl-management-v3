@@ -48,7 +48,7 @@ class EquipmentServiceTest {
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
     private final AccessControl access = mock(AccessControl.class);
     private final AuditWriter writer = mock(AuditWriter.class);
-    private final ReferenceOperations operations = new ReferenceOperations();
+    private final ReferenceOperations operations = new ReferenceOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final ReferenceAudit audit = new ReferenceAudit(client, operations, writer);
     private final EquipmentService service = new EquipmentService(client, operations, audit, access);
     private final Actor alice = new Actor("alice", false, false, true);

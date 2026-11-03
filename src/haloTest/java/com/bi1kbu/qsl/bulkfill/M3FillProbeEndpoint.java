@@ -179,7 +179,7 @@ public class M3FillProbeEndpoint implements CustomEndpoint {
         var second = result.getItems().stream().filter(item -> secondId.equals(item.getSpec().qsoId()))
             .findFirst().orElseThrow(() -> new AssertionFailure("找不到次条补空项"));
         var injected = new AtomicBoolean(false);
-        var operations = new FillOperations();
+        var operations = new FillOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         var interrupted = new FillService(interceptAppliedUpdate(client, injected), callsigns,
             operations, audit, access, mutations);
         interrupted.start();

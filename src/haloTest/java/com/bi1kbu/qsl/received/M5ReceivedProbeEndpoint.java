@@ -5,6 +5,7 @@ import static run.halo.app.extension.index.query.Queries.equal;
 import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.audit.AuditProbeSupport;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.audit.DailyAudit;
 import com.bi1kbu.qsl.card.Card;
@@ -214,8 +215,8 @@ public class M5ReceivedProbeEndpoint implements CustomEndpoint {
         await(recovered.service().retryAudit(actor, fixture.id(), id));
         var second = await(recovered.service().status(actor, fixture.id(), id));
         var current = await(client.get(ReceivedItem.class, id));
-        var day = await(client.get(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(event.occurredAt()))));
-        var matching = day.getSpec().entries().stream().filter(row -> row.id().equals(event.id())).toList();
+        var auditEntries = await(AuditProbeSupport.entries(client, AuditWriter.dayOf(event.occurredAt())));
+        var matching = auditEntries.stream().filter(row -> row.id().equals(event.id())).toList();
         ensure(current.getPendingAudit() == null && current.getSpec().equals(pending.getSpec())
             && matching.stream().map(value -> value.withRecordedAt(null)).toList().equals(List.of(event.withRecordedAt(null))) && first.equals(second), "手动补记重写原操作者时间、重复事件或业务内容");
         return Map.of("sameJvmServiceRecreation", true, "manualRetryPreservedActorAndTime", true,
@@ -235,7 +236,7 @@ public class M5ReceivedProbeEndpoint implements CustomEndpoint {
         ReceivedItem persisted = present ? await(client.get(ReceivedItem.class, id)) : null;
         if (present) { ensure(await(failed.service().status(actor, fixture.id(), id)).auditPending(), "直接状态读取丢失待补事实"); }
         else { expectStatus(404, () -> await(failed.service().status(actor, fixture.id(), id))); }
-        var localCardGate = new CardOperations();
+        var localCardGate = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         localCardGate.indexesReady();
         ensure(await(localCardGate.run(() -> client.countBy(Card.class, scope(fixture)))) == 0,
             "Received局部门控故障影响了独立Card门控或制造卡片");
@@ -291,11 +292,11 @@ public class M5ReceivedProbeEndpoint implements CustomEndpoint {
     }
 
     private Services services(ReactiveExtensionClient target) {
-        var gate = new ReceivedOperations();
+        var gate = new ReceivedOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         gate.indexesReady();
-        var cardGate = new CardOperations();
+        var cardGate = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         cardGate.indexesReady();
-        return new Services(new ReceivedService(target, callsigns, gate, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations()),
+        return new Services(new ReceivedService(target, callsigns, gate, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())),
             new ReceivedImages(target, new CardImageService(target)), cardGate,
             new ReceivedCardLinks(target, callsigns)), gate);
     }

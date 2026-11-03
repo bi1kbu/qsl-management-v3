@@ -1,0 +1,11 @@
+{
+  "auditDocuments": [
+    {
+      "name": "audit-2026-11-01",
+      "events": 7182,
+      "serializedExtensionBytes": 7503809,
+      "sha256": "f3361f0f44d2f439729e730c449bdfced52300fa52ea28c5c872e30dc7092ca2"
+    }
+  ],
+  "source": "offline read-only copy after user-requested stop"
+}

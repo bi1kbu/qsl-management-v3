@@ -22,6 +22,12 @@ export default definePlugin({
             component: () => import('./views/TeamOverview.vue'),
           },
           {
+            path: 'backup',
+            name: 'QslBackup',
+            component: () => import('./views/Backup.vue'),
+            meta: { title: '备份与恢复', permissions: ['plugin:qsl-management:site-governance'] },
+          },
+          {
             path: 'assignment',
             name: 'QslCallsignAssignment',
             component: () => import('./views/CallsignAssignment.vue'),

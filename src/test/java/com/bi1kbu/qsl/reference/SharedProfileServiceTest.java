@@ -39,7 +39,7 @@ import run.halo.app.extension.ReactiveExtensionClient;
 
 class SharedProfileServiceTest {
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
-    private final ReferenceOperations operations = new ReferenceOperations();
+    private final ReferenceOperations operations = new ReferenceOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final AuditWriter writer = mock(AuditWriter.class);
     private final ReferenceAudit audit = new ReferenceAudit(client, operations, writer);
     private final AccessControl access = mock(AccessControl.class);

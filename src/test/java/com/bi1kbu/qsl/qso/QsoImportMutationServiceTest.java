@@ -42,7 +42,7 @@ class QsoImportMutationServiceTest {
     private final CallsignService callsigns = mock(CallsignService.class);
     private final ActivityService activities = mock(ActivityService.class);
     private final AuditWriter audit = mock(AuditWriter.class);
-    private final QsoOperations operations = new QsoOperations();
+    private final QsoOperations operations = new QsoOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final QsoImportMutations mutations = new QsoImportMutations(client, callsigns, activities, operations, audit);
     private final Actor actor = new Actor("alice", false, true, true);
     private final Map<String, Qso> records = new HashMap<>();

@@ -1,0 +1,268 @@
+{
+  "runId": "20261102t030242z-9e251d95",
+  "rows": [
+    {
+      "file": "m7-02-tier-1000-20261102T030654Z.json",
+      "scenario": "1000",
+      "passed": true,
+      "resourceCollectionPassed": true,
+      "importSeconds": 197.02665130002424,
+      "readDuringImport": null,
+      "submissionLatency": null,
+      "successfulResponses": null,
+      "failedResponses": null,
+      "usage": {
+        "cpuIntervalMaximumPercent": 80.41592289094689,
+        "cpuIntervalMeanPercent": 44.765029802489664,
+        "cpuIntervalsAbove75Percent": 2,
+        "cpuMeasuredIntervals": 38,
+        "cpuCounterResetIntervals": 0,
+        "memorySampleMaximumPercent": 68.29299926757812,
+        "memorySamplesAbove75Percent": 0,
+        "oomKillsSinceBoot": {
+          "halo": 0,
+          "mysql": 0
+        }
+      },
+      "cpuWeightedMeanPercent": 44.85816289419816,
+      "cpuMeasuredSeconds": 207.03309499999995,
+      "cpuAbove75IntervalSeconds": 10.820018,
+      "longestConsecutiveAbove75IntervalsSeconds": 5.415499
+    },
+    {
+      "file": "m7-02-tier-5000-20261102T031312Z.json",
+      "scenario": "5000",
+      "passed": true,
+      "resourceCollectionPassed": true,
+      "importSeconds": 821.0483066000161,
+      "readDuringImport": {
+        "samples": 3763,
+        "medianMs": 55.783,
+        "p95Ms": 252.014,
+        "maximumMs": 1214.761,
+        "failures": 0,
+        "thinkSecondsPerReader": 1
+      },
+      "submissionLatency": null,
+      "successfulResponses": null,
+      "failedResponses": null,
+      "usage": {
+        "cpuIntervalMaximumPercent": 93.99280841707105,
+        "cpuIntervalMeanPercent": 49.64454522530975,
+        "cpuIntervalsAbove75Percent": 15,
+        "cpuMeasuredIntervals": 151,
+        "cpuCounterResetIntervals": 0,
+        "memorySampleMaximumPercent": 70.88947296142578,
+        "memorySamplesAbove75Percent": 0,
+        "oomKillsSinceBoot": {
+          "halo": 0,
+          "mysql": 0
+        }
+      },
+      "cpuWeightedMeanPercent": 50.302914238622925,
+      "cpuMeasuredSeconds": 835.3460079999996,
+      "cpuAbove75IntervalSeconds": 96.762822,
+      "longestConsecutiveAbove75IntervalsSeconds": 96.762822
+    },
+    {
+      "file": "m7-02-tier-10000-20261102T032854Z.json",
+      "scenario": "10000",
+      "passed": true,
+      "resourceCollectionPassed": true,
+      "importSeconds": 952.0127395000018,
+      "readDuringImport": {
+        "samples": 4428,
+        "medianMs": 56.738,
+        "p95Ms": 118.385,
+        "maximumMs": 728.471,
+        "failures": 0,
+        "thinkSecondsPerReader": 1
+      },
+      "submissionLatency": null,
+      "successfulResponses": null,
+      "failedResponses": null,
+      "usage": {
+        "cpuIntervalMaximumPercent": 85.5120579319387,
+        "cpuIntervalMeanPercent": 47.643100281012934,
+        "cpuIntervalsAbove75Percent": 5,
+        "cpuMeasuredIntervals": 176,
+        "cpuCounterResetIntervals": 0,
+        "memorySampleMaximumPercent": 74.51248168945312,
+        "memorySamplesAbove75Percent": 0,
+        "oomKillsSinceBoot": {
+          "halo": 0,
+          "mysql": 0
+        }
+      },
+      "cpuWeightedMeanPercent": 47.66493994174745,
+      "cpuMeasuredSeconds": 954.4716600000002,
+      "cpuAbove75IntervalSeconds": 27.807358999999998,
+      "longestConsecutiveAbove75IntervalsSeconds": 16.277363
+    },
+    {
+      "file": "m7-02-writers-20261102T034825Z.json",
+      "scenario": "writers",
+      "passed": true,
+      "resourceCollectionPassed": true,
+      "importSeconds": null,
+      "readDuringImport": null,
+      "submissionLatency": {
+        "samples": 100,
+        "medianMs": 2355.4,
+        "p95Ms": 3527.613,
+        "maximumMs": 4548.926
+      },
+      "successfulResponses": 100,
+      "failedResponses": 0,
+      "usage": {
+        "cpuIntervalMaximumPercent": 79.96654028304462,
+        "cpuIntervalMeanPercent": 65.39860459079048,
+        "cpuIntervalsAbove75Percent": 1,
+        "cpuMeasuredIntervals": 8,
+        "cpuCounterResetIntervals": 0,
+        "memorySampleMaximumPercent": 72.24693298339844,
+        "memorySamplesAbove75Percent": 0,
+        "oomKillsSinceBoot": {
+          "halo": 0,
+          "mysql": 0
+        }
+      },
+      "cpuWeightedMeanPercent": 65.42925677645994,
+      "cpuMeasuredSeconds": 51.09271700000001,
+      "cpuAbove75IntervalSeconds": 6.412487,
+      "longestConsecutiveAbove75IntervalsSeconds": 6.412487
+    },
+    {
+      "file": "m7-02-mixed-20261102T034925Z.json",
+      "scenario": "mixed",
+      "passed": true,
+      "resourceCollectionPassed": true,
+      "importSeconds": null,
+      "readDuringImport": null,
+      "submissionLatency": {
+        "samples": 100,
+        "medianMs": 1294.715,
+        "p95Ms": 2309.734,
+        "maximumMs": 2539.993
+      },
+      "successfulResponses": 100,
+      "failedResponses": 0,
+      "usage": {
+        "cpuIntervalMaximumPercent": 67.94133393097061,
+        "cpuIntervalMeanPercent": 52.81579234177021,
+        "cpuIntervalsAbove75Percent": 0,
+        "cpuMeasuredIntervals": 11,
+        "cpuCounterResetIntervals": 0,
+        "memorySampleMaximumPercent": 72.50442504882812,
+        "memorySamplesAbove75Percent": 0,
+        "oomKillsSinceBoot": {
+          "halo": 0,
+          "mysql": 0
+        }
+      },
+      "cpuWeightedMeanPercent": 52.889115619825034,
+      "cpuMeasuredSeconds": 70.48883699999999,
+      "cpuAbove75IntervalSeconds": 0,
+      "longestConsecutiveAbove75IntervalsSeconds": 0
+    },
+    {
+      "file": "m7-02-writers-main-20261102T035046Z.json",
+      "scenario": "writers-main",
+      "passed": true,
+      "resourceCollectionPassed": true,
+      "importSeconds": null,
+      "readDuringImport": null,
+      "submissionLatency": {
+        "samples": 100,
+        "medianMs": 1142.198,
+        "p95Ms": 1651.476,
+        "maximumMs": 2026.319
+      },
+      "successfulResponses": 100,
+      "failedResponses": 0,
+      "usage": {
+        "cpuIntervalMaximumPercent": 63.48458040622237,
+        "cpuIntervalMeanPercent": 58.806296855680536,
+        "cpuIntervalsAbove75Percent": 0,
+        "cpuMeasuredIntervals": 4,
+        "cpuCounterResetIntervals": 0,
+        "memorySampleMaximumPercent": 72.73006439208984,
+        "memorySamplesAbove75Percent": 0,
+        "oomKillsSinceBoot": {
+          "halo": 0,
+          "mysql": 0
+        }
+      },
+      "cpuWeightedMeanPercent": 58.68740682754374,
+      "cpuMeasuredSeconds": 25.696972,
+      "cpuAbove75IntervalSeconds": 0,
+      "longestConsecutiveAbove75IntervalsSeconds": 0
+    },
+    {
+      "file": "m7-02-mixed-main-20261102T035120Z.json",
+      "scenario": "mixed-main",
+      "passed": true,
+      "resourceCollectionPassed": true,
+      "importSeconds": null,
+      "readDuringImport": null,
+      "submissionLatency": {
+        "samples": 100,
+        "medianMs": 1053.456,
+        "p95Ms": 1610.402,
+        "maximumMs": 2099.164
+      },
+      "successfulResponses": 100,
+      "failedResponses": 0,
+      "usage": {
+        "cpuIntervalMaximumPercent": 63.81153392243386,
+        "cpuIntervalMeanPercent": 48.99126173204357,
+        "cpuIntervalsAbove75Percent": 0,
+        "cpuMeasuredIntervals": 9,
+        "cpuCounterResetIntervals": 0,
+        "memorySampleMaximumPercent": 72.55706787109375,
+        "memorySamplesAbove75Percent": 0,
+        "oomKillsSinceBoot": {
+          "halo": 0,
+          "mysql": 0
+        }
+      },
+      "cpuWeightedMeanPercent": 49.610927023124205,
+      "cpuMeasuredSeconds": 55.361208,
+      "cpuAbove75IntervalSeconds": 0,
+      "longestConsecutiveAbove75IntervalsSeconds": 0
+    }
+  ],
+  "verificationFiles": [
+    "m7-02-final-20261102T035221Z.json",
+    "m7-02-verify-1000-20261102T031137Z.json",
+    "m7-02-verify-10000-20261102T034509Z.json",
+    "m7-02-verify-5000-20261102T032723Z.json"
+  ],
+  "createdAt": "2026-11-02T03:57:19.800147+00:00",
+  "limits": {
+    "haloCpu": 1.5,
+    "mysqlCpu": 0.5,
+    "haloMemoryMiB": 1024,
+    "mysqlMemoryMiB": 1024,
+    "heapMiB": 512,
+    "additionalSwap": false
+  },
+  "usageTargetPercent": 75,
+  "resourcePercentDenominators": {
+    "cpuCores": 2,
+    "memoryGiB": 2
+  },
+  "passedBusinessWorkloads": true,
+  "finalVerification": "m7-02-final-20261102T035221Z.json",
+  "finalQsoTotal": 10610,
+  "uniqueQsoAuditEvents": 10610,
+  "diskEvidence": "m7-02-mysql-disk-20261102.json",
+  "acceptance": "pending user decision; CPU target not met",
+  "combinedConcurrentReadResponses": 8191,
+  "successfulManualResponses": 400,
+  "workloadCpuIntervalMaxPercent": 93.99280841707105,
+  "workloadMemorySampleMaxPercent": 74.51248168945312,
+  "workloadCpuIntervalsAbove75": 23,
+  "workloadMemorySamplesAbove75": 0,
+  "maximumMemorySampleBytes": 1600143360
+}

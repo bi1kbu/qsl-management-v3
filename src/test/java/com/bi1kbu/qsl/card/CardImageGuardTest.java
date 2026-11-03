@@ -36,7 +36,7 @@ class CardImageGuardTest {
     private static final String PATH = "/upload/card.png";
 
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
-    private final CardOperations operations = new CardOperations();
+    private final CardOperations operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final CardImageGuard guard = new CardImageGuard(client, operations);
     private final Attachment current = attachment();
 

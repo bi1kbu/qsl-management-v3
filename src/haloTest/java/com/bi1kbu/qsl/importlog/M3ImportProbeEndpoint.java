@@ -1,9 +1,9 @@
 package com.bi1kbu.qsl.importlog;
 
+import com.bi1kbu.qsl.audit.AuditProbeSupport;
 import com.bi1kbu.qsl.adif.AdifParser;
 import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.audit.AuditWriter;
-import com.bi1kbu.qsl.audit.DailyAudit;
 import com.bi1kbu.qsl.callsign.ActivityService;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.qso.ImportOrigin;
@@ -148,7 +148,7 @@ public class M3ImportProbeEndpoint implements CustomEndpoint {
         var injected = new AtomicBoolean(false);
         var failUpdateOnce = new AtomicInteger(1);
         var interceptedClient = interceptEntryResultUpdate(client, failUpdateOnce, injected);
-        var interruptedOps = new ImportOperations();
+        var interruptedOps = new ImportOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         var interruptedService = service(interceptedClient, interruptedOps);
         interruptedService.start();
         try {
@@ -225,7 +225,7 @@ public class M3ImportProbeEndpoint implements CustomEndpoint {
                 "attachmentLinkIncluded", false);
         }
 
-        var resumedOps = new ImportOperations();
+        var resumedOps = new ImportOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         var resumedService = service(client, resumedOps);
         resumedService.start();
         try {
@@ -296,8 +296,8 @@ public class M3ImportProbeEndpoint implements CustomEndpoint {
             && origin.recordNumber() == 1 && origin.fileSha256().equals(batch.getSpec().sha256())
             && origin.fields().stream().anyMatch(field -> field.name().equals("STATION_CALLSIGN")
                 && field.value().equals("BI1KBU")), "QSO持久来源与原始字段不一致");
-        var day = await(client.get(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(qso.getSpec().createdAt()))));
-        var events = day.getSpec().entries().stream().filter(event -> event.objectId().equals(qso.getMetadata().getName())
+        var auditEntries = await(AuditProbeSupport.entries(client, AuditWriter.dayOf(qso.getSpec().createdAt())));
+        var events = auditEntries.stream().filter(event -> event.objectId().equals(qso.getMetadata().getName())
             && "CREATE_IMPORT".equals(event.action())).toList();
         ensure(events.size() == 1 && events.getFirst().changes().stream().anyMatch(change ->
             "importFileSha256".equals(change.field()) && origin.fileSha256().equals(change.after())),

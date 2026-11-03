@@ -8,6 +8,7 @@ import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.audit.AuditProbeSupport;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.audit.DailyAudit;
 import com.bi1kbu.qsl.reference.BureauModels.Input;
@@ -279,10 +280,9 @@ public class M2BureauProbeEndpoint implements CustomEndpoint {
     }
 
     private List<AuditEvent> events(Bureau value) {
-        return await(client.fetch(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(value.getSpec().createdAt())))
-            .map(day -> day.getSpec().entries().stream()
-                .filter(event -> event.objectId().equals(value.getMetadata().getName())).toList())
-            .defaultIfEmpty(List.of()));
+        return await(AuditProbeSupport.entries(client, AuditWriter.dayOf(value.getSpec().createdAt()))
+            .map(auditEvents -> auditEvents.stream()
+                .filter(event -> event.objectId().equals(value.getMetadata().getName())).toList()));
     }
 
     private long countPending(String token) {
@@ -291,9 +291,9 @@ public class M2BureauProbeEndpoint implements CustomEndpoint {
     }
 
     private BureauService service(ReactiveExtensionClient target) {
-        var operations = new ReferenceOperations();
+        var operations = new ReferenceOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
-        return new BureauService(target, operations, new ReferenceAudit(target, operations, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations())), access);
+        return new BureauService(target, operations, new ReferenceAudit(target, operations, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance()))), access);
     }
 
     private Actor nativeAdmin(String name) {

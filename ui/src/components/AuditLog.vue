@@ -3,20 +3,21 @@ import { VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { api, RequestFailure } from '../api'
-import { auditApi, type AuditObject, type AuditPage } from '../audit-api'
+import type { AuditObject } from '../audit-api'
 import {
   auditFiltersFromQuery,
   auditPageFromQuery,
-  auditRangeError,
-  auditRequest,
+  auditSearchError,
+  auditViewRequest,
   auditRouteQuery,
   recentAuditDays,
 } from '../audit-query'
-import { auditActionText, auditResourceText, auditValueText } from '../audit-presentation'
+import { auditActionText, auditResourceText } from '../audit-presentation'
 import { displayInstant, displayTimeText } from '../time-display'
-import { useScopedRequest } from '../use-scoped-request'
+import { useAuditRead } from '../use-audit-read'
 import { useTimeDisplay } from '../use-time-display'
 import ListPagination from './ListPagination.vue'
+import AuditEntryDetails from './AuditEntryDetails.vue'
 import RequestState from './RequestState.vue'
 
 const props = defineProps<{
@@ -29,7 +30,7 @@ const route = useRoute()
 const router = useRouter()
 const filters = reactive(auditFiltersFromQuery(route.query))
 const validation = ref('')
-const records = useScopedRequest<AuditPage>()
+const records = useAuditRead()
 const { timeZone, label } = useTimeDisplay()
 const page = computed(() => auditPageFromQuery(route.query))
 const scope = computed(() => ({ callsignId: props.callsignId, object: props.object }))
@@ -38,16 +39,14 @@ const instances = computed(() => [
   ...(props.instances?.incompleteItems ?? []),
 ])
 
-async function load() {
+async function load(refresh = false) {
   const applied = auditFiltersFromQuery(route.query)
-  validation.value = auditRangeError(applied)
+  validation.value = auditSearchError(applied)
   if (validation.value) {
     records.clear()
     return
   }
-  await records.run(() =>
-    auditApi.list(auditRequest(applied, page.value, scope.value), props.callsignId),
-  )
+  await records.load(auditViewRequest(applied, page.value, scope.value), props.callsignId, refresh)
 }
 
 watch(
@@ -67,12 +66,17 @@ watch(records.failure, (failure) => {
   if (failure?.forbidden) emit('access-denied', failure)
 })
 
+function detailDenied(failure: RequestFailure) {
+  records.clear()
+  records.failure.value = failure
+}
+
 async function search() {
-  validation.value = auditRangeError(filters)
+  validation.value = auditSearchError(filters)
   if (validation.value) return
   const previous = route.fullPath
   await router.replace({ query: auditRouteQuery(route.query, filters, 1, scope.value) })
-  // An unchanged query is still an explicit refresh requested by the user.
+  // An unchanged query uses the loaded range; the separate refresh action fetches new records.
   if (route.fullPath === previous) await load()
 }
 
@@ -91,7 +95,7 @@ function turnPage(value: number) {
 <template>
   <div class="qsl-space-y-4">
     <p class="qsl-text-xs qsl-text-gray-500">
-      按原操作的 UTC 日期筛选，包含开始和结束日期；记录按实际写入顺序倒序。显示时间：{{ label }}。
+      按原操作的 UTC 日期筛选，包含开始和结束日期；记录按实际写入顺序排列。显示时间：{{ label }}。
       这里只显示仍在保留中的审计记录。
     </p>
     <form class="qsl-space-y-3" @submit.prevent="search">
@@ -165,7 +169,18 @@ function turnPage(value: number) {
           label="对象 ID（准确值）"
           :delay="0"
         />
+        <label class="qsl-block">
+          <span class="qsl-mb-2 qsl-block qsl-text-sm">排列顺序</span>
+          <select
+            v-model="filters.order"
+            class="qsl-h-9 qsl-rounded qsl-border qsl-border-gray-300 qsl-bg-white qsl-px-3 qsl-text-sm"
+          >
+            <option value="DESC">最近追加在前</option>
+            <option value="ASC">最早追加在前</option>
+          </select>
+        </label>
         <VButton type="secondary" @click="search">查询</VButton>
+        <VButton :disabled="records.loading.value" @click="load(true)">刷新</VButton>
       </div>
       <p v-if="object" class="qsl-break-all qsl-text-xs qsl-text-gray-500">
         固定对象：{{ auditResourceText(object.resource) }} · {{ object.objectId }}
@@ -182,7 +197,18 @@ function turnPage(value: number) {
         :description="validation"
       />
     </form>
-    <RequestState :loading="records.loading.value" :failure="records.failure.value" @retry="load" />
+    <RequestState
+      :loading="records.loading.value"
+      :failure="records.failure.value"
+      @retry="load(true)"
+    />
+    <p v-if="records.data.value" class="qsl-text-xs qsl-text-gray-500">
+      {{
+        records.data.value.complete
+          ? '所选范围的摘要已完整加载，筛选和翻页在当前页面完成；查看新增记录请刷新。'
+          : '所选范围较大，当前使用服务端筛选和分页，未截断查询结果。'
+      }}
+    </p>
     <VCard v-if="records.data.value" title="操作审计" :body-class="['!qsl-p-0']">
       <VEmpty
         v-if="!records.data.value.items.length"
@@ -203,7 +229,7 @@ function turnPage(value: number) {
           <tbody class="qsl-divide-y qsl-divide-gray-100 qsl-text-gray-700">
             <tr
               v-for="item in records.data.value.items"
-              :key="`${item.recordedAt ?? item.occurredAt}:${item.id}`"
+              :key="`${records.data.value.loadedAt}:${item.shardName}:${item.entryIndex}`"
             >
               <td class="qsl-whitespace-nowrap qsl-px-4 qsl-py-3 qsl-align-top qsl-tabular-nums">
                 {{ displayTimeText(displayInstant(item.occurredAt, timeZone)) }}
@@ -220,37 +246,11 @@ function turnPage(value: number) {
                 <p class="qsl-mt-1 qsl-text-gray-500">{{ item.callsignId ?? '站点范围' }}</p>
               </td>
               <td class="qsl-min-w-[22rem] qsl-px-4 qsl-py-3 qsl-align-top">
-                <details>
-                  <summary class="qsl-cursor-pointer qsl-underline qsl-underline-offset-2">
-                    展开详情 · {{ item.changes.length }} 项字段
-                  </summary>
-                  <p class="qsl-my-3 qsl-break-all qsl-text-gray-500">事件 ID：{{ item.id }}</p>
-                  <p v-if="!item.changes.length">此事件未记录字段前后值。</p>
-                  <table v-else class="qsl-w-full qsl-border-collapse qsl-text-left">
-                    <thead>
-                      <tr>
-                        <th scope="col" class="qsl-p-2">字段</th>
-                        <th scope="col" class="qsl-p-2">变更前</th>
-                        <th scope="col" class="qsl-p-2">变更后</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr
-                        v-for="(change, index) in item.changes"
-                        :key="index"
-                        class="qsl-border-t qsl-border-gray-100"
-                      >
-                        <td class="qsl-break-all qsl-p-2 qsl-align-top">{{ change.field }}</td>
-                        <td class="qsl-whitespace-pre-wrap qsl-break-all qsl-p-2 qsl-align-top">
-                          {{ auditValueText(change.before) }}
-                        </td>
-                        <td class="qsl-whitespace-pre-wrap qsl-break-all qsl-p-2 qsl-align-top">
-                          {{ auditValueText(change.after) }}
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </details>
+                <AuditEntryDetails
+                  :item="item"
+                  :callsign-id="callsignId"
+                  @access-denied="detailDenied"
+                />
               </td>
             </tr>
           </tbody>
@@ -259,6 +259,7 @@ function turnPage(value: number) {
       <template #footer>
         <div class="qsl-space-y-3">
           <p class="qsl-text-xs qsl-text-gray-500">
+            加载时间：{{ displayTimeText(displayInstant(records.data.value.loadedAt, timeZone)) }}。
             查询范围：{{ records.data.value.from }} 至 {{ records.data.value.to }}（{{
               records.data.value.zone
             }}）

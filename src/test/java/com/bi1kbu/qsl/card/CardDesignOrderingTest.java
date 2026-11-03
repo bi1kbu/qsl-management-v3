@@ -31,7 +31,7 @@ class CardDesignOrderingTest {
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
     private final CallsignService callsigns = mock(CallsignService.class);
     private final AuditWriter audit = mock(AuditWriter.class);
-    private final CardOperations operations = new CardOperations();
+    private final CardOperations operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final CardDesignOrdering service = new CardDesignOrdering(client, callsigns, operations, audit);
     private final Actor actor = new Actor("alice", false, true, true);
     private final List<AuditEvent> events = new ArrayList<>();

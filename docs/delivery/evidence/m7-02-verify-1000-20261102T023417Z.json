@@ -1,0 +1,204 @@
+{
+  "runId": "20261102t022057z-e4335c64",
+  "profile": "mysql",
+  "total": 1000,
+  "restart": true,
+  "passed": true,
+  "auditDocuments": [
+    {
+      "name": "audit-2026-11-02-0000000001",
+      "events": 256,
+      "serializedExtensionBytes": 257372,
+      "sha256": "f34ff226c6b8bbe887e7330ea5dde1cc19fef65b527983eff0f1248a5b303a24"
+    },
+    {
+      "name": "audit-2026-11-02-0000000002",
+      "events": 256,
+      "serializedExtensionBytes": 267800,
+      "sha256": "cb15fb2fc15e55e1e61c1b90c9a9f9ed1bf08f91c4971aaa392bd19ac2ade833"
+    },
+    {
+      "name": "audit-2026-11-02-0000000003",
+      "events": 256,
+      "serializedExtensionBytes": 267800,
+      "sha256": "9a73ffad8f694c490a1c9d2b9e9a200ee6b603cc07c43e5a61edcdef55979d3b"
+    },
+    {
+      "name": "audit-2026-11-02-0000000004",
+      "events": 256,
+      "serializedExtensionBytes": 267800,
+      "sha256": "f5ecd90e82978f3742d59e003de2c5d34690a2b37ef49b15e241949a45402480"
+    },
+    {
+      "name": "audit-2026-11-02-0000000005",
+      "events": 256,
+      "serializedExtensionBytes": 267797,
+      "sha256": "97efdd284932b58e96e0aebb10529b94f24f88beb64362cb485d2d47e3b2fbeb"
+    },
+    {
+      "name": "audit-2026-11-02-0000000006",
+      "events": 256,
+      "serializedExtensionBytes": 267800,
+      "sha256": "551dbc6569283f831f8f8ae51972f0b291796b84984758d3143353db9ac9dce3"
+    },
+    {
+      "name": "audit-2026-11-02-0000000007",
+      "events": 256,
+      "serializedExtensionBytes": 267800,
+      "sha256": "5d0ecd614448b68e1f5f5ca818315085b6825ae41607ebfdfa8834e6eb7a39ef"
+    },
+    {
+      "name": "audit-2026-11-02-0000000008",
+      "events": 248,
+      "serializedExtensionBytes": 258098,
+      "sha256": "e19b47c04eae010252455de9b0ae39a2a16e7a48bf7ba973f6d46d24a652112e"
+    }
+  ],
+  "databaseDirectoryBytesBeforeStop": 806895759,
+  "stoppedStates": {
+    "halo": {
+      "Status": "exited",
+      "ExitCode": 143,
+      "OOMKilled": false
+    },
+    "mysql": {
+      "Status": "exited",
+      "ExitCode": 0,
+      "OOMKilled": false
+    }
+  },
+  "databaseReadySinceCommandSeconds": 7.570399800024461,
+  "healthReadySinceCommandSeconds": 25.02829029998975,
+  "freshPluginReadySinceCommandSeconds": 38.345914000004996,
+  "indexedSampleVerifiedSinceCommandSeconds": 39.052693900011946,
+  "sampleRows": 60,
+  "queries": {
+    "first": {
+      "samples": 20,
+      "medianMs": 81.234,
+      "p95Ms": 98.213,
+      "maximumMs": 123.919,
+      "firstRequest": {
+        "milliseconds": 110.31859999638982,
+        "responseBytes": 33404
+      },
+      "matched": 1000
+    },
+    "middle": {
+      "samples": 20,
+      "medianMs": 71.806,
+      "p95Ms": 166.09,
+      "maximumMs": 203.656,
+      "firstRequest": {
+        "milliseconds": 64.10899999900721,
+        "responseBytes": 33404
+      },
+      "matched": 1000
+    },
+    "last": {
+      "samples": 20,
+      "medianMs": 63.006,
+      "p95Ms": 67.233,
+      "maximumMs": 69.613,
+      "firstRequest": {
+        "milliseconds": 61.90189998596907,
+        "responseBytes": 33375
+      },
+      "matched": 1000
+    },
+    "modeBand": {
+      "samples": 20,
+      "medianMs": 71.489,
+      "p95Ms": 103.854,
+      "maximumMs": 131.451,
+      "firstRequest": {
+        "milliseconds": 59.48450000141747,
+        "responseBytes": 33402
+      },
+      "matched": 500
+    },
+    "exactCall": {
+      "samples": 20,
+      "medianMs": 62.177,
+      "p95Ms": 131.523,
+      "maximumMs": 141.629,
+      "firstRequest": {
+        "milliseconds": 170.03619999741204,
+        "responseBytes": 16720
+      },
+      "matched": 10
+    },
+    "date": {
+      "samples": 20,
+      "medianMs": 105.51,
+      "p95Ms": 140.978,
+      "maximumMs": 146.385,
+      "firstRequest": {
+        "milliseconds": 77.65089999884367,
+        "responseBytes": 33404
+      },
+      "matched": 1000
+    },
+    "empty": {
+      "samples": 20,
+      "medianMs": 63.29,
+      "p95Ms": 82.613,
+      "maximumMs": 87.785,
+      "firstRequest": {
+        "milliseconds": 58.437999978195876,
+        "responseBytes": 41
+      },
+      "matched": 0
+    },
+    "activity": {
+      "samples": 20,
+      "medianMs": 75.936,
+      "p95Ms": 95.346,
+      "maximumMs": 97.378,
+      "firstRequest": {
+        "milliseconds": 81.84159998199902,
+        "responseBytes": 33404
+      },
+      "matched": 1000
+    }
+  },
+  "auditQuery": {
+    "samples": 20,
+    "medianMs": 178.121,
+    "p95Ms": 413.259,
+    "maximumMs": 420.994,
+    "matchedEvents": 1000
+  },
+  "resourceSnapshot": {
+    "containerCurrentBytes": 895647744,
+    "memoryPercentOf2GiB": 41.70684814453125,
+    "processRssKiB": 906556,
+    "databaseFileBytes": 807296018,
+    "cpuUsageMicroseconds": 71113121,
+    "services": {
+      "halo": {
+        "memoryCurrentBytes": 361521152,
+        "memoryPeakSinceBootBytes": 365023232,
+        "swapBytes": 0,
+        "processHwmKiB": 386860,
+        "processRssKiB": 385432,
+        "cpuUsageMicroseconds": 63855285,
+        "cpuThrottledPeriods": 257,
+        "cpuThrottledMicroseconds": 38365115,
+        "oomKills": 0
+      },
+      "mysql": {
+        "memoryCurrentBytes": 534126592,
+        "memoryPeakSinceBootBytes": 536911872,
+        "swapBytes": 0,
+        "processHwmKiB": 521124,
+        "processRssKiB": 521124,
+        "cpuUsageMicroseconds": 7257836,
+        "cpuThrottledPeriods": 63,
+        "cpuThrottledMicroseconds": 7366146,
+        "oomKills": 0
+      }
+    }
+  },
+  "isolationPassed": true
+}

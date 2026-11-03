@@ -1,0 +1,8 @@
+{
+  "profile": "mysql",
+  "passed": false,
+  "error": {
+    "type": "TimeoutError",
+    "message": "MySQL readiness timed out"
+  }
+}

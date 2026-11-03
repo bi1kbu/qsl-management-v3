@@ -43,12 +43,51 @@ export interface AuditPage {
   total: number
 }
 
+export interface AuditEntrySummary extends Omit<AuditEvent, 'changes'> {
+  shardName: string
+  entryIndex: number
+  changeCount: number
+}
+
+export interface AuditViewQuery extends AuditQuery {
+  fixedResource?: string
+  fixedObjectId?: string
+  order: string
+}
+
+export interface AuditSummaryPage extends Omit<AuditPage, 'items'> {
+  items: AuditEntrySummary[]
+  loadedAt: string
+  complete: boolean
+  order: 'ASC' | 'DESC'
+}
+
 export interface AuditObject {
   resource: string
   objectId: string
 }
 
 export const auditApi = {
+  async summaries(params: AuditViewQuery, callsignId?: string) {
+    const query = { ...params }
+    if (callsignId !== undefined) delete query.callsignId
+    const path =
+      callsignId === undefined
+        ? `${base}/audit/view`
+        : `${base}/instances/${encodeURIComponent(callsignId)}/audit/view`
+    return (await axiosInstance.get<AuditSummaryPage>(path, { params: query })).data
+  },
+  async detail(item: AuditEntrySummary, callsignId?: string) {
+    const path =
+      callsignId === undefined
+        ? `${base}/audit/detail`
+        : `${base}/instances/${encodeURIComponent(callsignId)}/audit/detail`
+    return (
+      await axiosInstance.get<AuditEvent>(path, {
+        params: { shardName: item.shardName, entryIndex: item.entryIndex, eventId: item.id },
+      })
+    ).data
+  },
   async list(params: AuditQuery, callsignId?: string) {
     const query = { ...params }
     // An instance endpoint fixes its scope in the path and rejects a second scope in query.

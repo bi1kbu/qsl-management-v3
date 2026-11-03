@@ -14,7 +14,7 @@ rules:
     resources: ["instances", "instances/complete"]
     verbs: ["create"]
   - apiGroups: ["console.api.qsl.halo.run"]
-    resources: ["instances/audit", "instances/audit-pending", "instances/grants"]
+    resources: ["instances/audit", "instances/audit/view", "instances/audit/detail", "instances/audit-pending", "instances/grants"]
     verbs: ["get", "list"]
   - apiGroups: ["console.api.qsl.halo.run"]
     resources: ["instances/grants", "instances/grants/revoke", "instances/grants/retry-audit", "instances/grant-target"]

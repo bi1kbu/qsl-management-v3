@@ -56,10 +56,10 @@ class CardServiceTest {
     private static final String QSO = "qso-a";
     private static final Instant CREATED_AT = Instant.parse("2026-10-18T01:00:00Z");
 
-    private final com.bi1kbu.qsl.qso.QsoOperations qsoOperations = new com.bi1kbu.qsl.qso.QsoOperations();
+    private final com.bi1kbu.qsl.qso.QsoOperations qsoOperations = new com.bi1kbu.qsl.qso.QsoOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
     private final CallsignService callsigns = mock(CallsignService.class);
-    private final CardOperations operations = new CardOperations();
+    private final CardOperations operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final AuditWriter audit = mock(AuditWriter.class);
     private final CardImageService images = new CardImageService(client);
     private final StockService stock = org.mockito.Mockito.spy(
@@ -1515,7 +1515,7 @@ class CardServiceTest {
     }
 
     private CardService serviceAfterIndexRebuild() {
-        var restarted = new CardOperations();
+        var restarted = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         restarted.indexesReady();
         return new CardService(client, callsigns, stock, restarted, audit, images, qsoOperations, com.bi1kbu.qsl.received.ReceivedTestSupport.readyOperations());
     }

@@ -1,0 +1,109 @@
+{
+  "runId": "20261102t071234z-fb0d8dcf",
+  "diagnosticOnly": true,
+  "passed": true,
+  "checks": {
+    "ownerResultDenied": true,
+    "ownerStartDenied": true,
+    "readerResultDenied": true,
+    "readerStartDenied": true,
+    "repeatStartConflict": true,
+    "samplingStopped": true
+  },
+  "rawSha256": "40809b0353146855355faa743c8c543eed7f6a1ea96df0efa1ccf1d924aacc1b",
+  "startedAt": "2026-11-02T07:24:58.452034285Z",
+  "finishedAt": "2026-11-02T07:27:58.426200734Z",
+  "maximumWindowSeconds": 180,
+  "sampleCount": 179,
+  "lastSampleElapsedSeconds": 179.999870993,
+  "processCpuSeconds": 217.467284,
+  "capturedTopThreadCpuSeconds": {
+    "JIT Compilation Thread-000": 79.01759630000001,
+    "reactor-tcp-epoll-4": 72.88378679999998,
+    "reactor-tcp-epoll-2": 28.256990500000015,
+    "reactor-tcp-epoll-1": 11.3552634,
+    "IProfiler": 7.404983899999997,
+    "ForkJoinPool-1-worker-1": 2.7493778,
+    "ForkJoinPool-1-worker-2": 1.9066758,
+    "ForkJoinPool-1-worker-3": 1.6024418000000005,
+    "qsl-adif-import": 1.4999075999999998,
+    "reactor-http-epoll-1": 0.8332507000000002,
+    "reactor-http-epoll-3": 0.5154425,
+    "reactor-http-epoll-4": 0.43046350000000017,
+    "reactor-http-epoll-2": 0.37580440000000004,
+    "GC Worker": 0.28237609999999996,
+    "JIT-SamplerThread": 0.27089769999999996,
+    "parallel-1": 0.0706458,
+    "parallel-2": 0.0166921,
+    "ForkJoinPool.commonPool-worker-1": 0.0033001,
+    "MemoryMXBean notification dispatcher": 0.0010311,
+    "Finalizer thread": 0.0001551,
+    "reactor-tcp-epoll-3": 5.72e-05
+  },
+  "windows": [
+    {
+      "fromSeconds": 0,
+      "toSeconds": 60,
+      "samples": 59,
+      "processCpuSeconds": 88.673351,
+      "capturedJitThreadCpuSeconds": 37.8936302
+    },
+    {
+      "fromSeconds": 60,
+      "toSeconds": 120,
+      "samples": 59,
+      "processCpuSeconds": 82.617035,
+      "capturedJitThreadCpuSeconds": 36.6154546
+    },
+    {
+      "fromSeconds": 120,
+      "toSeconds": 180,
+      "samples": 61,
+      "processCpuSeconds": 46.176898,
+      "capturedJitThreadCpuSeconds": 4.5085115
+    }
+  ],
+  "capturedJitShareOfProcessCpuPercent": 36.33539484495516,
+  "gcCountersFirstToLastSample": [
+    {
+      "name": "scavenge",
+      "countDelta": 100,
+      "collectionMillisDelta": 1191
+    },
+    {
+      "name": "global",
+      "countDelta": 0,
+      "collectionMillisDelta": 0
+    }
+  ],
+  "compilationMillisFirstToLastSample": 112396,
+  "observedApplicationFrames": {
+    "com.bi1kbu.qsl.importlog.ImportService.execute(ImportService.java:272)": 90,
+    "com.bi1kbu.qsl.importlog.ImportService.lambda$launch$29(ImportService.java:237)": 90,
+    "run.halo.app.extension.JSONExtensionConverter.convertFrom(JSONExtensionConverter.java:98)": 14,
+    "run.halo.app.extension.ReactiveExtensionClientImpl.lambda$fetch$18(ReactiveExtensionClientImpl.java:214)": 6,
+    "com.bi1kbu.qsl.security.AccessControl.lambda$roleRevision$8(AccessControl.java:95)": 4,
+    "run.halo.app.extension.ReactiveExtensionClientImpl.lambda$listAll$5(ReactiveExtensionClientImpl.java:147)": 4,
+    "run.halo.app.extension.ReactiveExtensionClientImpl.lambda$listBy$12(ReactiveExtensionClientImpl.java:184)": 3,
+    "com.bi1kbu.qsl.callsign.CallsignAccess.currentPermissions(CallsignAccess.java:44)": 2,
+    "com.bi1kbu.qsl.callsign.CallsignAccess.lambda$permissions$0(CallsignAccess.java:24)": 2,
+    "com.bi1kbu.qsl.api.RequestIdentity.digest(RequestIdentity.java:37)": 2,
+    "com.bi1kbu.qsl.qso.QsoService.lambda$listing$30(QsoService.java:251)": 2,
+    "com.bi1kbu.qsl.security.AccessControl.roleIdentity(AccessControl.java:120)": 2,
+    "com.bi1kbu.qsl.security.AccessControl.lambda$roleIdentity$17(AccessControl.java:117)": 2,
+    "com.bi1kbu.qsl.security.AccessControl.roleIdentity(AccessControl.java:132)": 2,
+    "com.bi1kbu.qsl.callsign.CallsignAccess.sharedPermissions(CallsignAccess.java:61)": 1,
+    "run.halo.app.extension.store.ReactiveExtensionStoreClientImpl.fetchByName(ReactiveExtensionStoreClientImpl.java:123)": 1,
+    "run.halo.app.extension.ReactiveExtensionClientImpl.fetch(ReactiveExtensionClientImpl.java:213)": 1,
+    "com.bi1kbu.qsl.callsign.CallsignAccess.accountPermissions(CallsignAccess.java:57)": 1,
+    "com.bi1kbu.qsl.qso.QsoService.candidateKey(QsoService.java:108)": 1,
+    "com.bi1kbu.qsl.importlog.ImportService.lambda$rows$53(ImportService.java:364)": 1
+  },
+  "limitations": [
+    "Test-only plugin; timings are not ordinary-package acceptance.",
+    "Only top eight Java threads per interval; captured CPU is a lower bound per named thread.",
+    "Stack snapshot is taken after the CPU interval, not where that CPU time was necessarily spent.",
+    "GC and compilation elapsed counters are not CPU times; first-to-last deltas omit first interval.",
+    "The window covers upload/start/preparation, not the entire import or long-term load."
+  ]
+}

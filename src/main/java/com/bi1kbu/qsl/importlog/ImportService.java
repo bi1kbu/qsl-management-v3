@@ -259,7 +259,7 @@ public class ImportService {
                 var row = preparedRows.get(index);
                 var record = document.records().get(index);
                 var retained = retainedRows.get(index);
-                operations.run(() -> currentRunner(id).flatMap(actor -> {
+                operations.background(() -> currentRunner(id).flatMap(actor -> {
                     String entryId = ImportFiles.name("import-row", id + ":" + row.number());
                     return client.fetch(ImportEntry.class, entryId).switchIfEmpty(Mono.defer(() -> {
                         var entry = new ImportEntry(); entry.setMetadata(RequestIdentity.metadata(entryId));
@@ -272,18 +272,18 @@ public class ImportService {
                 })).block();
             }
             if (!started) { return; }
-            operations.run(() -> client.get(ImportBatch.class, id).flatMap(batch -> {
+            operations.background(() -> client.get(ImportBatch.class, id).flatMap(batch -> {
                 batch.setPrepared(true); batch.setState(ImportBatch.State.RUNNING);
                 return operations.write(client.update(batch));
             })).block();
         }
         for (int number = 1; number <= initial.getTotal() && started; number++) {
             String entryId = ImportFiles.name("import-row", id + ":" + number);
-            operations.run(() -> currentRunner(id).flatMap(actor -> client.get(ImportEntry.class, entryId)
+            operations.background(() -> currentRunner(id).flatMap(actor -> client.get(ImportEntry.class, entryId)
                 .flatMap(entry -> process(initial, actor, entry)))).block();
         }
         if (!started) { return; }
-        operations.run(() -> currentRunner(id).flatMap(actor -> client.get(ImportBatch.class, id).flatMap(batch -> {
+        operations.background(() -> currentRunner(id).flatMap(actor -> client.get(ImportBatch.class, id).flatMap(batch -> {
             batch.setState(ImportBatch.State.COMPLETED); batch.setReason(null);
             batch.setPendingAudit(event(batch, actor, "COMPLETE_IMPORT", "complete", List.of()));
             return operations.write(client.update(batch)).flatMap(this::flushAudit);
@@ -314,7 +314,7 @@ public class ImportService {
     }
 
     private Mono<ImportBatch> pause(String id, Throwable failure) {
-        return operations.run(() -> client.get(ImportBatch.class, id).flatMap(batch -> {
+        return operations.background(() -> client.get(ImportBatch.class, id).flatMap(batch -> {
             // Completion is already durable. Its pending audit must retain its original event/time;
             // turning it into a runnable task would create a second, conflicting completion event.
             if (batch.getState() == ImportBatch.State.COMPLETED) { return Mono.just(batch); }

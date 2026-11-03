@@ -37,7 +37,7 @@ class BureauServiceTest {
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
     private final AccessControl access = mock(AccessControl.class);
     private final AuditWriter writer = mock(AuditWriter.class);
-    private final ReferenceOperations operations = new ReferenceOperations();
+    private final ReferenceOperations operations = new ReferenceOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final ReferenceAudit audit = new ReferenceAudit(client, operations, writer);
     private final BureauService service = new BureauService(client, operations, audit, access);
     private final Actor admin = new Actor("admin", false, true, true);

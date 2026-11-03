@@ -651,7 +651,7 @@ class CallsignServiceTest {
     }
 
     private void restartAfterIndexRebuild() {
-        operations = new CallsignOperations();
+        operations = new CallsignOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
         service = new CallsignService(client, audit, operations, roles);
     }

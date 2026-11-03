@@ -58,7 +58,7 @@ class ReceivedImageGuardTest {
     private static final String NATIVE = "/apis/storage.halo.run/v1alpha1/attachments/";
     private static final MediaType PATCH = MediaType.valueOf("application/json-patch+json");
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
-    private final ReceivedOperations operations = new ReceivedOperations();
+    private final ReceivedOperations operations = new ReceivedOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final ReceivedImageGuard guard = new ReceivedImageGuard(client, operations);
     private final Attachment attachment = attachment();
     private final List<ReceivedItem> items = new ArrayList<>();
@@ -196,7 +196,7 @@ class ReceivedImageGuardTest {
 
     @Test
     void cardAndReceivedGuardsReplayTheSameMetadataRequestAndReleaseBothIndependentGates() throws Exception {
-        var cardOperations = new CardOperations();
+        var cardOperations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         cardOperations.indexesReady();
         var cardGuard = new CardImageGuard(client, cardOperations);
         when(client.listBy(eq(CardDesign.class), any(ListOptions.class), any(PageRequest.class)))
@@ -219,7 +219,7 @@ class ReceivedImageGuardTest {
     void haloSortedAttachmentChainCannotInvertTheBusinessGateOrder(String referenceOwner) throws Exception {
         var nativeCardAttempt = Sinks.<Void>one();
         var cardRequests = new AtomicInteger();
-        var cardOperations = new CardOperations() {
+        var cardOperations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance()) {
             @Override
             public <T> Mono<T> run(Supplier<Mono<T>> operation) {
                 var queued = super.run(operation);

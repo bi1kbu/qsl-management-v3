@@ -5,6 +5,7 @@ import static run.halo.app.extension.index.query.Queries.equal;
 import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.audit.AuditProbeSupport;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.audit.DailyAudit;
 import com.bi1kbu.qsl.callsign.CallsignService;
@@ -153,11 +154,11 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
         var saved = await(client.get(Parcel.class, single.parcelId()));
         ensure(saved.getSpec().contact().email() == null && saved.getGroupContacts().size() == 2, "旧邮箱仍在物理联系快照重复持久化");
         ensure(saved.getSpec().groups().getFirst().token().equals(token), "邮箱迁移改变旧组令牌");
-        var day = await(client.get(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(expanded.updatedAt()))));
-        var aEvents = day.getSpec().entries().stream().filter(event -> event.objectId().equals(single.parcelId())
+        var auditEntries = await(AuditProbeSupport.entries(client, AuditWriter.dayOf(expanded.updatedAt())));
+        var aEvents = auditEntries.stream().filter(event -> event.objectId().equals(single.parcelId())
             && event.action().equals("ADD_CARDS") && event.callsignId().equals(f.a())).toList();
         ensure(aEvents.size() == 1 && aEvents.getFirst().changes().contains(new AuditEvent.Change("contact.email", mail, null)), "A旧邮箱迁移缺少精确审计");
-        ensure(day.getSpec().entries().stream().filter(event -> event.objectId().equals(single.parcelId()) && event.callsignId().equals(f.b()))
+        ensure(auditEntries.stream().filter(event -> event.objectId().equals(single.parcelId()) && event.callsignId().equals(f.b()))
             .noneMatch(event -> JsonUtils.objectToJson(event).contains(mail)), "B审计泄露A旧邮箱");
         return Map.of("legacyGroupMailRetained", true, "otherScopeLegacyMailExposed", false, "duplicatePhysicalMailRemoved", true, "tokenRetained", true);
     }
@@ -232,8 +233,8 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
         await(services(client).service().retryAudit(actor, null, id));
         ensure(!await(client.get(Parcel.class, id)).auditPending(), "跨实例待补未全部恢复");
         ensure(spec.equals(JsonUtils.objectToJson(await(client.get(Parcel.class, id)).getSpec())), "补记修改了包裹业务或令牌");
-        var day = await(client.get(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(pending.getFirst().occurredAt()))));
-        for (var event : pending) { ensure(day.getSpec().entries().stream().filter(value -> value.id().equals(event.id())).map(value -> value.withRecordedAt(null)).toList().equals(List.of(event.withRecordedAt(null))),
+        var auditEntries = await(AuditProbeSupport.entries(client, AuditWriter.dayOf(pending.getFirst().occurredAt())));
+        for (var event : pending) { ensure(auditEntries.stream().filter(value -> value.id().equals(event.id())).map(value -> value.withRecordedAt(null)).toList().equals(List.of(event.withRecordedAt(null))),
             "原事件身份、内容、操作者或时间未精确保留"); }
         return Map.of("durableInstanceEvents", 2, "exactOriginalEvents", true, "specAndTokensUnchanged", true, "sameJvmRecovery", true);
     }
@@ -265,8 +266,8 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
         var fresh = services(client).service();
         ensure(await(fresh.confirm(a)).confirmedAt().equals(originalA), "A自身恢复改变原确认时间");
         ensure(await(fresh.confirm(b)).confirmedAt().equals(originalB), "B恢复后重放改变原确认时间");
-        var day = await(client.get(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(pending.occurredAt()))));
-        ensure(day.getSpec().entries().stream().filter(event -> event.id().equals(pending.id())).map(event -> event.withRecordedAt(null)).toList().equals(List.of(pending.withRecordedAt(null))), "A事件未精确保留或重复追加");
+        var auditEntries = await(AuditProbeSupport.entries(client, AuditWriter.dayOf(pending.occurredAt())));
+        ensure(auditEntries.stream().filter(event -> event.id().equals(pending.id())).map(event -> event.withRecordedAt(null)).toList().equals(List.of(pending.withRecordedAt(null))), "A事件未精确保留或重复追加");
         return Map.of("otherConfirmedGroupReplayRejected", true, "pendingEventUnchanged", true,
             "originalGroupTimesRetained", true, "originalEventCount", 1, "sameJvmRecovery", true);
     }
@@ -330,19 +331,19 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
         var recovered = await(recall ? normal.recallCard(actor, null, parcelId, take) : normal.removeCard(actor, null, parcelId, move));
         ensure(!recovered.auditPending() && !await(client.get(Parcel.class, parcelId)).relatedCardIds().contains(cardId), "原命令恢复未完成审计或释放占用");
         var event = pending.pendingEvents().getFirst();
-        var day = await(client.get(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(event.occurredAt()))));
-        ensure(day.getSpec().entries().stream().filter(value -> value.id().equals(event.id())).count() == 1, "恢复重复写入同次事件");
+        var auditEntries = await(AuditProbeSupport.entries(client, AuditWriter.dayOf(event.occurredAt())));
+        ensure(auditEntries.stream().filter(value -> value.id().equals(event.id())).count() == 1, "恢复重复写入同次事件");
         return Map.of("membershipHeldUntilAuditComplete", true, "originalCommandRecovered", true, "eventCount", 1);
     }
 
     private Map<String, Object> voiding(Actor actor) {
         var f = qslScope(actor, "BG4X"); String cardId = f.cards().getFirst();
         var original = await(client.get(Card.class, cardId)); String qsoId = original.getSpec().qsoSnapshots().getFirst().qsoId();
-        var gate = gate(); var audit = new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()); var images = new CardImageService(client);
+        var gate = gate(); var audit = new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())); var images = new CardImageService(client);
         var stock = new StockService(client, callsigns, gate, audit, images);
         var before = await(stock.getBatch(actor, f.id(), original.getSpec().batchId()));
         var target = failing("audit", DailyAudit.class, true);
-        var broken = new CardService(target, callsigns, stock, gate, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations()), images,
+        var broken = new CardService(target, callsigns, stock, gate, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), images,
             com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations());
         var normal = new CardService(client, callsigns, stock, gate, audit, images,
             com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations());
@@ -384,7 +385,7 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
     private Scope scope(Actor actor) { return scope(actor, "BG4X"); }
     private Scope scope(Actor actor, String fullCall) {
         String id = await(callsigns.create(actor, new ApiModels.CreateInstance(requestId(), "BI1M601P"))).callsignId();
-        var gate = gate(); var audit = new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()); var images = new CardImageService(client);
+        var gate = gate(); var audit = new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())); var images = new CardImageService(client);
         var stock = new StockService(client, callsigns, gate, audit, images);
         var design = await(stock.createDesign(actor, id, new StockModels.CreateDesign(requestId(), "M601隔离卡款", null, CardDesign.Purpose.BOTH, null, true)));
         var batch = await(stock.createBatch(actor, id, new StockModels.CreateBatch(requestId(), design.cardDesignId(), "M601隔离批次", 10L, 10L)));
@@ -402,7 +403,7 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
     }
     private Scope qslScope(Actor actor, String fullCall) {
         String id = await(callsigns.create(actor, new ApiModels.CreateInstance(requestId(), "BI1M601P"))).callsignId();
-        var gate = gate(); var audit = new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()); var images = new CardImageService(client);
+        var gate = gate(); var audit = new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())); var images = new CardImageService(client);
         var stock = new StockService(client, callsigns, gate, audit, images);
         var design = await(stock.createDesign(actor, id, new StockModels.CreateDesign(requestId(), "M601 QSL主体核对", null, CardDesign.Purpose.QSL, null, true)));
         var batch = await(stock.createBatch(actor, id, new StockModels.CreateBatch(requestId(), design.cardDesignId(), "M601主体批次", 10L, 10L)));
@@ -418,7 +419,7 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
     }
 
     private Services services(ReactiveExtensionClient target) {
-        var gate = gate(); return new Services(new ParcelService(target, callsigns, gate, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations()), new CardPacking(target)), gate);
+        var gate = gate(); return new Services(new ParcelService(target, callsigns, gate, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new CardPacking(target)), gate);
     }
     private ReactiveExtensionClient failing(String writeMethod, Class<?> type, boolean after) {
         var armed = new AtomicBoolean(true);
@@ -438,7 +439,7 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
     }
     private ParcelModels.CardReference reference(String id) { return new ParcelModels.CardReference(id, await(client.get(Card.class, id)).getMetadata().getVersion()); }
     private static ParcelModels.PublicAccess publicAccess(Parcel p, Parcel.ConfirmationGroup g) { return new ParcelModels.PublicAccess(p.getMetadata().getName(), g.groupId(), g.token(), "ALL_RECEIVED"); }
-    private static CardOperations gate() { var gate = new CardOperations(); gate.indexesReady(); return gate; }
+    private static CardOperations gate() { var gate = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance()); gate.indexesReady(); return gate; }
     private static String requestId() { return UUID.randomUUID().toString(); }
     private static <T> T await(Mono<T> operation) { var value = operation.block(WAIT); if (value == null) { throw new ProbeFailure("平台操作未返回预期结果"); } return value; }
     private static void expectStatus(int code, Runnable action) { try { action.run(); } catch (ResponseStatusException error) { ensure(error.getStatusCode().value() == code, "服务拒绝状态与故障预期不一致"); return; } throw new ProbeFailure("预期服务拒绝但操作成功"); }

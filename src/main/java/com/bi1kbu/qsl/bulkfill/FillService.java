@@ -227,7 +227,7 @@ public class FillService {
         for (String qsoId : initial.getSpec().targetIds()) {
             if (!started) { return; }
             String itemId = itemId(id, qsoId);
-            operations.run(() -> client.get(FillTask.class, id)
+            operations.background(() -> client.get(FillTask.class, id)
                 .switchIfEmpty(Mono.error(conflict("补空任务已不存在"))).flatMap(task ->
                 access.actorFor(task.getRunner())
                     .switchIfEmpty(Mono.error(conflict("执行账号已不存在"))).flatMap(runner ->
@@ -236,7 +236,7 @@ public class FillService {
                         .flatMap(item -> processItem(task, runner, item))))).block();
         }
         if (!started) { return; }
-        operations.run(() -> client.get(FillTask.class, id)
+        operations.background(() -> client.get(FillTask.class, id)
             .switchIfEmpty(Mono.error(conflict("补空任务已不存在"))).flatMap(task ->
             access.actorFor(task.getRunner())
                 .switchIfEmpty(Mono.error(conflict("执行账号已不存在"))).flatMap(runner -> currentRunner(task, runner)
@@ -250,7 +250,7 @@ public class FillService {
     }
 
     private Mono<FillTask> pause(String id, Throwable failure) {
-        return operations.run(() -> client.get(FillTask.class, id).flatMap(task -> {
+        return operations.background(() -> client.get(FillTask.class, id).flatMap(task -> {
             if (task.getState() == FillTask.State.COMPLETED) { return Mono.just(task); }
             String previous = task.getState().name();
             task.setState(FillTask.State.PAUSED);

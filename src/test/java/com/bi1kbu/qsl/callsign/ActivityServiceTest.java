@@ -34,7 +34,7 @@ class ActivityServiceTest {
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
     private final CallsignService callsigns = mock(CallsignService.class);
-    private final CallsignOperations operations = new CallsignOperations();
+    private final CallsignOperations operations = new CallsignOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final AuditWriter writer = mock(AuditWriter.class);
     private final ActivityService service = new ActivityService(client, callsigns, operations, writer);
     private final Actor actor = new Actor("alice", false, true, true);

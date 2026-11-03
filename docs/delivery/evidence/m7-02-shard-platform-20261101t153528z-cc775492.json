@@ -1,0 +1,236 @@
+{
+  "runId": "20261101t153528z-cc775492",
+  "artifactSha256": "55826682eff9d36c6f6581a50600f766b055ef4ca700b31c4b149e642f582086",
+  "results": {
+    "rolling-retention": {
+      "status": 200,
+      "seconds": 36.75947260000976,
+      "report": {
+        "passed": true,
+        "checks": [
+          "missing policy defaults to forever without creating storage",
+          "native event index finds sealed and legacy events; rolling count/UTF-8 size and oversized contents verified",
+          "legacy document remains byte-equivalent after new writes and retries",
+          "actual UTC write day selects shard and original date is preserved",
+          "native scalar occurrence-date bounds locates later shards and filters scope before totals",
+          "pagination does not include other instance or site entries",
+          "expiry index counts seven legacy/rolling shards from two older UTC days and protects today",
+          "Halo deletion and garbage collection physically remove only the seven expired test shards",
+          "cleanup progress does not overwrite policy modifier or modification time",
+          "queries use only retained shards even when their events have old operation dates",
+          "native schema accepts earliest supported date and zero-candidate cleanup preserves all shards",
+          "QSO/card/parcel/inventory/import/fill/build tasks and per-item results byte-equivalent",
+          "live default policy unchanged by isolated probe"
+        ],
+        "count": 13
+      }
+    },
+    "audit-concurrency-recovery": {
+      "status": 500,
+      "seconds": 4.94481960000121,
+      "report": {
+        "runId": "3b831aa8-fee7-463d-bf2c-a09340619ea3",
+        "scope": "Halo 2.23.2 single-instance real Extension audit probe; service recovery is not a process restart",
+        "executedBy": "m702-admin",
+        "startedAt": "2026-11-01T15:40:01.991578815Z",
+        "finishedAt": "2026-11-01T15:40:06.829476130Z",
+        "passed": false,
+        "checks": [
+          {
+            "name": "platform-first-day-concurrent-create",
+            "passed": true,
+            "startedAt": "2026-11-01T15:40:02.289671847Z",
+            "finishedAt": "2026-11-01T15:40:02.389230451Z",
+            "evidence": {
+              "callsignId": "instance-d61f30d3-4bf8-3dd6-832f-d021bce223c3",
+              "batchId": "card-batch-b64227f1-ad5f-3c1f-a306-c888c6fb2753",
+              "entries": 2,
+              "date": "1929-04-23",
+              "independentServiceInstances": 2,
+              "documentId": "audit-1929-04-23-0000000001"
+            }
+          },
+          {
+            "name": "platform-concurrent-cas-append",
+            "passed": true,
+            "startedAt": "2026-11-01T15:40:02.389680690Z",
+            "finishedAt": "2026-11-01T15:40:02.557942282Z",
+            "evidence": {
+              "callsignId": "instance-d61f30d3-4bf8-3dd6-832f-d021bce223c3",
+              "observedOptimisticConflicts": 6,
+              "batchId": "card-batch-b64227f1-ad5f-3c1f-a306-c888c6fb2753",
+              "entries": 5,
+              "date": "1960-06-16",
+              "independentServiceInstances": 4
+            }
+          },
+          {
+            "name": "platform-idempotent-append",
+            "passed": true,
+            "startedAt": "2026-11-01T15:40:02.558429332Z",
+            "finishedAt": "2026-11-01T15:40:02.597609216Z",
+            "evidence": {
+              "callsignId": "instance-d61f30d3-4bf8-3dd6-832f-d021bce223c3",
+              "eventId": "m0-audit-probe-2398ab8d-e8f7-4e58-b78b-165c219e5c9d",
+              "occurrences": 1,
+              "batchId": "card-batch-b64227f1-ad5f-3c1f-a306-c888c6fb2753",
+              "differentPayloadStatus": 409,
+              "date": "1912-09-24"
+            }
+          },
+          {
+            "name": "platform-stale-day-version",
+            "passed": true,
+            "startedAt": "2026-11-01T15:40:02.597918011Z",
+            "finishedAt": "2026-11-01T15:40:02.627172733Z",
+            "evidence": {
+              "failureType": "org.springframework.dao.OptimisticLockingFailureException",
+              "batchId": "card-batch-b64227f1-ad5f-3c1f-a306-c888c6fb2753",
+              "entries": 2,
+              "callsignId": "instance-d61f30d3-4bf8-3dd6-832f-d021bce223c3",
+              "date": "1927-12-16"
+            }
+          },
+          {
+            "name": "platform-utc-day-boundaries",
+            "passed": true,
+            "startedAt": "2026-11-01T15:40:02.627749111Z",
+            "finishedAt": "2026-11-01T15:40:02.666329809Z",
+            "evidence": {
+              "secondDate": "1937-03-23",
+              "before": "1937-03-22T23:59:59Z",
+              "firstDate": "1937-03-22",
+              "after": "1937-03-23T00:00:00Z",
+              "zone": "UTC",
+              "shanghaiMidnightKeepsUtcDay": true,
+              "callsignId": "instance-d61f30d3-4bf8-3dd6-832f-d021bce223c3",
+              "batchId": "card-batch-b64227f1-ad5f-3c1f-a306-c888c6fb2753"
+            }
+          },
+          {
+            "name": "platform-delayed-utc-day-append",
+            "passed": true,
+            "startedAt": "2026-11-01T15:40:02.666627601Z",
+            "finishedAt": "2026-11-01T15:40:02.689235873Z",
+            "evidence": {
+              "writeDate": "1993-04-03",
+              "occurredAt": "1993-04-02T23:59:59Z",
+              "eventId": "m0-audit-probe-68a836e2-3f6d-44e0-a62b-5771b96879cc",
+              "occurrencesAfterRetry": 1,
+              "originalDate": "1993-04-02",
+              "callsignId": "instance-d61f30d3-4bf8-3dd6-832f-d021bce223c3",
+              "batchId": "card-batch-b64227f1-ad5f-3c1f-a306-c888c6fb2753"
+            }
+          },
+          {
+            "name": "day-append-before_write",
+            "passed": true,
+            "startedAt": "2026-11-01T15:40:02.689805949Z",
+            "finishedAt": "2026-11-01T15:40:02.701016106Z",
+            "evidence": {
+              "occurrencesAtFailure": 0,
+              "eventId": "m0-audit-probe-0a1cd8a2-781a-4c6e-8107-b790b1bbf493",
+              "fault": "BEFORE_WRITE",
+              "occurrencesAfterRetry": 1,
+              "callsignId": "instance-d61f30d3-4bf8-3dd6-832f-d021bce223c3",
+              "batchId": "card-batch-b64227f1-ad5f-3c1f-a306-c888c6fb2753",
+              "date": "1931-08-10"
+            }
+          },
+          {
+            "name": "card-pending-before_write",
+            "passed": true,
+            "startedAt": "2026-11-01T15:40:02.701397224Z",
+            "finishedAt": "2026-11-01T15:40:03.770028992Z",
+            "evidence": {
+              "batchId": "card-batch-6595b5c1-7c81-3e00-a49a-9019394e9541",
+              "businessFieldsUnchangedByRetry": true,
+              "eventId": "card-cae5c55d-7432-3fb5-890a-d3125f84b749:create",
+              "newBusinessWhilePendingStatus": 409,
+              "injectedFailure": "org.springframework.web.server.ResponseStatusException: 503 SERVICE_UNAVAILABLE \"卡片业务已保存，审计追加或确认失败；请查询卡片状态并补记，勿重新建卡\" <- org.springframework.web.server.ResponseStatusException: 503 SERVICE_UNAVAILABLE \"日审计写入失败；写入业务请检查待补审计，重要读取未返回内容\" <- java.lang.IllegalStateException: M0 audit probe: failure before DB write",
+              "fault": "BEFORE_WRITE",
+              "occurrencesAtFailure": 0,
+              "occurrencesAfterRetry": 1,
+              "cardId": "card-cae5c55d-7432-3fb5-890a-d3125f84b749",
+              "callsignId": "instance-20806a9b-0157-3f01-8f9d-e4571a8e37d6"
+            }
+          },
+          {
+            "name": "card-ack-before_write",
+            "passed": true,
+            "startedAt": "2026-11-01T15:40:03.770875353Z",
+            "finishedAt": "2026-11-01T15:40:04.524835976Z",
+            "evidence": {
+              "fault": "BEFORE_WRITE",
+              "pendingAtFailure": true,
+              "occurrencesAfterRetry": 1,
+              "cardId": "card-47ccb83e-92bd-303c-8101-4843f17453d0",
+              "recovery": "fresh service state; actual process restart is checked separately",
+              "eventId": "card-47ccb83e-92bd-303c-8101-4843f17453d0:create",
+              "callsignId": "instance-75800d43-47a9-37dc-b343-5e09f584cdee",
+              "batchId": "card-batch-bd072cab-5fe2-36e2-8368-fa3d49852b17"
+            }
+          },
+          {
+            "name": "day-append-after_commit",
+            "passed": true,
+            "startedAt": "2026-11-01T15:40:04.524849580Z",
+            "finishedAt": "2026-11-01T15:40:04.545701511Z",
+            "evidence": {
+              "occurrencesAtFailure": 1,
+              "eventId": "m0-audit-probe-7c00df05-9d8b-4e93-9f4a-278b2ae22536",
+              "fault": "AFTER_COMMIT",
+              "occurrencesAfterRetry": 1,
+              "callsignId": "instance-d61f30d3-4bf8-3dd6-832f-d021bce223c3",
+              "batchId": "card-batch-b64227f1-ad5f-3c1f-a306-c888c6fb2753",
+              "date": "1990-12-14"
+            }
+          },
+          {
+            "name": "card-pending-after_commit",
+            "passed": true,
+            "startedAt": "2026-11-01T15:40:04.545714915Z",
+            "finishedAt": "2026-11-01T15:40:05.416844773Z",
+            "evidence": {
+              "batchId": "card-batch-e08ab16b-9a86-36aa-b944-df65106561aa",
+              "businessFieldsUnchangedByRetry": true,
+              "eventId": "card-17296016-8c88-3649-88fd-bc046cfd19a1:create",
+              "newBusinessWhilePendingStatus": 409,
+              "injectedFailure": "org.springframework.web.server.ResponseStatusException: 503 SERVICE_UNAVAILABLE \"卡片业务已保存，审计追加或确认失败；请查询卡片状态并补记，勿重新建卡\" <- org.springframework.web.server.ResponseStatusException: 503 SERVICE_UNAVAILABLE \"日审计写入失败；写入业务请检查待补审计，重要读取未返回内容\" <- java.lang.IllegalStateException: M0 audit probe: acknowledgement lost after actual commit",
+              "fault": "AFTER_COMMIT",
+              "occurrencesAtFailure": 1,
+              "occurrencesAfterRetry": 1,
+              "cardId": "card-17296016-8c88-3649-88fd-bc046cfd19a1",
+              "callsignId": "instance-953aae0a-a8c7-3825-bb4b-51e0ee0b915a"
+            }
+          },
+          {
+            "name": "card-ack-after_commit",
+            "passed": true,
+            "startedAt": "2026-11-01T15:40:05.416856877Z",
+            "finishedAt": "2026-11-01T15:40:06.196825020Z",
+            "evidence": {
+              "fault": "AFTER_COMMIT",
+              "pendingAtFailure": false,
+              "occurrencesAfterRetry": 1,
+              "cardId": "card-e7c4c1a6-d1b6-3a72-aec6-135a4482f1f4",
+              "recovery": "fresh service state; actual process restart is checked separately",
+              "eventId": "card-e7c4c1a6-d1b6-3a72-aec6-135a4482f1f4:create",
+              "callsignId": "instance-4d455f66-56c1-36cb-953a-e2d6db921b64",
+              "batchId": "card-batch-a60f0768-1f3f-3ab3-988b-9922e9cf6a71"
+            }
+          },
+          {
+            "name": "card-field-changes-and-read-separation",
+            "passed": false,
+            "startedAt": "2026-11-01T15:40:06.197238948Z",
+            "finishedAt": "2026-11-01T15:40:06.829410710Z",
+            "evidence": {},
+            "errorType": "java.lang.IndexOutOfBoundsException",
+            "errorMessage": "java.lang.IndexOutOfBoundsException: Source emitted more than one item"
+          }
+        ]
+      }
+    }
+  }
+}

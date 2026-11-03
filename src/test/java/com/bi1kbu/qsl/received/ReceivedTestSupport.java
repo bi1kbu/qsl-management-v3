@@ -5,7 +5,7 @@ public final class ReceivedTestSupport {
     private ReceivedTestSupport() { }
 
     public static ReceivedOperations readyOperations() {
-        var operations = new ReceivedOperations();
+        var operations = new ReceivedOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
         return operations;
     }

@@ -50,10 +50,10 @@ class ReceivedServiceTest {
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
     private final CallsignService callsigns = mock(CallsignService.class);
-    private final ReceivedOperations operations = new ReceivedOperations();
+    private final ReceivedOperations operations = new ReceivedOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final AuditWriter audit = mock(AuditWriter.class);
     private final ReceivedImages images = mock(ReceivedImages.class);
-    private final CardOperations cardOperations = new CardOperations();
+    private final CardOperations cardOperations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final ReceivedService service = new ReceivedService(client, callsigns, operations, audit, images,
         cardOperations, new ReceivedCardLinks(client, callsigns));
     private final Actor actor = new Actor("alice", false, true, true);

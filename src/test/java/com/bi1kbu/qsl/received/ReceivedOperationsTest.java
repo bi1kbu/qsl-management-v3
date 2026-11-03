@@ -33,7 +33,7 @@ class ReceivedOperationsTest {
 
     @Test
     void unreadyStoppedAndUnknownWriteResultBlockIndexDecisionsUntilRebuilt() {
-        var gate = new ReceivedOperations();
+        var gate = new ReceivedOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         assertStatus(503, () -> gate.run(() -> Mono.just("unexpected")).block());
         gate.indexesReady();
         var source = Sinks.<String>one();
@@ -64,7 +64,7 @@ class ReceivedOperationsTest {
     }
 
     private static ReceivedOperations ready() {
-        var gate = new ReceivedOperations();
+        var gate = new ReceivedOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         gate.indexesReady();
         return gate;
     }

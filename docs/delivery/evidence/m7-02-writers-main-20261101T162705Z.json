@@ -1,0 +1,126 @@
+{
+  "runId": "20261101t155036z-0bf4f8ea",
+  "scenario": "writers-main",
+  "writers": 5,
+  "writesPerPerson": 20,
+  "thinkSeconds": 0,
+  "previous": 10000,
+  "backgroundImportRows": 0,
+  "mainInstance": true,
+  "passed": true,
+  "writerWallSeconds": 17.37235540000256,
+  "submissionLatency": {
+    "samples": 100,
+    "medianMs": 813.223,
+    "p95Ms": 1260.17,
+    "maximumMs": 1566.015
+  },
+  "successfulResponses": 100,
+  "failedResponses": 0,
+  "perWriter": [
+    {
+      "samples": 20,
+      "medianMs": 805.873,
+      "p95Ms": 1143.842,
+      "maximumMs": 1260.17,
+      "writer": 0,
+      "success": 20
+    },
+    {
+      "samples": 20,
+      "medianMs": 822.242,
+      "p95Ms": 1311.045,
+      "maximumMs": 1315.443,
+      "writer": 1,
+      "success": 20
+    },
+    {
+      "samples": 20,
+      "medianMs": 824.808,
+      "p95Ms": 1296.062,
+      "maximumMs": 1566.015,
+      "writer": 2,
+      "success": 20
+    },
+    {
+      "samples": 20,
+      "medianMs": 822.044,
+      "p95Ms": 1077.457,
+      "maximumMs": 1155.019,
+      "writer": 3,
+      "success": 20
+    },
+    {
+      "samples": 20,
+      "medianMs": 827.993,
+      "p95Ms": 1137.698,
+      "maximumMs": 1282.317,
+      "writer": 4,
+      "success": 20
+    }
+  ],
+  "actualTotal": 10100,
+  "qsoAuditEvents": 10100,
+  "importProgress": [],
+  "resources": {
+    "intervalSeconds": 5,
+    "samples": [
+      {
+        "at": "2026-11-01T16:27:05.517069+00:00",
+        "containerCurrentBytes": 623185920,
+        "containerPeakSinceBootBytes": 665440256,
+        "processHwmKiB": 682512,
+        "processRssKiB": 644416,
+        "databaseFileBytes": 98095104,
+        "cpuUsageMicroseconds": 62861328,
+        "cpuThrottledPeriods": 127,
+        "cpuThrottledMicroseconds": 4731547
+      },
+      {
+        "at": "2026-11-01T16:27:10.925199+00:00",
+        "containerCurrentBytes": 626184192,
+        "containerPeakSinceBootBytes": 665440256,
+        "processHwmKiB": 682512,
+        "processRssKiB": 644812,
+        "databaseFileBytes": 98095104,
+        "cpuUsageMicroseconds": 73542885,
+        "cpuThrottledPeriods": 177,
+        "cpuThrottledMicroseconds": 6097826
+      },
+      {
+        "at": "2026-11-01T16:27:16.248606+00:00",
+        "containerCurrentBytes": 627658752,
+        "containerPeakSinceBootBytes": 665440256,
+        "processHwmKiB": 682512,
+        "processRssKiB": 647948,
+        "databaseFileBytes": 98095104,
+        "cpuUsageMicroseconds": 84138463,
+        "cpuThrottledPeriods": 230,
+        "cpuThrottledMicroseconds": 7738184
+      },
+      {
+        "at": "2026-11-01T16:27:21.593963+00:00",
+        "containerCurrentBytes": 628584448,
+        "containerPeakSinceBootBytes": 665440256,
+        "processHwmKiB": 682512,
+        "processRssKiB": 648408,
+        "databaseFileBytes": 98095104,
+        "cpuUsageMicroseconds": 95037792,
+        "cpuThrottledPeriods": 285,
+        "cpuThrottledMicroseconds": 9537139
+      },
+      {
+        "at": "2026-11-01T16:27:27.007935+00:00",
+        "containerCurrentBytes": 632057856,
+        "containerPeakSinceBootBytes": 665440256,
+        "processHwmKiB": 682512,
+        "processRssKiB": 652624,
+        "databaseFileBytes": 98095104,
+        "cpuUsageMicroseconds": 103127406,
+        "cpuThrottledPeriods": 312,
+        "cpuThrottledMicroseconds": 10179657
+      }
+    ],
+    "errors": []
+  }
+}

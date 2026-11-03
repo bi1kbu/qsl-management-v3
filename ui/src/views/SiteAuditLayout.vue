@@ -7,11 +7,12 @@ import { auditApi } from '../audit-api'
 import RequestState from '../components/RequestState.vue'
 import TimeDisplaySwitch from '../components/TimeDisplaySwitch.vue'
 import { useScopedRequest } from '../use-scoped-request'
+import { auditContextRouteKey } from '../audit-query'
 
 const route = useRoute()
 const scope = useScopedRequest<Awaited<ReturnType<typeof auditApi.instances>>>()
 const load = () => scope.run(auditApi.instances)
-watch(() => route.fullPath, load, { immediate: true, flush: 'sync' })
+watch(() => auditContextRouteKey(route), load, { immediate: true, flush: 'sync' })
 function accessDenied(failure: RequestFailure) {
   scope.clear()
   scope.failure.value = failure

@@ -5,6 +5,7 @@ import static run.halo.app.extension.index.query.Queries.equal;
 import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.audit.AuditProbeSupport;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.audit.DailyAudit;
 import com.bi1kbu.qsl.callsign.CallsignService;
@@ -304,9 +305,9 @@ public class M4RelationsProbeEndpoint implements CustomEndpoint {
     }
 
     private Services services(ReactiveExtensionClient target) {
-        var operations = new CardOperations();
+        var operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
-        var audit = new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations());
+        var audit = new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance()));
         var images = new CardImageService(target);
         var stock = new StockService(target, callsigns, operations, audit, images);
         return new Services(stock, new CardService(target, callsigns, stock, operations, audit, images,
@@ -337,8 +338,8 @@ public class M4RelationsProbeEndpoint implements CustomEndpoint {
 
     private List<AuditEvent> events(String cardId, String action) {
         var card = await(client.get(Card.class, cardId));
-        var day = await(client.get(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(card.getSpec().createdAt()))));
-        return day.getSpec().entries().stream()
+        var auditEntries = await(AuditProbeSupport.entries(client, AuditWriter.dayOf(card.getSpec().createdAt())));
+        return auditEntries.stream()
             .filter(event -> event.objectId().equals(cardId) && event.action().equals(action)).toList();
     }
 

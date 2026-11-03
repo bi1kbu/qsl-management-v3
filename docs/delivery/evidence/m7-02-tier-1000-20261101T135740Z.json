@@ -1,0 +1,34 @@
+{
+  "runId": "20261101t135113z-5cd86a4a",
+  "target": 1000,
+  "previous": 0,
+  "concurrentReaders": 0,
+  "passed": false,
+  "input": {
+    "rows": 1000,
+    "bytes": 203523,
+    "sha256": "1e5d84dbc2e50cb0553287b12c3af064c1019af4bd783670c693b445c831a6b1"
+  },
+  "batchId": "import-7704303e-2854-3b9d-a766-dad353eb8174",
+  "uploadSeconds": 0.6446928000077605,
+  "previewSeconds": 1.0164244000043254,
+  "error": {
+    "type": "AssertionError",
+    "message": "Generated ADI header lacked required introductory text; preview rejected all rows; confirm rejected before QSO writes. Generator corrected, original draft retained."
+  },
+  "resources": {
+    "intervalSeconds": 5,
+    "samples": [
+      {
+        "at": "2026-11-01T13:57:40.218363+00:00",
+        "containerCurrentBytes": 350818304,
+        "containerPeakSinceBootBytes": 371396608,
+        "processHwmKiB": 395780,
+        "processRssKiB": 377080,
+        "databaseFileBytes": 2670592
+      }
+    ],
+    "errors": []
+  },
+  "failureCategory": "test-data-generation"
+}

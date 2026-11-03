@@ -1,0 +1,1201 @@
+{
+  "runId": "20261101t135113z-5cd86a4a",
+  "target": 1000,
+  "previous": 0,
+  "concurrentReaders": 0,
+  "passed": false,
+  "input": {
+    "rows": 1000,
+    "bytes": 203556,
+    "sha256": "2c37344b0ce2138bdb75f570e099524f3dc8c866628091c7f49d0b3bafdc41d1"
+  },
+  "batchId": "import-c3ee508f-841f-3e6f-827f-557c9bfde4fd",
+  "uploadSeconds": 0.5540374999982305,
+  "previewSeconds": 0.8520534999843221,
+  "confirmResponseSeconds": 0.8753196999896318,
+  "confirmToObservedCompleteSeconds": 246.4872290000203,
+  "totalSeconds": 247.9022438999964,
+  "progress": [
+    {
+      "seconds": 1.1135007000120822,
+      "state": "PREPARING",
+      "counts": {
+        "READY": 0,
+        "INVALID": 0,
+        "IMPORTED": 0,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 6.291665199998533,
+      "state": "PREPARING",
+      "counts": {
+        "READY": 80,
+        "INVALID": 0,
+        "IMPORTED": 0,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 11.363699500012444,
+      "state": "PREPARING",
+      "counts": {
+        "READY": 175,
+        "INVALID": 0,
+        "IMPORTED": 0,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 16.417352200020105,
+      "state": "PREPARING",
+      "counts": {
+        "READY": 335,
+        "INVALID": 0,
+        "IMPORTED": 0,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 21.488802600011695,
+      "state": "PREPARING",
+      "counts": {
+        "READY": 496,
+        "INVALID": 0,
+        "IMPORTED": 0,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 26.581579399993643,
+      "state": "PREPARING",
+      "counts": {
+        "READY": 726,
+        "INVALID": 0,
+        "IMPORTED": 0,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 31.68926109999302,
+      "state": "PREPARING",
+      "counts": {
+        "READY": 949,
+        "INVALID": 0,
+        "IMPORTED": 0,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 36.871597399993334,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 976,
+        "INVALID": 0,
+        "IMPORTED": 24,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 41.99795869999798,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 953,
+        "INVALID": 0,
+        "IMPORTED": 47,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 47.06971050001448,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 924,
+        "INVALID": 0,
+        "IMPORTED": 76,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 52.16480890000821,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 893,
+        "INVALID": 0,
+        "IMPORTED": 107,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 57.30765980001888,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 862,
+        "INVALID": 0,
+        "IMPORTED": 138,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 62.45089940002072,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 836,
+        "INVALID": 0,
+        "IMPORTED": 164,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 67.5793868000037,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 811,
+        "INVALID": 0,
+        "IMPORTED": 189,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 72.69025549999787,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 791,
+        "INVALID": 0,
+        "IMPORTED": 209,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 77.86470599999302,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 772,
+        "INVALID": 0,
+        "IMPORTED": 228,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 82.92558919999283,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 753,
+        "INVALID": 0,
+        "IMPORTED": 247,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 88.00613080000039,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 732,
+        "INVALID": 0,
+        "IMPORTED": 268,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 93.19268890001695,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 712,
+        "INVALID": 0,
+        "IMPORTED": 288,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 98.24965159999556,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 672,
+        "INVALID": 0,
+        "IMPORTED": 328,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 103.32885010002065,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 635,
+        "INVALID": 0,
+        "IMPORTED": 365,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 108.4232605000143,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 598,
+        "INVALID": 0,
+        "IMPORTED": 402,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 113.44834590001847,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 564,
+        "INVALID": 0,
+        "IMPORTED": 436,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 118.47517980000703,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 531,
+        "INVALID": 0,
+        "IMPORTED": 469,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 123.62533159999293,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 500,
+        "INVALID": 0,
+        "IMPORTED": 500,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 128.72357309999643,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 471,
+        "INVALID": 0,
+        "IMPORTED": 529,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 133.74418969999533,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 443,
+        "INVALID": 0,
+        "IMPORTED": 557,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 138.76773710001726,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 417,
+        "INVALID": 0,
+        "IMPORTED": 583,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 143.80239460000303,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 391,
+        "INVALID": 0,
+        "IMPORTED": 609,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 148.98289149999619,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 366,
+        "INVALID": 0,
+        "IMPORTED": 634,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 154.16180570001598,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 343,
+        "INVALID": 0,
+        "IMPORTED": 657,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 159.22595330001786,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 320,
+        "INVALID": 0,
+        "IMPORTED": 680,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 164.28111120001995,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 297,
+        "INVALID": 0,
+        "IMPORTED": 703,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 169.3860313000041,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 275,
+        "INVALID": 0,
+        "IMPORTED": 725,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 174.4172601000173,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 253,
+        "INVALID": 0,
+        "IMPORTED": 747,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 179.49813550000545,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 232,
+        "INVALID": 0,
+        "IMPORTED": 768,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 184.69002660000115,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 211,
+        "INVALID": 0,
+        "IMPORTED": 789,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 189.7875971000176,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 191,
+        "INVALID": 0,
+        "IMPORTED": 809,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 194.90947879999294,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 171,
+        "INVALID": 0,
+        "IMPORTED": 829,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 199.99514100002125,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 152,
+        "INVALID": 0,
+        "IMPORTED": 848,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 205.08117530000163,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 133,
+        "INVALID": 0,
+        "IMPORTED": 867,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 210.2168731999991,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 114,
+        "INVALID": 0,
+        "IMPORTED": 886,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 215.53365220001433,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 95,
+        "INVALID": 0,
+        "IMPORTED": 905,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 220.74831369999447,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 77,
+        "INVALID": 0,
+        "IMPORTED": 923,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 225.89841740002157,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 59,
+        "INVALID": 0,
+        "IMPORTED": 941,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 231.14219480002066,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 41,
+        "INVALID": 0,
+        "IMPORTED": 959,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 236.23567749999347,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 24,
+        "INVALID": 0,
+        "IMPORTED": 976,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 241.44084490000387,
+      "state": "RUNNING",
+      "counts": {
+        "READY": 7,
+        "INVALID": 0,
+        "IMPORTED": 993,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "seconds": 246.48713660001522,
+      "state": "COMPLETED",
+      "counts": {
+        "READY": 0,
+        "INVALID": 0,
+        "IMPORTED": 1000,
+        "REVIEW": 0,
+        "FAILED": 0,
+        "MERGED": 0,
+        "DUPLICATE": 0,
+        "SKIPPED": 0
+      }
+    }
+  ],
+  "finalCounts": {
+    "READY": 0,
+    "INVALID": 0,
+    "IMPORTED": 1000,
+    "REVIEW": 0,
+    "FAILED": 0,
+    "MERGED": 0,
+    "DUPLICATE": 0,
+    "SKIPPED": 0
+  },
+  "queries": {
+    "first": {
+      "samples": 20,
+      "medianMs": 43.897,
+      "p95Ms": 68.432,
+      "maximumMs": 72.584,
+      "firstRequest": {
+        "milliseconds": 66.64039997849613,
+        "responseBytes": 33404
+      },
+      "matched": 1000
+    },
+    "middle": {
+      "samples": 20,
+      "medianMs": 37.318,
+      "p95Ms": 45.246,
+      "maximumMs": 58.171,
+      "firstRequest": {
+        "milliseconds": 38.32280001370236,
+        "responseBytes": 33404
+      },
+      "matched": 1000
+    },
+    "last": {
+      "samples": 20,
+      "medianMs": 41.145,
+      "p95Ms": 48.049,
+      "maximumMs": 59.52,
+      "firstRequest": {
+        "milliseconds": 55.12929998803884,
+        "responseBytes": 33375
+      },
+      "matched": 1000
+    },
+    "modeBand": {
+      "samples": 20,
+      "medianMs": 36.429,
+      "p95Ms": 49.015,
+      "maximumMs": 54.546,
+      "firstRequest": {
+        "milliseconds": 36.07719999854453,
+        "responseBytes": 33402
+      },
+      "matched": 500
+    },
+    "exactCall": {
+      "samples": 20,
+      "medianMs": 40.518,
+      "p95Ms": 67.707,
+      "maximumMs": 87.841,
+      "firstRequest": {
+        "milliseconds": 38.169699982972816,
+        "responseBytes": 16720
+      },
+      "matched": 10
+    },
+    "date": {
+      "samples": 20,
+      "medianMs": 36.225,
+      "p95Ms": 78.079,
+      "maximumMs": 99.341,
+      "firstRequest": {
+        "milliseconds": 66.63409998873249,
+        "responseBytes": 33404
+      },
+      "matched": 1000
+    },
+    "empty": {
+      "samples": 20,
+      "medianMs": 26.686,
+      "p95Ms": 34.999,
+      "maximumMs": 45.012,
+      "firstRequest": {
+        "milliseconds": 25.727700005518273,
+        "responseBytes": 41
+      },
+      "matched": 0
+    }
+  },
+  "error": {
+    "type": "RuntimeError",
+    "message": "GET /apis/qsl.halo.run/v1alpha1/dailyaudits?page=1&size=100: HTTP 403; details saved privately"
+  },
+  "resources": {
+    "intervalSeconds": 5,
+    "samples": [
+      {
+        "at": "2026-11-01T13:58:39.074023+00:00",
+        "containerCurrentBytes": 357462016,
+        "containerPeakSinceBootBytes": 371396608,
+        "processHwmKiB": 395780,
+        "processRssKiB": 383188,
+        "databaseFileBytes": 3067904
+      },
+      {
+        "at": "2026-11-01T13:58:44.610587+00:00",
+        "containerCurrentBytes": 364396544,
+        "containerPeakSinceBootBytes": 371396608,
+        "processHwmKiB": 395780,
+        "processRssKiB": 389052,
+        "databaseFileBytes": 4026368
+      },
+      {
+        "at": "2026-11-01T13:58:49.932844+00:00",
+        "containerCurrentBytes": 372375552,
+        "containerPeakSinceBootBytes": 383938560,
+        "processHwmKiB": 405500,
+        "processRssKiB": 396364,
+        "databaseFileBytes": 4599808
+      },
+      {
+        "at": "2026-11-01T13:58:55.410462+00:00",
+        "containerCurrentBytes": 374263808,
+        "containerPeakSinceBootBytes": 393891840,
+        "processHwmKiB": 415636,
+        "processRssKiB": 397536,
+        "databaseFileBytes": 5361664
+      },
+      {
+        "at": "2026-11-01T13:59:00.882144+00:00",
+        "containerCurrentBytes": 376463360,
+        "containerPeakSinceBootBytes": 393891840,
+        "processHwmKiB": 415636,
+        "processRssKiB": 397896,
+        "databaseFileBytes": 6258688
+      },
+      {
+        "at": "2026-11-01T13:59:06.424787+00:00",
+        "containerCurrentBytes": 383545344,
+        "containerPeakSinceBootBytes": 393891840,
+        "processHwmKiB": 415636,
+        "processRssKiB": 404064,
+        "databaseFileBytes": 7487488
+      },
+      {
+        "at": "2026-11-01T13:59:11.932140+00:00",
+        "containerCurrentBytes": 388886528,
+        "containerPeakSinceBootBytes": 393891840,
+        "processHwmKiB": 415636,
+        "processRssKiB": 407716,
+        "databaseFileBytes": 8843264
+      },
+      {
+        "at": "2026-11-01T13:59:17.335460+00:00",
+        "containerCurrentBytes": 396754944,
+        "containerPeakSinceBootBytes": 412033024,
+        "processHwmKiB": 427972,
+        "processRssKiB": 408464,
+        "databaseFileBytes": 12992512
+      },
+      {
+        "at": "2026-11-01T13:59:22.914724+00:00",
+        "containerCurrentBytes": 413945856,
+        "containerPeakSinceBootBytes": 415244288,
+        "processHwmKiB": 427972,
+        "processRssKiB": 420224,
+        "databaseFileBytes": 20238336
+      },
+      {
+        "at": "2026-11-01T13:59:28.437891+00:00",
+        "containerCurrentBytes": 434106368,
+        "containerPeakSinceBootBytes": 435232768,
+        "processHwmKiB": 428204,
+        "processRssKiB": 428204,
+        "databaseFileBytes": 32894976
+      },
+      {
+        "at": "2026-11-01T13:59:33.781949+00:00",
+        "containerCurrentBytes": 457183232,
+        "containerPeakSinceBootBytes": 458543104,
+        "processHwmKiB": 441588,
+        "processRssKiB": 433912,
+        "databaseFileBytes": 49930240
+      },
+      {
+        "at": "2026-11-01T13:59:39.049079+00:00",
+        "containerCurrentBytes": 505417728,
+        "containerPeakSinceBootBytes": 507006976,
+        "processHwmKiB": 465568,
+        "processRssKiB": 461624,
+        "databaseFileBytes": 69103616
+      },
+      {
+        "at": "2026-11-01T13:59:44.371293+00:00",
+        "containerCurrentBytes": 540332032,
+        "containerPeakSinceBootBytes": 542416896,
+        "processHwmKiB": 481520,
+        "processRssKiB": 476036,
+        "databaseFileBytes": 88760320
+      },
+      {
+        "at": "2026-11-01T13:59:49.688987+00:00",
+        "containerCurrentBytes": 594886656,
+        "containerPeakSinceBootBytes": 596164608,
+        "processHwmKiB": 506816,
+        "processRssKiB": 506816,
+        "databaseFileBytes": 110944256
+      },
+      {
+        "at": "2026-11-01T13:59:54.937513+00:00",
+        "containerCurrentBytes": 646283264,
+        "containerPeakSinceBootBytes": 647643136,
+        "processHwmKiB": 538580,
+        "processRssKiB": 536648,
+        "databaseFileBytes": 131502080
+      },
+      {
+        "at": "2026-11-01T14:00:00.273207+00:00",
+        "containerCurrentBytes": 701214720,
+        "containerPeakSinceBootBytes": 709373952,
+        "processHwmKiB": 577144,
+        "processRssKiB": 571064,
+        "databaseFileBytes": 151171072
+      },
+      {
+        "at": "2026-11-01T14:00:05.561191+00:00",
+        "containerCurrentBytes": 755380224,
+        "containerPeakSinceBootBytes": 759889920,
+        "processHwmKiB": 610796,
+        "processRssKiB": 598476,
+        "databaseFileBytes": 176115712
+      },
+      {
+        "at": "2026-11-01T14:00:10.843790+00:00",
+        "containerCurrentBytes": 801304576,
+        "containerPeakSinceBootBytes": 802394112,
+        "processHwmKiB": 615136,
+        "processRssKiB": 615136,
+        "databaseFileBytes": 203378688
+      },
+      {
+        "at": "2026-11-01T14:00:16.176780+00:00",
+        "containerCurrentBytes": 930414592,
+        "containerPeakSinceBootBytes": 935436288,
+        "processHwmKiB": 707088,
+        "processRssKiB": 685652,
+        "databaseFileBytes": 240996352
+      },
+      {
+        "at": "2026-11-01T14:00:21.321253+00:00",
+        "containerCurrentBytes": 1030160384,
+        "containerPeakSinceBootBytes": 1031512064,
+        "processHwmKiB": 740792,
+        "processRssKiB": 740792,
+        "databaseFileBytes": 301817856
+      },
+      {
+        "at": "2026-11-01T14:00:26.482499+00:00",
+        "containerCurrentBytes": 1123770368,
+        "containerPeakSinceBootBytes": 1123770368,
+        "processHwmKiB": 771504,
+        "processRssKiB": 771504,
+        "databaseFileBytes": 360079360
+      },
+      {
+        "at": "2026-11-01T14:00:31.623194+00:00",
+        "containerCurrentBytes": 1201111040,
+        "containerPeakSinceBootBytes": 1205596160,
+        "processHwmKiB": 784576,
+        "processRssKiB": 780988,
+        "databaseFileBytes": 426549248
+      },
+      {
+        "at": "2026-11-01T14:00:36.790265+00:00",
+        "containerCurrentBytes": 1303244800,
+        "containerPeakSinceBootBytes": 1314017280,
+        "processHwmKiB": 839316,
+        "processRssKiB": 811408,
+        "databaseFileBytes": 495964160
+      },
+      {
+        "at": "2026-11-01T14:00:41.950015+00:00",
+        "containerCurrentBytes": 1370034176,
+        "containerPeakSinceBootBytes": 1370034176,
+        "processHwmKiB": 839316,
+        "processRssKiB": 809696,
+        "databaseFileBytes": 562524160
+      },
+      {
+        "at": "2026-11-01T14:00:47.109854+00:00",
+        "containerCurrentBytes": 1475629056,
+        "containerPeakSinceBootBytes": 1475629056,
+        "processHwmKiB": 850408,
+        "processRssKiB": 842900,
+        "databaseFileBytes": 632254464
+      },
+      {
+        "at": "2026-11-01T14:00:52.286037+00:00",
+        "containerCurrentBytes": 1563693056,
+        "containerPeakSinceBootBytes": 1565057024,
+        "processHwmKiB": 865100,
+        "processRssKiB": 863148,
+        "databaseFileBytes": 697044992
+      },
+      {
+        "at": "2026-11-01T14:00:57.415453+00:00",
+        "containerCurrentBytes": 1690955776,
+        "containerPeakSinceBootBytes": 1690955776,
+        "processHwmKiB": 919580,
+        "processRssKiB": 919580,
+        "databaseFileBytes": 764514304
+      },
+      {
+        "at": "2026-11-01T14:01:02.572736+00:00",
+        "containerCurrentBytes": 1776455680,
+        "containerPeakSinceBootBytes": 1776455680,
+        "processHwmKiB": 933376,
+        "processRssKiB": 933376,
+        "databaseFileBytes": 833908736
+      },
+      {
+        "at": "2026-11-01T14:01:07.710492+00:00",
+        "containerCurrentBytes": 1876119552,
+        "containerPeakSinceBootBytes": 1876119552,
+        "processHwmKiB": 957460,
+        "processRssKiB": 957460,
+        "databaseFileBytes": 901246976
+      },
+      {
+        "at": "2026-11-01T14:01:12.843340+00:00",
+        "containerCurrentBytes": 1959596032,
+        "containerPeakSinceBootBytes": 1961275392,
+        "processHwmKiB": 995596,
+        "processRssKiB": 976236,
+        "databaseFileBytes": 965005312
+      },
+      {
+        "at": "2026-11-01T14:01:17.990685+00:00",
+        "containerCurrentBytes": 2028113920,
+        "containerPeakSinceBootBytes": 2028113920,
+        "processHwmKiB": 995596,
+        "processRssKiB": 980880,
+        "databaseFileBytes": 1026916352
+      },
+      {
+        "at": "2026-11-01T14:01:23.140172+00:00",
+        "containerCurrentBytes": 2111414272,
+        "containerPeakSinceBootBytes": 2111414272,
+        "processHwmKiB": 995596,
+        "processRssKiB": 990264,
+        "databaseFileBytes": 1098567680
+      },
+      {
+        "at": "2026-11-01T14:01:28.292720+00:00",
+        "containerCurrentBytes": 2205212672,
+        "containerPeakSinceBootBytes": 2205212672,
+        "processHwmKiB": 1007932,
+        "processRssKiB": 1007932,
+        "databaseFileBytes": 1172770816
+      },
+      {
+        "at": "2026-11-01T14:01:33.429753+00:00",
+        "containerCurrentBytes": 2305015808,
+        "containerPeakSinceBootBytes": 2307153920,
+        "processHwmKiB": 1032540,
+        "processRssKiB": 1031012,
+        "databaseFileBytes": 1246859264
+      },
+      {
+        "at": "2026-11-01T14:01:38.579973+00:00",
+        "containerCurrentBytes": 2377048064,
+        "containerPeakSinceBootBytes": 2378145792,
+        "processHwmKiB": 1045060,
+        "processRssKiB": 1031404,
+        "databaseFileBytes": 1318543360
+      },
+      {
+        "at": "2026-11-01T14:01:43.738490+00:00",
+        "containerCurrentBytes": 2458951680,
+        "containerPeakSinceBootBytes": 2460590080,
+        "processHwmKiB": 1045060,
+        "processRssKiB": 1039940,
+        "databaseFileBytes": 1389703168
+      },
+      {
+        "at": "2026-11-01T14:01:48.911663+00:00",
+        "containerCurrentBytes": 2537897984,
+        "containerPeakSinceBootBytes": 2537897984,
+        "processHwmKiB": 1045060,
+        "processRssKiB": 1042132,
+        "databaseFileBytes": 1462292480
+      },
+      {
+        "at": "2026-11-01T14:01:54.027758+00:00",
+        "containerCurrentBytes": 2594140160,
+        "containerPeakSinceBootBytes": 2595639296,
+        "processHwmKiB": 1045060,
+        "processRssKiB": 1032356,
+        "databaseFileBytes": 1527447552
+      },
+      {
+        "at": "2026-11-01T14:01:59.177298+00:00",
+        "containerCurrentBytes": 2665721856,
+        "containerPeakSinceBootBytes": 2665996288,
+        "processHwmKiB": 1045060,
+        "processRssKiB": 1032696,
+        "databaseFileBytes": 1596825600
+      },
+      {
+        "at": "2026-11-01T14:02:04.328533+00:00",
+        "containerCurrentBytes": 2741358592,
+        "containerPeakSinceBootBytes": 2745155584,
+        "processHwmKiB": 1045060,
+        "processRssKiB": 1032776,
+        "databaseFileBytes": 1670569984
+      },
+      {
+        "at": "2026-11-01T14:02:09.480444+00:00",
+        "containerCurrentBytes": 2817753088,
+        "containerPeakSinceBootBytes": 2817757184,
+        "processHwmKiB": 1045060,
+        "processRssKiB": 1032888,
+        "databaseFileBytes": 1744580608
+      },
+      {
+        "at": "2026-11-01T14:02:14.638524+00:00",
+        "containerCurrentBytes": 2891190272,
+        "containerPeakSinceBootBytes": 2891190272,
+        "processHwmKiB": 1045060,
+        "processRssKiB": 1032988,
+        "databaseFileBytes": 1816182784
+      },
+      {
+        "at": "2026-11-01T14:02:19.794511+00:00",
+        "containerCurrentBytes": 2970451968,
+        "containerPeakSinceBootBytes": 2971545600,
+        "processHwmKiB": 1045060,
+        "processRssKiB": 1038904,
+        "databaseFileBytes": 1889062912
+      },
+      {
+        "at": "2026-11-01T14:02:24.942304+00:00",
+        "containerCurrentBytes": 3042496512,
+        "containerPeakSinceBootBytes": 3042496512,
+        "processHwmKiB": 1045060,
+        "processRssKiB": 1035756,
+        "databaseFileBytes": 1961562112
+      },
+      {
+        "at": "2026-11-01T14:02:30.093508+00:00",
+        "containerCurrentBytes": 3120455680,
+        "containerPeakSinceBootBytes": 3121819648,
+        "processHwmKiB": 1045060,
+        "processRssKiB": 1036428,
+        "databaseFileBytes": 2037891072
+      },
+      {
+        "at": "2026-11-01T14:02:35.248586+00:00",
+        "containerCurrentBytes": 3187892224,
+        "containerPeakSinceBootBytes": 3191783424,
+        "processHwmKiB": 1045060,
+        "processRssKiB": 1037024,
+        "databaseFileBytes": 2102714368
+      },
+      {
+        "at": "2026-11-01T14:02:40.404430+00:00",
+        "containerCurrentBytes": 3260624896,
+        "containerPeakSinceBootBytes": 3265167360,
+        "processHwmKiB": 1045060,
+        "processRssKiB": 1028552,
+        "databaseFileBytes": 2180792320
+      },
+      {
+        "at": "2026-11-01T14:02:45.549351+00:00",
+        "containerCurrentBytes": 3314802688,
+        "containerPeakSinceBootBytes": 3318079488,
+        "processHwmKiB": 1045060,
+        "processRssKiB": 1028876,
+        "databaseFileBytes": 2234941440
+      },
+      {
+        "at": "2026-11-01T14:02:50.775869+00:00",
+        "containerCurrentBytes": 3333693440,
+        "containerPeakSinceBootBytes": 3334946816,
+        "processHwmKiB": 1048392,
+        "processRssKiB": 1048392,
+        "databaseFileBytes": 2234941440
+      }
+    ],
+    "errors": []
+  },
+  "loadCompleted": true,
+  "queryChecksPassed": true,
+  "failureCategory": "measurement-access",
+  "metricFollowup": "Cold H2 copy via m7_02_measure.py restart; native raw Extension API protection preserved."
+}

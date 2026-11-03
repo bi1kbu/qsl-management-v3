@@ -64,7 +64,7 @@ class ImportReviewServiceTest {
     private final QsoService qsos = mock(QsoService.class);
     private final QsoImportMutations mutations = mock(QsoImportMutations.class);
     private final ImportSources sources = mock(ImportSources.class);
-    private final ImportOperations operations = new ImportOperations();
+    private final ImportOperations operations = new ImportOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final AuditWriter audit = mock(AuditWriter.class);
     private final Actor alice = new Actor("alice", false, true, true);
     private final Actor restorer = new Actor("restorer", false, true, true);

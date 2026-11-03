@@ -1,0 +1,396 @@
+{
+  "runId": "20261102t093233z-3829ddcd",
+  "scenario": "writers",
+  "writers": 5,
+  "writesPerPerson": 20,
+  "thinkSeconds": 0,
+  "previous": 0,
+  "backgroundImportRows": 0,
+  "mainInstance": false,
+  "passed": true,
+  "writerWallSeconds": 44.4069496000011,
+  "submissionLatency": {
+    "samples": 100,
+    "medianMs": 2084.993,
+    "p95Ms": 3115.527,
+    "maximumMs": 4384.353
+  },
+  "successfulResponses": 100,
+  "failedResponses": 0,
+  "perWriter": [
+    {
+      "samples": 20,
+      "medianMs": 2067.806,
+      "p95Ms": 3115.527,
+      "maximumMs": 4384.353,
+      "writer": 0,
+      "success": 20
+    },
+    {
+      "samples": 20,
+      "medianMs": 2131.78,
+      "p95Ms": 3021.445,
+      "maximumMs": 3247.837,
+      "writer": 1,
+      "success": 20
+    },
+    {
+      "samples": 20,
+      "medianMs": 2036.21,
+      "p95Ms": 3002.378,
+      "maximumMs": 3833.836,
+      "writer": 2,
+      "success": 20
+    },
+    {
+      "samples": 20,
+      "medianMs": 2137.245,
+      "p95Ms": 2897.282,
+      "maximumMs": 3213.81,
+      "writer": 3,
+      "success": 20
+    },
+    {
+      "samples": 20,
+      "medianMs": 2273.271,
+      "p95Ms": 2868.428,
+      "maximumMs": 3320.379,
+      "writer": 4,
+      "success": 20
+    }
+  ],
+  "actualTotal": 100,
+  "qsoAuditEvents": 100,
+  "importProgress": [],
+  "resources": {
+    "intervalSeconds": 5,
+    "samples": [
+      {
+        "at": "2026-11-02T09:37:11.223587+00:00",
+        "containerCurrentBytes": 1023311872,
+        "memoryPercentOf2GiB": 47.65167236328125,
+        "processRssKiB": 1058668,
+        "databaseFileBytes": 2071334273,
+        "cpuUsageMicroseconds": 91853884,
+        "services": {
+          "halo": {
+            "memoryCurrentBytes": 427868160,
+            "memoryPeakSinceBootBytes": 434642944,
+            "swapBytes": 0,
+            "processHwmKiB": 459504,
+            "processRssKiB": 454900,
+            "cpuUsageMicroseconds": 86150700,
+            "cpuThrottledPeriods": 483,
+            "cpuThrottledMicroseconds": 55017576,
+            "oomKills": 0
+          },
+          "mysql": {
+            "memoryCurrentBytes": 595443712,
+            "memoryPeakSinceBootBytes": 596013056,
+            "swapBytes": 0,
+            "processHwmKiB": 603768,
+            "processRssKiB": 603768,
+            "cpuUsageMicroseconds": 5703184,
+            "cpuThrottledPeriods": 22,
+            "cpuThrottledMicroseconds": 1443724,
+            "oomKills": 0
+          }
+        }
+      },
+      {
+        "at": "2026-11-02T09:37:18.142287+00:00",
+        "containerCurrentBytes": 1032245248,
+        "memoryPercentOf2GiB": 48.067665100097656,
+        "processRssKiB": 1067032,
+        "databaseFileBytes": 2072106112,
+        "cpuUsageMicroseconds": 102164127,
+        "services": {
+          "halo": {
+            "memoryCurrentBytes": 435372032,
+            "memoryPeakSinceBootBytes": 459276288,
+            "swapBytes": 0,
+            "processHwmKiB": 484128,
+            "processRssKiB": 462028,
+            "cpuUsageMicroseconds": 95580553,
+            "cpuThrottledPeriods": 545,
+            "cpuThrottledMicroseconds": 59374579,
+            "oomKills": 0
+          },
+          "mysql": {
+            "memoryCurrentBytes": 596873216,
+            "memoryPeakSinceBootBytes": 597741568,
+            "swapBytes": 0,
+            "processHwmKiB": 605004,
+            "processRssKiB": 605004,
+            "cpuUsageMicroseconds": 6583574,
+            "cpuThrottledPeriods": 25,
+            "cpuThrottledMicroseconds": 1679732,
+            "oomKills": 0
+          }
+        },
+        "cpuPercentOf2Cores": 74.50997297180106
+      },
+      {
+        "at": "2026-11-02T09:37:24.424257+00:00",
+        "containerCurrentBytes": 1036419072,
+        "memoryPercentOf2GiB": 48.26202392578125,
+        "processRssKiB": 1070064,
+        "databaseFileBytes": 2073208696,
+        "cpuUsageMicroseconds": 112525125,
+        "services": {
+          "halo": {
+            "memoryCurrentBytes": 437178368,
+            "memoryPeakSinceBootBytes": 459276288,
+            "swapBytes": 0,
+            "processHwmKiB": 484128,
+            "processRssKiB": 464632,
+            "cpuUsageMicroseconds": 104959782,
+            "cpuThrottledPeriods": 606,
+            "cpuThrottledMicroseconds": 63396089,
+            "oomKills": 0
+          },
+          "mysql": {
+            "memoryCurrentBytes": 599240704,
+            "memoryPeakSinceBootBytes": 600141824,
+            "swapBytes": 0,
+            "processHwmKiB": 605432,
+            "processRssKiB": 605432,
+            "cpuUsageMicroseconds": 7565343,
+            "cpuThrottledPeriods": 28,
+            "cpuThrottledMicroseconds": 2209661,
+            "oomKills": 0
+          }
+        },
+        "cpuPercentOf2Cores": 82.46615313349156
+      },
+      {
+        "at": "2026-11-02T09:37:30.845135+00:00",
+        "containerCurrentBytes": 1044848640,
+        "memoryPercentOf2GiB": 48.65455627441406,
+        "processRssKiB": 1075324,
+        "databaseFileBytes": 2074357450,
+        "cpuUsageMicroseconds": 124966846,
+        "services": {
+          "halo": {
+            "memoryCurrentBytes": 442761216,
+            "memoryPeakSinceBootBytes": 459276288,
+            "swapBytes": 0,
+            "processHwmKiB": 484128,
+            "processRssKiB": 469408,
+            "cpuUsageMicroseconds": 116111253,
+            "cpuThrottledPeriods": 679,
+            "cpuThrottledMicroseconds": 68328442,
+            "oomKills": 0
+          },
+          "mysql": {
+            "memoryCurrentBytes": 602087424,
+            "memoryPeakSinceBootBytes": 603017216,
+            "swapBytes": 0,
+            "processHwmKiB": 605916,
+            "processRssKiB": 605916,
+            "cpuUsageMicroseconds": 8855593,
+            "cpuThrottledPeriods": 32,
+            "cpuThrottledMicroseconds": 2641873,
+            "oomKills": 0
+          }
+        },
+        "cpuPercentOf2Cores": 96.88488863984021
+      },
+      {
+        "at": "2026-11-02T09:37:38.742983+00:00",
+        "containerCurrentBytes": 1046622208,
+        "memoryPercentOf2GiB": 48.737144470214844,
+        "processRssKiB": 1076084,
+        "databaseFileBytes": 2075064677,
+        "cpuUsageMicroseconds": 136836810,
+        "services": {
+          "halo": {
+            "memoryCurrentBytes": 443162624,
+            "memoryPeakSinceBootBytes": 459276288,
+            "swapBytes": 0,
+            "processHwmKiB": 484128,
+            "processRssKiB": 470056,
+            "cpuUsageMicroseconds": 126557064,
+            "cpuThrottledPeriods": 746,
+            "cpuThrottledMicroseconds": 71818815,
+            "oomKills": 0
+          },
+          "mysql": {
+            "memoryCurrentBytes": 603459584,
+            "memoryPeakSinceBootBytes": 604647424,
+            "swapBytes": 0,
+            "processHwmKiB": 606028,
+            "processRssKiB": 606028,
+            "cpuUsageMicroseconds": 10279746,
+            "cpuThrottledPeriods": 38,
+            "cpuThrottledMicroseconds": 3782612,
+            "oomKills": 0
+          }
+        },
+        "cpuPercentOf2Cores": 75.14682480594715
+      },
+      {
+        "at": "2026-11-02T09:37:45.967211+00:00",
+        "containerCurrentBytes": 1041768448,
+        "memoryPercentOf2GiB": 48.51112365722656,
+        "processRssKiB": 1068316,
+        "databaseFileBytes": 2076423993,
+        "cpuUsageMicroseconds": 147165546,
+        "services": {
+          "halo": {
+            "memoryCurrentBytes": 435703808,
+            "memoryPeakSinceBootBytes": 459276288,
+            "swapBytes": 0,
+            "processHwmKiB": 484128,
+            "processRssKiB": 462156,
+            "cpuUsageMicroseconds": 135302217,
+            "cpuThrottledPeriods": 776,
+            "cpuThrottledMicroseconds": 72993901,
+            "oomKills": 0
+          },
+          "mysql": {
+            "memoryCurrentBytes": 606064640,
+            "memoryPeakSinceBootBytes": 607256576,
+            "swapBytes": 0,
+            "processHwmKiB": 606160,
+            "processRssKiB": 606160,
+            "cpuUsageMicroseconds": 11863329,
+            "cpuThrottledPeriods": 45,
+            "cpuThrottledMicroseconds": 4657297,
+            "oomKills": 0
+          }
+        },
+        "cpuPercentOf2Cores": 71.48678031756472
+      },
+      {
+        "at": "2026-11-02T09:37:52.621776+00:00",
+        "containerCurrentBytes": 1048588288,
+        "memoryPercentOf2GiB": 48.828697204589844,
+        "processRssKiB": 1071372,
+        "databaseFileBytes": 2078664491,
+        "cpuUsageMicroseconds": 156617553,
+        "services": {
+          "halo": {
+            "memoryCurrentBytes": 438927360,
+            "memoryPeakSinceBootBytes": 459276288,
+            "swapBytes": 0,
+            "processHwmKiB": 484128,
+            "processRssKiB": 465120,
+            "cpuUsageMicroseconds": 143386311,
+            "cpuThrottledPeriods": 804,
+            "cpuThrottledMicroseconds": 74036494,
+            "oomKills": 0
+          },
+          "mysql": {
+            "memoryCurrentBytes": 609660928,
+            "memoryPeakSinceBootBytes": 610570240,
+            "swapBytes": 0,
+            "processHwmKiB": 606252,
+            "processRssKiB": 606252,
+            "cpuUsageMicroseconds": 13231242,
+            "cpuThrottledPeriods": 47,
+            "cpuThrottledMicroseconds": 4940988,
+            "oomKills": 0
+          }
+        },
+        "cpuPercentOf2Cores": 71.01896968472019
+      },
+      {
+        "at": "2026-11-02T09:37:59.372648+00:00",
+        "containerCurrentBytes": 1050234880,
+        "memoryPercentOf2GiB": 48.905372619628906,
+        "processRssKiB": 1072644,
+        "databaseFileBytes": 2078840747,
+        "cpuUsageMicroseconds": 164851811,
+        "services": {
+          "halo": {
+            "memoryCurrentBytes": 440164352,
+            "memoryPeakSinceBootBytes": 459276288,
+            "swapBytes": 0,
+            "processHwmKiB": 484128,
+            "processRssKiB": 466392,
+            "cpuUsageMicroseconds": 150490624,
+            "cpuThrottledPeriods": 832,
+            "cpuThrottledMicroseconds": 74969655,
+            "oomKills": 0
+          },
+          "mysql": {
+            "memoryCurrentBytes": 610070528,
+            "memoryPeakSinceBootBytes": 610979840,
+            "swapBytes": 0,
+            "processHwmKiB": 606252,
+            "processRssKiB": 606252,
+            "cpuUsageMicroseconds": 14361187,
+            "cpuThrottledPeriods": 53,
+            "cpuThrottledMicroseconds": 5886525,
+            "oomKills": 0
+          }
+        },
+        "cpuPercentOf2Cores": 60.98662513524179
+      },
+      {
+        "at": "2026-11-02T09:38:05.777680+00:00",
+        "containerCurrentBytes": 1054199808,
+        "memoryPercentOf2GiB": 49.090003967285156,
+        "processRssKiB": 1076124,
+        "databaseFileBytes": 2078840747,
+        "cpuUsageMicroseconds": 175283561,
+        "services": {
+          "halo": {
+            "memoryCurrentBytes": 443850752,
+            "memoryPeakSinceBootBytes": 459276288,
+            "swapBytes": 0,
+            "processHwmKiB": 484128,
+            "processRssKiB": 469872,
+            "cpuUsageMicroseconds": 160100417,
+            "cpuThrottledPeriods": 892,
+            "cpuThrottledMicroseconds": 77678959,
+            "oomKills": 0
+          },
+          "mysql": {
+            "memoryCurrentBytes": 610349056,
+            "memoryPeakSinceBootBytes": 611074048,
+            "swapBytes": 0,
+            "processHwmKiB": 606252,
+            "processRssKiB": 606252,
+            "cpuUsageMicroseconds": 15183144,
+            "cpuThrottledPeriods": 56,
+            "cpuThrottledMicroseconds": 6187673,
+            "oomKills": 0
+          }
+        },
+        "cpuPercentOf2Cores": 81.43401937726462
+      }
+    ],
+    "errors": [],
+    "combinedUsage": {
+      "cpuIntervalMaximumPercent": 96.88488863984021,
+      "cpuIntervalMeanPercent": 76.74177925823392,
+      "cpuIntervalsAbove75Percent": 4,
+      "cpuMeasuredIntervals": 8,
+      "cpuCounterResetIntervals": 0,
+      "memorySampleMaximumPercent": 49.090003967285156,
+      "memorySamplesAbove75Percent": 0,
+      "oomKillsSinceBoot": {
+        "halo": 0,
+        "mysql": 0
+      }
+    },
+    "finalContainerStates": {
+      "halo": {
+        "Running": true,
+        "OOMKilled": false,
+        "ExitCode": 0
+      },
+      "mysql": {
+        "Running": true,
+        "OOMKilled": false,
+        "ExitCode": 0
+      }
+    },
+    "resourceCollectionPassed": true
+  },
+  "diagnosticOnly": true,
+  "ordinaryPackage": false,
+  "purpose": "Bounded CPU and queue diagnosis; not an ordinary-package benchmark."
+}

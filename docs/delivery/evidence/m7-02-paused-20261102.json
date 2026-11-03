@@ -1,0 +1,22 @@
+{
+  "pausedByUser": true,
+  "checkedAtUtc": "2026-11-01T16:32:16.590705+00:00",
+  "runId": "20261101t155036z-0bf4f8ea",
+  "loadProcessesFinished": true,
+  "importBatchStates": [
+    "COMPLETED",
+    "COMPLETED",
+    "COMPLETED",
+    "COMPLETED",
+    "COMPLETED"
+  ],
+  "qsoCounts": {
+    "main": 10300,
+    "writers": 300,
+    "isolation": 10
+  },
+  "halo8093Running": true,
+  "source8091And8092Unchanged": true,
+  "m702Complete": false,
+  "gitCommitted": false
+}

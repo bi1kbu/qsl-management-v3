@@ -8,6 +8,7 @@ import RequestState from '../components/RequestState.vue'
 import TimeDisplaySwitch from '../components/TimeDisplaySwitch.vue'
 import { displayInstant, displayTimeText } from '../time-display'
 import { useScopedRequest } from '../use-scoped-request'
+import { auditContextRouteKey } from '../audit-query'
 import { useInstanceRouteScope } from '../use-instance-route-scope'
 import { useTimeDisplay } from '../use-time-display'
 
@@ -40,7 +41,7 @@ const loadCurrent = () =>
 const reloadScope = () => Promise.all([loadInstances(), loadCurrent()])
 onMounted(loadInstances)
 watch(() => props.module, reloadScope)
-watch(() => route.fullPath, loadCurrent, { immediate: true, flush: 'sync' })
+watch(() => auditContextRouteKey(route), loadCurrent, { immediate: true, flush: 'sync' })
 
 useInstanceRouteScope(computed(() => Boolean(current.data.value)))
 

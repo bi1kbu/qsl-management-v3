@@ -1,0 +1,155 @@
+{
+  "runId": "20261102t093233z-3829ddcd",
+  "sourceRunId": "20261102t073719z-85728568",
+  "diagnosticOnly": true,
+  "passed": true,
+  "checks": {
+    "runId": "20261102t093233z-3829ddcd",
+    "passed": true,
+    "diagnosticOnly": true,
+    "writersFinishedAt": "2026-11-02T09:38:09.945992+00:00",
+    "sampleCount": 179,
+    "qsoTimingCount": 102,
+    "ordinaryCoreClassBytesUnchanged": true,
+    "samplingStopped": true,
+    "privilegeChecksPassed": true
+  },
+  "restored": {
+    "sourceRunId": "20261102t073719z-85728568",
+    "cloneRunId": "20261102t093233z-3829ddcd",
+    "ordinaryProbeUnavailable": true,
+    "diagnosticVolumesRetained": true
+  },
+  "rawSha256": "d757a3f78abd8dc58a2cae4757f50d5540018d3f5a8e40aea117dfbc99d2fe7d",
+  "writerEvidence": "m7-02-writers-20261102T093711Z.json",
+  "writerLatency": {
+    "samples": 100,
+    "medianMs": 2084.993,
+    "p95Ms": 3115.527,
+    "maximumMs": 4384.353
+  },
+  "writerWallSeconds": 44.4069496000011,
+  "resources": {
+    "cpuIntervalMaximumPercent": 96.88488863984021,
+    "cpuIntervalMeanPercent": 76.74177925823392,
+    "cpuIntervalsAbove75Percent": 4,
+    "cpuMeasuredIntervals": 8,
+    "cpuCounterResetIntervals": 0,
+    "memorySampleMaximumPercent": 49.090003967285156,
+    "memorySamplesAbove75Percent": 0,
+    "oomKillsSinceBoot": {
+      "halo": 0,
+      "mysql": 0
+    }
+  },
+  "startedAt": "2026-11-02T09:37:07.316285317Z",
+  "finishedAt": "2026-11-02T09:40:07.299583619Z",
+  "sampleCount": 179,
+  "processCpuSeconds": 94.105927,
+  "capturedJitCpuSeconds": 48.97851919999999,
+  "capturedJitSharePercent": 52.04615773032021,
+  "capturedTopThreadCpuSeconds": {
+    "JIT Compilation Thread-000": 48.97851919999999,
+    "reactor-tcp-epoll-2": 31.675329400000017,
+    "IProfiler": 5.527928000000003,
+    "ForkJoinPool-1-worker-3": 1.6181766,
+    "reactor-http-epoll-1": 1.0317575999999984,
+    "reactor-tcp-epoll-4": 0.9607978000000001,
+    "reactor-http-epoll-3": 0.9278656000000001,
+    "reactor-http-epoll-2": 0.7860662999999997,
+    "reactor-http-epoll-4": 0.7314965999999992,
+    "JIT-SamplerThread": 0.6309132999999998,
+    "GC Worker": 0.2070153,
+    "ForkJoinPool-1-worker-1": 0.0454273,
+    "ForkJoinPool-1-worker-2": 0.013218,
+    "parallel-1": 0.0068741,
+    "reactor-tcp-epoll-3": 0.005604199999999999,
+    "VirtualThread-unparker": 0.004336199999999999,
+    "parallel-2": 0.0040448,
+    "MemoryMXBean notification dispatcher": 0.0034466,
+    "ForkJoinPool.commonPool-worker-1": 0.0026732,
+    "Finalizer thread": 0.0012199,
+    "qsl-audit-cleanup": 0.0006388,
+    "boundedElastic-evictor-1": 0.0005248,
+    "boundedElastic-evictor-2": 0.0003703,
+    "Cleaner-0": 0.00015020000000000002,
+    "Cleaner-1": 0.0001401,
+    "Common-Cleaner": 8.21e-05
+  },
+  "windows": [
+    {
+      "fromSeconds": 0,
+      "toSeconds": 30,
+      "samples": 29,
+      "processCpuSeconds": 42.504151,
+      "capturedJitCpuSeconds": 22.3507512
+    },
+    {
+      "fromSeconds": 30,
+      "toSeconds": 60,
+      "samples": 30,
+      "processCpuSeconds": 38.056065,
+      "capturedJitCpuSeconds": 16.7130143
+    },
+    {
+      "fromSeconds": 60,
+      "toSeconds": 120,
+      "samples": 60,
+      "processCpuSeconds": 12.479851,
+      "capturedJitCpuSeconds": 9.6500247
+    },
+    {
+      "fromSeconds": 120,
+      "toSeconds": 180,
+      "samples": 60,
+      "processCpuSeconds": 1.06586,
+      "capturedJitCpuSeconds": 0.264729
+    }
+  ],
+  "writerAndVerificationEnvelopeProcessCpuSeconds": 83.587772,
+  "qsoOperations": {
+    "queue": {
+      "count": 102,
+      "medianMs": 1575.7975555,
+      "p95Ms": 2455.232613,
+      "maxMs": 3155.498077,
+      "totalSeconds": 161.442158995
+    },
+    "active": {
+      "count": 102,
+      "medianMs": 406.6654055,
+      "p95Ms": 720.744234,
+      "maxMs": 1171.583316,
+      "totalSeconds": 43.955981312
+    },
+    "aggregateQueueSharePercent": 78.59962059719682
+  },
+  "gcFirstToLastSample": [
+    {
+      "name": "scavenge",
+      "countDelta": 20,
+      "collectionMillisDelta": 489
+    },
+    {
+      "name": "global",
+      "countDelta": 0,
+      "collectionMillisDelta": 0
+    }
+  ],
+  "observedApplicationFrames": {
+    "run.halo.app.extension.ReactiveExtensionClientImpl.lambda$update$31(ReactiveExtensionClientImpl.java:320)": 3,
+    "run.halo.app.extension.JSONExtensionConverter.convertTo(JSONExtensionConverter.java:68)": 3,
+    "run.halo.app.extension.JSONExtensionConverter.lambda$convertTo$0(JSONExtensionConverter.java:69)": 2,
+    "run.halo.app.extension.JSONExtensionConverter.lambda$convertTo$0(JSONExtensionConverter.java:68)": 1,
+    "run.halo.app.extension.store.ReactiveExtensionStoreClientImpl.update(ReactiveExtensionStoreClientImpl.java:135)": 1,
+    "run.halo.app.extension.ReactiveExtensionClientImpl.lambda$doUpdate$41(ReactiveExtensionClientImpl.java:428)": 1
+  },
+  "limitations": [
+    "Diagnostic clone and test-only package; not ordinary-package performance acceptance.",
+    "Queue timings include QSO listing and creation; no request-level correlation ID is recorded.",
+    "Active time includes asynchronous database/other waits and is not CPU time.",
+    "Only top eight threads per interval; a stack snapshot cannot locate CPU spent earlier in that interval.",
+    "No reproduction of the original 10000-tier import slowdown or proof of its exact cause.",
+    "The 180-second sample includes verification and idle time after the five-writer workload."
+  ]
+}

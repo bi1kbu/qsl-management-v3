@@ -1,0 +1,161 @@
+{
+  "runId": "20261102t030242z-9e251d95",
+  "point": "after final verification; no cleanup",
+  "entries": [
+    {
+      "bytes": 12582912,
+      "path": "/var/lib/mysql/ibtmp1"
+    },
+    {
+      "bytes": 1705,
+      "path": "/var/lib/mysql/ca-key.pem"
+    },
+    {
+      "bytes": 261303477,
+      "path": "/var/lib/mysql/binlog.000009"
+    },
+    {
+      "bytes": 823296,
+      "path": "/var/lib/mysql/#innodb_temp"
+    },
+    {
+      "bytes": 1073887818,
+      "path": "/var/lib/mysql/binlog.000007"
+    },
+    {
+      "bytes": 4194304,
+      "path": "/var/lib/mysql/#ib_16384_0.dblwr"
+    },
+    {
+      "bytes": 452,
+      "path": "/var/lib/mysql/public_key.pem"
+    },
+    {
+      "bytes": 1112,
+      "path": "/var/lib/mysql/client-cert.pem"
+    },
+    {
+      "bytes": 693062667,
+      "path": "/var/lib/mysql/binlog.000008"
+    },
+    {
+      "bytes": 16777216,
+      "path": "/var/lib/mysql/undo_002"
+    },
+    {
+      "bytes": 22643,
+      "path": "/var/lib/mysql/mysql"
+    },
+    {
+      "bytes": 1074070552,
+      "path": "/var/lib/mysql/binlog.000004"
+    },
+    {
+      "bytes": 111729352,
+      "path": "/var/lib/mysql/binlog.000005"
+    },
+    {
+      "bytes": 15789,
+      "path": "/var/lib/mysql/ib_buffer_pool"
+    },
+    {
+      "bytes": 569751717,
+      "path": "/var/lib/mysql/binlog.000002"
+    },
+    {
+      "bytes": 1112,
+      "path": "/var/lib/mysql/ca.pem"
+    },
+    {
+      "bytes": 1701,
+      "path": "/var/lib/mysql/private_key.pem"
+    },
+    {
+      "bytes": 1273446,
+      "path": "/var/lib/mysql/binlog.000010"
+    },
+    {
+      "bytes": 1073915649,
+      "path": "/var/lib/mysql/binlog.000003"
+    },
+    {
+      "bytes": 12582912,
+      "path": "/var/lib/mysql/ibdata1"
+    },
+    {
+      "bytes": 12582912,
+      "path": "/var/lib/mysql/#ib_16384_1.dblwr"
+    },
+    {
+      "bytes": 32505856,
+      "path": "/var/lib/mysql/mysql.ibd"
+    },
+    {
+      "bytes": 208,
+      "path": "/var/lib/mysql/mysql_upgrade_history"
+    },
+    {
+      "bytes": 1705,
+      "path": "/var/lib/mysql/server-key.pem"
+    },
+    {
+      "bytes": 2982252,
+      "path": "/var/lib/mysql/binlog.000001"
+    },
+    {
+      "bytes": 27,
+      "path": "/var/lib/mysql/mysql.sock"
+    },
+    {
+      "bytes": 1112,
+      "path": "/var/lib/mysql/server-cert.pem"
+    },
+    {
+      "bytes": 56,
+      "path": "/var/lib/mysql/auto.cnf"
+    },
+    {
+      "bytes": 104861696,
+      "path": "/var/lib/mysql/#innodb_redo"
+    },
+    {
+      "bytes": 118784,
+      "path": "/var/lib/mysql/sys"
+    },
+    {
+      "bytes": 1498632,
+      "path": "/var/lib/mysql/performance_schema"
+    },
+    {
+      "bytes": 160,
+      "path": "/var/lib/mysql/binlog.index"
+    },
+    {
+      "bytes": 117559296,
+      "path": "/var/lib/mysql/halo"
+    },
+    {
+      "bytes": 1073984446,
+      "path": "/var/lib/mysql/binlog.000006"
+    },
+    {
+      "bytes": 1709,
+      "path": "/var/lib/mysql/client-key.pem"
+    },
+    {
+      "bytes": 16777216,
+      "path": "/var/lib/mysql/undo_001"
+    },
+    {
+      "bytes": 6268879995,
+      "path": "/var/lib/mysql"
+    }
+  ],
+  "binlogVariables": {
+    "binlog_expire_logs_auto_purge": "ON",
+    "binlog_expire_logs_seconds": "2592000",
+    "binlog_format": "ROW",
+    "binlog_row_image": "FULL"
+  },
+  "allocatedDirectoryBytes": 6269202432
+}

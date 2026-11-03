@@ -53,11 +53,11 @@ class OfflineEyeballCardServiceTest {
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
     private final CallsignService callsigns = mock(CallsignService.class);
     private final StockService stock = mock(StockService.class);
-    private final CardOperations operations = new CardOperations();
+    private final CardOperations operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final AuditWriter audit = mock(AuditWriter.class);
     private final CardImageService images = mock(CardImageService.class);
     private final CardService service = new CardService(client, callsigns, stock, operations,
-        audit, images, new QsoOperations(), com.bi1kbu.qsl.received.ReceivedTestSupport.readyOperations());
+        audit, images, new QsoOperations(new com.bi1kbu.qsl.backup.QslMaintenance()), com.bi1kbu.qsl.received.ReceivedTestSupport.readyOperations());
     private final Actor alice = new Actor("alice", false, true, true);
     private final Actor bob = new Actor("bob", false, true, true);
     private final Map<String, Card> cards = new HashMap<>();

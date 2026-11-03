@@ -232,7 +232,7 @@ public class M4CardBuildProbeEndpoint implements CustomEndpoint {
                     try { return method.invoke(client, args); }
                     catch (InvocationTargetException error) { throw error.getCause(); }
                 });
-            var isolatedOperations = new CardBuildOperations();
+            var isolatedOperations = new CardBuildOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
             isolated = new CardBuildService(proxyClient, callsigns, isolatedOperations, audit,
                 access, selection, stock, cards, images);
             isolated.start();

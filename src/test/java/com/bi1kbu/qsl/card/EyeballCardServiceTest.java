@@ -52,8 +52,8 @@ class EyeballCardServiceTest {
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
     private final CallsignService callsigns = mock(CallsignService.class);
     private final StockService stock = mock(StockService.class);
-    private final CardOperations operations = new CardOperations();
-    private final QsoOperations qsoOperations = new QsoOperations();
+    private final CardOperations operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
+    private final QsoOperations qsoOperations = new QsoOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final AuditWriter audit = mock(AuditWriter.class);
     private final CardImageService images = mock(CardImageService.class);
     private final CardService service = new CardService(client, callsigns, stock, operations,

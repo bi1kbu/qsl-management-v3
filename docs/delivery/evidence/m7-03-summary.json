@@ -1,0 +1,149 @@
+{
+  "generatedAt": "2026-11-02T15:43:13.847515+00:00",
+  "pluginVersion": "3.0.0-m7.3.3",
+  "jarSha256": "c4ef2d015c01cb09facb30b3d22608902d4bd25ff46404426ff85a16efdc3db1",
+  "haloVersion": "2.23.2",
+  "port": 8094,
+  "sourceArchive": {
+    "bytes": 987082,
+    "sha256": "8b780a516dfe89a7912b918ca2031a1ff4d4d168e01732aa94320033a774ea95",
+    "recordCounts": {
+      "ImportBatch": 1,
+      "ImportEntry": 1000,
+      "DailyAudit": 2,
+      "SharedProfile": 1,
+      "CallsignInstance": 1,
+      "Activity": 1,
+      "Qso": 18,
+      "CardDesign": 1,
+      "CardBatch": 1,
+      "ReceivedItem": 1,
+      "Card": 1,
+      "Parcel": 1
+    },
+    "attachments": 2
+  },
+  "javaTests": {
+    "tests": 1291,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2
+  },
+  "uiTests": {
+    "passed": 188
+  },
+  "mysqlRestoreInterruption": {
+    "beforeRestart": {
+      "kind": "RESTORE",
+      "state": "RESTORING",
+      "completed": 32,
+      "total": 1031,
+      "size": 987082,
+      "detachAccounts": true
+    },
+    "afterRestart": {
+      "kind": "RESTORE",
+      "state": "PAUSED",
+      "completed": 64,
+      "total": 1031,
+      "size": 987082,
+      "detachAccounts": true
+    },
+    "businessDuringMaintenance": 503,
+    "rawStorageDuringMaintenance": 403,
+    "profile": "target",
+    "runId": "20261102t150851z-d9e73b47"
+  },
+  "results": {
+    "target": {
+      "database": "MySQL 8.4.13",
+      "state": "COMPLETED",
+      "restoredItems": 1031,
+      "detachAllAccounts": true,
+      "recordCounts": {
+        "ImportBatch": 1,
+        "ImportEntry": 1000,
+        "DailyAudit": 2,
+        "SharedProfile": 1,
+        "CallsignInstance": 1,
+        "Activity": 1,
+        "Qso": 18,
+        "CardDesign": 1,
+        "CardBatch": 1,
+        "ReceivedItem": 1,
+        "Card": 1,
+        "Parcel": 1
+      },
+      "attachments": 2,
+      "roundtripDifferences": 0,
+      "reexportSha256": "eab510da08d1f744fd3ee7b7baaaed69cdfed01a4ae279fbfe9823c78bf226f0",
+      "permissionStatuses": [
+        401,
+        401,
+        401,
+        403,
+        403,
+        403
+      ],
+      "nonemptyRestoreStatus": 409,
+      "nextReceivedSequence": 2,
+      "installedVersion": "3.0.0-m7.3.3",
+      "runId": "20261102t150851z-d9e73b47",
+      "cleanupPreservedBusinessAndAttachment": true
+    },
+    "h2": {
+      "database": "Halo embedded H2",
+      "state": "COMPLETED",
+      "restoredItems": 1031,
+      "detachAllAccounts": true,
+      "recordCounts": {
+        "ImportBatch": 1,
+        "ImportEntry": 1000,
+        "DailyAudit": 2,
+        "SharedProfile": 1,
+        "CallsignInstance": 1,
+        "Activity": 1,
+        "Qso": 18,
+        "CardDesign": 1,
+        "CardBatch": 1,
+        "ReceivedItem": 1,
+        "Card": 1,
+        "Parcel": 1
+      },
+      "attachments": 2,
+      "roundtripDifferences": 0,
+      "reexportSha256": "6cd3a57c972db162019800e60a98263ccce7d0b618b03916239ead82f730c3c0",
+      "permissionStatuses": [
+        401,
+        401,
+        401,
+        403,
+        403,
+        403
+      ],
+      "nonemptyRestoreStatus": 409,
+      "nextReceivedSequence": 2,
+      "installedVersion": "3.0.0-m7.3.3",
+      "runId": "20261102t153138z-c9f1932a"
+    }
+  },
+  "mysqlLifecycle": {
+    "stages": [
+      "verify-before",
+      "disable",
+      "enable",
+      "verify-after-enable",
+      "disable-for-uninstall",
+      "uninstall",
+      "reinstall-and-restart",
+      "verify-after-reinstall"
+    ],
+    "artifactSha256": "b8b477f9a4e96040f20dd9e57d18fec1ac09e6c30645cbbd1af06a7a8ea5b4b4",
+    "version": "3.0.0-m7.3.2"
+  },
+  "limits": [
+    "Sample has 12 of 22 business kinds; not every running-task state was restored live.",
+    "No near-1-GiB load test; narrow-screen and N1MM acceptance remain pending.",
+    "The late identity-change plus lost-completion scenario has automated, not live fault-injection coverage."
+  ]
+}

@@ -99,9 +99,9 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
     }
 
     private QsoService qsoService() {
-        var operations = new QsoOperations();
+        var operations = new QsoOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
-        return new QsoService(client, callsigns, new com.bi1kbu.qsl.audit.AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()), operations,
+        return new QsoService(client, callsigns, new com.bi1kbu.qsl.audit.AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), operations,
             QsoProbeSupport.createReferences(client, access),
             com.bi1kbu.qsl.qso.QsoProbeSupport.createActivities(client, callsigns));
     }
@@ -180,8 +180,8 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
             expectStatus(503, () -> await(services(target).stock().summaries(actor, fixture.callsignId(),
                 List.of(fixture.designId()))));
         }
-        var stopped = new CardOperations();
-        var service = new StockService(client, callsigns, stopped, new com.bi1kbu.qsl.audit.AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()),
+        var stopped = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
+        var service = new StockService(client, callsigns, stopped, new com.bi1kbu.qsl.audit.AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())),
             new CardImageService(client));
         expectStatus(503, () -> await(service.summaries(actor, fixture.callsignId(), List.of(fixture.designId()))));
         ensure(await(services(client).stock().summaries(actor, fixture.callsignId(), List.of(fixture.designId())))
@@ -335,8 +335,8 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
 
     private Map<String, Object> notReady(Actor actor) {
         var fixture = fixture(actor, "not-ready", 1);
-        var operations = new CardOperations();
-        var stock = new StockService(client, callsigns, operations, new com.bi1kbu.qsl.audit.AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations()), new com.bi1kbu.qsl.card.CardImageService(client));
+        var operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
+        var stock = new StockService(client, callsigns, operations, new com.bi1kbu.qsl.audit.AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new com.bi1kbu.qsl.card.CardImageService(client));
         expectStatus(503, () -> await(stock.getBatch(actor, fixture.callsignId(), fixture.batchId())));
         return evidence(fixture, "inventoryStatus", 503, "returnedZero", false);
     }
@@ -522,11 +522,11 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
     }
 
     private Services services(ReactiveExtensionClient target) {
-        var operations = new CardOperations();
+        var operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
-        var stock = new StockService(target, callsigns, operations, new com.bi1kbu.qsl.audit.AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations()), new com.bi1kbu.qsl.card.CardImageService(target));
+        var stock = new StockService(target, callsigns, operations, new com.bi1kbu.qsl.audit.AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new com.bi1kbu.qsl.card.CardImageService(target));
         return new Services(stock, new CardService(target, callsigns, stock, operations,
-            new com.bi1kbu.qsl.audit.AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations()), new com.bi1kbu.qsl.card.CardImageService(target), com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations()));
+            new com.bi1kbu.qsl.audit.AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new com.bi1kbu.qsl.card.CardImageService(target), com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations()));
     }
 
     private static CardModels.CreateCard command(Fixture fixture, Qso qso) {

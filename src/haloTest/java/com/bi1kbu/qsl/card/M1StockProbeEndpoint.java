@@ -3,6 +3,7 @@ package com.bi1kbu.qsl.card;
 import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.audit.AuditProbeSupport;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.audit.DailyAudit;
 import com.bi1kbu.qsl.callsign.CallsignService;
@@ -268,9 +269,9 @@ public class M1StockProbeEndpoint implements CustomEndpoint {
     }
 
     private StockService service(ReactiveExtensionClient target) {
-        var operations = new CardOperations();
+        var operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
-        return new StockService(target, callsigns, operations, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations()), new com.bi1kbu.qsl.card.CardImageService(target));
+        return new StockService(target, callsigns, operations, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new com.bi1kbu.qsl.card.CardImageService(target));
     }
 
     private ReactiveExtensionClient failing(Predicate<Object> match, boolean afterCommit) {
@@ -293,9 +294,8 @@ public class M1StockProbeEndpoint implements CustomEndpoint {
     }
 
     private List<AuditEvent> events(String objectId, Instant time) {
-        return await(client.fetch(DailyAudit.class, AuditWriter.dayName(AuditWriter.dayOf(time)))
-            .map(day -> day.getSpec().entries().stream().filter(event -> event.objectId().equals(objectId)).toList())
-            .defaultIfEmpty(List.of()));
+        return await(AuditProbeSupport.entries(client, AuditWriter.dayOf(time))
+            .map(auditEvents -> auditEvents.stream().filter(event -> event.objectId().equals(objectId)).toList()));
     }
 
     private static void ensure(boolean condition, String message) {

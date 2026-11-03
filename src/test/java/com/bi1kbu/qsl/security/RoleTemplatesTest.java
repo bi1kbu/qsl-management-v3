@@ -23,6 +23,8 @@ class RoleTemplatesTest {
         assertThat(allows(admin, "instances", "create")).isTrue();
         assertThat(allows(admin, "instances/complete", "create")).isTrue();
         assertThat(allows(admin, "instances/audit", "get")).isTrue();
+        assertThat(allows(admin, "instances/audit/view", "get")).isTrue();
+        assertThat(allows(admin, "instances/audit/detail", "get")).isTrue();
         assertThat(allows(admin, "instances/grants", "update")).isTrue();
         assertThat(allows(admin, "instances/grants/revoke", "create")).isTrue();
         assertThat(allows(admin, "instances/grants/retry-audit", "create")).isTrue();
@@ -35,6 +37,8 @@ class RoleTemplatesTest {
         assertThat(((Map<?, ?>) operator.get("metadata")).get("name"))
             .isEqualTo(AccessControl.OPERATOR_ROLE);
         assertThat(allows(operator, "instances", "list")).isTrue();
+        assertThat(allows(operator, "instances/audit/view", "get")).isFalse();
+        assertThat(allows(operator, "instances/audit/detail", "get")).isFalse();
         assertThat(allows(operator, "instances/stock-summary", "get")).isTrue();
         assertThat(allows(operator, "instances/stock-summary", "create")).isFalse();
         assertThat(allows(operator, "instances/qsos", "create")).isTrue();

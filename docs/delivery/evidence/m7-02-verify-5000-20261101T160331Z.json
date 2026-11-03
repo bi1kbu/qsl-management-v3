@@ -1,0 +1,351 @@
+{
+  "runId": "20261101t155036z-0bf4f8ea",
+  "total": 5000,
+  "restart": true,
+  "passed": true,
+  "stopAndCopySeconds": 50.34315059997607,
+  "dockerStartCommandSeconds": 0.5198831000016071,
+  "healthReadySinceCommandSeconds": 13.20940910000354,
+  "freshPluginReadySinceCommandSeconds": 31.1025867999997,
+  "indexedSampleVerifiedSinceCommandSeconds": 32.35295229998883,
+  "auditDocuments": [
+    {
+      "name": "audit-2026-11-01-0000000001",
+      "events": 256,
+      "serializedExtensionBytes": 257372,
+      "sha256": "210b22e43d350abd2f22cf77e2ff86e9d456849368f687ff243f124960ae684d"
+    },
+    {
+      "name": "audit-2026-11-01-0000000002",
+      "events": 256,
+      "serializedExtensionBytes": 267800,
+      "sha256": "ed73448317f7a7e0635577ed5fcf80b85568511f83a59ce4e4e8425ad468c21b"
+    },
+    {
+      "name": "audit-2026-11-01-0000000003",
+      "events": 256,
+      "serializedExtensionBytes": 267800,
+      "sha256": "ebbc598d46391bf3cd87d53bcc293cd992637d662a05a5e39f67bbc9e0aee368"
+    },
+    {
+      "name": "audit-2026-11-01-0000000004",
+      "events": 256,
+      "serializedExtensionBytes": 267800,
+      "sha256": "a80551f2b2e00c071bd50d8b1b170a4e223176cf550e46bbfca60c6fa9eacb16"
+    },
+    {
+      "name": "audit-2026-11-01-0000000005",
+      "events": 256,
+      "serializedExtensionBytes": 267794,
+      "sha256": "4d8a6fc3cb26222d41ccafbd7b22c67dd49e353b04c34831987f08484496c2f6"
+    },
+    {
+      "name": "audit-2026-11-01-0000000006",
+      "events": 256,
+      "serializedExtensionBytes": 267797,
+      "sha256": "017aa2b27f6e59caa3ce65301ba04b1ebd7868558aca95ea0e10a11036ccce93"
+    },
+    {
+      "name": "audit-2026-11-01-0000000007",
+      "events": 256,
+      "serializedExtensionBytes": 267800,
+      "sha256": "00749f1ce7a66e573599bb195b9089e7e84302c2b5fb2eb0372668e5a2cbcd13"
+    },
+    {
+      "name": "audit-2026-11-01-0000000008",
+      "events": 256,
+      "serializedExtensionBytes": 265182,
+      "sha256": "20b28de734dd593bdb9f506bc5d0ac0d65102535f25f7ee7edec1182afe1d68f"
+    },
+    {
+      "name": "audit-2026-11-01-0000000009",
+      "events": 256,
+      "serializedExtensionBytes": 267972,
+      "sha256": "032e705919fdf1eb562fe9fed028d812e33ffd698dab3af0cf0c682203ff9681"
+    },
+    {
+      "name": "audit-2026-11-01-0000000010",
+      "events": 256,
+      "serializedExtensionBytes": 268184,
+      "sha256": "44dba95ed4db426e0801129fbf1f893656759f22eabf2487e4fd62c2ed62d7e3"
+    },
+    {
+      "name": "audit-2026-11-01-0000000011",
+      "events": 256,
+      "serializedExtensionBytes": 268181,
+      "sha256": "9d04114139d51a829edf3568a3619d4234b296f16f89de8cc6644ad4bd983e42"
+    },
+    {
+      "name": "audit-2026-11-01-0000000012",
+      "events": 256,
+      "serializedExtensionBytes": 268181,
+      "sha256": "bd89724b90da54d6fec2f956c5b55fbfb50d67b0c62c6593bde90980fb3ed235"
+    },
+    {
+      "name": "audit-2026-11-01-0000000013",
+      "events": 256,
+      "serializedExtensionBytes": 268184,
+      "sha256": "d38e1fdcee2b8aac59d0fc1de1a1e7c043ed153841c09f8256890162808d9551"
+    },
+    {
+      "name": "audit-2026-11-01-0000000014",
+      "events": 256,
+      "serializedExtensionBytes": 268184,
+      "sha256": "c932572b40255058e00dd41dab68687cbc2a7329d764610514adcd0be4a651fa"
+    },
+    {
+      "name": "audit-2026-11-01-0000000015",
+      "events": 256,
+      "serializedExtensionBytes": 268184,
+      "sha256": "edec735e90a0104716fbe5f7ae556db27385faf3c62808316576055dbb090dc2"
+    },
+    {
+      "name": "audit-2026-11-01-0000000016",
+      "events": 256,
+      "serializedExtensionBytes": 268239,
+      "sha256": "edf70e1de01d635b497b2349ee08d11493d98d2c4ef215a451981712253a8067"
+    },
+    {
+      "name": "audit-2026-11-01-0000000017",
+      "events": 256,
+      "serializedExtensionBytes": 268440,
+      "sha256": "ec4f091a9d2f0dffdb76c13a3efb9618b88a0d34a7b7d123bddf359865ea5812"
+    },
+    {
+      "name": "audit-2026-11-01-0000000018",
+      "events": 256,
+      "serializedExtensionBytes": 268440,
+      "sha256": "74a1adc9d3d226df1adf3f8d88237a957e11e5369adea5905b566866911bbe40"
+    },
+    {
+      "name": "audit-2026-11-01-0000000019",
+      "events": 256,
+      "serializedExtensionBytes": 268440,
+      "sha256": "87714f6f2e2bd40e6052ed6afddf2ce12095472c760a1a77cb3964a9c26ab90f"
+    },
+    {
+      "name": "audit-2026-11-01-0000000020",
+      "events": 256,
+      "serializedExtensionBytes": 268440,
+      "sha256": "8f3eba650037d7a067752ed1bdcf536db75340f18ab0bbfd168762510d87715e"
+    },
+    {
+      "name": "audit-2026-11-01-0000000021",
+      "events": 256,
+      "serializedExtensionBytes": 268440,
+      "sha256": "e7718ba2e376f2c20c8404d3edb521e554f08c42d278c2cb877cfd489a897349"
+    },
+    {
+      "name": "audit-2026-11-01-0000000022",
+      "events": 256,
+      "serializedExtensionBytes": 268440,
+      "sha256": "99ece98bd9f22a9e1d268c9c4bfcd683cc587669eead6f299a7eb996e0a8155b"
+    },
+    {
+      "name": "audit-2026-11-01-0000000023",
+      "events": 256,
+      "serializedExtensionBytes": 268440,
+      "sha256": "79f979ac196d4b99ad72f6842a2778183b3234fb5772079aeb66b773097f89bb"
+    },
+    {
+      "name": "audit-2026-11-01-0000000024",
+      "events": 256,
+      "serializedExtensionBytes": 268440,
+      "sha256": "bf7916b3f5c1303930baee84d3073c9c6aabb76d682e651334881c3ec3d17e8b"
+    },
+    {
+      "name": "audit-2026-11-01-0000000025",
+      "events": 256,
+      "serializedExtensionBytes": 268437,
+      "sha256": "e009b4c576d38f13334bb575be679e0d02a076d0df9e0a6721415bdcabcab908"
+    },
+    {
+      "name": "audit-2026-11-01-0000000026",
+      "events": 256,
+      "serializedExtensionBytes": 268437,
+      "sha256": "f32c78944ed3f81fa48cc6e8c380977f6a4a134fdf68c7849b648b8168aa0c1b"
+    },
+    {
+      "name": "audit-2026-11-01-0000000027",
+      "events": 256,
+      "serializedExtensionBytes": 268440,
+      "sha256": "4955ff9adb8864655d4f242ec466e360c318458baf30628c7747cd36f206ece1"
+    },
+    {
+      "name": "audit-2026-11-01-0000000028",
+      "events": 256,
+      "serializedExtensionBytes": 268437,
+      "sha256": "b6485a5d83b85041d93f468b84c62cc375e5e3b8ce73798102bde63d1dfa8a5f"
+    },
+    {
+      "name": "audit-2026-11-01-0000000029",
+      "events": 256,
+      "serializedExtensionBytes": 268440,
+      "sha256": "09709b6987ab7b3f166d4de805145f07f917cdb4078bdd8bf0f953c5386d1d75"
+    },
+    {
+      "name": "audit-2026-11-01-0000000030",
+      "events": 256,
+      "serializedExtensionBytes": 268437,
+      "sha256": "6a290588004b06f321ad93a2212b39d78398ebcbca1074e14f27e516ea4d347e"
+    },
+    {
+      "name": "audit-2026-11-01-0000000031",
+      "events": 256,
+      "serializedExtensionBytes": 268434,
+      "sha256": "1d0f5d765b3f4d82db86a5c53bcd29910e02602e821ff50acb8f6cbfb48b5228"
+    },
+    {
+      "name": "audit-2026-11-01-0000000032",
+      "events": 256,
+      "serializedExtensionBytes": 268440,
+      "sha256": "69331bb5f3fb3b964216a63e7cc80762bb4aa54f56ec9f77765f87e0c466dfa8"
+    },
+    {
+      "name": "audit-2026-11-01-0000000033",
+      "events": 256,
+      "serializedExtensionBytes": 268440,
+      "sha256": "7028d00760c5c75626497345c85f55f269abbb9571a011a6003e1a4b9fd851dc"
+    },
+    {
+      "name": "audit-2026-11-01-0000000034",
+      "events": 256,
+      "serializedExtensionBytes": 268440,
+      "sha256": "b7540b976908709b31788a093f07baa8325d27957002ab63bc156003578fed32"
+    },
+    {
+      "name": "audit-2026-11-01-0000000035",
+      "events": 256,
+      "serializedExtensionBytes": 268440,
+      "sha256": "5f52a0f5df05c2e7c6048baa8031e6840b434221080e216bb431b5fcea51b620"
+    },
+    {
+      "name": "audit-2026-11-01-0000000036",
+      "events": 256,
+      "serializedExtensionBytes": 268440,
+      "sha256": "5452968355add524131dfeaa0652e4e18087331780603581d999805a50238a34"
+    },
+    {
+      "name": "audit-2026-11-01-0000000037",
+      "events": 256,
+      "serializedExtensionBytes": 268440,
+      "sha256": "1d35a431ac3f457618afa7bb818c6e3e94fb9e2f5f6babac9e7863246091fe30"
+    },
+    {
+      "name": "audit-2026-11-01-0000000038",
+      "events": 256,
+      "serializedExtensionBytes": 268434,
+      "sha256": "38803d070688b601e23c64dba803b69418473e7b26a560839b91d73210e86fe5"
+    },
+    {
+      "name": "audit-2026-11-01-0000000039",
+      "events": 256,
+      "serializedExtensionBytes": 268437,
+      "sha256": "b50a584af68e3ff08eb0eaac1439a47842ca5290991ceb9540521d9b21b8b5d2"
+    },
+    {
+      "name": "audit-2026-11-01-0000000040",
+      "events": 61,
+      "serializedExtensionBytes": 62452,
+      "sha256": "f9dc4edcd3a54834e0903ac0fa16071c432ba5876f6cbecd449ffb2bb351403e"
+    }
+  ],
+  "sampleRows": 60,
+  "queries": {
+    "first": {
+      "samples": 20,
+      "medianMs": 155.666,
+      "p95Ms": 273.461,
+      "maximumMs": 317.879,
+      "firstRequest": {
+        "milliseconds": 126.89980000141077,
+        "responseBytes": 33483
+      },
+      "matched": 5000
+    },
+    "middle": {
+      "samples": 20,
+      "medianMs": 117.41,
+      "p95Ms": 152.493,
+      "maximumMs": 193.343,
+      "firstRequest": {
+        "milliseconds": 126.60280001000501,
+        "responseBytes": 33485
+      },
+      "matched": 5000
+    },
+    "last": {
+      "samples": 20,
+      "medianMs": 90.868,
+      "p95Ms": 137.428,
+      "maximumMs": 145.768,
+      "firstRequest": {
+        "milliseconds": 96.13429999444634,
+        "responseBytes": 33376
+      },
+      "matched": 5000
+    },
+    "modeBand": {
+      "samples": 20,
+      "medianMs": 85.739,
+      "p95Ms": 108.378,
+      "maximumMs": 111.67,
+      "firstRequest": {
+        "milliseconds": 82.9492999764625,
+        "responseBytes": 33483
+      },
+      "matched": 2500
+    },
+    "exactCall": {
+      "samples": 20,
+      "medianMs": 82.526,
+      "p95Ms": 123.47,
+      "maximumMs": 124.604,
+      "firstRequest": {
+        "milliseconds": 72.17169998330064,
+        "responseBytes": 33481
+      },
+      "matched": 50
+    },
+    "date": {
+      "samples": 20,
+      "medianMs": 71.89,
+      "p95Ms": 105.31,
+      "maximumMs": 119.272,
+      "firstRequest": {
+        "milliseconds": 120.2276999829337,
+        "responseBytes": 33463
+      },
+      "matched": 1440
+    },
+    "empty": {
+      "samples": 20,
+      "medianMs": 51.155,
+      "p95Ms": 86.02,
+      "maximumMs": 102.231,
+      "firstRequest": {
+        "milliseconds": 56.79319999762811,
+        "responseBytes": 41
+      },
+      "matched": 0
+    }
+  },
+  "auditQuery": {
+    "samples": 20,
+    "medianMs": 482.111,
+    "p95Ms": 720.811,
+    "maximumMs": 780.395,
+    "matchedEvents": 5000
+  },
+  "resourceSnapshot": {
+    "containerCurrentBytes": 433725440,
+    "containerPeakSinceBootBytes": 452644864,
+    "processHwmKiB": 475628,
+    "processRssKiB": 457324,
+    "databaseFileBytes": 1272127488,
+    "cpuUsageMicroseconds": 103095631,
+    "cpuThrottledPeriods": 344,
+    "cpuThrottledMicroseconds": 14871129
+  },
+  "isolationPassed": true
+}

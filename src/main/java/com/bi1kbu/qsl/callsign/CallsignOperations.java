@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.callsign;
 
+import com.bi1kbu.qsl.backup.QslMaintenance;
 import java.util.function.Supplier;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -13,6 +14,12 @@ import run.halo.app.extension.AbstractExtension;
 /** Serializes instance, default-activity and grant writes in the supported single Halo process. */
 @Component
 public class CallsignOperations {
+    private final QslMaintenance maintenance;
+
+    public CallsignOperations(QslMaintenance maintenance) {
+        this.maintenance = maintenance;
+    }
+
     private Mono<Void> tail = Mono.empty();
     private volatile boolean indexesReady;
     private volatile boolean indexUncertain;
@@ -27,7 +34,7 @@ public class CallsignOperations {
     }
 
     public <T> Mono<T> run(Supplier<Mono<T>> operation) {
-        return Mono.defer(() -> {
+        return maintenance.run(() -> Mono.defer(() -> {
             var finished = Sinks.<Void>one();
             Mono<Void> previous;
             synchronized (this) {
@@ -39,7 +46,7 @@ public class CallsignOperations {
                 .doFinally(signal -> finished.tryEmitEmpty())
                 // Cancellation must not interrupt Halo between index and database updates.
                 .cache();
-        });
+        }));
     }
 
     <T extends AbstractExtension> Mono<T> write(Mono<T> write) {

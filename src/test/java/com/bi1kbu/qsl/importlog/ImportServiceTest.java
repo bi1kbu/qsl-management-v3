@@ -63,7 +63,7 @@ class ImportServiceTest {
     private final ImportReviewService reviews = mock(ImportReviewService.class);
     private final ImportOriginals originals = mock(ImportOriginals.class);
     private final AuditWriter audit = mock(AuditWriter.class);
-    private final ImportOperations operations = new ImportOperations();
+    private final ImportOperations operations = new ImportOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final Actor alice = new Actor("alice", false, true, true);
     private final Map<String, ImportBatch> batches = new HashMap<>();
     private final CallsignInstance instance = instance();

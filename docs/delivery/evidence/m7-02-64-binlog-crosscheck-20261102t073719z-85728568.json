@@ -1,0 +1,21 @@
+{
+  "runId": "20261102t073719z-85728568",
+  "passed": true,
+  "checks": {
+    "dailyaudits": {
+      "objects": 330,
+      "bytes": 22031597,
+      "binlogNetMatchesDatabase": true
+    },
+    "qsos": {
+      "objects": 10610,
+      "bytes": 22430741,
+      "binlogNetMatchesDatabase": true
+    },
+    "importentries": {
+      "objects": 10200,
+      "bytes": 17703546,
+      "binlogNetMatchesDatabase": true
+    }
+  }
+}

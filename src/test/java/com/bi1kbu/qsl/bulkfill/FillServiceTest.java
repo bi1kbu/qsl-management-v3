@@ -52,7 +52,7 @@ class FillServiceTest {
     private final AuditWriter audit = mock(AuditWriter.class);
     private final AccessControl access = mock(AccessControl.class);
     private final QsoImportMutations mutations = mock(QsoImportMutations.class);
-    private final FillOperations operations = new FillOperations();
+    private final FillOperations operations = new FillOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final Actor alice = new Actor("alice", false, true, true);
     private final Actor bob = new Actor("bob", false, true, true);
     private final Map<String, Qso> qsos = new HashMap<>();
