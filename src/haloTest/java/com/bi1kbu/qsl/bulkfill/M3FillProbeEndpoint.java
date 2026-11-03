@@ -84,7 +84,16 @@ public class M3FillProbeEndpoint implements CustomEndpoint {
 
     @Override public RouterFunction<ServerResponse> endpoint() {
         return RouterFunctions.route()
-            .POST("/prepare-restart", request -> administrator().flatMap(ignored -> Mono.defer(() -> {
+            .POST("/prepare-restart", this::prepareRequest)
+            .POST("/prepare-backup", this::prepareRequest)
+            .GET("/result", request -> onlyProbePort(request).then(administrator()).flatMap(ignored -> lastReport == null
+                ? Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "本进程尚无M3补空探针结果"))
+                : json(HttpStatus.OK, lastReport)))
+            .build();
+    }
+
+    private Mono<ServerResponse> prepareRequest(org.springframework.web.reactive.function.server.ServerRequest request) {
+        return onlyProbePort(request).then(administrator()).flatMap(ignored -> Mono.defer(() -> {
                 String owner = InputText.required(request.queryParam("owner").orElse(null), "owner", 253);
                 if (!running.compareAndSet(false, true)) {
                     return Mono.error(new ResponseStatusException(HttpStatus.CONFLICT, "M3补空探针正在运行"));
@@ -93,11 +102,15 @@ public class M3FillProbeEndpoint implements CustomEndpoint {
                     .doFinally(signal -> running.set(false)).cache()
                     .flatMap(report -> json(HttpStatus.OK, report))
                     .onErrorResume(ProbeFailure.class, error -> json(HttpStatus.INTERNAL_SERVER_ERROR, error.report));
-            })))
-            .GET("/result", request -> administrator().flatMap(ignored -> lastReport == null
-                ? Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "本进程尚无M3补空探针结果"))
-                : json(HttpStatus.OK, lastReport)))
-            .build();
+            }));
+    }
+
+    private static Mono<Void> onlyProbePort(
+            org.springframework.web.reactive.function.server.ServerRequest request) {
+        int port = request.uri().getPort();
+        return "127.0.0.1".equals(request.uri().getHost())
+            && (port == 8091 || port == 8092 || port == 8095) ? Mono.empty() : Mono.error(
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "此探针仅在127.0.0.1:8091/8092/8095可用"));
     }
 
     private Mono<Actor> administrator() {
@@ -154,6 +167,8 @@ public class M3FillProbeEndpoint implements CustomEndpoint {
             definition, retained);
         verifySourceIndexes(callsignId, batchId, firstId, secondId, firstSource, secondSource,
             retained);
+        Long frozenFirstVersion = await(client.get(Qso.class, firstId)).getMetadata().getVersion();
+        Long frozenSecondVersion = await(client.get(Qso.class, secondId)).getMetadata().getVersion();
         var created = await(fills.create(owner, callsignId,
             new FillModels.Create(UUID.randomUUID().toString(),
                 new FillTask.Scope(FillTask.ScopeKind.SELECTED, null, null, List.of(firstId, secondId)),
@@ -221,6 +236,11 @@ public class M3FillProbeEndpoint implements CustomEndpoint {
         fixture.put("taskId", taskId);
         fixture.put("firstQsoId", firstId);
         fixture.put("secondQsoId", secondId);
+        fixture.put("firstItemId", firstItemId);
+        fixture.put("secondItemId", second.getMetadata().getName());
+        fixture.put("frozenFirstVersion", frozenFirstVersion);
+        fixture.put("frozenSecondVersion", frozenSecondVersion);
+        fixture.put("expectedSecondVersion", await(client.get(Qso.class, secondId)).getMetadata().getVersion());
         fixture.put("expectedFirstQth", MANUAL);
         fixture.put("expectedSecondQth", FILLED);
         fixture.put("expectedFirstVersion", edited.version());

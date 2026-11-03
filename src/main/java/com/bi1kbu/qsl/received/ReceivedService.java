@@ -123,7 +123,7 @@ public class ReceivedService {
                         s.createdBy(), s.createdAt(), actor.username(), now));
                     value.setImageHistory(ReceivedImages.history(value.getImages(), value.getImageHistory(), references));
                     value.setImages(references);
-                    return save(value, before, actor, now, "UPDATE", "edit:" + input.version());
+                    return save(value, before, actor, now, "UPDATE", "edit:" + UUID.randomUUID());
                 });
             }).flatMap(this::view)));
     }
@@ -139,7 +139,7 @@ public class ReceivedService {
                 value.setSpec(new ReceivedItem.Spec(callsignId, s.sequence(), s.fields(),
                     s.createdBy(), s.createdAt(), actor.username(), now));
                 value.setSoftDeleted(true);
-                return save(value, before, actor, now, "SOFT_DELETE", "delete:" + input.version());
+                return save(value, before, actor, now, "SOFT_DELETE", "delete:" + UUID.randomUUID());
             }).map(ReceivedModels.Summary::from));
     }
 

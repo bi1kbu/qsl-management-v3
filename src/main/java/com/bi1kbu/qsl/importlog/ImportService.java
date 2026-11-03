@@ -212,20 +212,18 @@ public class ImportService {
         return operations.run(() -> writable(actor, callsignId, id).flatMap(batch -> {
             version(batch, version);
             if (jobs.contains(id)) { return Mono.error(conflict("此任务正在后台运行")); }
-            return flushAudit(batch).flatMap(saved -> {
-                if (saved.getState() == ImportBatch.State.DRAFT || saved.getState() == ImportBatch.State.COMPLETED) {
-                    return view(saved);
-                }
-                return accountIdentity(actor).flatMap(identity -> {
-                    String previousRunner = saved.getRunner();
-                    saved.setRunner(actor.username()); saved.setRunnerIdentity(identity);
-                    saved.setSession(session); saved.setReason(null);
-                    saved.setState(saved.getPrepared() ? ImportBatch.State.RUNNING : ImportBatch.State.PREPARING);
-                    saved.setPendingAudit(event(saved, actor, "RESUME_IMPORT", "resume:" + version,
-                        List.of(new AuditEvent.Change("runner", previousRunner, actor.username()))));
-                    return operations.write(client.update(saved)).flatMap(this::flushAudit)
-                        .doOnNext(this::launch).flatMap(this::view);
-                });
+            if (batch.getState() == ImportBatch.State.DRAFT || batch.getState() == ImportBatch.State.COMPLETED) {
+                return flushAudit(batch).flatMap(this::view);
+            }
+            // A currently authorized caller may resume the task, but cannot replace its confirmed runner.
+            return confirmedRunner(batch).then(flushAudit(batch)).flatMap(saved -> {
+                String previousState = saved.getState().name();
+                saved.setSession(session); saved.setReason(null);
+                saved.setState(saved.getPrepared() ? ImportBatch.State.RUNNING : ImportBatch.State.PREPARING);
+                saved.setPendingAudit(event(saved, actor, "RESUME_IMPORT", "resume:" + UUID.randomUUID(),
+                    List.of(new AuditEvent.Change("state", previousState, saved.getState().name()))));
+                return operations.write(client.update(saved)).flatMap(this::flushAudit)
+                    .doOnNext(this::launch).flatMap(this::view);
             });
         }));
     }
@@ -306,11 +304,26 @@ public class ImportService {
     }
 
     private Mono<Actor> currentRunner(String id) {
-        return client.get(ImportBatch.class, id).flatMap(batch -> access.actorFor(batch.getRunner())
-            .flatMap(actor -> accountIdentity(actor).filter(identity -> identity.equals(batch.getRunnerIdentity()))
-                .switchIfEmpty(Mono.error(conflict("发起账号身份已变化，须由有权用户手动继续")))
-                .then(callsigns.requireOperation(actor, batch.getSpec().callsignId(), PermissionNode.P02))
-                .thenReturn(actor)));
+        return client.get(ImportBatch.class, id).flatMap(this::confirmedRunner);
+    }
+
+    private Mono<Actor> confirmedRunner(ImportBatch batch) {
+        if (batch.getRunner() == null || batch.getRunnerIdentity() == null) {
+            return Mono.error(conflict("任务原执行者身份不完整，须人工核对"));
+        }
+        return access.actorFor(batch.getRunner())
+            .onErrorMap(ResponseStatusException.class, error -> error.getStatusCode() == HttpStatus.FORBIDDEN
+                ? forbidden("原执行者账号不可用，须恢复原执行者账号及权限后继续") : error)
+            .switchIfEmpty(Mono.error(forbidden("原执行者账号不存在，须恢复原执行者账号及权限后继续")))
+            .flatMap(actor -> accountIdentity(actor)
+                .onErrorMap(ResponseStatusException.class, error -> error.getStatusCode() == HttpStatus.FORBIDDEN
+                    ? forbidden("原执行者账号不存在或已停用，须恢复原执行者账号及权限后继续") : error)
+                .filter(identity -> identity.equals(batch.getRunnerIdentity()))
+                .switchIfEmpty(Mono.error(forbidden("原执行者账号身份已变化，不能由同名新账号继续")))
+                .then(callsigns.requireOperation(actor, batch.getSpec().callsignId(), PermissionNode.P02)
+                    .onErrorMap(ResponseStatusException.class, error -> error.getStatusCode() == HttpStatus.FORBIDDEN
+                        ? forbidden("原执行者缺少本实例 P02 权限，须原执行者恢复权限后继续") : error))
+                .thenReturn(actor));
     }
 
     private Mono<ImportBatch> pause(String id, Throwable failure) {
@@ -322,7 +335,7 @@ public class ImportService {
             batch.setState(ImportBatch.State.PAUSED); batch.setReason(message(failure));
             // Preserve any earlier pending audit; its original event must be completed first.
             if (batch.getPendingAudit() == null) {
-                batch.setPendingAudit(new AuditEvent(id + ":pause:" + batch.getMetadata().getVersion(),
+                batch.setPendingAudit(new AuditEvent(id + ":pause:" + UUID.randomUUID(),
                     Instant.now(), batch.getRunner(), batch.getSpec().callsignId(), "ImportBatch", id,
                     "PAUSE_IMPORT", List.of(new AuditEvent.Change("state", previousState, "PAUSED"),
                         new AuditEvent.Change("reason", null, batch.getReason()))));
@@ -418,6 +431,9 @@ public class ImportService {
     private static String message(Throwable failure) {
         return failure instanceof ResponseStatusException status ? status.getReason()
             : "处理失败，任务已暂停；请核对服务器日志后继续";
+    }
+    private static ResponseStatusException forbidden(String message) {
+        return new ResponseStatusException(HttpStatus.FORBIDDEN, message);
     }
     private static ResponseStatusException conflict(String message) {
         return new ResponseStatusException(HttpStatus.CONFLICT, message);

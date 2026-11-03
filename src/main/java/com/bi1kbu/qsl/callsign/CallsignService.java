@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -187,7 +188,7 @@ public class CallsignService {
                 spec.ready(), spec.blocked(), spec.createdBy(), spec.createdAt(), actor.username(), now,
                 spec.ownerAccountCreatedAt(), spec.grantGeneration()));
             instance.setProfile(profile);
-            instance.setPendingAudit(event(instance, actor, now, "MANUAL_UPDATE", "edit:" + input.version(), changes));
+            instance.setPendingAudit(event(instance, actor, now, "MANUAL_UPDATE", "edit:" + UUID.randomUUID(), changes));
             return operations.write(client.update(instance)).flatMap(this::savePendingAudit);
         }).flatMap(instance -> view(actor, instance)));
     }

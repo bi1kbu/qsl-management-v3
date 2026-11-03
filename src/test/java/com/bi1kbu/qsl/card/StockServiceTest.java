@@ -314,6 +314,8 @@ class StockServiceTest {
                 "错误归属批次", 20L, 18L)).block()).hasMessageContaining("404");
         assertThatThrownBy(() -> service.getBatch(alice, "instance-b", batch.batchId()).block())
             .hasMessageContaining("404");
+        assertThatThrownBy(() -> service.forCardBuild(alice, "instance-b", batch.batchId()).block())
+            .hasMessageContaining("404");
         assertThatThrownBy(() -> service.requireBatch("instance-b", "absent").block())
             .hasMessageContaining("404");
         assertThat(batches).hasSize(1);
@@ -454,6 +456,7 @@ class StockServiceTest {
             .hasMessageContaining("503");
         var stored = designs.values().iterator().next();
         var original = stored.getPendingAudit();
+        String revision = stored.getBusinessRevision();
         String id = stored.getMetadata().getName();
         assertThat(service.getDesign(alice, "instance-a", id).block().auditPending()).isTrue();
         assertThatThrownBy(() -> service.createBatch(alice, "instance-a",
@@ -466,6 +469,7 @@ class StockServiceTest {
         assertThat(events.values()).containsExactly(original);
         assertThat(service.createDesign(alice, "instance-a", request).block()).isEqualTo(recovered);
         assertThat(service.retryDesignAudit(alice, "instance-a", id).block()).isEqualTo(recovered);
+        assertThat(designs.get(id).getBusinessRevision()).isEqualTo(revision);
         assertThat(events).hasSize(1);
     }
 
@@ -478,6 +482,7 @@ class StockServiceTest {
             .hasMessageContaining("503");
         var stored = batches.values().iterator().next();
         var original = stored.getPendingAudit();
+        String revision = stored.getBusinessRevision();
         var pending = service.getBatch(alice, "instance-a", stored.getMetadata().getName()).block();
         assertThat(pending.auditPending()).isTrue();
         assertThat(pending.available()).isEqualTo(18L);
@@ -488,6 +493,7 @@ class StockServiceTest {
         assertThat(original.changes()).contains(new AuditEvent.Change("initialAvailable", null, "18"));
         assertThat(service.createBatch(alice, "instance-a", request).block()).isEqualTo(recovered);
         assertThat(service.retryBatchAudit(alice, "instance-a", pending.batchId()).block()).isEqualTo(recovered);
+        assertThat(batches.get(pending.batchId()).getBusinessRevision()).isEqualTo(revision);
         assertThat(events).hasSize(2);
     }
 
@@ -632,6 +638,8 @@ class StockServiceTest {
         assertThatThrownBy(() -> service.getDesign(alice, "instance-a", design.cardDesignId()).block())
             .hasMessageContaining("403");
         assertThatThrownBy(() -> service.getBatch(alice, "instance-a", batch.batchId()).block())
+            .hasMessageContaining("403");
+        assertThatThrownBy(() -> service.forCardBuild(alice, "instance-a", batch.batchId()).block())
             .hasMessageContaining("403");
     }
 
@@ -1030,6 +1038,133 @@ class StockServiceTest {
             .thenReturn(Mono.error(new IllegalStateException("usage index unavailable")));
         assertThatThrownBy(() -> service.getBatch(alice, "instance-a", batch.batchId()).block())
             .hasMessageContaining("503").hasRootCauseMessage("usage index unavailable");
+    }
+
+    @Test
+    void stockBusinessRevisionsSurviveCreateReplayNoOpAndStorageVersionReset() {
+        var designCommand = new StockModels.CreateDesign(UUID.randomUUID().toString(), "修订卡款", null);
+        var design = service.createDesign(alice, "instance-a", designCommand).block();
+        var batchCommand = new StockModels.CreateBatch(UUID.randomUUID().toString(),
+            design.cardDesignId(), "修订批次", 20L, 18L);
+        var batch = service.createBatch(alice, "instance-a", batchCommand).block();
+        var original = service.forCardBuild(alice, "instance-a", batch.batchId()).block();
+        assertThat(UUID.fromString(original.designBusinessRevision())).isNotNull();
+        assertThat(UUID.fromString(original.batchBusinessRevision())).isNotNull();
+        assertThat(original.designBusinessRevision()).isNotEqualTo(original.batchBusinessRevision());
+
+        service.createDesign(alice, "instance-a", designCommand).block();
+        service.createBatch(alice, "instance-a", batchCommand).block();
+        service.updateDesign(alice, "instance-a", design.cardDesignId(),
+            new StockModels.UpdateDesign(design.version(), "修订卡款", CardDesign.Purpose.QSL,
+                null, true, null)).block();
+        service.updateBatch(alice, "instance-a", batch.batchId(),
+            new StockModels.UpdateBatch(batch.version(), "修订批次", 20L, 18L, true, null)).block();
+        assertThat(service.forCardBuild(alice, "instance-a", batch.batchId()).block()).isEqualTo(original);
+        assertThat(events).hasSize(2);
+
+        // Native restore recreates storage versions while the serialized business facts survive.
+        designs.get(design.cardDesignId()).getMetadata().setVersion(0L);
+        batches.get(batch.batchId()).getMetadata().setVersion(0L);
+        var restored = service.forCardBuild(alice, "instance-a", batch.batchId()).block();
+        assertThat(restored.design().version()).isZero();
+        assertThat(restored.batch().version()).isZero();
+        assertThat(restored.designBusinessRevision()).isEqualTo(original.designBusinessRevision());
+        assertThat(restored.batchBusinessRevision()).isEqualTo(original.batchBusinessRevision());
+        var stock = operations.run(() -> service.forNewCardRevisions("instance-a", batch.batchId(),
+            original.designBusinessRevision(), original.batchBusinessRevision(), Card.Type.QSL)).block();
+        assertThat(stock.design().getBusinessRevision()).isEqualTo(original.designBusinessRevision());
+        assertThat(stock.batch().getBusinessRevision()).isEqualTo(original.batchBusinessRevision());
+        assertThat(events).hasSize(2);
+    }
+
+    @Test
+    void stockBusinessRevisionsChangeOnlyForCommittedEditsAndFirstSoftDeletion() {
+        var batch = createBatch(20, 18);
+        var original = service.forCardBuild(alice, "instance-a", batch.batchId()).block();
+        var design = service.updateDesign(alice, "instance-a", batch.cardDesignId(),
+            new StockModels.UpdateDesign(original.design().version(), "新卡款名", CardDesign.Purpose.QSL,
+                null, true, null, 2L)).block();
+        var updatedBatch = service.updateBatch(alice, "instance-a", batch.batchId(),
+            new StockModels.UpdateBatch(batch.version(), "新批次名", 30L, 18L, true, null)).block();
+        var edited = service.forCardBuild(alice, "instance-a", batch.batchId()).block();
+        assertThat(edited.designBusinessRevision()).isNotEqualTo(original.designBusinessRevision());
+        assertThat(edited.batchBusinessRevision()).isNotEqualTo(original.batchBusinessRevision());
+
+        var deletedDesign = service.softDeleteDesign(alice, "instance-a", design.cardDesignId(),
+            new StockModels.ChangeStock(design.version())).block();
+        var deletedBatch = service.softDeleteBatch(alice, "instance-a", batch.batchId(),
+            new StockModels.ChangeStock(updatedBatch.version())).block();
+        var deleted = service.forCardBuild(alice, "instance-a", batch.batchId()).block();
+        assertThat(deleted.designBusinessRevision()).isNotEqualTo(edited.designBusinessRevision());
+        assertThat(deleted.batchBusinessRevision()).isNotEqualTo(edited.batchBusinessRevision());
+        service.softDeleteDesign(alice, "instance-a", design.cardDesignId(),
+            new StockModels.ChangeStock(deletedDesign.version())).block();
+        service.softDeleteBatch(alice, "instance-a", batch.batchId(),
+            new StockModels.ChangeStock(deletedBatch.version())).block();
+        assertThat(service.forCardBuild(alice, "instance-a", batch.batchId()).block()).isEqualTo(deleted);
+        assertThat(events).hasSize(6);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void plannedStockRejectsChangedBusinessRevisionEvenWhenHaloVersionMatchesAgain(boolean changeDesign) {
+        var batch = createBatch(20, 18);
+        var original = service.forCardBuild(alice, "instance-a", batch.batchId()).block();
+        if (changeDesign) {
+            service.updateDesign(alice, "instance-a", batch.cardDesignId(),
+                new StockModels.UpdateDesign(original.design().version(), "修订卡款", CardDesign.Purpose.QSL,
+                    null, true, null)).block();
+            designs.get(batch.cardDesignId()).getMetadata().setVersion(original.design().version());
+        } else {
+            service.updateBatch(alice, "instance-a", batch.batchId(),
+                new StockModels.UpdateBatch(batch.version(), "修订批次", 20L, 18L, true, null)).block();
+            batches.get(batch.batchId()).getMetadata().setVersion(batch.version());
+        }
+        assertThatThrownBy(() -> operations.run(() -> service.forNewCardRevisions("instance-a", batch.batchId(),
+            original.designBusinessRevision(), original.batchBusinessRevision(), Card.Type.QSL)).block())
+            .isInstanceOfSatisfying(CardCreationConflict.class, error ->
+                assertThat(error.reasonCode()).isEqualTo(CardCreationConflict.Reason.STOCK_CHANGED));
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" "})
+    void plannedStockCannotGuessMissingBusinessRevisions(String missing) {
+        var batch = createBatch(20, 18);
+        var original = service.forCardBuild(alice, "instance-a", batch.batchId()).block();
+        assertThatThrownBy(() -> operations.run(() -> service.forNewCardRevisions("instance-a", batch.batchId(),
+            missing, original.batchBusinessRevision(), Card.Type.QSL)).block())
+            .isInstanceOfSatisfying(CardCreationConflict.class, error ->
+                assertThat(error.reasonCode()).isEqualTo(CardCreationConflict.Reason.STOCK_CHANGED));
+        assertThatThrownBy(() -> operations.run(() -> service.forNewCardRevisions("instance-a", batch.batchId(),
+            original.designBusinessRevision(), missing, Card.Type.QSL)).block())
+            .isInstanceOfSatisfying(CardCreationConflict.class, error ->
+                assertThat(error.reasonCode()).isEqualTo(CardCreationConflict.Reason.STOCK_CHANGED));
+        designs.get(batch.cardDesignId()).setBusinessRevision(null);
+        assertThatThrownBy(() -> operations.run(() -> service.forNewCardRevisions("instance-a", batch.batchId(),
+            original.designBusinessRevision(), original.batchBusinessRevision(), Card.Type.QSL)).block())
+            .isInstanceOfSatisfying(CardCreationConflict.class, error ->
+                assertThat(error.reasonCode()).isEqualTo(CardCreationConflict.Reason.STOCK_CHANGED));
+    }
+
+    @Test
+    void stockEditsAfterStorageVersionReusePersistDistinctAuditEvents() {
+        var batch = createBatch(20, 18);
+        var original = service.forCardBuild(alice, "instance-a", batch.batchId()).block();
+        for (int attempt = 1; attempt <= 2; attempt++) {
+            designs.get(batch.cardDesignId()).getMetadata().setVersion(original.design().version());
+            batches.get(batch.batchId()).getMetadata().setVersion(batch.version());
+            service.updateDesign(alice, "instance-a", batch.cardDesignId(),
+                new StockModels.UpdateDesign(original.design().version(), "卡款更正" + attempt,
+                    CardDesign.Purpose.QSL, null, true, null)).block();
+            service.updateBatch(alice, "instance-a", batch.batchId(),
+                new StockModels.UpdateBatch(batch.version(), "批次更正" + attempt, 20L, 18L, true, null)).block();
+        }
+        assertThat(events).hasSize(6);
+        assertThat(designs.get(batch.cardDesignId()).getPendingAudit()).isNull();
+        assertThat(batches.get(batch.batchId()).getPendingAudit()).isNull();
+        assertThat(designs.get(batch.cardDesignId()).getSpec().name()).isEqualTo("卡款更正2");
+        assertThat(batches.get(batch.batchId()).getSpec().name()).isEqualTo("批次更正2");
     }
 
     @Test

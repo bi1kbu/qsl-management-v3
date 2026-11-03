@@ -144,6 +144,88 @@ class CardServiceTest {
     }
 
     @Test
+    void plannedCardSurvivesHaloVersionResetWithOriginalBusinessRevisions() {
+        var command = plannedRequest();
+        qsos.get(QSO).getMetadata().setVersion(0L);
+        design.getMetadata().setVersion(0L);
+        batch.getMetadata().setVersion(0L);
+
+        var result = service.createPlanned(alice, INSTANCE, command).block();
+
+        assertThat(cards).hasSize(1);
+        assertThat(result.currentQsoIds()).containsExactly(QSO);
+        assertThat(cards.get(result.cardId()).getSpec().qsoSnapshots()).singleElement()
+            .satisfies(snapshot -> assertThat(snapshot.fields()).isEqualTo(qsos.get(QSO).getSpec().fields()));
+    }
+
+    @Test
+    void plannedCardRejectsChangedQsoEvenWhenHaloVersionsCoincide() {
+        var command = plannedRequest();
+        qsos.get(QSO).getMetadata().setVersion(0L);
+        qsos.get(QSO).setBusinessRevision(UUID.randomUUID().toString());
+
+        assertThatThrownBy(() -> service.createPlanned(alice, INSTANCE, command).block())
+            .isInstanceOfSatisfying(CardCreationConflict.class,
+                error -> assertThat(error.reasonCode()).isEqualTo(CardCreationConflict.Reason.QSO_CHANGED));
+        assertThat(cards).isEmpty();
+    }
+
+    @Test
+    void plannedCardWithMissingFrozenRevisionDoesNotTreatMissingCurrentRevisionAsEqual() {
+        var command = new CardModels.PlannedCard(UUID.randomUUID().toString(), BATCH, List.of(QSO),
+            new HashMap<>(), null, null);
+        assertThatThrownBy(() -> service.createPlanned(alice, INSTANCE, command).block())
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("须重新预览");
+        assertThat(cards).isEmpty();
+    }
+
+    @Test
+    void savedPlannedCardReplaysBeforeStaleSourcesAndStockAfterNativeRestore() {
+        var command = plannedRequest();
+        when(audit.append(any(AuditEvent.class))).thenReturn(Mono.error(new IllegalStateException("audit unavailable")));
+        assertThatThrownBy(() -> service.createPlanned(alice, INSTANCE, command).block())
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("503");
+        assertThat(cards).hasSize(1);
+        var existing = cards.values().iterator().next();
+        var originalAudit = existing.getPendingAudit();
+        var originalSnapshots = existing.getSpec().qsoSnapshots();
+        existing.getMetadata().setVersion(0L);
+        qsos.get(QSO).setBusinessRevision(UUID.randomUUID().toString());
+        qsos.get(QSO).setDeleted(true);
+        design.setBusinessRevision(UUID.randomUUID().toString());
+        batch.setBusinessRevision(UUID.randomUUID().toString());
+        successfulAudit();
+
+        var recovered = service.createPlanned(alice, INSTANCE, command).block();
+
+        assertThat(recovered.cardId()).isEqualTo(existing.getMetadata().getName());
+        assertThat(cards).hasSize(1);
+        assertThat(cards.get(recovered.cardId()).getSpec().qsoSnapshots()).isEqualTo(originalSnapshots);
+        assertThat(events).containsEntry(originalAudit.id(), originalAudit);
+    }
+
+    @Test
+    void repeatedNoteEditsAfterHaloVersionResetKeepDistinctAuditEvents() {
+        var created = service.create(alice, INSTANCE, request()).block();
+        cards.get(created.cardId()).getMetadata().setVersion(0L);
+        service.editNote(alice, INSTANCE, created.cardId(), new CardModels.EditNote(0L, "first note")).block();
+        cards.get(created.cardId()).getMetadata().setVersion(0L);
+
+        service.editNote(alice, INSTANCE, created.cardId(), new CardModels.EditNote(0L, "second note")).block();
+
+        assertThat(events.values().stream().filter(event -> "MANUAL_NOTE".equals(event.action())).toList())
+            .hasSize(2).extracting(AuditEvent::id).doesNotHaveDuplicates();
+    }
+
+    private CardModels.PlannedCard plannedRequest() {
+        qsos.get(QSO).setBusinessRevision(UUID.randomUUID().toString());
+        design.setBusinessRevision(UUID.randomUUID().toString());
+        batch.setBusinessRevision(UUID.randomUUID().toString());
+        return new CardModels.PlannedCard(UUID.randomUUID().toString(), BATCH, List.of(QSO),
+            Map.of(QSO, qsos.get(QSO).getBusinessRevision()), design.getBusinessRevision(), batch.getBusinessRevision());
+    }
+
+    @Test
     void softDeletedQsoCannotCreateNewCardButOriginalCreateReplayRemainsReadable() {
         var input = request();
         var created = service.create(alice, INSTANCE, input).block();
@@ -457,7 +539,7 @@ class CardServiceTest {
         assertThat(edited.batchId()).isEqualTo(created.batchId());
         assertThat(edited.currentQsoIds()).isEqualTo(created.currentQsoIds());
         assertThat(edited.createdAt()).isEqualTo(created.createdAt());
-        assertThat(events.get(created.cardId() + ":edit:" + created.version()).changes()).containsExactly(
+        assertThat(lastEvent(created.cardId(), "MANUAL_UPDATE").changes()).containsExactly(
             new AuditEvent.Change("qsoSnapshots[" + QSO + "].stationCallsign", "BI1KBU/P", "BI1KBU/M"));
         verify(client, never()).update(any(Qso.class));
         verify(client, never()).update(any(CardBatch.class));
@@ -582,7 +664,7 @@ class CardServiceTest {
         assertThat(edited.qsoSnapshots().getFirst().myRig()).isNull();
         assertThat(edited.qsoSnapshots().getFirst().activityName()).isEqualTo("活动原名");
         assertThat(qsos.get(QSO).getSpec().fields().call()).isEqualTo("BG5XYZ");
-        assertThat(events.get(original.cardId() + ":edit:" + original.version()).changes()).contains(
+        assertThat(lastEvent(original.cardId(), "MANUAL_UPDATE").changes()).contains(
             new AuditEvent.Change("qsoSnapshots[" + QSO + "].myRig", "自制设备甲", null),
             new AuditEvent.Change("qsoSnapshots[" + QSO + "].txPwr", "5", null));
         verify(client, never()).update(any(Qso.class));
@@ -640,7 +722,7 @@ class CardServiceTest {
         assertThat(edited.createdAt()).isEqualTo(created.createdAt());
         assertThat(edited.createdBy()).isEqualTo(created.createdBy());
         assertThat(qsos.get(QSO)).usingRecursiveComparison().isEqualTo(correctedQso);
-        assertThat(events.get(created.cardId() + ":edit:" + created.version()).changes()).containsExactlyInAnyOrder(
+        assertThat(lastEvent(created.cardId(), "MANUAL_UPDATE").changes()).containsExactlyInAnyOrder(
             new AuditEvent.Change("qsoSnapshots[" + QSO + "].commentIntl", "国际备注", "卡片专用国际备注"),
             new AuditEvent.Change("qsoSnapshots[" + QSO + "].myAntennaLength", "12.5", "13.75"));
         verify(client, never()).update(any(Qso.class));
@@ -1172,7 +1254,7 @@ class CardServiceTest {
         assertThat(edited.production()).isNull();
         assertThat(edited.currentQsoIds()).containsExactly(QSO);
         assertThat(qsos.get(QSO)).usingRecursiveComparison().isEqualTo(originalQso);
-        var event = events.get(original.cardId() + ":edit:" + original.version());
+        var event = lastEvent(original.cardId(), "MANUAL_UPDATE");
         assertThat(event.action()).isEqualTo("MANUAL_UPDATE");
         assertThat(event.actor()).isEqualTo("alice");
         assertThat(event.occurredAt()).isEqualTo(edited.updatedAt());
@@ -1248,7 +1330,7 @@ class CardServiceTest {
         assertStatus(409, () -> service.release(alice, INSTANCE, original.cardId(),
             new CardModels.ChangeCard(completed.version())).block());
         assertThat(events.values().stream().filter(event -> event.action().equals("COMPLETE"))).hasSize(1);
-        assertThat(events.get(original.cardId() + ":complete:" + original.version()).changes()).containsExactly(
+        assertThat(lastEvent(original.cardId(), "COMPLETE").changes()).containsExactly(
             new AuditEvent.Change("stage", "CREATION", "MADE"),
             new AuditEvent.Change("production.method", null, method.name()),
             new AuditEvent.Change("production.actor", null, "alice"),
@@ -1610,7 +1692,7 @@ class CardServiceTest {
         assertThat(stored.getImage()).isEqualTo(before.getImage());
         assertThat(stored.getProduction()).isEqualTo(before.getProduction());
         assertThat(stored.getVoiding()).isEqualTo(before.getVoiding());
-        assertThat(events.get(created.cardId() + ":note:" + created.version()).changes())
+        assertThat(lastEvent(created.cardId(), "MANUAL_NOTE").changes())
             .containsExactly(new AuditEvent.Change("note.text", null, saved.text()));
         assertThat(JsonUtils.mapper().valueToTree(service.get(alice, INSTANCE, created.cardId()).block()).has("note"))
             .isFalse();
@@ -1620,7 +1702,7 @@ class CardServiceTest {
             new CardModels.EditNote(saved.version(), "   ")).block();
         assertThat(cleared.text()).isNull();
         assertThat(cleared.updatedBy()).isEqualTo("alice");
-        assertThat(events.get(created.cardId() + ":note:" + saved.version()).changes())
+        assertThat(lastEvent(created.cardId(), "MANUAL_NOTE").changes())
             .containsExactly(new AuditEvent.Change("note.text", saved.text(), null));
         assertThat(cards.get(created.cardId()).getSpec()).isEqualTo(before.getSpec());
         verify(client, never()).update(any(Qso.class));
@@ -1718,6 +1800,11 @@ class CardServiceTest {
         assertStatus(503, () -> service.editNote(alice, INSTANCE, card.cardId(),
             new CardModels.EditNote(card.version(), "不能假定无锁")).block());
         assertThat(cards.get(card.cardId()).getNote()).isNull();
+    }
+
+    private AuditEvent lastEvent(String cardId, String action) {
+        return events.values().stream().filter(event -> cardId.equals(event.objectId()) && action.equals(event.action()))
+            .reduce((previous, current) -> current).orElseThrow();
     }
 
     private void successfulAudit() {

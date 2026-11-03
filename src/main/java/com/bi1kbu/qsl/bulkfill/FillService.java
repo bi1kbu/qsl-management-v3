@@ -163,7 +163,7 @@ public class FillService {
                 saved.setReason(null);
                 saved.setState(FillTask.State.RUNNING);
                 saved.setPendingAudit(event(saved, actor.username(), "CONFIRM_QSO_FILL",
-                    "confirm:" + version, List.of(new AuditEvent.Change("state", "DRAFT", "RUNNING"))));
+                    "confirm:" + UUID.randomUUID(), List.of(new AuditEvent.Change("state", "DRAFT", "RUNNING"))));
                 return operations.write(client.update(saved)).flatMap(this::flushAudit)
                     .doOnNext(this::launch).flatMap(this::view);
             }));
@@ -189,7 +189,7 @@ public class FillService {
                 saved.setReason(null);
                 saved.setState(FillTask.State.RUNNING);
                 saved.setPendingAudit(event(saved, actor.username(), "RESUME_QSO_FILL",
-                    "resume:" + version,
+                    "resume:" + UUID.randomUUID(),
                     List.of(new AuditEvent.Change("state", previousState, "RUNNING"))));
                 return operations.write(client.update(saved)).flatMap(this::flushAudit)
                     .doOnNext(this::launch).flatMap(this::view);
@@ -257,7 +257,7 @@ public class FillService {
             task.setReason(message(failure));
             if (task.getPendingAudit() == null) {
                 task.setPendingAudit(event(task, task.getRunner(), "PAUSE_QSO_FILL",
-                    "pause:" + task.getMetadata().getVersion(),
+                    "pause:" + UUID.randomUUID(),
                     List.of(new AuditEvent.Change("state", previous, "PAUSED"),
                         new AuditEvent.Change("reason", null, task.getReason()))));
             }

@@ -150,7 +150,7 @@ class QsoServiceTest {
         assertThat(service.create(alice, "instance-a", input).block()).isEqualTo(moved);
         assertStatus(409, () -> service.create(alice, "instance-a", inActivity(input, "field-a")).block());
         assertThat(events.values()).extracting(AuditEvent::action).containsExactly("CREATE", "CHANGE_ACTIVITY");
-        assertThat(events.get(created.qsoId() + ":activity:" + created.version()).changes())
+        assertThat(events.get(created.qsoId() + ":activity:" + records.get(created.qsoId()).getBusinessRevision()).changes())
             .containsExactly(new AuditEvent.Change("activityId", "default-instance-a", "field-a"),
                 new AuditEvent.Change("activityName", "默认活动", "野外活动"));
         assertThat(completed).hasSize(1);
@@ -205,7 +205,7 @@ class QsoServiceTest {
         assertStatus(409, () -> service.softDelete(admin, "instance-a", created.qsoId(),
             new QsoCommands.Delete(deleted.version())).block());
         assertThat(events.values()).extracting(AuditEvent::action).containsExactly("CREATE", "SOFT_DELETE");
-        assertThat(events.get(created.qsoId() + ":delete:" + created.version()).changes())
+        assertThat(events.get(created.qsoId() + ":delete:" + records.get(created.qsoId()).getBusinessRevision()).changes())
             .containsExactly(new AuditEvent.Change("deleted", "false", "true"));
         assertThat(completed).hasSize(1);
     }
@@ -284,6 +284,39 @@ class QsoServiceTest {
         assertStatus(409, () -> service.changeActivity(alice, "instance-a", created.qsoId(),
             new QsoCommands.ChangeActivity(pending.version(), "default-instance-a")).block());
         assertThat(service.get(alice, "instance-a", created.qsoId()).block()).isEqualTo(pending);
+    }
+
+    @Test
+    void businessRevisionChangesForFactsButSurvivesNoOpReplayAndReferenceCompletion() {
+        var input = request(UUID.randomUUID().toString(), "BG4ABC");
+        var created = service.create(alice, "instance-a", input).block();
+        String first = records.get(created.qsoId()).getBusinessRevision();
+        assertThat(UUID.fromString(first).toString()).isEqualTo(first);
+        service.create(alice, "instance-a", input).block();
+        service.edit(alice, "instance-a", created.qsoId(), edit(created.version(), input)).block();
+        assertThat(records.get(created.qsoId()).getBusinessRevision()).isEqualTo(first);
+
+        records.get(created.qsoId()).getMetadata().setVersion(0L);
+        service.edit(alice, "instance-a", created.qsoId(),
+            edit(0L, request(input.requestId(), "BG5XYZ"))).block();
+        String second = records.get(created.qsoId()).getBusinessRevision();
+        assertThat(second).isNotEqualTo(first);
+        // Restore can reuse Halo version 0; the next contribution/audit still needs a distinct ID.
+        records.get(created.qsoId()).getMetadata().setVersion(0L);
+        var reverted = service.edit(alice, "instance-a", created.qsoId(), edit(0L, input)).block();
+        String third = records.get(created.qsoId()).getBusinessRevision();
+        assertThat(third).isNotEqualTo(first).isNotEqualTo(second);
+        assertThat(completed.keySet().stream().filter(id -> id.startsWith(created.qsoId() + ":edit:")))
+            .containsExactlyInAnyOrder(created.qsoId() + ":edit:" + second, created.qsoId() + ":edit:" + third);
+        assertThat(events.values().stream().filter(event -> event.action().equals("MANUAL_UPDATE"))).hasSize(2);
+
+        activityRecords.put("revision-activity", activity("revision-activity", "instance-a", "修订活动"));
+        var moved = service.changeActivity(alice, "instance-a", created.qsoId(),
+            new QsoCommands.ChangeActivity(reverted.version(), "revision-activity")).block();
+        String fourth = records.get(created.qsoId()).getBusinessRevision();
+        assertThat(fourth).isNotEqualTo(third);
+        service.softDelete(alice, "instance-a", created.qsoId(), new QsoCommands.Delete(moved.version())).block();
+        assertThat(records.get(created.qsoId()).getBusinessRevision()).isNotEqualTo(fourth);
     }
 
     private Activity activity(String id, String callsignId, String name) {
@@ -429,7 +462,7 @@ class QsoServiceTest {
         assertThat(edited.qth()).isNull();
         assertThat(edited.address()).isEqualTo("新通信地址");
         assertThat(edited.version()).isGreaterThan(original.version());
-        var event = events.get(original.qsoId() + ":edit:" + original.version());
+        var event = events.get(original.qsoId() + ":edit:" + records.get(original.qsoId()).getBusinessRevision());
         assertThat(event.action()).isEqualTo("MANUAL_UPDATE");
         assertThat(event.actor()).isEqualTo(edited.updatedBy()).isEqualTo("admin");
         assertThat(event.occurredAt()).isEqualTo(edited.updatedAt());
@@ -715,7 +748,7 @@ class QsoServiceTest {
             edit(original.version(), request(input.requestId(), "BG5XYZ"))).block());
         var pending = service.get(alice, "instance-a", original.qsoId()).block();
         var command = records.get(original.qsoId()).getPendingReference();
-        assertThat(command.id()).isEqualTo(original.qsoId() + ":edit:" + original.version());
+        assertThat(command.id()).isEqualTo(original.qsoId() + ":edit:" + records.get(original.qsoId()).getBusinessRevision());
         assertThat(command.actor()).isEqualTo("admin");
         assertThat(pending.referencePending()).isTrue();
         assertThat(pending.auditPending()).isFalse();
@@ -801,7 +834,7 @@ class QsoServiceTest {
         assertThat(edited.importOrigin()).isEqualTo(before.getImportOrigin());
         assertThat(edited.referencePending()).isFalse();
         if (!imported) {
-            assertThat(completed.get(created.qsoId() + ":edit:" + created.version()).subject()).isNull();
+            assertThat(completed.get(created.qsoId() + ":edit:" + records.get(created.qsoId()).getBusinessRevision()).subject()).isNull();
         }
     }
 
@@ -832,7 +865,7 @@ class QsoServiceTest {
         var preview = mutations.preview(alice, "instance-a", created.qsoId(), incoming, importOrigin(),
             null, List.of(), List.of()).block();
         assertThat(preview.validationError()).isNull();
-        var version = records.get(created.qsoId()).getMetadata().getVersion();
+        var version = records.get(created.qsoId()).getBusinessRevision();
         mutations.merge(alice, "instance-a", created.qsoId(), version, "merge-partial-manual", incoming,
             importOrigin(), null, List.of(), List.of(), Map.of(), Map.of(), false, Instant.now()).block();
         var current = records.get(created.qsoId());

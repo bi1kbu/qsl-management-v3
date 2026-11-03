@@ -110,8 +110,35 @@ class ReceivedServiceTest {
             new ReceivedFields(ReceivedItem.Kind.QSL, "JA1XYZ", "2026-10-26", null, null), null)).block());
         assertThat(records).hasSize(2);
         assertThat(events.values()).extracting(AuditEvent::resource).containsOnly("ReceivedItem");
-        assertThat(events.get(created.id() + ":edit:" + created.version()).changes())
+        assertThat(lastEvent(created.id(), "UPDATE").changes())
             .containsExactly(new AuditEvent.Change("fields.note", "原始备注", "更正备注"));
+    }
+
+    @Test
+    void editAfterRestoredStorageVersionReuseHasDistinctAuditAndPendingRetryKeepsItsIdentity() {
+        var created = service.create(actor, "a", input()).block();
+        service.edit(actor, "a", created.id(), edit(created.version(), "第一次更正")).block();
+        var firstEdit = events.values().stream().filter(event -> event.action().equals("UPDATE"))
+            .findFirst().orElseThrow();
+        // Restore can reset Halo versions; later ordinary writes can reach this same number again.
+        records.get(created.id()).getMetadata().setVersion(created.version());
+        var editedAgain = service.edit(actor, "a", created.id(), edit(created.version(), "恢复后更正")).block();
+        var edits = events.values().stream().filter(event -> event.action().equals("UPDATE")).toList();
+        assertThat(edits).hasSize(2).extracting(AuditEvent::id).doesNotHaveDuplicates();
+        assertThat(events.get(firstEdit.id())).isEqualTo(firstEdit);
+        assertThat(editedAgain.fields().note()).isEqualTo("恢复后更正");
+        assertThat(editedAgain.auditPending()).isFalse();
+
+        auditFails();
+        assertStatus(503, () -> service.edit(actor, "a", created.id(),
+            edit(editedAgain.version(), "待补审计更正")).block());
+        var pending = records.get(created.id()).getPendingAudit();
+        auditWorks();
+        var recovered = service.retryAudit(actor, "a", created.id()).block();
+        assertThat(recovered.auditPending()).isFalse();
+        assertThat(events.get(pending.id())).isEqualTo(pending);
+        service.retryAudit(actor, "a", created.id()).block();
+        assertThat(events.values().stream().filter(event -> event.action().equals("UPDATE"))).hasSize(3);
     }
 
     @Test
@@ -322,6 +349,11 @@ class ReceivedServiceTest {
         assertStatus(503, () -> service.retryAudit(actor, "a", stored.getMetadata().getName()).block());
     }
 
+    private AuditEvent lastEvent(String objectId, String action) {
+        return events.values().stream().filter(event -> event.objectId().equals(objectId)
+            && event.action().equals(action)).toList().getLast();
+    }
+
     private ReceivedItem persist(ReceivedItem source, boolean create) {
         var value = copy(source);
         var before = records.get(value.getMetadata().getName());
@@ -341,7 +373,10 @@ class ReceivedServiceTest {
     private void auditWorks() {
         when(audit.append(any(AuditEvent.class))).thenAnswer(call -> Mono.fromRunnable(() -> {
             var event = (AuditEvent) call.getArgument(0);
-            events.putIfAbsent(event.id(), event);
+            var existing = events.putIfAbsent(event.id(), event);
+            if (existing != null && !existing.withRecordedAt(null).equals(event.withRecordedAt(null))) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "审计事件编号已对应不同内容");
+            }
         }));
     }
 

@@ -116,7 +116,7 @@ public class SharedProfileService {
             Instant now = Instant.now();
             profile.setSpec(spec(before, note, email, before.deleted(), before.candidates(),
                 before.addresses(), before.defaultAddressId(), current, now));
-            return save(profile, before, current, now, "MANUAL_UPDATE", "edit:" + input.version());
+            return save(profile, before, current, now, "MANUAL_UPDATE", "edit:" + UUID.randomUUID());
         }).map(ProfileView::from));
     }
 
@@ -129,7 +129,7 @@ public class SharedProfileService {
             profile.setSpec(spec(before, before.note(), before.email(), input.deleted(), before.candidates(),
                 before.addresses(), before.defaultAddressId(), current, now));
             return save(profile, before, current, now, input.deleted() ? "SOFT_DELETE" : "RESTORE",
-                "state:" + input.version());
+                "state:" + UUID.randomUUID());
         }).map(ProfileView::from));
     }
 
@@ -174,7 +174,7 @@ public class SharedProfileService {
                 profile.setSpec(spec(before, before.note(), before.email(), before.deleted(), candidates,
                     before.addresses(), before.defaultAddressId(), current, now));
                 return save(profile, before, current, now, previous == null ? "ADD_CANDIDATE" : "UPDATE_CANDIDATE",
-                    "candidate:" + input.version());
+                    "candidate:" + UUID.randomUUID());
             });
         }).map(ProfileView::from));
     }
@@ -202,7 +202,7 @@ public class SharedProfileService {
                 profile.setSpec(spec(before, before.note(), before.email(), before.deleted(), candidates,
                     before.addresses(), before.defaultAddressId(), current, now));
                 return save(profile, before, current, now,
-                    input.deleted() ? "DELETE_CANDIDATE" : "RESTORE_CANDIDATE", "candidate-state:" + input.version());
+                    input.deleted() ? "DELETE_CANDIDATE" : "RESTORE_CANDIDATE", "candidate-state:" + UUID.randomUUID());
             }));
         }).map(ProfileView::from));
     }
@@ -233,7 +233,7 @@ public class SharedProfileService {
             profile.setSpec(spec(before, before.note(), before.email(), before.deleted(), before.candidates(),
                 addresses, before.defaultAddressId(), current, now));
             return save(profile, before, current, now, previous == null ? "ADD_ADDRESS" : "UPDATE_ADDRESS",
-                "address:" + input.version());
+                "address:" + UUID.randomUUID());
         }).map(ProfileView::from));
     }
 
@@ -255,7 +255,7 @@ public class SharedProfileService {
             profile.setSpec(spec(before, before.note(), before.email(), before.deleted(), before.candidates(),
                 addresses, defaultId, current, now));
             return save(profile, before, current, now,
-                input.deleted() ? "DELETE_ADDRESS" : "RESTORE_ADDRESS", "address-state:" + input.version());
+                input.deleted() ? "DELETE_ADDRESS" : "RESTORE_ADDRESS", "address-state:" + UUID.randomUUID());
         }).map(ProfileView::from));
     }
 
@@ -271,7 +271,7 @@ public class SharedProfileService {
             Instant now = Instant.now();
             profile.setSpec(spec(before, before.note(), before.email(), before.deleted(), before.candidates(),
                 before.addresses(), addressId, current, now));
-            return save(profile, before, current, now, "SET_DEFAULT_ADDRESS", "default-address:" + input.version());
+            return save(profile, before, current, now, "SET_DEFAULT_ADDRESS", "default-address:" + UUID.randomUUID());
         }).map(ProfileView::from));
     }
 

@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -108,7 +109,7 @@ public class GrantService {
                     if (changes.isEmpty()) { return Mono.just(grant); }
                     grant.setSpec(next);
                     grant.setPendingAudit(event(grant, actor.username(), now, "GRANT_ADJUST",
-                        "edit:" + input.version(), changes));
+                        "edit:" + UUID.randomUUID(), changes));
                     return operations.write(client.update(grant)).flatMap(this::savePendingAudit);
                 });
             }).flatMap(this::view)));
@@ -125,7 +126,7 @@ public class GrantService {
                 Instant now = Instant.now();
                 grant.setSpec(before.adjusted(false, before.p01(), before.p02(), before.p03(), actor.username(), now));
                 grant.setPendingAudit(event(grant, actor.username(), now, "GRANT_REVOKE",
-                    "revoke:" + input.version(), changes(before, grant.getSpec())));
+                    "revoke:" + UUID.randomUUID(), changes(before, grant.getSpec())));
                 return operations.write(client.update(grant)).flatMap(this::savePendingAudit);
             }).flatMap(this::view));
     }

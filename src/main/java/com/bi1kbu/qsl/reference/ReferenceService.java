@@ -137,7 +137,7 @@ public class ReferenceService {
                     false, next, before.addresses(), before.defaultAddressId(), before.createdBy(),
                     before.createdAt(), contribution.actor(), contribution.occurredAt()));
                 return profiles.save(profile, before, originalActor, contribution.occurredAt(),
-                    "SUPPLEMENT_FROM_QSO", contribution.id() + ":v" + profile.getMetadata().getVersion());
+                    "SUPPLEMENT_FROM_QSO", contribution.id() + ":supplement:" + UUID.randomUUID());
             });
     }
 

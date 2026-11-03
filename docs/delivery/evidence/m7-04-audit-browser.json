@@ -1,0 +1,133 @@
+{
+  "checkedAt": "2026-11-03T01:02:42.476Z",
+  "environment": "8093/mysql-read",
+  "pluginVersion": "3.0.0-m7.2.3",
+  "browser": "IAB desktop",
+  "cases": [
+    {
+      "name": "small summary/filter/sort/detail/refresh",
+      "summary": 12,
+      "filteredQso": 10
+    },
+    {
+      "name": "local paging",
+      "summary": 413,
+      "page": 2
+    },
+    {
+      "name": "server paging",
+      "summary": 20435,
+      "filteredQso": 10300,
+      "page": 2
+    },
+    {
+      "name": "range reset",
+      "from": "2026-11-03",
+      "to": "2026-11-03",
+      "total": 0
+    },
+    {
+      "name": "invalid range",
+      "result": "开始日期不能晚于结束日期"
+    },
+    {
+      "name": "shared reader",
+      "result": "无权查看本实例审计; no audit API requested"
+    }
+  ],
+  "networkSteps": [
+    {
+      "step": "open-small",
+      "requests": [
+        {
+          "url": "http://localhost:8093/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-b44d5863-dda1-37d5-b65f-cf1b8053c189/audit/view?from=2026-10-28&to=2026-11-03&page=1&size=20&order=DESC",
+          "method": "GET"
+        }
+      ]
+    },
+    {
+      "step": "small-filter-sort",
+      "requests": []
+    },
+    {
+      "step": "expand-detail",
+      "requests": [
+        {
+          "url": "http://localhost:8093/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-b44d5863-dda1-37d5-b65f-cf1b8053c189/audit/detail?shardName=audit-2026-11-02-0000000001&entryIndex=5&eventId=qso-2750eb20-67bc-3fc5-a013-d1317b916c52%3Acreate",
+          "method": "GET"
+        }
+      ]
+    },
+    {
+      "step": "manual-refresh",
+      "requests": [
+        {
+          "url": "http://localhost:8093/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-b44d5863-dda1-37d5-b65f-cf1b8053c189/audit/view?from=2026-10-28&to=2026-11-03&resource=Qso&page=1&size=20&order=ASC",
+          "method": "GET"
+        }
+      ]
+    },
+    {
+      "step": "local-empty-filter",
+      "requests": []
+    },
+    {
+      "step": "switch-middle",
+      "requests": [
+        {
+          "url": "http://localhost:8093/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-f0feff13-aa51-3889-b50c-314ba5530eb9/audit/view?from=2026-10-28&to=2026-11-03&page=1&size=20&order=DESC",
+          "method": "GET"
+        }
+      ]
+    },
+    {
+      "step": "middle-page2",
+      "requests": []
+    },
+    {
+      "step": "large-range",
+      "requests": [
+        {
+          "url": "http://localhost:8093/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-e796c1e0-409c-3916-97dc-d9a96e773302/audit/view?from=2026-10-28&to=2026-11-03&page=1&size=20&order=DESC",
+          "method": "GET"
+        }
+      ]
+    },
+    {
+      "step": "large-filter-asc",
+      "requests": [
+        {
+          "url": "http://localhost:8093/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-e796c1e0-409c-3916-97dc-d9a96e773302/audit/view?from=2026-10-28&to=2026-11-03&resource=Qso&page=1&size=20&order=ASC",
+          "method": "GET"
+        }
+      ]
+    },
+    {
+      "step": "large-page2",
+      "requests": [
+        {
+          "url": "http://localhost:8093/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-e796c1e0-409c-3916-97dc-d9a96e773302/audit/view?from=2026-10-28&to=2026-11-03&resource=Qso&page=2&size=20&order=ASC",
+          "method": "GET"
+        }
+      ]
+    },
+    {
+      "step": "date-range-reset",
+      "requests": [
+        {
+          "url": "http://localhost:8093/apis/console.api.qsl.halo.run/v1alpha1/instances/instance-e796c1e0-409c-3916-97dc-d9a96e773302/audit/view?from=2026-11-03&to=2026-11-03&resource=Qso&page=1&size=20&order=ASC",
+          "method": "GET"
+        }
+      ]
+    },
+    {
+      "step": "reader-denied",
+      "requests": []
+    }
+  ],
+  "limitations": [
+    "未模拟网络故障",
+    "权限失效后的已有展开详情清理尚需8095场景",
+    "未做窄屏验收"
+  ]
+}

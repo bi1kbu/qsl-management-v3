@@ -14,6 +14,7 @@ import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -88,6 +89,7 @@ public class StockService {
                         design.setSpec(new CardDesign.Spec(callsignId, name, purpose, designVersion,
                             enabled, false, qsoCapacity, actor.username(), now, actor.username(), now));
                         design.setCreationDigest(digest);
+                        design.setBusinessRevision(UUID.randomUUID().toString());
                         Mono<CardDesign> selected = imageAttachmentName == null ? Mono.just(design)
                             : images.select(actor, imageAttachmentName).map(image -> {
                                 design.setImage(image);
@@ -170,8 +172,9 @@ public class StockService {
                         addChange(changes, "imagePath", oldImage == null ? null : oldImage.path(),
                             nextImage == null ? null : nextImage.path());
                         if (changes.isEmpty()) { return Mono.just(design); }
+                        design.setBusinessRevision(UUID.randomUUID().toString());
                         design.setPendingAudit(stockEvent(designId, callsignId, "CardDesign", "UPDATE",
-                            input.version(), actor, now, changes));
+                            actor, now, changes));
                         return operations.write(client.update(design)).flatMap(this::savePendingAudit);
                 }).flatMap(this::designView);
             }));
@@ -193,8 +196,9 @@ public class StockService {
                 design.setSpec(new CardDesign.Spec(old.callsignId(), old.name(), old.purpose(),
                     old.designVersion(), old.enabled(), true, old.createdBy(), old.createdAt(),
                     actor.username(), now));
+                design.setBusinessRevision(UUID.randomUUID().toString());
                 design.setPendingAudit(stockEvent(designId, callsignId, "CardDesign", "SOFT_DELETE",
-                    input.version(), actor, now, List.of(new AuditEvent.Change("deleted", "false", "true"))));
+                    actor, now, List.of(new AuditEvent.Change("deleted", "false", "true"))));
                 return operations.write(client.update(design)).flatMap(this::savePendingAudit);
             }).flatMap(this::designView));
     }
@@ -298,6 +302,7 @@ public class StockService {
                             input.totalQuantity(), input.initialAvailable(), enabled, false,
                             actor.username(), now, actor.username(), now));
                         batch.setCreationDigest(digest);
+                        batch.setBusinessRevision(UUID.randomUUID().toString());
                         batch.setPendingAudit(new AuditEvent(id + ":create", now, actor.username(),
                             callsignId, "CardBatch", id, "CREATE", List.of(
                                 new AuditEvent.Change("cardDesignId", null, designId),
@@ -318,6 +323,22 @@ public class StockService {
                 ? requireHiddenAccess(actor, callsignId).thenReturn(batch)
                 : Mono.just(batch))
             .flatMap(this::inventory));
+    }
+
+    public record CardBuildStock(StockModels.DesignView design, StockModels.BatchView batch,
+                                 String designBusinessRevision, String batchBusinessRevision) { }
+
+    public Mono<CardBuildStock> forCardBuild(Actor actor, String callsignId, String batchId) {
+        return operations.run(() -> callsigns.requireAccessible(actor, callsignId)
+            .then(Mono.defer(() -> requireBatch(callsignId, batchId)))
+            .flatMap(batch -> batch.getSpec().isDeleted()
+                ? requireHiddenAccess(actor, callsignId).thenReturn(batch) : Mono.just(batch))
+            .flatMap(batch -> requireDesign(callsignId, batch.getSpec().cardDesignId())
+                .flatMap(design -> design.getSpec().isDeleted()
+                    ? requireHiddenAccess(actor, callsignId).thenReturn(design) : Mono.just(design))
+                .flatMap(design -> inventory(batch).flatMap(batchView -> designView(design)
+                    .map(designView -> new CardBuildStock(designView, batchView,
+                        design.getBusinessRevision(), batch.getBusinessRevision()))))));
     }
 
     public Mono<StockModels.BatchView> updateBatch(Actor actor, String callsignId, String batchId,
@@ -355,8 +376,9 @@ public class StockService {
                     batch.setSpec(new CardBatch.Spec(old.callsignId(), old.cardDesignId(), name,
                         input.totalQuantity(), input.initialAvailable(), enabled, false,
                         old.createdBy(), old.createdAt(), actor.username(), now));
+                    batch.setBusinessRevision(UUID.randomUUID().toString());
                     batch.setPendingAudit(stockEvent(batchId, callsignId, "CardBatch", "UPDATE",
-                        input.version(), actor, now, changes));
+                        actor, now, changes));
                     return operations.write(client.update(batch)).flatMap(this::savePendingAudit);
                 }).flatMap(this::inventory);
             }));
@@ -378,8 +400,9 @@ public class StockService {
                 batch.setSpec(new CardBatch.Spec(old.callsignId(), old.cardDesignId(), old.name(),
                     old.totalQuantity(), old.initialAvailable(), old.enabled(), true,
                     old.createdBy(), old.createdAt(), actor.username(), now));
+                batch.setBusinessRevision(UUID.randomUUID().toString());
                 batch.setPendingAudit(stockEvent(batchId, callsignId, "CardBatch", "SOFT_DELETE",
-                    input.version(), actor, now, List.of(new AuditEvent.Change("deleted", "false", "true"))));
+                    actor, now, List.of(new AuditEvent.Change("deleted", "false", "true"))));
                 return operations.write(client.update(batch)).flatMap(this::savePendingAudit);
             }).flatMap(this::inventory));
     }
@@ -608,6 +631,24 @@ public class StockService {
             }));
     }
 
+    // Planned commands retain business revisions while Halo versions remain request-local.
+    Mono<CardStock> forNewCardRevisions(String callsignId, String batchId, String designBusinessRevision,
+                                        String batchBusinessRevision, Card.Type type) {
+        return forNewCard(callsignId, batchId, null, null, type).map(stock -> {
+            if (designBusinessRevision == null || designBusinessRevision.isBlank()
+                || !designBusinessRevision.equals(stock.design().getBusinessRevision())) {
+                throw creationConflict(CardCreationConflict.Reason.STOCK_CHANGED,
+                    "卡款已变化或缺少业务修订标识，请重新预览");
+            }
+            if (batchBusinessRevision == null || batchBusinessRevision.isBlank()
+                || !batchBusinessRevision.equals(stock.batch().getBusinessRevision())) {
+                throw creationConflict(CardCreationConflict.Reason.STOCK_CHANGED,
+                    "批次已变化或缺少业务修订标识，请重新预览");
+            }
+            return stock;
+        });
+    }
+
     private static boolean allowsUsage(CardDesign.Purpose purpose, Card.Type usage) {
         return purpose == CardDesign.Purpose.BOTH || (usage == Card.Type.QSL
             ? purpose == CardDesign.Purpose.QSL : purpose == CardDesign.Purpose.EYEBALL);
@@ -670,9 +711,9 @@ public class StockService {
     }
 
     private static AuditEvent stockEvent(String id, String callsignId, String kind,
-                                         String action, Long version, Actor actor,
+                                         String action, Actor actor,
                                          Instant now, List<AuditEvent.Change> changes) {
-        return new AuditEvent(id + ":" + action.toLowerCase() + ":" + version,
+        return new AuditEvent(id + ":" + action.toLowerCase() + ":" + UUID.randomUUID(),
             now, actor.username(), callsignId, kind, id, action, changes);
     }
 

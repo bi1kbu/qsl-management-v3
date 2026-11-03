@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.function.Function;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -101,7 +102,7 @@ public class ActivityService {
                 value.setSpec(new Activity.Spec(s.callsignId(), data.name(), s.defaultActivity(),
                     s.createdBy(), s.createdAt(), actor.username(), now));
                 value.setDetails(data.details(false));
-                return save(value, before, actor, now, "MANUAL_UPDATE", "edit:" + input.version());
+                return save(value, before, actor, now, "MANUAL_UPDATE", "edit:" + UUID.randomUUID());
             }).map(ActivityModels.View::from));
     }
 
@@ -122,7 +123,7 @@ public class ActivityService {
                     details.callsignSuffix(), details.template(), input.deleted(),
                     value.getDetails() == null ? null : value.getDetails().candidates()));
                 value.setPendingAudit(event(value, actor, now, input.deleted() ? "SOFT_DELETE" : "RESTORE",
-                    "state:" + input.version(), List.of(new AuditEvent.Change("deleted",
+                    "state:" + UUID.randomUUID(), List.of(new AuditEvent.Change("deleted",
                         Boolean.toString(!input.deleted()), Boolean.toString(input.deleted())))));
                 return operations.write(client.update(value)).flatMap(this::finishAudit);
             }).map(ActivityModels.View::from));

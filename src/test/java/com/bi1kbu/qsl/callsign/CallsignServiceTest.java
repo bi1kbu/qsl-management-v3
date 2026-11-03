@@ -186,6 +186,11 @@ class CallsignServiceTest {
         assertThat(events).isEqualTo(originalEvents);
     }
 
+    private AuditEvent lastEvent(String objectId, String action) {
+        return events.values().stream().filter(event -> event.objectId().equals(objectId)
+            && event.action().equals(action)).toList().getLast();
+    }
+
     private void grantAliceReadAccess(CallsignInstance instance) {
         var spec = instance.getSpec();
         var grant = new CallsignGrant();
@@ -216,7 +221,7 @@ class CallsignServiceTest {
         assertThat(service.create(alice, input).block()).isEqualTo(edited);
         assertStatus(409, () -> service.create(alice,
             new ApiModels.CreateInstance(input.requestId(), "BG4ABC")).block());
-        var event = events.get(original.callsignId() + ":edit:" + original.version());
+        var event = lastEvent(original.callsignId(), "MANUAL_UPDATE");
         assertThat(event.actor()).isEqualTo(admin.username());
         assertThat(event.occurredAt()).isEqualTo(edited.updatedAt());
         assertThat(event.changes()).containsExactly(
@@ -240,7 +245,7 @@ class CallsignServiceTest {
             edit(populated.version(), "BI1KBU", CallsignProfile.empty())).block();
         assertThat(empty.profile()).isEqualTo(CallsignProfile.empty());
         assertThat(empty.createdAt()).isEqualTo(original.createdAt());
-        assertThat(events.get(empty.callsignId() + ":edit:" + populated.version()).changes())
+        assertThat(lastEvent(empty.callsignId(), "MANUAL_UPDATE").changes())
             .hasSize(7).allSatisfy(change -> {
                 assertThat(change.before()).isNotNull();
                 assertThat(change.after()).isNull();

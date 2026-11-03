@@ -90,23 +90,24 @@ public class M3ImportProbeEndpoint implements CustomEndpoint {
     @Override
     public RouterFunction<org.springframework.web.reactive.function.server.ServerResponse> endpoint() {
         return RouterFunctions.route()
-            .POST("/verify", request -> runProbe(request, false))
-            .POST("/prepare-restart", request -> runProbe(request, true))
-            .GET("/result", request -> administrator().flatMap(ignored -> lastReport == null
+            .POST("/verify", request -> runProbe(request, false, false))
+            .POST("/prepare-restart", request -> runProbe(request, true, false))
+            .POST("/prepare-backup", request -> runProbe(request, true, true))
+            .GET("/result", request -> onlyProbePort(request).then(administrator()).flatMap(ignored -> lastReport == null
                 ? Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "本进程尚无M3导入探针结果"))
                 : json(HttpStatus.OK, lastReport)))
             .build();
     }
 
     private Mono<org.springframework.web.reactive.function.server.ServerResponse> runProbe(
-        org.springframework.web.reactive.function.server.ServerRequest request, boolean prepareRestart) {
-        return administrator().flatMap(ignored -> Mono.defer(() -> {
+        org.springframework.web.reactive.function.server.ServerRequest request, boolean prepareRestart, boolean prepareBackup) {
+        return onlyProbePort(request).then(administrator()).flatMap(ignored -> Mono.defer(() -> {
             String ownerName = parameter(request, "owner");
             String operatorName = parameter(request, "operator");
             if (!running.compareAndSet(false, true)) {
                 return Mono.error(new ResponseStatusException(HttpStatus.CONFLICT, "M3导入探针正在运行"));
             }
-            return Mono.fromCallable(() -> verify(ownerName, operatorName, prepareRestart))
+            return Mono.fromCallable(() -> verify(ownerName, operatorName, prepareRestart, prepareBackup))
                 .subscribeOn(Schedulers.boundedElastic())
                 .doFinally(signal -> running.set(false)).cache()
                 .flatMap(report -> json(HttpStatus.OK, report))
@@ -119,7 +120,7 @@ public class M3ImportProbeEndpoint implements CustomEndpoint {
             : Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "M3导入探针仅允许超管执行和查看")));
     }
 
-    private Report verify(String ownerName, String operatorName, boolean prepareRestart) {
+    private Report verify(String ownerName, String operatorName, boolean prepareRestart, boolean prepareBackup) {
         String runId = UUID.randomUUID().toString();
         Instant started = Instant.now();
         var checks = new ArrayList<Check>();
@@ -131,13 +132,18 @@ public class M3ImportProbeEndpoint implements CustomEndpoint {
         String label = prepareRestart ? "prepare-real-restart-with-committed-qso-and-pending-entry"
             : "native-local-original-mapping-and-manual-recovery-roundtrip";
         check(checks, runId, started, label,
-            () -> importAndRecover(owner, operator, runId, prepareRestart));
+            () -> importAndRecover(owner, operator, runId, prepareRestart, prepareBackup));
+        if (prepareBackup) {
+            check(checks, runId, started, "pending-and-committed-merge-decisions",
+                () -> prepareMergeDecisions(owner, runId));
+        }
         lastReport = new Report(runId, started, Instant.now(), JVM_START, true, List.copyOf(checks));
         return lastReport;
     }
 
     private Map<String, Object> importAndRecover(Actor owner, Actor operator, String runId,
-                                                 boolean prepareRestart) {
+                                                 boolean prepareRestart, boolean prepareBackup) {
+        byte[] source = prepareBackup ? backupSource() : SOURCE;
         String callsignId = await(callsigns.create(owner,
             new ApiModels.CreateInstance(key(), "M3IMP" + runId.substring(0, 8).toUpperCase()))).callsignId();
         String batchId;
@@ -152,13 +158,13 @@ public class M3ImportProbeEndpoint implements CustomEndpoint {
         var interruptedService = service(interceptedClient, interruptedOps);
         interruptedService.start();
         try {
-            var upload = await(interruptedService.upload(owner, callsignId, filePart("m3-import-probe.adi"),
+            var upload = await(interruptedService.upload(owner, callsignId, filePart("m3-import-probe.adi", source),
                 AdifParser.Format.ADI));
             batchId = upload.id();
             originalBatch = await(client.get(ImportBatch.class, batchId));
             var preview = await(interruptedService.preview(owner, callsignId, batchId,
                 AdifParser.Format.ADI, 1, 10));
-            ensure(preview.total() == 1 && preview.invalid() == 0 && preview.missingIdentity() == 0,
+            ensure(preview.total() == (prepareBackup ? 2 : 1) && preview.invalid() == 0 && preview.missingIdentity() == 0,
                 "有效样本未得到一条可执行预览");
             ensure(preview.items().getFirst().mapping().fields().get("stationCallsign").equals("BI1KBU")
                 && preview.items().getFirst().mapping().fields().get("call").equals("BG1ABC"),
@@ -168,7 +174,7 @@ public class M3ImportProbeEndpoint implements CustomEndpoint {
             publicPermalink = info.permalink() != null;
             byte[] readBack = await(originals.read(originalBatch.getSpec().attachmentName()));
             ensure(info.attachmentExists() && info.fileExists()
-                && ImportFiles.sha256(SOURCE).equals(ImportFiles.sha256(readBack)),
+                && ImportFiles.sha256(source).equals(ImportFiles.sha256(readBack)),
                 "原生本地附件缺失或原始字节哈希不一致");
             await(interruptedService.confirm(owner, callsignId, batchId,
                 new ImportModels.Confirm(upload.version(), AdifParser.Format.ADI, null, "M3 probe", false)));
@@ -181,7 +187,7 @@ public class M3ImportProbeEndpoint implements CustomEndpoint {
         originalBatch = await(client.get(ImportBatch.class, batchId));
         ensure(originalBatch.getPrepared() && originalBatch.getState() == ImportBatch.State.RUNNING,
             "中断前批次未持久保留已准备状态");
-        entry = onlyEntry(batchId);
+        entry = numberedEntry(batchId, 1);
         ensure(entry.getState() == ImportEntry.State.READY && entry.getAttemptedAt() != null,
             "注入失败未留下可安全续行的逐条状态");
         ensure(entry.getSpec().mapping().fields().call().equals("BG1ABC")
@@ -194,7 +200,7 @@ public class M3ImportProbeEndpoint implements CustomEndpoint {
         ensure(originalQso.getPendingAudit() == null && originalQso.getImportOrigin() != null,
             "QSO或来源待补审计未持久保存");
         verifyAudit(originalBatch, originalQso);
-        ensure(ImportFiles.sha256(SOURCE).equals(originalBatch.getSpec().sha256()),
+        ensure(ImportFiles.sha256(source).equals(originalBatch.getSpec().sha256()),
             "持久批次SHA-256与原始导入字节不符");
 
         // Edit the committed QSO before retry; idempotent recovery must return this current value.
@@ -215,14 +221,33 @@ public class M3ImportProbeEndpoint implements CustomEndpoint {
         if (prepareRestart) {
             var persistedBatch = await(client.get(ImportBatch.class, batchId));
             ensure(persistedBatch.getState() == ImportBatch.State.RUNNING
-                && onlyEntry(batchId).getState() == ImportEntry.State.READY
+                && numberedEntry(batchId, 1).getState() == ImportEntry.State.READY
                 && "人工更正后保留".equals(await(qsos.get(owner, callsignId, qsoId)).qth()),
                 "重启夹具未保留RUNNING批次、待续逐条状态及人工更正");
-            return Map.of("callsignId", callsignId, "batchId", batchId, "qsoId", qsoId,
-                "expectedQsoVersion", edited.version(), "expectedQsoQth", "人工更正后保留",
-                "expectedPersistedState", "RUNNING", "expectedEntryState", "READY",
-                "manualContinuationRequired", true, "rawDataIncluded", false,
-                "attachmentLinkIncluded", false);
+            var evidence = new LinkedHashMap<String, Object>();
+            evidence.put("callsignId", callsignId);
+            evidence.put("batchId", batchId);
+            evidence.put("qsoId", qsoId);
+            evidence.put("entryId", entry.getMetadata().getName());
+            evidence.put("frozenQsoVersion", originalQso.getMetadata().getVersion());
+            evidence.put("expectedQsoVersion", edited.version());
+            evidence.put("expectedQsoQth", "人工更正后保留");
+            evidence.put("expectedPersistedState", "RUNNING");
+            evidence.put("expectedEntryState", "READY");
+            evidence.put("manualContinuationRequired", true);
+            evidence.put("rawDataIncluded", false);
+            evidence.put("attachmentLinkIncluded", false);
+            if (prepareBackup) {
+                var pending = numberedEntry(batchId, 2);
+                String pendingQsoId = ImportFiles.name("qso-import", batchId + ":2");
+                ensure(pending.getState() == ImportEntry.State.READY && pending.getAttemptedAt() == null
+                    && !await(client.fetch(Qso.class, pendingQsoId).hasElement()),
+                    "第二条导入项必须完全未执行");
+                evidence.put("pendingEntryId", pending.getMetadata().getName());
+                evidence.put("pendingQsoId", pendingQsoId);
+                evidence.put("expectedEntries", 2);
+            }
+            return evidence;
         }
 
         var resumedOps = new ImportOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
@@ -256,6 +281,143 @@ public class M3ImportProbeEndpoint implements CustomEndpoint {
             "auditCreateEvents", 1);
     }
 
+    private Map<String, Object> prepareMergeDecisions(Actor owner, String runId) {
+        String callsignId = await(callsigns.create(owner,
+            new ApiModels.CreateInstance(key(), "M7MER" + runId.substring(0, 8).toUpperCase()))).callsignId();
+        var targets = new ArrayList<String>();
+        var source = new StringBuilder("M7 backup merge probe\n<ADIF_VER:5>3.1.8<EOH>");
+        for (int number = 1; number <= 3; number++) {
+            String call = "BG1AB" + (char) ('C' + number - 1);
+            var input = new LinkedHashMap<String, Object>();
+            input.put("requestId", key());
+            input.put("qsoDate", "2026-10-23");
+            input.put("timeOn", "09:1" + number);
+            input.put("stationCallsign", "BI1KBU");
+            input.put("call", call);
+            input.put("mode", "FT8");
+            input.put("band", "20m");
+            input.put("freq", "14.074");
+            input.put("myCity", "北京");
+            input.put("gridsquare", "OM89");
+            if (number == 2) input.put("qth", "ORIGINAL");
+            targets.add(await(qsos.create(owner, callsignId, read(input, ApiModels.CreateQso.class))).qsoId());
+            source.append("<STATION_CALLSIGN:6>BI1KBU<CALL:6>").append(call)
+                .append("<QSO_DATE:8:D>20261023<TIME_ON:4:T>091").append(number)
+                .append("<MODE:3:E>FT8<BAND:3:E>20M<FREQ:6:N>14.074<QTH:6>MERGED<EOR>");
+        }
+        String batchId;
+        var normal = service(client, new ImportOperations(new com.bi1kbu.qsl.backup.QslMaintenance()));
+        normal.start();
+        try {
+            var uploaded = await(normal.upload(owner, callsignId,
+                filePart("m7-backup-merges.adi", source.toString().getBytes(StandardCharsets.US_ASCII)),
+                AdifParser.Format.ADI));
+            batchId = uploaded.id();
+            await(normal.confirm(owner, callsignId, batchId,
+                new ImportModels.Confirm(uploaded.version(), AdifParser.Format.ADI, null,
+                    "M7备份MERGE断点", false)));
+            awaitBatchState(batchId, ImportBatch.State.COMPLETED);
+        } finally { normal.stop(); }
+        var samples = new ArrayList<Map<String, Object>>();
+        for (int number = 1; number <= 3; number++) {
+            var entry = numberedEntry(batchId, number);
+            ensure(entry.getState() == ImportEntry.State.REVIEW && entry.getDecision() == null,
+                "MERGE夹具未通过正常导入形成REVIEW条目");
+            String targetId = targets.get(number - 1);
+            var before = await(qsos.get(owner, callsignId, targetId));
+            String beforeRevision = await(client.get(Qso.class, targetId)).getBusinessRevision();
+            boolean committed = number == 3;
+            var injected = new AtomicBoolean();
+            var savedDecision = new AtomicBoolean();
+            var proxyClient = interceptMergeDecision(client, targetId, committed, savedDecision, injected);
+            var operations = new ImportOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
+            var reviews = new ImportReviewService(proxyClient, callsigns, access, qsos, mutations,
+                new ImportSources(proxyClient), operations, audit);
+            operations.start();
+            try {
+                expectStatus(503, () -> await(reviews.resolve(owner, callsignId, batchId,
+                    entry.getSpec().number(), new ImportReviewModels.Resolve(entry.getMetadata().getVersion(),
+                        ImportReviewModels.Action.MERGE, targetId, before.version(), entry.getSpec().number() == 2 ? Map.of("qth",
+                            com.bi1kbu.qsl.qso.QsoFieldMerge.Choice.INCOMING) : Map.of(), Map.of(), false))));
+            } finally { operations.stop(); }
+            var pending = numberedEntry(batchId, number);
+            var target = await(client.get(Qso.class, targetId));
+            ensure(injected.get() && pending.decisionPending()
+                && pending.getDecision().targetRevision().equals(beforeRevision),
+                "MERGE断点未保存冻结Decision");
+            String commandId = pending.getDecision().commandId();
+            ensure(target.getMutationReceipts().stream().anyMatch(receipt -> commandId.equals(receipt.commandId()))
+                == committed, "MERGE断点提交事实与命令回执不符");
+            if (number != 1) {
+                editQth(owner, callsignId, targetId, "MERGE断点后人工更正");
+            }
+            var current = await(qsos.get(owner, callsignId, targetId));
+            var evidence = new LinkedHashMap<String, Object>();
+            evidence.put("scenario", number == 1 ? "uncommitted-unchanged"
+                : number == 2 ? "uncommitted-stale" : "committed-with-later-edit");
+            evidence.put("number", number);
+            evidence.put("entryId", pending.getMetadata().getName());
+            evidence.put("entryVersion", pending.getMetadata().getVersion());
+            evidence.put("targetId", targetId);
+            evidence.put("commandId", commandId);
+            evidence.put("frozenTargetVersion", before.version());
+            evidence.put("frozenTargetRevision", pending.getDecision().targetRevision());
+            evidence.put("currentTargetRevision", await(client.get(Qso.class, targetId)).getBusinessRevision());
+            evidence.put("currentTargetVersion", current.version());
+            evidence.put("expectedQthAfterResume", number == 1 ? "MERGED" : current.qth());
+            evidence.put("expectedStateAfterResume", number == 2 ? "REVIEW" : "MERGED");
+            evidence.put("committed", committed);
+            samples.add(evidence);
+        }
+        return Map.of("callsignId", callsignId, "batchId", batchId, "samples", samples,
+            "manualContinuationRequired", true);
+    }
+
+    private void editQth(Actor actor, String callsignId, String qsoId, String qth) {
+        var current = await(qsos.get(actor, callsignId, qsoId));
+        var input = new LinkedHashMap<String, Object>();
+        input.put("version", current.version());
+        input.put("qsoDate", current.qsoDate());
+        input.put("timeOn", current.timeOn());
+        input.put("stationCallsign", current.stationCallsign());
+        input.put("call", current.call());
+        input.put("mode", current.mode());
+        input.put("band", current.band());
+        input.put("freq", current.freq());
+        input.put("myCity", current.myCity());
+        input.put("gridsquare", current.gridsquare());
+        input.put("qth", qth);
+        input.put("confirmIncomplete", true);
+        await(qsos.edit(actor, callsignId, qsoId, read(input, ApiModels.EditQso.class)));
+    }
+
+    private ReactiveExtensionClient interceptMergeDecision(ReactiveExtensionClient delegate, String targetId,
+            boolean committed, AtomicBoolean savedDecision, AtomicBoolean injected) {
+        return (ReactiveExtensionClient) Proxy.newProxyInstance(
+            ReactiveExtensionClient.class.getClassLoader(), new Class<?>[] {ReactiveExtensionClient.class},
+            (proxy, method, args) -> {
+                if (!committed && "fetch".equals(method.getName()) && args != null && args.length == 2
+                    && args[0] == Qso.class && targetId.equals(args[1]) && savedDecision.get()
+                    && injected.compareAndSet(false, true)) {
+                    return Mono.error(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                        "M7 probe: decision saved before QSO write"));
+                }
+                if ("update".equals(method.getName()) && args != null && args.length == 1
+                    && args[0] instanceof ImportEntry entry && entry.getDecision() != null) {
+                    if (committed && entry.getState() == ImportEntry.State.MERGED
+                        && injected.compareAndSet(false, true)) {
+                        return Mono.error(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                            "M7 probe: merge committed before row receipt"));
+                    }
+                    try {
+                        return ((Mono<?>) method.invoke(delegate, args)).doOnSuccess(ignored -> savedDecision.set(true));
+                    } catch (InvocationTargetException error) { throw error.getCause(); }
+                }
+                try { return method.invoke(delegate, args); }
+                catch (InvocationTargetException error) { throw error.getCause(); }
+            });
+    }
+
     private ImportService service(ReactiveExtensionClient serviceClient, ImportOperations operations) {
         var reviews = new ImportReviewService(serviceClient, callsigns, access, qsos, mutations,
             new ImportSources(serviceClient), operations, audit);
@@ -280,6 +442,25 @@ public class M3ImportProbeEndpoint implements CustomEndpoint {
                     throw error.getCause();
                 }
             });
+    }
+
+    private static byte[] backupSource() {
+        return (new String(SOURCE, StandardCharsets.US_ASCII)
+            + "<STATION_CALLSIGN:6>BI1KBU<CALL:6>BG1ABD<QSO_DATE:8:D>20261023"
+            + "<TIME_ON:4:T>0918<MODE:3:E>FT8<BAND:3:E>20M<FREQ:6:N>14.074<EOR>")
+            .getBytes(StandardCharsets.US_ASCII);
+    }
+
+    private static Mono<Void> onlyProbePort(
+            org.springframework.web.reactive.function.server.ServerRequest request) {
+        int port = request.uri().getPort();
+        return "127.0.0.1".equals(request.uri().getHost())
+            && (port == 8091 || port == 8092 || port == 8095) ? Mono.empty() : Mono.error(
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "此探针仅在127.0.0.1:8091/8092/8095可用"));
+    }
+
+    private ImportEntry numberedEntry(String batchId, int number) {
+        return await(client.get(ImportEntry.class, ImportFiles.name("import-row", batchId + ":" + number)));
     }
 
     private ImportEntry onlyEntry(String batchId) {
@@ -339,13 +520,13 @@ public class M3ImportProbeEndpoint implements CustomEndpoint {
         throw new AssertionFailure("预期访问被拒绝但操作成功");
     }
 
-    private static FilePart filePart(String filename) {
+    private static FilePart filePart(String filename, byte[] source) {
         return new FilePart() {
             @Override public String filename() { return filename; }
             @Override public String name() { return "file"; }
             @Override public HttpHeaders headers() { return new HttpHeaders(); }
             @Override public Flux<org.springframework.core.io.buffer.DataBuffer> content() {
-                return Flux.defer(() -> Flux.just(DefaultDataBufferFactory.sharedInstance.wrap(SOURCE)));
+                return Flux.defer(() -> Flux.just(DefaultDataBufferFactory.sharedInstance.wrap(source)));
             }
             @Override public Mono<Void> transferTo(java.nio.file.Path destination) { return Mono.empty(); }
         };

@@ -118,7 +118,7 @@ public class EyeballService {
                 value.setSpec(new EyeballExchange.Spec(callsignId, data.source(), data.fields(),
                     s.createdBy(), s.createdAt(), actor.username(), now));
                 value.setOffline(data.offline());
-                return save(value, before, actor, now, "UPDATE", "edit:" + input.version());
+                return save(value, before, actor, now, "UPDATE", "edit:" + UUID.randomUUID());
             }).map(EyeballModels.View::from));
     }
 

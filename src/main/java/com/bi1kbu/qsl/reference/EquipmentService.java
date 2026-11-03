@@ -20,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -108,7 +109,7 @@ public class EquipmentService {
             value.setSpec(data.spec(before.deleted(), before.review(), before.originalName(), null,
                 before.createdBy(), before.createdAt(), current.username(), now));
             return unique(value).then(save(value, before, current.username(), now,
-                "MANUAL_UPDATE", "edit:" + input.version()));
+                "MANUAL_UPDATE", "edit:" + UUID.randomUUID()));
         })).map(EquipmentView::from));
     }
 
@@ -122,7 +123,7 @@ public class EquipmentService {
                 s.ratedPower(), s.source(), input.deleted(), s.review(), s.originalName(), null,
                 s.createdBy(), s.createdAt(), current.username(), now));
             return save(value, s, current.username(), now, input.deleted() ? "SOFT_DELETE" : "RESTORE",
-                "state:" + input.version());
+                "state:" + UUID.randomUUID());
         })).map(EquipmentView::from));
     }
 
@@ -143,7 +144,7 @@ public class EquipmentService {
             value.setSpec(new EquipmentModel.Spec(s.category(), data.brand(), data.model(), aliases,
                 data.ratedPower(), data.source(), false, Review.APPROVED, s.originalName(), null,
                 s.createdBy(), s.createdAt(), current.username(), now));
-            return unique(value).then(save(value, s, current.username(), now, "ADOPT", "adopt:" + input.version()));
+            return unique(value).then(save(value, s, current.username(), now, "ADOPT", "adopt:" + UUID.randomUUID()));
         })).map(EquipmentView::from));
     }
 
@@ -163,7 +164,7 @@ public class EquipmentService {
                 String key = s.category() + ":" + ReferenceText.key(s.originalName());
                 return conflicts(key, target.getMetadata().getName()).hasElements().flatMap(found -> found
                     ? Mono.error(conflict("候选原名已对应其他正式型号，请核对名称及已有归入关系"))
-                    : save(value, s, current.username(), now, "LINK_MODEL", "link:" + input.version()));
+                    : save(value, s, current.username(), now, "LINK_MODEL", "link:" + UUID.randomUUID()));
             });
         })).map(ProposalView::from));
     }
@@ -182,7 +183,7 @@ public class EquipmentService {
                 s.ratedPower(), s.source(), false, next, s.originalName(), null,
                 s.createdBy(), s.createdAt(), current.username(), now));
             return save(value, s, current.username(), now, input.ignored() ? "IGNORE" : "RESTORE",
-                "review:" + input.version());
+                "review:" + UUID.randomUUID());
         })).map(ProposalView::from));
     }
 

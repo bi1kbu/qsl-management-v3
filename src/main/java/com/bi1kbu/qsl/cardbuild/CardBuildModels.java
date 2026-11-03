@@ -4,6 +4,7 @@ import com.bi1kbu.qsl.api.IntegerInput;
 import com.bi1kbu.qsl.card.CardDesign;
 import com.bi1kbu.qsl.card.CardImageService;
 import com.bi1kbu.qsl.card.StockModels;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -35,7 +36,9 @@ public final class CardBuildModels {
                 source.deleted(), source.auditPending());
         }
     }
-    public record Stock(Design design, Batch batch) { }
+    public record Stock(Design design, Batch batch,
+                        @JsonIgnore String designBusinessRevision,
+                        @JsonIgnore String batchBusinessRevision) { }
     public record Task(String id, Long version, CardBuildTask.State state, String reason,
                        CardBuildTask.Scope scope, String batchId, int totalQsos, int totalCards,
                        String createdBy, Instant createdAt, String runner, Instant confirmedAt,

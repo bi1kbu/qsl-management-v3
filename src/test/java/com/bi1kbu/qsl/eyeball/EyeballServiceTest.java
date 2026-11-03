@@ -83,7 +83,7 @@ class EyeballServiceTest {
             input.fields())).block());
         assertThat(records).hasSize(1);
         assertThat(events.values()).extracting(AuditEvent::action).containsExactly("CREATE", "UPDATE", "READ_CONTENT");
-        assertThat(events.get(created.id() + ":edit:" + created.version()).changes())
+        assertThat(lastEvent(created.id(), "UPDATE").changes())
             .containsExactly(new AuditEvent.Change("source", "原始来源", "更正来源"));
     }
 
@@ -203,7 +203,7 @@ class EyeballServiceTest {
         assertThat(changed.fields()).isEqualTo(created.fields());
         assertThat(selected.getOffline()).isEqualTo(created.offline());
         assertThat(selected.getSpec().fields()).isEqualTo(created.fields());
-        assertThat(events.get(created.id() + ":edit:" + created.version()).changes()).containsExactly(
+        assertThat(lastEvent(created.id(), "UPDATE").changes()).containsExactly(
             new AuditEvent.Change("offline.occasion", "旧场合", "新场合"),
             new AuditEvent.Change("offline.ownGiving", "UNKNOWN", "GIVEN"),
             new AuditEvent.Change("offline.partnerGiving", "NOT_GIVEN", "UNKNOWN"),
@@ -422,6 +422,11 @@ class EyeballServiceTest {
         assertThat(service.status(actor, "a", stored.getMetadata().getName()).block().auditPending()).isTrue();
         assertStatus(503, () -> service.list(actor, "a", 1, 20).block());
         assertStatus(503, () -> service.retryAudit(actor, "a", stored.getMetadata().getName()).block());
+    }
+
+    private AuditEvent lastEvent(String objectId, String action) {
+        return events.values().stream().filter(event -> event.objectId().equals(objectId)
+            && event.action().equals(action)).toList().getLast();
     }
 
     private EyeballExchange persist(EyeballExchange source, boolean create) {

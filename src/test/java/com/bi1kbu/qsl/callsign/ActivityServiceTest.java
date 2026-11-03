@@ -123,7 +123,7 @@ class ActivityServiceTest {
         var edited = service.edit(actor, "a", created.id(), new ActivityModels.Input(null, created.version(),
             command.name(), command.description(), null, null, null, null,
             new Activity.Candidates(List.of("设备A", "设备B"), List.of(), List.of(), List.of(), List.of(), List.of()))).block();
-        assertThat(events.get(created.id() + ":edit:" + created.version()).changes()).containsExactly(
+        assertThat(lastEvent(created.id(), "MANUAL_UPDATE").changes()).containsExactly(
             new AuditEvent.Change("candidates.rigs[1]", null, "设备B"));
         assertThat(edited.candidates().rigs()).containsExactly("设备A", "设备B");
     }
@@ -139,7 +139,7 @@ class ActivityServiceTest {
         assertThat(edited.candidates()).isEqualTo(Activity.Candidates.empty());
         assertThat(records.get(created.id()).details().template()).isNull();
         assertThat(records.get(created.id()).details().candidates()).isEqualTo(Activity.Candidates.empty());
-        assertThat(events.get(created.id() + ":edit:" + created.version()).changes()).contains(
+        assertThat(lastEvent(created.id(), "MANUAL_UPDATE").changes()).contains(
             new AuditEvent.Change("candidates.rigs[0]", "设备A", null),
             new AuditEvent.Change("candidates.rigs[1]", "设备B", null),
             new AuditEvent.Change("candidates.antennas[0]", "天线", null),
@@ -176,6 +176,11 @@ class ActivityServiceTest {
             base.name(), base.description(), null, null, null, null,
             new Activity.Candidates(List.of(), List.of(), List.of(), List.of(), List.of(), List.of("om89"))))
             .block().candidates().gridsquares()).containsExactly("OM89");
+    }
+
+    private AuditEvent lastEvent(String objectId, String action) {
+        return events.values().stream().filter(event -> event.objectId().equals(objectId)
+            && event.action().equals(action)).toList().getLast();
     }
 
     private void createWithCandidates(ActivityModels.Input base, Activity.Candidates candidates) {

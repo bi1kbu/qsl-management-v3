@@ -45,7 +45,7 @@ public class QsoImportMutations {
     public record FillResult(String qsoId, List<String> changedFields, boolean replayed) { }
     public record MergePreview(ApiModels.QsoView qso, List<QsoFieldMerge.Diff> fields,
                                List<AdifRetainedValues.Diff> retained, boolean sameSourceVersion,
-                               String validationError) { }
+                               String validationError, String targetRevision) { }
 
     public Mono<FillResult> fillEmpty(Actor actor, String callsignId, String qsoId, String commandId,
                                       QsoFields patch, String evidence, Instant occurredAt,
@@ -55,7 +55,8 @@ public class QsoImportMutations {
         return operations.run(() -> writable(actor, callsignId, qsoId).flatMap(qso -> {
             var receipt = receipt(qso, commandId, digest);
             if (receipt != null) return replay(qso, receipt);
-            editable(qso, null);
+            editable(qso);
+            var before = QsoChanges.businessState(qso);
             QsoFields next = validate(QsoFieldMerge.fillEmpty(qso.getSpec().fields(), patch));
             var changes = new ArrayList<>(QsoChanges.between(qso.getSpec().fields(), next));
             List<String> changedFields = changes.stream().map(AuditEvent.Change::field).toList();
@@ -63,7 +64,7 @@ public class QsoImportMutations {
                 QsoInput.requireFrequencyConfirmation(next, confirmFrequencyConflict);
             }
             if (!changes.isEmpty()) changes.add(new AuditEvent.Change("completionEvidence", null, evidence));
-            return save(qso, actor, next, commandId, digest, occurredAt, "FILL_EMPTY", changes, changedFields);
+            return save(qso, actor, next, commandId, digest, occurredAt, "FILL_EMPTY", changes, changedFields, before);
         }));
     }
 
@@ -80,7 +81,7 @@ public class QsoImportMutations {
                                       List<AdifRetainedValues.Value> incomingValues,
                                       List<AdifRetainedValues.Value> legacyValues) {
         return operations.run(() -> writable(actor, callsignId, qsoId).map(qso -> {
-            editable(qso, null);
+            editable(qso);
             boolean seen = seenSource(qso, identity, incoming, incomingValues);
             var fields = QsoFieldMerge.preview(qso.getSpec().fields(), incoming);
             var retained = AdifRetainedValues.preview(values(qso, legacyValues), incomingValues);
@@ -92,25 +93,30 @@ public class QsoImportMutations {
                 } catch (ResponseStatusException invalid) { error = invalid.getReason(); }
             }
             return new MergePreview(ApiModels.QsoView.from(qso), seen ? List.of() : fields.differences(),
-                seen ? List.of() : retained.differences(), seen, error);
+                seen ? List.of() : retained.differences(), seen, error, qso.getBusinessRevision());
         }));
     }
 
-    public Mono<FillResult> merge(Actor actor, String callsignId, String qsoId, Long version,
+    public Mono<FillResult> merge(Actor actor, String callsignId, String qsoId, String expectedRevision,
                                   String commandId, QsoFields incoming, ImportOrigin origin,
                                   SourceIdentity identity, List<AdifRetainedValues.Value> incomingValues,
                                   List<AdifRetainedValues.Value> legacyValues,
                                   Map<String, QsoFieldMerge.Choice> fieldChoices,
                                   Map<String, AdifRetainedValues.Choice> retainedChoices,
                                   boolean confirmFrequencyConflict, Instant occurredAt) {
-        String digest = RequestIdentity.digest("merge", qsoId, Objects.toString(version, ""),
+        String digest = RequestIdentity.digest("merge", qsoId, Objects.toString(expectedRevision, ""),
             origin.batchId(), Integer.toString(origin.recordNumber()), sourceVersion(identity, incoming, incomingValues),
             new TreeMap<>(fieldChoices).toString(), new TreeMap<>(retainedChoices).toString(),
             Boolean.toString(confirmFrequencyConflict));
         return operations.run(() -> writable(actor, callsignId, qsoId).flatMap(qso -> {
             var receipt = receipt(qso, commandId, digest);
             if (receipt != null) return replay(qso, receipt);
-            editable(qso, version);
+            editable(qso);
+            if (expectedRevision == null || qso.getBusinessRevision() == null
+                || !expectedRevision.equals(qso.getBusinessRevision())) {
+                throw conflict("通联业务修订已变化或缺失，请重新预览后确认");
+            }
+            var before = QsoChanges.businessState(qso);
             return ensureBinding(callsignId, qsoId, identity).then(Mono.defer(() -> {
                 boolean seen = seenSource(qso, identity, incoming, incomingValues);
                 QsoFields next;
@@ -134,7 +140,7 @@ public class QsoImportMutations {
                 qso.setRetainedValues(nextValues);
                 addSource(qso, origin, identity, sourceVersion(identity, incoming, incomingValues), changes);
                 return save(qso, actor, next, commandId, digest, occurredAt,
-                    seen ? "REPEAT_IMPORT" : "MERGE_IMPORT", changes, changedFields);
+                    seen ? "REPEAT_IMPORT" : "MERGE_IMPORT", changes, changedFields, before);
             }));
         }));
     }
@@ -158,11 +164,12 @@ public class QsoImportMutations {
                     if (saved.getPendingAudit() != null || saved.getPendingReference() != null) {
                         throw conflict("通联存在后续审计或共享资料待办，请先完成");
                     }
+                    var before = QsoChanges.businessState(saved);
                     var changes = new ArrayList<AuditEvent.Change>();
                     addSource(saved, origin, identity, sourceVersion(identity, fields, values), changes);
                     if (saved.getRetainedValues() == null) saved.setRetainedValues(values);
                     return save(saved, actor, saved.getSpec().fields(), commandId, digest, occurredAt,
-                        "CONTINUE_IMPORT", changes, List.of());
+                        "CONTINUE_IMPORT", changes, List.of(), before);
                 })));
             }).switchIfEmpty(Mono.defer(() -> ensureBinding(callsignId, qsoId, identity)
                 .then(activities.useForQso(actor, callsignId, activityId, activity -> {
@@ -177,6 +184,7 @@ public class QsoImportMutations {
                     changes.add(new AuditEvent.Change("activityId", null, activityId));
                     addSource(qso, origin, identity, sourceVersion(identity, fields, values), changes);
                     List<String> changed = changes.stream().map(AuditEvent.Change::field).toList();
+                    QsoChanges.revise(qso);
                     qso.setMutationReceipts(List.of(new QsoMutationReceipt(commandId, digest, changed)));
                     qso.setPendingAudit(event(qso, actor, commandId, occurredAt, "CREATE_IMPORT", changes));
                     return operations.write(client.create(qso)).flatMap(this::flush)
@@ -200,7 +208,7 @@ public class QsoImportMutations {
 
     private Mono<FillResult> save(Qso qso, Actor actor, QsoFields next, String commandId, String digest,
                                  Instant occurredAt, String action, List<AuditEvent.Change> changes,
-                                 List<String> changedFields) {
+                                 List<String> changedFields, QsoChanges.BusinessState before) {
         if (!changes.isEmpty()) {
             var spec = qso.getSpec();
             if (qso.getCreationDigest() == null) qso.setCreationDigest(QsoChanges.creationDigest(spec.fields()));
@@ -209,6 +217,7 @@ public class QsoImportMutations {
                 actor.username(), occurredAt));
             qso.setPendingAudit(event(qso, actor, commandId, occurredAt, action, changes));
         }
+        QsoChanges.reviseIfChanged(qso, before);
         var receipts = new ArrayList<>(qso.getMutationReceipts());
         receipts.add(new QsoMutationReceipt(commandId, digest, changedFields)); qso.setMutationReceipts(receipts);
         return operations.write(client.update(qso)).flatMap(this::flush)
@@ -235,10 +244,9 @@ public class QsoImportMutations {
             "通联已保存，审计追加或确认尚未完成；请继续原任务，勿重复新建", error));
     }
 
-    private static void editable(Qso qso, Long version) {
+    private static void editable(Qso qso) {
         if (qso.getDeleted()) throw conflict("来源关联的通联已软删除，不能合并、补空或自动重建");
         if (qso.getPendingAudit() != null || qso.getPendingReference() != null) throw conflict("通联存在审计或共享资料待办，请先完成");
-        if (version != null && !version.equals(qso.getMetadata().getVersion())) throw conflict("通联已变化，请重新预览后确认");
     }
 
     private static QsoFields validate(QsoFields fields) {

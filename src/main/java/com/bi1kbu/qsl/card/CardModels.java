@@ -34,6 +34,11 @@ public final class CardModels {
                                @JsonDeserialize(using = IntegerInput.class) Long designVersion,
                                @JsonDeserialize(using = IntegerInput.class) Long batchVersion) { }
 
+    /** Frozen background-plan expectations, separate from one-request Halo versions. */
+    public record PlannedCard(String requestId, String batchId, List<String> qsoIds,
+                              Map<String, String> qsoBusinessRevisions,
+                              String designBusinessRevision, String batchBusinessRevision) { }
+
     public record EditEyeball(@JsonDeserialize(using = IntegerInput.class) Long version,
                               EyeballFields fields, String occasion) {
         public EditEyeball(Long version, EyeballFields fields) { this(version, fields, null); }

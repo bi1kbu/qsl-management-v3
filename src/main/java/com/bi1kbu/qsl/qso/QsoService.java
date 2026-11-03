@@ -80,6 +80,7 @@ public class QsoService {
                         qso.setSpec(new Qso.Spec(callsignId, activityId,
                             resolved, actor.username(), now, actor.username(), now));
                         qso.setActivityName(activity.getSpec().name());
+                        QsoChanges.revise(qso);
                         qso.setCreationDigest(QsoChanges.creationDigest(fields, activityId));
                         var changes = new java.util.ArrayList<>(QsoChanges.between(null, resolved));
                         changes.add(new AuditEvent.Change("activityId", null, activityId));
@@ -139,20 +140,21 @@ public class QsoService {
                     qso.setCreationDigest(QsoChanges.creationDigest(spec.fields()));
                 }
                 Instant now = Instant.now();
+                QsoChanges.revise(qso);
                 if (qso.getImportOrigin() != null) {
                     qso.setSpec(new Qso.Spec(spec.callsignId(), spec.activityId(), fields,
                         spec.createdBy(), spec.createdAt(), actor.username(), now));
                     qso.setContactProfileId(null);
-                    qso.setPendingAudit(event(qso, actor, now, "MANUAL_UPDATE", "edit:" + input.version(), changes));
+                    qso.setPendingAudit(event(qso, actor, now, "MANUAL_UPDATE", "edit:" + qso.getBusinessRevision(), changes));
                     return operations.write(client.update(qso)).flatMap(this::savePendingAudit);
                 }
-                return references.prepare(qso, fields, qsoId + ":edit:" + input.version(), actor.username(), now)
+                return references.prepare(qso, fields, qsoId + ":edit:" + qso.getBusinessRevision(), actor.username(), now)
                     .flatMap(plan -> {
                         qso.setSpec(new Qso.Spec(spec.callsignId(), spec.activityId(), fields,
                             spec.createdBy(), spec.createdAt(), actor.username(), now));
                         // Association is confirmed again by this saved contribution, never by a guessed old value.
                         qso.setContactProfileId(null);
-                        qso.setPendingAudit(event(qso, actor, now, "MANUAL_UPDATE", "edit:" + input.version(), changes));
+                        qso.setPendingAudit(event(qso, actor, now, "MANUAL_UPDATE", "edit:" + qso.getBusinessRevision(), changes));
                         references.attach(qso, plan);
                         return operations.write(client.update(qso)).flatMap(this::savePendingAudit)
                             .flatMap(this::saveReference);
@@ -202,7 +204,8 @@ public class QsoService {
                     qso.setSpec(new Qso.Spec(spec.callsignId(), activityId, spec.fields(), spec.createdBy(),
                         spec.createdAt(), actor.username(), now));
                     qso.setActivityName(activity.getSpec().name());
-                    qso.setPendingAudit(event(qso, actor, now, "CHANGE_ACTIVITY", "activity:" + input.version(), changes));
+                    QsoChanges.revise(qso);
+                    qso.setPendingAudit(event(qso, actor, now, "CHANGE_ACTIVITY", "activity:" + qso.getBusinessRevision(), changes));
                     return operations.write(client.update(qso)).flatMap(this::savePendingAudit);
                 });
             }).map(ApiModels.QsoView::from));
@@ -216,9 +219,10 @@ public class QsoService {
                 Instant now = Instant.now();
                 var spec = qso.getSpec();
                 qso.setDeleted(true);
+                QsoChanges.revise(qso);
                 qso.setSpec(new Qso.Spec(spec.callsignId(), spec.activityId(), spec.fields(), spec.createdBy(),
                     spec.createdAt(), actor.username(), now));
-                qso.setPendingAudit(event(qso, actor, now, "SOFT_DELETE", "delete:" + input.version(),
+                qso.setPendingAudit(event(qso, actor, now, "SOFT_DELETE", "delete:" + qso.getBusinessRevision(),
                     List.of(new AuditEvent.Change("deleted", "false", "true"))));
                 return operations.write(client.update(qso)).flatMap(this::savePendingAudit);
             }).map(ApiModels.QsoView::from));

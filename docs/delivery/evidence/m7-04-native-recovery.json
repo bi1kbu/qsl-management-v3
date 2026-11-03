@@ -1,0 +1,62 @@
+{
+  "scenario": "native full business restore and unfinished task version compatibility",
+  "version": "3.0.0-m7.4.0",
+  "sourceArchiveSha256": "67c75db88572bc2e99465ca32f28f3ca674315625d072289bc9905dfd9973e05",
+  "afterRestoreSnapshotSha256": "0ab82c9b9669c00f2f2d9193db6021699dbad1b7bce067ae9eaaed8f9ef414fa",
+  "restoreVerified": true,
+  "actualRestartVerified": true,
+  "sourceLoginVerified": true,
+  "counts": {
+    "sourceQslObjects": 37,
+    "afterRestoreQslObjects": 37,
+    "qslKinds": 14,
+    "businessDifferencesExcludingMetadata": 0,
+    "uploadFiles": 2,
+    "inheritedPluginBackupStageFiles": 42,
+    "inheritedPluginBackupStageBytes": 121999
+  },
+  "uploadBytesEqual": true,
+  "checks": [
+    {
+      "scenario": "unchanged MERGE",
+      "frozenVersion": 2,
+      "currentVersionBeforeContinuation": 0,
+      "continueStatus": 200,
+      "finalEntryState": "REVIEW",
+      "qthPreserved": true,
+      "compatible": false
+    },
+    {
+      "scenario": "stale MERGE after normal activity change",
+      "versionBeforeEdit": 0,
+      "versionAfterEdit": 2,
+      "frozenVersion": 2,
+      "collisionReached": true,
+      "continueStatus": 200,
+      "finalEntryState": "REVIEW",
+      "qthPreserved": true,
+      "scope": "Field-conflict protection prevented overwrite in this sample; general collision safety is not proven."
+    },
+    {
+      "scenario": "unchanged second bulk-build plan",
+      "sourceVersion": 2,
+      "frozenVersion": 2,
+      "currentVersionBeforeContinuation": 0,
+      "stockReviewAcknowledged": true,
+      "continueStatus": 200,
+      "unchangedPlanSkipped": true,
+      "compatible": false
+    }
+  ],
+  "defect": "M704-D03",
+  "decisionPending": true,
+  "completed": false,
+  "testIssues": [
+    "The initial script misclassified stockIssue as a blocker before acknowledging currentStock; corrected before the actual continuation.",
+    "A Windows temporary rename permission error occurred during read-only observation; no POST had occurred, and one retry succeeded."
+  ],
+  "limitations": [
+    "Native restore copies existing plugin backup ZIP/stage files; this 42-file sample is not recursive backup growth testing.",
+    "Independent business revision identifiers versus deferring native unfinished-task compatibility awaits user decision."
+  ]
+}

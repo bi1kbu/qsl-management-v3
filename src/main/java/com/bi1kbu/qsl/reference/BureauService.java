@@ -14,6 +14,7 @@ import com.bi1kbu.qsl.security.AccessControl;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.stream.Stream;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -108,7 +109,7 @@ public class BureauService {
             Instant now = Instant.now();
             value.setSpec(data.spec(before.deleted(), before.createdBy(), before.createdAt(),
                 current.username(), now));
-            return save(value, before, current.username(), now, "MANUAL_UPDATE", "edit:" + input.version());
+            return save(value, before, current.username(), now, "MANUAL_UPDATE", "edit:" + UUID.randomUUID());
         }).map(value -> View.from(value, current.callsignAdmin()))));
     }
 
@@ -121,7 +122,7 @@ public class BureauService {
             value.setSpec(Data.from(before).spec(input.deleted(), before.createdBy(), before.createdAt(),
                 current.username(), now));
             return save(value, before, current.username(), now, input.deleted() ? "SOFT_DELETE" : "RESTORE",
-                "state:" + input.version());
+                "state:" + UUID.randomUUID());
         }).map(value -> View.from(value, current.callsignAdmin()))));
     }
 

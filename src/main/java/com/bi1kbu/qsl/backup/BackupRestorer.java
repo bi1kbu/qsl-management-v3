@@ -1,17 +1,11 @@
 package com.bi1kbu.qsl.backup;
 
-import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.callsign.CallsignGrant;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
-import com.bi1kbu.qsl.importlog.ImportEntry;
-import com.bi1kbu.qsl.qso.Qso;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
@@ -78,41 +72,16 @@ public final class BackupRestorer {
         Runnable checkRunning) throws IOException {
         requirePolicy(job.getPolicyName());
         String id = job.getMetadata().getName();
-        var versions = new HashMap<String, BackupVersions.VersionPair>();
-        var committed = new HashSet<String>();
         int done = 0;
         for (var attachment : manifest.attachments()) {
             checkRunning.run();
             files.restoreAttachment(attachment, stage, id, job.getSpec().actor(), job.getPolicyName());
             progress.accept(++done);
         }
-        // Frozen task versions depend on these objects' final recreated versions.
-        var records = new ArrayList<>(manifest.records());
-        records.sort(Comparator.comparingInt(record -> switch (record.kind()) {
-            case "Qso", "CardDesign", "CardBatch" -> 0;
-            case "CardBuildTask", "ImportEntry" -> 2;
-            default -> 1;
-        }));
-        for (var record : records) {
+        // Business revisions and frozen task references are restored verbatim, independently of Halo versions.
+        for (var record : manifest.records()) {
             checkRunning.run();
             var original = inventory.read(stage, record);
-            Long sourceVersion = original.getMetadata().getVersion();
-            if (original instanceof Qso qso) {
-                qso.getMutationReceipts().forEach(receipt -> committed.add(receipt.commandId()));
-            }
-            var converted = BackupVersions.rebase(original, versions, committed);
-            if (!converted.needsReview().isEmpty()) {
-                var entry = (ImportEntry) original;
-                var review = converted.needsReview().getFirst();
-                var before = entry.getState().name();
-                entry.setState(ImportEntry.State.REVIEW);
-                entry.setDecision(null);
-                entry.setError(review.reason());
-                entry.setPendingAudit(new AuditEvent(id + ":review:" + record.name(), job.getSpec().createdAt(),
-                    job.getSpec().actor(), entry.getSpec().callsignId(), "ImportEntry", record.name(),
-                    "RESTORE_IMPORT_REVIEW", List.of(new AuditEvent.Change("state", before, "REVIEW"),
-                        new AuditEvent.Change("decision", JsonUtils.objectToJson(review.decision()), null))));
-            }
             if (Boolean.TRUE.equals(job.getDetachAccounts())) { detach(original, job); }
             mark(original, job, record);
             var type = BackupCatalog.byKind(record.kind());
@@ -139,10 +108,6 @@ public final class BackupRestorer {
                 if (saved == null || !expected.equals(canonical(saved))) {
                     throw conflict("业务记录恢复后内容不一致: " + record.kind() + "/" + record.name());
                 }
-            }
-            if (sourceVersion != null) {
-                versions.put(record.kind() + "/" + record.name(),
-                    new BackupVersions.VersionPair(sourceVersion, saved.getMetadata().getVersion()));
             }
             progress.accept(++done);
         }

@@ -14,14 +14,14 @@ public class CardBuildTask extends AbstractExtension {
     public enum State { DRAFT, RUNNING, PAUSED, COMPLETED }
     public enum Scope { SELECTED, FILTERED }
     public record Filters(String from, String to, String activityId, String band, String mode, String call) { }
-    public record QsoHint(String qsoId, Long version, String stationCallsign, String call,
+    public record QsoHint(String qsoId, String businessRevision, String stationCallsign, String call,
                           String qsoDate, String timeOn, String mode, String band, String freq) { }
     public record PlanCard(int number, List<QsoHint> qsos, String exclusionReason) {
         public PlanCard { qsos = List.copyOf(qsos); }
     }
-    public record DesignSnapshot(String cardDesignId, Long version, String name,
+    public record DesignSnapshot(String cardDesignId, String businessRevision, String name,
                                  CardDesign.Purpose purpose, long qsoCapacity, CardImage image) { }
-    public record BatchSnapshot(String batchId, Long version, String name,
+    public record BatchSnapshot(String batchId, String businessRevision, String name,
                                 long available, long occupied) { }
     public record StockSnapshot(DesignSnapshot design, BatchSnapshot batch) { }
     public record Spec(String callsignId, String batchId, Scope scope, Filters filters,

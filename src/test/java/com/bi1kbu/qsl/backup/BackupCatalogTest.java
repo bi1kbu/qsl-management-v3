@@ -52,9 +52,9 @@ class BackupCatalogTest {
         assertThat(BackupCatalog.collectAttachmentNames(received)).containsExactlyInAnyOrder("now", "past");
         var task = new CardBuildTask();
         var original = new CardBuildTask.StockSnapshot(new CardBuildTask.DesignSnapshot(
-            "design", 1L, "name", CardDesign.Purpose.QSL, 1, new CardImage("plan", "/p")), null);
+            "design", "revision-1", "name", CardDesign.Purpose.QSL, 1, new CardImage("plan", "/p")), null);
         var adopted = new CardBuildTask.StockSnapshot(new CardBuildTask.DesignSnapshot(
-            "design", 2L, "name", CardDesign.Purpose.QSL, 1, new CardImage("adopted", "/q")), null);
+            "design", "revision-2", "name", CardDesign.Purpose.QSL, 1, new CardImage("adopted", "/q")), null);
         task.setSpec(new CardBuildTask.Spec("id", "batch", CardBuildTask.Scope.SELECTED, null,
             "digest", List.of(), original, "creator", Instant.EPOCH, Instant.EPOCH));
         task.setAdoptedStock(adopted);

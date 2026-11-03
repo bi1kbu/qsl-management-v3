@@ -17,16 +17,16 @@ class CardBuildTaskSerializationTest {
     void largestSupportedPreviewRoundTripsThroughHaloJsonMapper() {
         var plan = new ArrayList<CardBuildTask.PlanCard>();
         for (int number = 1; number <= 5000; number++) {
-            var hint = new CardBuildTask.QsoHint(UUID.randomUUID().toString(), (long) number,
+            var hint = new CardBuildTask.QsoHint(UUID.randomUUID().toString(), UUID.randomUUID().toString(),
                 "BI1KBU/P", "JA1ABC/P", "2025-10-23", "09:15:00", "SSB", "20m", "14.200");
             plan.add(new CardBuildTask.PlanCard(number, List.of(hint), null));
         }
         var task = new CardBuildTask();
         task.setMetadata(RequestIdentity.metadata("build-size"));
         var stock = new CardBuildTask.StockSnapshot(
-            new CardBuildTask.DesignSnapshot("design-a", 1L, "QSL",
+            new CardBuildTask.DesignSnapshot("design-a", "design-revision", "QSL",
                 CardDesign.Purpose.QSL, 1L, new CardImage("picture-a", "/picture-a")),
-            new CardBuildTask.BatchSnapshot("batch-a", 1L, "Batch", 5000L, 0L));
+            new CardBuildTask.BatchSnapshot("batch-a", "batch-revision", "Batch", 5000L, 0L));
         task.setSpec(new CardBuildTask.Spec("instance-a", "batch-a", CardBuildTask.Scope.SELECTED,
             null, "digest", plan, stock, "alice", null, null));
         task.setAdoptedStock(stock);

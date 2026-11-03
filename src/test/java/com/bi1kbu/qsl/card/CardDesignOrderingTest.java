@@ -70,6 +70,20 @@ class CardDesignOrderingTest {
     }
 
     @Test
+    void restoredExistingZeroVersionOrderUpdatesInsteadOfCreatingAnotherObject() {
+        service.update(actor, "scope", new CardDesignOrdering.Input(0L, List.of("second", "first"))).block();
+        saved.getMetadata().setVersion(0L);
+        org.mockito.Mockito.clearInvocations(client);
+
+        var result = service.update(actor, "scope", new CardDesignOrdering.Input(0L, List.of("first", "second"))).block();
+
+        assertThat(ids(result)).containsExactly("first", "second");
+        org.mockito.Mockito.verify(client, org.mockito.Mockito.never()).create(any(CardDesignOrder.class));
+        org.mockito.Mockito.verify(client, org.mockito.Mockito.atLeastOnce()).update(any(CardDesignOrder.class));
+        assertThat(events).hasSize(2).extracting(AuditEvent::id).doesNotHaveDuplicates();
+    }
+
+    @Test
     void rejectsDuplicatesForeignOrMissingIdsAndConcurrentCatalogChange() {
         for (var ids : List.of(List.of("first", "first"), List.of("foreign", "second"), List.of("first"))) {
             assertThatThrownBy(() -> service.update(actor, "scope", new CardDesignOrdering.Input(0L, ids)).block())

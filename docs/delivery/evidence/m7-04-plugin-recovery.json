@@ -1,0 +1,501 @@
+{
+  "scenario": "same-identity plugin recovery with unfinished tasks",
+  "sourceVersion": "3.0.0-m7.4.0",
+  "verifiedRuntimeVersion": "3.0.0-m7.4.1",
+  "fixtureVersionLabel": "3.0.0-m7.4.0",
+  "counts": {
+    "records": 36,
+    "files": 2,
+    "progressCompleted": 38,
+    "progressTotal": 38,
+    "preContinuationChecks": 30,
+    "finishChecks": 85
+  },
+  "pluginArchiveSha256": "89b2adf476f9b3df5a311d9d9c83daa815e526a9d1d1ad3cfa9c28f204b247e6",
+  "pluginArchiveBytes": 37812,
+  "sameIdentity": true,
+  "restoreCompleted": true,
+  "accountBaseline": {
+    "scenario": "native empty-business account baseline restore and actual restart",
+    "archiveSha256": "c6c3f3c76e46eac22bd7fe58e94520763527fb6de4601564c0832f4f949cd806",
+    "sourceLoginVerified": true,
+    "verified": true
+  },
+  "initialFailure": {
+    "scenario": "cleared MERGE decision with pending restore audit caused HTTP 500",
+    "defect": "M704-D02",
+    "successfulChecksBeforeFailure": 33,
+    "attemptPassed": false,
+    "retainedPrivately": true
+  },
+  "preContinuationChecks": [
+    {
+      "check": "import: explicit continuation required",
+      "passed": true
+    },
+    {
+      "check": "import: original durable execution identity retained",
+      "passed": true
+    },
+    {
+      "check": "fill: explicit continuation required",
+      "passed": true
+    },
+    {
+      "check": "fill: original durable execution identity retained",
+      "passed": true
+    },
+    {
+      "check": "build: explicit continuation required",
+      "passed": true
+    },
+    {
+      "check": "build: original durable execution identity retained",
+      "passed": true
+    },
+    {
+      "check": "import.qso.1: restored business object exactly matches source",
+      "passed": true
+    },
+    {
+      "check": "fill.qso.1: restored business object exactly matches source",
+      "passed": true
+    },
+    {
+      "check": "fill.qso.2: restored business object exactly matches source",
+      "passed": true
+    },
+    {
+      "check": "build.qso.1: restored business object exactly matches source",
+      "passed": true
+    },
+    {
+      "check": "build.qso.2: restored business object exactly matches source",
+      "passed": true
+    },
+    {
+      "check": "build.qso.3: restored business object exactly matches source",
+      "passed": true
+    },
+    {
+      "check": "build.originalCard: restored business object exactly matches source",
+      "passed": true
+    },
+    {
+      "check": "merge.qso.1: restored business object exactly matches source",
+      "passed": true
+    },
+    {
+      "check": "merge.qso.2: restored business object exactly matches source",
+      "passed": true
+    },
+    {
+      "check": "merge.qso.3: restored business object exactly matches source",
+      "passed": true
+    },
+    {
+      "check": "import: pending QSO is absent before continuation",
+      "passed": true
+    },
+    {
+      "check": "import: both receipts remain unfinished",
+      "passed": true
+    },
+    {
+      "check": "fill: both receipts remain unfinished",
+      "passed": true
+    },
+    {
+      "check": "build: all three result receipts are absent",
+      "passed": true
+    },
+    {
+      "check": "build: committed original card occupies one unit",
+      "passed": true
+    },
+    {
+      "check": "build: unchanged pending QSO version rebased to target",
+      "passed": true
+    },
+    {
+      "check": "build: stale plan marker survived version collisions",
+      "passed": true
+    },
+    {
+      "check": "merge 1: original pending command retained",
+      "passed": true
+    },
+    {
+      "check": "merge 1: unchanged target comparison rebased",
+      "passed": true
+    },
+    {
+      "check": "merge 1: committed command fact retained",
+      "passed": true
+    },
+    {
+      "check": "merge 2: stale uncommitted decision cleared for fresh review",
+      "passed": true
+    },
+    {
+      "check": "merge 2: committed command fact retained",
+      "passed": true
+    },
+    {
+      "check": "merge 3: original pending command retained",
+      "passed": true
+    },
+    {
+      "check": "merge 3: committed command fact retained",
+      "passed": true
+    }
+  ],
+  "finishChecks": [
+    {
+      "check": "finish: original environment retained",
+      "passed": true
+    },
+    {
+      "check": "import: prior task completion retained before finishing MERGE",
+      "passed": true
+    },
+    {
+      "check": "fill: prior task completion retained before finishing MERGE",
+      "passed": true
+    },
+    {
+      "check": "build: prior task completion retained before finishing MERGE",
+      "passed": true
+    },
+    {
+      "check": "merge 2: cleared decision remains REVIEW before audit continuation",
+      "passed": true
+    },
+    {
+      "check": "import: task completed",
+      "passed": true
+    },
+    {
+      "check": "import: continuation kept original runner identity",
+      "passed": true
+    },
+    {
+      "check": "fill: task completed",
+      "passed": true
+    },
+    {
+      "check": "fill: continuation kept original runner identity",
+      "passed": true
+    },
+    {
+      "check": "build: task completed",
+      "passed": true
+    },
+    {
+      "check": "build: continuation kept original runner identity",
+      "passed": true
+    },
+    {
+      "check": "import.qso.1: exact API and stored object preserved",
+      "passed": true
+    },
+    {
+      "check": "fill.qso.1: exact API and stored object preserved",
+      "passed": true
+    },
+    {
+      "check": "build.originalCard: exact API and stored object preserved",
+      "passed": true
+    },
+    {
+      "check": "build.qso.1: exact API and stored object preserved",
+      "passed": true
+    },
+    {
+      "check": "build.qso.2: exact API and stored object preserved",
+      "passed": true
+    },
+    {
+      "check": "build.qso.3: exact API and stored object preserved",
+      "passed": true
+    },
+    {
+      "check": "merge.qso.2: exact API and stored object preserved",
+      "passed": true
+    },
+    {
+      "check": "merge.qso.3: exact API and stored object preserved",
+      "passed": true
+    },
+    {
+      "check": "import: recovered first receipt and imported untouched second entry",
+      "passed": true
+    },
+    {
+      "check": "import: new QSO executed by original runner",
+      "passed": true
+    },
+    {
+      "check": "import: no duplicate QSO",
+      "passed": true
+    },
+    {
+      "check": "fill: both results belong to original runner",
+      "passed": true
+    },
+    {
+      "check": "fill: first operation timestamp and provenance preserved",
+      "passed": true
+    },
+    {
+      "check": "fill: untouched second QSO filled exactly once",
+      "passed": true
+    },
+    {
+      "check": "build: recovered first, created second, skipped stale third",
+      "passed": true
+    },
+    {
+      "check": "build: exactly two physical cards occupy two stock units",
+      "passed": true
+    },
+    {
+      "check": "build: new second card uses original runner and expected snapshot",
+      "passed": true
+    },
+    {
+      "check": "merge 1: expected result and current facts retained",
+      "passed": true
+    },
+    {
+      "check": "merge 1: command applied at most once",
+      "passed": true
+    },
+    {
+      "check": "merge 1: original decision identity retained",
+      "passed": true
+    },
+    {
+      "check": "merge 2: expected result and current facts retained",
+      "passed": true
+    },
+    {
+      "check": "merge 2: command applied at most once",
+      "passed": true
+    },
+    {
+      "check": "merge 2: restore audit finished; no stale decision reinstated",
+      "passed": true
+    },
+    {
+      "check": "merge 3: expected result and current facts retained",
+      "passed": true
+    },
+    {
+      "check": "merge 3: command applied at most once",
+      "passed": true
+    },
+    {
+      "check": "merge 3: original decision identity retained",
+      "passed": true
+    },
+    {
+      "check": "merge: continuation created no additional QSO",
+      "passed": true
+    },
+    {
+      "check": "import: background continuation completed",
+      "passed": true
+    },
+    {
+      "check": "fill: background continuation completed",
+      "passed": true
+    },
+    {
+      "check": "build: background continuation completed",
+      "passed": true
+    },
+    {
+      "check": "merge 2: cleared decision remains REVIEW before audit continuation",
+      "passed": true
+    },
+    {
+      "check": "api/import.qso.1: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "api/import.qso.1.sources: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "api/import.qso.2: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "api/import.qso.2.sources: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "api/merge.qso.1: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "api/merge.qso.1.sources: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "api/merge.qso.2: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "api/merge.qso.2.sources: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "api/merge.qso.3: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "api/merge.qso.3.sources: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "api/fill.qso.1: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "api/fill.qso.1.sources: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "api/fill.qso.2: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "api/fill.qso.2.sources: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "api/build.stock: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "api/build.cards: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "api/build.originalCard: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "api/build.resultCard.1: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "api/build.resultCard.2: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "api/build.qso.1: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "api/build.qso.1.sources: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "api/build.qso.2: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "api/build.qso.2.sources: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "api/build.qso.3: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "api/build.qso.3.sources: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "raw/import.qso.1: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "raw/import.qso.2: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "raw/merge.qso.1: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "raw/merge.qso.2: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "raw/merge.qso.3: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "raw/fill.qso.1: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "raw/fill.qso.2: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "raw/build.stock: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "raw/build.originalCard: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "raw/build.resultCard.1: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "raw/build.resultCard.2: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "raw/build.qso.1: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "raw/build.qso.2: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "raw/build.qso.3: repeat continuation changed nothing",
+      "passed": true
+    },
+    {
+      "check": "import: repeat continuation preserved total business rows",
+      "passed": true
+    },
+    {
+      "check": "merge: repeat continuation preserved total business rows",
+      "passed": true
+    },
+    {
+      "check": "fill: repeat continuation preserved total business rows",
+      "passed": true
+    },
+    {
+      "check": "build: repeat continuation preserved total business rows",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "limitations": [
+    "Full native business restore and version collision scenarios remain pending.",
+    "The successful finish continued the preserved failed attempt after the ordinary package upgrade.",
+    "Fixture version label is retained metadata; verified runtime is established by native snapshot manifests."
+  ]
+}

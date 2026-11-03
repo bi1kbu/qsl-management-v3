@@ -1,0 +1,49 @@
+{
+  "command": ".\\gradlew.bat build --offline --console=plain",
+  "result": "BUILD SUCCESSFUL",
+  "java": {
+    "tests": 1297,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2
+  },
+  "uiTests": 188,
+  "artifacts": [
+    {
+      "file": "qsl-management-3.0.0-m7.4.1.jar",
+      "bytes": 4783144,
+      "sha256": "c124a8cad7d268b6bc807977f0998536947230b7b80cf618d988e710d35a202c"
+    }
+  ],
+  "notes": [
+    "首次测试探针构建因long.equals编译错误失败，修复后完整构建通过",
+    "2项符号链接测试因Windows权限跳过"
+  ],
+  "earlierBuild": {
+    "command": ".\\gradlew.bat build haloTestJar --offline --console=plain",
+    "result": "BUILD SUCCESSFUL",
+    "java": {
+      "tests": 1295,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 2
+    },
+    "uiTests": 188,
+    "artifacts": [
+      {
+        "file": "qsl-management-3.0.0-m7.4.0.jar",
+        "bytes": 4783132,
+        "sha256": "3a0ea7c72ca63a8f30ccdf8184220780314602a93ee17f72359a897263187056"
+      },
+      {
+        "file": "qsl-management-3.0.0-m7.4.0-halo-test.jar",
+        "bytes": 5267784,
+        "sha256": "19b5fe217d4b6ecdc258d8c87eb0a02fdaae5078dddc709b4c7ea6e337d26572"
+      }
+    ],
+    "notes": [
+      "首次测试探针构建因long.equals编译错误失败，修复后完整构建通过",
+      "2项符号链接测试因Windows权限跳过"
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "scenario": "audit desktop network failure and permission revocation",
+  "version": "3.0.0-m7.4.2",
+  "profile": "native",
+  "runId": "20261103t033638z-c6013579",
+  "status": "NOT_EXECUTED_TOOL_STOPPED",
+  "passed": false,
+  "completed": false,
+  "tool": "mcp__node_repl__js / sky.get_window_state",
+  "reason": "Computer Use has been stopped for this turn because it could not determine the current browser URL on Windows with enough confidence to enforce policy. Stop your work and send a final message noting why Computer Use ended.",
+  "automaticApprovalRejection": false,
+  "checksNotExecuted": [
+    "detail network failure",
+    "refresh network failure and recovery",
+    "permission loss on detail and refresh clears loaded data"
+  ],
+  "actionsBeforeStop": {
+    "haloStopped": false,
+    "rolesChanged": false,
+    "accountLoggedIn": false,
+    "temporaryChromeOpened": true,
+    "temporaryChromeClosed": false
+  },
+  "window": {
+    "id": 68536,
+    "title": "新变化 - Google Chrome"
+  },
+  "priorBackendRecoveryResultsRemainValid": true
+}

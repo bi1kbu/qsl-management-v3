@@ -107,6 +107,7 @@ class QsoImportMutationServiceTest {
         assertThat(pending.getSpec().fields().myRig()).isEqualTo("Radio");
         assertThat(pending.getPendingAudit()).isNotNull();
 
+        String committedRevision = pending.getBusinessRevision();
         successfulAudit();
         var recovered = mutations.recover(actor, "instance-a", "qso-fill", "fill-command").block();
         var repeated = mutations.fillEmpty(actor, "instance-a", "qso-fill", "fill-command", patch,
@@ -115,6 +116,7 @@ class QsoImportMutationServiceTest {
         assertThat(recovered.replayed()).isTrue();
         assertThat(repeated.replayed()).isTrue();
         assertThat(records.get("qso-fill").getPendingAudit()).isNull();
+        assertThat(records.get("qso-fill").getBusinessRevision()).isEqualTo(committedRevision);
         assertThat(events.values()).singleElement().satisfies(event -> {
             assertThat(event.action()).isEqualTo("FILL_EMPTY");
             assertThat(event.changes()).extracting(AuditEvent.Change::field)
@@ -148,9 +150,9 @@ class QsoImportMutationServiceTest {
         var incomingValue = value("APP_VENDOR_COLOR", "red", "S");
         var nextOrigin = origin("batch-merge", 2);
 
-        assertStatus(400, () -> mutations.merge(actor, "instance-a", "qso-merge", 1L, "merge-no-choice",
+        assertStatus(400, () -> mutations.merge(actor, "instance-a", "qso-merge", "revision-seed", "merge-no-choice",
                 incoming, nextOrigin, null, List.of(incomingValue), List.of(), Map.of(), Map.of(), false, NOW).block());
-        var merged = mutations.merge(actor, "instance-a", "qso-merge", 1L, "merge-command", incoming,
+        var merged = mutations.merge(actor, "instance-a", "qso-merge", "revision-seed", "merge-command", incoming,
                 nextOrigin, null, List.of(incomingValue), List.of(), Map.of("qth", QsoFieldMerge.Choice.INCOMING),
                 Map.of("APP_VENDOR_COLOR", AdifRetainedValues.Choice.INCOMING), false, NOW).block();
         var saved = records.get("qso-merge");
@@ -172,7 +174,7 @@ class QsoImportMutationServiceTest {
         var current = value("APP_VENDOR_NOTE", "kept", "M");
         qso.setRetainedValues(List.of(current));
         records.put("qso-retained-empty", qso);
-        var result = mutations.merge(actor, "instance-a", "qso-retained-empty", 1L, "empty-import",
+        var result = mutations.merge(actor, "instance-a", "qso-retained-empty", "revision-seed", "empty-import",
                 fields(null, null, null), origin("incoming", 2), null,
                 List.of(value("APP_VENDOR_NOTE", "", "M")), List.of(), Map.of(), Map.of(), false, NOW).block();
 
@@ -191,7 +193,7 @@ class QsoImportMutationServiceTest {
         qso.setImportedSourceVersions(List.of(QsoImportMutations.sourceVersion(identity, imported, List.of(importedValue))));
         records.put("qso-repeat", qso);
 
-        var result = mutations.merge(actor, "instance-a", "qso-repeat", 1L, "repeat-command", imported,
+        var result = mutations.merge(actor, "instance-a", "qso-repeat", "revision-seed", "repeat-command", imported,
                 origin("retry-batch", 4), identity, List.of(importedValue), List.of(), Map.of(), Map.of(), false, NOW).block();
 
         assertThat(records.get("qso-repeat").getSpec().fields().qth()).isEqualTo("Manually corrected");
@@ -234,16 +236,73 @@ class QsoImportMutationServiceTest {
         var qso = stored("qso-bound", fields("Existing", null, null));
         records.put("qso-bound", qso);
 
-        assertStatus(409, () -> mutations.merge(actor, "instance-a", "qso-bound", 1L, "bound-command",
+        assertStatus(409, () -> mutations.merge(actor, "instance-a", "qso-bound", "revision-seed", "bound-command",
                 fields("Incoming", null, null), origin("batch-bound", 1), identity, List.of(), List.of(),
                 Map.of("qth", QsoFieldMerge.Choice.INCOMING), Map.of(), false, NOW).block());
         assertThat(records.get("qso-bound").getSpec().fields().qth()).isEqualTo("Existing");
+    }
+
+    @Test
+    void frozenRevisionSurvivesHaloVersionResetAndCommittedReplayWinsAfterLaterChange() {
+        var qso = stored("qso-reset", fields("Known place", null, null));
+        qso.getMetadata().setVersion(0L);
+        records.put("qso-reset", qso);
+        var incoming = fields(null, "Imported rig", null);
+        var source = origin("reset-source", 1);
+
+        var first = mutations.merge(actor, "instance-a", "qso-reset", "revision-seed", "reset-command",
+            incoming, source, null, List.of(), List.of(), Map.of(), Map.of(), false, NOW).block();
+        assertThat(first.replayed()).isFalse();
+        var committed = records.get("qso-reset");
+        assertThat(committed.getSpec().fields().myRig()).isEqualTo("Imported rig");
+        assertThat(committed.getBusinessRevision()).isNotEqualTo("revision-seed");
+        // A later business edit must not prevent recovery of an already committed command.
+        committed.setBusinessRevision("revision-later");
+        records.put("qso-reset", committed);
+        var replay = mutations.merge(actor, "instance-a", "qso-reset", "revision-seed", "reset-command",
+            incoming, source, null, List.of(), List.of(), Map.of(), Map.of(), false, NOW).block();
+        assertThat(replay.replayed()).isTrue();
+        assertThat(records.get("qso-reset").getBusinessRevision()).isEqualTo("revision-later");
+    }
+
+    @Test
+    void identicalHaloVersionCannotAuthorizeAStaleOrMissingBusinessRevision() {
+        var qso = stored("qso-collision", fields("Known place", null, null));
+        records.put("qso-collision", qso);
+        qso.setBusinessRevision("revision-after-restore-edit");
+        for (String expected : new String[] {"revision-seed", null}) {
+            assertStatus(409, () -> mutations.merge(actor, "instance-a", "qso-collision", expected,
+                "stale-command", fields(null, "Uncommitted rig", null), origin("collision", 1),
+                null, List.of(), List.of(), Map.of(), Map.of(), false, NOW).block());
+        }
+        assertThat(qso.getMetadata().getVersion()).isEqualTo(1L);
+        assertThat(qso.getSpec().fields().myRig()).isNull();
+        assertThat(qso.getMutationReceipts()).isEmpty();
+        assertThat(events).isEmpty();
+    }
+
+    @Test
+    void receiptOnlyAndRepeatedIdenticalSourceDoNotAdvanceBusinessRevision() {
+        var qso = stored("qso-revision-noop", fields("Known place", null, null));
+        records.put("qso-revision-noop", qso);
+        mutations.fillEmpty(actor, "instance-a", "qso-revision-noop", "no-op-fill",
+            fields(null, null, null), "", NOW, false).block();
+        assertThat(records.get("qso-revision-noop").getBusinessRevision()).isEqualTo("revision-seed");
+
+        var source = origin("same-source", 1);
+        mutations.merge(actor, "instance-a", "qso-revision-noop", "revision-seed", "first-source",
+            fields(null, null, null), source, null, List.of(), List.of(), Map.of(), Map.of(), false, NOW).block();
+        var firstRevision = records.get("qso-revision-noop").getBusinessRevision();
+        mutations.merge(actor, "instance-a", "qso-revision-noop", firstRevision, "second-source",
+            fields(null, null, null), source, null, List.of(), List.of(), Map.of(), Map.of(), false, NOW).block();
+        assertThat(records.get("qso-revision-noop").getBusinessRevision()).isEqualTo(firstRevision);
     }
 
     private Qso stored(String id, QsoFields fields) {
         var qso = new Qso();
         qso.setMetadata(RequestIdentity.metadata(id));
         qso.getMetadata().setVersion(1L);
+        qso.setBusinessRevision("revision-seed");
         qso.setSpec(new Qso.Spec("instance-a", "activity-a", fields, "alice", NOW, "alice", NOW));
         qso.setImportOrigin(origin("seed-" + id, 1));
         return qso;

@@ -21,7 +21,6 @@ export interface CardBuildStock {
   design: Pick<
     CardDesign,
     | 'cardDesignId'
-    | 'version'
     | 'name'
     | 'designVersion'
     | 'purpose'
@@ -30,11 +29,10 @@ export interface CardBuildStock {
     | 'deleted'
     | 'auditPending'
     | 'image'
-  >
+  > & { version: number | null }
   batch: Pick<
     CardBatch,
     | 'batchId'
-    | 'version'
     | 'cardDesignId'
     | 'name'
     | 'available'
@@ -43,7 +41,7 @@ export interface CardBuildStock {
     | 'enabled'
     | 'deleted'
     | 'auditPending'
-  >
+  > & { version: number | null }
 }
 
 export interface CardBuildTask {
@@ -68,7 +66,7 @@ export interface CardBuildTask {
 
 export interface CardBuildQsoHint {
   qsoId: string
-  version: number | null
+  businessRevision: string
   stationCallsign: string | null
   call: string | null
   qsoDate: string | null

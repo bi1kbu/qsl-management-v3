@@ -18,7 +18,7 @@ public final class ImportReviewModels {
                           Map<String, AdifRetainedValues.Choice> retainedChoices,
                           boolean confirmFrequencyConflict) { }
     /** Saved before any QSO write; retries use this exact command, not a newly calculated merge. */
-    public record Decision(String commandId, Action action, String targetId, Long targetVersion,
+    public record Decision(String commandId, Action action, String targetId, String targetRevision,
                            Map<String, QsoFieldMerge.Choice> fieldChoices,
                            Map<String, AdifRetainedValues.Choice> retainedChoices,
                            boolean confirmFrequencyConflict, String actor, Instant actorIdentity,

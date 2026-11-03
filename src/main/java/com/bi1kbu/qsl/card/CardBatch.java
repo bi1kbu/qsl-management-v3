@@ -11,6 +11,10 @@ public class CardBatch extends AbstractExtension {
     private Spec spec;
     private AuditEvent pendingAudit;
     private String creationDigest;
+    private String businessRevision;
+
+    public String getBusinessRevision() { return businessRevision; }
+    public void setBusinessRevision(String businessRevision) { this.businessRevision = businessRevision; }
 
     public String getCreationDigest() { return creationDigest; }
     public void setCreationDigest(String creationDigest) { this.creationDigest = creationDigest; }

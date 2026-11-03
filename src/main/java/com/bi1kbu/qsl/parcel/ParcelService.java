@@ -194,7 +194,7 @@ public class ParcelService {
                             Parcel.ConfirmationGroup::groupId, group -> java.util.Optional.ofNullable(parcel.groupEmail(group.groupId()))));
                         parcel.setSpec(parcel.getSpec().edited(next, actor.username(), now));
                         parcel.setRoute(nextRoute); parcel.setBureau(bureau.orElse(null)); parcel.setGroupContacts(contacts);
-                        audits.queueAudit(parcel, actor.username(), now, "EDIT_CONTACT", "edit:" + input.version(), changes,
+                        audits.queueAudit(parcel, actor.username(), now, "EDIT_CONTACT", "edit:" + UUID.randomUUID(), changes,
                             owner -> parcel.getSpec().groups().stream().filter(group -> owner.equals(group.callsignId()))
                                 .filter(group -> !Objects.equals(beforeEmails.get(group.groupId()).orElse(null), parcel.groupEmail(group.groupId())))
                                 .map(group -> new AuditEvent.Change("groups." + group.groupId() + ".email",

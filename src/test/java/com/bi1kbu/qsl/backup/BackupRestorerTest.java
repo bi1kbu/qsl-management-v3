@@ -14,6 +14,8 @@ import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.card.CardDesign;
 import com.bi1kbu.qsl.cardbuild.CardBuildTask;
 import com.bi1kbu.qsl.qso.Qso;
+import com.bi1kbu.qsl.importlog.ImportEntry;
+import com.bi1kbu.qsl.importlog.ImportReviewModels;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -140,30 +142,56 @@ class BackupRestorerTest {
     }
 
     @Test
-    void restoredTaskUsesReturnedQsoVersionAndRetainsBusinessSnapshot() throws Exception {
+    void restoredTaskAndQsoKeepIndependentRevisionsDespiteNewHaloVersions() throws Exception {
         var qso = new Qso();
         qso.setMetadata(RequestIdentity.metadata("qso"));
         qso.getMetadata().setVersion(7L);
+        qso.setBusinessRevision("qso-revision");
         qso.setActivityName("活动原貌");
         var task = new CardBuildTask();
         task.setMetadata(RequestIdentity.metadata("task"));
         task.getMetadata().setVersion(9L);
-        var hint = new CardBuildTask.QsoHint("qso", 7L, "BI1ABC", "JA1XYZ", "2026-01-01",
+        var hint = new CardBuildTask.QsoHint("qso", "qso-revision", "BI1ABC", "JA1XYZ", "2026-01-01",
             "00:00:00", "CW", "20m", "14.050");
         task.setSpec(new CardBuildTask.Spec("instance", "batch", CardBuildTask.Scope.SELECTED,
             null, "digest", List.of(new CardBuildTask.PlanCard(1, List.of(hint), null)), null,
             "historical-actor", AT, AT));
         task.setState(CardBuildTask.State.PAUSED);
-        // Reverse source order to verify dependency ordering and use of the create response version.
+        // Restore the reference first: it must not depend on recreation order or returned Halo versions.
         var manifest = manifest(task, qso);
         restorer.restore(job("first", false), manifest, stage, ignored -> { }, () -> { });
         var savedQso = (Qso) stored.get("Qso/qso");
         var savedTask = (CardBuildTask) stored.get("CardBuildTask/task");
         assertThat(savedQso.getActivityName()).isEqualTo("活动原貌");
         var savedHint = savedTask.getSpec().plan().getFirst().qsos().getFirst();
-        assertThat(savedHint.version()).isEqualTo(2L);
+        assertThat(savedHint.businessRevision()).isEqualTo("qso-revision");
+        assertThat(savedQso.getBusinessRevision()).isEqualTo(savedHint.businessRevision());
+        assertThat(savedQso.getMetadata().getVersion()).isEqualTo(2L);
         assertThat(savedHint.call()).isEqualTo("JA1XYZ");
         assertThat(savedTask.getSpec().createdBy()).isEqualTo("historical-actor");
+    }
+
+    @Test
+    void restoreKeepsUncommittedStaleDecisionForOrdinaryRevisionValidation() throws Exception {
+        var qso = new Qso();
+        qso.setMetadata(RequestIdentity.metadata("qso"));
+        qso.getMetadata().setVersion(2L);
+        qso.setBusinessRevision("later-edit");
+        var entry = new ImportEntry();
+        entry.setMetadata(RequestIdentity.metadata("entry"));
+        entry.getMetadata().setVersion(4L);
+        var decision = new ImportReviewModels.Decision("merge-command", ImportReviewModels.Action.MERGE,
+            "qso", "original-edit", Map.of(), Map.of(), false, "actor", AT, AT, ImportEntry.State.MERGED);
+        entry.setDecision(decision);
+        entry.setState(ImportEntry.State.REVIEW);
+        restorer.restore(job("first", false), manifest(entry, qso), stage, ignored -> { }, () -> { });
+
+        var savedEntry = (ImportEntry) stored.get("ImportEntry/entry");
+        var savedQso = (Qso) stored.get("Qso/qso");
+        assertThat(savedEntry.getDecision()).isEqualTo(decision);
+        assertThat(savedQso.getBusinessRevision()).isEqualTo("later-edit");
+        assertThat(savedQso.getMetadata().getVersion()).isEqualTo(2L);
+        assertThat(savedEntry.getPendingAudit()).isNull();
     }
 
     private BackupManifest manifest(Extension... values) throws Exception {

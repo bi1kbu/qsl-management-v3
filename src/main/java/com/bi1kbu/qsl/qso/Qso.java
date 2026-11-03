@@ -12,6 +12,10 @@ import run.halo.app.extension.GVK;
     plural = "qsos", singular = "qso")
 public class Qso extends AbstractExtension {
     private Spec spec;
+    private String businessRevision;
+
+    public String getBusinessRevision() { return businessRevision; }
+    public void setBusinessRevision(String value) { businessRevision = value; }
     private List<ImportOrigin> mergedOrigins = List.of();
     private List<SourceIdentity> sourceIdentities = List.of();
     private List<String> importedSourceVersions = List.of();

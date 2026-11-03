@@ -153,7 +153,7 @@ class ImportReviewServiceTest {
                 any(ImportOrigin.class), any(SourceIdentity.class), anyList(), anyList()))
                 .thenReturn(Mono.just(new QsoImportMutations.MergePreview(ApiModels.QsoView.from(target),
                         List.of(new QsoFieldMerge.Diff("qth", "old", "new", QsoFieldMerge.DiffKind.CONFLICT)),
-                        List.of(), false, null)));
+                        List.of(), false, null, target.getBusinessRevision())));
 
         ImportEntry result = service.process(batch, alice, entry).block();
 
@@ -183,7 +183,7 @@ class ImportReviewServiceTest {
         var target = qso("exact-target", false);
         qsoQueryResults.add(target);
         qsosById.put(target.getMetadata().getName(), target);
-        var mergePreview = new QsoImportMutations.MergePreview(ApiModels.QsoView.from(target), List.of(), List.of(), true, null);
+        var mergePreview = new QsoImportMutations.MergePreview(ApiModels.QsoView.from(target), List.of(), List.of(), true, null, target.getBusinessRevision());
         when(mutations.preview(any(Actor.class), eq(CALLSIGN), eq("exact-target"), any(QsoFields.class),
                 any(ImportOrigin.class), any(SourceIdentity.class), anyList(), anyList())).thenReturn(Mono.just(mergePreview));
         when(mutations.merge(any(Actor.class), eq(CALLSIGN), eq("exact-target"), any(), anyString(), any(QsoFields.class),
@@ -309,6 +309,82 @@ class ImportReviewServiceTest {
         verify(access, never()).actorFor("alice");
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void auditOnlyReviewContinuationPreservesFreshReviewWithoutApplyingClearedDecision(boolean background) {
+        var batch = batch();
+        var entry = entry(batch, 10, ImportEntry.State.REVIEW, null);
+        entry.setError("恢复前目标通联已变化，请重新核对");
+        var pending = new AuditEvent("restore-review-row-10", NOW, "restorer", CALLSIGN,
+            "ImportEntry", entry.getMetadata().getName(), "RESTORE_IMPORT_REVIEW",
+            List.of(new AuditEvent.Change("state", "REVIEW", "REVIEW")));
+        entry.setPendingAudit(pending);
+
+        if (background) {
+            var result = service.process(batch, restorer, entry).block();
+            assertThat(result.getState()).isEqualTo(ImportEntry.State.REVIEW);
+        } else {
+            var result = service.resume(restorer, CALLSIGN, BATCH_ID, 10, 1L).block();
+            assertThat(result.state()).isEqualTo(ImportEntry.State.REVIEW.name());
+            assertThat(result.decisionPending()).isFalse();
+            // Repeating continuation returns the same review without creating another audit.
+            service.resume(restorer, CALLSIGN, BATCH_ID, 10, result.version()).block();
+        }
+
+        assertThat(entry.getDecision()).isNull();
+        assertThat(entry.getPendingAudit()).isNull();
+        assertThat(entry.getError()).isEqualTo("恢复前目标通联已变化，请重新核对");
+        assertThat(entry.getQsoId()).isNull();
+        assertThat(auditEvents).containsEntry(pending.id(), pending);
+        verify(audit).append(pending);
+        org.mockito.Mockito.verifyNoInteractions(mutations, sources, access);
+    }
+
+    @Test
+    void confirmedMergeFreezesBusinessRevisionInsteadOfHaloVersion() {
+        var batch = batch();
+        var entry = entry(batch, 22, ImportEntry.State.REVIEW, null);
+        var target = qso("target", false);
+        target.getMetadata().setVersion(0L);
+        qsosById.put("target", target);
+        when(mutations.preview(any(), eq(CALLSIGN), eq("target"), any(), any(), any(), anyList(), anyList()))
+            .thenReturn(Mono.just(new QsoImportMutations.MergePreview(ApiModels.QsoView.from(target),
+                List.of(), List.of(), false, null, target.getBusinessRevision())));
+        when(mutations.merge(any(), eq(CALLSIGN), eq("target"), any(), anyString(), any(), any(), any(),
+            anyList(), anyList(), anyMap(), anyMap(), anyBoolean(), any()))
+            .thenReturn(Mono.error(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "uncertain")));
+
+        assertStatus(503, () -> service.resolve(alice, CALLSIGN, BATCH_ID, 22,
+            new ImportReviewModels.Resolve(1L, ImportReviewModels.Action.MERGE, "target", 0L,
+                Map.of(), Map.of(), false)).block());
+
+        var saved = entries.get(entry.getMetadata().getName());
+        assertThat(saved.getDecision().targetRevision()).isEqualTo(target.getBusinessRevision());
+        target.getMetadata().setVersion(8L);
+        when(mutations.merge(any(), eq(CALLSIGN), eq("target"), eq(target.getBusinessRevision()), anyString(),
+            any(), any(), any(), anyList(), anyList(), anyMap(), anyMap(), anyBoolean(), any()))
+            .thenReturn(Mono.just(new QsoImportMutations.FillResult("target", List.of(), false)));
+        assertThat(service.resume(alice, CALLSIGN, BATCH_ID, 22, saved.getMetadata().getVersion()).block().state())
+            .isEqualTo("MERGED");
+    }
+
+    @Test
+    void newDecisionStillRejectsAnOutdatedRequestVersionBeforeSaving() {
+        var batch = batch();
+        var entry = entry(batch, 23, ImportEntry.State.REVIEW, null);
+        var target = qso("target", false);
+        qsosById.put("target", target);
+        when(mutations.preview(any(), eq(CALLSIGN), eq("target"), any(), any(), any(), anyList(), anyList()))
+            .thenReturn(Mono.just(new QsoImportMutations.MergePreview(ApiModels.QsoView.from(target),
+                List.of(), List.of(), false, null, target.getBusinessRevision())));
+
+        assertStatus(409, () -> service.resolve(alice, CALLSIGN, BATCH_ID, 23,
+            new ImportReviewModels.Resolve(1L, ImportReviewModels.Action.MERGE, "target", 0L,
+                Map.of(), Map.of(), false)).block());
+        assertThat(entry.getDecision()).isNull();
+        verify(client, never()).update(any(ImportEntry.class));
+    }
+
     private ImportBatch batch() {
         var batch = new ImportBatch();
         batch.setMetadata(RequestIdentity.metadata(BATCH_ID));
@@ -349,6 +425,7 @@ class ImportReviewServiceTest {
         qso.setSpec(new Qso.Spec(CALLSIGN, "activity-a", fields("Manual place", "Manual rig"),
                 "alice", NOW, "alice", NOW));
         qso.setDeleted(deleted);
+        qso.setBusinessRevision("revision-" + id);
         return qso;
     }
 

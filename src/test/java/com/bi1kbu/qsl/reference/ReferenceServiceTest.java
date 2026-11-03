@@ -152,13 +152,23 @@ public class ReferenceServiceTest {
         store.profiles.candidate(store.bob, original.id(), original.candidates().getFirst().id(),
             new ReferenceModels.CandidateInput(original.version(), null, "地点B", "人工更正")).block();
         // The shared write succeeded but the private QSO acknowledgement may still be pending.
+        // Restored Halo versions can collide with the first supplement's storage version.
+        store.profileRecords.get(original.id()).getMetadata().setVersion(2L);
+        store.failAudit = true;
+        assertThatThrownBy(() -> store.references.complete(plan).block()).hasMessageContaining("503");
+        var pending = store.profile(original.id()).getPendingAudit();
+        assertThat(store.events).doesNotContainKey(pending.id());
+        store.failAudit = false;
         store.references.complete(plan).block();
         var recovered = store.profiles.get(store.alice, original.id()).block();
         assertThat(recovered.auditPending()).isFalse();
+        assertThat(store.events.get(pending.id())).isEqualTo(pending);
         assertThat(recovered.candidates()).extracting(SharedProfile.Candidate::id).doesNotHaveDuplicates();
         assertThat(recovered.candidates()).extracting(SharedProfile.Candidate::value).containsExactly("地点B", "地点A");
+        int auditCount = store.events.size();
         store.references.complete(plan).block();
         assertThat(store.profiles.get(store.alice, original.id()).block()).isEqualTo(recovered);
+        assertThat(store.events).hasSize(auditCount);
     }
 
     @Test

@@ -15,6 +15,10 @@ public class CardDesign extends AbstractExtension {
     private CardImage image;
     private List<CardImage> retainedImages = new ArrayList<>();
     private String creationDigest;
+    private String businessRevision;
+
+    public String getBusinessRevision() { return businessRevision; }
+    public void setBusinessRevision(String businessRevision) { this.businessRevision = businessRevision; }
 
     public String getCreationDigest() { return creationDigest; }
     public void setCreationDigest(String creationDigest) { this.creationDigest = creationDigest; }

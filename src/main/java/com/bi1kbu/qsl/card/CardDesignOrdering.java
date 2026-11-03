@@ -44,15 +44,17 @@ public class CardDesignOrdering {
     public record Input(@JsonDeserialize(using = IntegerInput.class) Long version, List<String> designIds) { }
     public record Item(String cardDesignId, String name, boolean enabled) { }
     public record View(long version, List<Item> items, boolean auditPending) { }
+    private record Current(CardDesignOrder order, boolean exists) { }
 
     public Mono<View> get(Actor actor, String callsignId) {
         return operations.run(() -> callsigns.requireAccessible(actor, callsignId)
-            .then(current(callsignId)).flatMap(order -> view(callsignId, order)));
+            .then(current(callsignId)).flatMap(current -> view(callsignId, current.order())));
     }
 
     public Mono<View> update(Actor actor, String callsignId, Input input) {
         return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
-            .then(current(callsignId)).flatMap(order -> {
+            .then(current(callsignId)).flatMap(current -> {
+                var order = current.order();
                 if (input.version() == null || input.version() < 0 || input.designIds() == null
                     || input.designIds().stream().anyMatch(id -> id == null || id.isBlank())
                     || new HashSet<>(input.designIds()).size() != input.designIds().size()) {
@@ -70,11 +72,11 @@ public class CardDesignOrdering {
                     if (currentIds.equals(input.designIds())) { return view(callsignId, order); }
                     Instant now = Instant.now();
                     order.setSpec(new CardDesignOrder.Spec(callsignId, List.copyOf(input.designIds()), actor.username(), now));
-                    order.setPendingAudit(new AuditEvent(order.getMetadata().getName() + ":reorder:" + input.version(),
+                    order.setPendingAudit(new AuditEvent(order.getMetadata().getName() + ":reorder:" + UUID.randomUUID(),
                         now, actor.username(), callsignId, "CardDesignOrder", order.getMetadata().getName(), "REORDER",
                         List.of(new AuditEvent.Change("designIds", String.join(",", currentIds),
                             String.join(",", input.designIds())))));
-                    return operations.write(input.version() == 0 ? client.create(order) : client.update(order))
+                    return operations.write(current.exists() ? client.update(order) : client.create(order))
                         .flatMap(this::finish).flatMap(saved -> view(callsignId, saved));
                 });
             }));
@@ -82,22 +84,24 @@ public class CardDesignOrdering {
 
     public Mono<View> retry(Actor actor, String callsignId) {
         return operations.run(() -> callsigns.requireAuditRecovery(actor, callsignId, PermissionNode.P03)
-            .then(current(callsignId)).flatMap(this::finish).flatMap(order -> view(callsignId, order)));
+            .then(current(callsignId)).flatMap(current -> finish(current.order()))
+            .flatMap(order -> view(callsignId, order)));
     }
 
     /** Called inside StockService's CardOperations lock; this method never reacquires it. */
     public Mono<List<CardDesign>> sort(List<CardDesign> designs, String callsignId) {
-        return current(callsignId).map(order -> sorted(designs, order));
+        return current(callsignId).map(current -> sorted(designs, current.order()));
     }
 
-    private Mono<CardDesignOrder> current(String callsignId) {
+    private Mono<Current> current(String callsignId) {
         String id = "design-order-" + UUID.nameUUIDFromBytes(callsignId.getBytes(StandardCharsets.UTF_8));
-        return client.fetch(CardDesignOrder.class, id).switchIfEmpty(Mono.fromSupplier(() -> {
+        return client.fetch(CardDesignOrder.class, id).map(order -> new Current(order, true))
+            .switchIfEmpty(Mono.fromSupplier(() -> {
             var order = new CardDesignOrder();
             order.setMetadata(RequestIdentity.metadata(id));
             order.getMetadata().setVersion(0L);
             order.setSpec(new CardDesignOrder.Spec(callsignId, List.of(), null, null));
-            return order;
+            return new Current(order, false);
         }));
     }
 

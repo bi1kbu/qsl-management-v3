@@ -1,0 +1,115 @@
+{
+  "scenario": "ordinary package core flow after plugin recovery",
+  "version": "3.0.0-m7.4.1",
+  "counts": {
+    "checks": 23,
+    "steps": 30,
+    "stockOccupiedBeforeCore": 2,
+    "stockOccupiedAfterVoid": 2,
+    "stockOccupiedAfterReplacement": 3
+  },
+  "checks": [
+    {
+      "check": "two-created-one-skipped",
+      "passed": true
+    },
+    {
+      "check": "restored-card-bindings",
+      "passed": true
+    },
+    {
+      "check": "stock-before-core-exact-counts",
+      "passed": true
+    },
+    {
+      "check": "permission-denial-preserves-card",
+      "passed": true
+    },
+    {
+      "check": "qso-and-original-card-snapshot-independent",
+      "passed": true
+    },
+    {
+      "check": "handwritten-card-preserves-snapshot",
+      "passed": true
+    },
+    {
+      "check": "dispatch-retains-single-confirmation-group",
+      "passed": true
+    },
+    {
+      "check": "public-receipt-is-scoped-and-unconfirmed",
+      "passed": true
+    },
+    {
+      "check": "whole-group-confirmation-recorded",
+      "passed": true
+    },
+    {
+      "check": "stock-after-confirmation-exact-counts",
+      "passed": true
+    },
+    {
+      "check": "void-ends-current-qso-without-releasing-stock",
+      "passed": true
+    },
+    {
+      "check": "stock-after-void-exact-counts",
+      "passed": true
+    },
+    {
+      "check": "void-preserves-dispatch-and-public-confirmation",
+      "passed": true
+    },
+    {
+      "check": "stock-before-replacement-exact-counts",
+      "passed": true
+    },
+    {
+      "check": "replacement-has-new-identity-and-current-relation",
+      "passed": true
+    },
+    {
+      "check": "stock-after-replacement-exact-counts",
+      "passed": true
+    },
+    {
+      "check": "final-firstCard-unchanged",
+      "passed": true
+    },
+    {
+      "check": "final-firstQso-unchanged",
+      "passed": true
+    },
+    {
+      "check": "final-voidedCard-unchanged",
+      "passed": true
+    },
+    {
+      "check": "final-replacement-unchanged",
+      "passed": true
+    },
+    {
+      "check": "final-parcel-unchanged",
+      "passed": true
+    },
+    {
+      "check": "final-stock-unchanged",
+      "passed": true
+    },
+    {
+      "check": "final-publicReceipt-unchanged",
+      "passed": true
+    }
+  ],
+  "stepsByStatus": {
+    "200": 25,
+    "201": 2,
+    "403": 3
+  },
+  "completed": true,
+  "limitations": [
+    "This sample is not full first-release acceptance.",
+    "Receipt capabilities, identifiers and complete responses remain private."
+  ]
+}

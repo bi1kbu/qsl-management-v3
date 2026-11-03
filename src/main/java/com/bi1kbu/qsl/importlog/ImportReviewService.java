@@ -64,7 +64,7 @@ public class ImportReviewService {
                         || preview.retained().stream().anyMatch(diff -> diff.kind() == AdifRetainedValues.Kind.CONFLICT);
                     if (conflict || preview.validationError() != null) return review(entry, "来源记录与当前通联存在差异，请逐项核对");
                     return prepare(batch, actor, entry, ImportReviewModels.Action.MERGE, target.getMetadata().getName(),
-                        preview.qso().version(), Map.of(), Map.of(), false,
+                        preview.targetRevision(), Map.of(), Map.of(), false,
                         preview.sameSourceVersion() ? ImportEntry.State.DUPLICATE : ImportEntry.State.MERGED);
                 });
             }).switchIfEmpty(Mono.defer(() -> similar(batch, entry, 1, 1, true).flatMap(matches -> matches.total() > 0
@@ -136,9 +136,14 @@ public class ImportReviewService {
                     throw conflict("来源 ID 已关联另一条通联，不能重新绑定");
                 }
                 return target(callsignId, selected).flatMap(target -> preview(actor, batch, entry, target))
-                    .flatMap(preview -> prepare(batch, actor, entry, input.action(), selected, input.targetVersion(),
-                        fieldChoices, retainedChoices, input.confirmFrequencyConflict(),
-                        preview.sameSourceVersion() ? ImportEntry.State.DUPLICATE : ImportEntry.State.MERGED));
+                    .flatMap(preview -> {
+                        if (!Objects.equals(input.targetVersion(), preview.qso().version())) {
+                            throw conflict("目标通联已变化，请重新预览并核对差异");
+                        }
+                        return prepare(batch, actor, entry, input.action(), selected, preview.targetRevision(),
+                            fieldChoices, retainedChoices, input.confirmFrequencyConflict(),
+                            preview.sameSourceVersion() ? ImportEntry.State.DUPLICATE : ImportEntry.State.MERGED);
+                    });
             });
         }))).map(ImportReviewService::view);
     }
@@ -152,7 +157,7 @@ public class ImportReviewService {
     }
 
     private Mono<ImportEntry> prepare(ImportBatch batch, Actor actor, ImportEntry entry,
-            ImportReviewModels.Action action, String targetId, Long targetVersion,
+            ImportReviewModels.Action action, String targetId, String targetRevision,
             Map<String, QsoFieldMerge.Choice> choices, Map<String, AdifRetainedValues.Choice> retained,
             boolean confirmFrequencyConflict, ImportEntry.State outcome) {
         if (choices.values().stream().anyMatch(Objects::isNull) || retained.values().stream().anyMatch(Objects::isNull)) {
@@ -161,7 +166,7 @@ public class ImportReviewService {
         return accountIdentity(actor).flatMap(identity -> {
             Instant now = Instant.now();
             entry.setDecision(new ImportReviewModels.Decision("import-row:" + entry.getMetadata().getName() + ":" + UUID.randomUUID(),
-                action, targetId, targetVersion, Map.copyOf(choices), Map.copyOf(retained), confirmFrequencyConflict,
+                action, targetId, targetRevision, Map.copyOf(choices), Map.copyOf(retained), confirmFrequencyConflict,
                 actor.username(), identity, now, outcome));
             entry.setAttemptedAt(now);
             return operations.write(client.update(entry)).flatMap(saved -> apply(batch, actor, saved));
@@ -170,6 +175,8 @@ public class ImportReviewService {
 
     private Mono<ImportEntry> apply(ImportBatch batch, Actor currentActor, ImportEntry entry) {
         var decision = entry.getDecision();
+        // A pending audit can outlive the decision that produced it.
+        if (decision == null) return flush(entry);
         if (decision.action() == ImportReviewModels.Action.SKIP) return finish(entry);
         String callsignId = batch.getSpec().callsignId();
         // A committed command wins over changed permissions, a later edit, or a later soft deletion.
@@ -183,7 +190,7 @@ public class ImportReviewService {
                         batch.getActivityId(), decision.targetId(), decision.commandId(), entry.getSpec().mapping().fields(),
                         ImportSources.origin(batch, entry), entry.getSourceIdentity(), values, decision.occurredAt());
                     return target(callsignId, decision.targetId()).flatMap(qso -> sources.values(qso))
-                        .flatMap(legacy -> mutations.merge(actor, callsignId, decision.targetId(), decision.targetVersion(),
+                        .flatMap(legacy -> mutations.merge(actor, callsignId, decision.targetId(), decision.targetRevision(),
                             decision.commandId(), entry.getSpec().mapping().fields(), ImportSources.origin(batch, entry),
                             entry.getSourceIdentity(), values, legacy, decision.fieldChoices(), decision.retainedChoices(),
                             decision.confirmFrequencyConflict(), decision.occurredAt()));

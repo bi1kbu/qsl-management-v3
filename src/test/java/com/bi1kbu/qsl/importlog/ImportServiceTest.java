@@ -291,7 +291,7 @@ class ImportServiceTest {
         batches.put(BATCH_ID, batch);
         var permissionChecks = new AtomicInteger();
         when(callsigns.requireOperation(any(Actor.class), eq(CALLSIGN_ID), any(PermissionNode.class)))
-            .thenAnswer(invocation -> permissionChecks.incrementAndGet() == 1
+            .thenAnswer(invocation -> permissionChecks.incrementAndGet() <= 2
                 ? Mono.just(instance)
                 : Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "呼号权限已撤销")));
         var paused = new CountDownLatch(1);
@@ -307,7 +307,115 @@ class ImportServiceTest {
 
         assertThat(paused.await(3, TimeUnit.SECONDS)).isTrue();
         assertThat(batches.get(BATCH_ID).getState()).isEqualTo(ImportBatch.State.PAUSED);
-        assertThat(batches.get(BATCH_ID).getReason()).contains("呼号权限已撤销");
+        assertThat(batches.get(BATCH_ID).getReason()).contains("原执行者恢复权限后继续");
+    }
+
+    @Test
+    void anotherAuthorizedCallerResumesWithoutReplacingConfirmedRunner() throws Exception {
+        ImportBatch batch = pausedBatch();
+        var bob = new Actor("bob", false, true, true);
+        var completed = new CountDownLatch(1);
+        when(client.update(any(ImportBatch.class))).thenAnswer(invocation -> Mono.fromSupplier(() -> {
+            ImportBatch updated = persist(invocation.getArgument(0), false);
+            if (updated.getState() == ImportBatch.State.COMPLETED) { completed.countDown(); }
+            return updated;
+        }));
+
+        service.resume(bob, CALLSIGN_ID, BATCH_ID, 1L).block();
+
+        assertThat(completed.await(3, TimeUnit.SECONDS)).isTrue();
+        assertThat(batch.getRunner()).isEqualTo("alice");
+        assertThat(batch.getRunnerIdentity()).isEqualTo(ACCOUNT_CREATED);
+        verify(access, org.mockito.Mockito.atLeastOnce()).actorFor("alice");
+        verify(client, never()).fetch(User.class, "bob");
+    }
+
+    @Test
+    void resumeRejectsOriginalRunnerPermissionLossAndAllowsRestoredPermission() throws Exception {
+        ImportBatch batch = pausedBatch();
+        var bob = new Actor("bob", false, true, true);
+        when(callsigns.requireOperation(eq(alice), eq(CALLSIGN_ID), eq(PermissionNode.P02)))
+            .thenReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "呼号权限已撤销")));
+
+        assertThatThrownBy(() -> service.resume(bob, CALLSIGN_ID, BATCH_ID, 1L).block())
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(error -> assertThat(((ResponseStatusException) error).getStatusCode())
+                .isEqualTo(HttpStatus.FORBIDDEN));
+        assertThat(batch.getState()).isEqualTo(ImportBatch.State.PAUSED);
+        verify(client, never()).update(any(ImportBatch.class));
+
+        when(callsigns.requireOperation(eq(alice), eq(CALLSIGN_ID), eq(PermissionNode.P02)))
+            .thenReturn(Mono.just(instance));
+        service.resume(bob, CALLSIGN_ID, BATCH_ID, 1L).block();
+        assertThat(batch.getRunner()).isEqualTo("alice");
+        assertThat(batch.getRunnerIdentity()).isEqualTo(ACCOUNT_CREATED);
+    }
+
+    @Test
+    void resumeRejectsRecreatedOriginalAccountWithoutChangingRunnerOrTask() {
+        ImportBatch batch = pausedBatch();
+        var recreated = new User();
+        recreated.setMetadata(com.bi1kbu.qsl.api.RequestIdentity.metadata("alice"));
+        recreated.getMetadata().setCreationTimestamp(ACCOUNT_CREATED.plusSeconds(1));
+        recreated.setSpec(new User.UserSpec());
+        when(client.fetch(User.class, "alice")).thenReturn(Mono.just(recreated));
+
+        assertThatThrownBy(() -> service.resume(new Actor("bob", false, true, true),
+            CALLSIGN_ID, BATCH_ID, 1L).block())
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(error -> assertThat(((ResponseStatusException) error).getStatusCode())
+                .isEqualTo(HttpStatus.FORBIDDEN));
+        assertThat(batch.getState()).isEqualTo(ImportBatch.State.PAUSED);
+        assertThat(batch.getRunnerIdentity()).isEqualTo(ACCOUNT_CREATED);
+        verify(client, never()).update(any(ImportBatch.class));
+    }
+
+    @Test
+    void firstConfirmationLocksConfirmingAccountIdentity() throws Exception {
+        ImportBatch batch = draftBatch(BATCH_ID, SAMPLE_ADI);
+        batches.put(BATCH_ID, batch);
+        when(originals.read(batch.getSpec().attachmentName())).thenReturn(Mono.just(SAMPLE_ADI));
+        doAnswer(invocation -> {
+            Function<Activity, Mono<ImportModels.Batch>> action = invocation.getArgument(3);
+            return action.apply(null);
+        }).when(activities).useForQso(eq(alice), eq(CALLSIGN_ID), eq(ACTIVITY_ID), any());
+        var entries = new HashMap<String, ImportEntry>();
+        when(client.fetch(eq(ImportEntry.class), anyString())).thenReturn(Mono.empty());
+        when(client.create(any(ImportEntry.class))).thenAnswer(invocation -> {
+            ImportEntry entry = invocation.getArgument(0);
+            entries.put(entry.getMetadata().getName(), entry);
+            return Mono.just(entry);
+        });
+        when(client.get(eq(ImportEntry.class), anyString())).thenAnswer(invocation ->
+            Mono.defer(() -> Mono.just(entries.get(invocation.getArgument(1)))));
+        when(client.update(any(ImportEntry.class))).thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
+        when(reviews.process(eq(batch), eq(alice), any(ImportEntry.class)))
+            .thenAnswer(invocation -> Mono.just(invocation.getArgument(2)));
+        var completed = new CountDownLatch(1);
+        when(client.update(any(ImportBatch.class))).thenAnswer(invocation -> Mono.fromSupplier(() -> {
+            ImportBatch updated = persist(invocation.getArgument(0), false);
+            if (updated.getState() == ImportBatch.State.COMPLETED) { completed.countDown(); }
+            return updated;
+        }));
+
+        service.confirm(alice, CALLSIGN_ID, BATCH_ID,
+            new ImportModels.Confirm(1L, AdifParser.Format.ADI, null, null, true)).block();
+
+        assertThat(batch.getRunner()).isEqualTo("alice");
+        assertThat(batch.getRunnerIdentity()).isEqualTo(ACCOUNT_CREATED);
+        assertThat(batch.getConfirmedAt()).isNotNull();
+        assertThat(completed.await(3, TimeUnit.SECONDS)).isTrue();
+    }
+
+    private ImportBatch pausedBatch() {
+        ImportBatch batch = draftBatch(BATCH_ID, SAMPLE_ADI);
+        batch.setState(ImportBatch.State.PAUSED);
+        batch.setRunner("alice");
+        batch.setRunnerIdentity(ACCOUNT_CREATED);
+        batch.setPrepared(true);
+        batch.setTotal(0);
+        batches.put(BATCH_ID, batch);
+        return batch;
     }
 
     private ImportBatch persist(ImportBatch batch, boolean create) {

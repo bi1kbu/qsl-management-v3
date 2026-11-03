@@ -51,6 +51,6 @@ class CardBuildPlanningTest {
 
     private static CardBuildTask.QsoHint hint(String id, String station, String call,
                                               String date, String time) {
-        return new CardBuildTask.QsoHint(id, 1L, station, call, date, time, "CW", "20m", "14.050");
+        return new CardBuildTask.QsoHint(id, id + "-revision", station, call, date, time, "CW", "20m", "14.050");
     }
 }

@@ -8,6 +8,7 @@ import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -86,7 +87,7 @@ public class CallsignGovernanceService {
                             before.defaultActivityId(), before.ready(), before.blocked(),
                             before.createdBy(), before.createdAt(), current.username(), now, identity,
                             before.grantGeneration() + 1));
-                        instance.setPendingAudit(new AuditEvent(callsignId + ":owner:" + input.version(),
+                        instance.setPendingAudit(new AuditEvent(callsignId + ":owner:" + UUID.randomUUID(),
                             now, current.username(), callsignId, "CallsignInstance", callsignId,
                             "CHANGE_OWNER", List.of(
                                 new AuditEvent.Change("ownerUsername", before.ownerUsername(), username),
@@ -112,7 +113,7 @@ public class CallsignGovernanceService {
                 instance.setSpec(new CallsignInstance.Spec(before.callsign(), before.ownerUsername(),
                     before.defaultActivityId(), before.ready(), input.blocked(), before.createdBy(),
                     before.createdAt(), current.username(), now, before.ownerAccountCreatedAt(), before.grantGeneration()));
-                instance.setPendingAudit(new AuditEvent(callsignId + ":block:" + input.version(), now,
+                instance.setPendingAudit(new AuditEvent(callsignId + ":block:" + UUID.randomUUID(), now,
                     current.username(), callsignId, "CallsignInstance", callsignId,
                     input.blocked() ? "BLOCK" : "UNBLOCK", List.of(new AuditEvent.Change("blocked",
                         Boolean.toString(before.blocked()), input.blocked().toString()))));

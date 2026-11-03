@@ -1,0 +1,28 @@
+{
+  "version": "3.0.0-m7.4.2",
+  "command": ".\\gradlew.bat build haloTestJar --offline --console=plain",
+  "result": "BUILD SUCCESSFUL",
+  "java": {
+    "tests": 1313,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2
+  },
+  "ui": {
+    "testFiles": 35,
+    "tests": 188,
+    "failures": 0
+  },
+  "artifact": {
+    "filename": "qsl-management-3.0.0-m7.4.2.jar",
+    "sha256": "4c9cebd137b76a490c765b5197fa1e3133a0c59c799ef5a0a1e7f13b974ea7dc"
+  },
+  "skippedReason": "Two Windows symlink privilege tests; see JUnit XML",
+  "sourceLog": ".dev/m7-04-revisions/build-final.log",
+  "ordinaryPackageHasNoTestProbes": true,
+  "postBuildTypeContractCheck": {
+    "result": "passed",
+    "runtimeFilesByteIdenticalToTestedJar": 59,
+    "sourceLog": ".dev/m7-04-revisions/ui-type-check.log"
+  }
+}
