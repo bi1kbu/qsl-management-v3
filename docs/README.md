@@ -2,6 +2,8 @@
 
 整理日期：2026-10-16；导航更新：2026-11-03。需求基线：[V0.48 需求与设计工作稿](../QSL_Management_System_3.0.0_需求与设计工作稿_V0.48.md)，原文状态为**讨论稿**，其中 D01–D14 标记为已明确。
 
+M7-05的3.0.0-rc.1候选交付已完成：新增[使用手册](operations/user-guide.md)、[字段与兼容说明](operations/fields-and-compatibility.md)，同步[安装维护](operations/installation-and-maintenance.md)，当前包及待验范围见[版本说明](delivery/m7-05-release-notes.md)和[核验记录](delivery/m7-05-verification.md)。用户已确认重新构建`3.0.0-rc.1`候选包，完整构建、8095实际升级重启和桌面抽查通过，候选归档核验通过；首期整体验收尚未结束。
+
 [M6-01路线与混合包裹](design/m6-01-routes-and-mixed-parcels.md)功能完成，普通包`3.0.0-m6.1.4`已部署8091并实际重启。多卡／多接收人、卡片局、超管混包及追加已接入；封锁后旧卡续办、主呼号固定和分域审计按用户决定落实。1,175项Java／178项UI、13项平台、391项主流程、111项主号专项、94项封锁闭环及实际重启回读通过；最终页面定向20项通过，后台窄屏暂缓。见[验证报告](delivery/m6-01-verification.md)。
 
 [M6-02确认组完整边界](design/m6-02-confirmation-groups.md)专项验证完成，后台窄屏仍暂缓。新增9项Java测试；完整构建1,184项Java／178项UI、公开成员、协议与失效页18项、实际重启回读160项通过。三组确认、空组/空包和丢响应后读回结果已核验；生产包保持与M6-01相同的`3.0.0-m6.1.4`，详见[验证报告](delivery/m6-02-verification.md)。[M6-03原卡重寄与作废](design/m6-03-resending.md)功能完成，后台窄屏验收暂缓。普通包`3.0.0-m6.3.1`已部署8091并实际冷启动；1188项Java／178项UI、平台18项、HTTP287项、浏览器34项及重启回读251项通过；已确认邮寄卡允许管理者作废补制，面交不放宽。测试环境已按授权重建，旧退回路径移除，详见[验证报告](delivery/m6-03-verification.md)。
@@ -76,7 +78,7 @@
 
 [M7-01首期验收](design/m7-01-acceptance-execution.md)执行中：[记录](delivery/m7-01-verification.md)列出AC-01～27的已核对断言及余项。本轮重跑完整构建，1206项Java和178项前端测试通过；21组真实平台探针229项断言通过，权限、三种导入、合并补空、精确库存、多QSO建卡、混包与重寄均有新样本证据，三个后台任务完成实际重启恢复。26个主要后台页面加载及代表桌面操作通过；超管子菜单对非超管显示的M701-D01已修复，三类账号10项菜单/接口回归通过；最终普通包重启后251项业务回读通过。用户已确认本轮先做桌面，窄屏及N1MM外部实测继续待验收；测试探针支持指定8092副本，尚未宣称首期验收通过。
 
-[M7-02支持范围与性能](design/m7-02-performance-plan.md)已完成[CPU采样与64条/FULL完整对照](delivery/m7-02-mysql-64-comparison.md)：普通包m7.2.1通过1210项Java／178项UI、28项真实平台、万条、7464次读取、400次五人写入及10610条最终重启核对。总binlog减少70.8%，审计行事件减少74.8%的字节，审计条数与业务保持；查询存在冷启动波动和局部退化。内存峰值72.1%、CPU最高91.7%，超标包含正式写入，原全程75%目标未达；用户现已接受短峰、保留2核；[进一步定位](delivery/m7-02-hotspot-diagnosis.md)已完成，用户已同意[按需读取](design/m7-02-audit-reading.md)，摘要/详情与页面内处理已完成构建和真实接口对照，2026-11-03已在8093普通包`m7.2.3`补按需审计桌面主路径，见[浏览器证据](delivery/evidence/m7-04-audit-browser.json)及[M7-04计划](design/m7-04-regression-plan.md)；网络故障和权限中途失效仍待验，原万条导入局部放缓未精确归因，长期负载等边界保留，M7-02未勾选。[原256条MySQL结果](delivery/m7-02-mysql-verification.md)、[512 MiB失败记录](design/m7-02-mysql-performance.md)及[H2历史报告](delivery/m7-02-verification.md)保留，原卷与8091/8092不变。
+[M7-02支持范围与性能](design/m7-02-performance-plan.md)已完成[CPU采样与64条/FULL完整对照](delivery/m7-02-mysql-64-comparison.md)：普通包m7.2.1通过1210项Java／178项UI、28项真实平台、万条、7464次读取、400次五人写入及10610条最终重启核对。总binlog减少70.8%，审计行事件减少74.8%的字节，审计条数与业务保持；查询存在冷启动波动和局部退化。内存峰值72.1%、CPU最高91.7%，超标包含正式写入，原全程75%目标未达；用户现已接受短峰、保留2核；[进一步定位](delivery/m7-02-hotspot-diagnosis.md)已完成，用户已同意[按需读取](design/m7-02-audit-reading.md)，摘要/详情与页面内处理已完成构建和真实接口对照，2026-11-03已在8093普通包`m7.2.3`补按需审计桌面主路径，见[浏览器证据](delivery/evidence/m7-04-audit-browser.json)及[M7-04计划](design/m7-04-regression-plan.md)；随后在8095新native普通包`m7.4.2`完成网络故障恢复、已加载后权限失效及缓存清除，原角色与账号身份恢复后21条摘要与基线逐项一致，见[错误边界证据](delivery/evidence/m7-04-audit-failure-browser.json)。原万条导入局部放缓未精确归因，长期负载等边界保留，M7-02未勾选。[原256条MySQL结果](delivery/m7-02-mysql-verification.md)、[512 MiB失败记录](design/m7-02-mysql-performance.md)及[H2历史报告](delivery/m7-02-verification.md)保留，原卷与8091/8092不变。
 
 [M7-03安装与维护](design/m7-03-installation-and-maintenance.md)功能与桌面演练完成、后台窄屏暂缓：新增仅超管的全QSL独立备份及空目标恢复，含附件、账号整包解绑、维护屏障、中断续办和手动文件清理。普通包`m7.3.3`构建1,291项Java（0失败、2项Windows符号链接权限跳过）及188项UI通过；8094 MySQL→MySQL及MySQL→H2恢复同一ZIP，1,029对象/2附件比对通过，权限、非空拒绝、续号及MySQL卸载重装保留通过。样本范围及限制见[专项报告](delivery/m7-03-verification.md)，操作步骤见[安装维护手册](operations/installation-and-maintenance.md)。8091/8092/8093保持；M7-02/03现有进度已提交`3bc2a99`，后续待验项继续保留。
 
@@ -134,4 +136,4 @@ python docs/tools/structure_baseline.py --check
 
 生成命令只重建19个基线/索引文件，不修改原稿或手工分析。校验会逐字重组原文（统一换行为LF），检查14章/14决策/27场景、58条需求ID/来源区间/决策与验收引用、JSON语法和本地Markdown链接。这些校验不证明需求的语义覆盖或软件实现通过。来源文件字节哈希另行记录；换行归一不改变内容。
 
-[M7-04修复与回归](design/m7-04-regression-plan.md)的恢复修复及核心回归已通过，桌面错误边界因Computer Use运行时停止而保留待验。用户已确认的独立业务修订已落地，普通包`m7.4.2`通过1313项Java（2项Windows权限跳过）/188项UI；新8095副本完成独立恢复113项、原生恢复116项任务续办、33项原生实际重启核验与23项核心链路。Halo数字版本碰撞不再误放行旧合并，未变计划可继续，库存和快照保持。原副本、卷和失败证据保留；本阶段尚待浏览器工具恢复后完成审计桌面网络故障及中途失权收口，见[验证报告](delivery/m7-04-verification.md)。
+[M7-04修复与回归](design/m7-04-regression-plan.md)最小范围已完成并勾选。普通包`m7.4.2`通过1313项Java（2项Windows权限跳过）/188项UI；新8095样本完成独立恢复113项、原生恢复116项任务续办、33项原生实际重启核验及23项核心链路。独立业务修订阻止Halo数字版本碰撞放行陈旧合并，未变计划可继续，原身份和快照保持。IAB恢复后完成网络错误与恢复、详情/刷新实际403及全缓存清除；原角色与账号身份恢复后，21条摘要与基线逐项相同，详情200。此前工具阻塞、原副本与失败证据按时序保留，见[验证报告](delivery/m7-04-verification.md)及[桌面错误边界证据](delivery/evidence/m7-04-audit-failure-browser.json)。40项任务现为8项完成、2项进行中、29项待窄屏、1项M3-04待外部实测及窄屏；M7-02其他待验边界保留，M7-05的3.0.0-rc.1候选交付已完成，不代表首期整体完成。

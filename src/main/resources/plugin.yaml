@@ -4,9 +4,9 @@ metadata:
   name: qsl-management
 spec:
   enabled: true
-  version: 3.0.0-m2.5.1
+  version: 3.0.0-rc.1
   requires: ">=2.23.2"
   author:
     name: bi1kbu
   displayName: QSL 管理
-  description: 按呼号实例管理通联与 QSL 业务。M0 提供最小通联页面及卡片、库存受控接口验证。
+  description: 按呼号实例管理通联日志、QSL 与眼球卡、库存、寄送、收到实物、审计及备份恢复。

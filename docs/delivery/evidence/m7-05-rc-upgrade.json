@@ -1,0 +1,22 @@
+{
+  "version": "3.0.0-rc.1",
+  "runId": "20261103t033638z-c6013579",
+  "profile": "native",
+  "port": 8095,
+  "passed": true,
+  "actualRestart": true,
+  "checkedAt": "2026-11-03T07:01:31.641123+00:00",
+  "jarSha256": "1f518b692c2d2767363d141c76105bb04648b904f18dc6d64f99816e019483ba",
+  "exactBusinessApiComparisons": 40,
+  "auditSummaryItemsUnchanged": 22,
+  "expectedNewImportReadAudit": 1,
+  "originalAuditDetailUnchanged": true,
+  "unauthorizedResponses": {
+    "qso": 403,
+    "audit-summary": 403,
+    "audit-detail": 403
+  },
+  "businessWritesPerformed": false,
+  "verificationAdjustment": "Initial assertion expected an unchanged audit total and compared the newest detail. The import-results read correctly added one audit event. Original observations were retained; verification now checks that event and retrieves the original detail by ID.",
+  "scope": "Upgrade and restart readback of existing fixtures; not a repeat of every historical acceptance scenario."
+}

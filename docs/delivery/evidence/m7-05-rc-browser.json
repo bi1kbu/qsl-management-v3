@@ -1,0 +1,35 @@
+{
+  "version": "3.0.0-rc.1",
+  "profile": "native",
+  "runId": "20261103t033638z-c6013579",
+  "port": 8095,
+  "browser": "IAB desktop",
+  "checkedAt": "2026-11-03T07:02:31.077535+00:00",
+  "passed": true,
+  "observations": [
+    {
+      "page": "team overview",
+      "result": "Three permitted instances visible for existing owner session"
+    },
+    {
+      "page": "contacts overview",
+      "result": "Import fixture instance shows two QSO records with UTC timestamps"
+    },
+    {
+      "page": "QSO detail",
+      "result": "BI1KBU / BG1ABC and historical missing-field notice, source and audit entry visible"
+    },
+    {
+      "page": "QSO audit",
+      "result": "Two summaries fully loaded; MANUAL_UPDATE expanded with three before/after fields"
+    },
+    {
+      "page": "plugins",
+      "result": "Owner session is correctly denied administrator-only page (403)"
+    }
+  ],
+  "businessWritesPerformed": false,
+  "viewportOverrideUsed": false,
+  "screenshot": "m7-05-rc-audit-desktop.png",
+  "scope": "Targeted desktop read and audit-detail smoke check; narrow-screen acceptance remains pending."
+}

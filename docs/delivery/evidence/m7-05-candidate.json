@@ -1,0 +1,22 @@
+{
+  "version": "3.0.0-rc.1",
+  "status": "RELEASE_CANDIDATE",
+  "artifact": {
+    "sha256": "1f518b692c2d2767363d141c76105bb04648b904f18dc6d64f99816e019483ba",
+    "bytes": 4780378,
+    "componentCount": 76,
+    "ordinaryPackageHasNoProjectProbes": true
+  },
+  "archive": "build/delivery/qsl-management-3.0.0-rc.1-candidate-20261103T070635Z.zip",
+  "archiveSha256": "9c7b9c393ea280f048269a794248ada392a32012ea063be3759f821996caeef3",
+  "archiveBytes": 30925431,
+  "payloadFiles": 1554,
+  "archiveVerified": true,
+  "checkedAt": "2026-11-03T07:06:59.938444+00:00",
+  "archiveDocumentBaselinePassed": true,
+  "knownPrivateCredentialValuesCompared": 66,
+  "knownPrivateCredentialMatches": 0,
+  "productRebuilt": true,
+  "sourceCommit": "5d6ca441dd959e8b810cfe5b1bd0783dd501cd4b",
+  "receiptScope": "External receipt produced after archive verification; it is not inside the archive it verifies."
+}

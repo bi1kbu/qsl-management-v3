@@ -1,0 +1,28 @@
+{
+  "version": "3.0.0-rc.1",
+  "command": ".\\gradlew.bat build --offline --console=plain",
+  "passed": true,
+  "java": {
+    "tests": 1313,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2
+  },
+  "ui": {
+    "tests": 188,
+    "files": 35,
+    "passed": true
+  },
+  "jarSha256": "1f518b692c2d2767363d141c76105bb04648b904f18dc6d64f99816e019483ba",
+  "jarBytes": 4780378,
+  "changedJarEntriesAgainstM742": [
+    "META-INF/MANIFEST.MF",
+    "plugin.yaml"
+  ],
+  "additionalOrMissingEntries": false,
+  "ordinaryPackage": true,
+  "notes": [
+    "First sandbox attempt could not use cached Gradle and failed before build due to network restrictions.",
+    "Authorized offline build used existing caches; Java tests and UI checks executed; unchanged compilation and UI build tasks were up-to-date."
+  ]
+}
