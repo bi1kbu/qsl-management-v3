@@ -26,22 +26,26 @@ const callsignId = computed(() =>
 )
 const instances = useScopedRequest<Awaited<ReturnType<typeof api.instances>>>()
 const current = useScopedRequest<CallsignInstance>()
+const scope = useInstanceRouteScope(computed(() => current.data.value?.callsignId))
 const loadInstances = () =>
   instances.run(props.module === 'cards' ? cardApi.instances : api.instances)
-const loadCurrent = () =>
-  callsignId.value
+const loadCurrent = () => {
+  if (scope.normalizing.value) return
+  return callsignId.value
     ? current.run(() =>
         props.module === 'cards'
           ? cardApi.context(callsignId.value)
           : api.instance(callsignId.value),
       )
     : current.clear()
+}
 const reloadScope = () => Promise.all([loadInstances(), loadCurrent()])
 onMounted(loadInstances)
 watch(() => props.module, reloadScope)
-watch(() => auditContextRouteKey(route), loadCurrent, { immediate: true, flush: 'sync' })
-
-useInstanceRouteScope(computed(() => Boolean(current.data.value)))
+watch([() => auditContextRouteKey(route), scope.normalizing], loadCurrent, {
+  immediate: true,
+  flush: 'sync',
+})
 
 function shortInstanceId(instance: CallsignInstance) {
   const peers =
@@ -198,7 +202,17 @@ function accessDenied(failure: RequestFailure) {
           </template>
         </VEmpty>
       </template>
-      <template v-if="callsignId">
+      <RequestState v-if="scope.normalizing.value" :loading="true" />
+      <div v-else-if="scope.failure.value" class="qsl-space-y-3">
+        <VAlert
+          :closable="false"
+          type="error"
+          title="页面切换未完成"
+          :description="scope.failure.value"
+        />
+        <VButton size="sm" @click="scope.retry">重新进入当前呼号</VButton>
+      </div>
+      <template v-else-if="callsignId">
         <RequestState
           :loading="current.loading.value"
           :failure="current.failure.value"

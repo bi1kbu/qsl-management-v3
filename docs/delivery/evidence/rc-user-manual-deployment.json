@@ -1,0 +1,18 @@
+{
+  "version": "3.0.0-rc.9",
+  "environment": 8095,
+  "upgrade": true,
+  "restart": true,
+  "jarHashMatches": true,
+  "sha256": "9a4b28b386963df17ed932153a28403be9cb7f986764c3d38c15b6c733b595df",
+  "backendClassesIdenticalToRc8": 955,
+  "manualBrowser": {
+    "desktop": "1280x720",
+    "quickIndex": true,
+    "userFacingFaq": true,
+    "crossChapterLink": true,
+    "activityAndQsoInstructions": true,
+    "consoleWarningsOrErrors": 0,
+    "identity": "existing callsign administrator"
+  }
+}

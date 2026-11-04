@@ -1,5 +1,11 @@
 # QSL Management System 3.0.0 文档导航
 
+2026-11-04用户确认仅修插件：[菜单导航加载条修复](delivery/rc-navigation-loading-verification.md)调整当前呼号的地址衔接，原导航完成后再补参；保持官方Halo、原菜单/URL/权限和历史行为。原始问题见[诊断](delivery/rc-navigation-loading-diagnosis.md)，普通预览为`3.0.0-rc.11`。
+
+2026-11-04手册调整：[完整使用手册](operations/workflow-manual.md)面向实际操作人员，按入口、步骤、结果和提醒说明流程；工程与验收信息移出用户正文。[快速入门](operations/user-guide.md)同步简化。预览`3.0.0-rc.9`的实际检查见[改写记录](delivery/rc-user-manual-verification.md)。
+
+2026-11-04新增未来计划：[后续功能待办](delivery/future-feature-backlog.md)记录场景邮件模板与自动发送控制、Halo手动模板/自定义发信、QRZ.com的大模型地址及询址分析、Buro支持标记、国家/地区获取与卡片局关联、根据QSO和QRZ邮箱自动发送eQSL卡片邮件、2.0→3.0专用数据迁移入口，以及与2.0版视觉完全一致的前台线上换卡/申请QSO卡片页面，共八项，均待规划、未开发、未排期。
+
 当前安排（2026-11-04）：用户明确暂不发布正式版。[原生页头与活动录入默认值](design/page-header-and-activity-defaults.md)的rc.3核验及[原视觉体检](design/rc-visual-review.md)历史证据保留。已批准的[A01–A21常驻清理与F01–F14列表标题查询整理](design/rc-visual-review.md#已确认清单导航常驻说明与列表标题查询区)已实施，B组与动态提示保留，查询全部可见、标题右侧自然换行。最终普通预览`3.0.0-rc.6`于2026-11-04完整构建通过；8095干净重启、JAR哈希及代表页面桌面核验通过，实际结果见[本轮验证报告](delivery/rc-ui-cleanup-verification.md)，不表示正式发布或完整新候选交付。
 
 2026-11-04用户补充：零级菜单“团队（站点）”改为“业余无线电管理系统”，一级“团队管理”及其他模块名称保持；本次`3.0.0-rc.7`仅同步菜单标题。实现与核验见[标题改名记录](delivery/rc-menu-title-verification.md)。

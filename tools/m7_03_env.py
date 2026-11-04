@@ -275,8 +275,8 @@ def setup():
 def artifact(path):
     path = Path(path).resolve(strict=True)
     assert path.parent == (ROOT / 'build/libs').resolve()
-    match = re.fullmatch(r'qsl-management-(3\.0\.0-(?:m7\.\d+\.\d+|rc\.[12345678]))\.jar', path.name)
-    assert match, 'expected a normal M7 or rc.1 through rc.8 development jar under build/libs'
+    match = re.fullmatch(r'qsl-management-(3\.0\.0-(?:m7\.\d+\.\d+|rc\.(?:[1-9]|10|11)))\.jar', path.name)
+    assert match, 'expected a normal M7 or rc.1 through rc.11 development jar under build/libs'
     with zipfile.ZipFile(path) as archive:
         assert not any('probe' in name.lower() for name in archive.namelist()), 'test probe prohibited'
         descriptor = archive.read('plugin.yaml').decode('utf-8')

@@ -1,0 +1,25 @@
+{
+  "version": "3.0.0-rc.11",
+  "environment": 8095,
+  "upgrade": true,
+  "restart": true,
+  "jarHashMatches": true,
+  "sha256": "e8fdb76af1db2d6a18d5a43d3c18150a72a536484f27b44ff7d8e147f38e6968",
+  "backendClassesIdenticalToRc9": 955,
+  "haloImageUnchanged": "halohub/halo:2.23.2@sha256:ebbfc44e6ce0cda4ab2c3cf2c76acc4f9911e380971ba91706695e848d55546f",
+  "verification": {
+    "uiTests": 209,
+    "navigationTests": 23,
+    "desktop": "1280x720",
+    "sameModuleProgressEnds": true,
+    "samePageClickNoHistoryEntry": true,
+    "backForward": true,
+    "crossModuleKeepsInstance": true,
+    "cancelKeepsUnsavedInput": true,
+    "confirmLeaveOnlyOnce": true,
+    "explicitInstanceAndApiScope": true,
+    "relatedHttpRequestsAll200": 4,
+    "consoleWarningsOrErrors": 0,
+    "businessDataWritten": false
+  }
+}
