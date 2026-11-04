@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ListCardHeader from '../components/ListCardHeader.vue'
 import { VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -29,6 +30,7 @@ const appliedFilters = ref<QsoFilters>(qsoFiltersFromQuery(route.query))
 const page = computed(() => qsoPageFromQuery(route.query))
 const rangeError = computed(() => qsoRangeError(filters.value))
 const activityFilterName = ref('')
+const activityFilterPicker = ref<InstanceType<typeof ActivityPicker>>()
 const selectedIds = ref<string[]>([])
 const canFill = computed(
   () =>
@@ -144,12 +146,68 @@ function turnPage(value: number) {
 </script>
 
 <template>
-  <VCard
-    :title="`${instance.callsign} · ${filters.deleted ? '已删除通联' : '通联记录'}`"
-    :body-class="['!qsl-p-0']"
-  >
-    <template #actions>
-      <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
+  <VCard :body-class="['!qsl-p-0']">
+    <template #header>
+      <ListCardHeader
+        :title="`${instance.callsign} · ${filters.deleted ? '已删除通联' : '通联记录'}`"
+      >
+        <FormKit v-model="filters.from" type="date" label="UTC 起始日期（含）" :delay="0" />
+        <FormKit v-model="filters.to" type="date" label="UTC 结束日期（含）" :delay="0" />
+
+        <span class="qsl-text-xs qsl-text-gray-500">活动</span>
+        <VButton size="sm" :disabled="loading" @click="activityFilterPicker?.open()">
+          <span
+            class="qsl-block qsl-max-w-40 qsl-truncate"
+            :title="activityFilterName || filters.activityId"
+            >{{ activityFilterName || filters.activityId || '按活动筛选' }}</span
+          >
+        </VButton>
+
+        <VButton
+          v-if="filters.activityId"
+          type="secondary"
+          size="sm"
+          :disabled="loading"
+          @click="clearActivityFilter"
+          >清除活动筛选</VButton
+        >
+
+        <FormKit
+          v-model="filters.band"
+          outer-class="qsl-filter-short"
+          type="text"
+          label="波段"
+          :delay="0"
+        />
+        <FormKit
+          v-model="filters.mode"
+          outer-class="qsl-filter-short"
+          type="text"
+          label="模式"
+          :delay="0"
+        />
+        <FormKit v-model="filters.call" type="search" label="对方完整呼号" :delay="0" />
+
+        <VButton v-if="selectedIds.length" type="secondary" @click="selectedIds = []"
+          >清除勾选</VButton
+        >
+        <VButton :disabled="loading" @click="applyFilters">查询</VButton>
+        <VButton
+          type="secondary"
+          :disabled="loading"
+          @click="
+            filters = {
+              from: '',
+              to: '',
+              activityId: '',
+              band: '',
+              mode: '',
+              call: '',
+              deleted: appliedFilters.deleted,
+            }
+          "
+          >清空筛选</VButton
+        >
         <VButton
           v-if="
             instance.permissions.p02Manage || (instance.blocked && instance.permissions.readAudit)
@@ -209,72 +267,28 @@ function turnPage(value: number) {
           @click="openCardBuild"
           >{{ selectedIds.length ? `批量建卡所选 ${selectedIds.length} 条` : '批量建卡' }}</VButton
         >
-      </div>
+      </ListCardHeader>
     </template>
-    <div class="qsl-space-y-3 qsl-p-4">
-      <div class="qsl-grid qsl-grid-cols-1 qsl-items-end qsl-gap-3 md:qsl-grid-cols-3">
-        <FormKit v-model="filters.from" type="date" label="UTC 起始日期（含）" :delay="0" />
-        <FormKit v-model="filters.to" type="date" label="UTC 结束日期（含）" :delay="0" />
-        <div class="qsl-space-y-2">
-          <p class="qsl-text-sm qsl-font-medium">活动</p>
-          <ActivityPicker
-            :callsign-id="instance.callsignId"
-            :selected-id="filters.activityId || undefined"
-            :selected-name="activityFilterName"
-            button-label="按活动筛选"
-            title="选择筛选活动"
-            :disabled="loading"
-            @select="selectActivityFilter"
-            @select-name="activityFilterName = $event"
-            @access-denied="emit('access-denied', $event)"
-          />
-          <VButton
-            v-if="filters.activityId"
-            type="secondary"
-            size="sm"
-            :disabled="loading"
-            @click="clearActivityFilter"
-            >清除活动筛选</VButton
-          >
-          <p v-if="!filters.activityId" class="qsl-text-xs qsl-text-gray-500">未指定活动</p>
-        </div>
-        <FormKit v-model="filters.band" type="text" label="波段" :delay="0" />
-        <FormKit v-model="filters.mode" type="text" label="模式" :delay="0" />
-        <FormKit v-model="filters.call" type="search" label="对方完整呼号" :delay="0" />
-      </div>
-      <p class="qsl-text-xs qsl-text-gray-500">
-        日期按 UTC 解释，起止日均包含；通联按发生时间倒序排列。
-      </p>
-      <VAlert
-        v-if="rangeError"
-        :closable="false"
-        type="error"
-        :description="rangeError"
-        role="alert"
-      />
-      <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
-        <VButton v-if="selectedIds.length" type="secondary" @click="selectedIds = []"
-          >清除勾选</VButton
-        >
-        <VButton :disabled="loading" @click="applyFilters">查询</VButton>
-        <VButton
-          type="secondary"
-          :disabled="loading"
-          @click="
-            filters = {
-              from: '',
-              to: '',
-              activityId: '',
-              band: '',
-              mode: '',
-              call: '',
-              deleted: appliedFilters.deleted,
-            }
-          "
-          >清空筛选</VButton
-        >
-      </div>
-    </div>
+    <ActivityPicker
+      ref="activityFilterPicker"
+      header-trigger
+      :callsign-id="instance.callsignId"
+      :selected-id="filters.activityId || undefined"
+      :selected-name="activityFilterName"
+      button-label="按活动筛选"
+      title="选择筛选活动"
+      :disabled="loading"
+      @select="selectActivityFilter"
+      @select-name="activityFilterName = $event"
+      @access-denied="emit('access-denied', $event)"
+    />
+    <VAlert
+      v-if="rangeError"
+      :closable="false"
+      type="error"
+      :description="rangeError"
+      role="alert"
+    />
     <RequestState :loading="loading" :failure="failure" @retry="load" />
     <template v-if="data">
       <VEmpty

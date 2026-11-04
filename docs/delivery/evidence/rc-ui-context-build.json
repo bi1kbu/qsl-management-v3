@@ -1,0 +1,22 @@
+{
+  "version": "3.0.0-rc.3",
+  "command": "gradlew.bat build --offline --console=plain",
+  "successful": true,
+  "java": {
+    "tests": 1319,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2
+  },
+  "ui": {
+    "files": 36,
+    "tests": 191
+  },
+  "jarBytes": 4784234,
+  "sha256": "3a97000f33559d3bb1f3df2d7e957c9038b307f13b79155ad7cb797181ebbd75",
+  "deployedPort": 8095,
+  "containerJarHashVerified": true,
+  "database": "MySQL 8.4",
+  "halo": "2.23.2",
+  "formalRelease": false
+}

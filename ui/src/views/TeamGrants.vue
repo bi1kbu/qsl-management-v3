@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api, type CallsignInstance, type RequestFailure } from '../api'
 import CallsignGrants from './CallsignGrants.vue'
 import RequestState from '../components/RequestState.vue'
-import TimeDisplaySwitch from '../components/TimeDisplaySwitch.vue'
+import PageHeaderContext from '../components/PageHeaderContext.vue'
 import { useScopedRequest } from '../use-scoped-request'
 const route = useRoute()
 const router = useRouter()
@@ -39,12 +39,11 @@ function select(event: Event) {
 </script>
 <template>
   <section class="qsl-min-w-0">
-    <VPageHeader title="授权管理"
-      ><template #icon><IconTeam /></template
-    ></VPageHeader>
+    <VPageHeader title="授权管理">
+      <template #icon><IconTeam /></template>
+      <template #actions><PageHeaderContext scope="全站" /></template>
+    </VPageHeader>
     <div class="qsl-space-y-4 qsl-p-4">
-      <TimeDisplaySwitch />
-      <p class="qsl-text-xs qsl-text-gray-500">范围：团队（站点） · 按实例管理共享授权</p>
       <RequestState
         :loading="instances.loading.value"
         :failure="instances.failure.value"

@@ -121,7 +121,7 @@ public class ActivityService {
                 var details = value.details();
                 value.setDetails(new Activity.Details(details.description(), details.startsAt(), details.endsAt(),
                     details.callsignSuffix(), details.template(), input.deleted(),
-                    value.getDetails() == null ? null : value.getDetails().candidates()));
+                    value.getDetails() == null ? null : value.getDetails().candidates(), details.defaults()));
                 value.setPendingAudit(event(value, actor, now, input.deleted() ? "SOFT_DELETE" : "RESTORE",
                     "state:" + UUID.randomUUID(), List.of(new AuditEvent.Change("deleted",
                         Boolean.toString(!input.deleted()), Boolean.toString(input.deleted())))));
@@ -210,7 +210,29 @@ public class ActivityService {
         var candidates = submittedCandidates != null
             ? validateCandidates(submittedCandidates)
             : validateLegacyTemplate(legacy);
-        return new Data(name, description, input.startsAt(), input.endsAt(), suffix, candidates);
+        return new Data(name, description, input.startsAt(), input.endsAt(), suffix, candidates,
+            validateDefaults(input.defaults(), candidates));
+    }
+
+    private static Activity.Defaults validateDefaults(Activity.Defaults input, Activity.Candidates candidates) {
+        if (input == null) { return Activity.Defaults.empty(); }
+        return new Activity.Defaults(defaultValue(input.rigs(), candidates.rigs(), "默认设备", 500, Function.identity()),
+            defaultValue(input.antennas(), candidates.antennas(), "默认天线", 500, Function.identity()),
+            defaultValue(input.feedlines(), candidates.feedlines(), "默认馈线", 500, Function.identity()),
+            defaultValue(input.powers(), candidates.powers(), "默认功率", 32, ActivityService::normalizePower),
+            defaultValue(input.cities(), candidates.cities(), "默认城市", 500, Function.identity()),
+            defaultValue(input.gridsquares(), candidates.gridsquares(), "默认网格", 8,
+                value -> InputText.grid(value, "默认网格").toUpperCase(Locale.ROOT)));
+    }
+
+    private static String defaultValue(String input, List<String> candidates, String label, int max,
+                                      Function<String, String> normalize) {
+        String value = InputText.optional(input, label, max);
+        if (value == null) { return null; }
+        value = normalize.apply(value);
+        if (!candidates.contains(value)) { throw InputText.invalid(label + "须为当前分类候选之一"); }
+        // A sole candidate already determines its default; only explicit choices need storage.
+        return candidates.size() == 1 ? null : value;
     }
 
     private static boolean hasLegacyValues(Activity.Template template) {
@@ -284,7 +306,21 @@ public class ActivityService {
             if (!Objects.equals(old[i], next[i])) { changes.add(new AuditEvent.Change(names[i], old[i], next[i])); }
         }
         changes.addAll(candidateChanges(before == null ? Activity.Candidates.empty() : before.candidates(), after.candidates()));
+        var oldDefaults = before == null ? Activity.Defaults.empty() : before.defaults();
+        String[] defaultNames = {"rigs", "antennas", "feedlines", "powers", "cities", "gridsquares"};
+        String[] oldValues = defaultValues(oldDefaults);
+        String[] newValues = defaultValues(after.defaults());
+        for (int i = 0; i < defaultNames.length; i++) {
+            if (!Objects.equals(oldValues[i], newValues[i])) {
+                changes.add(new AuditEvent.Change("defaults." + defaultNames[i], oldValues[i], newValues[i]));
+            }
+        }
         return changes;
+    }
+
+    private static String[] defaultValues(Activity.Defaults defaults) {
+        return new String[] {defaults.rigs(), defaults.antennas(), defaults.feedlines(), defaults.powers(),
+            defaults.cities(), defaults.gridsquares()};
     }
 
     private static List<AuditEvent.Change> candidateChanges(Activity.Candidates before, Activity.Candidates after) {
@@ -309,14 +345,15 @@ public class ActivityService {
     }
 
     private record Data(String name, String description, Instant startsAt, Instant endsAt,
-                        String callsignSuffix, Activity.Candidates candidates) {
+                        String callsignSuffix, Activity.Candidates candidates, Activity.Defaults defaults) {
         static Data from(Activity value) {
             var d = value.details();
             return new Data(value.getSpec().name(), d.description(), d.startsAt(), d.endsAt(), d.callsignSuffix(),
-                d.candidates() == null ? Activity.Candidates.fromTemplate(d.template()) : d.candidates());
+                d.candidates() == null ? Activity.Candidates.fromTemplate(d.template()) : d.candidates(),
+                d.defaults() == null ? Activity.Defaults.empty() : d.defaults());
         }
         Activity.Details details(boolean deleted) {
-            return new Activity.Details(description, startsAt, endsAt, callsignSuffix, null, deleted, candidates);
+            return new Activity.Details(description, startsAt, endsAt, callsignSuffix, null, deleted, candidates, defaults);
         }
         String[] values() {
             return new String[] {name, description, Objects.toString(startsAt, null), Objects.toString(endsAt, null),
@@ -324,6 +361,18 @@ public class ActivityService {
                 first(candidates.powers()), first(candidates.cities()), first(candidates.gridsquares())};
         }
         String digest() {
+            if (!defaults.equals(Activity.Defaults.empty())) {
+                var parts = new ArrayList<>(java.util.Arrays.asList(values()));
+                parts.add("activity-defaults-v1");
+                addDigestValues(parts, "rigs", candidates.rigs());
+                addDigestValues(parts, "antennas", candidates.antennas());
+                addDigestValues(parts, "feedlines", candidates.feedlines());
+                addDigestValues(parts, "powers", candidates.powers());
+                addDigestValues(parts, "cities", candidates.cities());
+                addDigestValues(parts, "gridsquares", candidates.gridsquares());
+                parts.addAll(java.util.Arrays.asList(defaultValues(defaults)));
+                return RequestIdentity.digest(parts.toArray(String[]::new));
+            }
             if (List.of(candidates.rigs(), candidates.antennas(), candidates.feedlines(), candidates.powers(),
                 candidates.cities(), candidates.gridsquares()).stream().allMatch(values -> values.size() <= 1)) {
                 return RequestIdentity.digest(values());

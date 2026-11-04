@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api, type QsoPage, type RequestFailure } from '../api'
 import { cardApi, type CardSummary, type Page } from '../card-api'
 import CardTable from '../components/CardTable.vue'
+import ListCardHeader from '../components/ListCardHeader.vue'
 import QsoTable from '../components/QsoTable.vue'
 import ListPagination from '../components/ListPagination.vue'
 import RequestState from '../components/RequestState.vue'
@@ -70,46 +71,58 @@ function selectDeleted(event: Event) {
 
 <template>
   <div class="qsl-space-y-4">
-    <label class="qsl-block qsl-max-w-3xl">
-      <span class="qsl-mb-2 qsl-block qsl-text-sm qsl-font-medium qsl-text-gray-700"
-        >筛选呼号实例</span
-      >
-      <select
-        :value="id"
-        class="qsl-h-9 qsl-w-full qsl-rounded qsl-border qsl-border-gray-300 qsl-bg-white qsl-px-3 qsl-text-sm"
-        @change="selectInstance"
-      >
-        <option value="">请选择要核查的实例</option>
-        <option v-if="id && !instance" :value="id">所请求的实例：{{ id }}</option>
-        <option v-for="item in instances.items" :key="item.callsignId" :value="item.callsignId">
-          {{ item.callsign }} · {{ item.callsignId }} ·
-          {{ displayTimeText(displayInstant(item.createdAt, timeZone)) }}
-        </option>
-      </select>
-    </label>
-    <p class="qsl-text-xs qsl-text-gray-500">
-      此筛选独立于 QSL 管理的当前实例。这里只核查业务记录；需修改时从详情跳转原业务页。
-    </p>
-    <VEmpty
-      v-if="!id"
-      title="请选择呼号实例"
-      message="同名呼号也按独立实例 ID 分开查询，不自动合并。"
-    />
-    <VAlert
-      v-else-if="!instance"
-      :closable="false"
-      type="warning"
-      title="此实例尚不能查询业务记录"
-      description="请核对实例 ID 和创建状态。创建未完成实例的操作记录仍可在全站系统日志中查询。"
-    />
-    <template v-else>
-      <label v-if="resource === 'Card'" class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm">
-        <input type="checkbox" :checked="deleted" @change="selectDeleted" />已软删除
-      </label>
-      <VCard
-        :title="`${instance.callsign} · ${resource === 'Qso' ? '通联记录' : deleted ? '已软删除卡片' : '卡片纪录'}`"
-        :body-class="['!qsl-p-0']"
-      >
+    <VCard :body-class="['!qsl-p-0']">
+      <template #header>
+        <ListCardHeader
+          :title="`${instance ? `${instance.callsign} · ` : ''}${resource === 'Qso' ? '通联记录' : deleted ? '已软删除卡片' : '卡片纪录'}`"
+        >
+          <div class="qsl-list-toolbar">
+            <label class="qsl-block qsl-max-w-xl qsl-min-w-0">
+              <span class="qsl-mb-2 qsl-block qsl-text-sm qsl-font-medium qsl-text-gray-700"
+                >筛选呼号实例</span
+              >
+              <select
+                :value="id"
+                class="qsl-h-9 qsl-w-full qsl-rounded qsl-border qsl-border-gray-300 qsl-bg-white qsl-px-3 qsl-text-sm"
+                @change="selectInstance"
+              >
+                <option value="">请选择要核查的实例</option>
+                <option v-if="id && !instance" :value="id">所请求的实例：{{ id }}</option>
+                <option
+                  v-for="item in instances.items"
+                  :key="item.callsignId"
+                  :value="item.callsignId"
+                >
+                  {{ item.callsign }} · {{ item.callsignId }} ·
+                  {{ displayTimeText(displayInstant(item.createdAt, timeZone)) }}
+                </option>
+              </select>
+            </label>
+            <label
+              v-if="instance && resource === 'Card'"
+              class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm"
+            >
+              <input type="checkbox" :checked="deleted" @change="selectDeleted" />已软删除
+            </label>
+          </div>
+        </ListCardHeader>
+      </template>
+      <p class="qsl-p-4 qsl-text-xs qsl-text-gray-500">
+        此筛选独立于 QSL 管理的当前实例。这里只核查业务记录；需修改时从详情跳转原业务页。
+      </p>
+      <VEmpty
+        v-if="!id"
+        title="请选择呼号实例"
+        message="同名呼号也按独立实例 ID 分开查询，不自动合并。"
+      />
+      <VAlert
+        v-else-if="!instance"
+        :closable="false"
+        type="warning"
+        title="此实例尚不能查询业务记录"
+        description="请核对实例 ID 和创建状态。创建未完成实例的操作记录仍可在全站系统日志中查询。"
+      />
+      <template v-else>
         <RequestState :loading="loading" :failure="failure" @retry="load" />
         <VEmpty
           v-if="result && !result.items.length"
@@ -129,14 +142,10 @@ function selectDeleted(event: Event) {
           :deleted="deleted"
           detail-route="QslSiteCardDetail"
         />
-        <template v-if="result" #footer
-          ><ListPagination
-            :page="page"
-            :size="result.size"
-            :total="result.total"
-            @change="turnPage"
-        /></template>
-      </VCard>
-    </template>
+      </template>
+      <template v-if="result" #footer>
+        <ListPagination :page="page" :size="result.size" :total="result.total" @change="turnPage" />
+      </template>
+    </VCard>
   </div>
 </template>

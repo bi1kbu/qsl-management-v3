@@ -1,0 +1,104 @@
+{
+  "date": "2026-11-04",
+  "base": "http://localhost:8095",
+  "version": "3.0.0-rc.6",
+  "preliminaryVersion": "3.0.0-rc.5",
+  "accountRole": "呼号管理员（既有所有者）",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "checks": [
+    {
+      "page": "活动管理",
+      "check": "移除面包屑与常驻说明；搜索和操作在原生卡片标题右侧",
+      "passed": true,
+      "version": "3.0.0-rc.5"
+    },
+    {
+      "page": "活动管理",
+      "check": "查询空结果后搜索框、查询按钮和新建入口保留",
+      "passed": true,
+      "version": "3.0.0-rc.5"
+    },
+    {
+      "page": "通联记录",
+      "check": "活动选择弹窗与查询提交，活动ID进入筛选URL",
+      "passed": true,
+      "version": "3.0.0-rc.5"
+    },
+    {
+      "page": "卡片记录",
+      "check": "卡款与批次选择在正文展开，查询标题保持可用",
+      "passed": true,
+      "version": "3.0.0-rc.5"
+    },
+    {
+      "page": "收到实物",
+      "check": "按准确编号提交查询保留实例与编号URL",
+      "passed": true,
+      "version": "3.0.0-rc.5"
+    },
+    {
+      "page": "包裹投递、眼球登记",
+      "check": "查询进入标题区、保持全部控件和空态",
+      "passed": true,
+      "version": "3.0.0-rc.5"
+    },
+    {
+      "page": "公共资料与呼号档案",
+      "check": "固定说明清理、实际档案状态保留；标题搜索回车查询",
+      "passed": true,
+      "version": "3.0.0-rc.5"
+    },
+    {
+      "page": "卡片记录 rc.6",
+      "check": "最终标题查询区两排对齐、长帮助完整移到标题下；全部筛选和办理按钮可见",
+      "passed": true,
+      "version": "3.0.0-rc.6"
+    },
+    {
+      "page": "收到实物 rc.6",
+      "check": "最终两排查询、帮助集中展示，编号查询保留实例和number参数，加载及空态中控件保持",
+      "passed": true,
+      "version": "3.0.0-rc.6"
+    },
+    {
+      "page": "呼号日志 rc.6",
+      "check": "标题筛选两排、Activity筛选得到1条、详情加载前后值、非法日期明确提示并保留控件",
+      "passed": true,
+      "version": "3.0.0-rc.6"
+    },
+    {
+      "page": "活动管理 rc.6",
+      "check": "最终单排标题、空结果仍可改条件，清空搜索按Enter恢复1条默认活动",
+      "passed": true,
+      "version": "3.0.0-rc.6"
+    },
+    {
+      "page": "通联记录 rc.6",
+      "check": "最终日期、活动、波段、模式、完整呼号与既有操作两排全部可见",
+      "passed": true,
+      "version": "3.0.0-rc.6"
+    },
+    {
+      "page": "公共资料 rc.6",
+      "check": "正式型号与待整理切换正常；候选3条显示，卡片局查询标题及空态保留",
+      "passed": true,
+      "version": "3.0.0-rc.6"
+    }
+  ],
+  "consoleErrorsOrWarnings": [],
+  "screenshots": [
+    "rc-ui-cleanup-activities.jpg",
+    "rc-ui-cleanup-qso.jpg",
+    "rc-ui-cleanup-cards.jpg",
+    "rc-ui-cleanup-received.jpg",
+    "rc-ui-cleanup-audit.jpg"
+  ],
+  "limitations": [
+    "代表页面桌面抽查，不是全页面全角色验收",
+    "窄屏继续待验收",
+    "无本轮HTTP失败注入；实际加载、空态及日期校验提示有核验"
+  ]
+}

@@ -1,6 +1,12 @@
 # QSL Management System 3.0.0 文档导航
 
-整理日期：2026-10-16；导航更新：2026-11-03。需求基线：[V0.48 需求与设计工作稿](../QSL_Management_System_3.0.0_需求与设计工作稿_V0.48.md)，原文状态为**讨论稿**，其中 D01–D14 标记为已明确。
+当前安排（2026-11-04）：用户明确暂不发布正式版。[原生页头与活动录入默认值](design/page-header-and-activity-defaults.md)的rc.3核验及[原视觉体检](design/rc-visual-review.md)历史证据保留。已批准的[A01–A21常驻清理与F01–F14列表标题查询整理](design/rc-visual-review.md#已确认清单导航常驻说明与列表标题查询区)已实施，B组与动态提示保留，查询全部可见、标题右侧自然换行。最终普通预览`3.0.0-rc.6`于2026-11-04完整构建通过；8095干净重启、JAR哈希及代表页面桌面核验通过，实际结果见[本轮验证报告](delivery/rc-ui-cleanup-verification.md)，不表示正式发布或完整新候选交付。
+
+2026-11-04用户补充：零级菜单“团队（站点）”改为“业余无线电管理系统”，一级“团队管理”及其他模块名称保持；本次`3.0.0-rc.7`仅同步菜单标题。实现与核验见[标题改名记录](delivery/rc-menu-title-verification.md)。
+
+2026-11-04用户已确认[场景使用手册 V1](operations/workflow-manual.md)内容并要求接入。`3.0.0-rc.8`新增“业余无线电管理系统 → 使用手册”一级页面，所有可登录Halo后台的账号可阅读，无须选择呼号；目录＋按章阅读，文档为唯一正文来源。实现与核验见[手册接入记录](delivery/rc-manual-verification.md)。
+
+整理日期：2026-10-16；导航更新：2026-11-04。需求基线：[V0.48 需求与设计工作稿](../QSL_Management_System_3.0.0_需求与设计工作稿_V0.48.md)，原文状态为**讨论稿**，其中 D01–D14 标记为已明确。
 
 M7-05的3.0.0-rc.1候选交付已完成：新增[使用手册](operations/user-guide.md)、[字段与兼容说明](operations/fields-and-compatibility.md)，同步[安装维护](operations/installation-and-maintenance.md)，当前包及待验范围见[版本说明](delivery/m7-05-release-notes.md)和[核验记录](delivery/m7-05-verification.md)。用户已确认重新构建`3.0.0-rc.1`候选包，完整构建、8095实际升级重启和桌面抽查通过，候选归档核验通过；首期整体验收尚未结束。
 
@@ -34,6 +40,8 @@ M7-05的3.0.0-rc.1候选交付已完成：新增[使用手册](operations/user-g
 
 ## 建议阅读顺序
 
+[本次页头与活动默认值决定](design/page-header-and-activity-defaults.md)：页头活动／时区／呼号顺序、共享实例选择、六类默认及新日志切换确认；`rc.3`预览的本次桌面与接口核验已通过，实际结果待记录。
+
 当前进展：[M4-01 卡款与批次管理](design/m4-01-designs-and-batches.md)功能完成，后台窄屏验收暂缓。最终普通包 `m4.1.2` 完整构建 838 项 Java／112 项前端测试通过，真实 HTTP 110/110、实际重启含原图字节回读 32/32、存量回读 24/24 通过；管理员桌面已核验拖拽、编辑及旧图保留。证据与边界见[验证报告](delivery/m4-01-verification.md)。[M4-02 多 QSO／批量建卡](design/m4-02-multi-qso-and-bulk-cards.md)功能完成，后台窄屏验收暂缓，复选框保持未勾选。普通包`m4.2.1`完整构建857项Java／132项UI通过，真实HTTP 170/170通过；Halo Extension真实存储验证可保存5,000条计划（1,138,782字节）；Docker重启前Card已保存、Item尚未保存，重启后任务暂停，人工继续恢复原卡和库存的6项验证通过。管理员桌面已完成3条QSO拆为2张卡的预览与确认；最终结果及普通包重启回读证据以[验证报告](delivery/m4-02-verification.md)为准。测试证据见[HTTP验证](delivery/evidence/m4-02-http-smoke-verified.json)、[平台存储验证](delivery/evidence/m4-02-platform-storage.json)及[恢复回读验证](delivery/evidence/m4-02-platform-recovery-readback.json)。
 
 [M4-03 卡片状态、隐藏记录与独立说明](design/m4-03-card-lifecycle.md)现有QSL功能完成，后台窄屏验收暂缓。普通包`3.0.0-m4.3.0`完整构建通过（867项Java、133项UI），真实HTTP 369/369、普通包实际重启回读44/44通过；管理员桌面已验证说明保存、取消、409冲突时保留输入、重新读取和再次保存，重启后API回读5项通过。证据见[HTTP验证](delivery/evidence/m4-03-http-smoke-verified3.json)、[重启回读](delivery/evidence/m4-03-http-readback-verified3.json)及[桌面API回读](delivery/evidence/m4-03-desktop-api-readback.json)，最终范围见[专项报告](delivery/m4-03-verification.md)。本轮只覆盖现有QSL单/多QSO及批量生成Card；眼球和收到实物来源在M5衔接，多卡混包留M6；M3-05多QSO功能联动现已由M4-05收口。[M4-04 数量、状态查询与异常处理](design/m4-04-stock-and-card-query.md)现有QSL功能完成，后台窄屏验收暂缓；最终普通包`m4.4.2`已部署8091并实际重启，895项Java／139项UI、HTTP245/245、平台3项、重启回读96/96及浏览器9项通过。原验证见[专项报告](delivery/m4-04-verification.md)，详情返回404观察项已在M4-05复现并修复。
@@ -41,7 +49,7 @@ M7-05的3.0.0-rc.1候选交付已完成：新增[使用手册](operations/user-g
 1. [首期缺口与未决分析](delivery/phase-1-gap-analysis.md)：已定边界、局部澄清点、实施验证门槛。
 2. [需求目录与追溯](requirements/catalog.md)：按模块、阶段、D决策和 AC验收场景索引需求。
 3. [MVP至首期交付开发计划](delivery/phase-1-plan.md)：8个阶段、任务清单、依赖、退出标准，以及REQ/AC/GAP覆盖。
-4. [界面与导航设计基线](design/ui-and-navigation.md)：团队（站点）与QSL管理双分组、一级总览、菜单职责、页面布局、MVP流程、Halo原生视觉规范、原生菜单观察及UI-01～08验证项。
+4. [界面与导航设计基线](design/ui-and-navigation.md)：业余无线电管理系统与QSL管理双分组、一级总览、菜单职责、页面布局、MVP流程、Halo原生视觉规范、原生菜单观察及UI-01～08验证项。
 5. [关键约束与权限速查](design/implementation-contracts.md)：实现时最容易误读的规则。
 6. [验收场景索引](delivery/acceptance-matrix.md)：原文27个场景，混合首期与后续的部分已分期标记，尚未按整项完成验收；M0子集证据单独记录。
 7. [M0实施说明](design/m0-implementation.md)：实际环境、最小模型、接口、授权、默认活动与幂等契约。

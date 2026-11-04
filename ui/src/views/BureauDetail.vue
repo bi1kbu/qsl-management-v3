@@ -22,7 +22,7 @@ import { useUnsavedForm } from '../use-unsaved-form'
 import AuditPendingNotice from '../components/AuditPendingNotice.vue'
 import BureauFields from '../components/BureauFields.vue'
 import RequestState from '../components/RequestState.vue'
-import TimeDisplaySwitch from '../components/TimeDisplaySwitch.vue'
+import PageHeaderContext from '../components/PageHeaderContext.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -177,12 +177,11 @@ function state() {
 
 <template>
   <section class="qsl-min-w-0">
-    <VPageHeader :title="creating ? '新建卡片局' : '卡片局详情'"
-      ><template #icon><IconBookRead /></template
-    ></VPageHeader>
+    <VPageHeader :title="creating ? '新建卡片局' : '卡片局详情'">
+      <template #icon><IconBookRead /></template>
+      <template #actions><PageHeaderContext scope="公共资料" /></template>
+    </VPageHeader>
     <div class="qsl-space-y-4 qsl-p-4">
-      <TimeDisplaySwitch />
-      <p class="qsl-text-xs qsl-text-gray-500">范围：团队（站点） · 正式公共名录</p>
       <RequestState
         v-if="creating"
         :loading="capability.loading.value"

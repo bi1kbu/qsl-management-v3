@@ -148,11 +148,6 @@ async function resumeReference() {
           @access-denied="$emit('access-denied', $event)"
           @refresh="load"
         />
-        <template #footer
-          ><p class="qsl-text-xs qsl-text-gray-500">
-            当前通联事实与已创建的卡片快照独立保存。更正通联不会改变已有卡片内容。
-          </p></template
-        >
       </VCard>
       <QsoSources
         :callsign-id="instance.callsignId"

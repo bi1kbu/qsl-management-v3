@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PageHeaderContext from '../components/PageHeaderContext.vue'
+import ListCardHeader from '../components/ListCardHeader.vue'
 import {
   IconBookRead,
   Toast,
@@ -84,26 +86,11 @@ async function save() {
 </script>
 <template>
   <section class="qsl-min-w-0">
-    <VPageHeader title="呼号档案"
-      ><template #icon><IconBookRead /></template
-    ></VPageHeader>
+    <VPageHeader title="呼号档案">
+      <template #icon><IconBookRead /></template>
+      <template #actions><PageHeaderContext scope="公共资料" /></template>
+    </VPageHeader>
     <div class="qsl-space-y-4 qsl-p-4">
-      <p class="qsl-text-xs qsl-text-gray-500">
-        范围：团队（站点） · 共享档案主体不授予任何私有实例权限
-      </p>
-      <form class="qsl-flex qsl-flex-wrap qsl-items-end qsl-gap-3" @submit.prevent="search">
-        <FormKit v-model="query" type="search" label="主体呼号搜索" :delay="0" />
-        <VButton type="secondary" @click="search">查询</VButton>
-        <label class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm"
-          ><input v-model="deleted" type="checkbox" @change="page = 1" />已软删除</label
-        >
-        <VButton
-          v-if="!records.failure.value?.forbidden"
-          :disabled="saving"
-          @click="creating = true"
-          >新建档案</VButton
-        >
-      </form>
       <VAlert v-if="error" :closable="false" type="error" title="保存未完成" :description="error" />
       <VCard v-if="creating && !records.failure.value?.forbidden" title="新建呼号档案">
         <form class="qsl-max-w-3xl qsl-space-y-4" @submit.prevent="save">
@@ -130,38 +117,64 @@ async function save() {
           >
         </form>
       </VCard>
-      <RequestState
-        :loading="records.loading.value"
-        :failure="records.failure.value"
-        @retry="load"
-      />
-      <VCard v-if="records.data.value" title="档案列表" :body-class="['!qsl-p-0']">
-        <VEmpty
-          v-if="!records.data.value.items.length"
-          title="没有符合条件的档案"
-          message="可调整搜索或删除筛选；新增档案后可继续维护候选和地址组。"
-        />
-        <ul v-else class="qsl-divide-y qsl-divide-gray-100">
-          <li
-            v-for="item in records.data.value.items"
-            :key="item.id"
-            class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-3 qsl-p-4"
+
+      <VCard :body-class="['!qsl-p-0']">
+        <template #header>
+          <ListCardHeader title="档案列表"
+            ><form class="qsl-list-toolbar" @submit.prevent="search">
+              <FormKit
+                outer-class="qsl-filter-wide"
+                v-model="query"
+                type="search"
+                label="主体呼号搜索"
+                :delay="0"
+              />
+              <VButton type="secondary" @click="search">查询</VButton>
+              <label class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm"
+                ><input v-model="deleted" type="checkbox" @change="page = 1" />已软删除</label
+              >
+              <VButton
+                v-if="!records.failure.value?.forbidden"
+                :disabled="saving"
+                @click="creating = true"
+                >新建档案</VButton
+              >
+            </form></ListCardHeader
           >
-            <div>
-              <strong class="qsl-break-all qsl-text-sm">{{ item.subject }}</strong>
-              <p class="qsl-mt-1 qsl-text-xs qsl-text-gray-500">
-                {{ item.deleted ? '已软删除' : '正常'
-                }}{{ item.auditPending ? ' · 审计待补记' : '' }}
-              </p>
-            </div>
-            <VButton
-              size="sm"
-              :route="{ name: 'QslSharedProfileDetail', params: { profileId: item.id } }"
-              >查看与维护</VButton
+        </template>
+        <RequestState
+          :loading="records.loading.value"
+          :failure="records.failure.value"
+          @retry="load"
+        />
+        <template v-if="records.data.value">
+          <VEmpty
+            v-if="!records.data.value.items.length"
+            title="没有符合条件的档案"
+            message="可调整搜索或删除筛选；新增档案后可继续维护候选和地址组。"
+          />
+          <ul v-else class="qsl-divide-y qsl-divide-gray-100">
+            <li
+              v-for="item in records.data.value.items"
+              :key="item.id"
+              class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-3 qsl-p-4"
             >
-          </li>
-        </ul>
-        <template #footer
+              <div>
+                <strong class="qsl-break-all qsl-text-sm">{{ item.subject }}</strong>
+                <p class="qsl-mt-1 qsl-text-xs qsl-text-gray-500">
+                  {{ item.deleted ? '已软删除' : '正常'
+                  }}{{ item.auditPending ? ' · 审计待补记' : '' }}
+                </p>
+              </div>
+              <VButton
+                size="sm"
+                :route="{ name: 'QslSharedProfileDetail', params: { profileId: item.id } }"
+                >查看与维护</VButton
+              >
+            </li>
+          </ul>
+        </template>
+        <template v-if="records.data.value" #footer
           ><ListPagination
             :page="page"
             :size="records.data.value.size"

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PageHeaderContext from '../components/PageHeaderContext.vue'
+import ListCardHeader from '../components/ListCardHeader.vue'
 import { IconBookRead, VButton, VCard, VEmpty, VPageHeader } from '@halo-dev/components'
 import { ref, watch } from 'vue'
 import { bureauApi } from '../bureau-api'
@@ -32,74 +34,84 @@ function search() {
 
 <template>
   <section class="qsl-min-w-0">
-    <VPageHeader title="卡片局名录"
-      ><template #icon><IconBookRead /></template
-    ></VPageHeader>
+    <VPageHeader title="卡片局名录">
+      <template #icon><IconBookRead /></template>
+      <template #actions><PageHeaderContext scope="公共资料" /></template>
+    </VPageHeader>
     <div class="qsl-space-y-4 qsl-p-4">
-      <p class="qsl-text-xs qsl-text-gray-500">
-        范围：团队（站点） · 正式公共名录；普通操作员可查看，呼号管理员及以上可维护。
-      </p>
-      <form class="qsl-flex qsl-flex-wrap qsl-items-end qsl-gap-3" @submit.prevent="search">
-        <FormKit v-model="query" type="search" label="名称、国家/地区或服务范围" :delay="0" />
-        <FormKit
-          v-model="enabled"
-          type="select"
-          label="启用状态"
-          :options="[
-            { label: '全部', value: 'all' },
-            { label: '启用', value: 'enabled' },
-            { label: '停用', value: 'disabled' },
-          ]"
-          :delay="0"
-          @input="page = 1"
-        />
-        <VButton type="secondary" @click="search">查询</VButton>
-        <label class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm"
-          ><input v-model="deleted" type="checkbox" @change="page = 1" />已软删除</label
-        >
-        <VButton v-if="records.data.value?.canManage" :route="{ name: 'QslBureauCreate' }"
-          >新建卡片局</VButton
-        >
-      </form>
-      <RequestState
-        :loading="records.loading.value"
-        :failure="records.failure.value"
-        @retry="load"
-      />
-      <VCard v-if="records.data.value" title="正式卡片局" :body-class="['!qsl-p-0']">
-        <VEmpty
-          v-if="!records.data.value.items.length"
-          title="没有符合条件的卡片局"
-          message="可调整搜索、启用状态或删除筛选。"
-        />
-        <ul v-else class="qsl-divide-y qsl-divide-gray-100">
-          <li
-            v-for="item in records.data.value.items"
-            :key="item.id"
-            class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-3 qsl-p-4"
-          >
-            <div class="qsl-min-w-0">
-              <strong class="qsl-break-words qsl-text-sm">{{ item.name }}</strong>
-              <p class="qsl-mt-1 qsl-break-words qsl-text-xs qsl-text-gray-500">
-                {{ item.country }} · {{ item.enabled ? '启用' : '停用'
-                }}{{ item.deleted ? ' · 已软删除' : ''
-                }}{{ item.auditPending ? ' · 审计待补记' : '' }}
-              </p>
-              <p
-                v-if="item.serviceArea"
-                class="qsl-mt-1 qsl-break-words qsl-text-xs qsl-text-gray-500"
+      <VCard :body-class="['!qsl-p-0']">
+        <template #header>
+          <ListCardHeader title="正式卡片局"
+            ><form class="qsl-list-toolbar" @submit.prevent="search">
+              <FormKit
+                outer-class="qsl-filter-wide"
+                v-model="query"
+                type="search"
+                label="名称、国家/地区或服务范围"
+                :delay="0"
+              />
+              <FormKit
+                v-model="enabled"
+                type="select"
+                label="启用状态"
+                :options="[
+                  { label: '全部', value: 'all' },
+                  { label: '启用', value: 'enabled' },
+                  { label: '停用', value: 'disabled' },
+                ]"
+                :delay="0"
+                @input="page = 1"
+              />
+              <VButton type="secondary" @click="search">查询</VButton>
+              <label class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm"
+                ><input v-model="deleted" type="checkbox" @change="page = 1" />已软删除</label
               >
-                服务范围：{{ item.serviceArea }}
-              </p>
-            </div>
-            <VButton
-              size="sm"
-              :route="{ name: 'QslBureauDetail', params: { bureauId: item.id } }"
-              >{{ records.data.value.canManage ? '查看与维护' : '查看详情' }}</VButton
+              <VButton v-if="records.data.value?.canManage" :route="{ name: 'QslBureauCreate' }"
+                >新建卡片局</VButton
+              >
+            </form></ListCardHeader
+          >
+        </template>
+        <RequestState
+          :loading="records.loading.value"
+          :failure="records.failure.value"
+          @retry="load"
+        />
+        <template v-if="records.data.value">
+          <VEmpty
+            v-if="!records.data.value.items.length"
+            title="没有符合条件的卡片局"
+            message="可调整搜索、启用状态或删除筛选。"
+          />
+          <ul v-else class="qsl-divide-y qsl-divide-gray-100">
+            <li
+              v-for="item in records.data.value.items"
+              :key="item.id"
+              class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-3 qsl-p-4"
             >
-          </li>
-        </ul>
-        <template #footer
+              <div class="qsl-min-w-0">
+                <strong class="qsl-break-words qsl-text-sm">{{ item.name }}</strong>
+                <p class="qsl-mt-1 qsl-break-words qsl-text-xs qsl-text-gray-500">
+                  {{ item.country }} · {{ item.enabled ? '启用' : '停用'
+                  }}{{ item.deleted ? ' · 已软删除' : ''
+                  }}{{ item.auditPending ? ' · 审计待补记' : '' }}
+                </p>
+                <p
+                  v-if="item.serviceArea"
+                  class="qsl-mt-1 qsl-break-words qsl-text-xs qsl-text-gray-500"
+                >
+                  服务范围：{{ item.serviceArea }}
+                </p>
+              </div>
+              <VButton
+                size="sm"
+                :route="{ name: 'QslBureauDetail', params: { bureauId: item.id } }"
+                >{{ records.data.value.canManage ? '查看与维护' : '查看详情' }}</VButton
+              >
+            </li>
+          </ul>
+        </template>
+        <template v-if="records.data.value" #footer
           ><ListPagination
             :page="page"
             :size="records.data.value.size"

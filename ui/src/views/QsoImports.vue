@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import type { CallsignInstance, RequestFailure } from '../api'
 import { requestFailure } from '../api'
 import ActivityPicker from '../components/ActivityPicker.vue'
+import ListCardHeader from '../components/ListCardHeader.vue'
 import ListPagination from '../components/ListPagination.vue'
 import RequestState from '../components/RequestState.vue'
 import {
@@ -352,10 +353,6 @@ async function previewFormat(value: ImportFormat) {
 
 <template>
   <div class="qsl-space-y-4">
-    <p class="qsl-text-xs qsl-text-gray-500">
-      {{ instance.callsign }} · ADIF
-      原始字段会保留在各条通联中。文件上传后先预览，确认后才写入有效条目。
-    </p>
     <VAlert
       v-if="!canWrite"
       :closable="false"
@@ -419,7 +416,14 @@ async function previewFormat(value: ImportFormat) {
         </p>
       </VCard>
       <RequestState :loading="loading" :failure="failure" @retry="loadList" />
-      <VCard title="导入批次" :body-class="['!qsl-p-0']">
+      <VCard :body-class="['!qsl-p-0']">
+        <template #header>
+          <ListCardHeader title="导入批次">
+            <VButton type="secondary" size="sm" :disabled="loading" @click="loadList"
+              >刷新批次</VButton
+            >
+          </ListCardHeader>
+        </template>
         <VEmpty
           v-if="!loading && list?.items.length === 0"
           title="还没有导入批次"
@@ -459,7 +463,6 @@ async function previewFormat(value: ImportFormat) {
         </template>
       </VCard>
       <div class="qsl-flex qsl-gap-2">
-        <VButton type="secondary" :disabled="loading" @click="loadList">刷新批次</VButton>
         <VButton
           type="secondary"
           :route="{ name: 'QslQsoRecords', query: { callsignId: instance.callsignId } }"

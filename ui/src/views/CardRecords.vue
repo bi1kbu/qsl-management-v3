@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ListCardHeader from '../components/ListCardHeader.vue'
 import { VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -105,41 +106,12 @@ const modeQuery = (mode: 'all' | 'pending' | 'deleted', retain = true) => ({
 </script>
 
 <template>
-  <VCard
-    :title="`${instance.callsign} · ${deleted ? '已软删除卡片' : pending ? '待补审计卡片' : '卡片记录'}`"
-    :body-class="['!qsl-p-0']"
-  >
-    <template #actions
-      ><div class="qsl-flex qsl-flex-wrap qsl-gap-2">
-        <VButton
-          size="sm"
-          :route="{
-            name: 'QslCardRecords',
-            query: modeQuery(pending ? 'all' : 'pending'),
-          }"
-          >{{ pending ? '全部记录' : '待补审计' }}</VButton
-        >
-        <VButton
-          v-if="instance.permissions.viewDeletedCards"
-          size="sm"
-          :route="{
-            name: 'QslCardRecords',
-            query: modeQuery(deleted ? 'all' : 'deleted'),
-          }"
-          >{{ deleted ? '正常记录' : '已软删除' }}</VButton
-        >
-        <VButton
-          v-if="instance.permissions.p03Operate"
-          type="secondary"
-          size="sm"
-          :route="{ name: 'QslCardCreate', query: { callsignId: instance.callsignId } }"
-          >创建 QSL 卡片</VButton
-        >
-      </div></template
-    >
-    <div class="qsl-border-b qsl-border-gray-100 qsl-p-4">
-      <form class="qsl-space-y-3" @submit.prevent="submitFilters">
-        <div class="qsl-grid qsl-gap-3 md:qsl-grid-cols-2 xl:qsl-grid-cols-3">
+  <VCard :body-class="['!qsl-p-0']">
+    <template #header>
+      <ListCardHeader
+        :title="`${instance.callsign} · ${deleted ? '已软删除卡片' : pending ? '待补审计卡片' : '卡片记录'}`"
+      >
+        <form class="qsl-list-toolbar" @submit.prevent="submitFilters">
           <FormKit
             v-model="draft.type"
             type="select"
@@ -153,22 +125,11 @@ const modeQuery = (mode: 'all' | 'pending' | 'deleted', retain = true) => ({
             :delay="0"
           />
           <FormKit v-model="draft.exchangeId" type="text" label="来源眼球登记 ID" :delay="0" />
-          <FormKit
-            v-model="draft.cardDesignId"
-            type="text"
-            label="卡款编号"
-            help="可从下方分页列表选择；已删除卡款的历史卡片可输入编号查询。"
-            :delay="0"
-          />
-          <FormKit
-            v-model="draft.batchId"
-            type="text"
-            label="批次编号"
-            help="可从下方分页列表选择。"
-            :delay="0"
-          />
+          <FormKit v-model="draft.cardDesignId" type="text" label="卡款编号" :delay="0" />
+          <FormKit v-model="draft.batchId" type="text" label="批次编号" :delay="0" />
           <FormKit
             v-model="draft.stage"
+            outer-class="qsl-filter-short"
             type="select"
             label="制作阶段"
             :options="[
@@ -180,6 +141,7 @@ const modeQuery = (mode: 'all' | 'pending' | 'deleted', retain = true) => ({
           />
           <FormKit
             v-model="draft.released"
+            outer-class="qsl-filter-short"
             type="select"
             label="是否释放"
             :options="[
@@ -208,8 +170,7 @@ const modeQuery = (mode: 'all' | 'pending' | 'deleted', retain = true) => ({
             ]"
             :delay="0"
           />
-        </div>
-        <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
+
           <VButton type="secondary" size="sm" @click="submitFilters">查询卡片</VButton>
           <VButton
             size="sm"
@@ -223,14 +184,41 @@ const modeQuery = (mode: 'all' | 'pending' | 'deleted', retain = true) => ({
           <VButton size="sm" @click="choosing = !choosing">{{
             choosing ? '收起卡款与批次选择' : '选择卡款与批次'
           }}</VButton>
-        </div>
-      </form>
+          <VButton
+            size="sm"
+            :route="{
+              name: 'QslCardRecords',
+              query: modeQuery(pending ? 'all' : 'pending'),
+            }"
+            >{{ pending ? '全部记录' : '待补审计' }}</VButton
+          >
+          <VButton
+            v-if="instance.permissions.viewDeletedCards"
+            size="sm"
+            :route="{
+              name: 'QslCardRecords',
+              query: modeQuery(deleted ? 'all' : 'deleted'),
+            }"
+            >{{ deleted ? '正常记录' : '已软删除' }}</VButton
+          >
+          <VButton
+            v-if="instance.permissions.p03Operate"
+            type="secondary"
+            size="sm"
+            :route="{ name: 'QslCardCreate', query: { callsignId: instance.callsignId } }"
+            >创建 QSL 卡片</VButton
+          >
+        </form>
+      </ListCardHeader>
+    </template>
+    <p class="qsl-px-4 qsl-py-2 qsl-text-xs qsl-text-gray-500">
+      从“选择卡款与批次”入口选择；已删除卡款的历史卡片可输入编号查询。
+    </p>
+    <div v-if="choosing" class="qsl-border-b qsl-border-gray-100 qsl-p-4">
       <CardFilterChoices
-        v-if="choosing"
         :instance="instance"
         :card-design-id="draft.cardDesignId.trim()"
         :batch-id="draft.batchId.trim()"
-        class="qsl-mt-4"
         @design="
           (id) => {
             draft.cardDesignId = id

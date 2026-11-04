@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ListCardHeader from '../components/ListCardHeader.vue'
 import { VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -43,35 +44,32 @@ watch(records.failure, (value) => {
 })
 </script>
 <template>
-  <VCard :title="`${instance.callsign} · 眼球登记`">
-    <template #actions
-      ><VButton
-        v-if="instance.permissions.p03Operate"
-        type="secondary"
-        :route="{ name: 'QslEyeballCreate', query: { callsignId: instance.callsignId } }"
-        >新增登记</VButton
-      ></template
-    >
-    <p class="qsl-mb-4 qsl-text-sm qsl-text-gray-600">
-      先登记交换资料，再逐张选择卡款和批次建卡。登记本身不占库存；同一登记可以创建多张卡片。
-    </p>
-    <form
-      class="qsl-mb-4 qsl-flex qsl-flex-wrap qsl-items-end qsl-gap-3"
-      @submit.prevent="filterKind"
-    >
-      <FormKit
-        v-model="draftKind"
-        type="select"
-        label="交换类型"
-        :options="[
-          { label: '全部类型', value: '' },
-          { label: '线上眼球', value: 'ONLINE' },
-          { label: '线下眼球', value: 'OFFLINE' },
-        ]"
-        :delay="0"
-      />
-      <VButton @click="filterKind">筛选登记</VButton>
-    </form>
+  <VCard>
+    <template #header>
+      <ListCardHeader :title="`${instance.callsign} · 眼球登记`">
+        <form class="qsl-list-toolbar" @submit.prevent="filterKind">
+          <FormKit
+            v-model="draftKind"
+            type="select"
+            label="交换类型"
+            :options="[
+              { label: '全部类型', value: '' },
+              { label: '线上眼球', value: 'ONLINE' },
+              { label: '线下眼球', value: 'OFFLINE' },
+            ]"
+            :delay="0"
+          />
+          <VButton @click="filterKind">筛选登记</VButton>
+          <VButton
+            v-if="instance.permissions.p03Operate"
+            type="secondary"
+            :route="{ name: 'QslEyeballCreate', query: { callsignId: instance.callsignId } }"
+            >新增登记</VButton
+          >
+        </form>
+      </ListCardHeader>
+    </template>
+
     <RequestState :loading="records.loading.value" :failure="records.failure.value" @retry="load" />
     <template v-if="records.data.value">
       <VEmpty

@@ -332,9 +332,6 @@ async function createCard() {
       v-if="!id || record.data.value"
       :title="id ? `${eyeballKindText(kind)}登记` : '新增眼球登记'"
     >
-      <p class="qsl-mb-4 qsl-text-xs qsl-text-gray-500">
-        登记不占库存。始终使用 UTC 录入；日期、时间和双方完整呼号每次保存均须填写。
-      </p>
       <template v-if="editing">
         <form novalidate @submit.prevent="save">
           <FormKit

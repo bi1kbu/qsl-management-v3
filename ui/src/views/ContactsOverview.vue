@@ -23,9 +23,6 @@ watch(failure, (value) => {
       {{ instance.callsign }} · 默认活动：{{ instance.defaultActivity.name }}
     </p>
     <VCard title="活动与分类候选">
-      <p class="qsl-mb-3 qsl-text-sm qsl-text-gray-600">
-        维护本实例的活动、呼号后缀和分类候选。新日志可选择活动并逐项采用候选，已有通联及卡片保留原快照。
-      </p>
       <VButton :route="{ name: 'QslActivities', query: { callsignId: instance.callsignId } }"
         >活动管理</VButton
       >

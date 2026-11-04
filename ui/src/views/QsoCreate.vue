@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { VAlert, VButton } from '@halo-dev/components'
+import { VAlert, VButton, VModal } from '@halo-dev/components'
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { api, writeFailure, type CallsignInstance, type RequestFailure } from '../api'
 import { activityApi, type Activity } from '../activity-api'
+import { activityDefaultChanges, type ActivityDefaultChange } from '../activity-form-defaults'
 import ActivityPicker from '../components/ActivityPicker.vue'
 import QsoFieldsForm from '../components/QsoFieldsForm.vue'
 import ReferencePendingNotice from '../components/ReferencePendingNotice.vue'
@@ -12,6 +13,7 @@ import { emptyQso, qsoFormErrors } from '../qso-form'
 import { createSubmission } from '../submission'
 import { useScopedRequest } from '../use-scoped-request'
 import { useUnsavedForm } from '../use-unsaved-form'
+import { useHeaderActivity } from '../use-header-activity'
 
 const props = defineProps<{ instance: CallsignInstance }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
@@ -22,7 +24,18 @@ const body = () => JSON.stringify({ form: form.value, activityId: selectedActivi
 const initialBody = ref(body())
 const dirty = computed(() => body() !== initialBody.value)
 const saving = ref(false)
-const busy = computed(() => saving.value || activityRequest.loading.value)
+const pendingDefaults = ref<ActivityDefaultChange[]>([])
+const busy = computed(
+  () => saving.value || activityRequest.loading.value || pendingDefaults.value.length > 0,
+)
+const activityPicker = ref<InstanceType<typeof ActivityPicker>>()
+useHeaderActivity(
+  computed(() => ({
+    label: selectedActivity.value?.name || props.instance.defaultActivity.name,
+    disabled: busy.value || !props.instance.permissions.p02Operate || props.instance.blocked,
+    onSelect: () => activityPicker.value?.open(),
+  })),
+)
 const activityUnavailable = computed(
   () =>
     Boolean(activityRequest.failure.value) ||
@@ -54,16 +67,21 @@ async function chooseActivity(activityId: string, initial = false) {
   )
   if (!item) return
   selectedActivity.value = item
+  if (!item.deleted && !item.auditPending) {
+    const changes = activityDefaultChanges(form.value, props.instance.callsign, item)
+    for (const change of changes.empty) form.value[change.field] = change.after
+    pendingDefaults.value = changes.conflicts
+  }
   if (initial) initialBody.value = body()
 }
 const reloadActivity = () => chooseActivity(requestedActivityId, initialSelection)
 if (props.instance.permissions.p02Operate && !props.instance.blocked)
   void chooseActivity(requestedActivityId, true)
 
-const activityCallsign = computed(() => {
-  const suffix = selectedActivity.value?.callsignSuffix?.replace(/^\/+/, '')
-  return suffix ? `${props.instance.callsign}/${suffix}` : props.instance.callsign
-})
+function acceptDefaults() {
+  for (const change of pendingDefaults.value) form.value[change.field] = change.after
+  pendingDefaults.value = []
+}
 
 async function save() {
   if (
@@ -110,10 +128,6 @@ async function save() {
 
 <template>
   <div class="qsl-max-w-5xl qsl-space-y-4">
-    <p class="qsl-text-xs qsl-text-gray-500">
-      活动：{{ selectedActivity?.name || instance.defaultActivity.name }} · 保存到
-      {{ instance.callsign }}
-    </p>
     <VAlert
       :closable="false"
       v-if="!instance.permissions.p02Operate || instance.blocked"
@@ -150,25 +164,15 @@ async function save() {
         >
       </VAlert>
       <ActivityPicker
+        ref="activityPicker"
+        header-trigger
         :callsign-id="instance.callsignId"
         :selected-id="selectedActivity?.id"
+        :selected-name="selectedActivity?.name"
         :disabled="busy"
         @select="chooseActivity"
         @access-denied="emit('access-denied', $event)"
       />
-      <div v-if="selectedActivity && !activityUnavailable" class="qsl-space-y-2">
-        <VButton
-          size="sm"
-          type="secondary"
-          :disabled="busy"
-          @click="form.stationCallsign = activityCallsign"
-        >
-          采用活动呼号：{{ activityCallsign }}
-        </VButton>
-        <p class="qsl-text-xs qsl-text-gray-500">
-          活动只提供分类候选，不会自动填入通联。设备、天线、馈线、功率、城市和网格由您逐项选择。
-        </p>
-      </div>
       <VAlert
         :closable="false"
         v-if="savedId"
@@ -226,5 +230,45 @@ async function save() {
         }}</span>
       </div>
     </form>
+    <VModal
+      v-if="pendingDefaults.length"
+      title="是否覆盖已有的我方资料？"
+      :width="720"
+      :mount-to-body="true"
+      :layer-closable="false"
+      @close="pendingDefaults = []"
+    >
+      <div class="qsl-space-y-3">
+        <p class="qsl-mb-3 qsl-text-sm qsl-text-gray-600">
+          已切换到“{{
+            selectedActivity?.name
+          }}”并自动填入空字段。以下内容与新活动默认值不同，请核对是否覆盖；保留已有值也可以继续录入。
+        </p>
+        <div class="qsl-overflow-x-auto">
+          <table class="qsl-w-full qsl-text-left qsl-text-sm">
+            <thead class="qsl-bg-gray-50 qsl-text-gray-600">
+              <tr>
+                <th class="qsl-p-3">字段</th>
+                <th class="qsl-p-3">当前输入</th>
+                <th class="qsl-p-3">活动默认值</th>
+              </tr>
+            </thead>
+            <tbody class="qsl-divide-y qsl-divide-gray-100">
+              <tr v-for="change in pendingDefaults" :key="change.field">
+                <td class="qsl-p-3">{{ change.label }}</td>
+                <td class="qsl-break-words qsl-p-3">{{ change.before }}</td>
+                <td class="qsl-break-words qsl-p-3">{{ change.after }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <template #footer>
+        <div class="qsl-flex qsl-gap-2">
+          <VButton type="secondary" @click="acceptDefaults">覆盖以上字段</VButton>
+          <VButton @click="pendingDefaults = []">保留已有值</VButton>
+        </div>
+      </template>
+    </VModal>
   </div>
 </template>

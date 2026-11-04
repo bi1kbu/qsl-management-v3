@@ -295,10 +295,6 @@ async function retryAudit() {
       </VAlert>
     </div>
     <template v-if="content.data.value">
-      <p class="qsl-text-xs qsl-text-gray-500">
-        {{ instance.callsign }} · {{ cardId }} · 编辑始终使用
-        UTC。保存只更正这张卡的制卡内容，不回写来源记录。
-      </p>
       <QsoIncompleteNotice v-if="form" :input="form" />
       <VCard title="固定的来源与归属">
         <VDescription>
@@ -315,9 +311,6 @@ async function retryAudit() {
             :content="content.data.value.eyeball.exchangeId"
           />
         </VDescription>
-        <p class="qsl-mt-3 qsl-text-xs qsl-text-gray-500">
-          所属实例、来源关联、卡款、批次及图片保持不变。
-        </p>
       </VCard>
       <VAlert
         v-if="needsReload"
@@ -353,9 +346,6 @@ async function retryAudit() {
         "
       />
       <VCard v-if="content.data.value?.qsoSnapshots.length" title="选择要更正的通联">
-        <p class="qsl-mb-3 qsl-text-sm qsl-text-gray-600">
-          更正只更新这张卡内对应的独立快照，不回写原始 QSO，也不调整卡片分组。
-        </p>
         <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
           <VButton
             v-for="snapshot in content.data.value.qsoSnapshots"

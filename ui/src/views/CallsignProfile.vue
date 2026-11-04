@@ -122,10 +122,6 @@ async function retryAudit() {
 
 <template>
   <div class="qsl-max-w-5xl qsl-space-y-4">
-    <p class="qsl-text-xs qsl-text-gray-500">
-      {{ instance.callsign }} · {{ instance.callsignId }} ·
-      修改资料不会改变实例身份，也不会回写已有通联或卡片。
-    </p>
     <AuditPendingNotice
       :pending="instance.auditPending"
       :retrying="saving"

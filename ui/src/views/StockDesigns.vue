@@ -79,25 +79,29 @@ watch([failure, stock.failure], (values) => {
 
 <template>
   <VCard :title="`${instance.callsign} · 卡款与库存`" :body-class="['!qsl-p-0']">
-    <template #actions
-      ><VButton v-if="canOpenOrder && !showDeleted" size="sm" @click="orderVisible = true"
-        >卡款顺序</VButton
-      ><VButton
-        v-if="canViewHidden"
-        size="sm"
-        :route="{
-          name: 'QslStock',
-          query: { callsignId: instance.callsignId, ...(showDeleted ? {} : { deleted: 'true' }) },
-        }"
-        >{{ showDeleted ? '查看现有卡款' : '查看已删除' }}</VButton
-      ><VButton
-        v-if="instance.permissions.p03Operate"
-        type="secondary"
-        size="sm"
-        :route="{ name: 'QslDesignCreate', query: { callsignId: instance.callsignId } }"
-        >新建卡款</VButton
-      ></template
-    >
+    <template #actions>
+      <div class="qsl-flex qsl-flex-wrap qsl-justify-end qsl-gap-2">
+        <VButton v-if="canOpenOrder && !showDeleted" size="sm" @click="orderVisible = true"
+          >卡款顺序</VButton
+        >
+        <VButton
+          v-if="canViewHidden"
+          size="sm"
+          :route="{
+            name: 'QslStock',
+            query: { callsignId: instance.callsignId, ...(showDeleted ? {} : { deleted: 'true' }) },
+          }"
+          >{{ showDeleted ? '查看现有卡款' : '查看已删除' }}</VButton
+        >
+        <VButton
+          v-if="instance.permissions.p03Operate"
+          type="secondary"
+          size="sm"
+          :route="{ name: 'QslDesignCreate', query: { callsignId: instance.callsignId } }"
+          >新建卡款</VButton
+        >
+      </div>
+    </template>
     <RequestState :loading="loading" :failure="failure" @retry="load" />
     <RequestState :loading="stock.loading.value" :failure="stock.failure.value" @retry="load" />
     <template v-if="data">

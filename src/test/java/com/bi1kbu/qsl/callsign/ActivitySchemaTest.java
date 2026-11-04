@@ -90,6 +90,25 @@ class ActivitySchemaTest {
         assertThat(ActivityModels.View.from(legacy).candidates().rigs()).containsExactly("旧设备");
     }
 
+    @Test
+    @SuppressWarnings({"removal", "deprecation"})
+    void defaultsSchemaAndStoragePreserveExplicitNullsAndSelectedValues() throws Exception {
+        JsonNode schema = Scheme.buildFromType(Activity.class).openApiSchema();
+        JsonNode activitySchema = resolve(schema, schema);
+        JsonNode details = resolve(schema, activitySchema.path("properties").path("details"));
+        JsonNode defaults = resolve(schema, details.path("properties").path("defaults"));
+        for (String field : List.of("rigs", "antennas", "feedlines", "powers", "cities", "gridsquares")) {
+            assertThat(defaults.path("properties").path(field).path("nullable").asBoolean()).as(field).isTrue();
+        }
+        var activity = new Activity();
+        activity.setDetails(new Activity.Details(null, null, null, null, null, false,
+            new Activity.Candidates(List.of("Rig A", "Rig B"), List.of(), List.of(), List.of(), List.of(), List.of()),
+            new Activity.Defaults("Rig B", null, null, null, null, null)));
+        String stored = JsonUtils.objectToJson(activity);
+        assertThat(JsonUtils.mapper().readTree(stored).path("details").path("defaults").path("antennas").isNull()).isTrue();
+        assertThat(JsonUtils.jsonToObject(stored, Activity.class).details()).isEqualTo(activity.details());
+    }
+
     private static JsonNode resolve(JsonNode schema, JsonNode definition) {
         if (!definition.has("$ref")) { return definition; }
         String reference = definition.path("$ref").asText();

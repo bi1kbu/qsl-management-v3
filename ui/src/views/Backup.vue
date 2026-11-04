@@ -3,7 +3,8 @@ import { VAlert, VButton, VCard, VEmpty, VPageHeader } from '@halo-dev/component
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { requestFailure } from '../request-failure'
 import { backupApi, type BackupDetail, type BackupJob, type BackupList } from '../backup-api'
-import TimeDisplaySwitch from '../components/TimeDisplaySwitch.vue'
+import PageHeaderContext from '../components/PageHeaderContext.vue'
+import ListCardHeader from '../components/ListCardHeader.vue'
 import { displayInstant, displayTimeText } from '../time-display'
 import { useTimeDisplay } from '../use-time-display'
 
@@ -154,9 +155,10 @@ onUnmounted(() => {
 
 <template>
   <section>
-    <VPageHeader title="备份与恢复" />
+    <VPageHeader title="备份与恢复">
+      <template #actions><PageHeaderContext scope="全站" /></template>
+    </VPageHeader>
     <div class="qsl-mx-auto qsl-max-w-6xl qsl-space-y-4 qsl-p-4">
-      <TimeDisplaySwitch />
       <VAlert v-if="list?.maintaining" :closable="false" type="warning" title="QSL 正在维护">
         <template #description
           >普通 QSL 业务写入和后台任务暂时暂停；恢复完成并验证后解除。</template
@@ -299,8 +301,12 @@ onUnmounted(() => {
           <VButton :disabled="busy" @click="showDetail(detail.job.id)">重新读取预检</VButton>
         </div>
       </VCard>
-      <VCard title="任务记录">
-        <VButton :disabled="busy || loading" @click="load()">刷新</VButton>
+      <VCard>
+        <template #header>
+          <ListCardHeader title="任务记录">
+            <VButton :disabled="busy || loading" @click="load()">刷新</VButton>
+          </ListCardHeader>
+        </template>
         <p v-if="loading && !list" role="status">正在读取…</p>
         <VEmpty
           v-else-if="list && !list.jobs.length"

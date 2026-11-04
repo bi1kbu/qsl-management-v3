@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PageHeaderContext from '../components/PageHeaderContext.vue'
+import ListCardHeader from '../components/ListCardHeader.vue'
 import { IconBookRead, VButton, VCard, VEmpty, VPageHeader } from '@halo-dev/components'
 import { ref, watch } from 'vue'
 import {
@@ -58,55 +60,66 @@ async function readCurrent() {
 </script>
 <template>
   <section class="qsl-min-w-0">
-    <VPageHeader title="待整理型号"
-      ><template #icon><IconBookRead /></template
-    ></VPageHeader>
+    <VPageHeader title="待整理型号">
+      <template #icon><IconBookRead /></template>
+      <template #actions><PageHeaderContext scope="公共资料" /></template>
+    </VPageHeader>
     <div class="qsl-space-y-4 qsl-p-4">
-      <p class="qsl-text-xs qsl-text-gray-500">
-        范围：团队（站点） · QSO未知名称保留待整理，人工采纳不回溯修改旧通联或补入呼号曾用资料。
-      </p>
       <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
         <VButton :route="{ name: 'QslEquipmentModels' }">正式型号</VButton
         ><VButton type="secondary">待整理型号</VButton>
       </div>
-      <template v-if="!selected"
-        ><form class="qsl-flex qsl-flex-wrap qsl-items-end qsl-gap-3" @submit.prevent="search">
-          <FormKit v-model="query" type="search" label="名称搜索" :delay="0" /><FormKit
-            v-model="status"
-            type="select"
-            label="整理状态"
-            :options="labels"
-            :delay="0"
-            @input="page = 1"
-          /><VButton type="secondary" @click="search">查询</VButton>
-        </form>
-        <RequestState
-          :loading="records.loading.value"
-          :failure="records.failure.value"
-          @retry="load" />
-        <VCard v-if="records.data.value" title="型号候选" :body-class="['!qsl-p-0']"
-          ><VEmpty
-            v-if="!records.data.value.items.length"
-            title="没有此状态的型号候选"
-            message="可调整搜索和状态筛选。" />
-          <ul v-else class="qsl-divide-y qsl-divide-gray-100">
-            <li
-              v-for="item in records.data.value.items"
-              :key="item.id"
-              class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-3 qsl-p-4"
+      <template v-if="!selected">
+        <VCard :body-class="['!qsl-p-0']">
+          <template #header>
+            <ListCardHeader title="型号候选"
+              ><form class="qsl-list-toolbar" @submit.prevent="search">
+                <FormKit
+                  outer-class="qsl-filter-wide"
+                  v-model="query"
+                  type="search"
+                  label="名称搜索"
+                  :delay="0"
+                /><FormKit
+                  v-model="status"
+                  type="select"
+                  label="整理状态"
+                  :options="labels"
+                  :delay="0"
+                  @input="page = 1"
+                /><VButton type="secondary" @click="search">查询</VButton>
+              </form></ListCardHeader
             >
-              <div>
-                <p class="qsl-break-words qsl-text-sm">
-                  {{ equipmentLabels[item.category] }} · {{ item.name }}
-                </p>
-                <p class="qsl-mt-1 qsl-text-xs qsl-text-gray-500">
-                  {{ labels[item.status] }}{{ item.auditPending ? ' · 审计待补记' : '' }}
-                </p>
-              </div>
-              <VButton size="sm" @click="select(item)">查看与整理</VButton>
-            </li>
-          </ul>
-          <template #footer
+          </template>
+          <RequestState
+            :loading="records.loading.value"
+            :failure="records.failure.value"
+            @retry="load" />
+          <template v-if="records.data.value"
+            ><VEmpty
+              v-if="!records.data.value.items.length"
+              title="没有此状态的型号候选"
+              message="可调整搜索和状态筛选。"
+            />
+            <ul v-else class="qsl-divide-y qsl-divide-gray-100">
+              <li
+                v-for="item in records.data.value.items"
+                :key="item.id"
+                class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-3 qsl-p-4"
+              >
+                <div>
+                  <p class="qsl-break-words qsl-text-sm">
+                    {{ equipmentLabels[item.category] }} · {{ item.name }}
+                  </p>
+                  <p class="qsl-mt-1 qsl-text-xs qsl-text-gray-500">
+                    {{ labels[item.status] }}{{ item.auditPending ? ' · 审计待补记' : '' }}
+                  </p>
+                </div>
+                <VButton size="sm" @click="select(item)">查看与整理</VButton>
+              </li>
+            </ul>
+          </template>
+          <template v-if="records.data.value" #footer
             ><ListPagination
               :page="page"
               :size="records.data.value.size"

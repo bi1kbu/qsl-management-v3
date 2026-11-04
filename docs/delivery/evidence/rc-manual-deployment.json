@@ -1,0 +1,26 @@
+{
+  "version": "3.0.0-rc.8",
+  "environment": 8095,
+  "upgrade": true,
+  "restart": true,
+  "jarHashMatches": true,
+  "sha256": "1e9f08d581fa69b844141d0b4703aea5ce4736fd954925379f7cc3e74a0649f4",
+  "backendClassesIdenticalToRc7": 955,
+  "manualBrowser": {
+    "desktop": "1280x720",
+    "chapters": 15,
+    "scenarios": 36,
+    "quickIndex": true,
+    "crossChapterLink": true,
+    "previousNext": true,
+    "backForward": true,
+    "inPageScrollRestored": true,
+    "hashReload": true,
+    "firstLastDisabled": true,
+    "consoleWarningsOrErrors": 0,
+    "width768DirectoryAboveContent": true,
+    "width768HorizontalOverflow": false,
+    "identity": "existing callsign administrator",
+    "nonQslIdentity": "native guard and menu source checked; no existing suitable account"
+  }
+}

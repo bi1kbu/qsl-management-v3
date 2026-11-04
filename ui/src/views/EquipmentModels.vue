@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PageHeaderContext from '../components/PageHeaderContext.vue'
+import ListCardHeader from '../components/ListCardHeader.vue'
 import { IconBookRead, VAlert, VButton, VCard, VEmpty, VPageHeader } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -85,33 +87,16 @@ async function save() {
 </script>
 <template>
   <section class="qsl-min-w-0">
-    <VPageHeader title="电台设备库"
-      ><template #icon><IconBookRead /></template
-    ></VPageHeader>
+    <VPageHeader title="电台设备库">
+      <template #icon><IconBookRead /></template>
+      <template #actions><PageHeaderContext scope="公共资料" /></template>
+    </VPageHeader>
     <div class="qsl-space-y-4 qsl-p-4">
-      <p class="qsl-text-xs qsl-text-gray-500">范围：团队（站点） · 设备、天线、馈线品牌型号库</p>
       <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
         <VButton type="secondary">正式型号</VButton
         ><VButton :route="{ name: 'QslEquipmentProposals' }">待整理型号</VButton>
       </div>
-      <form class="qsl-flex qsl-flex-wrap qsl-items-end qsl-gap-3" @submit.prevent="search">
-        <FormKit v-model="query" type="search" label="品牌、型号或别名" :delay="0" /><FormKit
-          v-model="category"
-          type="select"
-          label="类别"
-          :options="{ '': '全部类别', ...equipmentLabels }"
-          :delay="0"
-          @input="page = 1"
-        /><VButton type="secondary" @click="search">查询</VButton
-        ><label class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm"
-          ><input v-model="deleted" type="checkbox" @change="page = 1" />已软删除</label
-        ><VButton
-          v-if="!records.failure.value?.forbidden"
-          :disabled="saving"
-          @click="creating = true"
-          >新建正式型号</VButton
-        >
-      </form>
+
       <VAlert v-if="error" :closable="false" type="error" title="保存未完成" :description="error" />
       <VCard v-if="creating && !records.failure.value?.forbidden" title="新建正式型号"
         ><form class="qsl-max-w-3xl qsl-space-y-4" @submit.prevent="save">
@@ -124,39 +109,70 @@ async function save() {
           >
         </form></VCard
       >
-      <RequestState
-        :loading="records.loading.value"
-        :failure="records.failure.value"
-        @retry="load"
-      />
-      <VCard v-if="records.data.value" title="正式型号" :body-class="['!qsl-p-0']"
-        ><VEmpty
-          v-if="!records.data.value.items.length"
-          title="没有符合条件的型号"
-          message="可调整搜索和筛选，或独立登记已核对的正式型号。" />
-        <ul v-else class="qsl-divide-y qsl-divide-gray-100">
-          <li
-            v-for="item in records.data.value.items"
-            :key="item.id"
-            class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-3 qsl-p-4"
+
+      <VCard :body-class="['!qsl-p-0']">
+        <template #header>
+          <ListCardHeader title="正式型号"
+            ><form class="qsl-list-toolbar" @submit.prevent="search">
+              <FormKit
+                outer-class="qsl-filter-wide"
+                v-model="query"
+                type="search"
+                label="品牌、型号或别名"
+                :delay="0"
+              /><FormKit
+                v-model="category"
+                type="select"
+                label="类别"
+                :options="{ '': '全部类别', ...equipmentLabels }"
+                :delay="0"
+                @input="page = 1"
+              /><VButton type="secondary" @click="search">查询</VButton
+              ><label class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm"
+                ><input v-model="deleted" type="checkbox" @change="page = 1" />已软删除</label
+              ><VButton
+                v-if="!records.failure.value?.forbidden"
+                :disabled="saving"
+                @click="creating = true"
+                >新建正式型号</VButton
+              >
+            </form></ListCardHeader
           >
-            <div>
-              <p class="qsl-break-words qsl-text-sm">
-                {{ equipmentLabels[item.category] }} · {{ item.brand }} {{ item.model }}
-              </p>
-              <p class="qsl-mt-1 qsl-text-xs qsl-text-gray-500">
-                {{ item.deleted ? '已软删除' : '正常'
-                }}{{ item.auditPending ? ' · 审计待补记' : '' }}
-              </p>
-            </div>
-            <VButton
-              size="sm"
-              :route="{ name: 'QslEquipmentModelDetail', params: { modelId: item.id } }"
-              >查看与维护</VButton
+        </template>
+        <RequestState
+          :loading="records.loading.value"
+          :failure="records.failure.value"
+          @retry="load" />
+        <template v-if="records.data.value"
+          ><VEmpty
+            v-if="!records.data.value.items.length"
+            title="没有符合条件的型号"
+            message="可调整搜索和筛选，或独立登记已核对的正式型号。"
+          />
+          <ul v-else class="qsl-divide-y qsl-divide-gray-100">
+            <li
+              v-for="item in records.data.value.items"
+              :key="item.id"
+              class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-3 qsl-p-4"
             >
-          </li>
-        </ul>
-        <template #footer
+              <div>
+                <p class="qsl-break-words qsl-text-sm">
+                  {{ equipmentLabels[item.category] }} · {{ item.brand }} {{ item.model }}
+                </p>
+                <p class="qsl-mt-1 qsl-text-xs qsl-text-gray-500">
+                  {{ item.deleted ? '已软删除' : '正常'
+                  }}{{ item.auditPending ? ' · 审计待补记' : '' }}
+                </p>
+              </div>
+              <VButton
+                size="sm"
+                :route="{ name: 'QslEquipmentModelDetail', params: { modelId: item.id } }"
+                >查看与维护</VButton
+              >
+            </li>
+          </ul>
+        </template>
+        <template v-if="records.data.value" #footer
           ><ListPagination
             :page="page"
             :size="records.data.value.size"

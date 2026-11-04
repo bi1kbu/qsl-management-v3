@@ -14,6 +14,8 @@ export interface ActivityCandidates {
   gridsquares: string[]
 }
 
+export type ActivityDefaults = { [Key in keyof ActivityCandidates]: string | null }
+
 export interface ActivityInput {
   name: string
   description: string | null
@@ -21,9 +23,11 @@ export interface ActivityInput {
   endsAt: string | null
   callsignSuffix: string | null
   candidates: ActivityCandidates
+  defaults?: ActivityDefaults | null
 }
 
 export interface Activity extends ActivityInput {
+  defaults: ActivityDefaults
   id: string
   callsignId: string
   version: number

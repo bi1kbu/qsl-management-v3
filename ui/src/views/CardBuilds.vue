@@ -173,7 +173,7 @@ async function retryCompletedAudit() {
       <h2 class="qsl-text-lg qsl-font-semibold">
         {{ taskId ? '批量建卡核对与结果' : '批量建卡任务' }}
       </h2>
-      <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
+      <div class="qsl-flex qsl-flex-wrap qsl-justify-end qsl-gap-2">
         <VButton
           v-if="taskId"
           @click="

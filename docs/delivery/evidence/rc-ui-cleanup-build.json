@@ -1,0 +1,34 @@
+{
+  "version": "3.0.0-rc.6",
+  "verifiedOn": "2026-11-04",
+  "bytes": 4794048,
+  "sha256": "c4cf6988608a592a22840595f7d85fcc17590437181b4b087e51aa22ca2aa822",
+  "java": {
+    "tests": 1319,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2
+  },
+  "ui": {
+    "files": 36,
+    "tests": 191,
+    "failures": 0
+  },
+  "backendClassBytesEqualRc3": true,
+  "normalPackage": true,
+  "format": "passed",
+  "typeCheck": "passed",
+  "command": ".\\gradlew.bat build --offline --console=plain",
+  "result": "BUILD SUCCESSFUL in 51s",
+  "initialBuild": "rc.4 initial build failed: two Vue formatting issues; corrected and full build passed",
+  "intermediateBuild": "rc.5 full build passed; browser review prompted compact field-help placement in rc.6",
+  "deployment": {
+    "port": 8095,
+    "profile": "native",
+    "pluginVersion": "3.0.0-rc.6",
+    "containerJarHashMatches": true,
+    "firstUpgradeRestart": "failed: Halo starter cancellation, SchemeNotFoundException and InterruptedException; readiness timeout",
+    "subsequentCleanRestart": "passed: STARTED, business API ready",
+    "otherEnvironmentsModified": false
+  }
+}

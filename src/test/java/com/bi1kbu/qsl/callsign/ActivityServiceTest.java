@@ -178,6 +178,78 @@ class ActivityServiceTest {
             .block().candidates().gridsquares()).containsExactly("OM89");
     }
 
+    @Test
+    void defaultsAreDerivedForSingleCandidatesAndExplicitForMultipleCandidates() {
+        var candidates = new Activity.Candidates(List.of("Rig A", "Rig B"), List.of("Antenna"),
+            List.of(), List.of("5.0", "10"), List.of(), List.of("om89", "om90"));
+        var defaults = new Activity.Defaults(" Rig B ", "Antenna", null, "005.00", null, "om89");
+        var input = new ActivityModels.Input(UUID.randomUUID().toString(), null, "Defaults", null,
+            null, null, null, null, candidates, defaults);
+        var created = service.create(actor, "a", input).block();
+        assertThat(created.defaults()).isEqualTo(new Activity.Defaults("Rig B", "Antenna", null, "5", null, "OM89"));
+        assertThat(records.get(created.id()).details().defaults().antennas()).isNull();
+        assertThat(service.create(actor, "a", input).block()).isEqualTo(created);
+        var withoutDefaults = service.create(actor, "a", new ActivityModels.Input(UUID.randomUUID().toString(),
+            null, "Unselected", null, null, null, null, null, candidates, null)).block();
+        assertThat(withoutDefaults.defaults()).isEqualTo(new Activity.Defaults(null, "Antenna", null, null, null, null));
+        assertThat(withoutDefaults.defaults().feedlines()).isNull();
+        assertStatus(409, () -> service.create(actor, "a", new ActivityModels.Input(input.requestId(), null,
+            input.name(), null, null, null, null, null, candidates,
+            new Activity.Defaults("Rig A", "Antenna", null, "5", null, "OM89"))).block());
+    }
+
+    @Test
+    void defaultsMustBelongToCurrentCandidatesIncludingWhenRemovingTheirCandidate() {
+        var candidates = new Activity.Candidates(List.of("Rig A", "Rig B"), List.of(), List.of(),
+            List.of(), List.of(), List.of());
+        var invalid = new Activity.Defaults("Rig C", null, null, null, null, null);
+        assertStatus(400, () -> service.create(actor, "a", new ActivityModels.Input(UUID.randomUUID().toString(),
+            null, "Invalid", null, null, null, null, null, candidates, invalid)).block());
+        var defaults = new Activity.Defaults("Rig B", null, null, null, null, null);
+        var created = service.create(actor, "a", new ActivityModels.Input(UUID.randomUUID().toString(), null,
+            "Default", null, null, null, null, null, candidates, defaults)).block();
+        assertStatus(400, () -> service.edit(actor, "a", created.id(), new ActivityModels.Input(null,
+            created.version(), created.name(), null, null, null, null, null, Activity.Candidates.empty(), defaults)).block());
+        var cleared = service.edit(actor, "a", created.id(), new ActivityModels.Input(null, created.version(),
+            created.name(), null, null, null, null, null, Activity.Candidates.empty(), null)).block();
+        assertThat(cleared.defaults()).isEqualTo(Activity.Defaults.empty());
+        assertThat(lastEvent(created.id(), "MANUAL_UPDATE").changes()).contains(
+            new AuditEvent.Change("defaults.rigs", "Rig B", null));
+    }
+
+    @Test
+    void changingOnlyDefaultsIsAuditedAndStateChangesRetainTheSelection() {
+        var candidates = new Activity.Candidates(List.of("Rig A", "Rig B"), List.of(), List.of(),
+            List.of(), List.of(), List.of());
+        var created = service.create(actor, "a", new ActivityModels.Input(UUID.randomUUID().toString(), null,
+            "Default", null, null, null, null, null, candidates, null)).block();
+        var edited = service.edit(actor, "a", created.id(), new ActivityModels.Input(null, created.version(),
+            created.name(), null, null, null, null, null, candidates,
+            new Activity.Defaults("Rig B", null, null, null, null, null))).block();
+        assertThat(edited.version()).isGreaterThan(created.version());
+        assertThat(lastEvent(created.id(), "MANUAL_UPDATE").changes()).containsExactly(
+            new AuditEvent.Change("defaults.rigs", null, "Rig B"));
+        var deleted = service.state(actor, "a", edited.id(), new ActivityModels.State(edited.version(), true)).block();
+        assertThat(deleted.defaults()).isEqualTo(edited.defaults());
+        var restored = service.state(actor, "a", edited.id(), new ActivityModels.State(deleted.version(), false)).block();
+        assertThat(restored.defaults()).isEqualTo(edited.defaults());
+    }
+
+    @Test
+    void singletonDefaultsKeepThePublishedDigestAndLegacyReadingDoesNotWriteDefaults() {
+        var command = input(null, new Activity.Template("Rig", null, null, null, null, null));
+        var created = service.create(actor, "a", command).block();
+        var same = new ActivityModels.Input(command.requestId(), null, command.name(), command.description(),
+            command.startsAt(), command.endsAt(), command.callsignSuffix(), command.template(), null,
+            new Activity.Defaults("Rig", null, null, null, null, null));
+        assertThat(service.create(actor, "a", same).block()).isEqualTo(created);
+        var stored = records.get(created.id());
+        stored.setDetails(new Activity.Details(null, null, null, null,
+            new Activity.Template("Old rig", null, null, null, null, null), false));
+        assertThat(ActivityModels.View.from(stored).defaults().rigs()).isEqualTo("Old rig");
+        assertThat(stored.details().defaults()).isNull();
+    }
+
     private AuditEvent lastEvent(String objectId, String action) {
         return events.values().stream().filter(event -> event.objectId().equals(objectId)
             && event.action().equals(action)).toList().getLast();

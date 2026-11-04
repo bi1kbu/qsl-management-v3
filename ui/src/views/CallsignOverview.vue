@@ -32,11 +32,6 @@ defineProps<{ instance: CallsignInstance }>()
         >
       </template>
       <CallsignSummary :instance="instance" />
-      <template #footer
-        ><p class="qsl-text-xs qsl-text-gray-500">
-          资料变更不改写已有通联事实或卡片快照；实例 ID 始终保持不变。
-        </p></template
-      >
     </VCard>
   </div>
 </template>

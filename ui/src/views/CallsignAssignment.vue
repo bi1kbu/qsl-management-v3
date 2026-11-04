@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { requestFailure, writeFailure } from '../api'
 import { governanceApi, type InstanceGovernanceView, type OwnerTarget } from '../governance-api'
 import RequestState from '../components/RequestState.vue'
-import TimeDisplaySwitch from '../components/TimeDisplaySwitch.vue'
+import PageHeaderContext from '../components/PageHeaderContext.vue'
 import { displayInstant, displayTimeText } from '../time-display'
 import { useScopedRequest } from '../use-scoped-request'
 import { useTimeDisplay } from '../use-time-display'
@@ -194,14 +194,11 @@ function time(value: string) {
 
 <template>
   <section class="qsl-min-w-0">
-    <VPageHeader title="呼号分配"
-      ><template #icon><IconTeam /></template
-    ></VPageHeader>
+    <VPageHeader title="呼号分配">
+      <template #icon><IconTeam /></template>
+      <template #actions><PageHeaderContext scope="全站" /></template>
+    </VPageHeader>
     <div class="qsl-space-y-4 qsl-p-4">
-      <TimeDisplaySwitch />
-      <p class="qsl-text-xs qsl-text-gray-500">
-        范围：团队（站点） · 仅超管可修改既有实例的当前所有者
-      </p>
       <RequestState
         :loading="instances.loading.value"
         :failure="instances.failure.value"

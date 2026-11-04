@@ -446,9 +446,6 @@ async function retryAudit(batchId?: string) {
             design.data.value.deleted ? '已删除' : design.data.value.enabled ? '已上架' : '已下架'
           }}
         </p>
-        <p class="qsl-mt-1 qsl-text-xs qsl-text-gray-500">
-          用途和上下架只影响新建卡片，已有卡片继续办理。
-        </p>
         <p v-if="stockItem" class="qsl-mt-2 qsl-text-sm qsl-text-gray-700">
           可用于新建：{{ stockItem.creatable }}
           <span v-if="stockItem.anomaly" class="qsl-text-red-600">
@@ -518,9 +515,7 @@ async function retryAudit(batchId?: string) {
               >移除展示图</VButton
             >
           </div>
-          <p class="qsl-text-xs qsl-text-gray-500">
-            更换展示图只影响新建卡片，旧卡片图片保留。移除引用不会删除 Halo 附件。
-          </p>
+          <p class="qsl-text-xs qsl-text-gray-500">移除引用不会删除 Halo 附件。</p>
         </fieldset>
         <template #footer
           ><div class="qsl-flex qsl-gap-2">

@@ -225,10 +225,6 @@ async function resumeReference() {
           </template>
         </VAlert>
       </div>
-      <p class="qsl-text-xs qsl-text-gray-500">
-        {{ instance.callsign }} · {{ data.qsoId }} · 编辑始终使用
-        UTC。保存只更正本条通联，不修改已创建的卡片快照，也不自动撤回原档案的曾用候选。
-      </p>
       <VAlert
         v-if="data.importOrigin"
         :closable="false"

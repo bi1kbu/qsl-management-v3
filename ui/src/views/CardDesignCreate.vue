@@ -135,9 +135,6 @@ async function save() {
             maxlength="128"
             :delay="0"
           />
-          <p class="qsl-text-xs qsl-text-gray-500">
-            新卡款默认启用。QSL 建卡只显示用途为 QSL 或兼用的卡款。
-          </p>
           <div class="qsl-space-y-3">
             <p class="qsl-text-sm qsl-font-medium qsl-text-gray-700">展示图（可选）</p>
             <ImagePreview

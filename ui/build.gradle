@@ -16,6 +16,7 @@ tasks.register('pnpmBuild', com.github.gradle.node.pnpm.task.PnpmTask) {
     dependsOn tasks.named('pnpmInstall')
     args = ['build']
     inputs.dir('src')
+    inputs.file('../docs/operations/workflow-manual.md')
     inputs.files('package.json', 'pnpm-lock.yaml', 'rsbuild.config.ts', 'tsconfig.json', 'env.d.ts',
         'tailwind.config.ts', 'postcss.config.js')
     outputs.dir(layout.buildDirectory.dir('dist'))

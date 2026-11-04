@@ -1,0 +1,42 @@
+{
+  "base": "http://127.0.0.1:8095",
+  "version": "3.0.0-rc.2",
+  "checks": [
+    "empty activity has no invented default",
+    "sole candidates are effective defaults without explicit selection",
+    "explicit choice applies while unspecified multi-candidate category stays empty",
+    "server rejects default outside current candidates",
+    "rejected default does not mutate activity",
+    "QSO API does not invent location from activity defaults",
+    "default-only update persists as a real activity change",
+    "activity change does not rewrite existing QSO content or version"
+  ],
+  "passed": 8,
+  "fixture": {
+    "base": "http://127.0.0.1:8095",
+    "callsignId": "instance-dcd92868-859f-3be8-9383-829aa24d36db",
+    "peerId": "instance-cc728ffd-0669-3256-adb2-f0a9bd0e84a3",
+    "defaultActivity": "default-instance-dcd92868-859f-3be8-9383-829aa24d36db",
+    "otherActivity": "activity-b2e3f5e8-3c85-382b-a6e0-9a55c73d4561",
+    "qsoId": "qso-ead35259-2eb4-3b95-853c-c16cf4ac0903",
+    "entryUrl": "http://localhost:8095/console/qsl-contacts/new?callsignId=instance-dcd92868-859f-3be8-9383-829aa24d36db"
+  },
+  "restartReadback": {
+    "version": "3.0.0-rc.3",
+    "passed": 3,
+    "checks": [
+      "sole default",
+      "explicit and unspecified defaults",
+      "independent QSO"
+    ]
+  },
+  "browserWriteReadback": {
+    "version": "3.0.0-rc.3",
+    "passed": 3,
+    "checks": [
+      "UTC 08:40 preserved while local display selected",
+      "submitted own callsign and city preserved",
+      "deleting selected default persisted without replacement default"
+    ]
+  }
+}

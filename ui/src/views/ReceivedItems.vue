@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ListCardHeader from '../components/ListCardHeader.vue'
 import { VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -90,73 +91,57 @@ async function clearFilters() {
 }
 </script>
 <template>
-  <VCard
-    :title="`${instance.callsign} · ${deleted ? '已软删除实物' : '已收卡片'}`"
-    :body-class="['!qsl-p-0']"
-  >
-    <template #actions
-      ><div class="qsl-flex qsl-flex-wrap qsl-gap-2">
-        <VButton
-          v-if="canReadDeletedReceived(instance)"
-          size="sm"
-          :route="{
-            name: 'QslReceivedItems',
-            query: {
-              callsignId: instance.callsignId,
-              ...receivedFiltersQuery(filters),
-              ...(!deleted ? { deleted: 'true' } : {}),
-            },
-          }"
-          >{{ deleted ? '正常记录' : '已软删除' }}</VButton
-        >
-        <VButton
-          v-if="instance.permissions.p03Operate"
-          size="sm"
-          type="secondary"
-          :route="{ name: 'QslReceivedCreate', query: { callsignId: instance.callsignId } }"
-          >登记收到实物</VButton
-        >
-      </div></template
-    >
-    <p class="qsl-p-4 qsl-text-sm qsl-text-gray-600">
-      逐件登记收到的QSL卡、眼球卡或其他纪念物。每件独立编号，不创建我方卡片，也不占用库存。
+  <VCard :body-class="['!qsl-p-0']">
+    <template #header>
+      <ListCardHeader :title="`${instance.callsign} · ${deleted ? '已软删除实物' : '已收卡片'}`">
+        <form class="qsl-list-toolbar" @submit.prevent="applyFilters">
+          <FormKit
+            v-model="draft.kind"
+            type="select"
+            label="实物类型"
+            :options="[
+              { label: '全部类型', value: '' },
+              { label: 'QSL 卡', value: 'QSL' },
+              { label: '眼球卡', value: 'EYEBALL' },
+              { label: '其他纪念物', value: 'OTHER' },
+            ]"
+            :delay="0"
+          />
+          <FormKit v-model="draft.number" type="text" label="准确实物编号" :delay="0" />
+          <FormKit v-model="draft.call" type="text" label="对方完整呼号" :delay="0" />
+          <FormKit v-model="draft.from" type="date" label="收到日期从（UTC）" :delay="0" />
+          <FormKit v-model="draft.to" type="date" label="收到日期至（UTC）" :delay="0" />
+
+          <VButton type="secondary" @click="applyFilters">查询收到实物</VButton
+          ><VButton @click="clearFilters">清空筛选</VButton>
+          <VButton
+            v-if="canReadDeletedReceived(instance)"
+            size="sm"
+            :route="{
+              name: 'QslReceivedItems',
+              query: {
+                callsignId: instance.callsignId,
+                ...receivedFiltersQuery(filters),
+                ...(!deleted ? { deleted: 'true' } : {}),
+              },
+            }"
+            >{{ deleted ? '正常记录' : '已软删除' }}</VButton
+          >
+          <VButton
+            v-if="instance.permissions.p03Operate"
+            size="sm"
+            type="secondary"
+            :route="{ name: 'QslReceivedCreate', query: { callsignId: instance.callsignId } }"
+            >登记收到实物</VButton
+          >
+        </form>
+      </ListCardHeader>
+    </template>
+    <p class="qsl-px-4 qsl-py-2 qsl-text-xs qsl-text-gray-500">
+      实物编号按完整编号查询，例如
+      R-000001；收到日期包含开始和结束日期，可只填一边，不限制合法跨度。
     </p>
-    <form class="qsl-border-y qsl-border-gray-100 qsl-p-4" @submit.prevent="applyFilters">
-      <div class="qsl-grid qsl-gap-3 md:qsl-grid-cols-2 xl:qsl-grid-cols-3">
-        <FormKit
-          v-model="draft.kind"
-          type="select"
-          label="实物类型"
-          :options="[
-            { label: '全部类型', value: '' },
-            { label: 'QSL 卡', value: 'QSL' },
-            { label: '眼球卡', value: 'EYEBALL' },
-            { label: '其他纪念物', value: 'OTHER' },
-          ]"
-          :delay="0"
-        />
-        <FormKit
-          v-model="draft.number"
-          type="text"
-          label="准确实物编号"
-          help="按完整编号查询，例如 R-000001。"
-          :delay="0"
-        />
-        <FormKit v-model="draft.call" type="text" label="对方完整呼号" :delay="0" />
-        <FormKit v-model="draft.from" type="date" label="收到日期从（UTC）" :delay="0" />
-        <FormKit
-          v-model="draft.to"
-          type="date"
-          label="收到日期至（UTC）"
-          help="包含开始和结束日期，可只填一边，不限制合法跨度。"
-          :delay="0"
-        />
-      </div>
-      <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
-        <VButton type="secondary" @click="applyFilters">查询收到实物</VButton
-        ><VButton @click="clearFilters">清空筛选</VButton>
-      </div>
-    </form>
+
     <VAlert
       v-if="validation"
       type="error"

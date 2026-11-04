@@ -9,7 +9,7 @@ import AuditPendingNotice from '../components/AuditPendingNotice.vue'
 import RequestState from '../components/RequestState.vue'
 import ReferenceCandidates from '../components/ReferenceCandidates.vue'
 import ReferenceAddresses from '../components/ReferenceAddresses.vue'
-import TimeDisplaySwitch from '../components/TimeDisplaySwitch.vue'
+import PageHeaderContext from '../components/PageHeaderContext.vue'
 import { useTimeDisplay } from '../use-time-display'
 import { displayInstant, displayTimeText } from '../time-display'
 
@@ -67,12 +67,11 @@ function state() {
 </script>
 <template>
   <section class="qsl-min-w-0">
-    <VPageHeader title="呼号档案详情"
-      ><template #icon><IconBookRead /></template
-    ></VPageHeader>
+    <VPageHeader title="呼号档案详情">
+      <template #icon><IconBookRead /></template>
+      <template #actions><PageHeaderContext scope="公共资料" /></template>
+    </VPageHeader>
     <div class="qsl-space-y-4 qsl-p-4">
-      <TimeDisplaySwitch />
-      <p class="qsl-text-xs qsl-text-gray-500">范围：团队（站点）</p>
       <RequestState :loading="detail.loading.value" :failure="detail.failure.value" @retry="load" />
       <VAlert
         v-if="detail.error.value"

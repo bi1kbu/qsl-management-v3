@@ -3,11 +3,13 @@ package com.bi1kbu.qsl.backup;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.bi1kbu.qsl.callsign.Activity;
 import com.bi1kbu.qsl.card.CardDesign;
 import com.bi1kbu.qsl.card.CardImage;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import run.halo.app.extension.Metadata;
@@ -31,6 +33,21 @@ class BackupJsonTest {
         assertThat(restored.getMetadata().getName()).isEqualTo("design-1");
         assertThat(restored.getImage()).isEqualTo(design.getImage());
         assertThatThrownBy(() -> BackupJson.write(file, design)).isInstanceOf(Exception.class);
+    }
+
+    @Test
+    void activityDefaultsAndLegacyActivitiesRoundTripWithoutInventingStoredSelections() throws Exception {
+        var activity = new Activity();
+        var candidates = new Activity.Candidates(List.of("Rig A", "Rig B"),
+            List.of(), List.of(), List.of(), List.of(), List.of());
+        activity.setDetails(new Activity.Details(null, null, null, null, null, false,
+            candidates, new Activity.Defaults("Rig B", null, null, null, null, null)));
+        Path file = temp.resolve("activity.json");
+        BackupJson.write(file, activity);
+        assertThat(BackupJson.read(file, Activity.class).details()).isEqualTo(activity.details());
+        Path old = temp.resolve("legacy-activity.json");
+        Files.writeString(old, "{\"details\":{\"template\":{\"myRig\":\"Old rig\"},\"deleted\":false}}", StandardCharsets.UTF_8);
+        assertThat(BackupJson.read(old, Activity.class).details().defaults()).isNull();
     }
 
     @Test

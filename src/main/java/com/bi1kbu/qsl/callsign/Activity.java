@@ -40,7 +40,11 @@ public class Activity extends AbstractExtension {
     }
 
     public record Details(String description, Instant startsAt, Instant endsAt, String callsignSuffix,
-                          Template template, boolean deleted, Candidates candidates) {
+                          Template template, boolean deleted, Candidates candidates, Defaults defaults) {
+        public Details(String description, Instant startsAt, Instant endsAt, String callsignSuffix,
+                       Template template, boolean deleted, Candidates candidates) {
+            this(description, startsAt, endsAt, callsignSuffix, template, deleted, candidates, null);
+        }
         public Details(String description, Instant startsAt, Instant endsAt, String callsignSuffix,
                        Template template, boolean deleted) {
             this(description, startsAt, endsAt, callsignSuffix, template, deleted, null);
@@ -58,6 +62,31 @@ public class Activity extends AbstractExtension {
                            @Schema(nullable = true) String myCity,
                            @Schema(nullable = true) String myGridsquare) {
         public static Template empty() { return new Template(null, null, null, null, null, null); }
+    }
+
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record Defaults(@Schema(nullable = true) String rigs,
+                           @Schema(nullable = true) String antennas,
+                           @Schema(nullable = true) String feedlines,
+                           @Schema(nullable = true) String powers,
+                           @Schema(nullable = true) String cities,
+                           @Schema(nullable = true) String gridsquares) {
+        public static Defaults empty() { return new Defaults(null, null, null, null, null, null); }
+
+        public static Defaults effective(Candidates candidates, Defaults selected) {
+            var defaults = selected == null ? empty() : selected;
+            return new Defaults(select(candidates.rigs(), defaults.rigs()),
+                select(candidates.antennas(), defaults.antennas()),
+                select(candidates.feedlines(), defaults.feedlines()),
+                select(candidates.powers(), defaults.powers()),
+                select(candidates.cities(), defaults.cities()),
+                select(candidates.gridsquares(), defaults.gridsquares()));
+        }
+
+        private static String select(List<String> candidates, String selected) {
+            if (candidates.size() == 1) { return candidates.getFirst(); }
+            return selected != null && candidates.contains(selected) ? selected : null;
+        }
     }
 
     public record Candidates(List<String> rigs, List<String> antennas, List<String> feedlines,

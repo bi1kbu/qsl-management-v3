@@ -5,7 +5,7 @@ import { RouterLink, RouterView, useRoute } from 'vue-router'
 import type { RequestFailure } from '../api'
 import { cardApi } from '../card-api'
 import RequestState from '../components/RequestState.vue'
-import TimeDisplaySwitch from '../components/TimeDisplaySwitch.vue'
+import PageHeaderContext from '../components/PageHeaderContext.vue'
 import { useScopedRequest } from '../use-scoped-request'
 const route = useRoute()
 const scope = useScopedRequest<Awaited<ReturnType<typeof cardApi.instances>>>()
@@ -18,11 +18,12 @@ function accessDenied(failure: RequestFailure) {
 </script>
 <template>
   <section class="qsl-min-w-0">
-    <VPageHeader :title="String(route.meta.title || '跨呼号寄送')"
-      ><template #icon><IconBookRead /></template
-    ></VPageHeader>
+    <VPageHeader :title="String(route.meta.title || '跨呼号寄送')">
+      <template #icon><IconBookRead /></template>
+      <template #actions><PageHeaderContext scope="跨呼号" /></template>
+    </VPageHeader>
     <div class="qsl-space-y-4 qsl-p-4">
-      <TimeDisplaySwitch /><RequestState
+      <RequestState
         :loading="scope.loading.value"
         :failure="scope.failure.value"
         @retry="load"

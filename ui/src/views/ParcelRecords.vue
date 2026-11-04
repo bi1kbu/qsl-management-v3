@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ListCardHeader from '../components/ListCardHeader.vue'
 import { VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, reactive, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -75,93 +76,97 @@ function turnPage(value: number) {
 </script>
 
 <template>
-  <VCard :title="pending ? '待处理包裹' : '包裹投递'" :body-class="['!qsl-p-0']">
-    <template #actions>
-      <div class="qsl-flex qsl-gap-2">
-        <VButton
-          size="sm"
-          :route="{
-            name: listName,
-            query: {
-              ...parcelListQuery(route.query, scopeId),
-              page: 1,
-              pending: pending ? undefined : 'true',
-            },
-          }"
-          >{{ pending ? '全部包裹' : '待处理' }}</VButton
-        >
-        <VButton
-          v-if="crossInstance || instance?.permissions.canContinueCards"
-          type="secondary"
-          size="sm"
-          :route="{
-            name: crossInstance ? 'QslCrossParcelCreate' : 'QslParcelCreate',
-            query: scopeId ? { callsignId: scopeId } : {},
-          }"
-          >卡片打包</VButton
-        >
-      </div>
+  <VCard :body-class="['!qsl-p-0']">
+    <template #header>
+      <ListCardHeader :title="pending ? '待处理包裹' : '包裹投递'">
+        <form class="qsl-list-toolbar" @submit.prevent="filter">
+          <FormKit
+            v-if="crossInstance"
+            v-model="filters.senderId"
+            type="select"
+            label="寄件实例"
+            :options="[
+              { label: '全部可见实例', value: '' },
+              ...(instances || []).map((item) => ({
+                label: item.callsign,
+                value: item.callsignId,
+              })),
+            ]"
+            :delay="0"
+          />
+          <FormKit
+            v-model="filters.recipientCallsign"
+            type="text"
+            label="接收主呼号（精确）"
+            :delay="0"
+          />
+          <FormKit
+            v-model="filters.route"
+            type="select"
+            label="路线"
+            :options="[
+              { label: '全部', value: '' },
+              { label: '个人直邮', value: 'DIRECT' },
+              { label: '卡片局中转', value: 'BUREAU' },
+            ]"
+            :delay="0"
+          />
+          <FormKit
+            v-model="filters.dispatched"
+            type="select"
+            label="投递状态"
+            :options="[
+              { label: '全部', value: '' },
+              { label: '待投递', value: 'false' },
+              { label: '已投递', value: 'true' },
+            ]"
+            :delay="0"
+          />
+          <FormKit
+            v-model="filters.received"
+            type="select"
+            label="可见组收件状态"
+            :options="[
+              { label: '全部', value: '' },
+              { label: '未确认', value: 'NONE' },
+              { label: '部分确认', value: 'PARTIAL' },
+              { label: '全部确认', value: 'ALL' },
+            ]"
+            :delay="0"
+          />
+          <FormKit
+            v-model="filters.from"
+            type="date"
+            label="创建日期起（UTC）"
+            :delay="0"
+          /><FormKit v-model="filters.to" type="date" label="创建日期止（UTC）" :delay="0" />
+          <VButton @click="filter">查询</VButton>
+          <VButton
+            size="sm"
+            :route="{
+              name: listName,
+              query: {
+                ...parcelListQuery(route.query, scopeId),
+                page: 1,
+                pending: pending ? undefined : 'true',
+              },
+            }"
+            >{{ pending ? '全部包裹' : '待处理' }}</VButton
+          >
+          <VButton
+            v-if="crossInstance || instance?.permissions.canContinueCards"
+            type="secondary"
+            size="sm"
+            :route="{
+              name: crossInstance ? 'QslCrossParcelCreate' : 'QslParcelCreate',
+              query: scopeId ? { callsignId: scopeId } : {},
+            }"
+            >卡片打包</VButton
+          >
+        </form>
+      </ListCardHeader>
     </template>
-    <form class="qsl-grid qsl-gap-3 qsl-p-4 sm:qsl-grid-cols-3" @submit.prevent="filter">
-      <FormKit
-        v-if="crossInstance"
-        v-model="filters.senderId"
-        type="select"
-        label="寄件实例"
-        :options="[
-          { label: '全部可见实例', value: '' },
-          ...(instances || []).map((item) => ({ label: item.callsign, value: item.callsignId })),
-        ]"
-        :delay="0"
-      />
-      <FormKit
-        v-model="filters.recipientCallsign"
-        type="text"
-        label="接收主呼号（精确）"
-        :delay="0"
-      />
-      <FormKit
-        v-model="filters.route"
-        type="select"
-        label="路线"
-        :options="[
-          { label: '全部', value: '' },
-          { label: '个人直邮', value: 'DIRECT' },
-          { label: '卡片局中转', value: 'BUREAU' },
-        ]"
-        :delay="0"
-      />
-      <FormKit
-        v-model="filters.dispatched"
-        type="select"
-        label="投递状态"
-        :options="[
-          { label: '全部', value: '' },
-          { label: '待投递', value: 'false' },
-          { label: '已投递', value: 'true' },
-        ]"
-        :delay="0"
-      />
-      <FormKit
-        v-model="filters.received"
-        type="select"
-        label="可见组收件状态"
-        :options="[
-          { label: '全部', value: '' },
-          { label: '未确认', value: 'NONE' },
-          { label: '部分确认', value: 'PARTIAL' },
-          { label: '全部确认', value: 'ALL' },
-        ]"
-        :delay="0"
-      />
-      <FormKit v-model="filters.from" type="date" label="创建日期起（UTC）" :delay="0" /><FormKit
-        v-model="filters.to"
-        type="date"
-        label="创建日期止（UTC）"
-        :delay="0"
-      />
-      <VButton @click="filter">查询</VButton>
-    </form>
+
     <RequestState :loading="parcels.loading.value" :failure="parcels.failure.value" @retry="load" />
     <template v-if="parcels.data.value">
       <VEmpty

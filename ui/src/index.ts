@@ -12,6 +12,23 @@ export default definePlugin({
     {
       parentName: 'Root',
       route: {
+        path: '/qsl-manual',
+        name: 'QslManual',
+        component: () => import('./views/UserManual.vue'),
+        meta: {
+          title: '使用手册',
+          menu: {
+            name: '使用手册',
+            group: '业余无线电管理系统',
+            priority: 50,
+            icon: markRaw(IconBookRead),
+          },
+        },
+      },
+    },
+    {
+      parentName: 'Root',
+      route: {
         path: '/qsl-team',
         name: 'QslTeam',
         component: RouterView,
@@ -51,7 +68,12 @@ export default definePlugin({
         meta: {
           title: '团队管理',
           permissions,
-          menu: { name: '团队管理', group: '团队（站点）', priority: 10, icon: markRaw(IconTeam) },
+          menu: {
+            name: '团队管理',
+            group: '业余无线电管理系统',
+            priority: 10,
+            icon: markRaw(IconTeam),
+          },
         },
       },
     },
@@ -66,7 +88,7 @@ export default definePlugin({
           permissions,
           menu: {
             name: '公共资料',
-            group: '团队（站点）',
+            group: '业余无线电管理系统',
             priority: 20,
             icon: markRaw(IconBookRead),
           },
@@ -451,7 +473,7 @@ export default definePlugin({
           permissions: ['plugin:qsl-management:cross-shipping'],
           menu: {
             name: '跨呼号寄送',
-            group: '团队（站点）',
+            group: '业余无线电管理系统',
             priority: 30,
             icon: markRaw(IconBookRead),
           },
@@ -488,7 +510,7 @@ export default definePlugin({
           permissions: siteAuditPermissions,
           menu: {
             name: '全站审计',
-            group: '团队（站点）',
+            group: '业余无线电管理系统',
             priority: 40,
             icon: markRaw(IconBookRead),
           },

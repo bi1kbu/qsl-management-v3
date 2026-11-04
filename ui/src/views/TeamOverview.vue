@@ -16,7 +16,7 @@ import RequestState from '../components/RequestState.vue'
 import InstanceBlockActions from '../components/InstanceBlockActions.vue'
 import { governanceApi, type InstanceGovernanceView } from '../governance-api'
 import type { RequestFailure } from '../api'
-import TimeDisplaySwitch from '../components/TimeDisplaySwitch.vue'
+import PageHeaderContext from '../components/PageHeaderContext.vue'
 import { createSubmission } from '../submission'
 import { displayInstant, displayTimeText } from '../time-display'
 import { useScopedRequest } from '../use-scoped-request'
@@ -157,12 +157,9 @@ function createdAt(value: string) {
   <section class="qsl-min-w-0">
     <VPageHeader title="团队管理">
       <template #icon><IconTeam /></template>
+      <template #actions><PageHeaderContext scope="全站" /></template>
     </VPageHeader>
     <div class="qsl-space-y-4 qsl-p-4">
-      <TimeDisplaySwitch />
-      <p class="qsl-text-xs qsl-text-gray-500">
-        范围：团队（站点） · 只显示当前账号有权访问的呼号实例
-      </p>
       <RequestState :loading="loading" :failure="failure" @retry="load" />
       <p v-if="failure && data" class="qsl-text-xs qsl-text-gray-500">
         下方保留上次已读取的实例结果，请重新读取确认最新状态。

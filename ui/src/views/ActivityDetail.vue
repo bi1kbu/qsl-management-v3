@@ -2,7 +2,12 @@
 import { Dialog, Toast, VAlert, VButton, VCard } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { activityApi, type Activity, type ActivityInput } from '../activity-api'
+import {
+  activityApi,
+  type Activity,
+  type ActivityDefaults,
+  type ActivityInput,
+} from '../activity-api'
 import type { CallsignInstance, RequestFailure } from '../api'
 import { verifiedAtUtc } from '../reference-form'
 import { writeFailure } from '../request-failure'
@@ -44,7 +49,11 @@ const disabled = computed(
       (!detail.data.value || detail.data.value.deleted || detail.data.value.auditPending)),
 )
 
-function empty(): ActivityInput {
+type ActivityForm = Omit<ActivityInput, 'defaults'> & {
+  defaultRows: Record<CandidateKey, string>
+}
+
+function empty(): ActivityForm {
   return {
     name: '',
     description: '',
@@ -52,6 +61,7 @@ function empty(): ActivityInput {
     endsAt: '',
     callsignSuffix: '',
     candidates: { rigs: [], antennas: [], feedlines: [], powers: [], cities: [], gridsquares: [] },
+    defaultRows: { rigs: '', antennas: '', feedlines: '', powers: '', cities: '', gridsquares: '' },
   }
 }
 const form = ref(empty())
@@ -67,6 +77,12 @@ function resetForm(item?: Activity) {
         startsAt: item.startsAt?.replace(/Z$/, '') || '',
         endsAt: item.endsAt?.replace(/Z$/, '') || '',
         callsignSuffix: item.callsignSuffix || '',
+        defaultRows: Object.fromEntries(
+          candidateGroups.map(({ key }) => {
+            const index = item.candidates[key].indexOf(item.defaults[key] || '')
+            return [key, item.candidates[key].length > 1 && index >= 0 ? String(index) : '']
+          }),
+        ) as ActivityForm['defaultRows'],
         candidates: {
           rigs: [...item.candidates.rigs],
           antennas: [...item.candidates.antennas],
@@ -88,12 +104,30 @@ function addCandidate(key: CandidateKey) {
 function removeCandidate(key: CandidateKey, index: number) {
   if (disabled.value) return
   form.value.candidates[key].splice(index, 1)
+  const selected = form.value.defaultRows[key]
+  if (selected === String(index)) form.value.defaultRows[key] = ''
+  else if (selected !== '' && Number(selected) > index)
+    form.value.defaultRows[key] = String(Number(selected) - 1)
 }
 
 function setCandidate(key: CandidateKey, index: number, value: unknown) {
   if (disabled.value) return
   form.value.candidates[key][index] = value == null ? '' : String(value)
+  if (!form.value.candidates[key][index].trim() && form.value.defaultRows[key] === String(index))
+    form.value.defaultRows[key] = ''
 }
+
+const candidateOptions = computed(
+  () =>
+    Object.fromEntries(
+      candidateGroups.map(({ key }) => [
+        key,
+        form.value.candidates[key]
+          .map((value, index) => ({ label: value.trim(), value: String(index) }))
+          .filter((option) => option.label),
+      ]),
+    ) as Record<CandidateKey, { label: string; value: string }[]>,
+)
 async function load() {
   if (creating.value) return
   const item = await detail.load()
@@ -150,8 +184,15 @@ async function save() {
     cities: normalizeCandidates(form.value.candidates.cities),
     gridsquares: normalizeCandidates(form.value.candidates.gridsquares),
   } satisfies ActivityInput['candidates']
+  const defaults = Object.fromEntries(
+    candidateGroups.map(({ key }) => {
+      const row = form.value.defaultRows[key]
+      return [key, row === '' ? null : form.value.candidates[key][Number(row)].trim() || null]
+    }),
+  ) as ActivityDefaults
   const input: ActivityInput = {
-    ...form.value,
+    name: form.value.name,
+    defaults,
     description: form.value.description || null,
     startsAt,
     endsAt,
@@ -220,10 +261,6 @@ function state() {
 
 <template>
   <div class="qsl-max-w-5xl qsl-space-y-4">
-    <p class="qsl-text-xs qsl-text-gray-500">
-      {{ instance.callsign }} ·
-      活动只提供分类候选。录入通联时由操作员逐项选择，活动不会自动修改实际通联资料。
-    </p>
     <RequestState :loading="detail.loading.value" :failure="detail.failure.value" @retry="load" />
     <VAlert v-if="error" :closable="false" type="error" title="保存未完成" :description="error" />
     <VAlert
@@ -362,6 +399,32 @@ function state() {
                     删除
                   </VButton>
                 </div>
+                <p
+                  v-if="candidateOptions[group.key].length === 1"
+                  class="qsl-text-xs qsl-text-gray-500"
+                >
+                  唯一候选自动作为默认：{{ candidateOptions[group.key][0]?.label }}
+                </p>
+                <template v-else-if="candidateOptions[group.key].length > 1">
+                  <FormKit
+                    outer-class="!qsl-py-0"
+                    v-model="form.defaultRows[group.key]"
+                    type="select"
+                    :label="`${group.label}的录入默认值`"
+                    :options="[
+                      { label: '不指定默认（录入时手选）', value: '' },
+                      ...candidateOptions[group.key],
+                    ]"
+                    :disabled="disabled"
+                    :delay="0"
+                  />
+                  <p
+                    v-if="form.defaultRows[group.key] === ''"
+                    class="qsl-text-xs qsl-text-gray-500"
+                  >
+                    未指定默认，录入新通联时不会自动填写此项。
+                  </p>
+                </template>
               </section>
             </div>
             <VButton
