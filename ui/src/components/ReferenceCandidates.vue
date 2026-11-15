@@ -64,6 +64,7 @@ function state(item: ProfileCandidate) {
     title: item.deleted ? '恢复候选？' : '软删除候选？',
     description: `${candidateLabels[item.field]}：${item.value}。${item.deleted ? '恢复后重新进入正常候选。' : '退出正常候选，保留原ID，不修改历史QSO和卡片快照。'}`,
     confirmText: item.deleted ? '恢复候选' : '软删除',
+    confirmType: item.deleted ? 'primary' : 'danger',
     cancelText: '取消',
     showCancel: true,
     onConfirm: () =>
@@ -111,9 +112,13 @@ function state(item: ProfileCandidate) {
         <div class="qsl-flex qsl-gap-2">
           <VButton v-if="!item.deleted" size="sm" :disabled="disabled" @click="edit(item)"
             >编辑</VButton
-          ><VButton size="sm" :disabled="disabled || dirty" @click="state(item)">{{
-            item.deleted ? '人工恢复' : '软删除'
-          }}</VButton>
+          ><VButton
+            :type="item.deleted ? 'default' : 'danger'"
+            size="sm"
+            :disabled="disabled || dirty"
+            @click="state(item)"
+            >{{ item.deleted ? '人工恢复' : '软删除' }}</VButton
+          >
         </div>
       </li>
     </ul>

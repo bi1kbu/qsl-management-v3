@@ -26,7 +26,9 @@ class BackupMaintenanceFilterTest {
         "/apis/api.qsl.halo.run/v1alpha1/receipts/token",
         "/apis/console.api.qsl.halo.run/v1alpha1/instances/backups",
         "/apis/console.api.qsl.halo.run/v1alpha1/instances/backups/qsos",
-        "/apis/api.qsl.halo.run/v1alpha1/backups"})
+        "/apis/api.qsl.halo.run/v1alpha1/backups",
+        "/apis/api.qsl.halo.run/v1alpha1/v2-migration",
+        "/apis/console.api.qsl.halo.run/v1alpha1/instances/v2-migration"})
     void maintenanceRejectsControlledActionsWithAnUncacheableClearResponse(String path) {
         maintenance.begin("backup").block();
         var exchange = MockServerWebExchange.from(MockServerHttpRequest.post(path));
@@ -45,6 +47,8 @@ class BackupMaintenanceFilterTest {
     @ValueSource(strings = {"/apis/console.api.qsl.halo.run/v1alpha1/backups",
         "/apis/console.api.qsl.halo.run/v1alpha1/backups/job/resume",
         "/apis/console.api.qsl.halo.run/v1alpha1/%62ackups/job",
+        "/apis/console.api.qsl.halo.run/v1alpha1/v2-migration",
+        "/apis/console.api.qsl.halo.run/v1alpha1/v2-migration/job/continue",
         "/apis/api.console.halo.run/v1alpha1/users",
         "/apis/qsl.halo.run/v1alpha1/qsos"})
     void backupControlAndUnrelatedHaloRequestsKeepTheirOwnAuthorization(String path) {

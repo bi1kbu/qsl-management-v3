@@ -1,0 +1,170 @@
+package com.bi1kbu.qsl.application;
+
+import com.bi1kbu.qsl.api.InputText;
+import com.bi1kbu.qsl.api.IntegerInput;
+import com.bi1kbu.qsl.api.RequestIdentity;
+import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.audit.AuditWriter;
+import com.bi1kbu.qsl.callsign.CallsignInstance;
+import com.bi1kbu.qsl.callsign.CallsignService;
+import com.bi1kbu.qsl.security.AccessControl.Actor;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
+import reactor.core.publisher.Mono;
+import run.halo.app.extension.ReactiveExtensionClient;
+import tools.jackson.databind.annotation.JsonDeserialize;
+
+@Component
+public class ApplicationSettingsService {
+    private final ReactiveExtensionClient client;
+    private final CallsignService callsigns;
+    private final ApplicationOperations operations;
+    private final AuditWriter audit;
+    private final ApplicationEmailConfiguration emailConfiguration;
+
+    public ApplicationSettingsService(ReactiveExtensionClient client, CallsignService callsigns,
+                                      ApplicationOperations operations, AuditWriter audit,
+                                      ApplicationEmailConfiguration emailConfiguration) {
+        this.client = client;
+        this.callsigns = callsigns;
+        this.operations = operations;
+        this.audit = audit;
+        this.emailConfiguration = emailConfiguration;
+    }
+
+    public record Edit(@JsonDeserialize(using = IntegerInput.class) Long version,
+                       Boolean eyeballEnabled, Boolean qslEnabled,
+                       @JsonDeserialize(using = IntegerInput.class) Long maxEyeballDesigns, Boolean verifyEmailEnabled) { }
+    public record View(String callsignId, long version, boolean eyeballEnabled, boolean qslEnabled,
+                       int maxEyeballDesigns, boolean auditPending, boolean verifyEmailEnabled) { }
+    public enum Kind { EYEBALL, QSL }
+    public record OpenInstance(CallsignInstance instance, int maxEyeballDesigns, boolean verifyEmailEnabled) { }
+
+    public Mono<View> get(Actor actor, String callsignId) {
+        return operations.run(() -> callsigns.requireGrantManager(actor, callsignId)
+            .then(Mono.defer(() -> current(callsignId))).map(ApplicationSettingsService::view));
+    }
+
+    public Mono<View> save(Actor actor, String callsignId, Edit input) {
+        return operations.run(() -> callsigns.requireGrantManager(actor, callsignId).then(Mono.defer(() -> {
+            if (input == null || input.version() == null || input.version() < 0) {
+                throw InputText.invalid("请先读取申请设置的当前版本");
+            }
+            if (input.eyeballEnabled() == null || input.qslEnabled() == null) {
+                throw InputText.invalid("须明确两类申请是否开放");
+            }
+            if (input.verifyEmailEnabled() == null) { throw InputText.invalid("须明确是否启用邮箱验证"); }
+            if (input.maxEyeballDesigns() == null || input.maxEyeballDesigns() < 1
+                || input.maxEyeballDesigns() > Integer.MAX_VALUE) {
+                throw InputText.invalid("眼球申请最多卡款种数须为有效正整数");
+            }
+            return current(callsignId).flatMap(value -> {
+                if (input.version() != version(value)) { throw conflict("申请设置已变化，请重新读取"); }
+                if (value.getPendingAudit() != null) { throw conflict("申请设置审计待补记，请先完成补记"); }
+                var before = value.getSpec();
+                var changes = changes(before, input);
+                if (changes.isEmpty()) { return Mono.just(value); }
+                Mono<Void> ready = input.verifyEmailEnabled() && !before.verifyEmailEnabled()
+                    ? emailConfiguration.requireReady() : Mono.empty();
+                return ready.then(Mono.defer(() -> {
+                    Instant at = Instant.now();
+                    value.setSpec(new ApplicationSettings.Spec(callsignId, input.eyeballEnabled(),
+                        input.qslEnabled(), input.maxEyeballDesigns().intValue(), actor.username(), at,
+                        input.verifyEmailEnabled()));
+                    value.setPendingAudit(new AuditEvent(value.getMetadata().getName() + ":" + UUID.randomUUID(),
+                        at, actor.username(), callsignId, "ApplicationSettings", value.getMetadata().getName(),
+                        "UPDATE", changes));
+                    return operations.write(value.getMetadata().getVersion() == null
+                        ? client.create(value) : client.update(value)).flatMap(this::finishAudit);
+                }));
+            });
+        })).map(ApplicationSettingsService::view));
+    }
+
+    public Mono<View> retryAudit(Actor actor, String callsignId) {
+        return operations.run(() -> callsigns.requireGrantManager(actor, callsignId)
+            .then(Mono.defer(() -> current(callsignId))).flatMap(this::finishAudit).map(ApplicationSettingsService::view));
+    }
+
+    /** Resolves only an explicit instance; default-link resolution belongs to the site settings. */
+    public Mono<OpenInstance> requireOpen(String callsignId, Kind kind) {
+        return operations.run(() -> openWithinOperation(callsignId, kind));
+    }
+
+    /** The submission use case already holds ApplicationOperations; that queue is not reentrant. */
+    Mono<OpenInstance> openWithinOperation(String callsignId, Kind kind) {
+        return client.fetch(CallsignInstance.class, callsignId)
+            .filter(instance -> instance.getSpec().ready() && !instance.getSpec().blocked()
+                && instance.getPendingAudit() == null)
+            .switchIfEmpty(Mono.error(unavailable()))
+            .flatMap(instance -> current(callsignId).flatMap(settings -> {
+                var spec = settings.getSpec();
+                boolean enabled = kind == Kind.EYEBALL ? spec.eyeballEnabled() : spec.qslEnabled();
+                if (!enabled || settings.getPendingAudit() != null) { return Mono.error(unavailable()); }
+                return Mono.just(new OpenInstance(instance, spec.maxEyeballDesigns(), spec.verifyEmailEnabled()));
+            }));
+    }
+
+    private Mono<ApplicationSettings> current(String callsignId) {
+        return client.fetch(ApplicationSettings.class, ApplicationSettings.idFor(callsignId))
+            .switchIfEmpty(Mono.fromSupplier(() -> {
+                var value = new ApplicationSettings();
+                value.setMetadata(RequestIdentity.metadata(ApplicationSettings.idFor(callsignId)));
+                value.setSpec(new ApplicationSettings.Spec(callsignId, false, false, 2, null, null, false));
+                return value;
+            }));
+    }
+
+    private Mono<ApplicationSettings> finishAudit(ApplicationSettings value) {
+        if (value.getPendingAudit() == null) { return Mono.just(value); }
+        return audit.append(value.getPendingAudit()).then(Mono.defer(() -> {
+            value.setPendingAudit(null);
+            return operations.write(client.update(value));
+        })).onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+            "申请设置已保存但审计待完成；请重新读取并补记，完成前公开入口暂不可用", error));
+    }
+
+    private static List<AuditEvent.Change> changes(ApplicationSettings.Spec before, Edit input) {
+        var changes = new ArrayList<AuditEvent.Change>();
+        if (before.eyeballEnabled() != input.eyeballEnabled()) {
+            changes.add(new AuditEvent.Change("eyeballEnabled", Boolean.toString(before.eyeballEnabled()),
+                Boolean.toString(input.eyeballEnabled())));
+        }
+        if (before.qslEnabled() != input.qslEnabled()) {
+            changes.add(new AuditEvent.Change("qslEnabled", Boolean.toString(before.qslEnabled()),
+                Boolean.toString(input.qslEnabled())));
+        }
+        if (before.maxEyeballDesigns() != input.maxEyeballDesigns()) {
+            changes.add(new AuditEvent.Change("maxEyeballDesigns", Integer.toString(before.maxEyeballDesigns()),
+                Long.toString(input.maxEyeballDesigns())));
+        }
+        if (before.verifyEmailEnabled() != input.verifyEmailEnabled()) {
+            changes.add(new AuditEvent.Change("verifyEmailEnabled", Boolean.toString(before.verifyEmailEnabled()),
+                Boolean.toString(input.verifyEmailEnabled())));
+        }
+        return List.copyOf(changes);
+    }
+
+    private static long version(ApplicationSettings value) {
+        return value.getMetadata().getVersion() == null ? 0 : value.getMetadata().getVersion();
+    }
+
+    private static View view(ApplicationSettings value) {
+        var s = value.getSpec();
+        return new View(s.callsignId(), version(value), s.eyeballEnabled(), s.qslEnabled(),
+            s.maxEyeballDesigns(), value.getPendingAudit() != null, s.verifyEmailEnabled());
+    }
+
+    private static ResponseStatusException conflict(String message) {
+        return new ResponseStatusException(HttpStatus.CONFLICT, message);
+    }
+
+    private static ResponseStatusException unavailable() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "此呼号暂未开放这类申请");
+    }
+}

@@ -1,0 +1,40 @@
+{
+  "version": "3.0.0-rc.28",
+  "results": [
+    {
+      "kind": "LIVE",
+      "check": "admin add modal, native lookup, X/Escape/cancel keep and discard, overlay protected, reopen empty",
+      "viewports": [
+        1440,
+        390
+      ],
+      "lookups": 1,
+      "businessWrites": 0
+    },
+    {
+      "kind": "LIVE",
+      "check": "add/save/unchecked lookup use native green primary; eligible lookup and cancel ordinary",
+      "resolvedPrimary": "rgb(76, 203, 160)"
+    },
+    {
+      "kind": "LIVE",
+      "check": "owner exact-username add modal protects unchecked input and reopens empty",
+      "lookups": 1,
+      "haloUserListReads": 0,
+      "businessWrites": 0
+    },
+    {
+      "kind": "FIXTURE GET + INTERCEPTED PUT",
+      "check": "edit modal keeps input and inline 409 error; cannot close while saving",
+      "browserOnlySaveResponses": 1,
+      "forwardedBusinessWrites": 0
+    },
+    {
+      "kind": "FIXTURE GET + INTERCEPTED PUT",
+      "check": "successful edit closes modal and reloads updated list",
+      "browserOnlySaveResponses": 1,
+      "listReads": 2,
+      "forwardedBusinessWrites": 0
+    }
+  ]
+}

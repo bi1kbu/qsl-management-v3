@@ -1,5 +1,5 @@
 import { axiosInstance } from '@halo-dev/api-client'
-import type { cardApi, Card, CardBatch, CardDesign, CardType, Page } from './card-api'
+import type { cardApi, Card, CardDesign, CardType, Page } from './card-api'
 import type { EyeballFields, EyeballKind } from './eyeball-api'
 import type { ReceivedType } from './received-form'
 
@@ -55,9 +55,8 @@ export interface QslReplyInput {
 }
 export interface EyeballReplyInput {
   requestId: string
-  batchId: string
+  cardDesignId: string
   designVersion: number
-  batchVersion: number
   receivedVersion: number
   kind: EyeballKind
   fields: EyeballFields
@@ -67,7 +66,7 @@ export interface EyeballReplyInput {
 export type EyeballReplyDraft = Pick<
   EyeballReplyInput,
   'kind' | 'fields' | 'occasion' | 'reason'
-> & { design: CardDesign; batch: CardBatch }
+> & { design: CardDesign }
 export function commandMustKeepOriginal(wasUncertain: boolean, status: number | undefined) {
   return wasUncertain || status === undefined || status >= 500
 }
@@ -114,6 +113,13 @@ const scope = (callsignId: string) =>
   `/apis/console.api.qsl.halo.run/v1alpha1/instances/${encodeURIComponent(callsignId)}`
 const received = (callsignId: string, id: string) =>
   `${scope(callsignId)}/received-items/${encodeURIComponent(id)}`
+export interface ReceivedCardCandidateFilters {
+  type?: CardType
+  call?: string
+  cardId?: string
+  keyword?: string
+}
+
 export const receivedCardApi = {
   async replyQsl(callsignId: string, id: string, input: QslReplyInput) {
     return (await axiosInstance.post<Card>(`${received(callsignId, id)}/reply-qsl`, input)).data
@@ -136,7 +142,7 @@ export const receivedCardApi = {
     callsignId: string,
     id: string,
     page = 1,
-    filters: { type?: CardType; call?: string; cardId?: string } = {},
+    filters: ReceivedCardCandidateFilters = {},
   ) {
     return (
       await axiosInstance.get<Page<ReceivedCardCandidate>>(

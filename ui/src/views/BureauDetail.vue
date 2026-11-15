@@ -72,7 +72,7 @@ function resetForm(item?: Bureau) {
   form.value = item
     ? {
         name: item.name,
-        country: item.country,
+        country: item.country || '',
         recipient: item.recipient,
         address: item.address,
         postalCode: item.postalCode || '',
@@ -168,6 +168,7 @@ function state() {
     title: item.deleted ? '恢复卡片局？' : '软删除卡片局？',
     description: `${item.name}：${item.deleted ? '保留原ID和原启用状态；恢复后只有启用的卡片局可供新业务选择。' : '退出正常名录和新业务选择；保留原ID、资料及历史寄送快照。'}`,
     confirmText: item.deleted ? '恢复卡片局' : '软删除',
+    confirmType: item.deleted ? 'primary' : 'danger',
     cancelText: '取消',
     showCancel: true,
     onConfirm: () => detail.perform(() => bureauApi.state(item.id, item.version, !item.deleted)),
@@ -227,12 +228,20 @@ function state() {
           </p>
           <dl class="qsl-mb-4 qsl-grid qsl-gap-2 qsl-text-xs qsl-text-gray-500 sm:qsl-grid-cols-2">
             <div>
-              创建人：{{ detail.data.value.createdBy }} ·
-              {{ displayTimeText(displayInstant(detail.data.value.createdAt, timeZone)) }}
+              创建人：{{ detail.data.value.createdBy || '未记录' }} ·
+              {{
+                detail.data.value.createdAt
+                  ? displayTimeText(displayInstant(detail.data.value.createdAt, timeZone))
+                  : '未记录'
+              }}
             </div>
             <div>
-              更新人：{{ detail.data.value.updatedBy }} ·
-              {{ displayTimeText(displayInstant(detail.data.value.updatedAt, timeZone)) }}
+              更新人：{{ detail.data.value.updatedBy || '未记录' }} ·
+              {{
+                detail.data.value.updatedAt
+                  ? displayTimeText(displayInstant(detail.data.value.updatedAt, timeZone))
+                  : '未记录'
+              }}
             </div>
             <div>
               最近核实时间：{{
@@ -248,7 +257,7 @@ function state() {
           >
             <div>
               <dt class="qsl-text-gray-500">国家/地区</dt>
-              <dd>{{ detail.data.value.country }}</dd>
+              <dd>{{ detail.data.value.country || '未记录' }}</dd>
             </div>
             <div>
               <dt class="qsl-text-gray-500">收件名称</dt>
@@ -293,6 +302,7 @@ function state() {
           </form>
           <VButton
             v-if="canManage"
+            :type="detail.data.value.deleted ? 'default' : 'danger'"
             class="qsl-mt-4"
             :disabled="busy || detail.data.value.auditPending || dirty"
             @click="state"

@@ -35,6 +35,8 @@ class StorageWriteGuardTest {
     @ParameterizedTest
     @ValueSource(strings = {
         "/apis/qsl.halo.run/v1alpha1/callsigninstances",
+        "/apis/qsl.halo.run/v1alpha1/applicationsitesettings",
+        "/apis/qsl.halo.run/v1alpha1/applicationsitesettings/application-site-settings",
         "/apis/qsl.halo.run/v1alpha1/callsigngrants/grant-id",
         "/apis/qsl.halo.run/v1alpha1/qsos?watch=true",
         "/apis/qsl.halo.run/v1alpha1/auditdays",
@@ -73,6 +75,50 @@ class StorageWriteGuardTest {
         }).contextWrite(ReactiveSecurityContextHolder.withAuthentication(authentication)).block();
         assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(called).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"})
+    void legacySourceCannotBypassMigrationEvenForSuperuser(String method) {
+        for (String suffix : new String[] {"", "/source-card", "?watch=true"}) {
+            var exchange = MockServerWebExchange.from(MockServerHttpRequest.method(
+                HttpMethod.valueOf(method),
+                "/apis/qsl-management.bi1kbu.com/v1alpha1/card-records" + suffix).build());
+            var authentication = new UsernamePasswordAuthenticationToken("site-admin", null,
+                java.util.List.of(new SimpleGrantedAuthority("super-role")));
+            var called = new AtomicBoolean();
+            guard.filter(exchange, next -> {
+                called.set(true);
+                return Mono.empty();
+            }).contextWrite(ReactiveSecurityContextHolder.withAuthentication(authentication)).block();
+            assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+            assertThat(called).isFalse();
+        }
+    }
+
+    @Test
+    void legacyProtectionDoesNotMatchOtherGroupsOrBlockOptions() {
+        for (String path : new String[] {
+            "/apis/console.api.qsl.halo.run/v1alpha1/migrations/v2",
+            "/apis/qsl-management.bi1kbu.com.example/v1alpha1/records",
+            "/apis/storage.halo.run/v1alpha1/attachments"
+        }) {
+            var called = new AtomicBoolean();
+            var exchange = MockServerWebExchange.from(MockServerHttpRequest.get(path));
+            guard.filter(exchange, next -> {
+                called.set(true);
+                return Mono.empty();
+            }).block();
+            assertThat(called).isTrue();
+        }
+        var called = new AtomicBoolean();
+        var exchange = MockServerWebExchange.from(MockServerHttpRequest.method(HttpMethod.OPTIONS,
+            "/apis/qsl-management.bi1kbu.com/v1alpha1/card-records").build());
+        guard.filter(exchange, next -> {
+            called.set(true);
+            return Mono.empty();
+        }).block();
+        assertThat(called).isTrue();
     }
 
     @Test

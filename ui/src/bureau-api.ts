@@ -17,14 +17,15 @@ export interface BureauInput {
   enabled: boolean
 }
 
-export interface Bureau extends BureauInput {
+export interface Bureau extends Omit<BureauInput, 'country'> {
+  country: string | null
   id: string
   version: number
   deleted: boolean
-  createdBy: string
-  createdAt: string
-  updatedBy: string
-  updatedAt: string
+  createdBy: string | null
+  createdAt: string | null
+  updatedBy: string | null
+  updatedAt: string | null
   auditPending: boolean
   canManage: boolean
 }

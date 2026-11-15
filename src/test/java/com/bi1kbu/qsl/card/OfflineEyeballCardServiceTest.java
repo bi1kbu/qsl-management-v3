@@ -48,7 +48,7 @@ import run.halo.app.infra.utils.JsonUtils;
 class OfflineEyeballCardServiceTest {
     private static final String INSTANCE = "instance-a";
     private static final String EXCHANGE = "offline-a";
-    private static final String BATCH = "batch-a";
+    private static final String DESIGN = "design-a";
     private static final Instant AT = Instant.parse("2026-10-26T01:00:00Z");
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
     private final CallsignService callsigns = mock(CallsignService.class);
@@ -116,13 +116,10 @@ class OfflineEyeballCardServiceTest {
             .thenAnswer(call -> Mono.fromSupplier(() -> count(call.getArgument(1))));
         var design = new CardDesign();
         design.setMetadata(RequestIdentity.metadata("design-a"));
-        design.setSpec(new CardDesign.Spec(INSTANCE, "眼球兼用卡", CardDesign.Purpose.BOTH,
-            null, true, false, "alice", AT, "alice", AT));
-        var batch = new CardBatch();
-        batch.setMetadata(RequestIdentity.metadata(BATCH));
-        batch.setSpec(new CardBatch.Spec(INSTANCE, "design-a", "共用批次", 20, 18, "alice", AT, "alice", AT));
-        when(stock.forNewCard(INSTANCE, BATCH, 11L, 12L, Card.Type.EYEBALL_OFFLINE))
-            .thenReturn(Mono.just(new StockService.CardStock(batch, design)));
+        design.setSpec(new CardDesign.Spec(INSTANCE, "眼球兼用卡", new CardDesign.Usages(true, true, true),
+            null, true, false, 1L, 180L, "alice", AT, "alice", AT));
+        when(stock.forNewCard(INSTANCE, DESIGN, 11L, Card.Type.EYEBALL_OFFLINE))
+            .thenReturn(Mono.just(new StockService.CardStock(design)));
         when(client.create(any(Card.class))).thenAnswer(call -> Mono.fromSupplier(() -> persist(call.getArgument(0), 1L)));
         when(client.update(any(Card.class))).thenAnswer(call -> Mono.fromSupplier(() -> {
             Card card = call.getArgument(0);
@@ -147,7 +144,7 @@ class OfflineEyeballCardServiceTest {
         assertThat(service.eyeballSummary(alice, INSTANCE, EXCHANGE).block())
             .isEqualTo(new CardModels.EyeballCardSummary(EXCHANGE, 3, 2, 1, 0, 0, 0));
         assertThat(JsonUtils.objectToJson(exchanges.get(EXCHANGE))).isEqualTo(JsonUtils.objectToJson(sourceBefore));
-        verify(stock, org.mockito.Mockito.times(3)).forNewCard(INSTANCE, BATCH, 11L, 12L, Card.Type.EYEBALL_OFFLINE);
+        verify(stock, org.mockito.Mockito.times(3)).forNewCard(INSTANCE, DESIGN, 11L, Card.Type.EYEBALL_OFFLINE);
         verify(client, never()).create(any(Parcel.class));
         verify(client, never()).update(any(EyeballExchange.class));
         verify(client, never()).fetch(eq(Qso.class), anyString());
@@ -191,6 +188,24 @@ class OfflineEyeballCardServiceTest {
             .isEqualTo(new CardModels.EyeballCardSummary(EXCHANGE, 0, 0, 0, 0, 1, 0));
         assertStatus(409, () -> service.recordHandover(alice, INSTANCE, released.cardId(),
             change(released.version(), Card.HandoverStatus.UNKNOWN)).block());
+    }
+
+    @Test
+    void verifyingUnknownHistoricalHandoverDoesNotInventPreviousActorOrTime() {
+        var created = create();
+        var stored = cards.get(created.cardId());
+        stored.setHandover(new Card.Handover(Card.HandoverStatus.UNKNOWN, null, null, null, null));
+        var confirmed = service.recordHandover(alice, INSTANCE, created.cardId(),
+            change(created.version(), Card.HandoverStatus.NOT_HANDED_OVER)).block();
+        assertThat(confirmed.handover().status()).isEqualTo(Card.HandoverStatus.NOT_HANDED_OVER);
+        assertThat(confirmed.handover().actor()).isEqualTo("alice");
+        assertThat(confirmed.handover().at()).isNotNull();
+        var event = events.values().stream().filter(value -> value.action().equals("RECORD_HANDOVER")).findFirst().orElseThrow();
+        assertThat(event.changes()).filteredOn(value -> value.field().equals("handover.at"))
+            .singleElement().satisfies(value -> {
+                assertThat(value.before()).isNull();
+                assertThat(value.after()).isEqualTo(confirmed.handover().at().toString());
+            });
     }
 
     @Test
@@ -333,7 +348,7 @@ class OfflineEyeballCardServiceTest {
             .thenReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN)));
         assertStatus(403, () -> service.recordHandover(alice, INSTANCE, card.cardId(), hand(card.version())).block());
         var originalSpec = cards.get(card.cardId()).getSpec();
-        cards.get(card.cardId()).setSpec(new Card.Spec("instance-b", originalSpec.cardDesignId(), originalSpec.batchId(),
+        cards.get(card.cardId()).setSpec(new Card.Spec("instance-b", originalSpec.cardDesignId(),
             originalSpec.designName(), originalSpec.qsoSnapshots(), originalSpec.stage(), false, false, null, null,
             "alice", AT, "alice", AT));
         assertStatus(404, () -> service.recordHandover(bob, INSTANCE, card.cardId(), hand(card.version())).block());
@@ -367,13 +382,13 @@ class OfflineEyeballCardServiceTest {
         var states = Map.of(CardQuery.Delivery.OFFLINE_PENDING, waiting.cardId(),
             CardQuery.Delivery.OFFLINE_UNKNOWN, unknown.cardId(), CardQuery.Delivery.HANDED_OVER, handed.cardId());
         states.forEach((state, id) -> {
-            var query = CardQuery.of(null, null, null, null, state.name(), 1, 1, "EYEBALL_OFFLINE", EXCHANGE);
+            var query = CardQuery.of(null, null, null, state.name(), 1, 1, "EYEBALL_OFFLINE", EXCHANGE);
             var result = service.list(alice, INSTANCE, query).block();
             assertThat(result.total()).isEqualTo(1);
             assertThat(result.items()).extracting(CardModels.CardListItem::cardId).containsExactly(id);
             assertThat(result.items().getFirst().delivery()).isEqualTo(state);
         });
-        assertThat(service.list(alice, INSTANCE, CardQuery.of(null, null, null, null, "UNPACKED", 1, 20,
+        assertThat(service.list(alice, INSTANCE, CardQuery.of(null, null, null, "UNPACKED", 1, 20,
             "EYEBALL_OFFLINE", EXCHANGE)).block().total()).isZero();
     }
 
@@ -436,7 +451,7 @@ class OfflineEyeballCardServiceTest {
         return new CardModels.ChangeHandover(version, status, null, null);
     }
     private static CardModels.CreateEyeball request() {
-        return new CardModels.CreateEyeball(UUID.randomUUID().toString(), BATCH, EXCHANGE, 7L, 11L, 12L);
+        return new CardModels.CreateEyeball(UUID.randomUUID().toString(), DESIGN, EXCHANGE, 7L, 11L);
     }
     private Card persist(Card value, long version) {
         value.getMetadata().setVersion(version);

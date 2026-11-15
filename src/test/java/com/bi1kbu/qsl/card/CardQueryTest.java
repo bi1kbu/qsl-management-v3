@@ -3,6 +3,9 @@ package com.bi1kbu.qsl.card;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.bi1kbu.qsl.eyeball.EyeballFields;
+import com.bi1kbu.qsl.qso.QsoFields;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -11,45 +14,76 @@ import org.springframework.web.server.ResponseStatusException;
 class CardQueryTest {
     @Test
     void optionalExactFiltersAndPageAreParsed() {
-        var query = CardQuery.of(" design-a ", " batch-a ", "MADE", "false", 2, 100);
+        var query = CardQuery.of(" design-a ", "MADE", "false", 2, 100);
         assertThat(query.cardDesignId()).isEqualTo("design-a");
-        assertThat(query.batchId()).isEqualTo("batch-a");
         assertThat(query.stage()).isEqualTo(Card.Stage.MADE);
         assertThat(query.released()).isFalse();
         assertThat(query.delivery()).isNull();
         assertThat(query.page()).isEqualTo(2);
         assertThat(query.size()).isEqualTo(100);
-        assertThat(CardQuery.of(null, null, "CREATION", "true", 1, 20).released()).isTrue();
-        assertThat(CardQuery.of(null, null, "MADE", null, 1, 20).stage()).isEqualTo(Card.Stage.MADE);
+        assertThat(CardQuery.of(null, "CREATION", "true", 1, 20).released()).isTrue();
+        assertThat(CardQuery.of(null, "MADE", null, 1, 20).stage()).isEqualTo(Card.Stage.MADE);
         assertThat(CardQuery.page(1, 20).stage()).isNull();
         assertThat(CardQuery.page(1, 20).released()).isNull();
+    }
+
+    @Test
+    void keywordIsOptionalTrimmedAndBounded() {
+        assertThat(CardQuery.of(null, null, null, null, 1, 20, null, null, "  ").keyword()).isNull();
+        var limit = "x".repeat(253);
+        assertThat(CardQuery.of(null, null, null, null, 1, 20, null, null, " " + limit + " ").keyword())
+            .isEqualTo(limit);
+        invalid(() -> CardQuery.of(null, null, null, null, 1, 20, null, null, limit + "x"));
+        invalid(() -> CardQuery.of(null, null, null, null, 1, 20, null, null, "A\0B"));
+    }
+
+    @Test
+    void keywordCanFindEitherCallOnEverySnapshotWithoutCrossingFieldBoundaries() {
+        var card = new Card();
+        card.setSpec(new Card.Spec("instance", "design", "设计",
+            List.of(snapshot("first", "BI1FIRST/P", "BG1FIRST"), snapshot("next", "BI1NEXT", "BG1NEXT/Q"),
+                snapshot("historical", null, "BG1NEXT/Q")), Card.Stage.CREATION, false, false,
+            null, null, null, null, null, null));
+        assertThat(CardQuery.snapshotCallsigns(card)).contains("BI1FIRST/P", "BG1FIRST", "BI1NEXT", "BG1NEXT/Q")
+            .doesNotContain("FIRST/PBG1FIRST", "FIRSTBI1NEXT", "NEXTBG1NEXT", "null");
+        assertThat(ReceivedCardLinks.searchableCalls(card)).isEqualTo("BG1FIRST\0BG1NEXT/Q");
+        card.setEyeball(new Card.EyeballSnapshot("exchange", new EyeballFields("BI1EYE/P", "BG1EYE",
+            "2026-11-05", "12:00", null, null)));
+        assertThat(CardQuery.snapshotCallsigns(card)).contains("BI1EYE/P", "BG1EYE")
+            .doesNotContain("EYE/PBG1EYE", "BI1FIRST");
+        assertThat(ReceivedCardLinks.searchableCalls(card)).isEqualTo("BG1EYE");
+    }
+
+    private static Card.QsoSnapshot snapshot(String id, String station, String call) {
+        return new Card.QsoSnapshot(id, null, new QsoFields(null, null, station, call, null, null, null,
+            null, null, null, null, null, null, null, null, null, null, null, null, null, null), null);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"", "made", "PACKED", " CREATION", "MADE "})
     void invalidStageIsBadRequest(String stage) {
-        invalid(() -> CardQuery.of(null, null, stage, null, 1, 20));
+        invalid(() -> CardQuery.of(null, stage, null, 1, 20));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"", "TRUE", "0", " true", "false "})
     void invalidReleasedIsBadRequest(String released) {
-        invalid(() -> CardQuery.of(null, null, null, released, 1, 20));
+        invalid(() -> CardQuery.of(null, null, released, 1, 20));
     }
 
     @Test
     void deliveryAcceptsOnlyEstablishedStates() {
         for (var delivery : CardQuery.Delivery.values()) {
-            assertThat(CardQuery.of(null, null, null, null, delivery.name(), 1, 20).delivery())
+            assertThat(CardQuery.of(null, null, null, delivery.name(), 1, 20).delivery())
                 .isEqualTo(delivery);
         }
-        assertThat(CardQuery.of(null, null, null, null, null, 1, 20).delivery()).isNull();
+        assertThat(CardQuery.of(null, null, null, null, 1, 20).delivery()).isNull();
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"", "unpacked", "PACKED", " UNPACKED", "RECEIVED ", "RETURNED"})
     void invalidDeliveryIsBadRequest(String delivery) {
-        invalid(() -> CardQuery.of(null, null, null, null, delivery, 1, 20));
+        invalid(() -> CardQuery.of(null, null, null, delivery, 1, 20));
     }
 
     @Test
@@ -57,8 +91,7 @@ class CardQueryTest {
         invalid(() -> CardQuery.page(0, 20));
         invalid(() -> CardQuery.page(1, 0));
         invalid(() -> CardQuery.page(1, 101));
-        invalid(() -> CardQuery.of("a".repeat(129), null, null, null, 1, 20));
-        invalid(() -> CardQuery.of(null, "b".repeat(129), null, null, 1, 20));
+        invalid(() -> CardQuery.of("a".repeat(129), null, null, 1, 20));
     }
 
     private static void invalid(Runnable action) {

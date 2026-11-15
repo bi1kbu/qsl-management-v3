@@ -87,4 +87,11 @@ it('眼球卡用独立卡面完整呼号建议收件主体，地点留言不作�
   })
   card.eyeball.fields.call = 'JA1/BI1ABC'
   expect(parcelCardHints(card).recipientCallsign).toBe('')
+  card.eyeball.fields.call = null
+  expect(parcelCardHints(card)).toEqual({
+    callsignStatus: 'MISSING',
+    fullCallsign: '',
+    recipientCallsign: '',
+    addressCandidates: [],
+  })
 })

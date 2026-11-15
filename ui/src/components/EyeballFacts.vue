@@ -8,8 +8,8 @@ const { timeZone } = useTimeDisplay()
 </script>
 <template>
   <VDescription>
-    <VDescriptionItem label="我方完整呼号" :content="fields.stationCallsign" />
-    <VDescriptionItem label="对方完整呼号" :content="fields.call" />
+    <VDescriptionItem label="我方完整呼号" :content="fields.stationCallsign ?? '未记录'" />
+    <VDescriptionItem label="对方完整呼号" :content="fields.call ?? '未记录'" />
     <VDescriptionItem
       label="交换时间"
       :content="displayTimeText(displayQsoTime(fields.exchangeDate, fields.exchangeTime, timeZone))"

@@ -6,6 +6,7 @@ export function parcelFilters(query: LocationQuery, crossInstance = false): Parc
     typeof query[key] === 'string' ? (query[key] as string) : undefined
   return {
     ...(crossInstance && value('senderId') ? { senderId: value('senderId') } : {}),
+    keyword: value('keyword'),
     recipientCallsign: value('recipientCallsign'),
     route:
       value('route') === 'DIRECT' || value('route') === 'BUREAU'
@@ -26,6 +27,7 @@ export function parcelListQuery(query: LocationQuery, callsignId?: string) {
   for (const key of [
     'page',
     'pending',
+    'keyword',
     'senderId',
     'recipientCallsign',
     'route',

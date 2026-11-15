@@ -1,0 +1,317 @@
+{
+  "recordedDate": "2026-11-15",
+  "scope": "ACTUAL_2_3_35_TO_3_0_MIGRATION_ON_ISOLATED_8097_COPY_WITH_RESTART_RESUME_AND_POSTAL_CONTINUATION",
+  "source": {
+    "pluginVersion": "2.3.35",
+    "archiveSha256": "1b4a23f09b132492053c688e2a6206d6ead6f7d17ff384ab580925bb889b91b3",
+    "originalArchiveUnchanged": true,
+    "oldObjects": 3309,
+    "sourceObjectsArchivedExcludingLogs": 1459,
+    "originalStorageVersionDifferencesFromNativeRestore": 323,
+    "postRestoreBaselineOldBytesAndVersionsUnchanged": true
+  },
+  "environment": {
+    "base": "http://127.0.0.1:8097",
+    "haloVersion": "2.27.2",
+    "mysqlVersion": "8.4.13",
+    "pluginVersion": "3.0.0-rc.40",
+    "ordinaryArtifact": "qsl-management-3.0.0-rc.40.jar",
+    "artifactSha256": "267dd7d06989e359cd9f250fa867008519507d98f33995a99538c8a279c4158e",
+    "dependentGardMapEnabled": false,
+    "productionSourceModified": false,
+    "formalReleasePublished": false
+  },
+  "decisions": {
+    "serverTimeZone": "Asia/Shanghai",
+    "browserTimeZone": "Asia/Shanghai",
+    "browserTimeZoneActuallyRead": true,
+    "reviewedMultipleCandidateLinks": 30,
+    "automaticUniqueLinks": 178,
+    "optionalMissingQsoStationCallsignBulkFilled": false,
+    "stockFloorAdjustments": [
+      {
+        "designName": "202102",
+        "total": 1,
+        "available": 0
+      },
+      {
+        "designName": "202603",
+        "total": 175,
+        "available": 0
+      }
+    ],
+    "stockAdjustmentsArePhysicalCounts": false
+  },
+  "build": {
+    "passed": true,
+    "log": "build/fut07-rc40-full.log",
+    "javaTests": 3334,
+    "javaPassed": 3330,
+    "javaFailures": 0,
+    "javaErrors": 0,
+    "javaSkipped": 4,
+    "skipReason": "Four Windows symbolic-link capability tests",
+    "privateRealFixtureTestsExecuted": 4,
+    "haloTestSourcesCompiled": true,
+    "uiTestFiles": 51,
+    "uiPassed": 348,
+    "uiChecksActuallyExecuted": true,
+    "uiBuildTaskUpToDate": true,
+    "uiFormatTypesAndSharedConventionsPassed": true,
+    "cardSchemaFocusedTestsPassed": 10,
+    "frozenTargetsOfflineSchemaValidated": 1248
+  },
+  "lifecycle": {
+    "initialSchemaFailure": {
+      "state": "PAUSED",
+      "stage": "WRITE",
+      "errorType": "SchemaViolationException",
+      "itemStates": {
+        "WRITTEN": 551,
+        "PENDING": 696,
+        "WRITING": 1
+      },
+      "affectedCardsWithUnknownProductionMethod": 359,
+      "frozenPlanChangedForFix": false,
+      "partialBusinessDeletedOrRecreated": false
+    },
+    "manualContinueBeforeRestart": {
+      "state": "RUNNING",
+      "completed": 551,
+      "total": 1248
+    },
+    "actualRestartDuringRun": {
+      "observedState": "PAUSED",
+      "completed": 551,
+      "total": 1248,
+      "maintaining": true,
+      "businessHttpStatus": 503,
+      "automaticResume": false
+    },
+    "manualContinueAfterRestart": {
+      "state": "RUNNING",
+      "completed": 551,
+      "total": 1248
+    },
+    "final": {
+      "state": "COMPLETED",
+      "completed": 1248,
+      "total": 1248,
+      "maintaining": false,
+      "completionAuditCount": 1
+    },
+    "restartAfterCompletion": {
+      "sameHaloContainer": true,
+      "beforeStartedAt": "2026-11-15T12:47:21.541822461Z",
+      "afterStartedAt": "2026-11-15T12:52:07.363197928Z",
+      "startupChanged": true,
+      "completedStateRetained": true,
+      "maintenanceHeld": false
+    }
+  },
+  "initialCompletionCheckPreserved": {
+    "recordedAt": "2026-11-15T12:50:03.804635+00:00",
+    "privateFile": "migration-verify-after-completion.json",
+    "summary": {
+      "passed": false,
+      "stage": "completed-migration",
+      "oldExactCount": 3309,
+      "oldChanges": {
+        "missing": 0,
+        "added": 0,
+        "changed": 0
+      },
+      "targetCounts": {
+        "CallsignInstance": 1,
+        "Activity": 1,
+        "SharedProfile": 200,
+        "Bureau": 4,
+        "EquipmentModel": 21,
+        "CardDesign": 8,
+        "CardDesignOrder": 1,
+        "Qso": 315,
+        "Card": 374,
+        "ReceivedItem": 280,
+        "CardApplication": 43
+      },
+      "exactTargets": 1248,
+      "sourceArchiveCount": 1459,
+      "inventoryDesigns": 8,
+      "occupiedCards": 374,
+      "reservedCards": 0,
+      "availableCards": 782,
+      "receivedLinks": 208,
+      "selectedLinks": 30,
+      "uniqueLinks": 178,
+      "receivedSequenceFloor": 282,
+      "nextReceivedSequence": 283,
+      "backendOnlyApplications": 43,
+      "applicationStates": {
+        "COMPLETED": 42,
+        "REJECTED": 1
+      },
+      "notificationChanges": {
+        "missing": 2,
+        "added": 3,
+        "changed": 13
+      },
+      "completionAuditCount": 1,
+      "issues": {
+        "NATIVE_NOTIFICATION_OBJECTS_CHANGED": 1
+      },
+      "scope": "Read-only storage evidence; no login, allocation, business mutation or mail operation"
+    },
+    "interpretation": "All target/source/inventory/link checks passed; the original whole-host notification fingerprint assumption alone failed. This evidence was not overwritten."
+  },
+  "finalReadOnlyCheckBeforeBusinessContinuation": {
+    "recordedAt": "2026-11-15T13:01:16.851883+00:00",
+    "privateFile": "migration-verify-after-restart.json",
+    "summary": {
+      "passed": true,
+      "stage": "completed-migration",
+      "oldExactCount": 3309,
+      "oldChanges": {
+        "missing": 0,
+        "added": 0,
+        "changed": 0
+      },
+      "targetCounts": {
+        "CallsignInstance": 1,
+        "Activity": 1,
+        "SharedProfile": 200,
+        "Bureau": 4,
+        "EquipmentModel": 21,
+        "CardDesign": 8,
+        "CardDesignOrder": 1,
+        "Qso": 315,
+        "Card": 374,
+        "ReceivedItem": 280,
+        "CardApplication": 43
+      },
+      "exactTargets": 1248,
+      "sourceArchiveCount": 1459,
+      "inventoryDesigns": 8,
+      "occupiedCards": 374,
+      "reservedCards": 0,
+      "availableCards": 782,
+      "receivedLinks": 208,
+      "selectedLinks": 30,
+      "uniqueLinks": 178,
+      "receivedSequenceFloor": 282,
+      "nextReceivedSequence": 283,
+      "backendOnlyApplications": 43,
+      "applicationStates": {
+        "COMPLETED": 42,
+        "REJECTED": 1
+      },
+      "notificationChanges": {
+        "missing": 2,
+        "added": 4,
+        "changed": 13
+      },
+      "notificationEvidence": {
+        "migrationNotificationCheckPassed": true,
+        "applicationSubscriptions": 0,
+        "applicationReasons": 0,
+        "currentReasonObjects": 0,
+        "legacyQslSubscriptions": 53,
+        "unchangedLegacyQslSubscriptions": 53,
+        "classifiedHostChanges": {
+          "coreNewDeviceLoginNotifications": 2,
+          "bundledQslNotificationDefinitions": 4,
+          "hostDefinitionMetadataVersionOnly": 9,
+          "coreDefaultSubscriptions": 2
+        },
+        "removedHostSubscriptionsWithUnavailableBaselineBody": 2,
+        "wholeHostNotificationNamespaceUnchanged": false,
+        "limitation": "Baseline saved fingerprints only; removed host subscription reason types cannot be reconstructed. Consumed transient Reasons and external email delivery are not a historical delivery ledger."
+      },
+      "completionAuditCount": 1,
+      "issues": {},
+      "scope": "Read-only storage evidence; no login, allocation, business mutation or mail operation"
+    },
+    "comparisonExcludesOnlyHaloMetadataFields": [
+      "metadata.version",
+      "metadata.creationTimestamp"
+    ],
+    "explicitNullAndAbsenceRemainDistinct": true
+  },
+  "attachments": {
+    "after-completion": {
+      "recordedAt": "2026-11-15T12:50:06.577655+00:00",
+      "summary": {
+        "passed": true,
+        "stage": "original-local-attachments",
+        "expectedLocalFiles": 351,
+        "matchingSha256": 351,
+        "missing": 0,
+        "changed": 0,
+        "additionalLocalFiles": 2,
+        "sameHaloProcessDuringRead": true,
+        "originalArchiveUnchanged": true,
+        "externalFilesNotFetched": true,
+        "scope": "Read-only original file hashes; not business or migration-completion validation"
+      }
+    },
+    "after-restart": {
+      "recordedAt": "2026-11-15T12:53:37.074229+00:00",
+      "summary": {
+        "passed": true,
+        "stage": "original-local-attachments",
+        "expectedLocalFiles": 351,
+        "matchingSha256": 351,
+        "missing": 0,
+        "changed": 0,
+        "additionalLocalFiles": 2,
+        "sameHaloProcessDuringRead": true,
+        "originalArchiveUnchanged": true,
+        "externalFilesNotFetched": true,
+        "scope": "Read-only original file hashes; not business or migration-completion validation"
+      }
+    }
+  },
+  "browser": {
+    "completed1248Of1248Observed": true,
+    "cardsAfterMigrationObserved": true,
+    "privateScreenshots": [
+      "migration-complete.jpg",
+      "cards-after-migration.jpg"
+    ],
+    "postalContinuationWasVerifiedByNormalHttpAndReadback": true
+  },
+  "postalContinuation": {
+    "passed": true,
+    "selectedCards": 2,
+    "commands": 3,
+    "idempotentReplays": 3,
+    "rejectedConfirmedRecall": 409,
+    "postalAudits": 3,
+    "oldChanges": 0,
+    "inventoryChanges": 0,
+    "cardContentChanges": 0,
+    "parcelCount": 0,
+    "notificationChanges": 0,
+    "startedAt": "2026-11-15T13:02:07.838152+00:00",
+    "finishedAt": "2026-11-15T13:02:24.857392+00:00",
+    "scope": "Normal business operations after the final exact migration comparison; only two cards postal workflow fields and related audit entries changed."
+  },
+  "notificationBoundary": {
+    "applicationSideEffectChecksPassed": true,
+    "hostNamespaceUnchanged": false,
+    "removedHostSubscriptionTypesUnreconstructable": 2,
+    "actualMailDeliveryTested": false,
+    "testToolsRequestedActualMail": false,
+    "hostIsolationAndDisabledNotifierBoundaryRetained": true,
+    "limitation": "Fingerprints cannot recover two deleted baseline subscription bodies. Current transient Reasons and stored notifications are not a complete historical delivery ledger."
+  },
+  "limitations": [
+    "Only the supplied 2.3.35 source has this actual migration evidence.",
+    "All 43 real applications are ended (42 completed, 1 rejected); unfinished legacy application reservation and card-combination continuation have automated coverage only.",
+    "Received sequence floor 282 and computed next 283 were verified; a new number was not actually allocated.",
+    "Shared-role and narrow-screen scenarios were not exercised in this live run.",
+    "GardMap remains disabled in the copy; compatibility with 3.0 was not verified.",
+    "No real email-delivery test and no formal release."
+  ],
+  "privateEvidenceDirectory": ".dev/fut07-live-20261115",
+  "publicEvidenceContainsSourceBodiesCredentialsOrPersonalData": false
+}

@@ -11,10 +11,10 @@ describe('bundled workflow manual', () => {
   it('includes every scenario once and keeps all chapter links usable', () => {
     const chapters = readManual(source)
     const html = chapters.map((chapter) => chapter.html).join('\n')
-    expect(chapters).toHaveLength(15)
+    expect(chapters).toHaveLength(16)
     expect(new Set(chapters.map((chapter) => chapter.id)).size).toBe(chapters.length)
     const scenarios = [...source.matchAll(/^### (\d+\.\d+ .+)$/gm)].map((match) => match[1])
-    expect(scenarios).toHaveLength(36)
+    expect(scenarios).toHaveLength(42)
     for (const scenario of scenarios) expect(html.split(`<h3>${scenario}</h3>`)).toHaveLength(2)
     for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
       expect(chapters.some((chapter) => `#${chapter.id}` === decodeURIComponent(href))).toBe(true)

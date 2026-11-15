@@ -5,6 +5,7 @@ export interface QsoFilters {
   band: string
   mode: string
   call: string
+  keyword: string
   deleted: boolean
 }
 
@@ -22,6 +23,7 @@ export function qsoFiltersFromQuery(query: Query): QsoFilters {
     band: singleString(query.qsoBand),
     mode: singleString(query.qsoMode),
     call: singleString(query.qsoCall),
+    keyword: singleString(query.qsoKeyword),
     deleted: query.qsoDeleted === 'true',
   }
 }
@@ -43,7 +45,7 @@ export function qsoRangeError({ from, to }: Pick<QsoFilters, 'from' | 'to'>): st
   return ''
 }
 
-export function qsoRequest(filters: QsoFilters, page: number) {
+export function qsoFilterParams(filters: QsoFilters) {
   return {
     from: filters.from || undefined,
     to: filters.to || undefined,
@@ -51,9 +53,12 @@ export function qsoRequest(filters: QsoFilters, page: number) {
     band: filters.band || undefined,
     mode: filters.mode || undefined,
     call: filters.call.trim() || undefined,
-    page,
-    size: 20,
+    keyword: filters.keyword.trim() || undefined,
   }
+}
+
+export function qsoRequest(filters: QsoFilters, page: number) {
+  return { ...qsoFilterParams(filters), page, size: 20 }
 }
 
 export function qsoRouteQuery(
@@ -72,6 +77,7 @@ export function qsoRouteQuery(
     qsoBand: filters.band || undefined,
     qsoMode: filters.mode || undefined,
     qsoCall: filters.call || undefined,
+    qsoKeyword: filters.keyword || undefined,
     qsoDeleted: filters.deleted ? 'true' : undefined,
   }
 }

@@ -6,6 +6,8 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.yaml.snakeyaml.Yaml;
 
 class RoleTemplatesTest {
@@ -48,6 +50,12 @@ class RoleTemplatesTest {
         assertThat(allows(operator, "instances/cards/qsos", "update")).isTrue();
         assertThat(allows(operator, "instances/cards/note", "get")).isTrue();
         assertThat(allows(operator, "instances/cards/note", "update")).isTrue();
+        // Native routing exposes the entry; each action still rechecks its current P03 authority.
+        for (var resource : List.of("instances/cards/postal-receipt", "instances/cards/postal-recall",
+            "instances/cards/cancel-postal-recall")) {
+            assertThat(allows(operator, resource, "create")).as(resource).isTrue();
+            assertThat(allows(templates().get(2), resource, "create")).as(resource).isFalse();
+        }
         for (var resource : List.of("instances/card-builds", "instances/card-builds/items")) {
             assertThat(allows(operator, resource, "get")).as(resource).isTrue();
         }
@@ -55,13 +63,17 @@ class RoleTemplatesTest {
             "instances/card-builds/continue")) {
             assertThat(allows(operator, resource, "create")).as(resource).isTrue();
         }
-        for (var resource : List.of("instances/carddesigns", "instances/cardbatches", "instances/carddesign-order")) {
+        for (var resource : List.of("instances/carddesigns", "instances/carddesign-order")) {
             assertThat(allows(operator, resource, "update")).as(resource).isTrue();
         }
-        for (var resource : List.of("instances/carddesigns/soft-delete", "instances/cardbatches/soft-delete")) {
+        for (var resource : List.of("instances/carddesigns/soft-delete")) {
             assertThat(allows(operator, resource, "create")).as(resource).isTrue();
         }
         assertThat(allows(operator, "instances/carddesign-order", "get")).isTrue();
+        for (var verb : List.of("get", "list", "create", "update", "delete")) {
+            assertThat(allows(operator, "instances/cardbatches", verb)).isFalse();
+            assertThat(allows(operator, "instances/cardbatches/soft-delete", verb)).isFalse();
+        }
         for (var resource : List.of("instances", "instances/complete", "instances/audit",
             "instances/audit-pending", "instances/grants", "instances/grant-target")) {
             assertThat(allows(operator, resource, "create")).as(resource).isFalse();
@@ -89,6 +101,30 @@ class RoleTemplatesTest {
             }
         }
         assertThat(allows(receipt, "instances", "list")).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"send", "verify"})
+    void publicEmailVerificationUsesOnlyTheNamedNativeSubresourceCreateRule(String action) throws IOException {
+        var role = templates().stream()
+            .filter(value -> "qsl-management-public-applications".equals(((Map<?, ?>) value.get("metadata")).get("name")))
+            .findFirst().orElseThrow();
+        // Halo RequestInfoFactory: POST /public-applications/email/{action} is a resource request,
+        // with name=email and subresource=action. Unlike /public-applications/entry, an exact
+        // nonResourceURL cannot authorize this path (Halo v2.23.2 RequestInfoFactory).
+        var rules = ((List<?>) role.get("rules")).stream().map(value -> (Map<?, ?>) value).toList();
+        var matching = rules.stream().filter(rule -> rule.get("resources") instanceof List<?> resources
+            && resources.contains("public-applications/" + action)).toList();
+        assertThat(matching).singleElement().satisfies(rule -> {
+            assertThat(rule.get("apiGroups")).isEqualTo(List.of("api.qsl.halo.run"));
+            assertThat(rule.get("resourceNames")).isEqualTo(List.of("email"));
+            assertThat(rule.get("verbs")).isEqualTo(List.of("create"));
+            assertThat(rule.get("nonResourceURLs")).isNull();
+        });
+        assertThat(rules.stream().filter(rule -> rule.get("nonResourceURLs") instanceof List<?>)
+            .flatMap(rule -> ((List<?>) rule.get("nonResourceURLs")).stream()).map(Object::toString))
+            .noneMatch(path -> path.endsWith("/public-applications/email/" + action));
+        assertThat(allows(role, "public-applications", "create")).isFalse();
     }
 
     private static List<Map<?, ?>> templates() throws IOException {

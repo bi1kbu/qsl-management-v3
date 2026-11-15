@@ -155,7 +155,27 @@ class ParcelMultiServiceTest {
         service.confirm(access(sent, ownX.groupId())).block();
         var current = service.status(admin, null, sent.parcelId()).block();
         assertThat(current.groups()).filteredOn(group -> group.receipt() != null).extracting(ParcelModels.GroupView::groupId).containsExactly(ownX.groupId());
-        assertThat(service.list(admin, null, 1, 20, null, null, null, true, "PARTIAL", null, null, false).block().total()).isEqualTo(1);
+        assertThat(service.list(admin, null, 1, 20, null, null, null, true, "PARTIAL", null, null, null, false).block().total()).isEqualTo(1);
+    }
+
+    @Test
+    void recipientSearchOnlyMatchesVisibleGroupsAndCombinesWithExactRecipientBeforePaging() {
+        var parcel = mixed(); // Only instance a has BG4Y in this mixed parcel.
+        var page = service.list(alice, "a", 1, 1, null, "BG4Y", null, null, null, null, null, "g4y", false).block();
+        assertThat(page.total()).isEqualTo(1);
+        assertThat(page.items()).extracting(ParcelModels.ParcelSummary::parcelId).containsExactly(parcel.parcelId());
+        assertThat(service.list(alice, "a", 2, 1, null, null, null, null, null, null, null, "g4y", false)
+            .block().items()).isEmpty();
+        assertThat(service.list(admin, "b", 1, 10, null, null, null, null, null, null, null, "g4y", false)
+            .block().total()).isZero();
+        assertThat(service.list(admin, null, 1, 10, "b", null, null, null, null, null, null, "g4y", false)
+            .block().total()).isZero();
+        assertThat(service.list(admin, null, 1, 10, null, "BG4X", null, null, null, null, null, "g4y", false)
+            .block().total()).isZero();
+        assertThat(service.list(admin, null, 1, 10, null, null, null, null, null, null, null, " ", false)
+            .block().total()).isEqualTo(1);
+        status(400, () -> service.list(alice, "a", 1, 10, null, null, null, null, null, null, null,
+            "a".repeat(254), false).block());
     }
 
     @Test
@@ -460,7 +480,7 @@ class ParcelMultiServiceTest {
 
     private void qslCall(String id, String call) {
         var card = cards.get(id); var s = card.getSpec();
-        card.setSpec(new Card.Spec(s.callsignId(), s.cardDesignId(), s.batchId(), s.designName(), List.of(snapshot(id, call)),
+        card.setSpec(new Card.Spec(s.callsignId(), s.cardDesignId(), s.designName(), List.of(snapshot(id, call)),
             s.stage(), s.released(), s.deleted(), s.release(), s.deletion(), s.createdBy(), s.createdAt(), s.updatedBy(), s.updatedAt()));
     }
     private void eyeCall(String id, String call) {
@@ -581,7 +601,7 @@ class ParcelMultiServiceTest {
     private Card card(String id) {
         var card = new Card(); card.setMetadata(RequestIdentity.metadata(id)); card.getMetadata().setVersion(1L);
         String scope = id.substring(0, 1);
-        card.setSpec(new Card.Spec(scope, "design-" + scope, "batch-" + scope, "卡款", List.of(snapshot(id, "BG4X")), Card.Stage.MADE,
+        card.setSpec(new Card.Spec(scope, "design-" + scope, "卡款", List.of(snapshot(id, "BG4X")), Card.Stage.MADE,
             false, false, null, null, "alice", NOW, "alice", NOW));
         card.setProduction(new Card.Production(Card.ProductionMethod.HANDWRITTEN, "alice", NOW)); return card;
     }

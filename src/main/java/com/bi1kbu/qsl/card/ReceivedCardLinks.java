@@ -185,6 +185,10 @@ public class ReceivedCardLinks {
         return callValues(card).stream().filter(Objects::nonNull).distinct().sorted().toList();
     }
 
+    public static String searchableCalls(Card card) {
+        return String.join("\0", calls(card));
+    }
+
     private static List<String> callValues(Card card) {
         return card.getEyeball() == null ? card.getSpec().qsoSnapshots().stream().map(snapshot -> key(snapshot.fields().call())).toList()
             : java.util.Collections.singletonList(key(card.getEyeball().fields().call()));

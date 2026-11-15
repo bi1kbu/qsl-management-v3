@@ -127,6 +127,11 @@ public class QslEndpoint implements CustomEndpoint {
                     .flatMap(input -> qsos.changeActivity(actor, request.pathVariable("callsignId"),
                         request.pathVariable("qsoId"), input)))
                 .flatMap(result -> json(HttpStatus.OK, result)))
+            .POST("/instances/{callsignId}/qsos/{qsoId}/allow-card", request -> access.currentActor()
+                .flatMap(actor -> body(request, QsoCommands.AllowCard.class)
+                    .flatMap(input -> qsos.allowCard(actor, request.pathVariable("callsignId"),
+                        request.pathVariable("qsoId"), input)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
             .POST("/instances/{callsignId}/qsos/{qsoId}/soft-delete", request -> access.currentActor()
                 .flatMap(actor -> body(request, QsoCommands.Delete.class)
                     .flatMap(input -> qsos.softDelete(actor, request.pathVariable("callsignId"),
@@ -191,38 +196,6 @@ public class QslEndpoint implements CustomEndpoint {
                 .flatMap(actor -> stock.getDesign(actor, request.pathVariable("callsignId"),
                     request.pathVariable("designId")))
                 .flatMap(result -> json(HttpStatus.OK, result)))
-            .POST("/instances/{callsignId}/cardbatches", request -> access.currentActor()
-                .flatMap(actor -> body(request, StockModels.CreateBatch.class)
-                    .flatMap(input -> stock.createBatch(actor, request.pathVariable("callsignId"), input)))
-                .flatMap(result -> json(HttpStatus.CREATED, result)))
-            .GET("/instances/{callsignId}/cardbatches", request -> access.currentActor()
-                .flatMap(actor -> stock.listBatches(actor, request.pathVariable("callsignId"),
-                    request.queryParam("cardDesignId").orElse(null), number(request, "page", 1),
-                    number(request, "size", 20), flag(request, "deleted"), flag(request, "selectable"), usage(request)))
-                .flatMap(result -> json(HttpStatus.OK, result)))
-            .GET("/instances/{callsignId}/cardbatches/audit-pending", request -> access.currentActor()
-                .flatMap(actor -> stock.pendingBatches(actor, request.pathVariable("callsignId"),
-                    request.queryParam("cardDesignId").orElse(null), number(request, "page", 1),
-                    number(request, "size", 20)))
-                .flatMap(result -> json(HttpStatus.OK, result)))
-            .POST("/instances/{callsignId}/cardbatches/{batchId}/retry-audit", request -> access.currentActor()
-                .flatMap(actor -> stock.retryBatchAudit(actor, request.pathVariable("callsignId"),
-                    request.pathVariable("batchId")))
-                .flatMap(result -> json(HttpStatus.OK, result)))
-            .PUT("/instances/{callsignId}/cardbatches/{batchId}", request -> access.currentActor()
-                .flatMap(actor -> body(request, StockModels.UpdateBatch.class)
-                    .flatMap(input -> stock.updateBatch(actor, request.pathVariable("callsignId"),
-                        request.pathVariable("batchId"), input)))
-                .flatMap(result -> json(HttpStatus.OK, result)))
-            .POST("/instances/{callsignId}/cardbatches/{batchId}/soft-delete", request -> access.currentActor()
-                .flatMap(actor -> body(request, StockModels.ChangeStock.class)
-                    .flatMap(input -> stock.softDeleteBatch(actor, request.pathVariable("callsignId"),
-                        request.pathVariable("batchId"), input)))
-                .flatMap(result -> json(HttpStatus.OK, result)))
-            .GET("/instances/{callsignId}/cardbatches/{batchId}", request -> access.currentActor()
-                .flatMap(actor -> stock.getBatch(actor, request.pathVariable("callsignId"),
-                    request.pathVariable("batchId")))
-                .flatMap(result -> json(HttpStatus.OK, result)))
             .GET("/instances/{callsignId}/cards/deleted", request -> access.currentActor()
                 .flatMap(actor -> cards.deleted(actor, request.pathVariable("callsignId"),
                     cardQuery(request)))
@@ -276,6 +249,21 @@ public class QslEndpoint implements CustomEndpoint {
                     .flatMap(input -> cards.editSnapshot(actor, request.pathVariable("callsignId"),
                         request.pathVariable("cardId"), request.pathVariable("qsoId"), input)))
                 .flatMap(result -> json(HttpStatus.OK, result)))
+            .POST("/instances/{callsignId}/cards/{cardId}/postal-receipt", request -> access.currentActor()
+                .flatMap(actor -> body(request, CardModels.ConfirmPostalReceipt.class)
+                    .flatMap(input -> cards.confirmPostalReceipt(actor, request.pathVariable("callsignId"),
+                        request.pathVariable("cardId"), input)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .POST("/instances/{callsignId}/cards/{cardId}/postal-recall", request -> access.currentActor()
+                .flatMap(actor -> body(request, CardModels.RecallPostalDelivery.class)
+                    .flatMap(input -> cards.recallPostalDelivery(actor, request.pathVariable("callsignId"),
+                        request.pathVariable("cardId"), input)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
+            .POST("/instances/{callsignId}/cards/{cardId}/cancel-postal-recall", request -> access.currentActor()
+                .flatMap(actor -> body(request, CardModels.CancelPostalRecall.class)
+                    .flatMap(input -> cards.cancelPostalRecall(actor, request.pathVariable("callsignId"),
+                        request.pathVariable("cardId"), input)))
+                .flatMap(result -> json(HttpStatus.OK, result)))
             .POST("/instances/{callsignId}/cards/{cardId}/complete", request -> access.currentActor()
                 .flatMap(actor -> body(request, CardModels.CompleteCard.class)
                     .flatMap(input -> cards.complete(actor, request.pathVariable("callsignId"),
@@ -320,7 +308,7 @@ public class QslEndpoint implements CustomEndpoint {
         int size = number(request, "size", 20);
         String objectId = request.queryParam("objectId").orElse(null);
         if (date != null) {
-            for (String key : new String[] {"from", "to", "callsignId", "actor", "resource", "action"}) {
+            for (String key : new String[] {"from", "to", "callsignId", "actor", "resource", "action", "keyword"}) {
                 if (request.queryParam(key).isPresent()) {
                     return Mono.error(InputText.invalid("date 单日查询不能与日期范围或新增筛选混用"));
                 }
@@ -342,13 +330,15 @@ public class QslEndpoint implements CustomEndpoint {
         return AuditQuery.of(request.queryParam("from").orElse(null), request.queryParam("to").orElse(null),
             request.queryParam("callsignId").orElse(null), request.queryParam("actor").orElse(null),
             request.queryParam("resource").orElse(null), request.queryParam("action").orElse(null),
-            request.queryParam("objectId").orElse(null), number(request, "page", 1), number(request, "size", 20));
+            request.queryParam("objectId").orElse(null), number(request, "page", 1), number(request, "size", 20),
+            request.queryParam("keyword").orElse(null));
     }
 
     private static QsoQuery qsoQuery(ServerRequest request) {
         return QsoQuery.of(request.queryParam("from").orElse(null), request.queryParam("to").orElse(null),
             request.queryParam("activityId").orElse(null), request.queryParam("band").orElse(null),
             request.queryParam("mode").orElse(null), request.queryParam("call").orElse(null),
+            request.queryParam("keyword").orElse(null),
             number(request, "page", 1), number(request, "size", 20));
     }
 
@@ -358,10 +348,11 @@ public class QslEndpoint implements CustomEndpoint {
 
     private static CardQuery cardQuery(ServerRequest request) {
         return CardQuery.of(request.queryParam("cardDesignId").orElse(null),
-            request.queryParam("batchId").orElse(null), request.queryParam("stage").orElse(null),
+            request.queryParam("stage").orElse(null),
             request.queryParam("released").orElse(null), request.queryParam("delivery").orElse(null),
             number(request, "page", 1), number(request, "size", 20),
-            request.queryParam("type").orElse(null), request.queryParam("exchangeId").orElse(null));
+            request.queryParam("type").orElse(null), request.queryParam("exchangeId").orElse(null),
+            request.queryParam("keyword").orElse(null));
     }
 
     private static <T> Mono<T> body(ServerRequest request, Class<T> type) {

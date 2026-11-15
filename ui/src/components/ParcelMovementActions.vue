@@ -202,6 +202,7 @@ async function run() {
       >
         <span class="qsl-break-all qsl-text-sm">{{ card.cardId }}</span>
         <VButton
+          :type="card.allowed.includes('RECALL_CARD') ? 'default' : 'danger'"
           :disabled="disabled || saving || parcel.auditPending || !!pending"
           @click="
             open({
@@ -222,6 +223,7 @@ async function run() {
           >{{ recall.cardId }} · {{ recall.at.slice(0, 10) }} 登记取回</span
         >
         <VButton
+          type="danger"
           :disabled="disabled || saving || parcel.auditPending || !!pending"
           @click="open({ kind: 'cancel', recallId: recall.requestId, cardId: recall.cardId })"
           >撤销错误登记</VButton
@@ -265,7 +267,7 @@ async function run() {
       <template #footer>
         <div class="qsl-flex qsl-gap-3">
           <VButton
-            type="secondary"
+            :type="selected?.kind === 'recall' ? 'default' : 'danger'"
             :loading="saving"
             :disabled="
               (disabled && !pending) || saving || (selected?.kind === 'cancel' && !note.trim())

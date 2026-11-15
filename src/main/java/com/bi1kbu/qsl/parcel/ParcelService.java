@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
+import org.apache.commons.lang3.Strings;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -120,20 +121,21 @@ public class ParcelService {
     }
 
     public Mono<ParcelModels.Parcels> list(Actor actor, String scope, int page, int size) {
-        return list(actor, scope, page, size, null, null, null, null, null, null, null, false);
+        return list(actor, scope, page, size, null, null, null, null, null, null, null, null, false);
     }
     public Mono<ParcelModels.Parcels> pending(Actor actor, String scope, int page, int size) {
-        return list(actor, scope, page, size, null, null, null, null, null, null, null, true);
+        return list(actor, scope, page, size, null, null, null, null, null, null, null, null, true);
     }
     public Mono<ParcelModels.Parcels> list(Actor actor, String scope, int page, int size,
                                           String senderId, String recipientCallsign, String route,
                                           Boolean dispatched, String received, String from, String to,
-                                          boolean pendingOnly) {
+                                          String keyword, boolean pendingOnly) {
         if (page < 1 || size < 1 || size > 100) { return Mono.error(InputText.invalid("页码须大于0，每页条数须为1–100")); }
         return operations.run(() -> Mono.defer(() -> {
             if (scope != null && senderId != null && !scope.equals(senderId)) { throw ParcelPacking.forbidden(); }
             String sender = scope == null ? InputText.optional(senderId, "发起实例", 253) : scope;
             String recipient = recipientCallsign == null ? null : recipientCallsign(recipientCallsign);
+            String search = InputText.optional(keyword, "搜索关键词", 253);
             Parcel.Route selectedRoute = route == null ? null : route(route);
             if (received != null && !List.of("NONE", "PARTIAL", "ALL").contains(received)) {
                 throw InputText.invalid("收件筛选须为NONE、PARTIAL或ALL");
@@ -154,7 +156,9 @@ public class ParcelService {
                         .filter(group -> scope == null || scope.equals(group.callsignId()))
                         .filter(group -> sender == null || sender.equals(group.callsignId()))
                         .filter(group -> !group.cardIds().isEmpty()).toList();
-                    if (recipient != null && groups.stream().noneMatch(group -> recipient.equals(group.recipientCallsign()))) { return false; }
+                    if ((recipient != null || search != null) && groups.stream().noneMatch(group ->
+                        (recipient == null || recipient.equals(group.recipientCallsign()))
+                            && (search == null || Strings.CI.contains(group.recipientCallsign(), search)))) { return false; }
                     long confirmed = groups.stream().filter(group -> group.receipt() != null).count();
                     String state = confirmed == 0 ? "NONE" : confirmed == groups.size() ? "ALL" : "PARTIAL";
                     var date = parcel.getSpec().createdAt().atOffset(java.time.ZoneOffset.UTC).toLocalDate();

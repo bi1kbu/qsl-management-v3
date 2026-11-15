@@ -184,6 +184,67 @@ class QsoServiceTest {
     }
 
     @Test
+    void onlyP03ManagerCanRemoveCardSuppressionAndNormalQsoChangesPreserveIt() {
+        var input = request(UUID.randomUUID().toString(), "BG4ABC");
+        var created = service.create(alice, "instance-a", input).block();
+        records.get(created.qsoId()).setCardSuppressed(true);
+        var edited = service.edit(alice, "instance-a", created.qsoId(), edit(created.version(), input)).block();
+        assertThat(edited.cardSuppressed()).isTrue();
+        when(callsigns.requireManagement(alice, "instance-a", PermissionNode.P03))
+            .thenReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "需要P03管理")));
+        assertStatus(403, () -> service.allowCard(alice, "instance-a", created.qsoId(),
+            new QsoCommands.AllowCard(edited.version())).block());
+        assertThat(records.get(created.qsoId()).getCardSuppressed()).isTrue();
+        var oldRevision = records.get(created.qsoId()).getBusinessRevision();
+        var restored = service.allowCard(admin, "instance-a", created.qsoId(),
+            new QsoCommands.AllowCard(edited.version())).block();
+        assertThat(restored.cardSuppressed()).isFalse();
+        assertThat(restored.cardSuppressionPending()).isFalse();
+        assertThat(records.get(created.qsoId()).getBusinessRevision()).isNotEqualTo(oldRevision);
+        assertThat(restored.call()).isEqualTo(edited.call());
+        assertThat(restored.updatedBy()).isEqualTo("admin");
+        assertThat(events.values()).filteredOn(event -> event.action().equals("ALLOW_CARD"))
+            .singleElement().satisfies(event -> assertThat(event.changes())
+                .containsExactly(new AuditEvent.Change("cardSuppressed", "true", "false")));
+        assertThat(service.allowCard(admin, "instance-a", created.qsoId(),
+            new QsoCommands.AllowCard(restored.version())).block()).isEqualTo(restored);
+    }
+
+    @Test
+    void removingSuppressionChecksScopeVersionAndPendingWork() {
+        var created = service.create(alice, "instance-a", request(UUID.randomUUID().toString(), "BG4ABC")).block();
+        var qso = records.get(created.qsoId());
+        qso.setCardSuppressed(true);
+        assertStatus(400, () -> service.allowCard(admin, "instance-a", created.qsoId(), null).block());
+        assertStatus(409, () -> service.allowCard(admin, "instance-a", created.qsoId(), new QsoCommands.AllowCard(-1L + created.version())).block());
+        var other = new CallsignInstance();
+        when(callsigns.requireManagement(admin, "other", PermissionNode.P03)).thenReturn(Mono.just(other));
+        assertStatus(404, () -> service.allowCard(admin, "other", created.qsoId(), new QsoCommands.AllowCard(created.version())).block());
+        qso.setDeleted(true);
+        assertStatus(409, () -> service.allowCard(admin, "instance-a", created.qsoId(), new QsoCommands.AllowCard(created.version())).block());
+        assertThat(qso.getCardSuppressed()).isTrue();
+    }
+
+    @Test
+    void managerCanFinishOnlyTheSavedSuppressionAuditWithoutRepeatingBusinessChange() {
+        var created = service.create(alice, "instance-a", request(UUID.randomUUID().toString(), "BG4ABC")).block();
+        records.get(created.qsoId()).setCardSuppressed(true);
+        when(audit.append(any())).thenReturn(Mono.error(new IllegalStateException("audit offline")));
+        assertStatus(503, () -> service.allowCard(admin, "instance-a", created.qsoId(),
+            new QsoCommands.AllowCard(created.version())).block());
+        var pending = copy(records.get(created.qsoId()));
+        assertThat(ApiModels.QsoView.from(pending).cardSuppressionPending()).isTrue();
+        assertThat(pending.getCardSuppressed()).isFalse();
+        successfulAudit();
+        var completed = service.allowCard(admin, "instance-a", created.qsoId(),
+            new QsoCommands.AllowCard(pending.getMetadata().getVersion())).block();
+        assertThat(completed.cardSuppressionPending()).isFalse();
+        assertThat(records.get(created.qsoId()).getBusinessRevision()).isEqualTo(pending.getBusinessRevision());
+        assertThat(completed.updatedAt()).isEqualTo(pending.getSpec().updatedAt());
+        assertThat(events.values()).contains(pending.getPendingAudit());
+    }
+
+    @Test
     void softDeleteRetainsContentAndReferencesButDeniesFurtherEditAndActivityChanges() {
         var input = request(UUID.randomUUID().toString(), "BG4ABC");
         var created = service.create(alice, "instance-a", input).block();

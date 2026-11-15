@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import HeaderSearchField from '../components/HeaderSearchField.vue'
 import PageHeaderContext from '../components/PageHeaderContext.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
+import ListFilterBar from '../components/ListFilterBar.vue'
 import { IconBookRead, VButton, VCard, VEmpty, VPageHeader } from '@halo-dev/components'
 import { ref, watch } from 'vue'
 import {
@@ -72,25 +74,28 @@ async function readCurrent() {
       <template v-if="!selected">
         <VCard :body-class="['!qsl-p-0']">
           <template #header>
-            <ListCardHeader title="型号候选"
-              ><form class="qsl-list-toolbar" @submit.prevent="search">
-                <FormKit
-                  outer-class="qsl-filter-wide"
+            <ListCardHeader title="型号候选">
+              <form class="qsl-list-toolbar" @submit.prevent="search">
+                <HeaderSearchField
+                  class="qsl-filter-wide"
                   v-model="query"
-                  type="search"
                   label="名称搜索"
-                  :delay="0"
-                /><FormKit
-                  v-model="status"
-                  type="select"
-                  label="整理状态"
-                  :options="labels"
-                  :delay="0"
-                  @input="page = 1"
-                /><VButton type="secondary" @click="search">查询</VButton>
-              </form></ListCardHeader
-            >
+                  placeholder="搜索候选名称"
+                />
+                <VButton type="secondary" @click="search">查询</VButton>
+              </form>
+            </ListCardHeader>
           </template>
+          <ListFilterBar>
+            <FormKit
+              v-model="status"
+              type="select"
+              label="整理状态"
+              :options="labels"
+              :delay="0"
+              @input="page = 1"
+            />
+          </ListFilterBar>
           <RequestState
             :loading="records.loading.value"
             :failure="records.failure.value"
@@ -102,11 +107,7 @@ async function readCurrent() {
               message="可调整搜索和状态筛选。"
             />
             <ul v-else class="qsl-divide-y qsl-divide-gray-100">
-              <li
-                v-for="item in records.data.value.items"
-                :key="item.id"
-                class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-3 qsl-p-4"
-              >
+              <li v-for="item in records.data.value.items" :key="item.id" class="qsl-list-row">
                 <div>
                   <p class="qsl-break-words qsl-text-sm">
                     {{ equipmentLabels[item.category] }} · {{ item.name }}

@@ -3,14 +3,14 @@ import { VButton, VCard, VEmpty } from '@halo-dev/components'
 import { onMounted, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import type { CallsignInstance, RequestFailure } from '../api'
-import { cardApi, type CardSummary, type Page } from '../card-api'
+import { cardApi, type CardListItem, type Page } from '../card-api'
 import CardTable from '../components/CardTable.vue'
 import RequestState from '../components/RequestState.vue'
 import { useScopedRequest } from '../use-scoped-request'
 
 const props = defineProps<{ instance: CallsignInstance }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
-const { data, loading, failure, run } = useScopedRequest<Page<CardSummary>>()
+const { data, loading, failure, run } = useScopedRequest<Page<CardListItem>>()
 const load = () => run(() => cardApi.cards(props.instance.callsignId))
 onMounted(load)
 watch(failure, (value) => {
@@ -51,7 +51,7 @@ watch(failure, (value) => {
         ><VEmpty
           v-if="data.items.length === 0"
           title="尚无卡片记录"
-          message="在库存管理录入卡款和印刷批次，然后选择真实通联创建卡片。" /><CardTable
+          message="在库存管理录入卡款及总数，然后选择真实通联创建卡片。" /><CardTable
           v-else
           :items="data.items.slice(0, 5)"
       /></template>

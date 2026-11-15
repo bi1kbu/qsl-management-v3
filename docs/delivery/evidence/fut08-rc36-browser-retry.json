@@ -1,0 +1,29 @@
+{
+  "checkedAt": "2026-11-12T10:20:31.594060+00:00",
+  "version": "3.0.0-rc.36",
+  "passed": true,
+  "checks": [
+    "smtp-remains-unconfigured",
+    "ordinary-rc36-started",
+    "halo-ready",
+    "page-online_eyeball",
+    "page-qsl_card",
+    "page-application-correction",
+    "asset-application-confirm.js",
+    "asset-application-confirm.css",
+    "asset-application-public.js",
+    "asset-application-request.js",
+    "correction-fixture-readable",
+    "correction-fixture-still-waiting",
+    "smtp-still-unconfigured-after-reads"
+  ],
+  "browser": {
+    "getState": "timeout-kernel-reset",
+    "createBrowserTab": "timeout-kernel-reset",
+    "pageClicksExecuted": false
+  },
+  "applicationSubmitted": false,
+  "correctionSubmitted": false,
+  "actualEmailSent": false,
+  "correctionFixtureState": "WAITING_CORRECTION"
+}

@@ -3,10 +3,11 @@ package com.bi1kbu.qsl.audit;
 import com.bi1kbu.qsl.api.InputText;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.Locale;
 
 /** Exact event filters and an inclusive range of UTC audit dates. */
 public record AuditQuery(LocalDate from, LocalDate to, String callsignId, String actor,
-                         String resource, String action, String objectId, int page, int size) {
+                         String resource, String action, String objectId, int page, int size, String keyword) {
     public AuditQuery {
         if (from == null || to == null || from.getYear() < 0 || to.getYear() > 9999 || from.isAfter(to)) {
             throw InputText.invalid("须提供有效且起始日不晚于结束日的 UTC 日期范围");
@@ -17,11 +18,18 @@ public record AuditQuery(LocalDate from, LocalDate to, String callsignId, String
         resource = InputText.optional(resource, "对象类型", 100);
         action = InputText.optional(action, "动作", 100);
         objectId = InputText.optional(objectId, "对象 ID", 253);
+        keyword = InputText.optional(keyword, "搜索词", 253);
+        if (keyword != null) { keyword = keyword.toLowerCase(Locale.ROOT); }
     }
 
     public static AuditQuery of(String from, String to, String callsignId, String actor,
                                 String resource, String action, String objectId, int page, int size) {
-        return new AuditQuery(date(from), date(to), callsignId, actor, resource, action, objectId, page, size);
+        return of(from, to, callsignId, actor, resource, action, objectId, page, size, null);
+    }
+
+    public static AuditQuery of(String from, String to, String callsignId, String actor,
+                                String resource, String action, String objectId, int page, int size, String keyword) {
+        return new AuditQuery(date(from), date(to), callsignId, actor, resource, action, objectId, page, size, keyword);
     }
 
     static LocalDate date(String text) {
@@ -48,6 +56,12 @@ public record AuditQuery(LocalDate from, LocalDate to, String callsignId, String
             && (actor == null || actor.equals(event.actor()))
             && (resource == null || resource.equals(event.resource()))
             && (action == null || action.equals(event.action()))
-            && (objectId == null || objectId.equals(event.objectId()));
+            && (objectId == null || objectId.equals(event.objectId()))
+            && (keyword == null || containsKeyword(event.actor()) || containsKeyword(event.resource())
+                || containsKeyword(event.action()) || containsKeyword(event.objectId()));
+    }
+
+    private boolean containsKeyword(String value) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(keyword);
     }
 }

@@ -244,6 +244,49 @@ class SharedProfileServiceTest {
     }
 
     @Test
+    void historicalMissingRecipientCanBeCompletedWithoutInventingCreationFactsOrRelaxingValidation() {
+        var saved = create();
+        var record = records.get(saved.id());
+        var before = record.getSpec();
+        var address = new SharedProfile.Address("historical-address", null, null, "原地址", null,
+            null, null, "原备注", null, null, false, null, null, null, null);
+        record.setSpec(new SharedProfile.Spec(before.subject(), null, null, false, List.of(), List.of(address),
+            null, null, null, null, null));
+        assertStatus(400, () -> service.address(bob, saved.id(), address.id(),
+            addressInput(saved.version(), "", "原地址")).block());
+        var corrected = service.address(bob, saved.id(), address.id(), new AddressInput(saved.version(),
+            "已核对收件人", null, "原地址", null, null, null, "原备注", null, null)).block();
+        var next = corrected.addresses().getFirst();
+        assertThat(next.id()).isEqualTo(address.id());
+        assertThat(next.recipient()).isEqualTo("已核对收件人");
+        assertThat(next.instructions()).isEqualTo("原备注");
+        assertThat(next.createdBy()).isNull();
+        assertThat(next.createdAt()).isNull();
+        assertThat(next.updatedBy()).isEqualTo("bob");
+        assertThat(next.updatedAt()).isNotNull();
+        assertThat(corrected.createdAt()).isNull();
+        assertThat(corrected.defaultAddressId()).isNull();
+    }
+
+    @Test
+    void historicalMissingAddressCanBeCompletedWhileNewAddressStillRequiresIt() {
+        var saved = create();
+        var record = records.get(saved.id());
+        var before = record.getSpec();
+        var address = new SharedProfile.Address("historical-address", "甲", null, null, null,
+            null, null, null, null, null, false, null, null, null, null);
+        record.setSpec(new SharedProfile.Spec(before.subject(), null, null, false, List.of(), List.of(address),
+            null, null, null, null, null));
+        assertStatus(400, () -> service.address(bob, saved.id(), address.id(),
+            addressInput(saved.version(), "甲", "")).block());
+        var corrected = service.address(bob, saved.id(), address.id(),
+            addressInput(saved.version(), "甲", "已核对地址")).block();
+        assertThat(corrected.addresses().getFirst().address()).isEqualTo("已核对地址");
+        assertThat(corrected.addresses().getFirst().createdBy()).isNull();
+        assertThat(corrected.addresses().getFirst().createdAt()).isNull();
+    }
+
+    @Test
     void allPublicOperationsRecheckCurrentOperatorStatusAndVersion() {
         var saved = create();
         var deferred = service.edit(alice, saved.id(), new ProfileInput(null, saved.version(), null, "尚未执行", null));

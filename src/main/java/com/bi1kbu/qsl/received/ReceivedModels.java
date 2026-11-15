@@ -34,14 +34,14 @@ public final class ReceivedModels {
     public record Summary(String id, String callsignId, Long version, Long sequence, String number,
                           ReceivedItem.Kind kind, String call, String receivedDate, String name,
                           String createdBy, Instant createdAt, String updatedBy, Instant updatedAt,
-                          boolean softDeleted, boolean auditPending, int imageCount) {
+                          boolean softDeleted, boolean auditPending, int imageCount, String source) {
         static Summary from(ReceivedItem value) {
             var s = value.getSpec();
             var f = s.fields();
             return new Summary(value.getMetadata().getName(), s.callsignId(), value.getMetadata().getVersion(),
                 s.sequence(), ReceivedItem.number(s.sequence()), f.kind(), f.call(), f.receivedDate(), f.name(),
                 s.createdBy(), s.createdAt(), s.updatedBy(), s.updatedAt(), value.isSoftDeleted(),
-                value.getPendingAudit() != null, value.getImages().size());
+                value.getPendingAudit() != null, value.getImages().size(), f.source());
         }
     }
 }

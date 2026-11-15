@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import HeaderSearchField from '../components/HeaderSearchField.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
+import ListFilterBar from '../components/ListFilterBar.vue'
 import { VButton, VCard, VEmpty } from '@halo-dev/components'
 import { ref, watch } from 'vue'
 import type { CallsignInstance, RequestFailure } from '../api'
@@ -41,17 +43,13 @@ function search() {
       <template #header>
         <ListCardHeader title="活动列表">
           <form class="qsl-list-toolbar" @submit.prevent="search">
-            <FormKit
+            <HeaderSearchField
               v-model="query"
-              type="search"
-              outer-class="qsl-filter-wide"
+              class="qsl-filter-wide"
               label="活动名称搜索"
-              :delay="0"
+              placeholder="搜索活动名称"
             />
             <VButton type="secondary" @click="search">查询</VButton>
-            <label class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm"
-              ><input v-model="deleted" type="checkbox" @change="page = 1" />已软删除</label
-            >
             <VButton
               v-if="instance.permissions.p02Operate && !instance.blocked"
               :route="{ name: 'QslActivityCreate', query: { callsignId: instance.callsignId } }"
@@ -60,6 +58,11 @@ function search() {
           </form>
         </ListCardHeader>
       </template>
+      <ListFilterBar>
+        <label class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm"
+          ><input v-model="deleted" type="checkbox" @change="page = 1" />已软删除</label
+        >
+      </ListFilterBar>
       <RequestState
         :loading="records.loading.value"
         :failure="records.failure.value"
@@ -72,11 +75,7 @@ function search() {
           message="可调整搜索或删除筛选。默认活动始终保留，每个活动可维护分类候选。"
         />
         <ul v-else class="qsl-divide-y qsl-divide-gray-100">
-          <li
-            v-for="item in records.data.value.items"
-            :key="item.id"
-            class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-3 qsl-p-4"
-          >
+          <li v-for="item in records.data.value.items" :key="item.id" class="qsl-list-row">
             <div class="qsl-min-w-0">
               <strong class="qsl-break-words qsl-text-sm">{{ item.name }}</strong>
               <p class="qsl-mt-1 qsl-break-words qsl-text-xs qsl-text-gray-500">

@@ -340,8 +340,8 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
         var f = qslScope(actor, "BG4X"); String cardId = f.cards().getFirst();
         var original = await(client.get(Card.class, cardId)); String qsoId = original.getSpec().qsoSnapshots().getFirst().qsoId();
         var gate = gate(); var audit = new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())); var images = new CardImageService(client);
-        var stock = new StockService(client, callsigns, gate, audit, images);
-        var before = await(stock.getBatch(actor, f.id(), original.getSpec().batchId()));
+        var stock = new StockService(client, callsigns, gate, audit, images, new com.bi1kbu.qsl.application.ApplicationReservations(client));
+        var before = await(stock.summaries(actor, f.id(), List.of(original.getSpec().cardDesignId())).map(inventoryPage -> inventoryPage.items().getFirst()));
         var target = failing("audit", DailyAudit.class, true);
         var broken = new CardService(target, callsigns, stock, gate, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), images,
             com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations());
@@ -350,13 +350,13 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
         var command = new CardModels.VoidCard(original.getMetadata().getVersion(), "印错作废");
         expectStatus(503, () -> await(broken.voidCard(actor, f.id(), cardId, command)));
         ensure(await(client.countBy(Card.class, ListOptions.builder().andQuery(equal("spec.currentQsoIds", qsoId)).build())) == 1, "作废审计未完成却释放了QSO占用");
-        var newCommand = new CardModels.CreateCard(requestId(), original.getSpec().batchId(), List.of(qsoId));
+        var newCommand = new CardModels.CreateCard(requestId(), original.getSpec().cardDesignId(), List.of(qsoId));
         expectStatus(409, () -> await(normal.create(actor, f.id(), newCommand)));
         await(normal.voidCard(actor, f.id(), cardId, command));
         ensure(await(client.countBy(Card.class, ListOptions.builder().andQuery(equal("spec.currentQsoIds", qsoId)).build())) == 0, "作废完成未结束QSO当前关联");
-        ensure(await(stock.getBatch(actor, f.id(), original.getSpec().batchId())).available() == before.available(), "作废错误地返还了空白库存");
+        ensure(await(stock.summaries(actor, f.id(), List.of(original.getSpec().cardDesignId())).map(inventoryPage -> inventoryPage.items().getFirst())).available() == before.available(), "作废错误地返还了空白库存");
         await(normal.create(actor, f.id(), newCommand));
-        ensure(await(stock.getBatch(actor, f.id(), original.getSpec().batchId())).available() == before.available() - 1, "新实物未额外占量");
+        ensure(await(stock.summaries(actor, f.id(), List.of(original.getSpec().cardDesignId())).map(inventoryPage -> inventoryPage.items().getFirst())).available() == before.available() - 1, "新实物未额外占量");
         ensure(await(client.get(Card.class, cardId)).getSpec().qsoSnapshots().equals(original.getSpec().qsoSnapshots()), "作废改写了原卡历史快照");
         return Map.of("voidedConsumptionRetained", true, "qsoSlotHeldUntilAuditComplete", true, "newPhysicalCardConsumesOneMore", true, "snapshotUnchanged", true);
     }
@@ -386,9 +386,9 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
     private Scope scope(Actor actor, String fullCall) {
         String id = await(callsigns.create(actor, new ApiModels.CreateInstance(requestId(), "BI1M601P"))).callsignId();
         var gate = gate(); var audit = new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())); var images = new CardImageService(client);
-        var stock = new StockService(client, callsigns, gate, audit, images);
-        var design = await(stock.createDesign(actor, id, new StockModels.CreateDesign(requestId(), "M601隔离卡款", null, CardDesign.Purpose.BOTH, null, true)));
-        var batch = await(stock.createBatch(actor, id, new StockModels.CreateBatch(requestId(), design.cardDesignId(), "M601隔离批次", 10L, 10L)));
+        var stock = new StockService(client, callsigns, gate, audit, images, new com.bi1kbu.qsl.application.ApplicationReservations(client));
+        var design = await(stock.createDesign(actor, id, new StockModels.CreateDesign(requestId(), "M601隔离卡款", null, new CardDesign.Usages(true, true, true), null, true, 1L, 10L)));
+
         var eye = new EyeballService(client, callsigns, gate, audit);
         var exchange = await(eye.create(actor, id, new EyeballModels.Create(requestId(), "M601 isolated probe",
             new EyeballFields("BI1M601P", fullCall, "2026-10-28", "00:00", null, null))));
@@ -396,7 +396,7 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
             com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations());
         var ids = new ArrayList<String>();
         for (int i = 0; i < 2; i++) {
-            var created = await(cards.createEyeball(actor, id, new CardModels.CreateEyeball(requestId(), batch.batchId(), exchange.id(), exchange.version(), design.version(), batch.version())));
+            var created = await(cards.createEyeball(actor, id, new CardModels.CreateEyeball(requestId(), design.cardDesignId(), exchange.id(), exchange.version(), design.version())));
             ids.add(await(cards.complete(actor, id, created.cardId(), new CardModels.CompleteCard(created.version(), Card.ProductionMethod.HANDWRITTEN))).cardId());
         }
         return new Scope(id, List.copyOf(ids));
@@ -404,15 +404,15 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
     private Scope qslScope(Actor actor, String fullCall) {
         String id = await(callsigns.create(actor, new ApiModels.CreateInstance(requestId(), "BI1M601P"))).callsignId();
         var gate = gate(); var audit = new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())); var images = new CardImageService(client);
-        var stock = new StockService(client, callsigns, gate, audit, images);
-        var design = await(stock.createDesign(actor, id, new StockModels.CreateDesign(requestId(), "M601 QSL主体核对", null, CardDesign.Purpose.QSL, null, true)));
-        var batch = await(stock.createBatch(actor, id, new StockModels.CreateBatch(requestId(), design.cardDesignId(), "M601主体批次", 10L, 10L)));
+        var stock = new StockService(client, callsigns, gate, audit, images, new com.bi1kbu.qsl.application.ApplicationReservations(client));
+        var design = await(stock.createDesign(actor, id, new StockModels.CreateDesign(requestId(), "M601 QSL主体核对", null, new CardDesign.Usages(true, false, false), null, true, 1L, 10L)));
+
         var cards = new CardService(client, callsigns, stock, gate, audit, images,
             com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations());
         var ids = new ArrayList<String>();
         for (int i = 0; i < 2; i++) {
             var qso = await(qsos.create(actor, id, new ApiModels.CreateQso(requestId(), "2026-10-28", "00:00", "BI1M601P", fullCall, "SSB", "20m", null, "北京", null, "东京", null, null, fullCall.startsWith("JA1/") ? "BI1M601" : null, null, null, null, null, null, null, null, null, null)));
-            var created = await(cards.create(actor, id, new CardModels.CreateCard(requestId(), batch.batchId(), List.of(qso.qsoId()))));
+            var created = await(cards.create(actor, id, new CardModels.CreateCard(requestId(), design.cardDesignId(), List.of(qso.qsoId()))));
             ids.add(await(cards.complete(actor, id, created.cardId(), new CardModels.CompleteCard(created.version(), Card.ProductionMethod.HANDWRITTEN))).cardId());
         }
         return new Scope(id, List.copyOf(ids));

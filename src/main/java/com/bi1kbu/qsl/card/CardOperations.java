@@ -28,6 +28,8 @@ public class CardOperations {
         indexesReady = true;
     }
 
+    public void reservationWriteUncertain() { indexUncertain = true; }
+
     public void indexesStopped() {
         indexesReady = false;
     }

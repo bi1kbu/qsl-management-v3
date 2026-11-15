@@ -398,7 +398,13 @@ async function continueDecision() {
             候选仅按双方呼号及开始分钟筛选，不能证明是同一次通联。也可以输入本实例的通联 ID。
           </p>
           <div class="qsl-flex qsl-flex-wrap qsl-items-end qsl-gap-2">
-            <FormKit v-model="manualId" type="text" label="目标通联 ID" :delay="0" />
+            <FormKit
+              v-model="manualId"
+              type="text"
+              label="目标通联 ID"
+              outer-class="!qsl-py-0"
+              :delay="0"
+            />
             <VButton
               type="secondary"
               :disabled="busy || !manualId.trim()"

@@ -1,6 +1,7 @@
 package com.bi1kbu.qsl.backup;
 
 import com.bi1kbu.qsl.api.RequestIdentity;
+import com.bi1kbu.qsl.application.ApplicationNotificationService;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.security.AccessControl;
@@ -14,11 +15,11 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import org.springframework.core.env.Environment;
 import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.core.io.buffer.DataBufferUtils;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -41,19 +42,20 @@ public class BackupService {
     private final BackupStore store;
     private final BackupInventory inventory;
     private final BackupRestorer restorer;
+    private final ApplicationNotificationService notifications;
     private final BackupArchive archive = new BackupArchive();
-    private final AtomicBoolean busy = new AtomicBoolean();
     private ExecutorService executor;
     private volatile boolean started;
 
     public BackupService(ReactiveExtensionClient client, AccessControl access, AuditWriter audit,
         QslMaintenance maintenance, BackupStore store, Environment environment,
-        run.halo.app.core.extension.service.AttachmentService attachments) {
+        run.halo.app.core.extension.service.AttachmentService attachments, ApplicationNotificationService notifications) {
         this.client = client;
         this.access = access;
         this.audit = audit;
         this.maintenance = maintenance;
         this.store = store;
+        this.notifications = notifications;
         var files = new BackupFiles(client, environment, attachments);
         inventory = new BackupInventory(client, files);
         restorer = new BackupRestorer(client, inventory, files);
@@ -124,12 +126,13 @@ public class BackupService {
     public Mono<JobView> create(Actor actor) {
         return blocking(() -> {
             requireAdmin(actor);
-            reserve();
+            String id = "backup-" + UUID.randomUUID();
+            var ticket = reserve(id);
             try {
-                var job = newJob(actor, BackupJob.Kind.BACKUP, null);
-                launch(job, this::export);
+                var job = newJob(id, actor, BackupJob.Kind.BACKUP, null);
+                launch(job, this::export, ticket);
                 return view(job);
-            } catch (Exception error) { busy.set(false); throw error; }
+            } catch (Exception error) { ticket.close(); throw error; }
         });
     }
 
@@ -137,8 +140,8 @@ public class BackupService {
     public Mono<JobView> upload(Actor actor, String policy, Flux<DataBuffer> content) {
         return Mono.defer(() -> {
             requireAdmin(actor);
-            reserve();
-            var upload = new Upload(actor, policy);
+            String id = "backup-" + UUID.randomUUID();
+            var upload = new Upload(id, actor, policy);
             return Mono.usingWhen(Mono.just(upload), resource -> resource.created.flatMap(job -> {
                 var size = new AtomicLong();
                 Flux<DataBuffer> bounded = content.handle((buffer, sink) -> {
@@ -151,9 +154,7 @@ public class BackupService {
                     .flatMap(path -> DataBufferUtils.write(bounded, path,
                         StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE))
                     .then(blocking(() -> {
-                        resource.handedOff.set(true);
-                        try { launch(job, this::prepareRestore); }
-                        catch (RuntimeException error) { resource.handedOff.set(false); throw error; }
+                        resource.handoff(job);
                         return view(job);
                     }));
             }), resource -> Mono.empty(), (resource, error) -> resource.close(error),
@@ -162,22 +163,36 @@ public class BackupService {
     }
 
     private final class Upload {
-        private final AtomicBoolean handedOff = new AtomicBoolean();
+        private volatile QslMaintenance.TaskLease ticket;
         private final Mono<BackupJob> created;
+        private boolean handedOff;
+        private boolean closing;
 
-        private Upload(Actor actor, String policy) {
+        private Upload(String id, Actor actor, String policy) {
             // A cancelled upload still waits for its record creation before recording its final state.
             created = blocking(() -> {
+                // Reserve inside cached creation: cancellation before resource acquisition owns no ticket.
+                ticket = reserve(id);
                 inventory.requireEmpty(); restorer.requirePolicy(policy);
-                return newJob(actor, BackupJob.Kind.RESTORE, policy);
+                return newJob(id, actor, BackupJob.Kind.RESTORE, policy);
             }).cache();
         }
 
+        private synchronized void handoff(BackupJob job) {
+            if (closing) { throw new IllegalStateException("上传中断"); }
+            handedOff = true;
+            try { launch(job, BackupService.this::prepareRestore, ticket); }
+            catch (RuntimeException error) { handedOff = false; throw error; }
+        }
+
         private Mono<Void> close(Throwable error) {
-            if (handedOff.get()) { return Mono.empty(); }
+            synchronized (this) {
+                if (handedOff) { return Mono.empty(); }
+                closing = true;
+            }
             return created.materialize().flatMap(result -> blocking(() -> {
                 try { if (result.hasValue()) { failure(result.get(), error); } }
-                finally { busy.set(false); }
+                finally { if (ticket != null) { ticket.close(); } }
                 return true;
             })).then();
         }
@@ -186,7 +201,7 @@ public class BackupService {
     public Mono<JobView> restore(Actor actor, String id, RestoreInput input) {
         return blocking(() -> {
             requireAdmin(actor);
-            reserve();
+            var ticket = reserve(id);
             try {
                 var job = get(id);
                 if (job.getSpec().kind() != BackupJob.Kind.RESTORE || job.getState() != BackupJob.State.READY) {
@@ -205,36 +220,45 @@ public class BackupService {
                 job.setDetachAccounts(preview.detachAccounts());
                 job.setTotal(manifest.records().size() + manifest.attachments().size());
                 job.setState(BackupJob.State.RESTORING);
-                var saved = client.update(job).block();
-                launch(saved, this::restoreData);
+                BackupJob saved;
+                try { saved = client.update(job).block(); }
+                catch (RuntimeException error) {
+                    // A version conflict is definitely unwritten; other save failures can be ambiguous.
+                    if (error instanceof OptimisticLockingFailureException) { throw error; }
+                    preserveRestoreHold(job, error);
+                    throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                        "恢复任务状态写入结果待核对，业务保持维护关闭；请重启Halo后刷新记录：已暂停则手动继续，仍待确认则重新确认", error);
+                }
+                launch(saved, this::restoreData, ticket);
                 return view(saved);
-            } catch (Exception error) { busy.set(false); throw error; }
+            } catch (Exception error) { ticket.close(); throw error; }
         });
     }
 
     public Mono<JobView> resume(Actor actor, String id) {
         return blocking(() -> {
             requireAdmin(actor);
-            if (!busy.compareAndSet(false, true)) { throw conflict("备份恢复任务正在运行"); }
+            if (!started) { throw conflict("插件已停止，任务需手动继续"); }
+            var ticket = maintenance.resumeTask(id);
             try {
                 var job = get(id);
                 if (job.getState() != BackupJob.State.PAUSED || job.getSpec().kind() != BackupJob.Kind.RESTORE) {
                     throw conflict("只有中断的恢复可继续");
                 }
                 requireRunner(job);
+                maintenance.restoreHold(id).block();
                 job.setState(BackupJob.State.RESTORING); job.setReason(null);
                 var saved = client.update(job).block();
-                launch(saved, this::restoreData);
+                launch(saved, this::restoreData, ticket);
                 return view(saved);
-            } catch (Exception error) { busy.set(false); throw error; }
+            } catch (Exception error) { ticket.close(); throw error; }
         });
     }
 
     public Mono<JobView> clean(Actor actor, String id) {
         return blocking(() -> {
             requireAdmin(actor);
-            reserve();
-            try {
+            try (var ticket = reserve(id)) {
                 var job = get(id);
                 if (job.getState() == BackupJob.State.PREPARING || job.getState() == BackupJob.State.RESTORING
                     || job.getState() == BackupJob.State.PAUSED) { throw conflict("不能删除续办所需文件"); }
@@ -242,7 +266,7 @@ public class BackupService {
                 store.clean(id);
                 job.setState(BackupJob.State.CLEANED);
                 return view(client.update(job).block());
-            } finally { busy.set(false); }
+            }
         });
     }
 
@@ -298,7 +322,7 @@ public class BackupService {
 
     private void restoreData(BackupJob original) throws Exception {
         String id = original.getMetadata().getName();
-        if (!maintenance.isMaintaining()) { maintenance.begin(id).block(); }
+        maintenance.restoreHold(id).block();
         var job = get(id);
         requireRunner(job);
         if (!BackupArchive.sha256(store.archive(id)).equals(job.getSha256())) { throw conflict("上传归档已变化，不能继续"); }
@@ -306,6 +330,8 @@ public class BackupService {
             throw conflict("预检清单已变化，不能继续");
         }
         var manifest = inventory.validate(store.stage(id));
+        // Restored pending business is historical even when this process created the backup.
+        notifications.resetSession();
         if (!job.isRestoreInitialized()) {
             restorer.preflight(manifest, store.stage(id), job.getPolicyName());
             job.setRestoreInitialized(true);
@@ -343,8 +369,7 @@ public class BackupService {
         maintenance.finish(id);
     }
 
-    private BackupJob newJob(Actor actor, BackupJob.Kind kind, String policy) throws IOException {
-        String id = "backup-" + UUID.randomUUID();
+    private BackupJob newJob(String id, Actor actor, BackupJob.Kind kind, String policy) throws IOException {
         var user = client.get(User.class, actor.username()).block();
         var job = new BackupJob(); job.setMetadata(RequestIdentity.metadata(id));
         job.setSpec(new BackupJob.Spec(kind, actor.username(), user.getMetadata().getCreationTimestamp(), Instant.now()));
@@ -353,27 +378,31 @@ public class BackupService {
         return client.create(job).block();
     }
 
-    private void launch(BackupJob job, Work work) {
+    private void launch(BackupJob job, Work work, QslMaintenance.TaskLease ticket) {
         try {
             executor.execute(() -> {
                 try { work.run(job); }
                 catch (Exception error) { if (started) { failure(job, error); } }
-                finally { busy.set(false); }
+                finally { ticket.close(); }
             });
         } catch (RuntimeException error) {
-            if (job.getState() == BackupJob.State.RESTORING && !maintenance.isMaintaining()) {
-                maintenance.begin(job.getMetadata().getName()).block();
-            }
+            if (job.getState() == BackupJob.State.RESTORING) { preserveRestoreHold(job, error); }
             failure(job, error);
             throw error;
         }
     }
 
+    private void preserveRestoreHold(BackupJob job, RuntimeException error) {
+        try { maintenance.restoreHold(job.getMetadata().getName()).block(); }
+        catch (RuntimeException holdError) { error.addSuppressed(holdError); }
+    }
+
     private void failure(BackupJob original, Throwable error) {
         var job = get(original.getMetadata().getName());
         if (job.getState() == BackupJob.State.COMPLETED || job.getState() == BackupJob.State.READY) {
-            if (job.getSpec().kind() == BackupJob.Kind.RESTORE && job.getState() == BackupJob.State.COMPLETED
-                && maintenance.isMaintaining()) { maintenance.finish(job.getMetadata().getName()); }
+            if (job.getSpec().kind() == BackupJob.Kind.RESTORE && job.getState() == BackupJob.State.COMPLETED) {
+                maintenance.finishIfOwned(job.getMetadata().getName());
+            }
             return;
         }
         job.setState(job.getState() == BackupJob.State.RESTORING ? BackupJob.State.PAUSED : BackupJob.State.FAILED);
@@ -382,10 +411,11 @@ public class BackupService {
         client.update(job).block();
     }
 
-    private void reserve() {
-        if (!started || maintenance.isMaintaining() || !busy.compareAndSet(false, true)) {
+    private QslMaintenance.TaskLease reserve(String id) {
+        if (!started) {
             throw conflict("已有维护或备份恢复任务，请先完成当前任务");
         }
+        return maintenance.reserveTask(id);
     }
 
     private void requireRunner(BackupJob job) {

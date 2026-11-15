@@ -1,2 +1,200 @@
-/* Halo supplies the reset and component styles; emit only prefixed utilities. */
+/* Halo owns the reset and native controls; list rules opt in through qsl classes. */
 @tailwind utilities;
+
+.qsl-list-header,
+.qsl-list-filter-bar,
+.qsl-list-row,
+.qsl-list-item,
+.qsl-data-table {
+    --qsl-list-space-x: 1rem;
+    --qsl-list-space-y: 0.75rem;
+}
+
+.qsl-list-header,
+.qsl-list-filter-bar,
+.qsl-list-row,
+.qsl-list-item {
+    padding: var(--qsl-list-space-y) var(--qsl-list-space-x);
+}
+
+.qsl-list-header {
+    @apply qsl-flex qsl-w-full qsl-min-w-0 qsl-flex-wrap qsl-items-center qsl-gap-3;
+    container-type: inline-size;
+}
+
+.qsl-list-toolbar {
+    @apply qsl-flex qsl-min-w-0 qsl-max-w-full qsl-flex-wrap qsl-items-end qsl-gap-2;
+}
+
+.qsl-list-header .qsl-list-toolbar {
+    justify-content: flex-end;
+}
+
+.qsl-list-header form.qsl-list-toolbar {
+    width: 100%;
+}
+
+.qsl-header-search {
+    width: 9rem;
+    max-width: 100%;
+    margin: 0;
+    padding-block: 0;
+}
+
+.qsl-header-search.qsl-filter-wide {
+    width: 14rem;
+}
+
+.qsl-list-filter-bar {
+    @apply qsl-flex qsl-flex-wrap qsl-items-end qsl-gap-x-4 qsl-gap-y-2 qsl-border-b qsl-border-gray-100;
+}
+
+.qsl-list-filter-bar .qsl-list-toolbar > .formkit-outer {
+    width: 9rem;
+    max-width: 100%;
+    margin: 0;
+    padding-block: 0;
+}
+
+.qsl-list-filter-bar .qsl-list-toolbar > .formkit-outer.qsl-filter-short {
+    width: 7rem;
+}
+
+.qsl-list-filter-bar .qsl-list-toolbar > .formkit-outer.qsl-filter-wide {
+    width: 14rem;
+}
+
+.qsl-list-filter-bar .formkit-wrapper {
+    gap: 0.25rem;
+}
+
+.qsl-list-filter-bar .formkit-label,
+.qsl-list-filter-bar .qsl-filter-label,
+.qsl-list-filter-bar label:has(> input[type='checkbox']) {
+    @apply qsl-text-xs qsl-font-medium qsl-text-gray-600;
+}
+
+.qsl-list-filter-bar .formkit-label,
+.qsl-list-filter-bar label:has(> input[type='checkbox']) {
+    margin: 0;
+}
+
+.qsl-filter-label {
+    @apply qsl-mb-1 qsl-block;
+}
+
+.qsl-list-item,
+.qsl-list-row,
+.qsl-data-table {
+    @apply qsl-text-sm qsl-text-gray-700;
+}
+
+.qsl-list-filter-bar label:has(> input[type='checkbox']) {
+    min-height: 2.25rem;
+}
+
+.qsl-list-row {
+    @apply qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-3;
+}
+
+.qsl-list-row:hover {
+    @apply qsl-bg-gray-50;
+}
+
+.qsl-data-table {
+    @apply qsl-w-full qsl-border-collapse qsl-text-left;
+}
+
+.qsl-table-scroll {
+    @apply qsl-relative qsl-min-w-0 qsl-overflow-x-auto;
+}
+
+.qsl-data-table-compact {
+    --qsl-list-space-x: 0.5rem;
+    --qsl-list-space-y: 0.5rem;
+}
+
+/* Direct children isolate nested comparison tables; low specificity preserves cell exceptions. */
+:where(.qsl-data-table > thead) {
+    @apply qsl-border-b qsl-border-gray-100 qsl-bg-gray-50 qsl-text-xs qsl-text-gray-500;
+}
+
+:where(.qsl-data-table > thead > tr > th) {
+    @apply qsl-font-medium;
+}
+
+:where(
+    .qsl-data-table > thead > tr > th,
+    .qsl-data-table > tbody > tr > td,
+    .qsl-data-table > tfoot > tr > td
+) {
+    padding: var(--qsl-list-space-y) var(--qsl-list-space-x);
+    vertical-align: top;
+}
+
+:where(.qsl-data-table > tbody > tr + tr) {
+    border-top: 1px solid theme('colors.gray.100');
+}
+
+:where(.qsl-data-table > tbody > tr:hover) {
+    @apply qsl-bg-gray-50;
+}
+
+/* Use the card's available width, including when the Halo sidebar is open. */
+@container (max-width: 28rem) {
+    .qsl-list-header > .qsl-list-toolbar,
+    .qsl-list-header .qsl-list-toolbar > .qsl-header-search {
+        flex-basis: 100%;
+    }
+}
+
+/* Opt-in overview styles follow Halo Console 2.23.2 dashboard widgets. */
+.qsl-overview-card {
+    @apply qsl-min-w-0 !qsl-rounded-lg;
+}
+
+.qsl-overview-stat {
+    @apply qsl-flex qsl-h-[110px] qsl-items-center qsl-gap-4;
+}
+
+.qsl-overview-stat-icon {
+    @apply qsl-shrink-0 qsl-rounded-full qsl-bg-gray-100 qsl-p-2.5 qsl-text-gray-600;
+}
+
+.qsl-overview-stat-label {
+    @apply qsl-text-sm qsl-font-normal qsl-text-gray-500;
+}
+
+.qsl-overview-stat-value {
+    @apply qsl-text-2xl qsl-font-medium qsl-text-gray-900;
+}
+
+.qsl-overview-heading {
+    @apply qsl-flex qsl-h-10 qsl-items-center qsl-px-4 qsl-text-base qsl-font-medium;
+}
+
+.qsl-overview-shortcut {
+    @apply qsl-relative qsl-block qsl-rounded-lg qsl-bg-gray-50 qsl-p-4 qsl-text-gray-900 qsl-transition-colors hover:qsl-bg-gray-100;
+}
+
+.qsl-overview-shortcut:focus-visible {
+    outline: 2px solid theme('colors.teal.700');
+    outline-offset: -2px;
+}
+
+.qsl-overview-shortcut-icon {
+    @apply qsl-inline-flex qsl-rounded-lg qsl-bg-teal-50 qsl-p-3 qsl-text-teal-700 qsl-ring-4 qsl-ring-white;
+}
+
+.qsl-overview-shortcut-title {
+    @apply qsl-mt-8 qsl-block qsl-text-sm qsl-font-semibold;
+}
+
+.qsl-overview-shortcut-arrow {
+    @apply qsl-pointer-events-none qsl-absolute qsl-right-6 qsl-top-6 qsl-text-gray-300 qsl-transition-transform;
+}
+
+.qsl-overview-shortcut:hover .qsl-overview-shortcut-arrow,
+.qsl-overview-shortcut:focus-visible .qsl-overview-shortcut-arrow {
+    @apply qsl-translate-x-1 qsl-text-gray-400;
+}

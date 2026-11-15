@@ -12,22 +12,38 @@ public record CallsignProfile(@Schema(nullable = true) String grid,
                               @Schema(nullable = true) String postalCode,
                               @Schema(nullable = true) String country,
                               @Schema(nullable = true) String phone,
-                              @Schema(nullable = true) String email) {
+                              @Schema(nullable = true) String email,
+                              @Schema(nullable = true) String addressEn,
+                              @Schema(nullable = true) String recipientEn,
+                              @Schema(nullable = true) String postalCodeEn,
+                              @Schema(nullable = true) String countryEn,
+                              @Schema(nullable = true) String phoneEn,
+                              @Schema(nullable = true) String emailEn) {
     public static CallsignProfile empty() {
-        return new CallsignProfile(null, null, null, null, null, null, null);
+        return new CallsignProfile(null, null, null, null, null, null, null,
+            null, null, null, null, null, null);
     }
 
     public static CallsignProfile validate(ApiModels.EditProfile input) {
-        String email = InputText.optional(input.email(), "邮箱", 320);
-        if (email != null && (!email.matches("[^\\s@]+@[^\\s@]+"))) {
-            throw InputText.invalid("邮箱须包含完整的用户名和域名，且不能含空白");
-        }
         return new CallsignProfile(InputText.grid(input.grid(), "所在网格"),
             InputText.optional(input.address(), "通信地址", 2000),
             InputText.optional(input.recipient(), "收件人", 200),
             InputText.optional(input.postalCode(), "邮编", 32),
             InputText.optional(input.country(), "国家/地区", 200),
-            InputText.optional(input.phone(), "电话", 64), email);
+            InputText.optional(input.phone(), "电话", 64), email(input.email(), "邮箱"),
+            InputText.optional(input.addressEn(), "英文通信地址", 2000),
+            InputText.optional(input.recipientEn(), "英文收件人", 200),
+            InputText.optional(input.postalCodeEn(), "英文资料邮编", 32),
+            InputText.optional(input.countryEn(), "英文国家/地区", 200),
+            InputText.optional(input.phoneEn(), "英文资料电话", 64), email(input.emailEn(), "英文资料邮箱"));
+    }
+
+    private static String email(String value, String label) {
+        String email = InputText.optional(value, label, 320);
+        if (email != null && !email.matches("[^\\s@]+@[^\\s@]+")) {
+            throw InputText.invalid(label + "须包含完整的用户名和域名，且不能含空白");
+        }
+        return email;
     }
 
     public static String mainCallsign(String value) {

@@ -4,6 +4,8 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import type { CallsignInstance, RequestFailure } from '../api'
 import { cardApi, type CardDesign, type DesignInventory, type Page } from '../card-api'
+import { cardUsageLabel } from '../card-design-usages'
+import ListFilterBar from '../components/ListFilterBar.vue'
 import ListPagination from '../components/ListPagination.vue'
 import ImagePreview from '../components/ImagePreview.vue'
 import RequestState from '../components/RequestState.vue'
@@ -79,29 +81,26 @@ watch([failure, stock.failure], (values) => {
 
 <template>
   <VCard :title="`${instance.callsign} · 卡款与库存`" :body-class="['!qsl-p-0']">
-    <template #actions>
-      <div class="qsl-flex qsl-flex-wrap qsl-justify-end qsl-gap-2">
-        <VButton v-if="canOpenOrder && !showDeleted" size="sm" @click="orderVisible = true"
-          >卡款顺序</VButton
-        >
-        <VButton
-          v-if="canViewHidden"
-          size="sm"
-          :route="{
-            name: 'QslStock',
-            query: { callsignId: instance.callsignId, ...(showDeleted ? {} : { deleted: 'true' }) },
-          }"
-          >{{ showDeleted ? '查看现有卡款' : '查看已删除' }}</VButton
-        >
-        <VButton
-          v-if="instance.permissions.p03Operate"
-          type="secondary"
-          size="sm"
-          :route="{ name: 'QslDesignCreate', query: { callsignId: instance.callsignId } }"
-          >新建卡款</VButton
-        >
-      </div>
+    <template v-if="instance.permissions.p03Operate" #actions>
+      <VButton
+        type="secondary"
+        :route="{ name: 'QslDesignCreate', query: { callsignId: instance.callsignId } }"
+        >新建卡款</VButton
+      >
     </template>
+    <ListFilterBar v-if="canViewHidden || (canOpenOrder && !showDeleted)">
+      <VButton
+        v-if="canViewHidden"
+        :route="{
+          name: 'QslStock',
+          query: { callsignId: instance.callsignId, ...(showDeleted ? {} : { deleted: 'true' }) },
+        }"
+        >{{ showDeleted ? '查看现有卡款' : '查看已删除' }}</VButton
+      >
+      <template v-if="canOpenOrder && !showDeleted" #actions>
+        <VButton @click="orderVisible = true">卡款顺序</VButton>
+      </template>
+    </ListFilterBar>
     <RequestState :loading="loading" :failure="failure" @retry="load" />
     <RequestState :loading="stock.loading.value" :failure="stock.failure.value" @retry="load" />
     <template v-if="data">
@@ -111,15 +110,11 @@ watch([failure, stock.failure], (values) => {
         :message="
           showDeleted
             ? '软删除的卡款不再用于新建卡片，历史记录保留。'
-            : '先保存卡款，再登记该卡款的印刷批次与初始可用库存。'
+            : '保存卡款时填写总数，可用量由总数、已占用和申请预占派生。'
         "
       />
       <ul v-else class="qsl-divide-y qsl-divide-gray-100">
-        <li
-          v-for="design in data.items"
-          :key="design.cardDesignId"
-          class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-3 qsl-p-4"
-        >
+        <li v-for="design in data.items" :key="design.cardDesignId" class="qsl-list-row">
           <ImagePreview :image="design.image" :alt="design.name" class="qsl-w-36 qsl-shrink-0" />
           <div class="qsl-min-w-0 qsl-flex-1">
             <RouterLink
@@ -140,9 +135,7 @@ watch([failure, stock.failure], (values) => {
             </p>
             <p class="qsl-mt-1 qsl-text-xs qsl-text-gray-600">
               每卡 {{ design.qsoCapacity }} 条 ·
-              {{
-                design.purpose === 'EYEBALL' ? '眼球' : design.purpose === 'BOTH' ? '兼用' : 'QSL'
-              }}
+              {{ cardUsageLabel(design.usages) }}
               · {{ design.designVersion || '未标设计版本' }} ·
               {{ design.deleted ? '已删除' : design.enabled ? '已上架' : '已下架' }}
             </p>
@@ -153,9 +146,13 @@ watch([failure, stock.failure], (values) => {
               v-if="stockByDesign.get(design.cardDesignId)"
               class="qsl-mt-1 qsl-text-sm qsl-text-gray-700"
             >
-              可用于新建：{{ stockByDesign.get(design.cardDesignId)?.creatable }}
+              总数 {{ design.totalQuantity }} · 已占用
+              {{ stockByDesign.get(design.cardDesignId)?.occupied }} · 申请预占
+              {{ stockByDesign.get(design.cardDesignId)?.reserved }} · 可用
+              {{ stockByDesign.get(design.cardDesignId)?.available }} · 可用于新建
+              {{ stockByDesign.get(design.cardDesignId)?.creatable }}
               <span v-if="stockByDesign.get(design.cardDesignId)?.anomaly" class="qsl-text-red-600">
-                · 库存异常，请进入批次详情核对</span
+                · 库存异常，请进入详情核对</span
               >
             </p>
           </div>
@@ -166,7 +163,7 @@ watch([failure, stock.failure], (values) => {
               params: { designId: design.cardDesignId },
               query: { callsignId: instance.callsignId },
             }"
-            >查看批次与库存</VButton
+            >查看卡款与库存</VButton
           >
         </li>
       </ul>

@@ -28,6 +28,15 @@ rules:
   - apiGroups: ["console.api.qsl.halo.run"]
     resources: ["bureaus"]
     verbs: ["update"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/application-settings", "bureau-proposals"]
+    verbs: ["get", "list"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/application-settings"]
+    verbs: ["update"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/application-settings/retry-audit", "bureau-proposals/approve-new", "bureau-proposals/approve-existing", "bureau-proposals/reject", "bureau-proposals/continue", "bureau-proposals/retry-audit"]
+    verbs: ["create"]
 ---
 apiVersion: v1alpha1
 kind: Role
@@ -46,6 +55,21 @@ rules:
   - apiGroups: ["console.api.qsl.halo.run"]
     resources: ["instances/stock-summary"]
     verbs: ["get", "list"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/applications"]
+    verbs: ["get", "list"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/applications/continue-submission", "instances/applications/request-correction", "instances/applications/submit-correction", "instances/applications/reject", "instances/applications/approve"]
+    verbs: ["create"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/applications/correction-link"]
+    verbs: ["get"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/applications/build"]
+    verbs: ["get", "create"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/applications/end-item"]
+    verbs: ["create"]
   - apiGroups: ["console.api.qsl.halo.run"]
     resources:
       - "instances/qsos"
@@ -80,10 +104,6 @@ rules:
       - "instances/carddesigns/soft-delete"
       - "instances/carddesign-order"
       - "instances/carddesign-order/retry-audit"
-      - "instances/cardbatches"
-      - "instances/cardbatches/audit-pending"
-      - "instances/cardbatches/retry-audit"
-      - "instances/cardbatches/soft-delete"
       - "instances/received-items"
       - "instances/received-items/status"
       - "instances/received-items/retry-audit"
@@ -106,6 +126,9 @@ rules:
       - "instances/cards/deleted"
       - "instances/cards/actions"
       - "instances/cards/handover"
+      - "instances/cards/postal-receipt"
+      - "instances/cards/postal-recall"
+      - "instances/cards/cancel-postal-recall"
       - "instances/cards/eyeball-summary"
       - "instances/cards/note"
       - "instances/cards/void"
@@ -127,7 +150,7 @@ rules:
       - "instances/parcels/receipt-link"
     verbs: ["get", "list", "create"]
   - apiGroups: ["console.api.qsl.halo.run"]
-    resources: ["instances/profile", "instances/qsos", "instances/cards", "instances/cards/qsos", "instances/cards/eyeball", "instances/eyeball-exchanges", "instances/received-items", "instances/cards/note", "instances/parcels", "instances/activities", "instances/carddesigns", "instances/cardbatches", "instances/carddesign-order"]
+    resources: ["instances/profile", "instances/qsos", "instances/cards", "instances/cards/qsos", "instances/cards/eyeball", "instances/eyeball-exchanges", "instances/received-items", "instances/cards/note", "instances/parcels", "instances/activities", "instances/carddesigns", "instances/carddesign-order"]
     verbs: ["update"]
   - apiGroups: ["console.api.qsl.halo.run"]
     resources: ["shared-profiles", "shared-profiles/lookup", "equipment-models", "equipment-proposals", "reference-suggestions", "qso-field-options", "bureaus", "bureaus/choices"]
@@ -178,4 +201,36 @@ rules:
   - nonResourceURLs:
       - "/apis/api.qsl.halo.run/v1alpha1/receipt/view"
       - "/apis/api.qsl.halo.run/v1alpha1/receipt/confirm"
+    verbs: ["create"]
+---
+apiVersion: v1alpha1
+kind: Role
+metadata:
+  name: qsl-management-public-applications
+  labels:
+    halo.run/hidden: "true"
+    halo.run/role-template: "true"
+    rbac.authorization.halo.run/aggregate-to-anonymous: "true"
+  annotations:
+    rbac.authorization.halo.run/module: "QSL 申请"
+    rbac.authorization.halo.run/display-name: "公开申请、专属进度与补正"
+rules:
+  - apiGroups: ["api.qsl.halo.run"]
+    resources: ["application-progress", "application-correction", "public-applications"]
+    verbs: ["get", "list"]
+  # Halo parses email as the resource name and send/verify as subresources.
+  - apiGroups: ["api.qsl.halo.run"]
+    resources: ["public-applications/send", "public-applications/verify"]
+    resourceNames: ["email"]
+    verbs: ["create"]
+  - nonResourceURLs:
+      - "/apis/api.qsl.halo.run/v1alpha1/application-progress/view"
+      - "/apis/api.qsl.halo.run/v1alpha1/application-correction/view"
+      - "/apis/api.qsl.halo.run/v1alpha1/application-correction/submit"
+      - "/apis/api.qsl.halo.run/v1alpha1/application-correction/bureaus"
+      - "/apis/api.qsl.halo.run/v1alpha1/public-applications/entry"
+      - "/apis/api.qsl.halo.run/v1alpha1/public-applications/qsos"
+      - "/apis/api.qsl.halo.run/v1alpha1/public-applications/designs"
+      - "/apis/api.qsl.halo.run/v1alpha1/public-applications/bureaus"
+      - "/apis/api.qsl.halo.run/v1alpha1/public-applications/submit"
     verbs: ["create"]

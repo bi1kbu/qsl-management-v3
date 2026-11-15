@@ -72,6 +72,7 @@ function state() {
     title: item.deleted ? '恢复正式型号？' : '软删除正式型号？',
     description: `${item.model}：${item.deleted ? '恢复后重新进入正式型号候选。' : '退出正常型号联想，保留原ID，不改变既有QSO、呼号曾用资料、卡片和寄送快照。'}`,
     confirmText: item.deleted ? '恢复型号' : '软删除',
+    confirmType: item.deleted ? 'primary' : 'danger',
     cancelText: '取消',
     showCancel: true,
     onConfirm: () =>
@@ -111,9 +112,14 @@ function state() {
         /><VCard :title="detail.data.value.model"
           ><p class="qsl-mb-4 qsl-text-xs qsl-text-gray-500">
             {{ detail.data.value.deleted ? '已软删除' : '正常' }} · 更新人：{{
-              detail.data.value.updatedBy
+              detail.data.value.updatedBy || '未记录'
             }}
-            · {{ displayTimeText(displayInstant(detail.data.value.updatedAt, timeZone)) }}
+            ·
+            {{
+              detail.data.value.updatedAt
+                ? displayTimeText(displayInstant(detail.data.value.updatedAt, timeZone))
+                : '未记录'
+            }}
           </p>
           <form class="qsl-max-w-3xl qsl-space-y-4" @submit.prevent="save">
             <EquipmentFields
@@ -135,6 +141,7 @@ function state() {
                 @click="save"
                 >保存型号</VButton
               ><VButton
+                :type="detail.data.value.deleted ? 'default' : 'danger'"
                 :disabled="dirty || detail.busy.value || detail.data.value.auditPending"
                 @click="state"
                 >{{ detail.data.value.deleted ? '人工恢复型号' : '软删除型号' }}</VButton

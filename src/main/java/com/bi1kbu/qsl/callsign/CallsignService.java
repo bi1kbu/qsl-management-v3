@@ -101,6 +101,7 @@ public class CallsignService {
                     false, false, actor.username(), now, actor.username(), now,
                     user.getMetadata().getCreationTimestamp(), 0));
                 instance.setCreationDigest(digest);
+                instance.setCreatedBySuperuser(current.superuser());
                 instance.setPendingAudit(event(instance, actor, now, "CREATE", "create", List.of(
                     new AuditEvent.Change("callsign", null, callsign),
                     new AuditEvent.Change("ownerUsername", null, actor.username()),
@@ -129,7 +130,7 @@ public class CallsignService {
     public Mono<CallsignInstance> requireAccessible(Actor actor, String callsignId) {
         return requireVisible(actor, callsignId).flatMap(instance -> permissions(actor, instance).thenReturn(instance)).map(instance -> {
             if (!instance.getSpec().ready()) {
-                throw conflict("呼号实例尚未完成创建，请从团队总览继续创建");
+                throw conflict("呼号实例尚未完成创建，请从实例管理继续创建");
             }
             return instance;
         });
@@ -228,7 +229,7 @@ public class CallsignService {
             instance.setPendingAudit(null);
             return operations.write(client.update(instance));
         })).onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-            "呼号业务已保存，审计追加或确认失败；请查询资料并补记，创建未完成时请从团队总览继续创建", error));
+            "呼号业务已保存，审计追加或确认失败；请查询资料并补记，创建未完成时请从实例管理继续创建", error));
     }
 
     private Mono<Activity> saveActivityAudit(Activity activity) {
@@ -239,7 +240,7 @@ public class CallsignService {
             activity.setPendingAudit(null);
             return operations.write(client.update(activity));
         })).onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-            "默认活动已保存，审计追加或确认失败；请从团队总览继续创建", error));
+            "默认活动已保存，审计追加或确认失败；请从实例管理继续创建", error));
     }
 
     private Mono<ApiModels.Instance> view(Actor actor, CallsignInstance instance) {
@@ -274,6 +275,12 @@ public class CallsignService {
         change(changes, "country", before.country(), after.country());
         change(changes, "phone", before.phone(), after.phone());
         change(changes, "email", before.email(), after.email());
+        change(changes, "addressEn", before.addressEn(), after.addressEn());
+        change(changes, "recipientEn", before.recipientEn(), after.recipientEn());
+        change(changes, "postalCodeEn", before.postalCodeEn(), after.postalCodeEn());
+        change(changes, "countryEn", before.countryEn(), after.countryEn());
+        change(changes, "phoneEn", before.phoneEn(), after.phoneEn());
+        change(changes, "emailEn", before.emailEn(), after.emailEn());
         return changes;
     }
 

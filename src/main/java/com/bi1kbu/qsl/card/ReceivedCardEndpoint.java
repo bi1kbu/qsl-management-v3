@@ -27,7 +27,8 @@ public class ReceivedCardEndpoint implements CustomEndpoint {
             .GET(path + "/card-candidates", request -> access.currentActor().flatMap(actor -> links.candidates(actor,
                 scope(request), request.pathVariable("id"), page(request, "page", 1), page(request, "size", 20),
                 CardQuery.type(request.queryParam("type").orElse(null)), request.queryParam("call").orElse(null),
-                request.queryParam("cardId").orElse(null))).flatMap(ReceivedCardEndpoint::json))
+                request.queryParam("cardId").orElse(null), request.queryParam("keyword").orElse(null)))
+                .flatMap(ReceivedCardEndpoint::json))
             .GET(path + "/card-links", request -> access.currentActor().flatMap(actor -> links.forReceived(actor,
                 scope(request), request.pathVariable("id"))).flatMap(ReceivedCardEndpoint::json))
             .POST(path + "/card-links", request -> access.currentActor().flatMap(actor -> body(request, ReceivedCardModels.Link.class)

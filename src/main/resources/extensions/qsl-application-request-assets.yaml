@@ -1,0 +1,25 @@
+apiVersion: plugin.halo.run/v1alpha1
+kind: ReverseProxy
+metadata:
+  name: qsl-management-application-request-assets
+rules:
+  - path: /application-request.js
+    file:
+      directory: static
+      filename: application-request.js
+  - path: /application-online.css
+    file:
+      directory: static
+      filename: application-online.css
+  - path: /application-qsl.css
+    file:
+      directory: static
+      filename: application-qsl.css
+  - path: /application-embed.js
+    file:
+      directory: static
+      filename: application-embed.js
+  - path: /application-embed.css
+    file:
+      directory: static
+      filename: application-embed.css

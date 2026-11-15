@@ -4,12 +4,15 @@ import { computed, watch } from 'vue'
 import type { RequestFailure } from '../api'
 import { importApi, type QsoSources } from '../import-api'
 import { useScopedRequest } from '../use-scoped-request'
+import { useListExpansion } from '../use-list-expansion'
+import ListDisclosure from './ListDisclosure.vue'
 import RequestState from './RequestState.vue'
 
 const props = defineProps<{ callsignId: string; qsoId: string }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const request = useScopedRequest<QsoSources>()
 const data = computed(() => request.data.value)
+const { expandedId, toggle } = useListExpansion(data)
 const loading = computed(() => request.loading.value)
 const failure = computed(() => request.failure.value)
 const load = () => request.run(() => importApi.sources(props.callsignId, props.qsoId))
@@ -38,14 +41,14 @@ function attributes(value: { attributes: Record<string, string> }) {
       <p v-if="!data.origins.length" class="qsl-text-sm qsl-text-gray-500">
         这条通联没有导入来源。
       </p>
-      <details
+      <ListDisclosure
         v-for="(origin, index) in data.origins"
         :key="`${origin.batchId}-${origin.recordNumber}-${index}`"
         class="qsl-mb-3"
+        :open="expandedId === `origin-${index}`"
+        :label="`来源 ${index + 1}：${origin.filename} · 第 ${origin.recordNumber} 条`"
+        @toggle="toggle(`origin-${index}`)"
       >
-        <summary class="qsl-cursor-pointer qsl-text-sm qsl-font-medium">
-          来源 {{ index + 1 }}：{{ origin.filename }} · 第 {{ origin.recordNumber }} 条
-        </summary>
         <p class="qsl-mt-2 qsl-break-all qsl-text-xs">文件 SHA-256：{{ origin.fileSha256 }}</p>
         <p v-if="origin.sourceSoftware" class="qsl-mt-1 qsl-text-xs">
           来源软件：{{ origin.sourceSoftware }}
@@ -97,7 +100,7 @@ function attributes(value: { attributes: Record<string, string> }) {
             <p>原声明：{{ definition.sourceField.value }}</p>
           </div>
         </details>
-      </details>
+      </ListDisclosure>
       <div v-if="data.identities.length" class="qsl-mt-4 qsl-border-t qsl-pt-3">
         <p class="qsl-text-sm qsl-font-medium">稳定来源记录 ID</p>
         <p v-for="(identity, index) in data.identities" :key="index" class="qsl-mt-1 qsl-text-xs">

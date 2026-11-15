@@ -67,23 +67,27 @@ public class CardDesign extends AbstractExtension {
         this.spec = spec;
     }
 
-    public enum Purpose { QSL, EYEBALL, BOTH }
+    /** Independent eligibility for new physical cards; existing cards keep their own type. */
+    public record Usages(boolean qsl, boolean eyeballOnline, boolean eyeballOffline) {
+        public boolean allows(Card.Type type) {
+            return switch (type) {
+                case QSL -> qsl;
+                case EYEBALL_ONLINE -> eyeballOnline;
+                case EYEBALL_OFFLINE -> eyeballOffline;
+            };
+        }
 
-    public record Spec(String callsignId, String name, Purpose purpose, String designVersion,
-                       Boolean enabled, Boolean deleted, Long qsoCapacity,
+        public boolean any() { return qsl || eyeballOnline || eyeballOffline; }
+
+        public java.util.Set<String> types() {
+            return java.util.Arrays.stream(Card.Type.values()).filter(this::allows)
+                .map(Enum::name).collect(java.util.stream.Collectors.toSet());
+        }
+    }
+
+    public record Spec(String callsignId, String name, Usages usages, String designVersion,
+                       Boolean enabled, Boolean deleted, Long qsoCapacity, long totalQuantity,
                        String createdBy, Instant createdAt, String updatedBy, Instant updatedAt) {
-        public Spec(String callsignId, String name, Purpose purpose, String designVersion,
-                    Boolean enabled, Boolean deleted, String createdBy, Instant createdAt,
-                    String updatedBy, Instant updatedAt) {
-            this(callsignId, name, purpose, designVersion, enabled, deleted, null,
-                createdBy, createdAt, updatedBy, updatedAt);
-        }
-        public Spec(String callsignId, String name, String createdBy, Instant createdAt,
-                    String updatedBy, Instant updatedAt) {
-            this(callsignId, name, null, null, null, null, null,
-                createdBy, createdAt, updatedBy, updatedAt);
-        }
-        public Purpose effectivePurpose() { return purpose == null ? Purpose.QSL : purpose; }
         public long effectiveQsoCapacity() { return qsoCapacity == null ? 1 : qsoCapacity; }
         public boolean isEnabled() { return enabled == null || enabled; }
         public boolean isDeleted() { return Boolean.TRUE.equals(deleted); }

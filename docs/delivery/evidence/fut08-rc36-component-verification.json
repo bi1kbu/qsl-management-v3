@@ -1,0 +1,17 @@
+{
+  "version": "3.0.0-rc.36",
+  "startedAt": "2026-11-12T10:08:24.216261+00:00",
+  "passed": false,
+  "checks": [
+    "smtp-unconfigured-before-deployment"
+  ],
+  "actualEmailSent": false,
+  "browserInteractionVerified": false,
+  "artifactSha256": "5d9043a263edf6594486efb0f9491eeeb3d6ffdeef60649530fe2418cbdb84d8",
+  "artifactBytes": 5323778,
+  "failure": {
+    "type": "TimeoutError",
+    "message": "8096 plugin startup and business API not ready"
+  },
+  "completedAt": "2026-11-12T10:10:49.778697+00:00"
+}

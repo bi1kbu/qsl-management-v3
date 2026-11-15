@@ -16,6 +16,7 @@ it('保留URL中的完整筛选及已删视图，并忽略重复或非法查询�
       qsoBand: '20m',
       qsoMode: 'FT8',
       qsoCall: ' JA1ABC/P ',
+      qsoKeyword: ' Ja1 ',
       qsoDeleted: 'true',
     }),
   ).toEqual({
@@ -25,6 +26,7 @@ it('保留URL中的完整筛选及已删视图，并忽略重复或非法查询�
     band: '20m',
     mode: 'FT8',
     call: ' JA1ABC/P ',
+    keyword: ' Ja1 ',
     deleted: true,
   })
   expect(qsoPageFromQuery({ page: '-1' })).toBe(1)
@@ -38,7 +40,11 @@ it('UTC日期可任意跨度且首尾包含，拒绝无效日期和倒序', () =
 })
 
 it('请求仅发送已填写筛选，URL往返保留分页、固定实例与其他查询上下文', () => {
-  const filters = qsoFiltersFromQuery({ qsoFrom: '2026-01-01', qsoCall: ' JA1ABC/P ' })
+  const filters = qsoFiltersFromQuery({
+    qsoFrom: '2026-01-01',
+    qsoCall: ' JA1ABC/P ',
+    qsoKeyword: ' Ja1 ',
+  })
   expect(qsoRequest(filters, 2)).toEqual({
     from: '2026-01-01',
     to: undefined,
@@ -46,6 +52,7 @@ it('请求仅发送已填写筛选，URL往返保留分页、固定实例与其�
     band: undefined,
     mode: undefined,
     call: 'JA1ABC/P',
+    keyword: 'Ja1',
     page: 2,
     size: 20,
   })
@@ -55,5 +62,12 @@ it('请求仅发送已填写筛选，URL往返保留分页、固定实例与其�
     tab: 'facts',
     qsoFrom: '2026-01-01',
     qsoCall: ' JA1ABC/P ',
+    qsoKeyword: ' Ja1 ',
   })
+})
+
+it('旧链接和清空的关键词不限制查询', () => {
+  for (const value of [undefined, '  ', ['first', 'again']]) {
+    expect(qsoRequest(qsoFiltersFromQuery({ qsoKeyword: value }), 1).keyword).toBeUndefined()
+  }
 })

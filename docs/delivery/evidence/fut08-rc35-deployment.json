@@ -1,0 +1,12 @@
+{
+  "version": "3.0.0-rc.35",
+  "artifactSha256": "cda04f42d752e5087800ba7ef619236e84817c2f0854f345ec06dcc353c809cd",
+  "artifactBytes": 5321968,
+  "hotUpgradeInitialBusinessRead": "TIMED_OUT_120_SECONDS",
+  "subsequentIndependentBusinessRead": 200,
+  "manualRestartVerified": true,
+  "beforeStartedAt": "2026-11-12T06:59:41.973637996Z",
+  "afterStartedAt": "2026-11-12T07:18:59.555483731Z",
+  "smtpConfigured": false,
+  "smtpTransportTested": false
+}

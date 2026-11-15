@@ -53,7 +53,7 @@ class CallsignGovernanceServiceTest {
         instance.setSpec(new CallsignInstance.Spec("BI1KBU", "alice", "default-a", false, true,
             "creator", CREATED, "alice", CREATED, CREATED, 0));
         instance.setCreationDigest("original-request-digest");
-        instance.setProfile(new CallsignProfile("OM89", "原地址", "原收件人", "100000", "中国", null, null));
+        instance.setProfile(new CallsignProfile("OM89", "原地址", "原收件人", "100000", "中国", null, null, null, null, null, null, null, null));
         instances.put("instance-a", copy(instance));
         var other = copy(instance);
         other.getMetadata().setName("instance-b");

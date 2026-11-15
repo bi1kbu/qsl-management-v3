@@ -109,7 +109,8 @@ async function select(displayed: Bureau) {
         class="qsl-space-y-1 qsl-border-b qsl-py-3 qsl-text-sm"
       >
         <p>
-          {{ bureau.name }} · {{ bureau.country }} · {{ bureau.serviceArea || '服务范围未记录' }}
+          {{ bureau.name }} · {{ bureau.country || '国家/地区未记录' }} ·
+          {{ bureau.serviceArea || '服务范围未记录' }}
         </p>
         <p class="qsl-whitespace-pre-wrap">{{ bureau.recipient }} · {{ bureau.address }}</p>
         <p v-if="bureau.instructions">说明：{{ bureau.instructions }}</p>

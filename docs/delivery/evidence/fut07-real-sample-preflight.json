@@ -1,0 +1,212 @@
+{
+  "recordedDate": "2026-11-13",
+  "verdict": "BLOCKED_NOT_END_TO_END",
+  "source": {
+    "archiveSha256": "aefbdd8b27e1bb984de82f970d03ad2476cd5b46df8953959a9499d5dac497a5",
+    "datasets": {
+      "qso-record.csv": 315,
+      "card-record.csv": 432,
+      "receive-record.csv": 280,
+      "exchange-request-review.csv": 42,
+      "qsl-card-request.csv": 1,
+      "qsl-card-request-qso-reservation.csv": 0,
+      "offline-activity.csv": 3,
+      "offline-exchange-card.csv": 90,
+      "address-management.csv": 207,
+      "bureau-management.csv": 4,
+      "equipment-catalog.csv": 51,
+      "system-setting.csv": 1,
+      "station-profile.csv": 1,
+      "station-equipment.csv": 5,
+      "station-card.csv": 8
+    },
+    "scope": "CSV field-level dry run; no Halo writes, files or original metadata",
+    "browserZone": "Asia/Shanghai",
+    "zoneEvidence": "Explicit test input, not captured from browser",
+    "sourceRelations": {
+      "uniquePhysicalCandidate": 178,
+      "noReference": 68,
+      "multiplePhysicalCandidates": 30,
+      "nonphysicalReference": 4,
+      "missingCardReferenceRows": [],
+      "qsoReferencesMissing": 0,
+      "qsosWithMultiplePhysicalSourceRows": 0
+    },
+    "cardSourceArithmetic": {
+      "nonphysicalRows": 14,
+      "splitRows": 33,
+      "physicalCardCandidates": 455,
+      "unknownDesignCount": 0,
+      "designs": [
+        {
+          "sourceRow": 1,
+          "oldBase": 180,
+          "physicalCardCandidates": 5,
+          "differenceBeforeReservations": 175,
+          "requiresPhysicalCount": false
+        },
+        {
+          "sourceRow": 2,
+          "oldBase": 180,
+          "physicalCardCandidates": 17,
+          "differenceBeforeReservations": 163,
+          "requiresPhysicalCount": false
+        },
+        {
+          "sourceRow": 3,
+          "oldBase": 260,
+          "physicalCardCandidates": 6,
+          "differenceBeforeReservations": 254,
+          "requiresPhysicalCount": false
+        },
+        {
+          "sourceRow": 4,
+          "oldBase": 180,
+          "physicalCardCandidates": 160,
+          "differenceBeforeReservations": 20,
+          "requiresPhysicalCount": false
+        },
+        {
+          "sourceRow": 5,
+          "oldBase": 180,
+          "physicalCardCandidates": 91,
+          "differenceBeforeReservations": 89,
+          "requiresPhysicalCount": false
+        },
+        {
+          "sourceRow": 6,
+          "oldBase": 153,
+          "physicalCardCandidates": 175,
+          "differenceBeforeReservations": -22,
+          "requiresPhysicalCount": true
+        },
+        {
+          "sourceRow": 7,
+          "oldBase": 0,
+          "physicalCardCandidates": 0,
+          "differenceBeforeReservations": 0,
+          "requiresPhysicalCount": false
+        },
+        {
+          "sourceRow": 8,
+          "oldBase": 0,
+          "physicalCardCandidates": 1,
+          "differenceBeforeReservations": -1,
+          "requiresPhysicalCount": true
+        }
+      ]
+    },
+    "sourceUnchanged": true,
+    "archiveSha256AfterChecks": "aefbdd8b27e1bb984de82f970d03ad2476cd5b46df8953959a9499d5dac497a5"
+  },
+  "conversion": {
+    "scope": "Offline pure conversion only; no Halo writes or migration execution",
+    "rowConvention": "One-based data-row position in each fixture array; CSV header excluded",
+    "timeZoneEvidence": "Supplied test zone; not captured from an executing browser",
+    "sourceMetadata": "CSV-derived metadata.name only; no creationTimestamp is synthesized",
+    "qso": {
+      "checked": 315,
+      "passed": 315,
+      "passedMeaning": "Conversion/invariant checks passed; reported preflight blockers remain separate",
+      "failures": [],
+      "coverage": {
+        "historicalValidation": 315,
+        "zeroOffsetChecked": 300,
+        "originalNoteChecked": 309,
+        "missingFieldPreserved": 304,
+        "nonzeroOffsetChecked": 15,
+        "operatorTextPreservedAsNote": 17,
+        "powerLevelPreservedAsNote": 24,
+        "frequencyTextPreservedAsNote": 4
+      }
+    },
+    "received": {
+      "checked": 280,
+      "passed": 279,
+      "passedMeaning": "Conversion/invariant checks passed; reported preflight blockers remain separate",
+      "failures": [
+        {
+          "row": 70,
+          "code": "ACTIVITY_NAME_UNRESOLVED",
+          "path": "/spec/offlineActivityName"
+        }
+      ],
+      "coverage": {
+        "civilDatePreserved": 279,
+        "activityNamesPreservedAsNote": 66,
+        "originalNoteChecked": 7
+      }
+    },
+    "receiptNumbering": {
+      "entries": 280,
+      "maximumExistingSequence": 282,
+      "allocatedThrough": 282,
+      "nextSequence": 283,
+      "checked": 1,
+      "passed": 1,
+      "passedMeaning": "Conversion/invariant checks passed; reported preflight blockers remain separate",
+      "failures": [],
+      "coverage": {}
+    },
+    "eyeball": {
+      "basisCounts": {
+        "BROWSER_LOCAL": 387
+      },
+      "problemCounts": {
+        "INVALID_TIME": 92
+      },
+      "problemMeaning": "Preflight blockers requiring review; not automatically conversion defects",
+      "checked": 387,
+      "passed": 387,
+      "passedMeaning": "Conversion/invariant checks passed; reported preflight blockers remain separate",
+      "failures": [],
+      "coverage": {
+        "convertible": 295
+      }
+    },
+    "applications": {
+      "targetStateCounts": {
+        "COMPLETED": 34,
+        "BLOCKED": 9
+      },
+      "problemCounts": {
+        "APPLICATION_SCENE_MISMATCH": 9
+      },
+      "problemMeaning": "Preflight blockers; inspection warnings resolved by approved disposition are excluded",
+      "checked": 43,
+      "passed": 43,
+      "passedMeaning": "Conversion/invariant checks passed; reported preflight blockers remain separate",
+      "failures": [],
+      "coverage": {
+        "plannable": 34,
+        "blocked": 9
+      }
+    },
+    "nonPhysicalCards": {
+      "reasonCounts": {
+        "NO_SEND": 11,
+        "NO_CARD": 3
+      },
+      "nonPhysical": 14,
+      "checked": 432,
+      "passed": 432,
+      "passedMeaning": "Conversion/invariant checks passed; reported preflight blockers remain separate",
+      "failures": [],
+      "coverage": {}
+    },
+    "complete": true,
+    "suppliedTestZone": "Asia/Shanghai"
+  },
+  "junit": {
+    "tests": 305,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0
+  },
+  "limitations": [
+    "No target Halo writes",
+    "No original Extension metadata or attachment files in CSV",
+    "No migration UI or persistent runner connected",
+    "No emails sent"
+  ]
+}

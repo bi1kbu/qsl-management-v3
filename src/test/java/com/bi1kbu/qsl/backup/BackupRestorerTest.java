@@ -108,7 +108,7 @@ class BackupRestorerTest {
         var job = job("first", false);
         restorer.restore(job, manifest, stage, ignored -> { }, () -> { });
         var changedBusiness = (CardDesign) stored.get("CardDesign/design");
-        changedBusiness.setSpec(new CardDesign.Spec("instance", "changed", "creator", AT, "editor", AT));
+        changedBusiness.setSpec(new CardDesign.Spec("instance", "changed", new CardDesign.Usages(true, false, false), null, true, false, 1L, 100L, "creator", AT, "editor", AT));
         when(client.update(any(Extension.class))).thenAnswer(call -> Mono.just(call.getArgument(0)));
         job.setDetachAccounts(true);
         restorer.detachRestoredAccounts(job, manifest, stage, () -> { });
@@ -136,7 +136,7 @@ class BackupRestorerTest {
         assertThatThrownBy(() -> restorer.restore(job("second", false), manifest, stage, ignored -> { }, () -> { }))
             .isInstanceOf(ResponseStatusException.class).hasMessageContaining("不属于本任务");
         var existing = (CardDesign) stored.get("CardDesign/design");
-        existing.setSpec(new CardDesign.Spec("instance", "changed", "creator", AT, "editor", AT));
+        existing.setSpec(new CardDesign.Spec("instance", "changed", new CardDesign.Usages(true, false, false), null, true, false, 1L, 100L, "creator", AT, "editor", AT));
         assertThatThrownBy(() -> restorer.restore(first, manifest, stage, ignored -> { }, () -> { }))
             .isInstanceOf(ResponseStatusException.class).hasMessageContaining("内容已变化");
     }
@@ -153,7 +153,7 @@ class BackupRestorerTest {
         task.getMetadata().setVersion(9L);
         var hint = new CardBuildTask.QsoHint("qso", "qso-revision", "BI1ABC", "JA1XYZ", "2026-01-01",
             "00:00:00", "CW", "20m", "14.050");
-        task.setSpec(new CardBuildTask.Spec("instance", "batch", CardBuildTask.Scope.SELECTED,
+        task.setSpec(new CardBuildTask.Spec("instance", "design", CardBuildTask.Scope.SELECTED,
             null, "digest", List.of(new CardBuildTask.PlanCard(1, List.of(hint), null)), null,
             "historical-actor", AT, AT));
         task.setState(CardBuildTask.State.PAUSED);
@@ -229,7 +229,7 @@ class BackupRestorerTest {
         var value = new CardDesign();
         value.setMetadata(RequestIdentity.metadata("design"));
         value.getMetadata().setVersion(7L);
-        value.setSpec(new CardDesign.Spec("instance", "原设计", "creator", AT, "editor", AT));
+        value.setSpec(new CardDesign.Spec("instance", "原设计", new CardDesign.Usages(true, false, false), null, true, false, 1L, 100L, "creator", AT, "editor", AT));
         return value;
     }
 

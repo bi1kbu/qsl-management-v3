@@ -283,6 +283,7 @@ function confirmDelete() {
     description:
       '记录将进入已软删除列表，不提供恢复或更正。编号和历史图片引用保留，附件不会删除，库存不变。',
     confirmText: '确认软删除',
+    confirmType: 'danger',
     cancelText: '取消',
     showCancel: true,
     onConfirm: softDelete,
@@ -310,9 +311,8 @@ async function replyEyeball(draft?: EyeballReplyDraft) {
   if (!eyeReplyPending.value) {
     if (!draft || !associationAvailable.value) return
     const input = {
-      batchId: draft.batch.batchId,
+      cardDesignId: draft.design.cardDesignId,
       designVersion: draft.design.version,
-      batchVersion: draft.batch.version,
       receivedVersion: content.data.value.version,
       kind: draft.kind,
       fields: { ...draft.fields },
@@ -431,11 +431,11 @@ function cancelEyeReply() {
         />
         <VDescriptionItem
           label="创建"
-          :content="`${status.data.value.createdBy} · ${displayTimeText(displayInstant(status.data.value.createdAt, timeZone))}`"
+          :content="`${status.data.value.createdBy ?? '未记录'} · ${status.data.value.createdAt ? displayTimeText(displayInstant(status.data.value.createdAt, timeZone)) : '未记录'}`"
         />
         <VDescriptionItem
           label="最近修改"
-          :content="`${status.data.value.updatedBy} · ${displayTimeText(displayInstant(status.data.value.updatedAt, timeZone))}`"
+          :content="`${status.data.value.updatedBy ?? '未记录'} · ${status.data.value.updatedAt ? displayTimeText(displayInstant(status.data.value.updatedAt, timeZone)) : '未记录'}`"
         />
       </VDescription>
     </VCard>
@@ -482,6 +482,7 @@ function cancelEyeReply() {
         >
         <VButton
           v-if="instance.permissions.p03Manage && !status.data.value?.softDeleted"
+          type="danger"
           :disabled="busy || loading || needsReload || status.data.value?.auditPending"
           @click="confirmDelete"
           >软删除实物</VButton

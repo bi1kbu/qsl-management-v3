@@ -1,0 +1,57 @@
+{
+  "recordedAt": "2026-11-13T09:55:19.622774+00:00",
+  "scope": "BILINGUAL_PROFILE_AND_OFFLINE_STATION_CANDIDATES_NOT_PERSISTED_MIGRATION",
+  "sourceSha256": "1b4a23f09b132492053c688e2a6206d6ead6f7d17ff384ab580925bb889b91b3",
+  "sourceUnchangedDuringFixturePreparation": true,
+  "command": "gradlew.bat build compileHaloTestJava --offline --console=plain",
+  "result": "SUCCESS",
+  "elapsedSeconds": 73,
+  "java": {
+    "tests": 3072,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2
+  },
+  "ui": {
+    "files": 47,
+    "tests": 319,
+    "failures": 0
+  },
+  "typeAndFormatCheck": true,
+  "listConventionsCheck": true,
+  "referenceConversion": {
+    "scope": "OFFLINE_REFERENCE_CONVERSION_ONLY_NOT_MIGRATION_EXECUTION",
+    "migrationExecuted": false,
+    "addressSourceRows": 207,
+    "sharedProfiles": 200,
+    "separateAddresses": 207,
+    "unknownRecipientsPreserved": 29,
+    "equipmentSourceRows": 51,
+    "pendingModels": 21,
+    "nonModelRowsForReconciliation": 24,
+    "emptyRowsForReconciliation": 6,
+    "bureaus": 4,
+    "unknownBureauCountriesPreserved": 1,
+    "stationCombinationsPreserved": 5,
+    "stationRigCandidates": 5,
+    "stationAntennaCandidates": 6,
+    "stationPowerCandidates": 3,
+    "stationWattValuesConverted": 4,
+    "stationPowerTextPreserved": 6,
+    "failureCode": null,
+    "verified": true
+  },
+  "otherRealSampleRegressions": {
+    "qso": 315,
+    "received": 280,
+    "applications": 43,
+    "physicalCards": 374,
+    "physicalCountRequiredDesigns": 2
+  },
+  "limitations": [
+    "No deployment, Halo business writes, actual mail, or browser verification in this run",
+    "StationProfile conversion awaits placement decision for the old single postal code, phone and email",
+    "Full migration UI, durable execution and real interruption recovery remain unfinished",
+    "Old settings reconciliation and closed public entries are confirmed requirements; persistent migration wiring is pending"
+  ]
+}

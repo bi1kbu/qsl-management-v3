@@ -62,8 +62,8 @@ async function load() {
 
 function postal(address: ProfileAddress): PostalContact {
   return {
-    recipient: address.recipient,
-    address: address.address,
+    recipient: address.recipient ?? '',
+    address: address.address ?? '',
     country: address.country,
     postalCode: address.postalCode,
     phone: address.phone,
@@ -129,7 +129,7 @@ async function choose(displayed: ProfileAddress) {
     if (replacements.length || changed) {
       const details = replacements.length ? `将替换已有内容：${replacements.join('；')}。` : ''
       const updated = changed
-        ? `此地址组刚有更新，请核对最新资料。收件人：${address.recipient}；地址：${address.address}；国家/地区：${address.country || '未填写'}；邮编：${address.postalCode || '未填写'}；电话：${address.phone || '未填写'}；邮箱：${address.email || '未填写'}；说明：${address.instructions || '未填写'}；来源：${address.source || '未填写'}；核实时间：${address.verifiedAt ? displayTimeText(displayInstant(address.verifiedAt, timeZone.value)) : '未核实'}。`
+        ? `此地址组刚有更新，请核对最新资料。收件人：${address.recipient || '未记录'}；地址：${address.address || '未记录'}；国家/地区：${address.country || '未填写'}；邮编：${address.postalCode || '未填写'}；电话：${address.phone || '未填写'}；邮箱：${address.email || '未填写'}；说明：${address.instructions || '未填写'}；来源：${address.source || '未填写'}；核实时间：${address.verifiedAt ? displayTimeText(displayInstant(address.verifiedAt, timeZone.value)) : '未核实'}。`
         : ''
       if (
         !(await confirm(
@@ -140,7 +140,7 @@ async function choose(displayed: ProfileAddress) {
     }
     if (current !== revision) return
     contact.value = next
-    applied.value = `已选择 ${latest.subject} 的地址组（${address.recipient}），请核对本次实际寄送资料。`
+    applied.value = `已选择 ${latest.subject} 的地址组（${address.recipient || '未记录收件人'}），请核对本次实际寄送资料。`
   } catch (cause) {
     if (current !== revision) return
     const failure = requestFailure(cause)
@@ -204,12 +204,14 @@ async function choose(displayed: ProfileAddress) {
       <ul v-else class="qsl-divide-y qsl-divide-gray-100">
         <li v-for="address in addresses" :key="address.id" class="qsl-space-y-2 qsl-py-3">
           <p class="qsl-break-words qsl-text-sm">
-            <strong>{{ address.recipient }}</strong
+            <strong>{{ address.recipient || '未记录收件人' }}</strong
             >{{
               address.id === profile.data.value.defaultAddressId ? ' · 默认地址（仍须选择）' : ''
             }}
           </p>
-          <p class="qsl-whitespace-pre-wrap qsl-break-words qsl-text-sm">{{ address.address }}</p>
+          <p class="qsl-whitespace-pre-wrap qsl-break-words qsl-text-sm">
+            {{ address.address || '未记录地址' }}
+          </p>
           <dl class="qsl-grid qsl-gap-2 qsl-text-xs qsl-text-gray-500 sm:qsl-grid-cols-2">
             <div>国家/地区：{{ address.country || '未填写' }}</div>
             <div>邮编：{{ address.postalCode || '未填写' }}</div>

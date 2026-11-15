@@ -66,29 +66,31 @@ async function selectInstance(event: Event) {
   const select = event.target as HTMLSelectElement
   const nextId = select.value
   // Resource identifiers belong to their original instance; switching leaves their detail page.
-  const listRoute = route.params.receivedId
-    ? 'QslReceivedItems'
-    : route.params.activityId
-      ? 'QslActivities'
-      : route.params.exchangeId
-        ? 'QslEyeballExchanges'
-        : route.params.qsoId
-          ? 'QslQsoRecords'
-          : route.name === 'QslQsoImports' ||
-              route.name === 'QslQsoImportDetail' ||
-              route.name === 'QslQsoImportEntryReview'
-            ? 'QslQsoImports'
-            : route.name === 'QslQsoFillDetail'
-              ? 'QslQsoFills'
-              : route.name === 'QslCardBuildDetail'
-                ? 'QslCardBuilds'
-                : route.params.cardId
-                  ? 'QslCardRecords'
-                  : route.params.parcelId
-                    ? 'QslParcels'
-                    : route.params.designId
-                      ? 'QslStock'
-                      : undefined
+  const listRoute = route.params.applicationId
+    ? 'QslApplications'
+    : route.params.receivedId
+      ? 'QslReceivedItems'
+      : route.params.activityId
+        ? 'QslActivities'
+        : route.params.exchangeId
+          ? 'QslEyeballExchanges'
+          : route.params.qsoId
+            ? 'QslQsoRecords'
+            : route.name === 'QslQsoImports' ||
+                route.name === 'QslQsoImportDetail' ||
+                route.name === 'QslQsoImportEntryReview'
+              ? 'QslQsoImports'
+              : route.name === 'QslQsoFillDetail'
+                ? 'QslQsoFills'
+                : route.name === 'QslCardBuildDetail'
+                  ? 'QslCardBuilds'
+                  : route.params.cardId
+                    ? 'QslCardRecords'
+                    : route.params.parcelId
+                      ? 'QslParcels'
+                      : route.params.designId
+                        ? 'QslStock'
+                        : undefined
   await router.push(
     listRoute
       ? { name: listRoute, query: { callsignId: nextId } }
@@ -126,7 +128,6 @@ function accessDenied(failure: RequestFailure) {
           <template #activity>
             <VButton
               v-if="route.name === 'QslQsoCreate' && headerActivity"
-              size="sm"
               :title="headerActivity.label"
               :disabled="headerActivity.disabled"
               @click="headerActivity.onSelect"
@@ -198,7 +199,7 @@ function accessDenied(failure: RequestFailure) {
           "
         >
           <template v-if="instances.data.value.canCreate" #actions>
-            <VButton :route="{ name: 'QslTeam' }">前往团队管理创建我方呼号</VButton>
+            <VButton :route="{ name: 'QslInstanceManagement' }">前往实例管理创建我方呼号</VButton>
           </template>
         </VEmpty>
       </template>
@@ -231,7 +232,7 @@ function accessDenied(failure: RequestFailure) {
             :description="
               module === 'cards'
                 ? '新建卡片、库存及新增来源业务仍暂停。已保存卡片的制卡、更正、退回、释放和寄送按服务端返回的当前续办权限办理。'
-                : '此模块业务写入已暂停。已有卡片可在卡片管理中按当前有效授权完整续办，原收件确认链接继续有效；已撤销或失效的共享授权不会恢复。可在团队管理中解封。'
+                : '此模块业务写入已暂停。已有卡片可在卡片管理中按当前有效授权完整续办，原收件确认链接继续有效；已撤销或失效的共享授权不会恢复。可由超管在实例管理中解封。'
             "
           />
           <p

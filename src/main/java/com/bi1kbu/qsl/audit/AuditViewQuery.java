@@ -25,6 +25,6 @@ public record AuditViewQuery(AuditQuery filters, String fixedResource, String fi
 
     AuditQuery scope() {
         return new AuditQuery(filters.from(), filters.to(), filters.callsignId(), null,
-            fixedResource, null, fixedObjectId, 1, 100);
+            fixedResource, null, fixedObjectId, 1, 100, null);
     }
 }

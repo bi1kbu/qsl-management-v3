@@ -3,6 +3,8 @@ package com.bi1kbu.qsl.eyeball;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Instant;
+import java.time.OffsetDateTime;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
@@ -48,6 +50,27 @@ class EyeballFieldsTest {
         invalid(() -> EyeballFields.validate(new EyeballFields("A", "B", "2026-10-26", "12:34", null, "言".repeat(2001))));
         assertThat(EyeballFields.validate(new EyeballFields("A".repeat(64), "B", "2026-10-26", "12:34",
             "地".repeat(500), "言".repeat(2000))).message()).hasSize(2000);
+    }
+
+    @Test
+    void applicationUsesSubmittedInstantInUtcWithoutCreatingAMeetingLocation() {
+        Instant submittedAt = OffsetDateTime.parse("2026-11-11T00:30:45.987+08:00").toInstant();
+
+        var fields = EyeballFields.fromApplication(" bi1kbu/p ", " bg1abc ", submittedAt, " 邮寄换卡 ");
+
+        assertThat(fields).isEqualTo(new EyeballFields("BI1KBU/P", "BG1ABC", "2026-11-10",
+            "16:30:45", null, "邮寄换卡"));
+    }
+
+    @Test
+    void applicationKeepsMidnightSecondsAndDoesNotUseTheCurrentDate() {
+        var fields = EyeballFields.fromApplication("BI1KBU", "BG1ABC/P",
+            Instant.parse("2024-02-29T00:00:00Z"), null);
+
+        assertThat(fields).isEqualTo(new EyeballFields("BI1KBU", "BG1ABC/P", "2024-02-29",
+            "00:00:00", null, null));
+        invalid(() -> EyeballFields.fromApplication("BI1KBU", " ",
+            Instant.parse("2024-02-29T00:00:00Z"), null));
     }
 
     private static void invalid(Runnable action) {

@@ -169,7 +169,7 @@ public class M4RelationsProbeEndpoint implements CustomEndpoint {
             new CardModels.ChangeCard(created.version())));
         ensure(hidden.deleted() && sources.stream().allMatch(qso -> count(qso) == 1), "软删解除多 QSO 关联");
         expectStatus(409, () -> await(services.cards().create(actor, fixture.callsignId(), command(fixture, sources))));
-        ensure(await(services.stock().getBatch(actor, fixture.callsignId(), fixture.batchId())).occupied() == 1,
+        ensure(await(services.stock().summaries(actor, fixture.callsignId(), List.of(fixture.designId())).map(inventoryPage -> inventoryPage.items().getFirst())).occupied() == 1,
             "软删未保持一张占用");
         var releaseCommand = new CardModels.ChangeCard(hidden.version());
         var releases = await(Mono.zip(services.cards().release(actor, fixture.callsignId(), hidden.cardId(), releaseCommand),
@@ -201,7 +201,7 @@ public class M4RelationsProbeEndpoint implements CustomEndpoint {
             if (release) { await(failed.cards().release(actor, fixture.callsignId(), cardId, input)); }
             else { await(failed.cards().create(actor, fixture.callsignId(), command)); }
         });
-        expectStatus(503, () -> await(failed.stock().getBatch(actor, fixture.callsignId(), fixture.batchId())));
+        expectStatus(503, () -> await(failed.stock().summaries(actor, fixture.callsignId(), List.of(fixture.designId())).map(inventoryPage -> inventoryPage.items().getFirst())));
         var persisted = await(client.fetch(Card.class, cardId).map(card -> List.of(card)).defaultIfEmpty(List.of()));
         long expectedRelations = release ? (fault == WriteFault.BEFORE_WRITE ? 1 : 0)
             : (fault == WriteFault.BEFORE_WRITE ? 0 : 1);
@@ -215,7 +215,7 @@ public class M4RelationsProbeEndpoint implements CustomEndpoint {
             : await(recovered.cards().create(actor, fixture.callsignId(), command));
         ensure(result.equals(retry) && result.qsoSnapshots().size() == 2, "故障恢复后重复命令产生新业务变化");
         ensure(sources.stream().allMatch(qso -> count(qso) == (release ? 0 : 1)), "恢复后关联不完整");
-        var inventory = await(recovered.stock().getBatch(actor, fixture.callsignId(), fixture.batchId()));
+        var inventory = await(recovered.stock().summaries(actor, fixture.callsignId(), List.of(fixture.designId())).map(inventoryPage -> inventoryPage.items().getFirst()));
         ensure(inventory.occupied() == (release ? 0 : 1), "恢复后库存不是一张卡的派生占用");
         ensure(events(cardId, release ? "RELEASE" : "CREATE").size() == 1, "故障恢复重复了业务审计");
         if (release) { ensure(result.qsoSnapshots().equals(created.qsoSnapshots()), "释放恢复改变原快照"); }
@@ -291,10 +291,9 @@ public class M4RelationsProbeEndpoint implements CustomEndpoint {
         var services = services(client);
         var design = await(services.stock().createDesign(actor, instance.callsignId(),
             new StockModels.CreateDesign(requestId(), "M4 关键关系探针卡款", null,
-                CardDesign.Purpose.QSL, null, true, 2L)));
-        var batch = await(services.stock().createBatch(actor, instance.callsignId(),
-            new StockModels.CreateBatch(requestId(), design.cardDesignId(), "M4 关键关系探针批次", 10L, 10L)));
-        return new Fixture(actor, instance.callsignId(), design.cardDesignId(), batch.batchId());
+                new CardDesign.Usages(true, false, false), null, true, 2L, 10L)));
+
+        return new Fixture(actor, instance.callsignId(), design.cardDesignId());
     }
 
     private Qso qso(Fixture fixture) {
@@ -309,7 +308,7 @@ public class M4RelationsProbeEndpoint implements CustomEndpoint {
         operations.indexesReady();
         var audit = new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance()));
         var images = new CardImageService(target);
-        var stock = new StockService(target, callsigns, operations, audit, images);
+        var stock = new StockService(target, callsigns, operations, audit, images, new com.bi1kbu.qsl.application.ApplicationReservations(target));
         return new Services(stock, new CardService(target, callsigns, stock, operations, audit, images,
             QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations()));
     }
@@ -318,7 +317,7 @@ public class M4RelationsProbeEndpoint implements CustomEndpoint {
         var card = new Card();
         Instant now = Instant.now();
         card.setMetadata(RequestIdentity.metadata("m4-rel-card-" + UUID.randomUUID()));
-        card.setSpec(new Card.Spec(fixture.callsignId(), fixture.designId(), fixture.batchId(), "M4 关键关系探针卡款",
+        card.setSpec(new Card.Spec(fixture.callsignId(), fixture.designId(), "M4 关键关系探针卡款",
             sources.stream().map(qso -> new Card.QsoSnapshot(qso.getMetadata().getName(), qso.getSpec().activityId(),
                 qso.getSpec().fields(), qso.getActivityName())).toList(), Card.Stage.CREATION, false, false,
             null, null, fixture.actor().username(), now, fixture.actor().username(), now));
@@ -326,7 +325,7 @@ public class M4RelationsProbeEndpoint implements CustomEndpoint {
     }
 
     private static CardModels.CreateCard command(Fixture fixture, List<Qso> sources) {
-        return new CardModels.CreateCard(requestId(), fixture.batchId(),
+        return new CardModels.CreateCard(requestId(), fixture.designId(),
             sources.stream().map(qso -> qso.getMetadata().getName()).toList());
     }
 
@@ -365,7 +364,7 @@ public class M4RelationsProbeEndpoint implements CustomEndpoint {
     private static Map<String, Object> evidence(Fixture fixture, Object... values) {
         var result = new LinkedHashMap<String, Object>();
         result.put("callsignId", fixture.callsignId());
-        result.put("batchId", fixture.batchId());
+        result.put("cardDesignId", fixture.designId());
         for (int i = 0; i < values.length; i += 2) { result.put((String) values[i], values[i + 1]); }
         return Map.copyOf(result);
     }
@@ -377,7 +376,7 @@ public class M4RelationsProbeEndpoint implements CustomEndpoint {
     }
 
     private enum WriteFault { BEFORE_WRITE, AFTER_COMMIT }
-    private record Fixture(Actor actor, String callsignId, String designId, String batchId) { }
+    private record Fixture(Actor actor, String callsignId, String designId) { }
     private record Services(StockService stock, CardService cards) { }
     public record Check(String name, boolean passed, Instant startedAt, Instant finishedAt,
                         Map<String, Object> evidence, String errorType, String errorMessage) { }

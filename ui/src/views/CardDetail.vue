@@ -33,6 +33,7 @@ const content = useScopedRequest<Card>()
 const status = useScopedRequest<CardSummary>()
 const actions = useScopedRequest<CardActions>()
 const lifecycleBusy = ref(false)
+const postalBusy = ref(false)
 const handoverBusy = ref(false)
 const handoverDirty = ref(false)
 const noteBusy = ref(false)
@@ -49,6 +50,7 @@ const busy = computed(
     retrying.value ||
     completing.value ||
     lifecycleBusy.value ||
+    postalBusy.value ||
     noteBusy.value ||
     handoverBusy.value,
 )
@@ -355,6 +357,9 @@ async function complete() {
       :actions="actions.data.value"
       :refresh-token="deliveryRevision"
       :disabled="!canAct"
+      @refresh="refreshLifecycle"
+      @busy="postalBusy = $event"
+      @access-denied="emit('access-denied', $event)"
     />
     <AuditObjectPanel
       v-if="content.data.value"

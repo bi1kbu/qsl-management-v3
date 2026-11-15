@@ -11,10 +11,10 @@ export const emptyEyeballFields = (stationCallsign = ''): EyeballFields => ({
 })
 export function eyeballFormErrors(fields: EyeballFields): string[] {
   const errors: string[] = []
-  if (!fields.stationCallsign.trim()) errors.push('请填写我方完整呼号。')
-  if (!fields.call.trim()) errors.push('请填写对方完整呼号。')
+  if (!fields.stationCallsign?.trim()) errors.push('请填写我方完整呼号。')
+  if (!fields.call?.trim()) errors.push('请填写对方完整呼号。')
   if (
-    fields.exchangeDate.startsWith('0000-') ||
+    fields.exchangeDate?.startsWith('0000-') ||
     !displayQsoTime(fields.exchangeDate, fields.exchangeTime, 'UTC')
   ) {
     errors.push('请填写有效的交换日期和时间（UTC），时间支持 HH:mm 或 HH:mm:ss。')

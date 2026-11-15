@@ -23,6 +23,9 @@ import com.bi1kbu.qsl.card.CardModels;
 import com.bi1kbu.qsl.card.CardService;
 import com.bi1kbu.qsl.card.StockModels;
 import com.bi1kbu.qsl.card.StockService;
+import com.bi1kbu.qsl.qso.Qso;
+import com.bi1kbu.qsl.qso.QsoFields;
+import com.bi1kbu.qsl.qso.QsoQuery;
 import com.bi1kbu.qsl.qso.QsoSelection;
 import com.bi1kbu.qsl.security.AccessControl;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
@@ -47,7 +50,7 @@ import run.halo.app.extension.ReactiveExtensionClient;
 
 class CardBuildServiceTest {
     private static final String INSTANCE = "callsign-a";
-    private static final String BATCH = "batch-a";
+    private static final String DESIGN = "design-a";
     private static final String TASK_ID = "build-a";
     private static final Instant IDENTITY = Instant.parse("2025-01-01T00:00:00Z");
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
@@ -98,11 +101,88 @@ class CardBuildServiceTest {
         when(client.countBy(eq(CardBuildItem.class), any(ListOptions.class))).thenReturn(Mono.just(0L));
         when(audit.append(any(AuditEvent.class))).thenReturn(Mono.empty());
         when(images.view(any())).thenReturn(Mono.empty());
-        when(stock.forCardBuild(alice, INSTANCE, BATCH)).thenReturn(Mono.just(currentStock()));
+        when(stock.forCardBuild(alice, INSTANCE, DESIGN)).thenReturn(Mono.just(currentStock()));
     }
 
     @AfterEach
     void stop() { service.stop(); }
+
+    @Test
+    void emptyKeywordSelectionDoesNotCreateAnUnfilteredTask() {
+        String requestId = UUID.randomUUID().toString();
+        String id = RequestIdentity.name("card-build", INSTANCE + ":alice", requestId);
+        when(client.fetch(CardBuildTask.class, id)).thenReturn(Mono.empty());
+        var query = QsoQuery.of(null, null, null, "20m", null, null, "no match", 1, 100);
+        var empty = new ResponseStatusException(HttpStatus.BAD_REQUEST, "筛选范围为空");
+        when(selection.selectForCardBuild(alice, INSTANCE, null, query)).thenReturn(Mono.error(empty));
+        var request = new CardBuildModels.Create(requestId, DESIGN, CardBuildTask.Scope.FILTERED,
+            List.of(), new CardBuildTask.Filters(null, null, null, "20m", null, null, "no match"));
+
+        assertThatThrownBy(() -> service.create(alice, INSTANCE, request).block()).isSameAs(empty);
+        verify(client, never()).create(any(CardBuildTask.class));
+    }
+
+    @Test
+    void previewExcludesSuppressedQsoWithoutDroppingOtherSelectedQsosOrConsumingStock() {
+        String requestId = UUID.randomUUID().toString();
+        String id = RequestIdentity.name("card-build", INSTANCE + ":alice", requestId);
+        var selected = List.of("qso-ready", "qso-suppressed");
+        var ready = qso("qso-ready", false);
+        var suppressed = qso("qso-suppressed", true);
+        when(client.fetch(CardBuildTask.class, id)).thenReturn(Mono.empty());
+        when(selection.selectForCardBuild(eq(alice), eq(INSTANCE), eq(selected), any(QsoQuery.class)))
+            .thenReturn(Mono.just(List.of(ready, suppressed)));
+        when(client.countBy(eq(Card.class), any(ListOptions.class))).thenReturn(Mono.just(0L));
+        when(client.create(any(CardBuildTask.class))).thenAnswer(call -> Mono.fromSupplier(() -> {
+            task = call.getArgument(0);
+            task.getMetadata().setVersion(1L);
+            return task;
+        }));
+        var request = new CardBuildModels.Create(requestId, DESIGN, CardBuildTask.Scope.SELECTED,
+            selected, null);
+
+        var result = service.create(alice, INSTANCE, request).block();
+
+        assertThat(result.state()).isEqualTo(CardBuildTask.State.DRAFT);
+        assertThat(result.counts()).containsEntry("READY", 1L).containsEntry("SKIPPED", 1L);
+        assertThat(task.getSpec().plan()).hasSize(2);
+        assertThat(task.getSpec().plan()).anySatisfy(item -> {
+            assertThat(item.qsos()).extracting(CardBuildTask.QsoHint::qsoId).containsExactly("qso-ready");
+            assertThat(item.exclusionReason()).isNull();
+        }).anySatisfy(item -> {
+            assertThat(item.qsos()).extracting(CardBuildTask.QsoHint::qsoId).containsExactly("qso-suppressed");
+            assertThat(item.exclusionReason()).contains("暂不发卡");
+        });
+        assertThat(receipts).isEmpty();
+        assertThat(suppressed.getCardSuppressed()).isTrue();
+        verify(cards, never()).createPlanned(any(), any(), any());
+        verify(client, never()).create(any(Card.class));
+        verify(client, never()).update(any(Qso.class));
+    }
+
+    @Test
+    void filteredPreviewRetryRecognizesStoredDigestAndRejectsChangedKeyword() {
+        String requestId = UUID.randomUUID().toString();
+        String id = RequestIdentity.name("card-build", INSTANCE + ":alice", requestId);
+        var previous = new CardBuildTask.Filters(null, null, "", "20m", "", "", null);
+        String originalDigest = RequestIdentity.digest(DESIGN, "FILTERED", "[]",
+            "Filters[from=null, to=null, activityId=, band=20m, mode=, call=]");
+        var saved = task.getSpec();
+        task.getMetadata().setName(id);
+        task.setSpec(new CardBuildTask.Spec(INSTANCE, DESIGN, CardBuildTask.Scope.FILTERED,
+            previous, originalDigest, saved.plan(), saved.stock(), "alice", IDENTITY, IDENTITY));
+        when(client.fetch(CardBuildTask.class, id)).thenReturn(Mono.just(task));
+
+        var retry = new CardBuildModels.Create(requestId, DESIGN, CardBuildTask.Scope.FILTERED,
+            List.of(), previous);
+        assertThat(service.create(alice, INSTANCE, retry).block().id()).isEqualTo(id);
+
+        var changed = new CardBuildModels.Create(requestId, DESIGN, CardBuildTask.Scope.FILTERED,
+            List.of(), new CardBuildTask.Filters(null, null, "", "20m", "", "", "FT8"));
+        assertThatThrownBy(() -> service.create(alice, INSTANCE, changed).block())
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+    }
 
     @Test
     void existingCardWithoutReceiptCanRecoverAfterCapacityShrinks() throws Exception {
@@ -111,14 +191,14 @@ class CardBuildServiceTest {
         String cardId = RequestIdentity.name("card", INSTANCE + ":alice", requestId);
         var existing = new Card();
         existing.setMetadata(RequestIdentity.metadata(cardId));
-        existing.setSpec(new Card.Spec(INSTANCE, "design-a", BATCH, "design",
+        existing.setSpec(new Card.Spec(INSTANCE, "design-a", "design",
             List.of(new Card.QsoSnapshot("qso-a", null, null, null),
                 new Card.QsoSnapshot("qso-b", null, null, null)), Card.Stage.CREATION,
             false, false, null, null, "alice", IDENTITY, "alice", IDENTITY));
         when(client.fetch(Card.class, cardId)).thenReturn(Mono.just(existing));
         var view = mock(CardModels.CardView.class);
         when(view.cardId()).thenReturn(cardId);
-        when(stock.forCardBuild(alice, INSTANCE, BATCH)).thenReturn(Mono.error(
+        when(stock.forCardBuild(alice, INSTANCE, DESIGN)).thenReturn(Mono.error(
             new ResponseStatusException(HttpStatus.FORBIDDEN, "已删除库存不可读取")));
         var saved = new CountDownLatch(1);
         when(cards.createPlanned(eq(alice), eq(INSTANCE), any(CardModels.PlannedCard.class)))
@@ -131,7 +211,7 @@ class CardBuildServiceTest {
         }));
 
         var result = service.resume(alice, INSTANCE, TASK_ID,
-            new CardBuildModels.Continue(1L, null, null)).block();
+            new CardBuildModels.Continue(1L, null)).block();
 
         assertThat(result.stockIssue()).contains("已删除库存不可读取");
         assertThat(saved.await(5, TimeUnit.SECONDS)).isTrue();
@@ -144,18 +224,18 @@ class CardBuildServiceTest {
     @Test
     void restoredStaleStockRequiresConfirmationEvenWhenHaloVersionsCoincide() {
         var current = stock(1L, 2L);
-        var changed = new StockService.CardBuildStock(current.design(), current.batch(), "design-changed", "batch-changed");
-        when(stock.forCardBuild(alice, INSTANCE, BATCH)).thenReturn(Mono.just(changed));
+        var changed = new StockService.CardBuildStock(current.design(), current.inventory(), "design-changed");
+        when(stock.forCardBuild(alice, INSTANCE, DESIGN)).thenReturn(Mono.just(changed));
         task.setState(CardBuildTask.State.DRAFT);
 
         var result = service.confirm(alice, INSTANCE, TASK_ID,
-            new CardBuildModels.Continue(1L, 1L, 1L)).block();
+            new CardBuildModels.Continue(1L, 1L)).block();
 
         assertThat(result.state()).isEqualTo(CardBuildTask.State.PAUSED);
-        assertThat(result.stockIssue()).contains("卡款或批次已变化");
+        assertThat(result.stockIssue()).contains("卡款已变化");
         when(client.fetch(eq(Card.class), any(String.class))).thenReturn(Mono.empty());
         assertThatThrownBy(() -> service.resume(alice, INSTANCE, TASK_ID,
-            new CardBuildModels.Continue(task.getMetadata().getVersion(), null, null)).block())
+            new CardBuildModels.Continue(task.getMetadata().getVersion(), null)).block())
             .isInstanceOfSatisfying(ResponseStatusException.class,
                 error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
         verify(cards, never()).createPlanned(any(), any(), any());
@@ -164,8 +244,8 @@ class CardBuildServiceTest {
     @Test
     void restoredHaloVersionsZeroKeepUnchangedFrozenBusinessRevisions() throws Exception {
         var zero = stock(0L, 2L);
-        when(stock.forCardBuild(alice, INSTANCE, BATCH)).thenReturn(Mono.just(
-            new StockService.CardBuildStock(zero.design(), zero.batch(), "design-1", "batch-1")));
+        when(stock.forCardBuild(alice, INSTANCE, DESIGN)).thenReturn(Mono.just(
+            new StockService.CardBuildStock(zero.design(), zero.inventory(), "design-1")));
         when(client.fetch(eq(Card.class), any(String.class))).thenReturn(Mono.empty());
         var view = mock(CardModels.CardView.class);
         when(view.cardId()).thenReturn("card-restored");
@@ -175,7 +255,6 @@ class CardBuildServiceTest {
                 assertThat(command.qsoBusinessRevisions()).containsEntry("qso-a", "qso-a-revision")
                     .containsEntry("qso-b", "qso-b-revision");
                 assertThat(command.designBusinessRevision()).isEqualTo("design-1");
-                assertThat(command.batchBusinessRevision()).isEqualTo("batch-1");
                 return Mono.just(view);
             });
         var saved = new CountDownLatch(1);
@@ -187,7 +266,7 @@ class CardBuildServiceTest {
         }));
 
         assertThat(service.get(alice, INSTANCE, TASK_ID).block().stockIssue()).isNull();
-        service.resume(alice, INSTANCE, TASK_ID, new CardBuildModels.Continue(1L, 0L, 0L)).block();
+        service.resume(alice, INSTANCE, TASK_ID, new CardBuildModels.Continue(1L, 0L)).block();
 
         assertThat(saved.await(5, TimeUnit.SECONDS)).isTrue();
         assertThat(receipts.values()).singleElement().satisfies(item ->
@@ -196,7 +275,7 @@ class CardBuildServiceTest {
 
     @Test
     void changedQsoSkipsWholePlannedCardWithoutPartialReceipt() throws Exception {
-        task.setSpec(new CardBuildTask.Spec(INSTANCE, BATCH, CardBuildTask.Scope.SELECTED,
+        task.setSpec(new CardBuildTask.Spec(INSTANCE, DESIGN, CardBuildTask.Scope.SELECTED,
             null, "digest",
             List.of(new CardBuildTask.PlanCard(1, List.of(hint("qso-a"), hint("qso-b")), null),
                 new CardBuildTask.PlanCard(2, List.of(hint("qso-c")), null)),
@@ -217,9 +296,9 @@ class CardBuildServiceTest {
         }));
         var unchanged = stock(2L, 2L);
         task.setAdoptedStock(snapshot(2L, 2L));
-        when(stock.forCardBuild(alice, INSTANCE, BATCH)).thenReturn(Mono.just(unchanged));
+        when(stock.forCardBuild(alice, INSTANCE, DESIGN)).thenReturn(Mono.just(unchanged));
 
-        service.resume(alice, INSTANCE, TASK_ID, new CardBuildModels.Continue(1L, 2L, 2L)).block();
+        service.resume(alice, INSTANCE, TASK_ID, new CardBuildModels.Continue(1L, 2L)).block();
 
         assertThat(saved.await(5, TimeUnit.SECONDS)).isTrue();
         assertThat(receipts.values()).hasSize(2);
@@ -240,7 +319,7 @@ class CardBuildServiceTest {
     void stockFailurePausesWithoutWritingSkippedReceipt(CardCreationConflict.Reason reason) throws Exception {
         var unchanged = stock(2L, 2L);
         task.setAdoptedStock(snapshot(2L, 2L));
-        when(stock.forCardBuild(alice, INSTANCE, BATCH)).thenReturn(Mono.just(unchanged));
+        when(stock.forCardBuild(alice, INSTANCE, DESIGN)).thenReturn(Mono.just(unchanged));
         when(client.fetch(eq(Card.class), any(String.class))).thenReturn(Mono.empty());
         when(cards.createPlanned(eq(alice), eq(INSTANCE), any(CardModels.PlannedCard.class)))
             .thenReturn(Mono.error(new CardCreationConflict(
@@ -254,7 +333,7 @@ class CardBuildServiceTest {
             return value;
         }));
 
-        service.resume(alice, INSTANCE, TASK_ID, new CardBuildModels.Continue(1L, 2L, 2L)).block();
+        service.resume(alice, INSTANCE, TASK_ID, new CardBuildModels.Continue(1L, 2L)).block();
 
         assertThat(paused.await(5, TimeUnit.SECONDS)).isTrue();
         assertThat(task.getReason()).contains("库存不可用或业务修订已变化");
@@ -265,11 +344,11 @@ class CardBuildServiceTest {
     void unbuiltCardCannotContinueWithoutExplicitCurrentStockVersions() {
         var unchanged = stock(2L, 2L);
         task.setAdoptedStock(snapshot(2L, 2L));
-        when(stock.forCardBuild(alice, INSTANCE, BATCH)).thenReturn(Mono.just(unchanged));
+        when(stock.forCardBuild(alice, INSTANCE, DESIGN)).thenReturn(Mono.just(unchanged));
         when(client.fetch(eq(Card.class), any(String.class))).thenReturn(Mono.empty());
 
         assertThatThrownBy(() -> service.resume(alice, INSTANCE, TASK_ID,
-            new CardBuildModels.Continue(1L, null, null)).block())
+            new CardBuildModels.Continue(1L, null)).block())
             .isInstanceOfSatisfying(ResponseStatusException.class,
                 error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
         assertThat(task.getState()).isEqualTo(CardBuildTask.State.PAUSED);
@@ -284,9 +363,9 @@ class CardBuildServiceTest {
             .thenReturn(Mono.just(instance));
         when(callsigns.requireAuditRecovery(bob, INSTANCE, PermissionNode.P03))
             .thenReturn(Mono.just(instance));
-        when(stock.forCardBuild(bob, INSTANCE, BATCH)).thenReturn(Mono.just(currentStock()));
+        when(stock.forCardBuild(bob, INSTANCE, DESIGN)).thenReturn(Mono.just(currentStock()));
         task.setState(CardBuildTask.State.DRAFT);
-        service.confirm(bob, INSTANCE, TASK_ID, new CardBuildModels.Continue(1L, null, null)).block();
+        service.confirm(bob, INSTANCE, TASK_ID, new CardBuildModels.Continue(1L, null)).block();
 
         assertThat(task.getRunner()).isEqualTo("alice");
         assertThat(task.getRunnerIdentity()).isEqualTo(IDENTITY);
@@ -304,7 +383,7 @@ class CardBuildServiceTest {
         when(callsigns.requireOperation(alice, INSTANCE, PermissionNode.P03))
             .thenReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "原账号已失权")));
         assertThatThrownBy(() -> service.resume(bob, INSTANCE, TASK_ID,
-            new CardBuildModels.Continue(1L, 2L, 2L)).block())
+            new CardBuildModels.Continue(1L, 2L)).block())
             .isInstanceOfSatisfying(ResponseStatusException.class,
                 error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
 
@@ -316,7 +395,7 @@ class CardBuildServiceTest {
         replacement.setSpec(new User.UserSpec());
         when(client.fetch(User.class, "alice")).thenReturn(Mono.just(replacement));
         assertThatThrownBy(() -> service.resume(bob, INSTANCE, TASK_ID,
-            new CardBuildModels.Continue(1L, 2L, 2L)).block())
+            new CardBuildModels.Continue(1L, 2L)).block())
             .isInstanceOfSatisfying(ResponseStatusException.class,
                 error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
         assertThat(receipts).isEmpty();
@@ -394,7 +473,7 @@ class CardBuildServiceTest {
         var value = new CardBuildTask();
         value.setMetadata(RequestIdentity.metadata(TASK_ID));
         value.getMetadata().setVersion(1L);
-        value.setSpec(new CardBuildTask.Spec(INSTANCE, BATCH, CardBuildTask.Scope.SELECTED,
+        value.setSpec(new CardBuildTask.Spec(INSTANCE, DESIGN, CardBuildTask.Scope.SELECTED,
             null, "digest",
             List.of(new CardBuildTask.PlanCard(1, qsos, null)), originalStock(),
             "alice", IDENTITY, IDENTITY));
@@ -410,6 +489,18 @@ class CardBuildServiceTest {
             "09:00:00", "CW", "20m", "14.050");
     }
 
+    private static Qso qso(String id, boolean suppressed) {
+        var value = new Qso();
+        value.setMetadata(RequestIdentity.metadata(id));
+        value.setBusinessRevision(id + "-revision");
+        value.setCardSuppressed(suppressed);
+        value.setSpec(new Qso.Spec(INSTANCE, null,
+            new QsoFields(null, "09:00:00", "BI1ABC", "JA1XYZ", "CW", "20m",
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null),
+            "alice", IDENTITY, "alice", IDENTITY));
+        return value;
+    }
+
     private static CardBuildTask.StockSnapshot originalStock() {
         return snapshot(1L, 2L);
     }
@@ -420,18 +511,16 @@ class CardBuildServiceTest {
 
     private static CardBuildTask.StockSnapshot snapshot(long version, long capacity) {
         return new CardBuildTask.StockSnapshot(new CardBuildTask.DesignSnapshot(
-            "design-a", "design-" + version, "design", CardDesign.Purpose.QSL, capacity, null),
-            new CardBuildTask.BatchSnapshot(BATCH, "batch-" + version, "batch", 100, 0));
+            "design-a", "design-" + version, "design", new CardDesign.Usages(true, false, false), capacity, null),
+            new StockModels.DesignInventory(DESIGN, 100, 0, 0, 0, 0, 0, 100, 100, false));
     }
 
     private static StockService.CardBuildStock stock(long version, long capacity) {
         var design = new StockModels.DesignView("design-a", INSTANCE, version, "design",
-            CardDesign.Purpose.QSL, "v1", true, false, capacity,
-            "alice", IDENTITY, "alice", IDENTITY, false, null);
-        var batch = new StockModels.BatchView(BATCH, INSTANCE, version, "design-a", "batch",
-            100, 100, 0, 100, false, true, false,
-            "alice", IDENTITY, "alice", IDENTITY, false);
-        return new StockService.CardBuildStock(design, batch, "design-" + version, "batch-" + version);
+            new CardDesign.Usages(true, false, false), "v1", true, false, capacity,
+            "alice", IDENTITY, "alice", IDENTITY, false, null, 100L);
+        var inventory = new StockModels.DesignInventory(DESIGN, 100, 0, 0, 0, 0, 0, 100, 100, false);
+        return new StockService.CardBuildStock(design, inventory, "design-" + version);
     }
 
 }

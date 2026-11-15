@@ -13,6 +13,13 @@ export const qsoQueryApi = {
     const response = await axiosInstance.get<QsoPage>(`${qsosPath(callsignId)}/deleted`, { params })
     return response.data
   },
+  async allowCard(callsignId: string, qso: Qso) {
+    const response = await axiosInstance.post<Qso>(
+      `${qsosPath(callsignId)}/${encodeURIComponent(qso.qsoId)}/allow-card`,
+      { version: qso.version },
+    )
+    return response.data
+  },
   async softDelete(callsignId: string, qso: Qso) {
     const response = await axiosInstance.post<Qso>(
       `${qsosPath(callsignId)}/${encodeURIComponent(qso.qsoId)}/soft-delete`,

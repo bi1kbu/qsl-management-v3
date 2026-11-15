@@ -1,12 +1,15 @@
 <script setup lang="ts">
+import HeaderSearchField from '../components/HeaderSearchField.vue'
 import PageHeaderContext from '../components/PageHeaderContext.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
-import { IconBookRead, VButton, VCard, VEmpty, VPageHeader } from '@halo-dev/components'
-import { ref, watch } from 'vue'
+import ListFilterBar from '../components/ListFilterBar.vue'
+import { IconBookRead, VButton, VCard, VEmpty, VPageHeader, VTabbar } from '@halo-dev/components'
+import { computed, ref, watch } from 'vue'
 import { bureauApi } from '../bureau-api'
 import { useScopedRequest } from '../use-scoped-request'
 import ListPagination from '../components/ListPagination.vue'
 import RequestState from '../components/RequestState.vue'
+import BureauProposals from '../components/BureauProposals.vue'
 
 const records = useScopedRequest<Awaited<ReturnType<typeof bureauApi.list>>>()
 const query = ref('')
@@ -14,6 +17,18 @@ const appliedQuery = ref('')
 const enabled = ref('all')
 const deleted = ref(false)
 const page = ref(1)
+const tab = ref('directory')
+const canManage = computed(() => records.data.value?.canManage === true)
+const proposals = ref<InstanceType<typeof BureauProposals>>()
+async function changeTab(value: string | number) {
+  if (value !== 'directory' && value !== 'proposals') return
+  if (value === tab.value || (value === 'proposals' && !canManage.value)) return
+  if (tab.value === 'proposals' && proposals.value && !(await proposals.value.close())) return
+  tab.value = value
+}
+watch(canManage, (value) => {
+  if (!value) tab.value = 'directory'
+})
 const load = () =>
   records.run(() =>
     bureauApi.list({
@@ -39,39 +54,49 @@ function search() {
       <template #actions><PageHeaderContext scope="公共资料" /></template>
     </VPageHeader>
     <div class="qsl-space-y-4 qsl-p-4">
-      <VCard :body-class="['!qsl-p-0']">
+      <VTabbar
+        v-if="canManage"
+        :active-id="tab"
+        :items="[
+          { id: 'directory', label: '正式卡片局' },
+          { id: 'proposals', label: '待审批' },
+        ]"
+        @change="changeTab"
+      />
+      <BureauProposals v-if="canManage && tab === 'proposals'" ref="proposals" />
+      <VCard v-show="tab === 'directory'" :body-class="['!qsl-p-0']">
         <template #header>
-          <ListCardHeader title="正式卡片局"
-            ><form class="qsl-list-toolbar" @submit.prevent="search">
-              <FormKit
-                outer-class="qsl-filter-wide"
+          <ListCardHeader title="正式卡片局">
+            <form class="qsl-list-toolbar" @submit.prevent="search">
+              <HeaderSearchField
+                class="qsl-filter-wide"
                 v-model="query"
-                type="search"
                 label="名称、国家/地区或服务范围"
-                :delay="0"
-              />
-              <FormKit
-                v-model="enabled"
-                type="select"
-                label="启用状态"
-                :options="[
-                  { label: '全部', value: 'all' },
-                  { label: '启用', value: 'enabled' },
-                  { label: '停用', value: 'disabled' },
-                ]"
-                :delay="0"
-                @input="page = 1"
               />
               <VButton type="secondary" @click="search">查询</VButton>
-              <label class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm"
-                ><input v-model="deleted" type="checkbox" @change="page = 1" />已软删除</label
-              >
               <VButton v-if="records.data.value?.canManage" :route="{ name: 'QslBureauCreate' }"
                 >新建卡片局</VButton
               >
-            </form></ListCardHeader
-          >
+            </form>
+          </ListCardHeader>
         </template>
+        <ListFilterBar>
+          <FormKit
+            v-model="enabled"
+            type="select"
+            label="启用状态"
+            :options="[
+              { label: '全部', value: 'all' },
+              { label: '启用', value: 'enabled' },
+              { label: '停用', value: 'disabled' },
+            ]"
+            :delay="0"
+            @input="page = 1"
+          />
+          <label class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm"
+            ><input v-model="deleted" type="checkbox" @change="page = 1" />已软删除</label
+          >
+        </ListFilterBar>
         <RequestState
           :loading="records.loading.value"
           :failure="records.failure.value"
@@ -84,15 +109,11 @@ function search() {
             message="可调整搜索、启用状态或删除筛选。"
           />
           <ul v-else class="qsl-divide-y qsl-divide-gray-100">
-            <li
-              v-for="item in records.data.value.items"
-              :key="item.id"
-              class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-3 qsl-p-4"
-            >
+            <li v-for="item in records.data.value.items" :key="item.id" class="qsl-list-row">
               <div class="qsl-min-w-0">
                 <strong class="qsl-break-words qsl-text-sm">{{ item.name }}</strong>
                 <p class="qsl-mt-1 qsl-break-words qsl-text-xs qsl-text-gray-500">
-                  {{ item.country }} · {{ item.enabled ? '启用' : '停用'
+                  {{ item.country || '国家/地区未记录' }} · {{ item.enabled ? '启用' : '停用'
                   }}{{ item.deleted ? ' · 已软删除' : ''
                   }}{{ item.auditPending ? ' · 审计待补记' : '' }}
                 </p>

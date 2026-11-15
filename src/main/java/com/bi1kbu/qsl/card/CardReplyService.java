@@ -53,9 +53,9 @@ public class CardReplyService {
                 String id = RequestIdentity.name("received-reply", scope + ":" + actor.username(), command.requestId());
                 requireVersion(input.receivedVersion());
                 String reason = InputText.optional(input.reason(), "关联原因", 2000);
-                var canonical = new CardModels.CreateCard(command.requestId(), command.batchId(), command.qsoIds(),
+                var canonical = new CardModels.CreateCard(command.requestId(), command.cardDesignId(), command.qsoIds(),
                     command.qsoVersions() == null ? null : new TreeMap<>(command.qsoVersions()),
-                    command.designVersion(), command.batchVersion());
+                    command.designVersion());
                 String digest = RequestIdentity.digest("QSL", receivedId, input.receivedVersion().toString(),
                     reason, JsonUtils.objectToJson(canonical));
                 return replay(actor, scope, id, receivedId, digest)
@@ -73,7 +73,7 @@ public class CardReplyService {
         return operations.run(() -> receivedOperations.run(() ->
             callsigns.requireOperation(actor, scope, PermissionNode.P03).flatMap(instance -> {
                 String id = RequestIdentity.name("received-reply", scope + ":" + actor.username(), input.requestId());
-                String batchId = InputText.required(input.batchId(), "批次编号", 128);
+                String designId = InputText.required(input.cardDesignId(), "卡款编号", 128);
                 requireVersion(input.receivedVersion());
                 if (input.kind() == null) { throw InputText.invalid("请选择线上寄送或线下面交"); }
                 var fields = EyeballFields.validate(input.fields());
@@ -84,12 +84,12 @@ public class CardReplyService {
                     throw InputText.invalid("线上眼球卡不保存线下交换场合");
                 }
                 String reason = InputText.optional(input.reason(), "关联原因", 2000);
-                var canonical = new CardReplyModels.ReplyEyeball(input.requestId(), batchId,
-                    input.designVersion(), input.batchVersion(), input.receivedVersion(), input.kind(),
+                var canonical = new CardReplyModels.ReplyEyeball(input.requestId(), designId,
+                    input.designVersion(), input.receivedVersion(), input.kind(),
                     fields, occasion, reason);
                 String digest = RequestIdentity.digest("EYEBALL", receivedId, JsonUtils.objectToJson(canonical));
                 return replay(actor, scope, id, receivedId, digest).switchIfEmpty(Mono.defer(() ->
-                    cards.draftEyeballCard(actor, scope, id, batchId, input.designVersion(), input.batchVersion(),
+                    cards.draftEyeballCard(actor, scope, id, designId, input.designVersion(),
                         new Card.EyeballSnapshot(null, fields, input.kind(), occasion))
                         .flatMap(card -> attach(actor, scope, card, receivedId, input.receivedVersion(),
                             input.requestId(), reason, digest))

@@ -1,7 +1,9 @@
 package com.bi1kbu.qsl.received;
 
 import static run.halo.app.extension.index.query.Queries.between;
+import static run.halo.app.extension.index.query.Queries.contains;
 import static run.halo.app.extension.index.query.Queries.equal;
+import static run.halo.app.extension.index.query.Queries.or;
 
 import com.bi1kbu.qsl.api.InputText;
 import java.time.LocalDate;
@@ -10,9 +12,9 @@ import java.util.Locale;
 import org.springframework.data.domain.Sort;
 import run.halo.app.extension.ListOptions;
 
-/** Exact physical-item filters with optional, inclusive UTC civil-date boundaries. */
+/** Physical-item keyword search and exact filters with inclusive UTC civil-date boundaries. */
 public record ReceivedQuery(ReceivedItem.Kind kind, Long sequence, String call, LocalDate from,
-                            LocalDate to, int page, int size) {
+                            LocalDate to, String keyword, int page, int size) {
     public ReceivedQuery {
         if (page < 1 || size < 1 || size > 100) {
             throw InputText.invalid("页码须大于0，每页条数须为1–100");
@@ -25,11 +27,13 @@ public record ReceivedQuery(ReceivedItem.Kind kind, Long sequence, String call, 
         if (sequence != null && sequence < 1) { throw InputText.invalid("实物编号无效"); }
         call = InputText.optional(call, "对方完整呼号", 64);
         if (call != null) { call = call.toUpperCase(Locale.ROOT); }
+        keyword = InputText.optional(keyword, "搜索关键词", 253);
+        if (keyword != null) { keyword = keyword.toUpperCase(Locale.ROOT); }
     }
 
     public static ReceivedQuery of(ReceivedItem.Kind kind, String number, String call,
-                                    String from, String to, int page, int size) {
-        return new ReceivedQuery(kind, sequence(number), call, date(from), date(to), page, size);
+                                   String from, String to, String keyword, int page, int size) {
+        return new ReceivedQuery(kind, sequence(number), call, date(from), date(to), keyword, page, size);
     }
 
     ListOptions options(String callsignId, boolean deleted) {
@@ -41,6 +45,9 @@ public record ReceivedQuery(ReceivedItem.Kind kind, Long sequence, String call, 
         if (from != null || to != null) {
             options.andQuery(between("spec.fields.receivedDate", from == null ? "0001-01-01" : from.toString(), true,
                 to == null ? "9999-12-31" : to.toString(), true));
+        }
+        if (keyword != null) {
+            options.andQuery(or(contains("displayNumber", keyword), contains("spec.fields.call", keyword)));
         }
         return options.build();
     }

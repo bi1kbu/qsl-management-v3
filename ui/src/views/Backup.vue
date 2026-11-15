@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { VAlert, VButton, VCard, VEmpty, VPageHeader } from '@halo-dev/components'
+import { Dialog, VAlert, VButton, VCard, VEmpty, VPageHeader } from '@halo-dev/components'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { requestFailure } from '../request-failure'
 import { backupApi, type BackupDetail, type BackupJob, type BackupList } from '../backup-api'
 import PageHeaderContext from '../components/PageHeaderContext.vue'
-import ListCardHeader from '../components/ListCardHeader.vue'
+import ListFilterBar from '../components/ListFilterBar.vue'
+import ListDisclosure from '../components/ListDisclosure.vue'
+import { useListExpansion } from '../use-list-expansion'
 import { displayInstant, displayTimeText } from '../time-display'
 import { useTimeDisplay } from '../use-time-display'
 
@@ -32,6 +34,7 @@ const confirmMissingFiles = ref(false)
 const confirmRestore = ref(false)
 const maxSize = 1024 * 1024 * 1024
 const preview = computed(() => detail.value?.preview)
+const { expandedId, toggle } = useListExpansion(preview)
 let timer: ReturnType<typeof setInterval> | undefined
 
 function describeError(error: unknown) {
@@ -122,9 +125,15 @@ function restore() {
 }
 
 function clean(job: BackupJob) {
-  if (window.confirm('确定清理此任务的备份文件？任务结果将保留，文件清理后不能下载或用于恢复。')) {
-    void perform(() => backupApi.clean(job.id))
-  }
+  Dialog.warning({
+    title: '确定清理此任务的备份文件？',
+    description: '任务结果将保留，文件清理后不能下载或用于恢复。',
+    confirmText: '确认清理文件',
+    confirmType: 'danger',
+    cancelText: '取消',
+    showCancel: true,
+    onConfirm: () => perform(() => backupApi.clean(job.id)),
+  })
 }
 
 const states: Record<BackupJob['state'], string> = {
@@ -256,14 +265,18 @@ onUnmounted(() => {
                   formatTime(account.currentCreatedAt)
                 }}</span
                 >）
-                <details v-if="!account.matches">
-                  <summary>查看完整原始时间</summary>
+                <ListDisclosure
+                  v-if="!account.matches"
+                  :open="expandedId === account.username"
+                  label="查看完整原始时间"
+                  @toggle="toggle(account.username)"
+                >
                   <p>
                     原：{{ account.sourceCreatedAt || '未知' }}；当前：{{
                       account.currentCreatedAt || '未知'
                     }}
                   </p>
-                </details>
+                </ListDisclosure>
               </li>
             </ul>
           </div>
@@ -301,24 +314,20 @@ onUnmounted(() => {
           <VButton :disabled="busy" @click="showDetail(detail.job.id)">重新读取预检</VButton>
         </div>
       </VCard>
-      <VCard>
-        <template #header>
-          <ListCardHeader title="任务记录">
+      <VCard title="任务记录" :body-class="['!qsl-p-0']">
+        <ListFilterBar>
+          <template #actions>
             <VButton :disabled="busy || loading" @click="load()">刷新</VButton>
-          </ListCardHeader>
-        </template>
-        <p v-if="loading && !list" role="status">正在读取…</p>
+          </template>
+        </ListFilterBar>
+        <p v-if="loading && !list" class="qsl-p-4" role="status">正在读取…</p>
         <VEmpty
           v-else-if="list && !list.jobs.length"
           title="暂无任务"
           message="创建备份或上传备份文件后在此查看。"
         />
-        <div v-else-if="list" class="qsl-mt-4 qsl-space-y-4">
-          <div
-            v-for="job in list.jobs"
-            :key="job.id"
-            class="qsl-space-y-2 qsl-border-b qsl-border-gray-200 qsl-pb-4 qsl-text-sm"
-          >
+        <div v-else-if="list" class="qsl-divide-y qsl-divide-gray-100">
+          <div v-for="job in list.jobs" :key="job.id" class="qsl-list-item qsl-space-y-2">
             <p class="qsl-break-all qsl-font-medium">
               {{ job.kind === 'BACKUP' ? '备份' : '恢复' }} · {{ states[job.state] }} · {{ job.id }}
             </p>
@@ -362,6 +371,7 @@ onUnmounted(() => {
                 "
                 size="sm"
                 :disabled="busy"
+                type="danger"
                 @click="clean(job)"
                 >清理文件</VButton
               >

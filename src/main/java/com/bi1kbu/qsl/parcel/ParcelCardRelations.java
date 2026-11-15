@@ -68,6 +68,19 @@ public final class ParcelCardRelations {
                 : unavailable("卡片包裹关系索引不可用，无法查询寄送状态", error));
     }
 
+    /** Includes cards later removed from a parcel; physical custody history cannot be undone. */
+    public Mono<Boolean> wasEverPacked(String callsignId, String cardId) {
+        return client.listAll(Parcel.class, ListOptions.builder()
+                .andQuery(equal("allCardIds", cardId)).build(), Sort.unsorted())
+            .collectList().map(items -> {
+                if (items.stream().anyMatch(parcel -> !callsignId.equals(scopeOf(parcel, cardId)))) {
+                    throw unavailable("卡片寄送历史归属异常，请人工核对");
+                }
+                return !items.isEmpty();
+            }).onErrorMap(error -> error instanceof ResponseStatusException ? error
+                : unavailable("卡片寄送历史索引不可用，无法核对取回登记", error));
+    }
+
     private static String scopeOf(Parcel parcel, String cardId) { return parcel.cardScope(cardId); }
 
     private static void putOwner(Map<String, String> owners, String cardId, String parcelId) {

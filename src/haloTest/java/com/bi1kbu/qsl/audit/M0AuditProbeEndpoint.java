@@ -433,11 +433,9 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
             new ApiModels.CreateInstance(requestId(), "M0-AUDIT-" + name)));
         var services = services(client);
         var design = await(services.stock().createDesign(actor, instance.callsignId(),
-            new StockModels.CreateDesign(requestId(), "M0 审计探针卡款", null)));
-        var batch = await(services.stock().createBatch(actor, instance.callsignId(),
-            new StockModels.CreateBatch(requestId(), design.cardDesignId(), "M0 审计探针批次",
-                available, available)));
-        return new Fixture(actor, instance.callsignId(), batch.batchId());
+            new StockModels.CreateDesign(requestId(), "M0 审计探针卡款", null, new com.bi1kbu.qsl.card.CardDesign.Usages(true, false, false), null, true, 1L, available)));
+
+        return new Fixture(actor, instance.callsignId(), design.cardDesignId());
     }
 
     private CardModels.CreateCard command(Fixture fixture) {
@@ -445,13 +443,13 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
             new ApiModels.CreateQso(requestId(), "2026-10-18", "12:00", "M0-AUDIT", "BG4ABC",
                 "SSB", "20m", null, "北京", null, null, "审计探针原始邮寄地址", null,
             null, null, null, null, null, null, null, null, null, null)));
-        return new CardModels.CreateCard(requestId(), fixture.batchId(), List.of(qso.qsoId()));
+        return new CardModels.CreateCard(requestId(), fixture.designId(), List.of(qso.qsoId()));
     }
 
     private Services services(ReactiveExtensionClient target) {
         var operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
-        var stock = new StockService(target, callsigns, operations, new com.bi1kbu.qsl.audit.AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new com.bi1kbu.qsl.card.CardImageService(target));
+        var stock = new StockService(target, callsigns, operations, new com.bi1kbu.qsl.audit.AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new com.bi1kbu.qsl.card.CardImageService(target), new com.bi1kbu.qsl.application.ApplicationReservations(target));
         return new Services(stock, new CardService(target, callsigns, stock, operations,
             new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new com.bi1kbu.qsl.card.CardImageService(target), com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations()));
     }
@@ -551,7 +549,7 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
     private static Map<String, Object> evidence(Fixture fixture, Object... values) {
         var evidence = new LinkedHashMap<String, Object>();
         evidence.put("callsignId", fixture.callsignId());
-        evidence.put("batchId", fixture.batchId());
+        evidence.put("designId", fixture.designId());
         for (int i = 0; i < values.length; i += 2) {
             evidence.put((String) values[i], values[i + 1]);
         }
@@ -568,7 +566,7 @@ public class M0AuditProbeEndpoint implements CustomEndpoint {
 
     private enum Fault { BEFORE_WRITE, AFTER_COMMIT }
 
-    private record Fixture(Actor actor, String callsignId, String batchId) { }
+    private record Fixture(Actor actor, String callsignId, String designId) { }
 
     private record Services(StockService stock, CardService cards) { }
 

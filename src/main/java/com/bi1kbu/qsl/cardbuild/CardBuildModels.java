@@ -13,34 +13,23 @@ import tools.jackson.databind.annotation.JsonDeserialize;
 public final class CardBuildModels {
     private CardBuildModels() { }
 
-    public record Create(String requestId, String batchId, CardBuildTask.Scope scope,
+    public record Create(String requestId, String cardDesignId, CardBuildTask.Scope scope,
                          List<String> qsoIds, CardBuildTask.Filters filters) { }
     public record Continue(@JsonDeserialize(using = IntegerInput.class) Long version,
-                           @JsonDeserialize(using = IntegerInput.class) Long designVersion,
-                           @JsonDeserialize(using = IntegerInput.class) Long batchVersion) { }
+                           @JsonDeserialize(using = IntegerInput.class) Long designVersion) { }
     public record Design(String cardDesignId, Long version, String name, String designVersion,
-                         CardDesign.Purpose purpose, long qsoCapacity, boolean enabled,
+                         CardDesign.Usages usages, long qsoCapacity, boolean enabled,
                          boolean deleted, boolean auditPending, CardImageService.ImageView image) {
         public static Design from(StockModels.DesignView source) {
             return new Design(source.cardDesignId(), source.version(), source.name(),
-                source.designVersion(), source.purpose(), source.qsoCapacity(), source.enabled(),
+                source.designVersion(), source.usages(), source.qsoCapacity(), source.enabled(),
                 source.deleted(), source.auditPending(), source.image());
         }
     }
-    public record Batch(String batchId, Long version, String cardDesignId, String name,
-                        long available, long occupied, boolean anomaly, boolean enabled, boolean deleted,
-                        boolean auditPending) {
-        public static Batch from(StockModels.BatchView source) {
-            return new Batch(source.batchId(), source.version(), source.cardDesignId(),
-                source.name(), source.available(), source.occupied(), source.anomaly(), source.enabled(),
-                source.deleted(), source.auditPending());
-        }
-    }
-    public record Stock(Design design, Batch batch,
-                        @JsonIgnore String designBusinessRevision,
-                        @JsonIgnore String batchBusinessRevision) { }
+    public record Stock(Design design, StockModels.DesignInventory inventory,
+                        @JsonIgnore String designBusinessRevision) { }
     public record Task(String id, Long version, CardBuildTask.State state, String reason,
-                       CardBuildTask.Scope scope, String batchId, int totalQsos, int totalCards,
+                       CardBuildTask.Scope scope, String cardDesignId, int totalQsos, int totalCards,
                        String createdBy, Instant createdAt, String runner, Instant confirmedAt,
                        boolean auditPending, Map<String, Long> counts, Stock stock,
                        Stock currentStock, String stockIssue) { }

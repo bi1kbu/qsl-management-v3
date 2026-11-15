@@ -1,0 +1,233 @@
+{
+  "recordedAt": "2026-11-13T09:28:41.850951+00:00",
+  "scope": "OFFLINE_CONVERSION_AND_AUTOMATED_BUILD_ONLY_NOT_HALO_MIGRATION",
+  "sourceSha256": "1b4a23f09b132492053c688e2a6206d6ead6f7d17ff384ab580925bb889b91b3",
+  "sourceUnchanged": true,
+  "build": {
+    "command": "gradlew.bat build compileHaloTestJava --offline --console=plain",
+    "result": "SUCCESS",
+    "elapsedSeconds": 66,
+    "java": {
+      "tests": 3038,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 2
+    },
+    "ui": {
+      "files": 46,
+      "tests": 317,
+      "failed": 0
+    },
+    "typeCheck": true,
+    "formatCheck": true,
+    "listContractCheck": true
+  },
+  "reports": {
+    "conversion": {
+      "sourceFormat": "HALO_NATIVE",
+      "scope": "Offline pure conversion only; no Halo writes or migration execution",
+      "rowConvention": "One-based object position in each native fixture array",
+      "timeZoneEvidence": "Supplied test zone; not captured from an executing browser",
+      "sourceMetadata": "Original Halo metadata retained; source creationTimestamp is checked when present, never synthesized",
+      "qso": {
+        "checked": 315,
+        "passed": 315,
+        "failures": []
+      },
+      "received": {
+        "checked": 280,
+        "passed": 280,
+        "failures": []
+      },
+      "receiptNumbering": {
+        "checked": 1,
+        "passed": 1,
+        "failures": [],
+        "nextSequence": 283
+      },
+      "eyeball": {
+        "checked": 387,
+        "passed": 387,
+        "failures": []
+      },
+      "applications": {
+        "checked": 43,
+        "passed": 43,
+        "failures": [],
+        "targetStateCounts": {
+          "COMPLETED": 42,
+          "REJECTED": 1
+        }
+      },
+      "nonPhysicalCards": {
+        "checked": 432,
+        "passed": 432,
+        "failures": [],
+        "reasonCounts": {
+          "NO_SEND": 11,
+          "NO_CARD": 3
+        }
+      },
+      "complete": true,
+      "suppliedTestZone": "Asia/Shanghai"
+    },
+    "design": {
+      "scopeCode": "CONFIRMED_UNMADE_BLANK_ACTIVITY_EXCLUSION_TARGET_STOCK_PREFLIGHT",
+      "designCount": 8,
+      "attachmentCount": 8,
+      "cardRecordCount": 432,
+      "nonPhysicalCardRecordCount": 14,
+      "ignoredUnmadeBlankActivityRows": 81,
+      "originalPhysicalCardCount": 455,
+      "occupiedPhysicalCardCount": 374,
+      "applicationCount": 43,
+      "applicationUncreatedItemCount": 0,
+      "designRows": [
+        {
+          "row": 1,
+          "occupiedCards": 1,
+          "reservedCards": 0,
+          "sourceBase": 0,
+          "sourceSortOrder": 1,
+          "code": "PHYSICAL_COUNT_REQUIRED"
+        },
+        {
+          "row": 2,
+          "occupiedCards": 0,
+          "reservedCards": 0,
+          "sourceBase": 0,
+          "sourceSortOrder": 2,
+          "targetTotal": 0,
+          "availableCards": 0
+        },
+        {
+          "row": 3,
+          "occupiedCards": 175,
+          "reservedCards": 0,
+          "sourceBase": 153,
+          "sourceSortOrder": 3,
+          "code": "PHYSICAL_COUNT_REQUIRED"
+        },
+        {
+          "row": 4,
+          "occupiedCards": 59,
+          "reservedCards": 0,
+          "sourceBase": 180,
+          "sourceSortOrder": 4,
+          "targetTotal": 180,
+          "availableCards": 121
+        },
+        {
+          "row": 5,
+          "occupiedCards": 111,
+          "reservedCards": 0,
+          "sourceBase": 180,
+          "sourceSortOrder": 5,
+          "targetTotal": 180,
+          "availableCards": 69
+        },
+        {
+          "row": 6,
+          "occupiedCards": 6,
+          "reservedCards": 0,
+          "sourceBase": 260,
+          "sourceSortOrder": 6,
+          "targetTotal": 260,
+          "availableCards": 254
+        },
+        {
+          "row": 7,
+          "occupiedCards": 17,
+          "reservedCards": 0,
+          "sourceBase": 180,
+          "sourceSortOrder": 7,
+          "targetTotal": 180,
+          "availableCards": 163
+        },
+        {
+          "row": 8,
+          "occupiedCards": 5,
+          "reservedCards": 0,
+          "sourceBase": 180,
+          "sourceSortOrder": 8,
+          "targetTotal": 180,
+          "availableCards": 175
+        }
+      ],
+      "convertedDesignCount": 6,
+      "physicalCountRequiredCount": 2,
+      "stockReadyForExecution": false,
+      "attachmentMetadataVerifiedCount": 8,
+      "failureCount": 0
+    },
+    "card": {
+      "failures": [],
+      "scopeCode": "CARD_FIELDS_AND_EXPLICIT_MAPPING_ONLY_NOT_STOCK_OR_MIGRATION_EXECUTION",
+      "designProjection": "Name and current attachment only; synthetic IDs and zero quantity are test dependencies, not inventory decisions",
+      "stockVerified": false,
+      "migrationExecuted": false,
+      "relatedApplicationsAndReceivedLinksVerified": false,
+      "blankOfflineRule": "Ignore only definitely unmade blank activity cards; made cards remain physical and consume stock",
+      "rowConvention": "One-based position in the named native fixture array; no source names or field values are reported",
+      "convertedQsoDependencies": 315,
+      "designNameImageDependencies": 8,
+      "attachmentMetadataReferences": 8,
+      "attachmentFilesVerifiedHere": false,
+      "timeZoneEvidence": "Explicit fixture input, not captured from an executing browser",
+      "sourceCardRows": 432,
+      "convertedSourceRows": 337,
+      "convertedPhysicalCards": 374,
+      "nonPhysicalRowsWithNoCards": 14,
+      "ignoredUnmadeBlankActivityRows": 81,
+      "retainedMadeBlankActivityRows": 79,
+      "convertedTypeCounts": {
+        "EYEBALL_ONLINE": 242,
+        "QSL": 31,
+        "EYEBALL_OFFLINE": 101
+      },
+      "convertedStageCounts": {
+        "MADE": 359,
+        "CREATION": 15
+      },
+      "failureCount": 0,
+      "verificationPassed": true
+    },
+    "reference": {
+      "scope": "OFFLINE_REFERENCE_CONVERSION_ONLY_NOT_MIGRATION_EXECUTION",
+      "migrationExecuted": false,
+      "addressSourceRows": 207,
+      "sharedProfiles": 200,
+      "separateAddresses": 207,
+      "unknownRecipientsPreserved": 29,
+      "equipmentSourceRows": 51,
+      "pendingModels": 21,
+      "nonModelRowsForReconciliation": 24,
+      "emptyRowsForReconciliation": 6,
+      "bureaus": 4,
+      "unknownBureauCountriesPreserved": 1,
+      "failureCode": null,
+      "verified": true
+    }
+  },
+  "priorAttempts": [
+    {
+      "log": "build/fut07-references-full.log",
+      "result": "FAILED",
+      "reason": "Nullable historical update time was passed to non-null display formatter; corrected."
+    },
+    {
+      "log": "build/fut07-references-full-r2.log",
+      "result": "FAILED",
+      "reason": "Native source sort order was confused with CSV row order in stock-deficit test assertions; corrected; failures preserved."
+    }
+  ],
+  "limitations": [
+    "No 3.0 object writes or real migration executor run",
+    "Two designs still require an actual blank-card count; no count invented",
+    "Shared-reference writes and missing historical fields still need real Halo integration",
+    "Migration UI, durable execution and interruption recovery are unfinished",
+    "Three station/configuration mapping decisions await the user",
+    "No deployment or actual email in this verification"
+  ],
+  "documentBaselineCheck": "PASS: 14 chapters, 58 requirement references, 14 decisions, 27 scenarios, JSON and local links"
+}

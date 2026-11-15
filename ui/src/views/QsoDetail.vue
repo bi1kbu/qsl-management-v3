@@ -120,7 +120,7 @@ async function resumeReference() {
           <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
             <VButton
               v-if="instance.permissions.p03Operate && !data.deleted"
-              :disabled="retrying || data.auditPending || instance.blocked"
+              :disabled="retrying || data.auditPending || data.cardSuppressed || instance.blocked"
               :route="{
                 name: 'QslCardCreate',
                 query: { ...route.query, callsignId: instance.callsignId, qsoId },

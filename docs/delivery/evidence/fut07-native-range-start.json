@@ -1,0 +1,302 @@
+{
+  "recordedDate": "2026-11-13",
+  "scope": "NATIVE_OFFLINE_PREFLIGHT_NOT_HALO_RESTORE_OR_MIGRATION",
+  "source": {
+    "archiveSha256": "1b4a23f09b132492053c688e2a6206d6ead6f7d17ff384ab580925bb889b91b3",
+    "archiveBytes": 220948222,
+    "uncompressedBytes": 241951818,
+    "zipEntryCount": 584,
+    "crcValid": true,
+    "extensionStoreCount": 5235,
+    "qslPluginVersions": [
+      "2.3.35"
+    ],
+    "oldQslCounts": {
+      "AddressBookEntry": 207,
+      "BureauEntry": 4,
+      "CardRecord": 432,
+      "EquipmentCatalogEntry": 51,
+      "ExchangeRequest": 42,
+      "ImportExportJob": 18,
+      "OfflineActivity": 3,
+      "OfflineExchangeCard": 90,
+      "QslAuditLog": 1850,
+      "QslCardRequest": 1,
+      "QslMigrationState": 1,
+      "QsoRecord": 315,
+      "ReceiveRecord": 280,
+      "StationCard": 8,
+      "StationEquipment": 5,
+      "StationProfile": 1,
+      "SystemSetting": 1
+    },
+    "targetQslCounts": {},
+    "attachmentFileCount": 351,
+    "scope": "Native archive read-only preflight; no Halo restore or target writes",
+    "browserZone": "Asia/Shanghai",
+    "zoneEvidence": "Explicit test input, not captured from browser",
+    "sourceUnchanged": true,
+    "archiveSha256AfterTests": "1b4a23f09b132492053c688e2a6206d6ead6f7d17ff384ab580925bb889b91b3"
+  },
+  "conversion": {
+    "sourceFormat": "HALO_NATIVE",
+    "scope": "Offline pure conversion only; no Halo writes or migration execution",
+    "rowConvention": "One-based object position in each native fixture array",
+    "timeZoneEvidence": "Supplied test zone; not captured from an executing browser",
+    "sourceMetadata": "Original Halo metadata retained; source creationTimestamp is checked when present, never synthesized",
+    "qso": {
+      "checked": 315,
+      "passed": 315,
+      "passedMeaning": "Conversion/invariant checks passed; reported preflight blockers remain separate",
+      "failures": [],
+      "coverage": {
+        "historicalValidation": 315,
+        "sourceCreationTimePreserved": 315,
+        "nonzeroOffsetChecked": 15,
+        "originalNoteChecked": 309,
+        "operatorTextPreservedAsNote": 17,
+        "powerLevelPreservedAsNote": 24,
+        "missingFieldPreserved": 304,
+        "frequencyTextPreservedAsNote": 4,
+        "zeroOffsetChecked": 300
+      }
+    },
+    "received": {
+      "checked": 280,
+      "passed": 280,
+      "passedMeaning": "Conversion/invariant checks passed; reported preflight blockers remain separate",
+      "failures": [],
+      "coverage": {
+        "civilDatePreserved": 280,
+        "sourceCreationTimePreserved": 280,
+        "originalNoteChecked": 7,
+        "activityNamesPreservedAsNote": 66,
+        "activityOriginalTextPreservedAsNote": 1
+      }
+    },
+    "receiptNumbering": {
+      "entries": 280,
+      "maximumExistingSequence": 282,
+      "allocatedThrough": 282,
+      "nextSequence": 283,
+      "checked": 1,
+      "passed": 1,
+      "passedMeaning": "Conversion/invariant checks passed; reported preflight blockers remain separate",
+      "failures": [],
+      "coverage": {}
+    },
+    "eyeball": {
+      "basisCounts": {
+        "BROWSER_LOCAL": 374,
+        "SERVER_UTC": 13
+      },
+      "problemCounts": {},
+      "blockedRows": [],
+      "problemMeaning": "Preflight blockers requiring review; not automatically conversion defects",
+      "checked": 387,
+      "passed": 387,
+      "passedMeaning": "Conversion/invariant checks passed; reported preflight blockers remain separate",
+      "failures": [],
+      "coverage": {
+        "convertible": 387,
+        "rangeStartChecked": 92
+      }
+    },
+    "applications": {
+      "targetStateCounts": {
+        "COMPLETED": 42,
+        "REJECTED": 1
+      },
+      "problemCounts": {},
+      "blockedRows": [],
+      "problemMeaning": "Preflight blockers; inspection warnings resolved by approved disposition are excluded",
+      "checked": 43,
+      "passed": 43,
+      "passedMeaning": "Conversion/invariant checks passed; reported preflight blockers remain separate",
+      "failures": [],
+      "coverage": {
+        "plannable": 43
+      }
+    },
+    "nonPhysicalCards": {
+      "reasonCounts": {
+        "NO_SEND": 11,
+        "NO_CARD": 3
+      },
+      "nonPhysicalRows": [
+        {
+          "row": 225,
+          "reason": "NO_SEND"
+        },
+        {
+          "row": 249,
+          "reason": "NO_SEND"
+        },
+        {
+          "row": 250,
+          "reason": "NO_SEND"
+        },
+        {
+          "row": 251,
+          "reason": "NO_SEND"
+        },
+        {
+          "row": 260,
+          "reason": "NO_SEND"
+        },
+        {
+          "row": 263,
+          "reason": "NO_SEND"
+        },
+        {
+          "row": 264,
+          "reason": "NO_SEND"
+        },
+        {
+          "row": 267,
+          "reason": "NO_SEND"
+        },
+        {
+          "row": 283,
+          "reason": "NO_SEND"
+        },
+        {
+          "row": 284,
+          "reason": "NO_SEND"
+        },
+        {
+          "row": 290,
+          "reason": "NO_SEND"
+        },
+        {
+          "row": 430,
+          "reason": "NO_CARD"
+        },
+        {
+          "row": 431,
+          "reason": "NO_CARD"
+        },
+        {
+          "row": 432,
+          "reason": "NO_CARD"
+        }
+      ],
+      "nonPhysical": 14,
+      "checked": 432,
+      "passed": 432,
+      "passedMeaning": "Conversion/invariant checks passed; reported preflight blockers remain separate",
+      "failures": [],
+      "coverage": {}
+    },
+    "complete": true,
+    "suppliedTestZone": "Asia/Shanghai"
+  },
+  "attachments": {
+    "ATTACHMENTS": 414,
+    "ATTACHMENT_FILE_FOUND": 351,
+    "ATTACHMENT_NOT_LOCAL": 63,
+    "ATTACHMENT_SIZE_MATCH": 351,
+    "BACKUP_OBJECTS": 0,
+    "CARD_ACTIVE_FALSE": 7,
+    "CARD_ACTIVE_TRUE": 1,
+    "CARD_IMAGE_ATTACHMENT_FOUND": 8,
+    "CARD_IMAGE_ATTACHMENT_SIZE_MATCH": 8,
+    "CARD_IMAGE_DECODE_OK": 8,
+    "CARD_IMAGE_FILE_FOUND": 8,
+    "CARD_IMAGE_MEDIA_TYPE_MATCH": 8,
+    "CARD_IMAGE_PERMALINK_MATCH": 8,
+    "CARD_IMAGE_REFERENCES": 8,
+    "CARD_IMAGE_SNAPSHOT_SIZE_MATCH": 8,
+    "CARD_IMAGE_UNIQUE_ATTACHMENTS": 8,
+    "CRONBACKUP_OBJECTS": 1,
+    "EXTENSION_STORES": 5235,
+    "HALO_NOTIFIER_SECRET_PRESENT": 1,
+    "HALO_SMTP_SENDER_CONFIGURATION_PRESENT": 1,
+    "HALO_SMTP_SENDER_ENABLED_TRUE": 1,
+    "LEGACY_STATION_CARDS": 8,
+    "MAIL_PLUGIN_ENABLED": 1,
+    "MAIL_PLUGIN_OBJECTS": 1,
+    "NOTIFICATION_OBJECTS": 36,
+    "OTHER_GROUP_STATION_CARDS": 5,
+    "PLUGINS": 19,
+    "PLUGIN_ENABLED_TRUE": 19,
+    "SOURCE_MTIME_UNCHANGED": 1,
+    "SOURCE_SIZE_UNCHANGED": 1,
+    "SYNCHRONIZATION_OBJECTS": 63,
+    "WORKDIR_PLUGIN_JARS": 29,
+    "WORKDIR_ROOT_CONFIG_FILES": 0,
+    "WORKDIR_THUMBNAIL_FILES": 0,
+    "ZIP_CRC_OK": 584,
+    "ZIP_DUPLICATE_ENTRY_NAMES": 0,
+    "ZIP_ENTRIES": 584,
+    "ZIP_UNSAFE_ENTRY_PATHS": 0
+  },
+  "hostVersion": "2.27.2",
+  "junit": {
+    "tests": 2945,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2
+  },
+  "ui": {
+    "files": 45,
+    "passed": 315
+  },
+  "pending": [
+    "Complete migration entry and persistent execution",
+    "Two stock counts and 30 multi-candidate received links",
+    "Isolated native restore and actual Halo source readback"
+  ],
+  "hostVersionEvidence": "User confirmed production Halo version on 2026-11-13",
+  "rangeDecision": "Take range start, then convert using the original scenario timezone to UTC; retain original range text",
+  "verificationLog": "build/fut07-range-green.log",
+  "csvRegression": {
+    "qso": {
+      "checked": 315,
+      "passed": 315,
+      "failures": [],
+      "coverage": {
+        "historicalValidation": 315,
+        "missingCreationTimePreserved": 315,
+        "zeroOffsetChecked": 300,
+        "originalNoteChecked": 309,
+        "missingFieldPreserved": 304,
+        "nonzeroOffsetChecked": 15,
+        "operatorTextPreservedAsNote": 17,
+        "powerLevelPreservedAsNote": 24,
+        "frequencyTextPreservedAsNote": 4
+      }
+    },
+    "received": {
+      "checked": 280,
+      "passed": 280,
+      "failures": [],
+      "coverage": {
+        "civilDatePreserved": 280,
+        "missingCreationTimePreserved": 280,
+        "activityNamesPreservedAsNote": 66,
+        "originalNoteChecked": 7,
+        "activityOriginalTextPreservedAsNote": 1
+      }
+    },
+    "eyeball": {
+      "checked": 387,
+      "passed": 387,
+      "failures": [],
+      "problemCounts": {},
+      "coverage": {
+        "convertible": 387,
+        "rangeStartChecked": 92
+      }
+    },
+    "applications": {
+      "checked": 43,
+      "passed": 43,
+      "failures": [],
+      "problemCounts": {},
+      "coverage": {
+        "plannable": 43
+      }
+    }
+  }
+}

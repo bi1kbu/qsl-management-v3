@@ -1,5 +1,5 @@
 import { axiosInstance } from '@halo-dev/api-client'
-import type { CardBatch, CardDesign, Page } from './card-api'
+import type { CardDesign, DesignInventory, Page } from './card-api'
 import type { QsoFilters } from './qso-query'
 
 const scope = (callsignId: string) =>
@@ -15,6 +15,7 @@ export interface CardBuildFilters {
   band: string
   mode: string
   call: string
+  keyword?: string
 }
 
 export interface CardBuildStock {
@@ -23,25 +24,14 @@ export interface CardBuildStock {
     | 'cardDesignId'
     | 'name'
     | 'designVersion'
-    | 'purpose'
+    | 'usages'
     | 'qsoCapacity'
     | 'enabled'
     | 'deleted'
     | 'auditPending'
     | 'image'
   > & { version: number | null }
-  batch: Pick<
-    CardBatch,
-    | 'batchId'
-    | 'cardDesignId'
-    | 'name'
-    | 'available'
-    | 'occupied'
-    | 'anomaly'
-    | 'enabled'
-    | 'deleted'
-    | 'auditPending'
-  > & { version: number | null }
+  inventory: DesignInventory
 }
 
 export interface CardBuildTask {
@@ -50,7 +40,7 @@ export interface CardBuildTask {
   state: CardBuildState
   reason: string | null
   scope: CardBuildScope
-  batchId: string
+  cardDesignId: string
   totalQsos: number
   totalCards: number
   createdBy: string
@@ -86,7 +76,7 @@ export interface CardBuildItem {
 
 export interface CardBuildCreateInput {
   requestId: string
-  batchId: string
+  cardDesignId: string
   scope: CardBuildScope
   qsoIds: string[]
   filters: CardBuildFilters | null
@@ -95,7 +85,6 @@ export interface CardBuildCreateInput {
 export interface CardBuildContinueInput {
   version: number
   designVersion: number | null
-  batchVersion: number | null
 }
 
 export const cardBuildApi = {
@@ -146,6 +135,7 @@ export function cardBuildFilters(filters: QsoFilters): CardBuildFilters {
     band: filters.band,
     mode: filters.mode,
     call: filters.call.trim(),
+    keyword: filters.keyword.trim() || undefined,
   }
 }
 

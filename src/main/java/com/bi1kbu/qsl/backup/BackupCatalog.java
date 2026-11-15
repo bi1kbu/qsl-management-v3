@@ -1,5 +1,9 @@
 package com.bi1kbu.qsl.backup;
 
+import com.bi1kbu.qsl.application.ApplicationSettings;
+import com.bi1kbu.qsl.application.ApplicationSiteSettings;
+import com.bi1kbu.qsl.application.BureauProposal;
+import com.bi1kbu.qsl.application.CardApplication;
 import com.bi1kbu.qsl.audit.AuditRetention;
 import com.bi1kbu.qsl.audit.DailyAudit;
 import com.bi1kbu.qsl.bulkfill.FillItem;
@@ -8,7 +12,6 @@ import com.bi1kbu.qsl.callsign.Activity;
 import com.bi1kbu.qsl.callsign.CallsignGrant;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.card.Card;
-import com.bi1kbu.qsl.card.CardBatch;
 import com.bi1kbu.qsl.card.CardDesign;
 import com.bi1kbu.qsl.card.CardDesignOrder;
 import com.bi1kbu.qsl.cardbuild.CardBuildItem;
@@ -22,6 +25,9 @@ import com.bi1kbu.qsl.received.ReceivedItem;
 import com.bi1kbu.qsl.reference.Bureau;
 import com.bi1kbu.qsl.reference.EquipmentModel;
 import com.bi1kbu.qsl.reference.SharedProfile;
+import com.bi1kbu.qsl.migration.V2MigrationItem;
+import com.bi1kbu.qsl.migration.V2MigrationJob;
+import com.bi1kbu.qsl.migration.V2MigrationSourceRecord;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -32,17 +38,23 @@ import run.halo.app.extension.GVK;
 
 /** Explicit business-extension allowlist and its external dependencies. */
 public final class BackupCatalog {
-    private static final List<Class<? extends Extension>> TYPES = List.of(
+    private static final List<Class<? extends Extension>> BUSINESS_TYPES = List.of(
+        ApplicationSettings.class, ApplicationSiteSettings.class, BureauProposal.class, CardApplication.class,
         CardBuildTask.class, CardBuildItem.class, FillTask.class, FillItem.class,
         ImportBatch.class, ImportEntry.class, AuditRetention.class, DailyAudit.class,
         Bureau.class, EquipmentModel.class, SharedProfile.class, CallsignGrant.class,
         CallsignInstance.class, Activity.class, Qso.class, CardDesignOrder.class,
-        CardDesign.class, CardBatch.class, ReceivedItem.class, EyeballExchange.class,
+        CardDesign.class, ReceivedItem.class, EyeballExchange.class,
         Card.class, Parcel.class);
+    private static final List<Class<? extends Extension>> TYPES = java.util.stream.Stream.concat(
+        BUSINESS_TYPES.stream(), java.util.stream.Stream.of(V2MigrationJob.class, V2MigrationSourceRecord.class,
+            V2MigrationItem.class)).toList();
 
     private BackupCatalog() { }
 
     public static List<Class<? extends Extension>> types() { return TYPES; }
+    /** Migration's own previews/archives must not make its otherwise empty business target nonempty. */
+    public static List<Class<? extends Extension>> businessTypes() { return BUSINESS_TYPES; }
 
     public static Class<? extends Extension> byKind(String kind) {
         return TYPES.stream().filter(type -> type.getAnnotation(GVK.class).kind().equals(kind)).findFirst()
@@ -73,6 +85,8 @@ public final class BackupCatalog {
                 image -> names.add(requiredName(Objects.requireNonNull(image).attachmentName())));
         } else if (extension instanceof ImportBatch batch) {
             names.add(requiredName(Objects.requireNonNull(batch.getSpec(), "Import spec").attachmentName()));
+        } else if (extension instanceof V2MigrationJob migration && migration.getAttachments() != null) {
+            migration.getAttachments().files().forEach(file -> names.add(requiredName(file.attachmentName())));
         }
         return Set.copyOf(names);
     }

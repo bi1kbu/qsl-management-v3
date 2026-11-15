@@ -19,7 +19,8 @@ public class StorageWriteGuard implements AdditionalWebFilter {
         + "\"请通过 QSL 业务接口操作；禁止直接读取或写入业务存储\"}")
         .getBytes(StandardCharsets.UTF_8);
     private final ServerWebExchangeMatcher storage =
-        ServerWebExchangeMatchers.pathMatchers("/apis/qsl.halo.run/**");
+        ServerWebExchangeMatchers.pathMatchers(
+            "/apis/qsl.halo.run/**", "/apis/qsl-management.bi1kbu.com/**");
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {

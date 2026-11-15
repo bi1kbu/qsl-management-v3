@@ -1,6 +1,7 @@
 package com.bi1kbu.qsl.callsign;
 
 import com.bi1kbu.qsl.audit.AuditEvent;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
@@ -11,12 +12,22 @@ public class CallsignInstance extends AbstractExtension {
     private Spec spec;
     private CallsignProfile profile;
     private String creationDigest;
+    @Schema(nullable = true)
+    private Boolean createdBySuperuser;
     private AuditEvent pendingAudit;
+    @Schema(nullable = true)
+    private Long receivedSequenceFloor;
+
+    /** Previously allocated numbers remain unavailable even when no surviving item uses them. */
+    public Long getReceivedSequenceFloor() { return receivedSequenceFloor; }
+    public void setReceivedSequenceFloor(Long value) { receivedSequenceFloor = value; }
 
     public CallsignProfile getProfile() { return profile; }
     public void setProfile(CallsignProfile profile) { this.profile = profile; }
     public String getCreationDigest() { return creationDigest; }
     public void setCreationDigest(String creationDigest) { this.creationDigest = creationDigest; }
+    public Boolean getCreatedBySuperuser() { return createdBySuperuser; }
+    public void setCreatedBySuperuser(Boolean value) { createdBySuperuser = value; }
     public AuditEvent getPendingAudit() { return pendingAudit; }
     public void setPendingAudit(AuditEvent pendingAudit) { this.pendingAudit = pendingAudit; }
 

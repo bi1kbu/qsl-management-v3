@@ -106,7 +106,7 @@ class ParcelServiceTest {
         card = new Card();
         card.setMetadata(RequestIdentity.metadata("card-a"));
         card.getMetadata().setVersion(9L);
-        card.setSpec(new Card.Spec(INSTANCE, "design-a", "batch-a", "卡款", List.of(
+        card.setSpec(new Card.Spec(INSTANCE, "design-a", "卡款", List.of(
             new Card.QsoSnapshot("qso-a", "activity-a", new QsoFields(LocalDate.of(2026, 10, 19),
                 "12:34", "BI1KBU/P", "BG4ABC/P", "FT8", "20m", new BigDecimal("14.074"),
                 "北京", "OM89", "上海", "原卡私人地址", "PM01",
@@ -191,7 +191,7 @@ class ParcelServiceTest {
     void unusableCardCannotBePacked(String reason) {
         var spec = card.getSpec();
         card.setSpec(new Card.Spec(reason.equals("otherInstance") ? "other" : INSTANCE,
-            spec.cardDesignId(), spec.batchId(), spec.designName(), spec.qsoSnapshots(),
+            spec.cardDesignId(), spec.designName(), spec.qsoSnapshots(),
             reason.equals("creation") ? Card.Stage.CREATION : Card.Stage.MADE,
             reason.equals("released"), reason.equals("deleted"), null, null,
             "alice", ORIGINAL, "alice", ORIGINAL));
@@ -568,7 +568,7 @@ class ParcelServiceTest {
         var spec = card.getSpec();
         var first = spec.qsoSnapshots().getFirst();
         var second = new Card.QsoSnapshot("qso-b", first.activityId(), first.fields(), first.activityName());
-        card.setSpec(new Card.Spec(spec.callsignId(), spec.cardDesignId(), spec.batchId(), spec.designName(),
+        card.setSpec(new Card.Spec(spec.callsignId(), spec.cardDesignId(), spec.designName(),
             List.of(first, second), spec.stage(), spec.released(), spec.deleted(), spec.release(), spec.deletion(),
             spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt()));
     }

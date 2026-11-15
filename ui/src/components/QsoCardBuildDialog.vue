@@ -3,8 +3,9 @@ import { VAlert, VButton, VCard, VEmpty, VModal } from '@halo-dev/components'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { requestFailure, type CallsignInstance, type RequestFailure } from '../api'
-import { cardApi, type CardBatch, type CardDesign, type Page } from '../card-api'
+import { cardApi, type DesignInventory, type CardDesign, type Page } from '../card-api'
 import { cardBuildApi, cardBuildSelection, type CardBuildScope } from '../card-build-api'
+import { cardUsageLabel } from '../card-design-usages'
 import ListPagination from './ListPagination.vue'
 import RequestState from './RequestState.vue'
 import type { QsoFilters } from '../qso-query'
@@ -21,11 +22,9 @@ const emit = defineEmits<{ close: []; 'access-denied': [failure: RequestFailure]
 const router = useRouter()
 const scope = ref<CardBuildScope>(props.selectedIds.length ? 'SELECTED' : 'FILTERED')
 const designPage = ref(1)
-const batchPage = ref(1)
 const designs = useScopedRequest<Page<CardDesign>>()
-const batches = useScopedRequest<Page<CardBatch>>()
+const stock = useScopedRequest<DesignInventory>()
 const selectedDesign = ref<CardDesign>()
-const selectedBatch = ref<CardBatch>()
 const busy = ref(false)
 const error = ref('')
 const submission = createSubmission()
@@ -43,46 +42,52 @@ const scopeError = computed(() => {
   return ''
 })
 const canCreate = computed(
-  () => !busy.value && !scopeError.value && !!selectedDesign.value && !!selectedBatch.value,
+  () =>
+    !busy.value &&
+    !scopeError.value &&
+    !!selectedDesign.value?.usages.qsl &&
+    !!stock.data.value &&
+    !stock.data.value.anomaly &&
+    stock.data.value.creatable > 0,
 )
 const loadDesigns = () =>
   designs.run(() =>
-    cardApi.designs(props.instance.callsignId, designPage.value, { selectable: true }),
+    cardApi.designs(props.instance.callsignId, designPage.value, {
+      selectable: true,
+      usage: 'QSL',
+    }),
   )
-const loadBatches = () => {
+const loadStock = () => {
   const design = selectedDesign.value
   return design
-    ? batches.run(() =>
-        cardApi.batches(props.instance.callsignId, design.cardDesignId, batchPage.value, {
-          selectable: true,
-        }),
-      )
-    : batches.clear()
+    ? stock.run(() => cardApi.designInventory(props.instance.callsignId, design.cardDesignId))
+    : stock.clear()
 }
 watch([() => props.instance.callsignId, designPage], loadDesigns, { immediate: true })
-watch(batchPage, loadBatches)
-watch([designs.failure, batches.failure], (failures) => {
+watch([designs.failure, stock.failure], (failures) => {
   for (const failure of failures) {
     if (failure?.forbidden) emit('access-denied', failure)
   }
 })
 
 function chooseDesign(design: CardDesign) {
-  if (busy.value || selectedDesign.value?.cardDesignId === design.cardDesignId) return
+  if (
+    busy.value ||
+    !design.usages.qsl ||
+    selectedDesign.value?.cardDesignId === design.cardDesignId
+  )
+    return
   selectedDesign.value = design
-  selectedBatch.value = undefined
-  batchPage.value = 1
-  batches.clear()
-  void loadBatches()
+  void loadStock()
 }
 
 async function createDraft() {
-  if (!canCreate.value || !selectedBatch.value) return
+  if (!canCreate.value || !selectedDesign.value) return
   busy.value = true
   error.value = ''
   try {
     const input = {
-      batchId: selectedBatch.value.batchId,
+      cardDesignId: selectedDesign.value.cardDesignId,
       ...cardBuildSelection(scope.value, props.selectedIds, props.filters),
     }
     const task = await cardBuildApi.create(props.instance.callsignId, {
@@ -119,7 +124,7 @@ async function createDraft() {
       <VAlert
         :closable="false"
         type="info"
-        description="先选择本实例的 QSL 卡款和印刷批次，再生成持久预览任务。预览列出逐卡分组及无法建卡的原因；确认后由后台执行。"
+        description="先选择本实例的 QSL 卡款，再生成持久预览任务。预览列出逐卡分组及无法建卡的原因；确认后由后台执行。"
       />
       <FormKit
         v-model="scope"
@@ -144,7 +149,7 @@ async function createDraft() {
           <VEmpty
             v-if="!designs.data.value.items.length"
             title="没有可用卡款"
-            message="请先在库存管理启用用途为 QSL 或兼用的卡款。"
+            message="请先在库存管理启用允许用于 QSL 的卡款。"
           />
           <fieldset v-else :disabled="busy" class="qsl-space-y-3">
             <label
@@ -156,11 +161,12 @@ async function createDraft() {
                 type="radio"
                 name="qsl-card-build-design"
                 :checked="selectedDesign?.cardDesignId === design.cardDesignId"
+                :disabled="!design.usages.qsl"
                 @change="chooseDesign(design)"
               />
               <span>
                 {{ design.name }} · 每卡 {{ design.qsoCapacity }} 条 ·
-                {{ design.purpose === 'BOTH' ? '兼用' : 'QSL' }} · 当前版本 {{ design.version }}
+                {{ cardUsageLabel(design.usages) }} · 当前版本 {{ design.version }}
               </span>
             </label>
           </fieldset>
@@ -176,47 +182,25 @@ async function createDraft() {
         </template>
       </VCard>
 
-      <VCard v-if="selectedDesign" :title="`${selectedDesign.name} · 选择印刷批次`">
+      <VCard v-if="selectedDesign" title="卡款库存">
         <RequestState
-          :loading="batches.loading.value"
-          :failure="batches.failure.value"
-          @retry="loadBatches"
+          :loading="stock.loading.value"
+          :failure="stock.failure.value"
+          @retry="loadStock"
         />
-        <template v-if="batches.data.value">
-          <VEmpty
-            v-if="!batches.data.value.items.length"
-            title="没有可用批次"
-            message="请在库存管理为所选卡款登记可用印刷批次。"
-          />
-          <fieldset v-else :disabled="busy" class="qsl-space-y-3">
-            <label
-              v-for="batch in batches.data.value.items"
-              :key="batch.batchId"
-              class="qsl-flex qsl-items-start qsl-gap-3 qsl-text-sm qsl-text-gray-700"
-            >
-              <input
-                type="radio"
-                name="qsl-card-build-batch"
-                :checked="selectedBatch?.batchId === batch.batchId"
-                @change="selectedBatch = batch"
-              />
-              <span>{{ batch.name }} · 可用 {{ batch.available }} · 版本 {{ batch.version }}</span>
-            </label>
-          </fieldset>
-        </template>
-        <template v-if="batches.data.value" #footer>
-          <ListPagination
-            :page="batchPage"
-            :size="batches.data.value.size"
-            :total="batches.data.value.total"
-            :disabled="busy"
-            @change="batchPage = $event"
-          />
-        </template>
+        <p
+          v-if="stock.data.value"
+          class="qsl-text-sm"
+          :class="{ 'qsl-text-red-600': stock.data.value.anomaly }"
+        >
+          总数 {{ stock.data.value.totalQuantity }} · 已占用 {{ stock.data.value.occupied }} ·
+          申请预占 {{ stock.data.value.reserved }} · 可用 {{ stock.data.value.available }}
+          <span v-if="stock.data.value.anomaly"> · 库存异常，暂停建卡</span>
+        </p>
       </VCard>
 
-      <p v-if="!selectedBatch" class="qsl-text-xs qsl-text-gray-500">
-        请选择一个可用卡款和批次；服务器会按双方完整呼号和卡面容量生成逐卡计划。
+      <p v-if="!selectedDesign" class="qsl-text-xs qsl-text-gray-500">
+        请选择一个可用卡款；服务器会按双方完整呼号和卡面容量生成逐卡计划。
       </p>
       <div class="qsl-flex qsl-justify-end qsl-gap-2">
         <VButton :disabled="busy" @click="emit('close')">取消</VButton>

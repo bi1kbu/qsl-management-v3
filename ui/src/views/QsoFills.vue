@@ -415,7 +415,7 @@ async function changeTask(action: 'confirm' | 'continue') {
         <RequestState :loading="listLoading" :failure="listFailure" @retry="loadList" />
         <VEmpty v-if="list?.items.length === 0" title="暂无补空任务" />
         <div v-else-if="list" class="qsl-divide-y">
-          <div v-for="row in list.items" :key="row.id" class="qsl-p-4">
+          <div v-for="row in list.items" :key="row.id" class="qsl-list-item">
             <VButton
               type="secondary"
               size="sm"
@@ -514,7 +514,7 @@ async function changeTask(action: 'confirm' | 'continue') {
       <VCard title="逐条预览与结果" :body-class="['!qsl-p-0']">
         <VEmpty v-if="items?.items.length === 0" title="此页没有条目" />
         <div v-else-if="items" class="qsl-divide-y">
-          <div v-for="item in items.items" :key="item.number" class="qsl-space-y-2 qsl-p-4">
+          <div v-for="item in items.items" :key="item.number" class="qsl-list-item qsl-space-y-2">
             <p class="qsl-text-sm qsl-font-medium">
               #{{ item.number }} · {{ itemLabel(item.state) }} ·
               <VButton
@@ -534,7 +534,7 @@ async function changeTask(action: 'confirm' | 'continue') {
             <p v-if="item.error" class="qsl-text-sm qsl-text-red-600" role="alert">
               执行结果：{{ item.error }}
             </p>
-            <div v-for="diff in item.preview" :key="diff.field" class="qsl-text-xs">
+            <div v-for="diff in item.preview" :key="diff.field">
               <span :class="diff.kind === 'CONFLICT' ? 'qsl-text-amber-700' : 'qsl-text-green-700'">
                 {{ diff.kind === 'FILL' ? '补入' : '冲突 · 保留已有值' }}
               </span>

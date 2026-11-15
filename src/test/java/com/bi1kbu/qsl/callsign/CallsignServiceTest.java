@@ -92,6 +92,37 @@ class CallsignServiceTest {
         assertThat(one.auditPending()).isFalse();
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void creationRecordsCurrentSuperuserFactAndReplayNeverRewritesIt(boolean wasSuperuser) {
+        var current = new Actor("alice", wasSuperuser, true, true);
+        when(roles.actorFor("alice")).thenReturn(Mono.just(current));
+        var input = request("BI1KBU");
+        // The incoming actor deliberately disagrees with the live role lookup.
+        var stale = new Actor("alice", !wasSuperuser, true, true);
+        var original = service.create(stale, input).block();
+        assertThat(instances.get(original.callsignId()).getCreatedBySuperuser()).isEqualTo(wasSuperuser);
+        when(roles.actorFor("alice")).thenReturn(Mono.just(new Actor("alice", !wasSuperuser, true, true)));
+
+        service.create(stale, input).block();
+
+        assertThat(instances.get(original.callsignId()).getCreatedBySuperuser()).isEqualTo(wasSuperuser);
+        assertThat(events).hasSize(2);
+    }
+
+    @Test
+    void retryOfAnExistingInstanceDoesNotGuessItsUnknownCreationRole() {
+        var input = request("BI1KBU");
+        var original = service.create(alice, input).block();
+        instances.get(original.callsignId()).setCreatedBySuperuser(null);
+        when(roles.actorFor("alice")).thenReturn(Mono.just(new Actor("alice", true, true, true)));
+
+        service.create(alice, input).block();
+
+        assertThat(instances.get(original.callsignId()).getCreatedBySuperuser()).isNull();
+        assertThat(events).hasSize(2);
+    }
+
     @Test
     void repeatCreationKeepsOneDefaultActivityAndTwoOriginalEvents() {
         var input = request("BI1KBU");
@@ -232,7 +263,13 @@ class CallsignServiceTest {
             new AuditEvent.Change("postalCode", null, profile.postalCode()),
             new AuditEvent.Change("country", null, profile.country()),
             new AuditEvent.Change("phone", null, profile.phone()),
-            new AuditEvent.Change("email", null, profile.email()));
+            new AuditEvent.Change("email", null, profile.email()),
+            new AuditEvent.Change("addressEn", null, profile.addressEn()),
+            new AuditEvent.Change("recipientEn", null, profile.recipientEn()),
+            new AuditEvent.Change("postalCodeEn", null, profile.postalCodeEn()),
+            new AuditEvent.Change("countryEn", null, profile.countryEn()),
+            new AuditEvent.Change("phoneEn", null, profile.phoneEn()),
+            new AuditEvent.Change("emailEn", null, profile.emailEn()));
         assertThat(events).hasSize(3);
     }
 
@@ -246,10 +283,32 @@ class CallsignServiceTest {
         assertThat(empty.profile()).isEqualTo(CallsignProfile.empty());
         assertThat(empty.createdAt()).isEqualTo(original.createdAt());
         assertThat(lastEvent(empty.callsignId(), "MANUAL_UPDATE").changes())
-            .hasSize(7).allSatisfy(change -> {
+            .hasSize(13).allSatisfy(change -> {
                 assertThat(change.before()).isNotNull();
                 assertThat(change.after()).isNull();
             });
+    }
+
+    @Test
+    void correctingEnglishContactLeavesChineseContactAndItsAuditFieldsUnchanged() {
+        var original = service.create(alice, request("BI1KBU")).block();
+        var before = contact();
+        var populated = service.editProfile(alice, original.callsignId(),
+            edit(original.version(), "BI1KBU", before)).block();
+        var corrected = new CallsignProfile(before.grid(), before.address(), before.recipient(),
+            before.postalCode(), before.country(), before.phone(), before.email(),
+            "Corrected Address", "Recipient B", null, null, null, "new@example.invalid");
+        var result = service.editProfile(alice, original.callsignId(),
+            edit(populated.version(), "BI1KBU", corrected)).block();
+
+        assertThat(result.profile()).isEqualTo(corrected);
+        assertThat(lastEvent(original.callsignId(), "MANUAL_UPDATE").changes()).containsExactly(
+            new AuditEvent.Change("addressEn", before.addressEn(), corrected.addressEn()),
+            new AuditEvent.Change("recipientEn", before.recipientEn(), corrected.recipientEn()),
+            new AuditEvent.Change("postalCodeEn", before.postalCodeEn(), null),
+            new AuditEvent.Change("countryEn", before.countryEn(), null),
+            new AuditEvent.Change("phoneEn", before.phoneEn(), null),
+            new AuditEvent.Change("emailEn", before.emailEn(), corrected.emailEn()));
     }
 
     @Test
@@ -275,7 +334,7 @@ class CallsignServiceTest {
             assertStatus(400, () -> service.editProfile(alice, original.callsignId(),
                 edit(original.version(), callsign, contact())).block());
         }
-        var invalid = new CallsignProfile("ZZ99", null, null, null, null, null, "invalid");
+        var invalid = new CallsignProfile("ZZ99", null, null, null, null, null, "invalid", null, null, null, null, null, null);
         assertStatus(400, () -> service.editProfile(alice, original.callsignId(),
             edit(original.version(), "BG4ABC", invalid)).block());
         assertThat(service.get(alice, original.callsignId()).block()).isEqualTo(original);
@@ -733,12 +792,14 @@ class CallsignServiceTest {
 
     private static ApiModels.EditProfile edit(Long version, String callsign, CallsignProfile profile) {
         return new ApiModels.EditProfile(version, callsign, profile.grid(), profile.address(), profile.recipient(),
-            profile.postalCode(), profile.country(), profile.phone(), profile.email());
+            profile.postalCode(), profile.country(), profile.phone(), profile.email(),
+            profile.addressEn(), profile.recipientEn(), profile.postalCodeEn(), profile.countryEn(), profile.phoneEn(), profile.emailEn());
     }
 
     private static CallsignProfile contact() {
         return new CallsignProfile("OM89EX", "北京市测试路18号", "测试收件人", "100000",
-            "中国 / 测试地区", "分机 010-1234 #8", "test@example.invalid");
+            "中国 / 测试地区", "分机 010-1234 #8", "test@example.invalid",
+            "18 Test Road", "Test Recipient", "200000", "Test Region", "+86 010-1234", "english@example.invalid");
     }
 
     private static ApiModels.CreateInstance request(String callsign) {

@@ -22,7 +22,7 @@ class ReceivedSchemaTest {
         JsonNode fields = resolve(schema, spec.path("properties").path("fields"));
         assertThat(fields.path("properties").path("receivedDate").path("type").asText()).isEqualTo("string");
         assertThat(fields.path("properties").has("receivedTime")).isFalse();
-        for (String field : List.of("call", "name", "note")) {
+        for (String field : List.of("call", "name", "note", "source")) {
             assertThat(fields.path("properties").path(field).path("nullable").asBoolean()).as(field).isTrue();
         }
     }
@@ -55,7 +55,7 @@ class ReceivedSchemaTest {
                 com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)).build();
         var fields = new ReceivedFields(ReceivedItem.Kind.OTHER, null, "2026-10-27", null, null);
         var json = mapper.valueToTree(fields);
-        for (String field : List.of("call", "name", "note")) {
+        for (String field : List.of("call", "name", "note", "source")) {
             assertThat(json.has(field)).as(field).isTrue();
             assertThat(json.get(field).isNull()).as(field).isTrue();
         }

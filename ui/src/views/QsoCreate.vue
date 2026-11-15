@@ -244,20 +244,20 @@ async function save() {
             selectedActivity?.name
           }}”并自动填入空字段。以下内容与新活动默认值不同，请核对是否覆盖；保留已有值也可以继续录入。
         </p>
-        <div class="qsl-overflow-x-auto">
-          <table class="qsl-w-full qsl-text-left qsl-text-sm">
-            <thead class="qsl-bg-gray-50 qsl-text-gray-600">
+        <div class="qsl-table-scroll">
+          <table class="qsl-data-table">
+            <thead>
               <tr>
-                <th class="qsl-p-3">字段</th>
-                <th class="qsl-p-3">当前输入</th>
-                <th class="qsl-p-3">活动默认值</th>
+                <th>字段</th>
+                <th>当前输入</th>
+                <th>活动默认值</th>
               </tr>
             </thead>
-            <tbody class="qsl-divide-y qsl-divide-gray-100">
+            <tbody>
               <tr v-for="change in pendingDefaults" :key="change.field">
-                <td class="qsl-p-3">{{ change.label }}</td>
-                <td class="qsl-break-words qsl-p-3">{{ change.before }}</td>
-                <td class="qsl-break-words qsl-p-3">{{ change.after }}</td>
+                <td>{{ change.label }}</td>
+                <td class="qsl-break-words">{{ change.before }}</td>
+                <td class="qsl-break-words">{{ change.after }}</td>
               </tr>
             </tbody>
           </table>

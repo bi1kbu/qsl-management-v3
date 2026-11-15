@@ -12,7 +12,8 @@ import {
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { writeFailure, type CallsignInstance, type RequestFailure } from '../api'
-import { cardApi, type CardBatch, type CardDesign, type Page } from '../card-api'
+import { cardApi, type DesignInventory, type CardDesign, type Page } from '../card-api'
+import { cardUsageLabel } from '../card-design-usages'
 import {
   eyeballApi,
   type EyeballExchange,
@@ -69,26 +70,46 @@ const needsReload = ref(false)
 const editing = ref(false)
 const submission = createSubmission()
 const cardSubmission = createSubmission()
+const pendingCard = ref<{
+  callsignId: string
+  kind: EyeballKind
+  command: Parameters<typeof eyeballApi.createCard>[1]
+}>()
+const uncertainCard = ref(false)
+const canRetryCard = computed(
+  () =>
+    !!pendingCard.value &&
+    pendingCard.value.callsignId === props.instance.callsignId &&
+    pendingCard.value.command.exchangeId === id.value &&
+    props.instance.permissions.p03Operate &&
+    !busy.value,
+)
 const designs = useScopedRequest<Page<CardDesign>>()
-const batches = useScopedRequest<Page<CardBatch>>()
+const inventory = useScopedRequest<DesignInventory>()
 const designPage = ref(1)
-const batchPage = ref(1)
 const design = ref<CardDesign>()
-const batch = ref<CardBatch>()
 const canEdit = computed(
   () =>
     props.instance.permissions.p03Operate &&
     !status.data.value?.auditPending &&
     !needsReload.value &&
+    !pendingCard.value &&
     !record.loading.value &&
     !busy.value,
 )
-useUnsavedForm(dirty, busy)
-watch([record.failure, status.failure, designs.failure, batches.failure], (failures) => {
-  for (const failure of failures) if (failure?.forbidden) emit('access-denied', failure)
+useUnsavedForm(
+  computed(() => dirty.value || uncertainCard.value),
+  busy,
+)
+watch([record.failure, status.failure, designs.failure, inventory.failure], (failures) => {
+  for (const failure of failures)
+    if (failure?.forbidden && !pendingCard.value) emit('access-denied', failure)
 })
 let revision = 0
-onScopeDispose(() => revision++)
+onScopeDispose(() => {
+  revision++
+  pendingCard.value = undefined
+})
 function accept(value: EyeballExchange) {
   record.data.value = value
   status.data.value = {
@@ -110,14 +131,23 @@ function accept(value: EyeballExchange) {
   editing.value = false
 }
 async function load() {
+  if (
+    pendingCard.value &&
+    (pendingCard.value.callsignId !== props.instance.callsignId ||
+      pendingCard.value.command.exchangeId !== id.value)
+  ) {
+    pendingCard.value = undefined
+    uncertainCard.value = false
+    creating.value = false
+    cardSubmission.reset()
+  }
   const current = ++revision
   error.value = ''
   record.clear()
   status.clear()
   design.value = undefined
-  batch.value = undefined
   designs.clear()
-  batches.clear()
+  inventory.clear()
   editing.value = !id.value
   if (!id.value) {
     fields.value = emptyEyeballFields(props.instance.callsign)
@@ -219,78 +249,100 @@ async function retryAudit() {
     retrying.value = false
   }
 }
-const loadDesigns = () =>
-  designs.run(() =>
+const loadDesigns = () => {
+  if (pendingCard.value) return
+  return designs.run(() =>
     cardApi.designs(props.instance.callsignId, designPage.value, {
       selectable: true,
       usage: eyeballCardType(kind.value),
     }),
   )
-const loadBatches = () => {
+}
+const loadStock = () => {
+  if (pendingCard.value) return
   const selected = design.value
   return selected
-    ? batches.run(() =>
-        cardApi.batches(props.instance.callsignId, selected.cardDesignId, batchPage.value, {
-          selectable: true,
-          usage: eyeballCardType(kind.value),
-        }),
-      )
-    : Promise.resolve(undefined)
+    ? inventory.run(() => cardApi.designInventory(props.instance.callsignId, selected.cardDesignId))
+    : inventory.clear()
 }
 watch(designPage, loadDesigns)
-watch(batchPage, loadBatches)
 function chooseDesign(value: CardDesign) {
+  if (!canEdit.value || dirty.value) return
   design.value = value
-  batch.value = undefined
-  batchPage.value = 1
-  void loadBatches()
+  void loadStock()
 }
 async function createCard() {
-  const value = record.data.value
-  if (
-    !value ||
-    !design.value ||
-    !batch.value ||
-    dirty.value ||
-    !canEdit.value ||
-    batch.value.anomaly ||
-    batch.value.available < 1
-  )
-    return
-  creating.value = true
-  error.value = ''
-  try {
+  if (busy.value || !props.instance.permissions.p03Operate) return
+  if (!pendingCard.value) {
+    const value = record.data.value
+    if (
+      !value ||
+      !design.value ||
+      !inventory.data.value ||
+      dirty.value ||
+      !canEdit.value ||
+      designs.loading.value ||
+      inventory.loading.value ||
+      inventory.data.value.anomaly ||
+      inventory.data.value.creatable < 1
+    )
+      return
     const body = {
       exchangeId: value.id,
       exchangeVersion: value.version,
-      batchId: batch.value.batchId,
+      cardDesignId: design.value.cardDesignId,
       designVersion: design.value.version,
-      batchVersion: batch.value.version,
     }
-    const card = await eyeballApi.createCard(props.instance.callsignId, {
-      ...body,
-      requestId: cardSubmission.forBody(body),
-    })
-    creating.value = false
+    pendingCard.value = {
+      callsignId: props.instance.callsignId,
+      kind: value.kind,
+      command: { ...body, requestId: cardSubmission.forBody(body) },
+    }
+  }
+  if (!canRetryCard.value) return
+  const pending = pendingCard.value
+  const isCurrent = () =>
+    pendingCard.value === pending &&
+    props.instance.callsignId === pending.callsignId &&
+    id.value === pending.command.exchangeId
+  creating.value = true
+  error.value = ''
+  let card: Awaited<ReturnType<typeof eyeballApi.createCard>>
+  try {
+    card = await eyeballApi.createCard(pending.callsignId, pending.command)
+  } catch (cause) {
+    if (!isCurrent()) return
+    const failure = writeFailure(cause)
+    uncertainCard.value =
+      uncertainCard.value || failure.status === undefined || failure.status >= 500
+    if (uncertainCard.value) {
+      needsReload.value = false
+      error.value = `${failure.message} 原建卡请求已保留，请重试核对结果；也可查看此登记的卡片。`
+    } else {
+      pendingCard.value = undefined
+      cardSubmission.reset()
+      creating.value = false
+      fail(cause)
+    }
+    return
+  } finally {
+    if (isCurrent()) creating.value = false
+  }
+  if (!isCurrent()) return
+  uncertainCard.value = false
+  try {
     await router.push({
       name: 'QslCardDetail',
       params: { cardId: card.cardId },
       query: {
-        callsignId: props.instance.callsignId,
-        type: eyeballCardType(value.kind),
-        exchangeId: value.id,
+        callsignId: pending.callsignId,
+        type: eyeballCardType(pending.kind),
+        exchangeId: pending.command.exchangeId,
       },
     })
-  } catch (cause) {
-    fail(cause)
-    const failure = writeFailure(cause)
-    if (failure.status === undefined || failure.status >= 500) {
-      needsReload.value = false
-      error.value +=
-        ' 请保留当前选择，再次确认将使用同一请求编号核对建卡结果；也可查看此登记的卡片。'
-    }
-  } finally {
-    creating.value = false
+  } catch {
+    if (isCurrent())
+      error.value = '眼球卡已确认创建，但页面跳转未完成。可重试原请求再次打开，或查看此登记的卡片。'
   }
 }
 </script>
@@ -299,6 +351,19 @@ async function createCard() {
     <RequestState :loading="record.loading.value" :failure="record.failure.value" @retry="reload" />
     <RequestState :loading="status.loading.value" :failure="status.failure.value" @retry="reload" />
     <VAlert v-if="error" type="error" :closable="false" title="请核对后继续" :description="error" />
+    <VAlert
+      v-if="pendingCard"
+      type="warning"
+      :closable="false"
+      title="请先核对上次建卡结果"
+      description="核对期间保留当前卡款和登记资料，暂不能修改或另建。核对不会重复创建已成功的卡片。"
+    >
+      <template #actions>
+        <VButton type="secondary" :loading="creating" :disabled="!canRetryCard" @click="createCard"
+          >核对建卡结果</VButton
+        >
+      </template>
+    </VAlert>
     <VAlert
       v-if="needsReload"
       type="warning"
@@ -451,7 +516,7 @@ async function createCard() {
           <VEmpty
             v-if="!designs.data.value.items.length"
             title="此页没有可选眼球卡款"
-            message="请在库存管理设置眼球或兼用卡款及可用批次。"
+            :message="`请在库存管理设置允许用于${kind === 'OFFLINE' ? '线下眼球' : '线上眼球'}的卡款及总数。`"
           />
           <div class="qsl-my-3 qsl-flex qsl-flex-wrap qsl-gap-2">
             <VButton
@@ -459,11 +524,12 @@ async function createCard() {
               :key="value.cardDesignId"
               :disabled="!canEdit || dirty"
               @click="chooseDesign(value)"
-              >{{ value.name }} · {{ value.cardDesignId }}</VButton
+              >{{ value.name }} · {{ cardUsageLabel(value.usages) }} ·
+              {{ value.cardDesignId }}</VButton
             >
           </div>
           <ListPagination
-            :disabled="busy || dirty"
+            :disabled="busy || dirty || !!pendingCard"
             :page="designPage"
             :size="designs.data.value.size"
             :total="designs.data.value.total"
@@ -471,35 +537,28 @@ async function createCard() {
           />
         </template>
         <template v-if="design">
-          <p class="qsl-my-3 qsl-text-sm">已选卡款：{{ design.name }}</p>
+          <p class="qsl-my-3 qsl-text-sm">
+            已选卡款：{{ design.name }} · {{ cardUsageLabel(design.usages) }}
+          </p>
           <RequestState
-            :loading="batches.loading.value"
-            :failure="batches.failure.value"
-            @retry="loadBatches"
+            :loading="inventory.loading.value"
+            :failure="inventory.failure.value"
+            @retry="loadStock"
           />
-          <template v-if="batches.data.value">
-            <VEmpty v-if="!batches.data.value.items.length" title="此页没有可用批次" />
-            <div class="qsl-my-3 qsl-flex qsl-flex-wrap qsl-gap-2">
-              <VButton
-                v-for="value in batches.data.value.items"
-                :key="value.batchId"
-                :disabled="!canEdit || dirty || value.anomaly || value.available < 1"
-                @click="batch = value"
-                >{{ value.name }} · 可用 {{ value.available }} 张</VButton
-              >
-            </div>
-            <ListPagination
-              :disabled="busy || dirty"
-              :page="batchPage"
-              :size="batches.data.value.size"
-              :total="batches.data.value.total"
-              @change="batchPage = $event"
-            />
-          </template>
+          <p
+            v-if="inventory.data.value"
+            class="qsl-my-3 qsl-text-sm"
+            :class="{ 'qsl-text-red-600': inventory.data.value.anomaly }"
+          >
+            总数 {{ inventory.data.value.totalQuantity }} · 已占用
+            {{ inventory.data.value.occupied }} · 申请预占 {{ inventory.data.value.reserved }} ·
+            可用 {{ inventory.data.value.available }}
+            <span v-if="inventory.data.value.anomaly"> · 库存异常，暂停建卡</span>
+          </p>
         </template>
-        <VCard v-if="design && batch" title="建卡前核对">
+        <VCard v-if="!pendingCard && design && inventory.data.value" title="建卡前核对">
           <p class="qsl-mb-3 qsl-text-sm">
-            {{ design.name }} / {{ batch.name }} · 本次 1 张 · 当前可用 {{ batch.available }} 张
+            {{ design.name }} · 本次 1 张 · 当前可用 {{ inventory.data.value.available }} 张
           </p>
           <VDescription v-if="record.data.value.offline"
             ><VDescriptionItem
@@ -512,7 +571,14 @@ async function createCard() {
             class="qsl-mt-3"
             type="secondary"
             :loading="creating"
-            :disabled="!canEdit || dirty || designs.loading.value || batches.loading.value"
+            :disabled="
+              !canEdit ||
+              dirty ||
+              designs.loading.value ||
+              inventory.loading.value ||
+              inventory.data.value.anomaly ||
+              inventory.data.value.creatable < 1
+            "
             @click="createCard"
             >确认创建一张眼球卡</VButton
           >

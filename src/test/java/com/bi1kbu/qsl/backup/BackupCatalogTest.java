@@ -3,6 +3,9 @@ package com.bi1kbu.qsl.backup;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.bi1kbu.qsl.api.RequestIdentity;
+import com.bi1kbu.qsl.application.ApplicationSiteSettings;
+import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.bulkfill.FillTask;
 import com.bi1kbu.qsl.callsign.CallsignGrant;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
@@ -24,7 +27,10 @@ class BackupCatalogTest {
 
     @Test
     void kindsAreUniqueAndMatchHaloSchemes() {
-        assertThat(BackupCatalog.types()).hasSize(22).doesNotHaveDuplicates();
+        assertThat(BackupCatalog.types()).hasSize(28).doesNotHaveDuplicates();
+        assertThat(BackupCatalog.businessTypes()).hasSize(25).doesNotContain(
+            com.bi1kbu.qsl.migration.V2MigrationJob.class, com.bi1kbu.qsl.migration.V2MigrationItem.class,
+            com.bi1kbu.qsl.migration.V2MigrationSourceRecord.class);
         for (var type : BackupCatalog.types()) {
             String kind = BackupCatalog.kind(type);
             assertThat(type.getAnnotation(GVK.class).kind()).isEqualTo(kind);
@@ -33,6 +39,7 @@ class BackupCatalogTest {
         assertThat(BackupCatalog.kind(FillTask.class)).isEqualTo("QsoFillTask");
         assertThat(BackupCatalog.byKind("QsoFillTask")).isEqualTo(FillTask.class);
         assertThatThrownBy(() -> BackupCatalog.byKind("FillTask")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> BackupCatalog.byKind("CardBatch")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> BackupCatalog.byKind("BackupJob"))
             .isInstanceOf(IllegalArgumentException.class);
     }
@@ -52,16 +59,53 @@ class BackupCatalogTest {
         assertThat(BackupCatalog.collectAttachmentNames(received)).containsExactlyInAnyOrder("now", "past");
         var task = new CardBuildTask();
         var original = new CardBuildTask.StockSnapshot(new CardBuildTask.DesignSnapshot(
-            "design", "revision-1", "name", CardDesign.Purpose.QSL, 1, new CardImage("plan", "/p")), null);
+            "design", "revision-1", "name", new CardDesign.Usages(true, false, false), 1, new CardImage("plan", "/p")), null);
         var adopted = new CardBuildTask.StockSnapshot(new CardBuildTask.DesignSnapshot(
-            "design", "revision-2", "name", CardDesign.Purpose.QSL, 1, new CardImage("adopted", "/q")), null);
-        task.setSpec(new CardBuildTask.Spec("id", "batch", CardBuildTask.Scope.SELECTED, null,
+            "design", "revision-2", "name", new CardDesign.Usages(true, false, false), 1, new CardImage("adopted", "/q")), null);
+        task.setSpec(new CardBuildTask.Spec("id", "design", CardBuildTask.Scope.SELECTED, null,
             "digest", List.of(), original, "creator", Instant.EPOCH, Instant.EPOCH));
         task.setAdoptedStock(adopted);
         assertThat(BackupCatalog.collectAttachmentNames(task)).containsExactlyInAnyOrder("plan", "adopted");
         var batch = new ImportBatch();
         batch.setSpec(new ImportBatch.Spec("i", "source", "sha", "file", "actor", Instant.EPOCH));
         assertThat(BackupCatalog.collectAttachmentNames(batch)).containsExactly("source");
+    }
+
+    @Test
+    void previewImagesRemainBackupDependenciesBeforeAnyCardHasBeenWritten() {
+        var job = new com.bi1kbu.qsl.migration.V2MigrationJob();
+        assertThat(BackupCatalog.collectAttachmentNames(job)).isEmpty();
+        String hash = "a".repeat(64);
+        job.setAttachments(new com.bi1kbu.qsl.migration.V2MigrationAttachments.Snapshot(
+            java.util.Map.of("old-design", new CardImage("original", "/upload/original.png")),
+            List.of(new com.bi1kbu.qsl.migration.V2MigrationAttachments.FileCheck("original", "owner",
+                "local", "image/png", "/upload/original.png", "original.png", 1, hash, hash, hash))));
+        assertThat(BackupCatalog.collectAttachmentNames(job)).containsExactly("original");
+    }
+
+    @Test
+    void globalSelectionPendingAuditAndOriginalCreationFactSurviveBackupSerialization() throws Exception {
+        var setting = new ApplicationSiteSettings();
+        setting.setMetadata(RequestIdentity.metadata(ApplicationSiteSettings.NAME));
+        setting.setSpec(new ApplicationSiteSettings.Spec("instance", "admin", Instant.EPOCH));
+        setting.setPendingAudit(new AuditEvent("site-update", Instant.EPOCH, "admin", null,
+            "ApplicationSiteSettings", ApplicationSiteSettings.NAME, "UPDATE", List.of(
+                new AuditEvent.Change("defaultCallsignId", null, "instance"))));
+        BackupJson.write(temp.resolve("site.json"), setting);
+        var restored = BackupJson.read(temp.resolve("site.json"), ApplicationSiteSettings.class);
+        assertThat(restored.getSpec()).isEqualTo(setting.getSpec());
+        assertThat(restored.getPendingAudit()).isEqualTo(setting.getPendingAudit());
+        assertThat(BackupCatalog.byKind("ApplicationSiteSettings")).isEqualTo(ApplicationSiteSettings.class);
+        assertThat(BackupCatalog.currentAccountBindings(setting)).isEmpty();
+
+        var instance = new CallsignInstance();
+        instance.setMetadata(RequestIdentity.metadata("instance"));
+        instance.setCreatedBySuperuser(true);
+        BackupJson.write(temp.resolve("instance.json"), instance);
+        assertThat(BackupJson.read(temp.resolve("instance.json"), CallsignInstance.class).getCreatedBySuperuser()).isTrue();
+        instance.setCreatedBySuperuser(null);
+        BackupJson.write(temp.resolve("unknown.json"), instance);
+        assertThat(BackupJson.read(temp.resolve("unknown.json"), CallsignInstance.class).getCreatedBySuperuser()).isNull();
     }
 
     @Test

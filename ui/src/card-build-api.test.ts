@@ -49,12 +49,12 @@ it('创建草稿、确认与继续使用各自请求体和端点', async () => {
   const task = { id: 'task-1' }
   const input = {
     requestId: 'request-1',
-    batchId: 'batch-1',
+    cardDesignId: 'design-1',
     scope: 'SELECTED' as const,
     qsoIds: ['qso-1'],
     filters: null,
   }
-  const transition = { version: 4, designVersion: 2, batchVersion: 3 }
+  const transition = { version: 4, designVersion: 2 }
   post.mockResolvedValue({ data: task })
 
   await expect(cardBuildApi.create('radio', input)).resolves.toBe(task)
@@ -86,6 +86,7 @@ it('过滤器转为建卡任务契约并移除删除筛选状态', () => {
       band: '20m',
       mode: 'FT8',
       call: ' BI1ABC ',
+      keyword: ' 1a ',
       deleted: true,
     }),
   ).toEqual({
@@ -95,6 +96,7 @@ it('过滤器转为建卡任务契约并移除删除筛选状态', () => {
     band: '20m',
     mode: 'FT8',
     call: 'BI1ABC',
+    keyword: '1a',
   })
 })
 
@@ -106,6 +108,7 @@ it('SELECTED只发送手选QSO且filters为null，FILTERED清空QSO IDs并发送
     band: '',
     mode: 'FT8',
     call: ' BI1ABC ',
+    keyword: ' 1a ',
     deleted: false,
   }
   expect(cardBuildSelection('SELECTED', ['qso-1', 'qso-2'], filters)).toEqual({
@@ -123,6 +126,7 @@ it('SELECTED只发送手选QSO且filters为null，FILTERED清空QSO IDs并发送
       band: '',
       mode: 'FT8',
       call: 'BI1ABC',
+      keyword: '1a',
     },
   })
 })
@@ -136,6 +140,7 @@ it('无日期筛选发送null，避免空日期被服务器视为非法日期', 
       band: '',
       mode: '',
       call: '',
+      keyword: '',
       deleted: false,
     }),
   ).toMatchObject({ from: null, to: null })

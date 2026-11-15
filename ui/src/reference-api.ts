@@ -20,10 +20,10 @@ export const equipmentLabels: Record<EquipmentCategory, string> = {
   FEEDLINE: '馈线',
 }
 export interface ReferenceHistory {
-  createdBy: string
-  createdAt: string
-  updatedBy: string
-  updatedAt: string
+  createdBy: string | null
+  createdAt: string | null
+  updatedBy: string | null
+  updatedAt: string | null
 }
 export interface ProfileCandidate extends ReferenceHistory {
   id: string
@@ -44,8 +44,11 @@ export interface AddressInput {
   source: string | null
   verifiedAt: string | null
 }
-export interface ProfileAddress extends AddressInput, ReferenceHistory {
+export interface ProfileAddress
+  extends Omit<AddressInput, 'recipient' | 'address'>, ReferenceHistory {
   id: string
+  recipient: string | null
+  address: string | null
   deleted: boolean
 }
 export interface SharedProfile extends ReferenceHistory {

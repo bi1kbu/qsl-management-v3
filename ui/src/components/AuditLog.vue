@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HeaderSearchField from './HeaderSearchField.vue'
 import { VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -18,8 +19,11 @@ import { useAuditRead } from '../use-audit-read'
 import { useTimeDisplay } from '../use-time-display'
 import ListPagination from './ListPagination.vue'
 import ListCardHeader from './ListCardHeader.vue'
+import ListFilterBar from './ListFilterBar.vue'
 import AuditEntryDetails from './AuditEntryDetails.vue'
 import RequestState from './RequestState.vue'
+import ListDisclosure from './ListDisclosure.vue'
+import { useListExpansion } from '../use-list-expansion'
 
 const props = defineProps<{
   callsignId?: string
@@ -32,6 +36,7 @@ const router = useRouter()
 const filters = reactive(auditFiltersFromQuery(route.query))
 const validation = ref('')
 const records = useAuditRead()
+const { expandedId, toggle } = useListExpansion(() => records.data.value)
 const { timeZone, label } = useTimeDisplay()
 const page = computed(() => auditPageFromQuery(route.query))
 const scope = computed(() => ({ callsignId: props.callsignId, object: props.object }))
@@ -98,92 +103,106 @@ function turnPage(value: number) {
     <VCard title="操作审计" :body-class="['!qsl-p-0']">
       <template #header>
         <ListCardHeader title="操作审计">
-          <form class="qsl-list-toolbar" @submit.prevent="search">
-            <FormKit
-              outer-class="!qsl-py-0"
-              v-model="filters.from"
-              type="date"
-              label="UTC 开始日期（含）"
-              :delay="0"
+          <form class="qsl-list-toolbar" role="search" @submit.prevent="search">
+            <HeaderSearchField
+              v-model="filters.keyword"
+              label="搜索审计记录"
+              maxlength="253"
+              placeholder="操作者、类型、动作或对象 ID"
+              class="qsl-filter-wide"
             />
-            <FormKit
-              outer-class="!qsl-py-0"
-              v-model="filters.to"
-              type="date"
-              label="UTC 结束日期（含）"
-              :delay="0"
-            />
-            <VButton size="sm" @click="recent(7)">最近 7 天</VButton>
-            <VButton size="sm" @click="recent(30)">最近 30 天</VButton>
-            <label
-              v-if="callsignId === undefined && props.instances"
-              class="qsl-block qsl-w-48 qsl-max-w-full"
-            >
-              <span class="qsl-mb-1 qsl-block qsl-text-sm">呼号实例</span>
-              <select
-                v-model="filters.callsignId"
-                class="qsl-h-9 qsl-w-full qsl-rounded qsl-border qsl-border-gray-300 qsl-bg-white qsl-px-3 qsl-text-sm"
-              >
-                <option value="">全部实例及站点记录</option>
-                <option
-                  v-if="
-                    filters.callsignId &&
-                    !instances.some((item) => item.callsignId === filters.callsignId)
-                  "
-                  :value="filters.callsignId"
-                >
-                  所请求的实例：{{ filters.callsignId }}
-                </option>
-                <option v-for="item in instances" :key="item.callsignId" :value="item.callsignId">
-                  {{ item.callsign }} · {{ item.callsignId }}
-                </option>
-              </select>
-            </label>
-            <FormKit
-              outer-class="!qsl-py-0"
-              v-model="filters.actor"
-              type="text"
-              label="操作者（准确用户名）"
-              :delay="0"
-            />
-            <FormKit
-              outer-class="!qsl-py-0"
-              v-if="!object"
-              v-model="filters.resource"
-              type="text"
-              label="资源类型（准确名称）"
-              :delay="0"
-            />
-            <FormKit
-              outer-class="!qsl-py-0"
-              v-model="filters.action"
-              type="text"
-              label="动作（准确名称）"
-              :delay="0"
-            />
-            <FormKit
-              outer-class="!qsl-py-0"
-              v-if="!object"
-              v-model="filters.objectId"
-              type="text"
-              label="对象 ID（准确值）"
-              :delay="0"
-            />
-            <label class="qsl-block">
-              <span class="qsl-mb-1 qsl-block qsl-text-sm">排列顺序</span>
-              <select
-                v-model="filters.order"
-                class="qsl-h-9 qsl-rounded qsl-border qsl-border-gray-300 qsl-bg-white qsl-px-3 qsl-text-sm"
-              >
-                <option value="DESC">最近追加在前</option>
-                <option value="ASC">最早追加在前</option>
-              </select>
-            </label>
-            <VButton type="secondary" @click="search">查询</VButton>
-            <VButton :disabled="records.loading.value" @click="load(true)">刷新</VButton>
+            <VButton type="secondary" @click="search">搜索</VButton>
           </form>
         </ListCardHeader>
       </template>
+      <ListFilterBar>
+        <form class="qsl-list-toolbar" @submit.prevent="search">
+          <FormKit
+            outer-class="!qsl-py-0"
+            v-model="filters.from"
+            type="date"
+            label="UTC 开始日期（含）"
+            :delay="0"
+          />
+          <FormKit
+            outer-class="!qsl-py-0"
+            v-model="filters.to"
+            type="date"
+            label="UTC 结束日期（含）"
+            :delay="0"
+          />
+          <VButton @click="recent(7)">最近 7 天</VButton>
+          <VButton @click="recent(30)">最近 30 天</VButton>
+          <label
+            v-if="callsignId === undefined && props.instances"
+            class="qsl-block qsl-w-48 qsl-max-w-full"
+          >
+            <span class="qsl-filter-label">呼号实例</span>
+            <select
+              v-model="filters.callsignId"
+              class="qsl-h-9 qsl-w-full qsl-rounded qsl-border qsl-border-gray-300 qsl-bg-white qsl-px-3 qsl-text-sm"
+            >
+              <option value="">全部实例及站点记录</option>
+              <option
+                v-if="
+                  filters.callsignId &&
+                  !instances.some((item) => item.callsignId === filters.callsignId)
+                "
+                :value="filters.callsignId"
+              >
+                所请求的实例：{{ filters.callsignId }}
+              </option>
+              <option v-for="item in instances" :key="item.callsignId" :value="item.callsignId">
+                {{ item.callsign }} · {{ item.callsignId }}
+              </option>
+            </select>
+          </label>
+          <FormKit
+            outer-class="!qsl-py-0"
+            v-model="filters.actor"
+            type="text"
+            label="操作者（准确用户名）"
+            :delay="0"
+          />
+          <FormKit
+            outer-class="!qsl-py-0"
+            v-if="!object"
+            v-model="filters.resource"
+            type="text"
+            label="资源类型（准确名称）"
+            :delay="0"
+          />
+          <FormKit
+            outer-class="!qsl-py-0"
+            v-model="filters.action"
+            type="text"
+            label="动作（准确名称）"
+            :delay="0"
+          />
+          <FormKit
+            outer-class="!qsl-py-0"
+            v-if="!object"
+            v-model="filters.objectId"
+            type="text"
+            label="对象 ID（准确值）"
+            :delay="0"
+          />
+          <label class="qsl-block">
+            <span class="qsl-filter-label">排列顺序</span>
+            <select
+              v-model="filters.order"
+              class="qsl-h-9 qsl-rounded qsl-border qsl-border-gray-300 qsl-bg-white qsl-px-3 qsl-text-sm"
+            >
+              <option value="DESC">最近追加在前</option>
+              <option value="ASC">最早追加在前</option>
+            </select>
+          </label>
+          <button type="submit" class="btn btn-md btn-default">应用筛选</button>
+        </form>
+        <template #actions
+          ><VButton :disabled="records.loading.value" @click="load(true)">刷新</VButton></template
+        >
+      </ListFilterBar>
       <div
         v-if="
           object ||
@@ -223,42 +242,48 @@ function turnPage(value: number) {
           title="没有符合条件的审计记录"
           message="可调整日期或筛选条件。未查到记录不表示从未发生过操作。"
         />
-        <div v-else class="qsl-overflow-x-auto">
-          <table class="qsl-w-full qsl-min-w-[860px] qsl-border-collapse qsl-text-left qsl-text-xs">
-            <thead class="qsl-border-b qsl-border-gray-100 qsl-bg-gray-50 qsl-text-gray-500">
+        <div v-else class="qsl-table-scroll">
+          <table class="qsl-data-table qsl-min-w-[860px]">
+            <thead>
               <tr>
-                <th scope="col" class="qsl-px-4 qsl-py-3">操作时间（{{ label }}）</th>
-                <th scope="col" class="qsl-px-4 qsl-py-3">操作者</th>
-                <th scope="col" class="qsl-px-4 qsl-py-3">资源 / 动作</th>
-                <th scope="col" class="qsl-px-4 qsl-py-3">对象 / 实例</th>
-                <th scope="col" class="qsl-px-4 qsl-py-3">前后值</th>
+                <th scope="col">操作时间（{{ label }}）</th>
+                <th scope="col">操作者</th>
+                <th scope="col">资源 / 动作</th>
+                <th scope="col">对象 / 实例</th>
+                <th scope="col">前后值</th>
               </tr>
             </thead>
-            <tbody class="qsl-divide-y qsl-divide-gray-100 qsl-text-gray-700">
+            <tbody>
               <tr
                 v-for="item in records.data.value.items"
                 :key="`${records.data.value.loadedAt}:${item.shardName}:${item.entryIndex}`"
               >
-                <td class="qsl-whitespace-nowrap qsl-px-4 qsl-py-3 qsl-align-top qsl-tabular-nums">
+                <td class="qsl-whitespace-nowrap qsl-tabular-nums">
                   {{ displayTimeText(displayInstant(item.occurredAt, timeZone)) }}
                 </td>
-                <td class="qsl-break-words qsl-px-4 qsl-py-3 qsl-align-top">{{ item.actor }}</td>
-                <td class="qsl-px-4 qsl-py-3 qsl-align-top">
+                <td class="qsl-break-words">{{ item.actor }}</td>
+                <td>
                   <p>{{ auditResourceText(item.resource) }}</p>
                   <p class="qsl-mt-1 qsl-break-all">
                     {{ auditActionText(item.resource, item.action) }}
                   </p>
                 </td>
-                <td class="qsl-break-all qsl-px-4 qsl-py-3 qsl-align-top">
+                <td class="qsl-break-all">
                   <p>{{ item.objectId }}</p>
                   <p class="qsl-mt-1 qsl-text-gray-500">{{ item.callsignId ?? '站点范围' }}</p>
                 </td>
-                <td class="qsl-min-w-[22rem] qsl-px-4 qsl-py-3 qsl-align-top">
-                  <AuditEntryDetails
-                    :item="item"
-                    :callsign-id="callsignId"
-                    @access-denied="detailDenied"
-                  />
+                <td class="qsl-min-w-[22rem]">
+                  <ListDisclosure
+                    :open="expandedId === `${item.shardName}:${item.entryIndex}`"
+                    :label="`详情 · ${item.changeCount} 项字段`"
+                    @toggle="toggle(`${item.shardName}:${item.entryIndex}`)"
+                  >
+                    <AuditEntryDetails
+                      :item="item"
+                      :callsign-id="callsignId"
+                      @access-denied="detailDenied"
+                    />
+                  </ListDisclosure>
                 </td>
               </tr>
             </tbody>

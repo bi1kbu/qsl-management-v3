@@ -50,10 +50,10 @@ public class ReceivedService {
 
     public Mono<ReceivedModels.Page> list(Actor actor, String callsignId, int page, int size,
                                          boolean deleted, ReceivedItem.Kind kind, String number,
-                                         String call, String from, String to) {
+                                         String call, String from, String to, String keyword) {
         return operations.run(() -> (deleted ? requireHiddenRead(actor, callsignId)
             : callsigns.requireAccessible(actor, callsignId)).flatMap(instance -> {
-                var query = ReceivedQuery.of(kind, number, call, from, to, page, size);
+                var query = ReceivedQuery.of(kind, number, call, from, to, keyword, page, size);
                 return client.listBy(ReceivedItem.class, query.options(callsignId, deleted),
                         PageRequestImpl.of(page, size, ReceivedQuery.sort()))
                     .map(result -> new ReceivedModels.Page(result.getItems().stream()
@@ -91,7 +91,7 @@ public class ReceivedService {
                         && "CREATE".equals(current.getPendingAudit().action()) ? finishAudit(current) : Mono.just(current))
                         .flatMap(current -> readContent(actor, current));
                 }).switchIfEmpty(Mono.defer(() -> images.select(actor, selected, List.of()).flatMap(references ->
-                    nextSequence(callsignId).flatMap(sequence -> {
+                    nextSequence(callsignId, instance.getReceivedSequenceFloor()).flatMap(sequence -> {
                         Instant now = Instant.now();
                         var value = new ReceivedItem();
                         value.setMetadata(RequestIdentity.metadata(id));
@@ -149,19 +149,23 @@ public class ReceivedService {
             .flatMap(this::finishAudit).map(ReceivedModels.Summary::from));
     }
 
-    private Mono<Long> nextSequence(String callsignId) {
+    private Mono<Long> nextSequence(String callsignId, Long floor) {
         return client.listBy(ReceivedItem.class, ListOptions.builder()
                 .andQuery(equal("spec.callsignId", callsignId)).build(),
                 PageRequestImpl.of(1, 1, Sort.by(Sort.Order.desc("spec.sequence"))))
             .map(result -> {
                 if (result.getItems().isEmpty()) {
                     if (result.getTotal() != 0) { throw unavailable("收到实物序号查询不完整，不能继续发号"); }
-                    return 1L;
+                    return 0L;
                 }
                 Long max = result.getItems().getFirst().getSpec().sequence();
                 if (max == null || max < 1) { throw unavailable("收到实物现有序号无效，不能继续发号"); }
-                if (max == Long.MAX_VALUE) { throw conflict("收到实物编号已达支持上限，不能继续发号"); }
-                return max + 1;
+                return max;
+            }).map(max -> {
+                if (floor != null && floor < 0) { throw unavailable("收到实物已用编号上界无效，不能继续发号"); }
+                long allocated = Math.max(max, floor == null ? 0 : floor);
+                if (allocated == Long.MAX_VALUE) { throw conflict("收到实物编号已达支持上限，不能继续发号"); }
+                return allocated + 1;
             });
     }
 
@@ -228,7 +232,7 @@ public class ReceivedService {
 
     private static List<AuditEvent.Change> changes(Data before, Data after) {
         String[] names = {"fields.kind", "fields.call", "fields.receivedDate", "fields.name", "fields.note",
-            "images", "imageHistory", "softDeleted"};
+            "images", "imageHistory", "softDeleted", "fields.source"};
         var old = before == null ? new String[names.length] : before.values();
         var next = after.values();
         var result = new ArrayList<AuditEvent.Change>();
@@ -253,6 +257,8 @@ public class ReceivedService {
             values.add(image.side().name());
             values.add(image.purpose());
         }
+        // An absent source keeps the identity of existing requests; a known source is part of the command.
+        if (fields.source() != null) { values.add("source"); values.add(fields.source()); }
         return RequestIdentity.digest(values.toArray(String[]::new));
     }
 
@@ -262,7 +268,7 @@ public class ReceivedService {
         }
         String[] values() {
             return new String[] {fields.kind().name(), fields.call(), fields.receivedDate(), fields.name(), fields.note(),
-                images.toString(), history.toString(), Boolean.toString(deleted)};
+                images.toString(), history.toString(), Boolean.toString(deleted), fields.source()};
         }
     }
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Dialog } from '@halo-dev/components'
 import { ref } from 'vue'
-import type { ReceivedForm, ReceivedType } from '../received-form'
+import { receivedSourceOptions, type ReceivedForm, type ReceivedType } from '../received-form'
 const form = defineModel<ReceivedForm>({ required: true })
 const props = defineProps<{ disabled: boolean }>()
 const selectionRevision = ref(0)
@@ -57,6 +57,14 @@ function changeKind(kind: ReceivedType) {
         type="date"
         label="收到日期（UTC）*"
         help="只保存填写的日期，不录入时间或换算时区。"
+        :disabled="disabled"
+        :delay="0"
+      />
+      <FormKit
+        v-model="form.source"
+        type="select"
+        label="来源（选填）"
+        :options="receivedSourceOptions"
         :disabled="disabled"
         :delay="0"
       />

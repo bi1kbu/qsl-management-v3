@@ -16,17 +16,27 @@ class CallsignProfileTest {
     @Test
     void preservesUnicodeAndUnstructuredContactTextWithoutExternalLookup() {
         var input = new ApiModels.EditProfile(1L, "BI1KBU", " om89ex ", " 北京·测试路 ",
-            " 测试收件人 ", "100000", "中国 / 测试地区", "分机 010-1234 #8", "test@example.invalid");
+            " 测试收件人 ", "100000", "中国 / 测试地区", "分机 010-1234 #8", "test@example.invalid", null, null, null, null, null, null);
         assertThat(CallsignProfile.validate(input)).isEqualTo(new CallsignProfile(
             "om89ex", "北京·测试路", "测试收件人", "100000", "中国 / 测试地区",
-            "分机 010-1234 #8", "test@example.invalid"));
+            "分机 010-1234 #8", "test@example.invalid", null, null, null, null, null, null));
         assertThat(CallsignProfile.mainCallsign(" BI1KBU ")).isEqualTo("BI1KBU");
     }
 
     @Test
     void emptyOptionalFieldsRemainUnknown() {
-        var input = new ApiModels.EditProfile(1L, "BI1KBU", null, "", " ", null, "\t", "", null);
+        var input = new ApiModels.EditProfile(1L, "BI1KBU", null, "", " ", null, "\t", "", null,
+            "", " ", null, "\t", "", null);
         assertThat(CallsignProfile.validate(input)).isEqualTo(CallsignProfile.empty());
+    }
+
+    @Test
+    void englishContactIsIndependentAndDoesNotFillOrTranslateTheChineseGroup() {
+        var input = new ApiModels.EditProfile(1L, "BI1KBU", null, null, null, null, null, null, null,
+            " 18 Test Road (北京) ", " Recipient A ", " 200000 ", " Test Region ", " +86 010-1234 ", " en@example.invalid ");
+        assertThat(CallsignProfile.validate(input)).isEqualTo(new CallsignProfile(
+            null, null, null, null, null, null, null, "18 Test Road (北京)", "Recipient A", "200000",
+            "Test Region", "+86 010-1234", "en@example.invalid"));
     }
 
     @ParameterizedTest
@@ -45,7 +55,7 @@ class CallsignProfileTest {
     @ParameterizedTest
     @ValueSource(strings = {"OM", "OM89", "OM89EX", "OM89EX12", "om89ex"})
     void acceptsKnownGridPrecisions(String grid) {
-        var input = new ApiModels.EditProfile(1L, "BI1KBU", grid, null, null, null, null, null, null);
+        var input = new ApiModels.EditProfile(1L, "BI1KBU", grid, null, null, null, null, null, null, null, null, null, null, null, null);
         assertThat(CallsignProfile.validate(input).grid()).isEqualTo(grid);
     }
 
@@ -53,14 +63,16 @@ class CallsignProfileTest {
     @ValueSource(strings = {"ZZ99", "OM8", "OM89ZZ", "OM89EX123"})
     void rejectsMalformedGrid(String grid) {
         invalid(() -> CallsignProfile.validate(
-            new ApiModels.EditProfile(1L, "BI1KBU", grid, null, null, null, null, null, null)));
+            new ApiModels.EditProfile(1L, "BI1KBU", grid, null, null, null, null, null, null, null, null, null, null, null, null)));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"missing-at", "@example.invalid", "test@", "a@@b", "a b@example.invalid"})
     void rejectsClearlyMalformedOptionalEmail(String email) {
         invalid(() -> CallsignProfile.validate(
-            new ApiModels.EditProfile(1L, "BI1KBU", null, null, null, null, null, null, email)));
+            new ApiModels.EditProfile(1L, "BI1KBU", null, null, null, null, null, null, email, null, null, null, null, null, null)));
+        invalid(() -> CallsignProfile.validate(
+            new ApiModels.EditProfile(1L, "BI1KBU", null, null, null, null, null, null, null, null, null, null, null, null, email)));
     }
 
     @ParameterizedTest
@@ -71,12 +83,15 @@ class CallsignProfileTest {
 
     private static Stream<ApiModels.EditProfile> oversizedContacts() {
         return Stream.of(
-            new ApiModels.EditProfile(1L, "BI1KBU", null, "地".repeat(2001), null, null, null, null, null),
-            new ApiModels.EditProfile(1L, "BI1KBU", null, null, "人".repeat(201), null, null, null, null),
-            new ApiModels.EditProfile(1L, "BI1KBU", null, null, null, "1".repeat(33), null, null, null),
-            new ApiModels.EditProfile(1L, "BI1KBU", null, null, null, null, "国".repeat(201), null, null),
-            new ApiModels.EditProfile(1L, "BI1KBU", null, null, null, null, null, "1".repeat(65), null),
-            new ApiModels.EditProfile(1L, "BI1KBU", null, null, null, null, null, null, "a".repeat(319) + "@b"));
+            new ApiModels.EditProfile(1L, "BI1KBU", null, "地".repeat(2001), null, null, null, null, null, null, null, null, null, null, null),
+            new ApiModels.EditProfile(1L, "BI1KBU", null, null, "人".repeat(201), null, null, null, null, null, null, null, null, null, null),
+            new ApiModels.EditProfile(1L, "BI1KBU", null, null, null, "1".repeat(33), null, null, null, null, null, null, null, null, null),
+            new ApiModels.EditProfile(1L, "BI1KBU", null, null, null, null, "国".repeat(201), null, null, null, null, null, null, null, null),
+            new ApiModels.EditProfile(1L, "BI1KBU", null, null, null, null, null, "1".repeat(65), null, null, null, null, null, null, null),
+            new ApiModels.EditProfile(1L, "BI1KBU", null, null, null, null, null, null, "a".repeat(319) + "@b", null, null, null, null, null, null))
+            .flatMap(input -> Stream.of(input, new ApiModels.EditProfile(1L, "BI1KBU",
+                null, null, null, null, null, null, null, input.address(), input.recipient(),
+                input.postalCode(), input.country(), input.phone(), input.email())));
     }
 
     private static void invalid(Runnable action) {

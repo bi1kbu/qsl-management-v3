@@ -16,11 +16,10 @@ it('回卡提交保留完整原命令，QSL不伪造日志且眼球不带交换�
   const qsl = {
     card: {
       requestId: 'qsl-request',
-      batchId: 'batch-1',
+      cardDesignId: 'design-1',
       qsoIds: ['real-qso'],
       qsoVersions: { 'real-qso': 3 },
       designVersion: 2,
-      batchVersion: 4,
     },
     receivedVersion: 5,
     reason: null,
@@ -32,9 +31,8 @@ it('回卡提交保留完整原命令，QSL不伪造日志且眼球不带交换�
   )
   const eye = {
     requestId: 'eye-request',
-    batchId: 'batch-1',
+    cardDesignId: 'design-1',
     designVersion: 2,
-    batchVersion: 4,
     receivedVersion: 5,
     kind: 'OFFLINE' as const,
     fields: {
@@ -67,6 +65,7 @@ it('候选查询按原实例和准确来物编号，保留完整呼号后缀与�
   await expect(
     receivedCardApi.candidates('station/a', 'received/1', 2, {
       type: 'EYEBALL_OFFLINE',
+      keyword: ' ja1 ',
       call: ' JA1ABC/P ',
       cardId: 'card-1',
     }),
@@ -74,7 +73,14 @@ it('候选查询按原实例和准确来物编号，保留完整呼号后缀与�
   expect(get).toHaveBeenCalledWith(
     '/apis/console.api.qsl.halo.run/v1alpha1/instances/station%2Fa/received-items/received%2F1/card-candidates',
     {
-      params: { page: 2, size: 20, type: 'EYEBALL_OFFLINE', call: ' JA1ABC/P ', cardId: 'card-1' },
+      params: {
+        page: 2,
+        size: 20,
+        type: 'EYEBALL_OFFLINE',
+        keyword: ' ja1 ',
+        call: ' JA1ABC/P ',
+        cardId: 'card-1',
+      },
     },
   )
 })

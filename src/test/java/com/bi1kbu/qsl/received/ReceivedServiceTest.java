@@ -95,6 +95,27 @@ class ReceivedServiceTest {
     }
 
     @Test
+    void continuesAfterThePreviouslyAllocatedNumberEvenWithoutAnySurvivingItem() {
+        var instance = callsigns.requireOperation(actor, "a", PermissionNode.P03).block();
+        instance.setReceivedSequenceFloor(282L);
+        var first = service.create(actor, "a", input()).block();
+        var second = service.create(actor, "a", input()).block();
+        assertThat(first.number()).isEqualTo("R-000283");
+        assertThat(second.number()).isEqualTo("R-000284");
+        assertThat(instance.getReceivedSequenceFloor()).isEqualTo(282L);
+    }
+
+    @Test
+    void refusesInvalidOrExhaustedPreviouslyAllocatedNumbersWithoutCreatingAnItem() {
+        var instance = callsigns.requireOperation(actor, "a", PermissionNode.P03).block();
+        instance.setReceivedSequenceFloor(-1L);
+        assertStatus(503, () -> service.create(actor, "a", input()).block());
+        instance.setReceivedSequenceFloor(Long.MAX_VALUE);
+        assertStatus(409, () -> service.create(actor, "a", input()).block());
+        assertThat(records).isEmpty();
+    }
+
+    @Test
     void createsIndependentNumberedItemsAndReplayKeepsEditedFactsAndOriginalNumber() {
         var input = input();
         var created = service.create(actor, "a", input).block();
@@ -112,6 +133,24 @@ class ReceivedServiceTest {
         assertThat(events.values()).extracting(AuditEvent::resource).containsOnly("ReceivedItem");
         assertThat(lastEvent(created.id(), "UPDATE").changes())
             .containsExactly(new AuditEvent.Change("fields.note", "原始备注", "更正备注"));
+    }
+
+    @Test
+    void sourceParticipatesInCreationIdentityReadbackAndCorrectionAudit() {
+        var original = input();
+        var f = original.fields();
+        var fields = new ReceivedFields(f.kind(), f.call(), f.receivedDate(), f.name(), f.note(), "ONLINE_EYEBALL");
+        var command = new ReceivedModels.Create(original.requestId(), fields, original.images());
+        var created = service.create(actor, "a", command).block();
+        assertThat(service.create(actor, "a", command).block().id()).isEqualTo(created.id());
+        var changed = new ReceivedFields(f.kind(), f.call(), f.receivedDate(), f.name(), f.note(), "OFFLINE_EYEBALL");
+        assertStatus(409, () -> service.create(actor, "a", new ReceivedModels.Create(original.requestId(), changed, original.images())).block());
+        var edited = service.edit(actor, "a", created.id(), new ReceivedModels.Edit(created.version(), changed, original.images())).block();
+        assertThat(edited.fields().source()).isEqualTo("OFFLINE_EYEBALL");
+        assertThat(ReceivedModels.Summary.from(records.get(created.id())).source()).isEqualTo("OFFLINE_EYEBALL");
+        assertThat(lastEvent(created.id(), "UPDATE").changes()).containsExactly(
+            new AuditEvent.Change("fields.source", "ONLINE_EYEBALL", "OFFLINE_EYEBALL"));
+        assertThat(records).hasSize(1);
     }
 
     @Test
@@ -244,7 +283,7 @@ class ReceivedServiceTest {
         assertStatus(403, () -> service.status(actor, "a", created.id()).block());
         assertStatus(403, () -> service.create(actor, "a", command).block());
         assertStatus(403, () -> service.retryAudit(actor, "a", created.id()).block());
-        assertStatus(403, () -> service.list(actor, "a", 1, 20, true, null, null, null, null, null).block());
+        assertStatus(403, () -> service.list(actor, "a", 1, 20, true, null, null, null, null, null, null).block());
         assertStatus(403, () -> service.softDelete(actor, "a", created.id(), new ReceivedModels.Delete(deleted.version())).block());
     }
 
@@ -287,7 +326,7 @@ class ReceivedServiceTest {
         when(client.listBy(eq(ReceivedItem.class), any(ListOptions.class), any(PageRequest.class)))
             .thenReturn(Mono.just(new ListResult<>(1, 20, 1, List.of(records.get(created.id())))));
         assertThat(service.status(superuser, "a", created.id()).block().softDeleted()).isTrue();
-        assertThat(service.list(superuser, "a", 1, 20, true, null, null, null, null, null).block().total()).isEqualTo(1);
+        assertThat(service.list(superuser, "a", 1, 20, true, null, null, null, null, null, null).block().total()).isEqualTo(1);
         auditWorks();
         assertThat(service.get(superuser, "a", created.id()).block().softDeleted()).isTrue();
         assertThat(service.retryAudit(superuser, "a", created.id()).block().auditPending()).isFalse();
@@ -324,14 +363,14 @@ class ReceivedServiceTest {
                 return Mono.just(new ListResult<>(2, 5, 12, List.of(records.get(created.id()))));
             });
         var page = service.list(actor, "a", 2, 5, false, ReceivedItem.Kind.QSL, "R-000001",
-            " ja1abc/p ", "2025-12-31", "2026-10-26").block();
+            " ja1abc/p ", "2025-12-31", "2026-10-26", null).block();
         assertThat(page.total()).isEqualTo(12);
         assertThat(page.items()).singleElement().satisfies(item -> assertThat(item.number()).isEqualTo("R-000001"));
         for (String number : List.of("R-1", "R-000000", "R-0000001", "R-9223372036854775808")) {
-            assertStatus(400, () -> service.list(actor, "a", 1, 20, false, null, number, null, null, null).block());
+            assertStatus(400, () -> service.list(actor, "a", 1, 20, false, null, number, null, null, null, null).block());
         }
-        assertStatus(400, () -> service.list(actor, "a", 0, 20, false, null, null, null, null, null).block());
-        assertStatus(400, () -> service.list(actor, "a", 1, 101, false, null, null, null, null, null).block());
+        assertStatus(400, () -> service.list(actor, "a", 0, 20, false, null, null, null, null, null, null).block());
+        assertStatus(400, () -> service.list(actor, "a", 1, 101, false, null, null, null, null, null, null).block());
         when(client.listBy(eq(ReceivedItem.class), any(ListOptions.class), any(PageRequest.class)))
             .thenReturn(Mono.error(new IllegalStateException("index failed")));
         assertThatThrownBy(() -> service.create(actor, "a", input()).block()).hasMessageContaining("index failed");
@@ -345,7 +384,7 @@ class ReceivedServiceTest {
         var stored = records.values().iterator().next();
         assertThat(service.status(actor, "a", stored.getMetadata().getName()).block().auditPending()).isTrue();
         assertStatus(503, () -> service.create(actor, "a", input()).block());
-        assertStatus(503, () -> service.list(actor, "a", 1, 20, false, null, null, null, null, null).block());
+        assertStatus(503, () -> service.list(actor, "a", 1, 20, false, null, null, null, null, null, null).block());
         assertStatus(503, () -> service.retryAudit(actor, "a", stored.getMetadata().getName()).block());
     }
 

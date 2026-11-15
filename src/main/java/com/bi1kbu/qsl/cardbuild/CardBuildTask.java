@@ -1,8 +1,10 @@
 package com.bi1kbu.qsl.cardbuild;
 
+import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.card.CardDesign;
 import com.bi1kbu.qsl.card.CardImage;
+import com.bi1kbu.qsl.card.StockModels;
 import java.time.Instant;
 import java.util.List;
 import run.halo.app.extension.AbstractExtension;
@@ -13,18 +15,26 @@ import run.halo.app.extension.GVK;
 public class CardBuildTask extends AbstractExtension {
     public enum State { DRAFT, RUNNING, PAUSED, COMPLETED }
     public enum Scope { SELECTED, FILTERED }
-    public record Filters(String from, String to, String activityId, String band, String mode, String call) { }
+    public record Filters(String from, String to, String activityId, String band, String mode,
+                          String call, String keyword) {
+        String requestIdentity() {
+            // Stored task digests use the original six-field record format for requests without a keyword.
+            if (keyword == null || keyword.isBlank()) {
+                return "Filters[from=" + from + ", to=" + to + ", activityId=" + activityId
+                    + ", band=" + band + ", mode=" + mode + ", call=" + call + "]";
+            }
+            return RequestIdentity.digest(from, to, activityId, band, mode, call, keyword);
+        }
+    }
     public record QsoHint(String qsoId, String businessRevision, String stationCallsign, String call,
                           String qsoDate, String timeOn, String mode, String band, String freq) { }
     public record PlanCard(int number, List<QsoHint> qsos, String exclusionReason) {
         public PlanCard { qsos = List.copyOf(qsos); }
     }
     public record DesignSnapshot(String cardDesignId, String businessRevision, String name,
-                                 CardDesign.Purpose purpose, long qsoCapacity, CardImage image) { }
-    public record BatchSnapshot(String batchId, String businessRevision, String name,
-                                long available, long occupied) { }
-    public record StockSnapshot(DesignSnapshot design, BatchSnapshot batch) { }
-    public record Spec(String callsignId, String batchId, Scope scope, Filters filters,
+                                 CardDesign.Usages usages, long qsoCapacity, CardImage image) { }
+    public record StockSnapshot(DesignSnapshot design, StockModels.DesignInventory inventory) { }
+    public record Spec(String callsignId, String cardDesignId, Scope scope, Filters filters,
                        String requestDigest, List<PlanCard> plan,
                        StockSnapshot stock,
                        String createdBy, Instant createdAt, Instant createdIdentity) {

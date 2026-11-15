@@ -6,6 +6,7 @@ const scope = (callsignId: string | undefined) =>
 
 export type ParcelRoute = 'DIRECT' | 'BUREAU'
 export interface ParcelFilters {
+  keyword?: string
   senderId?: string
   recipientCallsign?: string
   route?: ParcelRoute

@@ -2,18 +2,30 @@ package com.bi1kbu.qsl.card;
 
 import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.api.RequestIdentity;
+import com.bi1kbu.qsl.application.ApplicationAllocation;
+import com.bi1kbu.qsl.application.ApplicationReservations;
+import com.bi1kbu.qsl.application.CardApplication;
+import com.bi1kbu.qsl.application.PublicQsoFields;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditProbeSupport;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.audit.DailyAudit;
 import com.bi1kbu.qsl.callsign.CallsignService;
+import com.bi1kbu.qsl.cardbuild.CardBuildTask;
+import com.bi1kbu.qsl.qso.QsoFields;
 import com.bi1kbu.qsl.security.AccessControl;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
+import com.fasterxml.jackson.databind.JsonNode;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
+import java.math.BigDecimal;
+import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Base64;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -32,6 +44,7 @@ import reactor.core.scheduler.Schedulers;
 import run.halo.app.core.extension.endpoint.CustomEndpoint;
 import run.halo.app.extension.GroupVersion;
 import run.halo.app.extension.ReactiveExtensionClient;
+import run.halo.app.infra.utils.JsonUtils;
 
 /** Isolated Halo stock/audit fault checks; excluded from the ordinary plugin JAR. */
 @Component
@@ -80,17 +93,19 @@ public class M1StockProbeEndpoint implements CustomEndpoint {
     private Report verify(Actor actor) {
         Instant started = Instant.now();
         var checks = new ArrayList<Check>();
-        for (String resource : List.of("CardDesign", "CardBatch")) {
+        for (String mutation : List.of("create", "quantity-update")) {
             for (boolean afterCommit : new boolean[] {false, true}) {
                 String timing = afterCommit ? "after-commit" : "before-write";
                 for (String phase : List.of("audit", "ack", "business")) {
-                    check(checks, started, resource + "-" + phase + "-" + timing,
-                        () -> failure(actor, resource, phase, afterCommit));
+                    check(checks, started, mutation + "-" + phase + "-" + timing,
+                        () -> failure(actor, mutation, phase, afterCommit));
                 }
             }
         }
-        check(checks, started, "stock-list-scope-pagination-and-design-filter", () -> listing(actor));
-        check(checks, started, "legacy-stock-without-pending-keeps-history", () -> legacy(actor));
+        check(checks, started, "stock-list-scope-pagination-and-design-selection", () -> listing(actor));
+        check(checks, started, "physical-stock-and-total-lower-bound", () -> physicalStock(actor));
+        check(checks, started, "application-reservation-real-indexes", () -> applicationReservations(actor));
+        check(checks, started, "stock-without-pending-keeps-history", () -> withoutPending(actor));
         check(checks, started, "restart-pending-stock-fixture", this::restartFixture);
         lastReport = new Report(started, Instant.now(), true, List.copyOf(checks));
         return lastReport;
@@ -100,156 +115,353 @@ public class M1StockProbeEndpoint implements CustomEndpoint {
         try {
             checks.add(new Check(name, true, operation.get(), null));
         } catch (RuntimeException failure) {
-            checks.add(new Check(name, false, Map.of(), failure.getClass().getName() + ": " + failure.getMessage()));
+            checks.add(new Check(name, false, failureEvidence(failure), failure.getClass().getName() + ": " + failure.getMessage()));
             lastReport = new Report(started, Instant.now(), false, List.copyOf(checks));
             throw new ProbeFailure(lastReport, failure);
         }
     }
 
-    private Map<String, Object> failure(Actor actor, String resource, String phase, boolean afterCommit) {
-        String instanceId = instance(actor);
-        var ready = service(client);
-        var design = new StockModels.CreateDesign(key(), "M1 库存故障卡款", null);
-        String designId = RequestIdentity.name("card-design", instanceId + ":" + actor.username(), design.requestId());
-        var batch = new StockModels.CreateBatch(key(), designId, "M1 库存故障批次", 20L, 18L);
-        boolean isDesign = resource.equals("CardDesign");
-        if (!isDesign) {
-            await(ready.createDesign(actor, instanceId, design));
+    @SuppressWarnings({"removal", "deprecation"})
+    private static Map<String, Object> failureEvidence(Throwable failure) {
+        for (Throwable current = failure; current != null; current = current.getCause()) {
+            if (!(current instanceof ResponseStatusException status)) { continue; }
+            var properties = status.getBody().getProperties();
+            if (properties == null || properties.isEmpty()) { continue; }
+            var violations = new ArrayList<Map<String, String>>();
+            collectViolationPaths(JsonUtils.mapper().valueToTree(properties), violations);
+            return Map.of("problemPropertyNames", List.copyOf(properties.keySet()), "violations", List.copyOf(violations));
         }
-        String id = isDesign ? designId
-            : RequestIdentity.name("card-batch", instanceId + ":" + actor.username(), batch.requestId());
+        return Map.of();
+    }
+
+    // Only schema paths/codes are evidence: never emit values, messages, tokens or the rejected object.
+    private static void collectViolationPaths(JsonNode node, List<Map<String, String>> violations) {
+        if (node.isArray()) {
+            node.forEach(item -> collectViolationPaths(item, violations));
+            return;
+        }
+        if (!node.isObject()) { return; }
+        var item = new LinkedHashMap<String, String>();
+        for (String key : List.of("path", "field", "dataPath", "schemaPath", "instancePath", "evaluationPath",
+            "code", "keyword", "severity")) {
+            var value = node.get(key);
+            if (value != null && value.isValueNode() && !value.isNull()) {
+                item.put(key, value.asText().replaceAll("(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])", "[redacted]"));
+            }
+        }
+        if (!item.isEmpty()) { violations.add(Map.copyOf(item)); }
+        for (String key : List.of("violations", "errors", "validationResults", "items", "results")) {
+            var nested = node.get(key);
+            if (nested != null) { collectViolationPaths(nested, violations); }
+        }
+    }
+
+    private Map<String, Object> failure(Actor actor, String mutation, String phase, boolean afterCommit) {
+        String instanceId = instance(actor);
+        boolean updating = mutation.equals("quantity-update");
+        String action = updating ? "UPDATE" : "CREATE";
+        var command = design("M1 库存故障卡款", 20);
+        String id = RequestIdentity.name("card-design", instanceId + ":" + actor.username(), command.requestId());
+        var original = updating ? await(service(client).createDesign(actor, instanceId, command)) : null;
+        var update = updating ? edit(original, 18) : null;
         Predicate<Object> match = value -> {
             if (phase.equals("audit")) {
-                return value instanceof DailyAudit day
-                    && day.getSpec().entries().stream().anyMatch(event -> event.objectId().equals(id));
+                return value instanceof DailyAudit day && day.getSpec().entries().stream()
+                    .anyMatch(event -> event.objectId().equals(id) && event.action().equals(action));
             }
-            if (isDesign && value instanceof CardDesign item && item.getMetadata().getName().equals(id)) {
-                return phase.equals("business") ? item.getPendingAudit() != null : item.getPendingAudit() == null;
-            }
-            if (!isDesign && value instanceof CardBatch item && item.getMetadata().getName().equals(id)) {
+            if (value instanceof CardDesign item && item.getMetadata().getName().equals(id)) {
                 return phase.equals("business") ? item.getPendingAudit() != null : item.getPendingAudit() == null;
             }
             return false;
         };
         var broken = service(failing(match, afterCommit));
-        expectStatus(503, () -> create(broken, actor, instanceId, isDesign, design, batch));
-        var stored = isDesign ? await(client.fetch(CardDesign.class, id)) : await(client.fetch(CardBatch.class, id));
-        ensure((stored == null) == (phase.equals("business") && !afterCommit), "业务提交结果与注入阶段不一致");
-        AuditEvent pending = stored instanceof CardDesign item ? item.getPendingAudit()
-            : stored instanceof CardBatch item ? item.getPendingAudit() : null;
-        if (stored != null) {
+        expectStatus(503, () -> {
+            if (updating) await(broken.updateDesign(actor, instanceId, id, update));
+            else await(broken.createDesign(actor, instanceId, command));
+        });
+        var stored = await(client.fetch(CardDesign.class, id));
+        boolean mutationSaved = stored != null && (!updating || stored.getSpec().totalQuantity() == 18);
+        ensure(mutationSaved == !(phase.equals("business") && !afterCommit), "业务提交结果与注入阶段不一致");
+        ensure(updating || (stored == null) == !mutationSaved, "创建失败留下了错误业务对象");
+        AuditEvent pending = stored == null ? null : stored.getPendingAudit();
+        if (mutationSaved) {
             ensure((pending == null) == (phase.equals("ack") && afterCommit), "持久待补事件状态不符合注入阶段");
+        } else if (updating) {
+            ensure(stored.getSpec().totalQuantity() == 20 && pending == null, "失败的数量更改覆盖了原库存");
         }
         if (!phase.equals("audit")) {
             expectStatus(503, () -> await(broken.listDesigns(actor, instanceId, 1, 20)));
-            expectStatus(503, () -> await(broken.listBatches(actor, instanceId, null, 1, 20)));
-        } else if (isDesign) {
+            expectStatus(503, () -> await(broken.summaries(actor, instanceId, List.of(id))));
+        } else {
             ensure(await(broken.pendingDesigns(actor, instanceId, 1, 20)).items().stream()
                 .anyMatch(item -> item.cardDesignId().equals(id)), "卡款待补项不可发现");
-            expectStatus(409, () -> await(broken.createBatch(actor, instanceId, batch)));
-        } else {
-            ensure(await(broken.pendingBatches(actor, instanceId, designId, 1, 20)).items().stream()
-                .anyMatch(item -> item.batchId().equals(id)), "批次待补项不可发现");
+            var current = await(broken.getDesign(actor, instanceId, id));
+            expectStatus(409, () -> await(broken.updateDesign(actor, instanceId, id, edit(current, 30))));
+            ensure(inventory(broken, actor, instanceId, id).creatable() == 0, "审计待补库存仍可用于新建");
         }
         // These injected failures occur before calling storage or after its completed commit.
         // A fresh local queue is safe here; actual-process restart is verified with the retained fixture below.
         var resumed = service(client);
-        create(resumed, actor, instanceId, isDesign, design, batch);
-        create(resumed, actor, instanceId, isDesign, design, batch);
-        Instant createdAt;
-        if (isDesign) {
-            var current = await(resumed.retryDesignAudit(actor, instanceId, id));
-            ensure(!current.auditPending(), "卡款审计未补完");
-            ensure(await(resumed.listDesigns(actor, instanceId, 1, 20)).total() == 1, "重试重复创建卡款");
-            createdAt = current.createdAt();
+        if (updating) {
+            if (!mutationSaved) await(resumed.updateDesign(actor, instanceId, id, update));
+            await(resumed.retryDesignAudit(actor, instanceId, id));
+            await(resumed.retryDesignAudit(actor, instanceId, id));
         } else {
-            var current = await(resumed.retryBatchAudit(actor, instanceId, id));
-            ensure(!current.auditPending() && current.available() == 18 && current.occupied() == 0,
-                "批次补记更改了库存基准或占用");
-            ensure(await(resumed.listBatches(actor, instanceId, designId, 1, 20)).total() == 1, "重试重复创建批次");
-            createdAt = current.createdAt();
+            await(resumed.createDesign(actor, instanceId, command));
+            await(resumed.createDesign(actor, instanceId, command));
         }
-        var entries = events(id, createdAt);
+        var current = await(resumed.retryDesignAudit(actor, instanceId, id));
+        var stock = inventory(resumed, actor, instanceId, id);
+        long expectedTotal = updating ? 18 : 20;
+        ensure(!current.auditPending() && current.totalQuantity() == expectedTotal
+            && stock.available() == expectedTotal && stock.occupied() == 0 && stock.reserved() == 0,
+            "恢复更改了库存总数或占用");
+        ensure(await(resumed.listDesigns(actor, instanceId, 1, 20)).total() == 1, "恢复重复创建卡款");
+        Instant eventAt = updating ? current.updatedAt() : current.createdAt();
+        var entries = events(id, eventAt).stream().filter(event -> event.action().equals(action)).toList();
         ensure(entries.size() == 1 && entries.getFirst().actor().equals(actor.username()), "审计丢失或重复");
         ensure(pending == null || entries.getFirst().withRecordedAt(null).equals(pending.withRecordedAt(null)), "补记改变了原事件的身份、时间或内容");
-        return Map.of("callsignId", instanceId, "objectId", id, "resource", resource, "phase", phase,
-            "afterCommit", afterCommit, "businessSavedBeforeRecovery", stored != null,
-            "eventCountAfterTwoRetries", entries.size(), "eventId", entries.getFirst().id());
+        ensure(!updating || current.createdAt().equals(original.createdAt()), "数量修改覆盖了原创建时间");
+        return Map.of("callsignId", instanceId, "objectId", id, "mutation", mutation, "phase", phase,
+            "afterCommit", afterCommit, "businessSavedBeforeRecovery", mutationSaved,
+            "eventCountAfterTwoRetries", entries.size(), "eventId", entries.getFirst().id(), "totalQuantity", expectedTotal);
     }
 
     private Map<String, Object> listing(Actor actor) {
         String own = instance(actor);
         String other = instance(actor);
         var stock = service(client);
-        var first = await(stock.createDesign(actor, own, new StockModels.CreateDesign(key(), "第一页卡款", null)));
-        var second = await(stock.createDesign(actor, own, new StockModels.CreateDesign(key(), "第二页卡款", null)));
-        var foreign = await(stock.createDesign(actor, other, new StockModels.CreateDesign(key(), "其他实例卡款", null)));
+        var first = await(stock.createDesign(actor, own, design("第一页卡款", 20)));
+        var second = await(stock.createDesign(actor, own, design("第二页卡款", 0)));
+        var foreign = await(stock.createDesign(actor, other, design("其他实例卡款", 40)));
         var firstPage = await(stock.listDesigns(actor, own, 1, 1));
         var secondPage = await(stock.listDesigns(actor, own, 2, 1));
         ensure(firstPage.total() == 2 && secondPage.total() == 2 && firstPage.items().size() == 1
             && secondPage.items().size() == 1
             && !firstPage.items().getFirst().cardDesignId().equals(secondPage.items().getFirst().cardDesignId()),
             "卡款分页总数或边界不正确");
-        await(stock.createBatch(actor, own, new StockModels.CreateBatch(key(), first.cardDesignId(), "一批", 20L, 18L)));
-        await(stock.createBatch(actor, own, new StockModels.CreateBatch(key(), first.cardDesignId(), "二批", 10L, 0L)));
-        await(stock.createBatch(actor, own, new StockModels.CreateBatch(key(), second.cardDesignId(), "三批", 0L, 0L)));
-        var batches = await(stock.listBatches(actor, own, first.cardDesignId(), 1, 1));
-        ensure(batches.total() == 2 && batches.items().size() == 1
-            && batches.items().getFirst().cardDesignId().equals(first.cardDesignId()), "批次卡款索引或分页不正确");
-        ensure(await(stock.listBatches(actor, own, null, 1, 20)).total() == 3, "实例批次列表缺失");
-        expectStatus(404, () -> await(stock.listBatches(actor, own, foreign.cardDesignId(), 1, 20)));
-        ensure(await(stock.pendingDesigns(actor, own, 1, 20)).total() == 0
-            && await(stock.pendingBatches(actor, own, null, 1, 20)).total() == 0, "已完成事件残留待补索引");
-        return Map.of("callsignId", own, "otherCallsignId", other, "designTotal", 2, "batchTotal", 3,
-            "filteredBatchTotal", 2, "pageSize", 1, "foreignDesignFilterStatus", 404);
+        var selected = await(stock.summaries(actor, own, List.of(first.cardDesignId(), second.cardDesignId())));
+        ensure(selected.items().size() == 2 && selected.items().getFirst().totalQuantity() == 20
+            && selected.items().getFirst().available() == 20 && selected.items().getLast().totalQuantity() == 0
+            && selected.items().getLast().available() == 0, "卡款库存选择或总数不正确");
+        ensure(await(stock.summaries(actor, own, List.of(first.cardDesignId()))).items().size() == 1,
+            "指定卡款库存混入其他卡款");
+        expectStatus(404, () -> await(stock.summaries(actor, own, List.of(foreign.cardDesignId()))));
+        expectStatus(404, () -> await(stock.forCardBuild(actor, own, foreign.cardDesignId())));
+        ensure(await(stock.pendingDesigns(actor, own, 1, 20)).total() == 0, "已完成事件残留待补索引");
+        var outsider = new Actor("m1-stock-unassigned-" + key(), false, false, true);
+        expectStatus(403, () -> await(stock.summaries(outsider, own, List.of(first.cardDesignId()))));
+        expectStatus(403, () -> await(stock.updateDesign(outsider, own, first.cardDesignId(), edit(first, 30))));
+        return Map.of("callsignId", own, "otherCallsignId", other, "designTotal", 2,
+            "selectedInventoryTotal", 2, "pageSize", 1, "foreignDesignStatus", 404, "unauthorizedStatus", 403);
     }
 
-    private Map<String, Object> legacy(Actor actor) {
+    private Map<String, Object> physicalStock(Actor actor) {
+        String scope = instance(actor);
+        var stock = service(client);
+        var design = await(stock.createDesign(actor, scope, design("实卡库存探针", 4)));
+        var other = await(stock.createDesign(actor, scope, design("其他卡款实卡探针", 2)));
+        var active = physicalCard(actor, scope, design);
+        var deleted = physicalCard(actor, scope, design);
+        deleted.setSpec(deleted.getSpec().deletedBy(actor.username(), Instant.now()));
+        await(client.update(deleted));
+        var voided = physicalCard(actor, scope, design);
+        Instant madeAt = Instant.now();
+        voided.setSpec(voided.getSpec().completedBy(actor.username(), madeAt));
+        voided.setProduction(new Card.Production(Card.ProductionMethod.HANDWRITTEN, actor.username(), madeAt));
+        voided = await(client.update(voided));
+        voided.setVoiding(new Card.Voiding(voided.getMetadata().getVersion(), "库存探针作废样本", actor.username(), Instant.now()));
+        await(client.update(voided));
+        var released = physicalCard(actor, scope, design);
+        released.setSpec(released.getSpec().releasedBy(actor.username(), Instant.now()));
+        await(client.update(released));
+        physicalCard(actor, scope, other);
+        var counted = inventory(stock, actor, scope, design.cardDesignId());
+        ensure(counted.occupied() == 3 && counted.qslOccupied() == 3 && counted.available() == 1
+            && counted.reserved() == 0, "实卡索引未按未释放状态计量，或混入其他卡款");
+        ensure(inventory(stock, actor, scope, other.cardDesignId()).occupied() == 1, "其他卡款实卡占用丢失");
+        expectStatus(409, () -> await(stock.updateDesign(actor, scope, design.cardDesignId(), edit(design, 2))));
+        var equal = await(stock.updateDesign(actor, scope, design.cardDesignId(), edit(design, 3)));
+        ensure(inventory(stock, actor, scope, design.cardDesignId()).available() == 0, "总数等于占用时仍显示可用库存");
+        active.setSpec(active.getSpec().releasedBy(actor.username(), Instant.now()));
+        await(client.update(active));
+        var afterRelease = inventory(stock, actor, scope, design.cardDesignId());
+        ensure(afterRelease.occupied() == 2 && afterRelease.available() == 1, "释放未恢复一张可用库存");
+        ensure(await(stock.getDesign(actor, scope, design.cardDesignId())).totalQuantity() == equal.totalQuantity(),
+            "释放擅自更改了卡款总数");
+        return Map.of("callsignId", scope, "cardDesignId", design.cardDesignId(), "totalQuantity", 3,
+            "occupiedBeforeRelease", 3, "occupiedAfterRelease", 2, "availableAfterRelease", 1,
+            "softDeletedStillOccupied", true, "voidedStillOccupied", true, "belowOccupiedStatus", 409);
+    }
+
+    // Persisted index fixtures only: this does not invoke or claim an application-to-card workflow.
+    private Map<String, Object> applicationReservations(Actor actor) {
+        var convertedCases = new ArrayList<Map<String, Object>>();
+        for (String history : List.of("released", "soft-deleted", "voided")) {
+            String scope = instance(actor);
+            var stock = service(client);
+            var design = await(stock.createDesign(actor, scope, design("申请预占索引-" + history, 2)));
+            var application = reservationApplication(scope, design);
+            var before = inventory(stock, actor, scope, design.cardDesignId());
+            ensure(before.reserved() == 2 && before.occupied() == 0 && before.available() == 0,
+                "真实申请预占索引未计入两张计划卡");
+            expectStatus(409, () -> await(stock.updateDesign(actor, scope, design.cardDesignId(), edit(design, 1))));
+            application.decide(new CardApplication.Decision(CardApplication.State.APPROVED,
+                actor.username(), Instant.now(), "平台索引样本批准"));
+            application = await(client.update(application));
+            var card = applicationCard(actor, application, design);
+            var converted = inventory(stock, actor, scope, design.cardDesignId());
+            ensure(converted.reserved() == 1 && converted.occupied() == 1 && converted.available() == 0,
+                "已保存的申请来源未把一张预占转为实卡占量");
+            expectStatus(409, () -> await(stock.updateDesign(actor, scope, design.cardDesignId(), edit(design, 1))));
+            if (history.equals("released")) {
+                card.setSpec(card.getSpec().releasedBy(actor.username(), Instant.now()));
+            } else if (history.equals("soft-deleted")) {
+                card.setSpec(card.getSpec().deletedBy(actor.username(), Instant.now()));
+            } else {
+                Instant at = Instant.now();
+                card.setSpec(card.getSpec().completedBy(actor.username(), at));
+                card.setProduction(new Card.Production(Card.ProductionMethod.HANDWRITTEN, actor.username(), at));
+                card = await(client.update(card));
+                card.setVoiding(new Card.Voiding(card.getMetadata().getVersion(), "申请来源索引作废样本",
+                    actor.username(), Instant.now()));
+            }
+            card = await(client.update(card));
+            var historical = inventory(stock, actor, scope, design.cardDesignId());
+            long occupied = history.equals("released") ? 0 : 1;
+            ensure(historical.reserved() == 1 && historical.occupied() == occupied
+                && historical.available() == 1 - occupied, "历史卡片恢复了已转换预占或错误释放实体占量");
+            ensure(await(client.get(CardApplication.class, application.getMetadata().getName()))
+                .getAllocations().size() == 2, "统计修改了申请原始计划");
+            convertedCases.add(Map.of("history", history, "callsignId", scope,
+                "cardDesignId", design.cardDesignId(), "applicationId", application.getMetadata().getName(),
+                "cardId", card.getMetadata().getName(), "reservedBefore", 2, "reservedAfter", historical.reserved(),
+                "occupiedAfter", historical.occupied(), "availableAfter", historical.available()));
+        }
+
+        // Rejection uses a separate unstarted application; created-card applications cannot be rejected.
+        String scope = instance(actor);
+        var stock = service(client);
+        var design = await(stock.createDesign(actor, scope, design("拒绝待审计预占索引", 2)));
+        var rejected = reservationApplication(scope, design);
+        String id = rejected.getMetadata().getName();
+        ensure(inventory(stock, actor, scope, design.cardDesignId()).reserved() == 2, "拒绝前预占缺失");
+        Instant at = Instant.now();
+        String reason = "平台索引拒绝样本";
+        rejected.decide(new CardApplication.Decision(CardApplication.State.REJECTED, actor.username(), at, reason));
+        var event = new AuditEvent(id + ":reject", at, actor.username(), scope, "CardApplication", id, "REJECT",
+            List.of(new AuditEvent.Change("reason", null, reason)));
+        rejected.setPendingAudit(event);
+        rejected = await(client.update(rejected));
+        ensure(inventory(stock, actor, scope, design.cardDesignId()).reserved() == 2,
+            "拒绝待补审计提前释放预占");
+        await(new AuditWriter(client,
+            new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())).append(event));
+        ensure(inventory(stock, actor, scope, design.cardDesignId()).reserved() == 2,
+            "审计未确认即释放预占");
+        rejected.setPendingAudit(null);
+        rejected = await(client.update(rejected));
+        var cleared = inventory(stock, actor, scope, design.cardDesignId());
+        ensure(cleared.reserved() == 0 && cleared.occupied() == 0 && cleared.available() == 2,
+            "拒绝审计清理后未释放剩余预占");
+        ensure(rejected.getAllocations().size() == 2 && rejected.getDecisions().size() == 1,
+            "释放预占删除了原计划或审核历史");
+        return Map.of("fixtureOnly", true, "conversionCases", List.copyOf(convertedCases),
+            "rejection", Map.of("callsignId", scope, "cardDesignId", design.cardDesignId(), "applicationId", id,
+                "reservedWhileAuditPending", 2, "reservedAfterAuditCleared", 0, "availableAfterAuditCleared", 2));
+    }
+
+    private CardApplication reservationApplication(String scope, StockModels.DesignView design) {
+        var choices = new ArrayList<CardApplication.Selection>();
+        var plan = new ArrayList<ApplicationAllocation>();
+        for (int number = 1; number <= 2; number++) {
+            String qsoId = "m1-stock-qso-" + key();
+            String revision = key();
+            var fields = new PublicQsoFields("TEST-M102", "BG1TEST/P", "2026-11-11", "12:00:00",
+                "CW", "20m", "14.050", null);
+            choices.add(new CardApplication.Selection(qsoId, revision, fields,
+                design.cardDesignId(), design.name(), design.designVersion()));
+            plan.add(new ApplicationAllocation(number, design.cardDesignId(), List.of(new CardBuildTask.QsoHint(
+                qsoId, revision, fields.stationCallsign(), fields.call(), fields.qsoDate(), fields.timeOn(),
+                fields.mode(), fields.band(), fields.freq()))));
+        }
+        var application = new CardApplication();
+        application.setMetadata(RequestIdentity.metadata("m1-stock-application-" + key()));
+        application.setSpec(new CardApplication.Spec(scope, CardApplication.Kind.QSL, "TEST-M102", "BG1TEST/P",
+            Instant.now(), choices, new CardApplication.Delivery(CardApplication.Route.DIRECT,
+                new CardApplication.Contact("平台探针", "隔离测试地址", null, null, null), null, null),
+            null, "仅用于真实平台索引核验的持久样本", RequestIdentity.digest(scope, design.cardDesignId(), key())));
+        byte[] token = new byte[32];
+        new SecureRandom().nextBytes(token);
+        application.setProgressToken(Base64.getUrlEncoder().withoutPadding().encodeToString(token));
+        application.setAllocations(plan);
+        return await(client.create(application));
+    }
+
+    private Card applicationCard(Actor actor, CardApplication application, StockModels.DesignView design) {
+        var allocation = application.getAllocations().getFirst();
+        var qso = allocation.qsos().getFirst();
+        var fields = new QsoFields(LocalDate.parse(qso.qsoDate()), qso.timeOn(), qso.stationCallsign(), qso.call(),
+            qso.mode(), qso.band(), new BigDecimal(qso.freq()), null, null, null, null, null, null,
+            null, null, null, null, null, null, null, null);
+        Instant now = Instant.now();
+        var card = new Card();
+        card.setMetadata(RequestIdentity.metadata("m1-stock-application-card-" + key()));
+        card.setSpec(new Card.Spec(application.getSpec().callsignId(), design.cardDesignId(), design.name(),
+            List.of(new Card.QsoSnapshot(qso.qsoId(), null, fields, null)), Card.Stage.CREATION,
+            false, false, null, null, actor.username(), now, actor.username(), now));
+        String applicationId = application.getMetadata().getName();
+        card.setApplicationSource(new Card.ApplicationSource(applicationId,
+            allocation.commandId(applicationId), allocation.number()));
+        return await(client.create(card));
+    }
+
+    private Map<String, Object> withoutPending(Actor actor) {
         String instanceId = instance(actor);
         Instant now = Instant.now();
         var design = new CardDesign();
-        design.setMetadata(RequestIdentity.metadata("m1-legacy-design-" + key()));
-        design.setSpec(new CardDesign.Spec(instanceId, "既有无审计卡款", actor.username(), now, actor.username(), now));
+        design.setMetadata(RequestIdentity.metadata("m1-complete-design-" + key()));
+        design.setSpec(new CardDesign.Spec(instanceId, "既有无待补卡款", new CardDesign.Usages(true, false, false), null,
+            true, false, 1L, 2, actor.username(), now, actor.username(), now));
+        design.setBusinessRevision(key());
         design = await(client.create(design));
-        var batch = new CardBatch();
-        batch.setMetadata(RequestIdentity.metadata("m1-legacy-batch-" + key()));
-        batch.setSpec(new CardBatch.Spec(instanceId, design.getMetadata().getName(), "既有无审计批次", 2, 2,
-            actor.username(), now, actor.username(), now));
-        batch = await(client.create(batch));
         var stock = service(client);
         var currentDesign = await(stock.retryDesignAudit(actor, instanceId, design.getMetadata().getName()));
-        var currentBatch = await(stock.retryBatchAudit(actor, instanceId, batch.getMetadata().getName()));
-        ensure(currentDesign.version().equals(design.getMetadata().getVersion())
-            && currentBatch.version().equals(batch.getMetadata().getVersion()), "无待补旧对象被写入");
-        ensure(events(currentDesign.cardDesignId(), now).isEmpty() && events(currentBatch.batchId(), now).isEmpty(),
-            "为旧对象虚构了创建历史");
+        ensure(currentDesign.version().equals(design.getMetadata().getVersion()), "无待补对象被写入");
+        ensure(currentDesign.totalQuantity() == 2 && inventory(stock, actor, instanceId, currentDesign.cardDesignId()).available() == 2,
+            "无待补恢复修改了库存");
+        ensure(events(currentDesign.cardDesignId(), now).isEmpty(), "为无待补对象虚构了创建历史");
         return Map.of("callsignId", instanceId, "cardDesignId", currentDesign.cardDesignId(),
-            "batchId", currentBatch.batchId(), "fabricatedEvents", 0, "versionsUnchanged", true);
+            "totalQuantity", 2, "fabricatedEvents", 0, "versionsUnchanged", true);
     }
 
     private Map<String, Object> restartFixture() {
         var owner = new Actor("m701-probe-owner", false, true, true);
         String instanceId = instance(owner);
         var ready = service(client);
-        var batchDesign = await(ready.createDesign(owner, instanceId, new StockModels.CreateDesign(key(), "重启批次依赖卡款", null)));
-        var design = new StockModels.CreateDesign(key(), "M1 重启待补卡款", null);
+        var quantityDesign = await(ready.createDesign(owner, instanceId, design("重启数量更改卡款", 20)));
+        var heldCard = physicalCard(owner, instanceId, quantityDesign);
+        var design = design("M1 重启待补卡款", 20);
         String designId = RequestIdentity.name("card-design", instanceId + ":" + owner.username(), design.requestId());
-        var batch = new StockModels.CreateBatch(key(), batchDesign.cardDesignId(), "M1 重启待补批次", 20L, 18L);
-        String batchId = RequestIdentity.name("card-batch", instanceId + ":" + owner.username(), batch.requestId());
         var brokenDesign = service(failing(value -> value instanceof DailyAudit day
             && day.getSpec().entries().stream().anyMatch(event -> event.objectId().equals(designId)), false));
         expectStatus(503, () -> await(brokenDesign.createDesign(owner, instanceId, design)));
-        var brokenBatch = service(failing(value -> value instanceof DailyAudit day
-            && day.getSpec().entries().stream().anyMatch(event -> event.objectId().equals(batchId)), false));
-        expectStatus(503, () -> await(brokenBatch.createBatch(owner, instanceId, batch)));
+        var brokenQuantity = service(failing(value -> value instanceof DailyAudit day
+            && day.getSpec().entries().stream().anyMatch(event -> event.objectId().equals(quantityDesign.cardDesignId())
+                && event.action().equals("UPDATE")), false));
+        expectStatus(503, () -> await(brokenQuantity.updateDesign(owner, instanceId, quantityDesign.cardDesignId(), edit(quantityDesign, 18))));
         var designPending = await(client.get(CardDesign.class, designId)).getPendingAudit();
-        var batchPending = await(client.get(CardBatch.class, batchId)).getPendingAudit();
-        ensure(designPending != null && batchPending != null, "重启待补样本未保存");
-        ensure(await(ready.pendingDesigns(owner, instanceId, 1, 20)).total() == 1
-            && await(ready.pendingBatches(owner, instanceId, null, 1, 20)).total() == 1, "持久样本无法列出");
+        var quantityPending = await(client.get(CardDesign.class, quantityDesign.cardDesignId())).getPendingAudit();
+        ensure(designPending != null && quantityPending != null, "重启待补样本未保存");
+        ensure(await(ready.pendingDesigns(owner, instanceId, 1, 20)).total() == 2, "持久样本无法列出");
+        var inventory = inventory(ready, owner, instanceId, quantityDesign.cardDesignId());
+        ensure(inventory.totalQuantity() == 18 && inventory.occupied() == 1 && inventory.available() == 17
+            && inventory.creatable() == 0, "待补数量修改未保留总数、实卡占用或不可新建状态");
         return Map.of("callsignId", instanceId, "ownerUsername", owner.username(),
-            "design", pendingEvidence(designPending), "batch", pendingEvidence(batchPending),
-            "batchDesignId", batchDesign.cardDesignId(), "pendingLeftForActualRestart", true);
+            "design", pendingEvidence(designPending), "quantityUpdate", pendingEvidence(quantityPending),
+            "quantityDesignId", quantityDesign.cardDesignId(), "cardId", heldCard.getMetadata().getName(),
+            "expectedTotalQuantity", 18, "expectedOccupied", 1, "expectedAvailable", 17,
+            "pendingLeftForActualRestart", true);
     }
 
     private static Map<String, Object> pendingEvidence(AuditEvent event) {
@@ -258,10 +470,27 @@ public class M1StockProbeEndpoint implements CustomEndpoint {
             "eventDate", AuditWriter.dayOf(event.occurredAt()).toString());
     }
 
-    private static void create(StockService stock, Actor actor, String instanceId, boolean design,
-                               StockModels.CreateDesign designInput, StockModels.CreateBatch batchInput) {
-        if (design) await(stock.createDesign(actor, instanceId, designInput));
-        else await(stock.createBatch(actor, instanceId, batchInput));
+    private static StockModels.CreateDesign design(String name, long quantity) {
+        return new StockModels.CreateDesign(key(), name, null, new CardDesign.Usages(true, false, false), null, true, 1L, quantity);
+    }
+
+    private static StockModels.UpdateDesign edit(StockModels.DesignView design, long quantity) {
+        return new StockModels.UpdateDesign(design.version(), design.name(), design.usages(), design.designVersion(),
+            design.enabled(), null, design.qsoCapacity(), quantity);
+    }
+
+    private static StockModels.DesignInventory inventory(StockService stock, Actor actor, String scope, String designId) {
+        return await(stock.summaries(actor, scope, List.of(designId))).items().getFirst();
+    }
+
+    // These isolated persisted fixtures exercise Halo's real Card indexes, not a mocked occupancy count.
+    private Card physicalCard(Actor actor, String scope, StockModels.DesignView design) {
+        Instant now = Instant.now();
+        var card = new Card();
+        card.setMetadata(RequestIdentity.metadata("m1-stock-card-" + key()));
+        card.setSpec(new Card.Spec(scope, design.cardDesignId(), design.name(), List.of(), Card.Stage.CREATION,
+            false, false, null, null, actor.username(), now, actor.username(), now));
+        return await(client.create(card));
     }
 
     private String instance(Actor actor) {
@@ -271,7 +500,9 @@ public class M1StockProbeEndpoint implements CustomEndpoint {
     private StockService service(ReactiveExtensionClient target) {
         var operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
-        return new StockService(target, callsigns, operations, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new com.bi1kbu.qsl.card.CardImageService(target));
+        return new StockService(target, callsigns, operations, new AuditWriter(target,
+            new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())),
+            new CardImageService(target), new ApplicationReservations(target));
     }
 
     private ReactiveExtensionClient failing(Predicate<Object> match, boolean afterCommit) {

@@ -198,7 +198,7 @@ public class M5ReceivedLinksProbeEndpoint implements CustomEndpoint {
         var source = receipt(fixture, ReceivedItem.Kind.EYEBALL);
         var value = raw(fixture, qso(fixture), List.of(source.getMetadata().getName()));
         var s = value.getSpec();
-        value.setSpec(new Card.Spec(s.callsignId(), s.cardDesignId(), s.batchId(), s.designName(), List.of(), s.stage(),
+        value.setSpec(new Card.Spec(s.callsignId(), s.cardDesignId(), s.designName(), List.of(), s.stage(),
             s.released(), s.deleted(), s.release(), s.deletion(), s.createdBy(), s.createdAt(), s.updatedBy(), s.updatedAt()));
         var originalLink = value.getReceivedLinks().getFirst();
         value.setReceivedLinks(List.of(new Card.ReceivedLink(originalLink.requestId(), originalLink.receivedItemId(),
@@ -325,9 +325,9 @@ public class M5ReceivedLinksProbeEndpoint implements CustomEndpoint {
         String request = UUID.randomUUID().toString();
         String id = RequestIdentity.name("received-reply", fixture.callsignId() + ":" + actor.username(), request);
         var qslInput = eyeball ? null : new CardReplyModels.ReplyQsl(
-            new CardModels.CreateCard(request, fixture.batchId(), List.of(qso.getMetadata().getName())),
+            new CardModels.CreateCard(request, fixture.designId(), List.of(qso.getMetadata().getName())),
             item.getMetadata().getVersion(), null);
-        var eyeInput = eyeball ? new CardReplyModels.ReplyEyeball(request, fixture.batchId(), fixture.designVersion(), fixture.batchVersion(),
+        var eyeInput = eyeball ? new CardReplyModels.ReplyEyeball(request, fixture.designId(), fixture.designVersion(),
             item.getMetadata().getVersion(), EyeballExchange.Kind.ONLINE,
             new EyeballFields("BI1M504P", "BG4M504/P", "2026-10-28", "12:34", null, "真实回卡探针"), null, null) : null;
         var failed = services(auditFault ? lostAuditAcknowledgement() : failingCardCreate(fault));
@@ -405,7 +405,7 @@ public class M5ReceivedLinksProbeEndpoint implements CustomEndpoint {
         receivedGate.indexesReady();
         var audit = new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance()));
         var images = new CardImageService(target);
-        var stock = new StockService(target, callsigns, gate, audit, images);
+        var stock = new StockService(target, callsigns, gate, audit, images, new com.bi1kbu.qsl.application.ApplicationReservations(target));
         var qsoGate = QsoProbeSupport.readyOperations();
         var rules = new ReceivedCardLinks(target, callsigns);
         var cards = new CardService(target, callsigns, stock, gate, audit, images, qsoGate, receivedGate);
@@ -484,12 +484,11 @@ public class M5ReceivedLinksProbeEndpoint implements CustomEndpoint {
         var instance = await(callsigns.create(actor, new ApiModels.CreateInstance(UUID.randomUUID().toString(), "BI1M504P")));
         var operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
-        var stock = new StockService(client, callsigns, operations, new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new CardImageService(client));
+        var stock = new StockService(client, callsigns, operations, new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new CardImageService(client), new com.bi1kbu.qsl.application.ApplicationReservations(client));
         var design = await(stock.createDesign(actor, instance.callsignId(), new StockModels.CreateDesign(
-            UUID.randomUUID().toString(), "M504 isolated probe", null, CardDesign.Purpose.BOTH, "1", true, 2L)));
-        var batch = await(stock.createBatch(actor, instance.callsignId(), new StockModels.CreateBatch(
-            UUID.randomUUID().toString(), design.cardDesignId(), "M504 isolated stock", 20L, 20L)));
-        return new Fixture(actor, instance.callsignId(), design.cardDesignId(), batch.batchId(), design.version(), batch.version());
+            UUID.randomUUID().toString(), "M504 isolated probe", null, new CardDesign.Usages(true, true, true), "1", true, 2L, 20L)));
+
+        return new Fixture(actor, instance.callsignId(), design.cardDesignId(), design.version());
     }
 
     private Qso qso(Fixture fixture) {
@@ -503,7 +502,7 @@ public class M5ReceivedLinksProbeEndpoint implements CustomEndpoint {
         Instant now = Instant.now();
         var card = new Card();
         card.setMetadata(RequestIdentity.metadata("m504p-card-" + UUID.randomUUID()));
-        card.setSpec(new Card.Spec(fixture.callsignId(), fixture.designId(), fixture.batchId(), "M504 isolated probe",
+        card.setSpec(new Card.Spec(fixture.callsignId(), fixture.designId(), "M504 isolated probe",
             List.of(new Card.QsoSnapshot(qso.getMetadata().getName(), qso.getSpec().activityId(), qso.getSpec().fields(),
                 qso.getActivityName())), Card.Stage.CREATION, false, false, null, null,
             fixture.actor().username(), now, fixture.actor().username(), now));
@@ -548,8 +547,8 @@ public class M5ReceivedLinksProbeEndpoint implements CustomEndpoint {
         return ServerResponse.status(status).contentType(MediaType.APPLICATION_JSON).bodyValue(value);
     }
 
-    private record Fixture(Actor actor, String callsignId, String designId, String batchId,
-                           Long designVersion, Long batchVersion) { }
+    private record Fixture(Actor actor, String callsignId, String designId,
+                           Long designVersion) { }
     private record Services(ReceivedCardService links, CardService cards, CardReplyService replies, CardOperations gate) { }
     private enum Fault { BEFORE_WRITE, AFTER_COMMIT }
     private static class ProbeFailure extends IllegalStateException {

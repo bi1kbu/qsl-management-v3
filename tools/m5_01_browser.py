@@ -156,7 +156,7 @@ async def main(run, expected_version):
             await expect(page.get_by_label('来源眼球登记 ID', exact=True)).to_have_value(exchange_id)
             query = parse_qs(urlsplit(page.url).query)
             check(query.get('type') == ['EYEBALL_ONLINE'] and query.get('exchangeId') == [exchange_id], 'type and source-registration filters survive detail/edit/list round trip')
-            await page.get_by_role('link', name='查看', exact=True).click()
+            await page.get_by_role('link', name='查看详情', exact=True).click()
             await expect(page.get_by_role('button', name='编辑卡片内容', exact=True)).to_be_enabled()
             await page.goto(f'{BASE}/console/qsl-cards/eyeball/{exchange_id}?callsignId={fixture["instance"]["callsignId"]}')
             await page.get_by_role('button', name='编辑登记', exact=True).click()

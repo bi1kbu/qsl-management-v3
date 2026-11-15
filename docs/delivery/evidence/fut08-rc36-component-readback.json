@@ -1,0 +1,28 @@
+{
+  "version": "3.0.0-rc.36",
+  "startedAt": "2026-11-12T10:12:39.075656+00:00",
+  "passed": true,
+  "checks": [
+    "smtp-unconfigured-before-deployment",
+    "smtp-unconfigured-after-restart",
+    "ordinary-rc36-started",
+    "page-online_eyeball",
+    "script-order-online_eyeball",
+    "page-qsl_card",
+    "script-order-qsl_card",
+    "page-application-correction",
+    "script-order-application-correction",
+    "asset-application-confirm.js",
+    "no-native-confirm-application-confirm.js",
+    "asset-application-confirm.css",
+    "asset-application-request.js",
+    "no-native-confirm-application-request.js",
+    "asset-application-public.js",
+    "no-native-confirm-application-public.js"
+  ],
+  "actualEmailSent": false,
+  "browserInteractionVerified": false,
+  "artifactSha256": "5d9043a263edf6594486efb0f9491eeeb3d6ffdeef60649530fe2418cbdb84d8",
+  "artifactBytes": 5323778,
+  "completedAt": "2026-11-12T10:13:06.403464+00:00"
+}

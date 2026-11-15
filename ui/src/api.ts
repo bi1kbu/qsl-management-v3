@@ -54,6 +54,12 @@ export interface CallsignProfile {
   country: string | null
   phone: string | null
   email: string | null
+  addressEn: string | null
+  recipientEn: string | null
+  postalCodeEn: string | null
+  countryEn: string | null
+  phoneEn: string | null
+  emailEn: string | null
 }
 
 export interface ProfileInput {
@@ -65,6 +71,12 @@ export interface ProfileInput {
   country: string
   phone: string
   email: string
+  addressEn: string
+  recipientEn: string
+  postalCodeEn: string
+  countryEn: string
+  phoneEn: string
+  emailEn: string
 }
 
 export interface QsoInput {
@@ -140,6 +152,8 @@ export interface Qso extends Omit<
   mode: string | null
   qsoId: string
   deleted: boolean
+  cardSuppressed: boolean
+  cardSuppressionPending: boolean
   callsignId: string
   activityId: string
   activityName: string | null

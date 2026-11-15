@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import HeaderSearchField from '../components/HeaderSearchField.vue'
 import PageHeaderContext from '../components/PageHeaderContext.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
+import ListFilterBar from '../components/ListFilterBar.vue'
 import { IconBookRead, VAlert, VButton, VCard, VEmpty, VPageHeader } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -112,33 +114,32 @@ async function save() {
 
       <VCard :body-class="['!qsl-p-0']">
         <template #header>
-          <ListCardHeader title="正式型号"
-            ><form class="qsl-list-toolbar" @submit.prevent="search">
-              <FormKit
-                outer-class="qsl-filter-wide"
-                v-model="query"
-                type="search"
-                label="品牌、型号或别名"
-                :delay="0"
-              /><FormKit
-                v-model="category"
-                type="select"
-                label="类别"
-                :options="{ '': '全部类别', ...equipmentLabels }"
-                :delay="0"
-                @input="page = 1"
-              /><VButton type="secondary" @click="search">查询</VButton
-              ><label class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm"
-                ><input v-model="deleted" type="checkbox" @change="page = 1" />已软删除</label
-              ><VButton
+          <ListCardHeader title="正式型号">
+            <form class="qsl-list-toolbar" @submit.prevent="search">
+              <HeaderSearchField class="qsl-filter-wide" v-model="query" label="品牌、型号或别名" />
+              <VButton type="secondary" @click="search">查询</VButton>
+              <VButton
                 v-if="!records.failure.value?.forbidden"
                 :disabled="saving"
                 @click="creating = true"
                 >新建正式型号</VButton
               >
-            </form></ListCardHeader
-          >
+            </form>
+          </ListCardHeader>
         </template>
+        <ListFilterBar>
+          <FormKit
+            v-model="category"
+            type="select"
+            label="类别"
+            :options="{ '': '全部类别', ...equipmentLabels }"
+            :delay="0"
+            @input="page = 1"
+          />
+          <label class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm"
+            ><input v-model="deleted" type="checkbox" @change="page = 1" />已软删除</label
+          >
+        </ListFilterBar>
         <RequestState
           :loading="records.loading.value"
           :failure="records.failure.value"
@@ -150,11 +151,7 @@ async function save() {
             message="可调整搜索和筛选，或独立登记已核对的正式型号。"
           />
           <ul v-else class="qsl-divide-y qsl-divide-gray-100">
-            <li
-              v-for="item in records.data.value.items"
-              :key="item.id"
-              class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-3 qsl-p-4"
-            >
+            <li v-for="item in records.data.value.items" :key="item.id" class="qsl-list-row">
               <div>
                 <p class="qsl-break-words qsl-text-sm">
                   {{ equipmentLabels[item.category] }} · {{ item.brand }} {{ item.model }}

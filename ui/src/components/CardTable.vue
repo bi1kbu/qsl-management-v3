@@ -1,78 +1,174 @@
 <script setup lang="ts">
 import { RouterLink, useRoute } from 'vue-router'
-import type { CardListItem, CardSummary } from '../card-api'
+import type { CardListItem } from '../card-api'
 import { cardListQuery } from '../card-navigation'
-import { cardDeliveryText, cardStageText, cardTypeText } from '../card-presentation'
-import { displayInstant, displayTimeText } from '../time-display'
+import {
+  cardContactTime,
+  cardDeliveryText,
+  cardQsoDateRange,
+  cardStageText,
+  cardTypeText,
+} from '../card-presentation'
 import { useTimeDisplay } from '../use-time-display'
+import { useListExpansion } from '../use-list-expansion'
+import ExpandButton from './ExpandButton.vue'
 
-defineProps<{
-  items: CardSummary[]
+const props = defineProps<{
+  items: CardListItem[]
   page?: number
   pending?: boolean
   deleted?: boolean
   detailRoute?: string
 }>()
+const slots = defineSlots<{ expanded?: (props: { card: CardListItem }) => unknown }>()
 const { timeZone } = useTimeDisplay()
 const route = useRoute()
-const delivery = (card: CardSummary) =>
-  'delivery' in card ? cardDeliveryText((card as CardListItem).delivery) : ''
+const { expandedId: expandedCardId, toggle } = useListExpansion(() => props.items)
+
+function clickRow(event: MouseEvent, cardId: string) {
+  if (!slots.expanded || (event.target instanceof Element && event.target.closest('a,button')))
+    return
+  if (window.getSelection()?.isCollapsed === false) return
+  toggle(cardId)
+}
 </script>
 
 <template>
-  <div class="qsl-overflow-x-auto">
-    <table class="qsl-w-full qsl-min-w-[680px] qsl-border-collapse qsl-text-left qsl-text-xs">
-      <thead class="qsl-border-b qsl-border-gray-100 qsl-bg-gray-50 qsl-text-gray-500">
+  <div class="qsl-table-scroll" :class="{ 'qsl-expandable-cards': slots.expanded }">
+    <table class="qsl-data-table qsl-min-w-[680px]">
+      <thead>
         <tr>
-          <th class="qsl-px-4 qsl-py-3 qsl-font-medium">卡款 / 编号</th>
-          <th class="qsl-px-4 qsl-py-3 qsl-font-medium">状态</th>
-          <th class="qsl-px-4 qsl-py-3 qsl-font-medium">通联数</th>
-          <th class="qsl-px-4 qsl-py-3 qsl-font-medium">创建</th>
-          <th class="qsl-px-4 qsl-py-3 qsl-font-medium">操作</th>
+          <th>对方呼号</th>
+          <th>通联 / 交换</th>
+          <th>办理状态</th>
+          <th>卡片编号 / 卡款</th>
         </tr>
       </thead>
-      <tbody class="qsl-divide-y qsl-divide-gray-100 qsl-text-gray-700">
-        <tr v-for="card in items" :key="card.cardId" class="hover:qsl-bg-gray-50">
-          <td class="qsl-px-4 qsl-py-3">
-            <strong class="qsl-font-medium"
-              >{{ card.designName }} · {{ cardTypeText(card.type) }}</strong
-            >
-            <p class="qsl-mt-1 qsl-break-all qsl-text-gray-500">
-              卡款编号：{{ card.cardDesignId }}
-            </p>
-            <p class="qsl-mt-1 qsl-break-all qsl-text-gray-500">{{ card.cardId }}</p>
-          </td>
-          <td class="qsl-px-4 qsl-py-3">
-            <p>{{ cardStageText(card) }}</p>
-            <p v-if="delivery(card)">{{ delivery(card) }}</p>
-            <p v-if="card.deleted">已软删除</p>
-            <p v-if="card.auditPending" class="qsl-text-amber-700">审计待补记</p>
-          </td>
-          <td class="qsl-px-4 qsl-py-3">
-            {{ card.type?.startsWith('EYEBALL_') ? '不适用' : card.qsoCount }}
-          </td>
-          <td class="qsl-px-4 qsl-py-3 qsl-tabular-nums">
-            {{ displayTimeText(displayInstant(card.createdAt, timeZone)) }}
-            <p class="qsl-mt-1 qsl-text-gray-500">{{ card.createdBy }}</p>
-          </td>
-          <td class="qsl-px-4 qsl-py-3">
-            <RouterLink
-              class="qsl-whitespace-nowrap qsl-underline qsl-underline-offset-2"
-              :to="{
-                name: detailRoute || 'QslCardDetail',
-                params: { cardId: card.cardId },
-                query: {
-                  callsignId: card.callsignId,
-                  ...cardListQuery(route.query),
-                  page: page || 1,
-                  ...(deleted ? { deleted: 'true' } : pending ? { pending: 'true' } : {}),
-                },
-              }"
-              >查看</RouterLink
-            >
-          </td>
-        </tr>
+      <tbody>
+        <template v-for="card in items" :key="card.cardId">
+          <tr
+            :class="{
+              'qsl-cursor-pointer': slots.expanded,
+              'qsl-bg-gray-50': expandedCardId === card.cardId,
+            }"
+            @click="clickRow($event, card.cardId)"
+          >
+            <td>
+              <div class="qsl-flex qsl-items-center qsl-gap-1">
+                <ExpandButton
+                  v-if="slots.expanded"
+                  :open="expandedCardId === card.cardId"
+                  :controls="`more-${card.cardId}`"
+                  :label="`${card.cardId} 的办理信息`"
+                  @toggle="toggle(card.cardId)"
+                />
+                <strong
+                  :id="`call-${card.cardId}`"
+                  class="qsl-break-words qsl-font-medium qsl-text-gray-900"
+                  >{{ card.identity.calls.join('、') || '对方呼号未记录' }}</strong
+                >
+              </div>
+              <p class="qsl-mt-1 qsl-text-xs qsl-text-gray-600">
+                我方 {{ card.identity.stationCallsigns.join('、') || '呼号未记录' }}
+              </p>
+              <RouterLink
+                class="qsl-inline-flex qsl-min-h-7 qsl-items-center qsl-whitespace-nowrap qsl-rounded qsl-px-1 qsl-underline qsl-underline-offset-2 focus-visible:qsl-outline focus-visible:qsl-outline-2"
+                :aria-describedby="`call-${card.cardId} ${card.cardId}`"
+                :to="{
+                  name: detailRoute || 'QslCardDetail',
+                  params: { cardId: card.cardId },
+                  query: {
+                    callsignId: card.callsignId,
+                    ...cardListQuery(route.query),
+                    page: page || 1,
+                    ...(deleted ? { deleted: 'true' } : pending ? { pending: 'true' } : {}),
+                  },
+                }"
+                >查看详情</RouterLink
+              >
+            </td>
+            <td>
+              <p>
+                {{
+                  card.type?.startsWith('EYEBALL_')
+                    ? cardTypeText(card.type)
+                    : `QSL 卡 · ${card.qsoCount} 条 QSO`
+                }}
+              </p>
+              <template v-if="card.identity.qso">
+                <p class="qsl-tabular-nums">
+                  {{
+                    cardContactTime(card.identity.qso.qsoDate, card.identity.qso.timeOn, timeZone)
+                  }}
+                </p>
+                <p>
+                  {{ card.identity.qso.band || '波段未记录' }} ·
+                  {{ card.identity.qso.mode || '模式未记录' }}
+                </p>
+              </template>
+              <p v-else-if="card.identity.qsoDateRange" class="qsl-tabular-nums">
+                {{ cardQsoDateRange(card.identity.qsoDateRange, card.qsoCount) }}
+              </p>
+              <p v-else-if="card.identity.exchange" class="qsl-tabular-nums">
+                {{
+                  cardContactTime(
+                    card.identity.exchange.exchangeDate,
+                    card.identity.exchange.exchangeTime,
+                    timeZone,
+                  )
+                }}
+              </p>
+              <template v-if="!card.type?.startsWith('EYEBALL_')">
+                <p v-if="!card.identity.activities.length" class="qsl-text-xs qsl-text-gray-600">
+                  活动未记录
+                </p>
+                <p v-else class="qsl-break-words">
+                  活动 ·
+                  {{
+                    card.identity.activities[0].activityName ||
+                    card.identity.activities[0].activityId
+                  }}
+                  <span v-if="card.identity.activities.length > 1"
+                    >等 {{ card.identity.activities.length }} 个活动</span
+                  >
+                </p>
+              </template>
+              <p v-else-if="card.identity.occasion" class="qsl-break-words">
+                场合 · {{ card.identity.occasion }}
+              </p>
+            </td>
+            <td>
+              <p>{{ cardStageText(card) }}</p>
+              <p>{{ cardDeliveryText(card.delivery) }}</p>
+              <p v-if="card.deleted">已软删除</p>
+              <p v-if="card.auditPending" class="qsl-text-amber-700">审计待补记</p>
+            </td>
+            <td>
+              <p :id="card.cardId" class="qsl-break-all">
+                <span class="qsl-sr-only">卡片编号 </span>{{ card.cardId }}
+              </p>
+              <p class="qsl-mt-1 qsl-text-xs qsl-text-gray-600">卡款 {{ card.designName }}</p>
+            </td>
+          </tr>
+          <tr
+            v-if="slots.expanded && expandedCardId === card.cardId"
+            :id="`more-${card.cardId}`"
+            class="qsl-bg-gray-50"
+          >
+            <td colspan="4" class="qsl-p-0">
+              <div class="qsl-max-w-[100cqi] qsl-px-4 qsl-py-3">
+                <slot name="expanded" :card="card" />
+              </div>
+            </td>
+          </tr>
+        </template>
       </tbody>
     </table>
   </div>
 </template>
+
+<style scoped>
+.qsl-expandable-cards {
+  container-type: inline-size;
+}
+</style>

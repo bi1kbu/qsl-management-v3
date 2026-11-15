@@ -22,6 +22,7 @@ public class Parcel extends AbstractExtension {
     private List<Recall> recalls = List.of();
     private List<Removal> removals = List.of();
     private List<ResendOrigin> resendOrigins = List.of();
+    private List<CardRecallOrigin> cardRecallOrigins = List.of();
 
     public record Recall(String requestId, String cardId, Long version, Long cardVersion,
                          String actor, Instant at, @io.swagger.v3.oas.annotations.media.Schema(nullable = true) String note,
@@ -34,6 +35,9 @@ public class Parcel extends AbstractExtension {
     public record Removal(String requestId, String cardId, Long version, Long cardVersion,
                           String actor, Instant at) { }
     public record ResendOrigin(String cardId, String parcelId, String recallId) { }
+    public record CardRecallOrigin(String cardId, String recallId) { }
+    public List<CardRecallOrigin> getCardRecallOrigins() { return cardRecallOrigins; }
+    public void setCardRecallOrigins(List<CardRecallOrigin> value) { cardRecallOrigins = List.copyOf(value); }
     public List<Recall> getRecalls() { return recalls; }
     public void setRecalls(List<Recall> value) { recalls = List.copyOf(value); }
     public List<Removal> getRemovals() { return removals; }

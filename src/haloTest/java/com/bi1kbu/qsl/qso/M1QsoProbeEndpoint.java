@@ -212,7 +212,7 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
     }
 
     private static ApiModels.EditProfile profile(Long version, String callsign, String address) {
-        return new ApiModels.EditProfile(version, callsign, "OM89", address, null, null, null, null, null);
+        return new ApiModels.EditProfile(version, callsign, "OM89", address, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     private Map<String, Object> concurrentEdit(Actor actor) {
@@ -261,13 +261,12 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
         var original = await(qsos.create(actor, fixture.callsignId(), fixture.input()));
         var operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
-        var stock = new StockService(client, callsigns, operations, new com.bi1kbu.qsl.audit.AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new com.bi1kbu.qsl.card.CardImageService(client));
+        var stock = new StockService(client, callsigns, operations, new com.bi1kbu.qsl.audit.AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new com.bi1kbu.qsl.card.CardImageService(client), new com.bi1kbu.qsl.application.ApplicationReservations(client));
         var cards = new CardService(client, callsigns, stock, operations, new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new com.bi1kbu.qsl.card.CardImageService(client), com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations());
-        var design = await(stock.createDesign(actor, fixture.callsignId(), new StockModels.CreateDesign(key(), "M1 快照卡款", null)));
-        var batch = await(stock.createBatch(actor, fixture.callsignId(), new StockModels.CreateBatch(key(),
-            design.cardDesignId(), "M1 快照批次", 2L, 2L)));
+        var design = await(stock.createDesign(actor, fixture.callsignId(), new StockModels.CreateDesign(key(), "M1 快照卡款", null, new com.bi1kbu.qsl.card.CardDesign.Usages(true, false, false), null, true, 1L, 2L)));
+
         var card = await(cards.create(actor, fixture.callsignId(),
-            new CardModels.CreateCard(key(), batch.batchId(), List.of(original.qsoId()))));
+            new CardModels.CreateCard(key(), design.cardDesignId(), List.of(original.qsoId()))));
         var before = await(client.get(Card.class, card.cardId()));
         var edited = await(qsos.edit(actor, fixture.callsignId(), original.qsoId(), edit(original.version(), "BG4NEW")));
         var after = await(client.get(Card.class, card.cardId()));
@@ -276,7 +275,7 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
             "QSO 编辑修改了已有卡片的快照、状态或版本");
         await(cards.release(actor, fixture.callsignId(), card.cardId(), new CardModels.ChangeCard(card.version())));
         var next = await(cards.create(actor, fixture.callsignId(),
-            new CardModels.CreateCard(key(), batch.batchId(), List.of(original.qsoId()))));
+            new CardModels.CreateCard(key(), design.cardDesignId(), List.of(original.qsoId()))));
         ensure(next.qsoSnapshots().getFirst().call().equals(edited.call())
             && card.qsoSnapshots().getFirst().call().equals(original.call()), "新旧卡片未分别保留各自创建时的 QSO");
         return evidence(edited, "oldCardId", card.cardId(), "newCardId", next.cardId(),

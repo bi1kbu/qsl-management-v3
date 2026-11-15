@@ -1,10 +1,24 @@
 package com.bi1kbu.qsl;
 
+import com.bi1kbu.qsl.application.ApplicationOperations;
+import com.bi1kbu.qsl.application.ApplicationEmailVerification;
+import com.bi1kbu.qsl.application.ApplicationPublicRateLimits;
+import com.bi1kbu.qsl.application.ApplicationDeadlineService;
+import com.bi1kbu.qsl.application.ApplicationFulfilmentService;
+import com.bi1kbu.qsl.application.ApplicationSettings;
+import com.bi1kbu.qsl.application.ApplicationSiteSettings;
+import com.bi1kbu.qsl.application.BureauProposal;
+import com.bi1kbu.qsl.application.CardApplication;
 import com.bi1kbu.qsl.audit.DailyAudit;
 import com.bi1kbu.qsl.audit.AuditRetention;
 import com.bi1kbu.qsl.audit.AuditRetentionService;
 import com.bi1kbu.qsl.backup.BackupJob;
 import com.bi1kbu.qsl.backup.BackupService;
+import com.bi1kbu.qsl.migration.V2MigrationItem;
+import com.bi1kbu.qsl.migration.V2MigrationJob;
+import com.bi1kbu.qsl.migration.V2MigrationService;
+import com.bi1kbu.qsl.migration.V2MigrationSourceRecord;
+import com.bi1kbu.qsl.migration.V2SourceCatalog;
 import com.bi1kbu.qsl.callsign.Activity;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignGrant;
@@ -14,7 +28,6 @@ import com.bi1kbu.qsl.eyeball.EyeballExchange;
 import com.bi1kbu.qsl.received.ReceivedItem;
 import com.bi1kbu.qsl.received.ReceivedImage;
 import com.bi1kbu.qsl.received.ReceivedOperations;
-import com.bi1kbu.qsl.card.CardBatch;
 import com.bi1kbu.qsl.card.CardDesign;
 import com.bi1kbu.qsl.card.CardDesignOrder;
 import com.bi1kbu.qsl.card.CardOperations;
@@ -40,8 +53,12 @@ import com.bi1kbu.qsl.reference.EquipmentService;
 import com.bi1kbu.qsl.reference.ReferenceOperations;
 import com.bi1kbu.qsl.reference.ReferenceText;
 import com.bi1kbu.qsl.reference.SharedProfile;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
 import java.util.Objects;
 import org.springframework.stereotype.Component;
+import run.halo.app.extension.Extension;
+import run.halo.app.extension.GroupVersionKind;
 import run.halo.app.extension.SchemeManager;
 import run.halo.app.extension.index.IndexSpecs;
 import run.halo.app.plugin.BasePlugin;
@@ -49,7 +66,22 @@ import run.halo.app.plugin.PluginContext;
 
 @Component
 public class QslPlugin extends BasePlugin {
+    // Fixed fractional width keeps the String index in chronological order.
+    static final DateTimeFormatter APPLICATION_TIME_INDEX = new DateTimeFormatterBuilder().appendInstant(9).toFormatter();
+
+    static String applicationSubmissionIndex(java.time.Instant submittedAt) {
+        return submittedAt == null ? null : APPLICATION_TIME_INDEX.format(submittedAt);
+    }
+
+    static String cardDesignCreationIndex(java.time.Instant createdAt) {
+        return createdAt == null ? null : createdAt.toString();
+    }
     private final SchemeManager schemes;
+    private final ApplicationOperations applicationOperations;
+    private final ApplicationEmailVerification applicationEmailVerification;
+    private final ApplicationPublicRateLimits applicationRateLimits;
+    private final ApplicationDeadlineService applicationDeadlines;
+    private final ApplicationFulfilmentService applicationFulfilment;
     private final AuditRetentionService auditRetention;
     private final CardOperations cardOperations;
     private final ReceivedOperations receivedOperations;
@@ -60,14 +92,22 @@ public class QslPlugin extends BasePlugin {
     private final FillService fills;
     private final CardBuildService cardBuilds;
     private final BackupService backups;
+    private final V2MigrationService migrations;
 
     public QslPlugin(PluginContext context, SchemeManager schemes, CardOperations cardOperations,
                      CallsignOperations callsignOperations, QsoOperations qsoOperations,
                      ReferenceOperations referenceOperations, ImportService imports, FillService fills,
                      CardBuildService cardBuilds, ReceivedOperations receivedOperations, AuditRetentionService auditRetention,
-                     BackupService backups) {
+                     BackupService backups, V2MigrationService migrations, ApplicationOperations applicationOperations, ApplicationDeadlineService applicationDeadlines,
+                     ApplicationFulfilmentService applicationFulfilment, ApplicationEmailVerification applicationEmailVerification,
+                     ApplicationPublicRateLimits applicationRateLimits) {
         super(context);
         this.schemes = schemes;
+        this.applicationOperations = applicationOperations;
+        this.applicationEmailVerification = applicationEmailVerification;
+        this.applicationRateLimits = applicationRateLimits;
+        this.applicationDeadlines = applicationDeadlines;
+        this.applicationFulfilment = applicationFulfilment;
         this.auditRetention = auditRetention;
         this.cardOperations = cardOperations;
         this.receivedOperations = receivedOperations;
@@ -78,11 +118,46 @@ public class QslPlugin extends BasePlugin {
         this.fills = fills;
         this.cardBuilds = cardBuilds;
         this.backups = backups;
+        this.migrations = migrations;
     }
 
     @Override
     public void start() {
         schemes.register(BackupJob.class);
+        schemes.register(V2MigrationJob.class);
+        schemes.register(V2MigrationSourceRecord.class);
+        schemes.register(V2MigrationItem.class);
+        V2SourceCatalog.register(schemes);
+        schemes.register(ApplicationSettings.class);
+        schemes.register(ApplicationSiteSettings.class);
+        schemes.register(CardApplication.class, indexes -> {
+            indexes.add(IndexSpecs.<CardApplication, String>single("spec.callsignId", String.class)
+                .indexFunc(value -> value.getSpec().callsignId()));
+            indexes.add(IndexSpecs.<CardApplication, String>single("spec.submittedAt", String.class)
+                .indexFunc(value -> applicationSubmissionIndex(value.getSpec().submittedAt())));
+            indexes.add(IndexSpecs.<CardApplication, String>single("spec.kind", String.class)
+                .indexFunc(value -> value.getSpec().kind().name()));
+            indexes.add(IndexSpecs.<CardApplication, String>single("spec.call", String.class)
+                .indexFunc(value -> value.getSpec().call()));
+            indexes.add(IndexSpecs.<CardApplication, String>single("state", String.class)
+                .indexFunc(value -> value.getState().name()));
+            indexes.add(IndexSpecs.<CardApplication, String>multi("reservedDesignIds", String.class)
+                .indexFunc(CardApplication::reservedDesignIds));
+            indexes.add(IndexSpecs.<CardApplication, String>multi("currentRequestKeys", String.class)
+                .unique(true).indexFunc(CardApplication::currentRequestKeys));
+        });
+        schemes.register(BureauProposal.class, indexes -> {
+            indexes.add(IndexSpecs.<BureauProposal, String>single("auditPending", String.class)
+                .indexFunc(value -> Boolean.toString(value.getPendingAudit() != null)));
+            indexes.add(IndexSpecs.<BureauProposal, String>single("spec.callsignId", String.class)
+                .indexFunc(value -> value.getSpec().callsignId()));
+            indexes.add(IndexSpecs.<BureauProposal, String>single("spec.applicationId", String.class)
+                .indexFunc(value -> value.getSpec().applicationId()));
+            indexes.add(IndexSpecs.<BureauProposal, String>single("spec.submittedAt", String.class)
+                .indexFunc(value -> APPLICATION_TIME_INDEX.format(value.getSpec().submittedAt())));
+            indexes.add(IndexSpecs.<BureauProposal, String>single("state", String.class)
+                .indexFunc(value -> value.getState().name()));
+        });
         schemes.register(CardBuildTask.class, indexes -> {
             indexes.add(IndexSpecs.<CardBuildTask, String>single("spec.callsignId", String.class)
                 .indexFunc(task -> task.getSpec().callsignId()));
@@ -176,6 +251,9 @@ public class QslPlugin extends BasePlugin {
                 .indexFunc(grant -> grant.getSpec().username()));
         });
         schemes.register(CallsignInstance.class, indexes -> {
+            indexes.add(IndexSpecs.<CallsignInstance, String>single("createdBySuperuser", String.class)
+                .indexFunc(instance -> instance.getCreatedBySuperuser() == null
+                    ? null : instance.getCreatedBySuperuser().toString()));
             indexes.add(IndexSpecs.<CallsignInstance, String>single("spec.ownerUsername", String.class)
                 .indexFunc(instance -> instance.getSpec().ownerUsername()));
             indexes.add(IndexSpecs.<CallsignInstance, String>single("spec.ready", String.class)
@@ -226,10 +304,10 @@ public class QslPlugin extends BasePlugin {
                 .indexFunc(value -> Boolean.toString(value.getSpec().isDeleted())));
             indexes.add(IndexSpecs.<CardDesign, String>single("enabled", String.class)
                 .indexFunc(value -> Boolean.toString(value.getSpec().isEnabled())));
-            indexes.add(IndexSpecs.<CardDesign, String>single("purpose", String.class)
-                .indexFunc(value -> value.getSpec().effectivePurpose().name()));
+            indexes.add(IndexSpecs.<CardDesign, String>multi("usages", String.class)
+                .indexFunc(value -> value.getSpec().usages().types()));
             indexes.add(IndexSpecs.<CardDesign, String>single("createdAt", String.class)
-                .indexFunc(value -> value.getSpec().createdAt().toString()));
+                .indexFunc(value -> cardDesignCreationIndex(value.getSpec().createdAt())));
             indexes.add(IndexSpecs.<CardDesign, String>multi("imageAttachmentNames", String.class)
                 .indexFunc(value -> value.imagesForRetention().stream()
                     .map(com.bi1kbu.qsl.card.CardImage::attachmentName).collect(java.util.stream.Collectors.toSet())));
@@ -238,23 +316,13 @@ public class QslPlugin extends BasePlugin {
             indexes.add(IndexSpecs.<CardDesign, String>single("auditPending", String.class)
                 .indexFunc(design -> Boolean.toString(design.getPendingAudit() != null)));
         });
-        schemes.register(CardBatch.class, indexes -> {
-            indexes.add(IndexSpecs.<CardBatch, String>single("deleted", String.class)
-                .indexFunc(value -> Boolean.toString(value.getSpec().isDeleted())));
-            indexes.add(IndexSpecs.<CardBatch, String>single("enabled", String.class)
-                .indexFunc(value -> Boolean.toString(value.getSpec().isEnabled())));
-            indexes.add(IndexSpecs.<CardBatch, String>single("spec.callsignId", String.class)
-                .indexFunc(batch -> batch.getSpec().callsignId()));
-            indexes.add(IndexSpecs.<CardBatch, String>single("spec.cardDesignId", String.class)
-                .indexFunc(batch -> batch.getSpec().cardDesignId()));
-            indexes.add(IndexSpecs.<CardBatch, String>single("auditPending", String.class)
-                .indexFunc(batch -> Boolean.toString(batch.getPendingAudit() != null)));
-        });
         schemes.register(ReceivedItem.class, indexes -> {
             indexes.add(IndexSpecs.<ReceivedItem, String>single("spec.callsignId", String.class)
                 .indexFunc(item -> item.getSpec().callsignId()));
             indexes.add(IndexSpecs.<ReceivedItem, Long>single("spec.sequence", Long.class)
                 .indexFunc(item -> item.getSpec().sequence()));
+            indexes.add(IndexSpecs.<ReceivedItem, String>single("displayNumber", String.class)
+                .indexFunc(item -> ReceivedItem.number(item.getSpec().sequence())));
             indexes.add(IndexSpecs.<ReceivedItem, String>single("instanceNumber", String.class)
                 .unique(true).indexFunc(item -> item.getSpec().callsignId() + ":" + item.getSpec().sequence()));
             indexes.add(IndexSpecs.<ReceivedItem, String>single("softDeleted", String.class)
@@ -276,12 +344,18 @@ public class QslPlugin extends BasePlugin {
                 .indexFunc(value -> value.getSpec().callsignId()));
         });
         schemes.register(Card.class, indexes -> {
+            indexes.add(IndexSpecs.<Card, String>single("applicationId", String.class)
+                .indexFunc(card -> card.getApplicationSource() == null ? null : card.getApplicationSource().applicationId()));
+            indexes.add(IndexSpecs.<Card, String>single("snapshotCallsigns", String.class)
+                .indexFunc(com.bi1kbu.qsl.card.CardQuery::snapshotCallsigns));
             indexes.add(IndexSpecs.<Card, String>multi("currentReceivedIds", String.class)
                 .unique(true).indexFunc(Card::currentReceivedIds));
             indexes.add(IndexSpecs.<Card, String>multi("allReceivedIds", String.class)
                 .indexFunc(Card::allReceivedIds));
             indexes.add(IndexSpecs.<Card, String>multi("receivedLinkCalls", String.class)
                 .indexFunc(card -> new java.util.HashSet<>(com.bi1kbu.qsl.card.ReceivedCardLinks.calls(card))));
+            indexes.add(IndexSpecs.<Card, String>single("receivedLinkCallSearch", String.class)
+                .indexFunc(com.bi1kbu.qsl.card.ReceivedCardLinks::searchableCalls));
             indexes.add(IndexSpecs.<Card, String>single("handoverStatus", String.class)
                 .indexFunc(card -> card.getHandover() == null ? null : card.getHandover().status().name()));
             indexes.add(IndexSpecs.<Card, String>single("type", String.class)
@@ -296,8 +370,6 @@ public class QslPlugin extends BasePlugin {
                 .indexFunc(card -> card.getSpec().callsignId()));
             indexes.add(IndexSpecs.<Card, String>single("spec.cardDesignId", String.class)
                 .indexFunc(card -> card.getSpec().cardDesignId()));
-            indexes.add(IndexSpecs.<Card, String>single("spec.batchId", String.class)
-                .indexFunc(card -> card.getSpec().batchId()));
             indexes.add(IndexSpecs.<Card, String>single("spec.stage", String.class)
                 .indexFunc(card -> card.getSpec().stage().name()));
             indexes.add(IndexSpecs.<Card, String>single("spec.released", String.class)
@@ -328,11 +400,15 @@ public class QslPlugin extends BasePlugin {
         // Scheme registration synchronously rebuilds each index in Halo 2.23.2.
         // Re-establish an interrupted restore's maintenance hold before enabling normal business.
         backups.start();
+        migrations.start();
         cardOperations.indexesReady();
         receivedOperations.indexesReady();
         callsignOperations.indexesReady();
         qsoOperations.indexesReady();
         referenceOperations.indexesReady();
+        applicationOperations.indexesReady();
+        applicationDeadlines.start();
+        applicationFulfilment.start();
         imports.start();
         fills.start();
         cardBuilds.start();
@@ -341,6 +417,9 @@ public class QslPlugin extends BasePlugin {
 
     @Override
     public void stop() {
+        applicationDeadlines.stop();
+        applicationFulfilment.stop();
+        migrations.stop();
         backups.stop();
         auditRetention.stop();
         cardBuilds.stop();
@@ -351,28 +430,45 @@ public class QslPlugin extends BasePlugin {
         callsignOperations.indexesStopped();
         qsoOperations.indexesStopped();
         referenceOperations.indexesStopped();
-        schemes.unregister(schemes.get(Parcel.class));
-        schemes.unregister(schemes.get(Card.class));
-        schemes.unregister(schemes.get(EyeballExchange.class));
-        schemes.unregister(schemes.get(ReceivedItem.class));
-        schemes.unregister(schemes.get(DailyAudit.class));
-        schemes.unregister(schemes.get(AuditRetention.class));
-        schemes.unregister(schemes.get(CardBatch.class));
-        schemes.unregister(schemes.get(CardDesign.class));
-        schemes.unregister(schemes.get(CardDesignOrder.class));
-        schemes.unregister(schemes.get(Qso.class));
-        schemes.unregister(schemes.get(Bureau.class));
-        schemes.unregister(schemes.get(SharedProfile.class));
-        schemes.unregister(schemes.get(EquipmentModel.class));
-        schemes.unregister(schemes.get(Activity.class));
-        schemes.unregister(schemes.get(CallsignInstance.class));
-        schemes.unregister(schemes.get(CallsignGrant.class));
-        schemes.unregister(schemes.get(ImportEntry.class));
-        schemes.unregister(schemes.get(ImportBatch.class));
-        schemes.unregister(schemes.get(FillItem.class));
-        schemes.unregister(schemes.get(FillTask.class));
-        schemes.unregister(schemes.get(CardBuildItem.class));
-        schemes.unregister(schemes.get(CardBuildTask.class));
-        schemes.unregister(schemes.get(BackupJob.class));
+        applicationOperations.indexesStopped();
+        applicationEmailVerification.close();
+        applicationRateLimits.close();
+        unregisterIfRegistered(ApplicationSettings.class);
+        unregisterIfRegistered(ApplicationSiteSettings.class);
+        unregisterIfRegistered(CardApplication.class);
+        unregisterIfRegistered(BureauProposal.class);
+        unregisterIfRegistered(Parcel.class);
+        unregisterIfRegistered(Card.class);
+        unregisterIfRegistered(EyeballExchange.class);
+        unregisterIfRegistered(ReceivedItem.class);
+        unregisterIfRegistered(DailyAudit.class);
+        unregisterIfRegistered(AuditRetention.class);
+        unregisterIfRegistered(CardDesign.class);
+        unregisterIfRegistered(CardDesignOrder.class);
+        unregisterIfRegistered(Qso.class);
+        unregisterIfRegistered(Bureau.class);
+        unregisterIfRegistered(SharedProfile.class);
+        unregisterIfRegistered(EquipmentModel.class);
+        unregisterIfRegistered(Activity.class);
+        unregisterIfRegistered(CallsignInstance.class);
+        unregisterIfRegistered(CallsignGrant.class);
+        unregisterIfRegistered(ImportEntry.class);
+        unregisterIfRegistered(ImportBatch.class);
+        unregisterIfRegistered(FillItem.class);
+        unregisterIfRegistered(FillTask.class);
+        unregisterIfRegistered(CardBuildItem.class);
+        unregisterIfRegistered(CardBuildTask.class);
+        unregisterIfRegistered(BackupJob.class);
+        unregisterIfRegistered(V2MigrationJob.class);
+        unregisterIfRegistered(V2MigrationSourceRecord.class);
+        unregisterIfRegistered(V2MigrationItem.class);
+        for (var source : V2SourceCatalog.entries()) {
+            schemes.fetch(source.gvk()).filter(scheme -> scheme.type() == source.type()).ifPresent(schemes::unregister);
+        }
+    }
+
+    private void unregisterIfRegistered(Class<? extends Extension> type) {
+        // Halo calls stop even when index initialization interrupted start before all schemes registered.
+        schemes.fetch(GroupVersionKind.fromExtension(type)).ifPresent(schemes::unregister);
     }
 }

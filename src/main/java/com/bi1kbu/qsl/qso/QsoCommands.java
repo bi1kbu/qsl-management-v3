@@ -11,6 +11,10 @@ public final class QsoCommands {
         String activityId) {
     }
 
+    public record AllowCard(
+        @tools.jackson.databind.annotation.JsonDeserialize(using = IntegerInput.class) Long version) {
+    }
+
     public record Delete(
         @tools.jackson.databind.annotation.JsonDeserialize(using = IntegerInput.class) Long version) {
     }

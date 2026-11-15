@@ -120,6 +120,19 @@ class AuditServiceTest {
     }
 
     @Test
+    void keywordMatchesAnySummaryFieldWithinScopeAndExactFiltersBeforePagination() {
+        putDay(DATE, List.of(
+            new AuditEvent("1", TIME, "alice", "a", "Card", "target", "UPDATE", List.of()),
+            new AuditEvent("2", TIME, "target", "a", "Card", "other", "UPDATE", List.of()),
+            new AuditEvent("3", TIME, "target", "a", "Parcel", "other", "UPDATE", List.of()),
+            new AuditEvent("4", TIME, "target", "b", "Card", "other", "UPDATE", List.of())));
+        var query = AuditQuery.of(DATE, DATE, null, null, "Card", null, null, 2, 1, " aRGe ");
+        var result = service.forInstance(owner, "a", query).block();
+        assertThat(result.total()).isEqualTo(2);
+        assertThat(result.items()).extracting(AuditEvent::id).containsExactly("1");
+    }
+
+    @Test
     void rangeDenialsNeverReadAuditAndInstanceFilterCannotExpandScope() {
         var query = AuditQuery.of(DATE, DATE, null, null, null, null, null, 1, 20);
         assertStatus(403, () -> service.forSite(owner, query).block());

@@ -2,6 +2,20 @@ import type { InstancePermissions } from './api'
 import type { ReceivedFields, ReceivedItem, ReceivedSummary } from './received-api'
 
 export type ReceivedType = 'QSL' | 'EYEBALL' | 'OTHER'
+export type ReceivedSource = 'QSO' | 'ONLINE_EYEBALL' | 'OFFLINE_EYEBALL'
+
+const sourceLabels: Record<ReceivedSource, string> = {
+  QSO: 'QSO',
+  ONLINE_EYEBALL: '线上眼球',
+  OFFLINE_EYEBALL: '线下眼球',
+}
+export const receivedSourceOptions = [
+  { label: '未记录', value: '' },
+  ...Object.entries(sourceLabels).map(([value, label]) => ({ value, label })),
+]
+export function receivedSourceText(source: ReceivedSource | '' | null): string {
+  return source ? sourceLabels[source] : '未记录'
+}
 
 export interface ReceivedForm {
   kind: ReceivedType
@@ -9,6 +23,7 @@ export interface ReceivedForm {
   receivedDate: string
   name: string
   note: string
+  source: ReceivedSource | ''
 }
 
 export const emptyReceivedForm = (): ReceivedForm => ({
@@ -17,6 +32,7 @@ export const emptyReceivedForm = (): ReceivedForm => ({
   receivedDate: '',
   name: '',
   note: '',
+  source: '',
 })
 
 export function receivedTypeText(kind: ReceivedType): string {
@@ -39,15 +55,17 @@ export function receivedFields(form: ReceivedForm): ReceivedFields {
     receivedDate: form.receivedDate,
     name: form.name || null,
     note: form.note || null,
+    source: form.source || null,
   }
 }
 export function receivedToForm(fields: ReceivedFields): ReceivedForm {
   return {
     kind: fields.kind,
     call: fields.call ?? '',
-    receivedDate: fields.receivedDate,
+    receivedDate: fields.receivedDate ?? '',
     name: fields.name ?? '',
     note: fields.note ?? '',
+    source: fields.source ?? '',
   }
 }
 export function receivedSummary(value: ReceivedItem): ReceivedSummary {
@@ -59,6 +77,7 @@ export function receivedSummary(value: ReceivedItem): ReceivedSummary {
     receivedDate: fields.receivedDate,
     name: fields.name,
     imageCount: images.length,
+    source: fields.source,
   }
 }
 // 后一次确定拒绝不能否定前一次未知结果；这种情况仍须恢复原创建请求。

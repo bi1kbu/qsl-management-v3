@@ -11,8 +11,9 @@ import {
   type QsoPage,
   type RequestFailure,
 } from '../api'
-import { cardApi, type CardBatch, type CardDesign, type Page } from '../card-api'
+import { cardApi, type DesignInventory, type CardDesign, type Page } from '../card-api'
 import { hasCardBuildCallsigns } from '../card-build-api'
+import { cardUsageLabel } from '../card-design-usages'
 import ListPagination from '../components/ListPagination.vue'
 import ImagePreview from '../components/ImagePreview.vue'
 import QsoFacts from '../components/QsoFacts.vue'
@@ -46,14 +47,12 @@ const { timeZone } = useTimeDisplay()
 const step = ref(1)
 const qsoPage = ref(1)
 const designPage = ref(1)
-const batchPage = ref(1)
 const qsos = useScopedRequest<QsoPage>()
 const designs = useScopedRequest<Page<CardDesign>>()
-const batches = useScopedRequest<Page<CardBatch>>()
+const inventory = useScopedRequest<DesignInventory>()
 const requestedQso = useScopedRequest<Qso>()
 const selectedQsos = ref<Qso[]>([])
 const selectedDesign = ref<CardDesign>()
-const selectedBatch = ref<CardBatch>()
 const checking = ref(false)
 const saving = ref(false)
 const saved = ref(false)
@@ -65,12 +64,7 @@ const submission = createSubmission()
 const dirty = computed(
   () =>
     !saved.value &&
-    Boolean(
-      pendingCreate.value ||
-      selectedQsos.value.length ||
-      selectedDesign.value ||
-      selectedBatch.value,
-    ),
+    Boolean(pendingCreate.value || selectedQsos.value.length || selectedDesign.value),
 )
 const busy = computed(() => saving.value || checking.value)
 const selectionBlocked = computed(() =>
@@ -88,12 +82,10 @@ const selectionBlocked = computed(() =>
     selectedDesign.value?.auditPending ||
     selectedDesign.value?.deleted ||
     !selectedDesign.value?.enabled ||
-    selectedDesign.value?.purpose === 'EYEBALL' ||
-    selectedBatch.value?.auditPending ||
-    selectedBatch.value?.deleted ||
-    !selectedBatch.value?.enabled ||
-    selectedBatch.value?.anomaly ||
-    (selectedBatch.value?.available ?? 0) <= 0,
+    !selectedDesign.value?.usages.qsl ||
+    !inventory.data.value ||
+    inventory.data.value.anomaly ||
+    inventory.data.value.creatable <= 0,
   ),
 )
 useUnsavedForm(dirty, busy)
@@ -101,17 +93,16 @@ useUnsavedForm(dirty, busy)
 const loadQsos = () => qsos.run(() => api.qsos(props.instance.callsignId, qsoPage.value))
 const loadDesigns = () =>
   designs.run(() =>
-    cardApi.designs(props.instance.callsignId, designPage.value, { selectable: true }),
+    cardApi.designs(props.instance.callsignId, designPage.value, {
+      selectable: true,
+      usage: 'QSL',
+    }),
   )
-const loadBatches = () => {
+const loadStock = () => {
   const design = selectedDesign.value
   return design
-    ? batches.run(() =>
-        cardApi.batches(props.instance.callsignId, design.cardDesignId, batchPage.value, {
-          selectable: true,
-        }),
-      )
-    : batches.clear()
+    ? inventory.run(() => cardApi.designInventory(props.instance.callsignId, design.cardDesignId))
+    : inventory.clear()
 }
 onMounted(() => {
   loadQsos()
@@ -141,7 +132,6 @@ watch(requestedQsoId, loadRequestedQso, { immediate: true })
 watch(receivedId, () => {
   selectedQsos.value = []
   selectedDesign.value = undefined
-  selectedBatch.value = undefined
   pendingCreate.value = undefined
   pendingReply.value = undefined
   uncertainCreate.value = false
@@ -150,14 +140,13 @@ watch(receivedId, () => {
   saved.value = false
   step.value = 1
   error.value = ''
-  batches.clear()
+  inventory.clear()
   requestedQso.clear()
 })
 watch(qsoPage, loadQsos)
 watch(designPage, loadDesigns)
-watch(batchPage, loadBatches)
 watch(
-  [qsos.failure, designs.failure, batches.failure, requestedQso.failure, received.failure],
+  [qsos.failure, designs.failure, inventory.failure, requestedQso.failure, received.failure],
   (values) => {
     for (const value of values) {
       if (value?.forbidden) emit('access-denied', value)
@@ -178,57 +167,53 @@ function selectDesign(design: CardDesign) {
   if (
     busy.value ||
     pendingCreate.value ||
+    !design.usages.qsl ||
     selectedDesign.value?.cardDesignId === design.cardDesignId
   )
     return
   selectedDesign.value = design
-  selectedBatch.value = undefined
-  batchPage.value = 1
-  loadBatches()
+  loadStock()
 }
 
 async function selectionFailed(cause: unknown, duringSave = false) {
   const failure = duringSave ? writeFailure(cause) : requestFailure(cause)
   error.value =
     failure.status === 403 || failure.status === 404
-      ? '所选卡款或批次可能已删除、停用或发生变化。请重新选择；如仍无法读取，请检查当前权限。'
+      ? '所选卡款可能已删除、停用或发生变化。请重新选择；如仍无法读取，请检查当前权限。'
       : failure.message
   if (failure.forbidden && !uncertainCreate.value) emit('access-denied', failure)
   if (!pendingCreate.value && (!duringSave || failure.status === 403 || failure.status === 404)) {
     step.value = 2
     if (failure.status === 403 || failure.status === 404) {
       selectedDesign.value = undefined
-      selectedBatch.value = undefined
-      batches.clear()
+      inventory.clear()
     }
     await loadDesigns()
-    if (selectedDesign.value) await loadBatches()
+    if (selectedDesign.value) await loadStock()
   }
 }
 
 async function review() {
-  if (busy.value || !selectedQsos.value.length || !selectedDesign.value || !selectedBatch.value)
-    return
+  if (busy.value || !selectedQsos.value.length || !selectedDesign.value) return
   checking.value = true
   error.value = ''
   try {
-    const [currentQsos, design, batch, currentReceived] = await Promise.all([
+    const [currentQsos, design, stock, currentReceived] = await Promise.all([
       Promise.all(selectedQsos.value.map((qso) => api.qso(props.instance.callsignId, qso.qsoId))),
       cardApi.design(props.instance.callsignId, selectedDesign.value.cardDesignId),
-      cardApi.batch(props.instance.callsignId, selectedBatch.value.batchId),
+      cardApi.designInventory(props.instance.callsignId, selectedDesign.value.cardDesignId),
       receivedId.value
         ? receivedApi.get(props.instance.callsignId, receivedId.value)
         : Promise.resolve(undefined),
     ])
     selectedQsos.value = currentQsos
     selectedDesign.value = design
-    selectedBatch.value = batch
+    inventory.data.value = stock
     if (currentReceived) received.data.value = currentReceived
     if (selectionBlocked.value) {
-      error.value =
-        '所选通联、卡款或批次当前已不可用于 QSL 建卡。请返回重新选择；已创建卡片不受影响。'
+      error.value = '所选通联、卡款当前已不可用于 QSL 建卡。请返回重新选择；已创建卡片不受影响。'
       step.value = 2
-      await Promise.all([loadDesigns(), loadBatches()])
+      await Promise.all([loadDesigns(), loadStock()])
       return
     }
     if (selectedQsos.value.length > design.qsoCapacity) {
@@ -249,7 +234,6 @@ async function save() {
     !props.instance.permissions.p03Operate ||
     !selectedQsos.value.length ||
     !selectedDesign.value ||
-    !selectedBatch.value ||
     (!pendingCreate.value && selectionBlocked.value)
   )
     return
@@ -257,13 +241,11 @@ async function save() {
   error.value = ''
   let createAttempted = false
   try {
-    const batch = selectedBatch.value
     const input = pendingCreate.value ?? {
-      batchId: batch.batchId,
+      cardDesignId: selectedDesign.value.cardDesignId,
       qsoIds: selectedQsos.value.map((qso) => qso.qsoId),
       qsoVersions: Object.fromEntries(selectedQsos.value.map((qso) => [qso.qsoId, qso.version])),
       designVersion: selectedDesign.value.version,
-      batchVersion: batch.version,
     }
     if (!pendingCreate.value)
       pendingCreate.value = { ...input, requestId: submission.forBody(input) }
@@ -370,7 +352,7 @@ async function save() {
         description="建卡要求我方和对方完整呼号均已填写。请返回编辑通联后再试。"
       />
       <p class="qsl-text-sm qsl-text-gray-600">
-        {{ step === 1 ? '1. 选择真实通联' : step === 2 ? '2. 选择卡款和批次' : '3. 核对卡片内容'
+        {{ step === 1 ? '1. 选择真实通联' : step === 2 ? '2. 选择卡款' : '3. 核对卡片内容'
         }}<span class="qsl-ml-3 qsl-text-xs qsl-text-gray-500"
           >每次创建一张 QSL 卡片，可选多条 QSO；双方完整呼号（含后缀）须分别一致。</span
         >
@@ -403,19 +385,19 @@ async function save() {
               title="此页没有通联记录"
               message="请先录入一条真实通联，再创建 QSL 卡片。"
             />
-            <div v-else class="qsl-overflow-x-auto">
-              <table class="qsl-w-full qsl-min-w-[650px] qsl-text-left qsl-text-xs">
-                <thead class="qsl-border-b qsl-border-gray-100 qsl-bg-gray-50 qsl-text-gray-500">
+            <div v-else class="qsl-table-scroll">
+              <table class="qsl-data-table qsl-min-w-[650px]">
+                <thead>
                   <tr>
-                    <th class="qsl-px-4 qsl-py-3 qsl-font-medium">选择</th>
-                    <th class="qsl-px-4 qsl-py-3 qsl-font-medium">开始时间</th>
-                    <th class="qsl-px-4 qsl-py-3 qsl-font-medium">我方 / 对方完整呼号</th>
-                    <th class="qsl-px-4 qsl-py-3 qsl-font-medium">模式 / 波段 / 频率</th>
+                    <th>选择</th>
+                    <th>开始时间</th>
+                    <th>我方 / 对方完整呼号</th>
+                    <th>模式 / 波段 / 频率</th>
                   </tr>
                 </thead>
-                <tbody class="qsl-divide-y qsl-divide-gray-100 qsl-text-gray-700">
+                <tbody>
                   <tr v-for="qso in qsos.data.value.items" :key="qso.qsoId">
-                    <td class="qsl-px-4 qsl-py-3">
+                    <td>
                       <input
                         type="checkbox"
                         name="qsl-card-qso"
@@ -430,10 +412,10 @@ async function save() {
                         @change="toggleQso(qso)"
                       />
                     </td>
-                    <td class="qsl-px-4 qsl-py-3 qsl-tabular-nums">
+                    <td class="qsl-tabular-nums">
                       {{ displayTimeText(displayQsoTime(qso.qsoDate, qso.timeOn, timeZone)) }}
                     </td>
-                    <td class="qsl-px-4 qsl-py-3">
+                    <td>
                       <p>{{ qso.stationCallsign }} → {{ qso.call }}</p>
                       <p v-if="qso.auditPending" class="qsl-text-amber-700">
                         审计待补记，请先从通联详情处理。
@@ -445,7 +427,7 @@ async function save() {
                         缺少我方或对方完整呼号，不能用于建卡；请先补全通联。
                       </p>
                     </td>
-                    <td class="qsl-px-4 qsl-py-3">
+                    <td>
                       {{ qso.mode }} · {{ qso.band || '波段未知' }} ·
                       {{ qso.freq ? `${qso.freq} MHz` : '频率未知' }}
                     </td>
@@ -479,7 +461,7 @@ async function save() {
           type="secondary"
           :disabled="!selectedQsos.length || requestedQso.loading.value"
           @click="step = 2"
-          >下一步：卡款与批次</VButton
+          >下一步：卡款</VButton
         >
       </template>
       <template v-else-if="step === 2">
@@ -493,7 +475,7 @@ async function save() {
             ><VEmpty
               v-if="!designs.data.value.items.length"
               title="此页没有卡款"
-              message="请先到库存管理保存已上架、用途为 QSL 或兼用的卡款及可用批次。"
+              message="请先到库存管理保存已上架、允许用于 QSL 的卡款及总数。"
             />
             <fieldset v-else :disabled="busy" class="qsl-space-y-3">
               <label
@@ -505,14 +487,11 @@ async function save() {
                   name="qsl-card-design"
                   :checked="selectedDesign?.cardDesignId === design.cardDesignId"
                   :disabled="
-                    design.auditPending ||
-                    design.deleted ||
-                    !design.enabled ||
-                    design.purpose === 'EYEBALL'
+                    design.auditPending || design.deleted || !design.enabled || !design.usages.qsl
                   "
                   @change="selectDesign(design)"
                 /><span
-                  >{{ design.name }} · {{ design.purpose === 'BOTH' ? '兼用' : 'QSL'
+                  >{{ design.name }} · {{ cardUsageLabel(design.usages)
                   }}{{ design.designVersion ? ` · ${design.designVersion}` : '' }} · 每卡
                   {{ design.qsoCapacity }} 条 QSO<span
                     v-if="design.auditPending"
@@ -534,70 +513,35 @@ async function save() {
               @change="(value) => (designPage = value)"
           /></template>
         </VCard>
-        <VCard v-if="selectedDesign" :title="`${selectedDesign.name} · 印刷批次`">
+        <VCard v-if="selectedDesign" title="卡款库存">
           <RequestState
-            :loading="batches.loading.value"
-            :failure="batches.failure.value"
-            @retry="loadBatches"
+            :loading="inventory.loading.value"
+            :failure="inventory.failure.value"
+            @retry="loadStock"
           />
-          <template v-if="batches.data.value"
-            ><VEmpty
-              v-if="!batches.data.value.items.length"
-              title="此页没有印刷批次"
-              message="请在库存管理登记该卡款的批次。"
-            />
-            <fieldset v-else :disabled="busy" class="qsl-space-y-3">
-              <label
-                v-for="batch in batches.data.value.items"
-                :key="batch.batchId"
-                class="qsl-flex qsl-items-start qsl-gap-3 qsl-text-sm qsl-text-gray-700"
-                ><input
-                  type="radio"
-                  name="qsl-card-batch"
-                  :checked="selectedBatch?.batchId === batch.batchId"
-                  :disabled="
-                    batch.auditPending ||
-                    batch.deleted ||
-                    !batch.enabled ||
-                    batch.anomaly ||
-                    batch.available <= 0
-                  "
-                  @change="selectedBatch = batch"
-                /><span
-                  >{{ batch.name }} · 当前可用 {{ batch.available
-                  }}<small class="qsl-mt-1 qsl-block qsl-text-gray-500"
-                    >批次数量 {{ batch.totalQuantity }} · 初始可用 {{ batch.initialAvailable }} ·
-                    未释放占用 {{ batch.occupied }}</small
-                  ><small
-                    v-if="batch.auditPending || batch.anomaly"
-                    class="qsl-mt-1 qsl-block qsl-text-amber-700"
-                    >{{ batch.auditPending ? '审计待补记' : '库存异常，暂停建卡' }}</small
-                  ></span
-                ></label
-              >
-            </fieldset></template
+          <p
+            v-if="inventory.data.value"
+            class="qsl-text-sm"
+            :class="{ 'qsl-text-red-600': inventory.data.value.anomaly }"
           >
-          <template v-if="batches.data.value" #footer
-            ><ListPagination
-              :page="batchPage"
-              :size="batches.data.value.size"
-              :total="batches.data.value.total"
-              :disabled="busy"
-              @change="(value) => (batchPage = value)"
-          /></template>
+            总数 {{ inventory.data.value.totalQuantity }} · 已占用
+            {{ inventory.data.value.occupied }} · 申请预占 {{ inventory.data.value.reserved }} ·
+            可用 {{ inventory.data.value.available }}
+            <span v-if="inventory.data.value.anomaly"> · 库存异常，暂停建卡</span>
+          </p>
         </VCard>
         <div class="qsl-flex qsl-flex-wrap qsl-gap-3">
           <VButton :disabled="busy" @click="step = 1">上一步：选择通联</VButton
           ><VButton
             type="secondary"
             :loading="checking"
-            :disabled="busy || !selectedBatch"
+            :disabled="busy || !selectedDesign || !inventory.data.value || selectionBlocked"
             @click="review"
             >下一步：核对内容</VButton
           >
         </div>
       </template>
-      <template v-else-if="selectedQsos.length && selectedDesign && selectedBatch">
+      <template v-else-if="selectedQsos.length && selectedDesign && inventory.data.value">
         <FormKit
           v-if="receivedId"
           v-model="associationReason"
@@ -616,8 +560,7 @@ async function save() {
               class="qsl-mb-4"
             />
             <p>卡款：{{ selectedDesign.name }}</p>
-            <p>印刷批次：{{ selectedBatch.name }}</p>
-            <p>当前可用：{{ selectedBatch.available }} · 本次创建 1 张</p>
+            <p>当前可用：{{ inventory.data.value.available }} · 本次创建 1 张</p>
           </div></VCard
         >
         <VCard
@@ -631,10 +574,10 @@ async function save() {
           :closable="false"
           type="warning"
           title="当前不能建卡"
-          description="所选记录缺少我方或对方完整呼号、待补审计或共享资料，卡款或批次已停用 / 删除、卡款用途不支持 QSL，或批次库存不足 / 异常。请返回核对处理。"
+          description="所选记录缺少我方或对方完整呼号、待补审计或共享资料，卡款已停用 / 删除、卡款未开放 QSL 类型，或库存不足 / 异常。请返回核对处理。"
         />
         <p class="qsl-text-xs qsl-text-gray-500">
-          保存时核验本次预览版本；通联、卡款或批次变化时须重新核对。成功创建占用 1
+          保存时核验本次预览版本；通联、卡款变化时须重新核对。成功创建占用 1
           张库存并进入待制卡状态；提交时重新校验当前库存及每条 QSO 最多属于一张未释放卡。
         </p>
         <div class="qsl-flex qsl-flex-wrap qsl-gap-3">

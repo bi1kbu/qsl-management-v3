@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HeaderSearchField from './HeaderSearchField.vue'
 import { Dialog, Toast, VAlert, VButton, VCard } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
 import {
@@ -12,6 +13,7 @@ import { useScopedRequest } from '../use-scoped-request'
 import { useUnsavedForm } from '../use-unsaved-form'
 import EquipmentFields, { type EquipmentForm } from './EquipmentFields.vue'
 import AuditPendingNotice from './AuditPendingNotice.vue'
+import ListCardHeader from './ListCardHeader.vue'
 import ListPagination from './ListPagination.vue'
 import RequestState from './RequestState.vue'
 const props = defineProps<{
@@ -163,6 +165,7 @@ function state() {
     title: ignored ? '忽略待整理名称？' : '恢复为待整理？',
     description: `${item.value.name}：${ignored ? '保留记录并退出待整理列表，不改变原通联。' : '重新进入待整理列表，等待人工处理。'}`,
     confirmText: ignored ? '忽略' : '恢复待整理',
+    confirmType: ignored ? 'danger' : 'primary',
     cancelText: '取消',
     showCancel: true,
     onConfirm: () =>
@@ -216,6 +219,7 @@ function close() {
           </form></template
         ><VButton
           v-if="item.status === 'PENDING' || item.status === 'IGNORED'"
+          :type="item.status === 'PENDING' ? 'danger' : 'default'"
           class="qsl-mt-4"
           :disabled="busy || stale || item.auditPending"
           @click="state"
@@ -227,17 +231,18 @@ function close() {
           >查看正式型号</VButton
         ></VCard
       >
-      <VCard v-if="item.status === 'PENDING'" title="归入已有正式型号"
-        ><p class="qsl-mb-3 qsl-text-xs qsl-text-gray-500">
+      <VCard v-if="item.status === 'PENDING'">
+        <template #header>
+          <ListCardHeader title="归入已有正式型号">
+            <form class="qsl-list-toolbar" @submit.prevent="searchModels">
+              <HeaderSearchField v-model="query" label="品牌、型号或别名" />
+              <VButton :disabled="disabled" @click="searchModels">查询型号</VButton>
+            </form>
+          </ListCardHeader>
+        </template>
+        <p class="qsl-mb-3 qsl-text-xs qsl-text-gray-500">
           只显示同类别的有效正式型号，分页查询后准确选择。
         </p>
-        <form class="qsl-flex qsl-flex-wrap qsl-items-end qsl-gap-3" @submit.prevent="searchModels">
-          <FormKit v-model="query" type="search" label="品牌、型号或别名" :delay="0" /><VButton
-            :disabled="disabled"
-            @click="searchModels"
-            >查询型号</VButton
-          >
-        </form>
         <RequestState
           :loading="models.loading.value"
           :failure="models.failure.value"

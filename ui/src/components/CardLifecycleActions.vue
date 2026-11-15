@@ -111,6 +111,7 @@ async function run() {
         <VButton
           v-for="item in visibleChoices"
           :key="item.action"
+          type="danger"
           :disabled="disabled || saving"
           @click="open(item.action)"
           >{{ item.label }}</VButton
@@ -141,7 +142,7 @@ async function run() {
       <template #footer>
         <div class="qsl-flex qsl-gap-3">
           <VButton
-            type="secondary"
+            type="danger"
             :disabled="disabled || saving || (selected === 'VOID' && !reason.trim())"
             :loading="saving"
             @click="run"

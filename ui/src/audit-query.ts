@@ -4,6 +4,7 @@ import type { AuditObject, AuditQuery, AuditViewQuery } from './audit-api'
 export interface AuditFilters {
   from: string
   to: string
+  keyword: string
   actor: string
   resource: string
   action: string
@@ -15,6 +16,7 @@ export interface AuditFilters {
 const keys = {
   from: 'auditFrom',
   to: 'auditTo',
+  keyword: 'auditKeyword',
   actor: 'auditActor',
   resource: 'auditResource',
   action: 'auditAction',
@@ -50,6 +52,7 @@ export function auditFiltersFromQuery(query: LocationQuery, now = new Date()): A
   return {
     from: read(keys.from, defaults.from),
     to: read(keys.to, defaults.to),
+    keyword: read(keys.keyword),
     actor: read(keys.actor),
     resource: read(keys.resource),
     action: read(keys.action),
@@ -72,6 +75,7 @@ export function auditRequest(
   return {
     from: filters.from,
     to: filters.to,
+    keyword: filters.keyword.trim() || undefined,
     actor: filters.actor || undefined,
     resource: scope.object?.resource ?? (filters.resource || undefined),
     action: filters.action || undefined,
@@ -112,6 +116,7 @@ export function auditSearchError(filters: AuditFilters) {
   if (range) return range
   if (filters.order !== 'ASC' && filters.order !== 'DESC') return '请选择追加顺序正序或倒序。'
   for (const [key, limit] of [
+    ['keyword', 253],
     ['actor', 253],
     ['resource', 100],
     ['action', 100],

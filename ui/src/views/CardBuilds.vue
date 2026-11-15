@@ -4,7 +4,10 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { requestFailure, type CallsignInstance, type RequestFailure } from '../api'
 import { cardBuildApi, type CardBuildTask } from '../card-build-api'
+import { cardUsageLabel } from '../card-design-usages'
 import ImagePreview from '../components/ImagePreview.vue'
+import ListCardHeader from '../components/ListCardHeader.vue'
+import ListFilterBar from '../components/ListFilterBar.vue'
 import ListPagination from '../components/ListPagination.vue'
 import RequestState from '../components/RequestState.vue'
 import { displayInstant, displayQsoTime, displayTimeText } from '../time-display'
@@ -104,9 +107,9 @@ function start() {
   const stock = currentStock.value
   const callsignId = props.instance.callsignId
   Dialog.warning({
-    title: current.state === 'DRAFT' ? '确认批量创建卡片？' : '使用当前卡款和批次继续？',
+    title: current.state === 'DRAFT' ? '确认批量创建卡片？' : '使用当前卡款继续？',
     description: stock
-      ? `卡款「${stock.design.name}」，每卡容量 ${stock.design.qsoCapacity} 条；批次「${stock.batch.name}」当前可用 ${stock.batch.available} 张。请核对页面图片与逐卡计划。确认后后台执行，已成功卡片保持不变。`
+      ? `卡款「${stock.design.name}」，每卡容量 ${stock.design.qsoCapacity} 条；当前可用 ${stock.inventory.available} 张（申请预占 ${stock.inventory.reserved} 张）。请核对页面图片与逐卡计划。确认后后台执行，已成功卡片保持不变。`
       : '当前库存资料不可读。本次仅尝试认回已保存卡片的处理结果；仍需新建卡片时任务保持暂停，须先恢复库存资料并重新核对。',
     confirmText: current.state === 'DRAFT' ? '确认建卡' : '核对无误，继续',
     cancelText: '取消',
@@ -119,7 +122,6 @@ function start() {
         const input = {
           version: current.version,
           designVersion: stock?.design.version ?? null,
-          batchVersion: stock?.batch.version ?? null,
         }
         if (current.state === 'DRAFT') await cardBuildApi.confirm(callsignId, current.id, input)
         else await cardBuildApi.continueTask(callsignId, current.id, input)
@@ -155,7 +157,6 @@ async function retryCompletedAudit() {
     await cardBuildApi.continueTask(callsignId, current.id, {
       version: current.version,
       designVersion: null,
-      batchVersion: null,
     })
     if (active && callsignId === props.instance.callsignId) await load()
   } catch (cause) {
@@ -169,13 +170,13 @@ async function retryCompletedAudit() {
 
 <template>
   <div class="qsl-space-y-4">
-    <div class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-3">
-      <h2 class="qsl-text-lg qsl-font-semibold">
-        {{ taskId ? '批量建卡核对与结果' : '批量建卡任务' }}
-      </h2>
+    <div
+      v-if="taskId"
+      class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-3"
+    >
+      <h2 class="qsl-text-lg qsl-font-semibold">批量建卡核对与结果</h2>
       <div class="qsl-flex qsl-flex-wrap qsl-justify-end qsl-gap-2">
         <VButton
-          v-if="taskId"
           @click="
             router.push({ name: 'QslCardBuilds', query: { callsignId: instance.callsignId } })
           "
@@ -192,48 +193,60 @@ async function retryCompletedAudit() {
       </div>
     </div>
     <VAlert v-if="error" type="error" :closable="false" :description="error" />
-    <template v-if="!taskId">
+    <VCard v-if="!taskId" :body-class="['!qsl-p-0']">
+      <template #header>
+        <ListCardHeader title="批量建卡任务">
+          <VButton
+            v-if="canWrite"
+            :route="{ name: 'QslQsoRecords', query: { callsignId: instance.callsignId } }"
+            >选择通联发起新任务</VButton
+          >
+        </ListCardHeader>
+      </template>
+      <ListFilterBar>
+        <template #actions>
+          <VButton :disabled="busy || loadingList || loadingDetail" @click="load">刷新</VButton>
+        </template>
+      </ListFilterBar>
       <RequestState :loading="loadingList" :failure="listFailure" @retry="load" />
-      <VCard v-if="list">
+      <template v-if="list">
         <VEmpty
           v-if="!list.items.length"
           title="暂无批量建卡任务"
           message="在通联记录中选择范围并预览，核对后再开始建卡。"
         />
-        <div v-else class="qsl-overflow-x-auto">
-          <table class="qsl-w-full qsl-min-w-[760px] qsl-border-collapse qsl-text-left qsl-text-xs">
-            <thead class="qsl-border-b qsl-border-gray-100 qsl-bg-gray-50 qsl-text-gray-500">
+        <div v-else class="qsl-table-scroll">
+          <table class="qsl-data-table qsl-min-w-[760px]">
+            <thead>
               <tr>
-                <th scope="col" class="qsl-px-4 qsl-py-3 qsl-font-medium">创建时间</th>
-                <th scope="col" class="qsl-px-4 qsl-py-3 qsl-font-medium">卡款 / 批次</th>
-                <th scope="col" class="qsl-px-4 qsl-py-3 qsl-font-medium">状态</th>
-                <th scope="col" class="qsl-px-4 qsl-py-3 qsl-font-medium">计划卡数</th>
-                <th scope="col" class="qsl-px-4 qsl-py-3 qsl-font-medium">已创建 / 跳过项</th>
-                <th scope="col" class="qsl-px-4 qsl-py-3 qsl-font-medium">发起人</th>
-                <th scope="col" class="qsl-px-4 qsl-py-3 qsl-font-medium"></th>
+                <th scope="col">创建时间</th>
+                <th scope="col">卡款</th>
+                <th scope="col">状态</th>
+                <th scope="col">计划卡数</th>
+                <th scope="col">已创建 / 跳过项</th>
+                <th scope="col">发起人</th>
+                <th scope="col"></th>
               </tr>
             </thead>
-            <tbody class="qsl-divide-y qsl-divide-gray-100 qsl-text-gray-700">
+            <tbody>
               <tr v-for="item in list.items" :key="item.id">
-                <td class="qsl-px-4 qsl-py-3 qsl-align-top">
+                <td>
                   {{ displayTimeText(displayInstant(item.createdAt, timeZone)) }}
                 </td>
-                <td class="qsl-px-4 qsl-py-3 qsl-align-top">
-                  {{ item.stock.design.name }} / {{ item.stock.batch.name }}
-                </td>
-                <td class="qsl-px-4 qsl-py-3 qsl-align-top">{{ stateLabel(item.state) }}</td>
-                <td class="qsl-px-4 qsl-py-3 qsl-align-top">{{ item.totalCards }}</td>
-                <td class="qsl-px-4 qsl-py-3 qsl-align-top">
-                  {{ item.counts.CREATED ?? 0 }} / {{ item.counts.SKIPPED ?? 0 }}
-                </td>
-                <td class="qsl-px-4 qsl-py-3 qsl-align-top">{{ item.createdBy }}</td>
-                <td class="qsl-px-4 qsl-py-3 qsl-align-top">
+                <td>{{ item.stock.design.name }}</td>
+                <td>{{ stateLabel(item.state) }}</td>
+                <td>{{ item.totalCards }}</td>
+                <td>{{ item.counts.CREATED ?? 0 }} / {{ item.counts.SKIPPED ?? 0 }}</td>
+                <td>{{ item.createdBy }}</td>
+                <td>
                   <VButton size="xs" @click="openTask(item.id)">查看</VButton>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
+      </template>
+      <template v-if="list" #footer>
         <ListPagination
           :page="page"
           :size="list.size"
@@ -241,8 +254,8 @@ async function retryCompletedAudit() {
           :disabled="loadingList"
           @change="page = $event"
         />
-      </VCard>
-    </template>
+      </template>
+    </VCard>
     <template v-else>
       <RequestState :loading="loadingDetail" :failure="detailFailure" @retry="load" />
       <template v-if="task && detail">
@@ -279,16 +292,18 @@ async function retryCompletedAudit() {
               <p>发起人：{{ task.createdBy }} · 执行账号：{{ task.runner ?? '待确认' }}</p>
               <p>发起时间：{{ displayTimeText(displayInstant(task.createdAt, timeZone)) }}</p>
               <p>
-                原预览：{{ task.stock.design.name }}，容量
-                {{ task.stock.design.qsoCapacity }} 条；{{ task.stock.batch.name }}，可用
-                {{ task.stock.batch.available }} 张。
+                原预览：{{ task.stock.design.name }} ·
+                {{ cardUsageLabel(task.stock.design.usages) }}，容量
+                {{ task.stock.design.qsoCapacity }} 条；可用
+                {{ task.stock.inventory.available }} 张，申请预占
+                {{ task.stock.inventory.reserved }} 张。
               </p>
               <p class="qsl-text-gray-500">
                 跳过项可能是预览中排除的单条 QSO 或执行中跳过的整张计划卡，请逐项查看原因。
               </p>
             </div>
             <div v-if="currentStock" class="qsl-space-y-3 qsl-text-sm">
-              <h3 class="qsl-font-medium">当前卡款和批次 · 供尚未创建的卡片核对</h3>
+              <h3 class="qsl-font-medium">当前卡款 · 供尚未创建的卡片核对</h3>
               <ImagePreview :image="currentStock.design.image" :alt="currentStock.design.name" />
               <p>
                 {{ currentStock.design.name
@@ -297,18 +312,16 @@ async function retryCompletedAudit() {
                     ? `（${currentStock.design.designVersion}）`
                     : ''
                 }}
-                · 每卡 {{ currentStock.design.qsoCapacity }} 条
+                · {{ cardUsageLabel(currentStock.design.usages) }} · 每卡
+                {{ currentStock.design.qsoCapacity }} 条
               </p>
               <p>
-                {{ currentStock.batch.name }} · 可用 {{ currentStock.batch.available }} 张 · 已占用
-                {{ currentStock.batch.occupied }} 张
+                总数 {{ currentStock.inventory.totalQuantity }} · 可用
+                {{ currentStock.inventory.available }} 张 · 已占用
+                {{ currentStock.inventory.occupied }} 张 · 申请预占
+                {{ currentStock.inventory.reserved }} 张
               </p>
-              <p
-                v-if="!currentStock.design.enabled || !currentStock.batch.enabled"
-                class="qsl-text-amber-700"
-              >
-                当前卡款或批次已禁用。
-              </p>
+              <p v-if="!currentStock.design.enabled" class="qsl-text-amber-700">当前卡款已禁用。</p>
             </div>
           </div>
           <VAlert
@@ -327,15 +340,15 @@ async function retryCompletedAudit() {
               已变化时整张跳过；当前容量装不下原组时须重新预览。执行账号须一直有权限。
             </p>
             <VButton type="primary" :disabled="!canStart" :loading="busy" @click="start">{{
-              task.state === 'DRAFT' ? '核对后开始建卡' : '核对当前卡款批次后继续'
+              task.state === 'DRAFT' ? '核对后开始建卡' : '核对当前卡款后继续'
             }}</VButton>
           </div>
         </VCard>
-        <VCard title="逐卡计划与处理结果">
+        <VCard title="逐卡计划与处理结果" :body-class="['!qsl-p-0']">
           <div
             v-for="item in detail.items.items"
             :key="item.number"
-            class="qsl-border-b qsl-border-gray-100 qsl-py-4 qsl-space-y-2"
+            class="qsl-list-item qsl-border-b qsl-border-gray-100 qsl-space-y-2"
           >
             <div class="qsl-flex qsl-flex-wrap qsl-justify-between qsl-gap-2 qsl-text-sm">
               <strong
@@ -357,32 +370,28 @@ async function retryCompletedAudit() {
               >
             </div>
             <p v-if="item.reason" class="qsl-text-sm qsl-text-amber-700">{{ item.reason }}</p>
-            <div class="qsl-overflow-x-auto">
-              <table
-                class="qsl-w-full qsl-min-w-[760px] qsl-border-collapse qsl-text-left qsl-text-xs"
-              >
-                <thead class="qsl-border-b qsl-border-gray-100 qsl-bg-gray-50 qsl-text-gray-500">
+            <div class="qsl-table-scroll">
+              <table class="qsl-data-table qsl-min-w-[760px]">
+                <thead>
                   <tr>
-                    <th scope="col" class="qsl-px-4 qsl-py-3 qsl-font-medium">我方完整呼号</th>
-                    <th scope="col" class="qsl-px-4 qsl-py-3 qsl-font-medium">对方完整呼号</th>
-                    <th scope="col" class="qsl-px-4 qsl-py-3 qsl-font-medium">通联时间</th>
-                    <th scope="col" class="qsl-px-4 qsl-py-3 qsl-font-medium">模式 / 波段</th>
-                    <th scope="col" class="qsl-px-4 qsl-py-3 qsl-font-medium"></th>
+                    <th scope="col">我方完整呼号</th>
+                    <th scope="col">对方完整呼号</th>
+                    <th scope="col">通联时间</th>
+                    <th scope="col">模式 / 波段</th>
+                    <th scope="col"></th>
                   </tr>
                 </thead>
-                <tbody class="qsl-divide-y qsl-divide-gray-100 qsl-text-gray-700">
+                <tbody>
                   <tr v-for="qso in item.qsos" :key="qso.qsoId">
-                    <td class="qsl-px-4 qsl-py-3 qsl-align-top">
+                    <td>
                       {{ qso.stationCallsign || '未填写' }}
                     </td>
-                    <td class="qsl-px-4 qsl-py-3 qsl-align-top">{{ qso.call || '未填写' }}</td>
-                    <td class="qsl-px-4 qsl-py-3 qsl-align-top">
+                    <td>{{ qso.call || '未填写' }}</td>
+                    <td>
                       {{ displayTimeText(displayQsoTime(qso.qsoDate, qso.timeOn, timeZone)) }}
                     </td>
-                    <td class="qsl-px-4 qsl-py-3 qsl-align-top">
-                      {{ qso.mode || '未填写' }} / {{ qso.band || '未填写' }}
-                    </td>
-                    <td class="qsl-px-4 qsl-py-3 qsl-align-top">
+                    <td>{{ qso.mode || '未填写' }} / {{ qso.band || '未填写' }}</td>
+                    <td>
                       <VButton
                         size="xs"
                         @click="

@@ -3,16 +3,30 @@ package com.bi1kbu.qsl.eyeball;
 import com.bi1kbu.qsl.api.InputText;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Locale;
 
-/** Independent exchange facts; date and time are entered and stored in UTC. */
+/** Independent eyeball card fields; dates and times are UTC. */
 @JsonInclude(JsonInclude.Include.ALWAYS)
-public record EyeballFields(String stationCallsign, String call, String exchangeDate,
-                            String exchangeTime, @Schema(nullable = true) String location,
+public record EyeballFields(@Schema(nullable = true) String stationCallsign,
+                            @Schema(nullable = true) String call, @Schema(nullable = true) String exchangeDate,
+                            @Schema(nullable = true) String exchangeTime, @Schema(nullable = true) String location,
                             @Schema(nullable = true) String message) {
+    private static final DateTimeFormatter APPLICATION_TIME = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ROOT);
+
+    /** Uses the recorded application instant, never the later approval or card creation time. */
+    public static EyeballFields fromApplication(String stationCallsign, String call,
+                                               Instant submittedAt, String message) {
+        var utc = submittedAt.atOffset(ZoneOffset.UTC);
+        return validate(new EyeballFields(stationCallsign, call, utc.toLocalDate().toString(),
+            utc.format(APPLICATION_TIME), null, message));
+    }
+
     public static EyeballFields validate(EyeballFields value) {
         if (value == null) { throw InputText.invalid("眼球交换资料不能为空"); }
         String date = InputText.required(value.exchangeDate(), "交换日期", 10);

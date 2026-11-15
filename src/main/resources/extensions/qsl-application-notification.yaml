@@ -1,0 +1,80 @@
+apiVersion: notification.halo.run/v1alpha1
+kind: ReasonType
+metadata:
+  name: qsl-application-status
+spec:
+  displayName: "卡片申请状态通知"
+  description: "通知申请人本次卡片申请的受理、审核或补正结果，并提供专属进度及补正链接。"
+  properties:
+    - name: stationCallsign
+      type: string
+    - name: recipientCallsign
+      type: string
+    - name: applicationType
+      type: string
+    - name: status
+      type: string
+    - name: occurredAt
+      type: string
+    - name: progressUrl
+      type: string
+    - name: correctionUrl
+      type: string
+      optional: true
+    - name: deadline
+      type: string
+      optional: true
+    - name: instructions
+      type: string
+      optional: true
+---
+apiVersion: notification.halo.run/v1alpha1
+kind: NotificationTemplate
+metadata:
+  name: qsl-application-status-default
+spec:
+  reasonSelector:
+    reasonType: qsl-application-status
+    language: default
+  template:
+    title: "[(${applicationType})]：[(${status})]"
+    rawBody: |
+      我方呼号：[(${stationCallsign})]
+      对方呼号：[(${recipientCallsign})]
+      申请类型：[(${applicationType})]
+      申请状态：[(${status})]
+      事件时间（UTC）：[(${occurredAt})]
+
+      <th:block th:if="${correctionUrl != null}">
+      补正截止（UTC）：[(${deadline})]
+      补正要求：[(${instructions})]
+      提交本轮补正：[(${correctionUrl})]
+      </th:block>
+
+      查看本次申请进度：[(${progressUrl})]
+      此链接仅供本次申请使用，请妥善保管。
+    htmlBody: |
+      <!doctype html>
+      <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+        <head><meta charset="UTF-8" /><title>卡片申请状态通知</title></head>
+        <body>
+          <h1>卡片申请状态通知</h1>
+          <dl>
+            <dt>我方呼号</dt><dd th:text="${stationCallsign}"></dd>
+            <dt>对方呼号</dt><dd th:text="${recipientCallsign}"></dd>
+            <dt>申请类型</dt><dd th:text="${applicationType}"></dd>
+            <dt>申请状态</dt><dd th:text="${status}"></dd>
+            <dt>事件时间（UTC）</dt><dd th:text="${occurredAt}"></dd>
+          </dl>
+          <section th:if="${correctionUrl != null}">
+            <h2>本轮补正</h2>
+            <dl>
+              <dt>补正截止（UTC）</dt><dd th:text="${deadline}"></dd>
+              <dt>补正要求</dt><dd th:text="${instructions}" style="white-space: pre-wrap;"></dd>
+            </dl>
+            <p><a th:href="${correctionUrl}">提交本轮补正</a></p>
+          </section>
+          <p><a th:href="${progressUrl}">查看本次申请进度</a></p>
+          <p>此链接仅供本次申请使用，请妥善保管。</p>
+        </body>
+      </html>

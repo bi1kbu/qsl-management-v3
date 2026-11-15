@@ -160,6 +160,7 @@ function confirmAssignment() {
         : '确认替换实例所有者？',
     description: `实例 ${instance.callsign}（${selectedId}）：将当前所有者 ${instance.ownerUsername} 替换为 ${checked.displayName || checked.username}（${checked.username}，账号创建于 ${time(checked.accountCreatedAt)}）。本实例全部共享授权将撤销，由新所有者重新授予；新账号原有及其他实例不受影响。实例 ID、原创建人和全部业务历史保持不变。`,
     confirmText: '确认分配并撤销全部共享',
+    confirmType: 'danger',
     cancelText: '取消',
     showCancel: true,
     onConfirm: () => {
@@ -194,11 +195,12 @@ function time(value: string) {
 
 <template>
   <section class="qsl-min-w-0">
-    <VPageHeader title="呼号分配">
+    <VPageHeader title="更换所有者">
       <template #icon><IconTeam /></template>
       <template #actions><PageHeaderContext scope="全站" /></template>
     </VPageHeader>
     <div class="qsl-space-y-4 qsl-p-4">
+      <VButton :route="{ name: 'QslInstanceManagement' }">返回实例管理</VButton>
       <RequestState
         :loading="instances.loading.value"
         :failure="instances.failure.value"
@@ -333,7 +335,7 @@ function time(value: string) {
                 该账号已是当前所有者，无需重新分配；现有共享授权保持不变。
               </p>
               <VButton
-                type="secondary"
+                type="danger"
                 :loading="saving"
                 :disabled="
                   busy || !target?.eligible || sameOwner || current.data.value.auditPending

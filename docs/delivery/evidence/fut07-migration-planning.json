@@ -1,0 +1,88 @@
+{
+  "date": "2026-11-13",
+  "scope": "OFFLINE_MIGRATION_PLANNING_AND_AUTOMATED_REGRESSION_ONLY",
+  "migrationExecuted": false,
+  "deployedTo8097": false,
+  "mailSent": false,
+  "confirmedRule": "Copy the old single postal code, phone and email into both receiving groups once; later edits are independent.",
+  "sourceArchiveSha256": "1b4a23f09b132492053c688e2a6206d6ead6f7d17ff384ab580925bb889b91b3",
+  "sourceArchiveUnchanged": true,
+  "checks": {
+    "command": ".\\gradlew.bat build compileHaloTestJava --offline --console=plain",
+    "log": "build/fut07-preview-full-r2.log",
+    "durationSeconds": 67,
+    "java": {
+      "total": 3155,
+      "passed": 3153,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 2,
+      "skipReason": "Existing Windows symbolic-link cases"
+    },
+    "ui": {
+      "files": 47,
+      "passed": 319,
+      "failed": 0
+    },
+    "typeCheck": true,
+    "prettier": true,
+    "uiConventions": true,
+    "documentationBaseline": true
+  },
+  "nativePreview": {
+    "scope": "OFFLINE_REFERENCE_CONVERSION_ONLY_NOT_MIGRATION_EXECUTION",
+    "migrationExecuted": false,
+    "addressSourceRows": 207,
+    "sharedProfiles": 200,
+    "separateAddresses": 207,
+    "unknownRecipientsPreserved": 29,
+    "equipmentSourceRows": 51,
+    "pendingModels": 21,
+    "nonModelRowsForReconciliation": 24,
+    "emptyRowsForReconciliation": 6,
+    "bureaus": 4,
+    "unknownBureauCountriesPreserved": 1,
+    "stationCombinationsPreserved": 5,
+    "stationRigCandidates": 5,
+    "stationAntennaCandidates": 6,
+    "stationPowerCandidates": 3,
+    "stationWattValuesConverted": 4,
+    "stationPowerTextPreserved": 6,
+    "stationProfiles": 1,
+    "independentReceivingGroups": 2,
+    "sharedContactFieldsSeededToBothGroups": 3,
+    "sourceSnapshotObjects": 1459,
+    "sourceSnapshotSha256": "58c8f2940e1074fa6c36a2a6faef1c94ef5729f8818a04b5bc0eeb87e4e58ec4",
+    "previewPhysicalCards": 374,
+    "previewIgnoredUnmadeCards": 81,
+    "previewPendingPhysicalStockCounts": 2,
+    "previewPendingSplitRelations": 30,
+    "previewUniqueRelations": 178,
+    "previewPendingServerZoneRows": 43,
+    "productionServerZoneConfirmed": false,
+    "targetGraphPersisted": false,
+    "failureCode": null,
+    "verified": true
+  },
+  "priorFailure": {
+    "log": "build/fut07-preview-full.log",
+    "code": "STATION_LANGUAGE_FIELDS_CHANGED",
+    "explanation": "The real old English recipient is empty. The test was corrected to expect unknown/null, without language fallback or source changes."
+  },
+  "implemented": [
+    "Bilingual station source conversion",
+    "Frozen source API snapshot and change fingerprint",
+    "Combined stock, split-card link and time review planning",
+    "In-memory target graph assembled only from explicit choices",
+    "Previously allocated received-number floor",
+    "Shared backup/migration maintenance-task admission"
+  ],
+  "remaining": [
+    "Migration UI and controlled live source entry",
+    "Durable plan/reconciliation/task execution and restart continuation",
+    "Real stock counts for two designs and confirmed old server timezone",
+    "Thirty split-card relation choices",
+    "8097 migration, current/historical attachment and business-continuation validation"
+  ],
+  "privateEvidenceDirectory": ".dev/fut07-preview-20261113/"
+}

@@ -84,6 +84,7 @@ function select(event: Event) {
             v-if="current.data.value"
             :key="current.data.value.callsignId"
             :instance="current.data.value"
+            use-user-picker
             @access-denied="denied"
           />
         </template>

@@ -187,6 +187,7 @@ async function unlink(link: ReceivedLinkView) {
               :delay="0"
             />
             <VButton
+              type="danger"
               :loading="unlinking"
               :disabled="disabled || busy || (!pending && !reason.trim())"
               @click="unlink(link)"

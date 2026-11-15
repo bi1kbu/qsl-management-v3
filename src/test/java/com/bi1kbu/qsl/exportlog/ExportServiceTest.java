@@ -17,6 +17,7 @@ import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.importlog.ImportSources;
 import com.bi1kbu.qsl.qso.Qso;
+import com.bi1kbu.qsl.qso.QsoQuery;
 import com.bi1kbu.qsl.qso.QsoSelection;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.nio.charset.StandardCharsets;
@@ -80,6 +81,19 @@ class ExportServiceTest {
     @Test void changedFilterMembershipCannotReuseOldPreview() {
         status(() -> service.download(reader, "instance-a", request(AdifWriter.Format.ADI,
             List.of(new ExportModels.Version("another-record", 3L)), false)).block(), HttpStatus.CONFLICT);
+        assertThat(events).isEmpty();
+    }
+
+    @Test void previewAndDownloadUseKeywordEvenForHiddenFilteredRecords() {
+        var filters = new ExportModels.Filters(null, null, null, "20m", null, null, "no match", true);
+        var query = QsoQuery.of(null, null, null, "20m", null, null, "no match", 1, 100);
+        when(selection.select(reader, "instance-a", null, query, true))
+            .thenReturn(Mono.error(new ResponseStatusException(HttpStatus.BAD_REQUEST, "筛选范围为空")));
+        var request = new ExportModels.Request(ExportModels.Scope.FILTERED, null, filters,
+            AdifWriter.Format.ADI, List.of(), List.of(new ExportModels.Version("qso-a", 3L)), false);
+
+        status(() -> service.preview(reader, "instance-a", request).block(), HttpStatus.BAD_REQUEST);
+        status(() -> service.download(reader, "instance-a", request).block(), HttpStatus.BAD_REQUEST);
         assertThat(events).isEmpty();
     }
 

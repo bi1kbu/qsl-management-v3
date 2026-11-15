@@ -1,0 +1,197 @@
+{
+  "checkedAt": "2026-11-12T11:10:58.085326+00:00",
+  "version": "3.0.0-rc.36",
+  "scope": "read-only-server-readback-after-observed-browser-correction",
+  "passed": true,
+  "checks": [
+    {
+      "check": "ordinary-rc36-started",
+      "passed": true
+    },
+    {
+      "check": "smtp-unconfigured-before-and-after",
+      "passed": true
+    },
+    {
+      "check": "cancel-left-complete-application-notifications-and-stock-unchanged",
+      "passed": true
+    },
+    {
+      "check": "before-waiting-correction-version-10",
+      "passed": true
+    },
+    {
+      "check": "after-pending-and-version-advanced",
+      "passed": true
+    },
+    {
+      "check": "one-original-correction-round-retained",
+      "passed": true
+    },
+    {
+      "check": "exactly-one-submitted-round-in-current-record",
+      "passed": true
+    },
+    {
+      "check": "original-round-request-fields-unchanged",
+      "passed": true
+    },
+    {
+      "check": "round-submitted-anonymously-with-time",
+      "passed": true
+    },
+    {
+      "check": "synthetic-address-saved-in-round-and-current-delivery",
+      "passed": true
+    },
+    {
+      "check": "expected-correction-explanation-saved",
+      "passed": true
+    },
+    {
+      "check": "original-delivery-snapshot-unchanged",
+      "passed": true
+    },
+    {
+      "check": "other-delivery-fields-unchanged",
+      "passed": true
+    },
+    {
+      "check": "fixed-notification-email-unchanged",
+      "passed": true
+    },
+    {
+      "check": "original-design-selections-unchanged",
+      "passed": true
+    },
+    {
+      "check": "application-identity-kind-calls-and-selection-count-unchanged",
+      "passed": true
+    },
+    {
+      "check": "original-message-and-decisions-unchanged",
+      "passed": true
+    },
+    {
+      "check": "two-historical-failed-notifications-completely-unchanged",
+      "passed": true
+    },
+    {
+      "check": "notification-subscription-unchanged",
+      "passed": true
+    },
+    {
+      "check": "stock-completely-unchanged",
+      "passed": true
+    },
+    {
+      "check": "no-pending-preparation-or-audit",
+      "passed": true
+    },
+    {
+      "check": "repeat-get-preserves-complete-application",
+      "passed": true
+    }
+  ],
+  "checkCount": 22,
+  "before": {
+    "checkedAt": "2026-11-12T11:05:52.958760+00:00",
+    "state": "WAITING_CORRECTION",
+    "version": 10,
+    "correctionCount": 1,
+    "submittedCorrectionCount": 0,
+    "notificationCount": 2
+  },
+  "cancel": {
+    "checkedAt": "2026-11-12T11:08:24.441714+00:00",
+    "phase": "submission-confirmation-cancelled",
+    "smtpBefore": "not-configured",
+    "smtpAfter": "not-configured",
+    "applicationDetailUnchanged": true,
+    "notificationsUnchanged": true,
+    "stockUnchanged": true,
+    "version": 10,
+    "state": "WAITING_CORRECTION",
+    "correctionCount": 1,
+    "latestCorrectionSubmittedAt": null,
+    "notificationCount": 2,
+    "stock": [
+      {
+        "totalQuantity": 30,
+        "occupied": 3,
+        "reserved": 3,
+        "available": 24,
+        "creatable": 24,
+        "anomaly": false
+      }
+    ],
+    "onlyGetRequests": true,
+    "passed": true
+  },
+  "after": {
+    "state": "PENDING",
+    "version": 12,
+    "kind": "EYEBALL",
+    "correctionCount": 1,
+    "submittedCorrectionCount": 1,
+    "submittedAt": "2026-11-12T11:08:37.243432427Z",
+    "notificationCount": 2,
+    "historicalFailedNotificationsUnchanged": true,
+    "preparationPending": false,
+    "auditPending": false
+  },
+  "stock": [
+    {
+      "totalQuantity": 30,
+      "occupied": 3,
+      "reserved": 3,
+      "available": 24,
+      "creatable": 24,
+      "anomaly": false
+    }
+  ],
+  "smtpBefore": "not-configured",
+  "smtpAfter": "not-configured",
+  "accessLinkRead": {
+    "performedOnceInThisSupportRun": true,
+    "auditSideEffect": "READ_CORRECTION_LINK",
+    "applicationDetailUnchangedAfterRead": true
+  },
+  "sourceQsoCheck": {
+    "applicable": false,
+    "reason": "This EYEBALL sample contains design selections but no source QSO selection."
+  },
+  "limitations": [
+    "This readback uses GET only and does not submit or replay the correction.",
+    "One persisted correction round submission is observed; HTTP request counts were not monitored and requestId is not exposed by the read-only detail.",
+    "The two historical failed notification records are unchanged. No SMTP configuration, code-send request, notification retry or actual email test was performed.",
+    "No native Reason lifecycle or SMTP transport monitor was installed.",
+    "The selected card design snapshots and derived stock are compared; source QSO preservation is not applicable to this EYEBALL sample.",
+    "Three additional audit-query assertions had invalid scope assumptions and are retained as a diagnostic, excluded from the 22 core acceptance checks."
+  ],
+  "additionalAuditDiagnostic": {
+    "adoptedAsAcceptanceEvidence": false,
+    "initialCheckCount": 3,
+    "initialFailedCheckCount": 3,
+    "initialChecks": [
+      {
+        "check": "audit-query-complete",
+        "passed": false
+      },
+      {
+        "check": "one-persisted-submit-correction-audit",
+        "passed": false
+      },
+      {
+        "check": "submit-audit-time-matches-round",
+        "passed": false
+      }
+    ],
+    "reason": "The audit summary response included entries for other objects. The initial script counted every returned entry as belonging to this application, so its scope and count assumptions were invalid. This is not evidence of duplicate correction submission. The original diagnostic is retained privately; no further query or correction replay was performed."
+  },
+  "submissionObservation": {
+    "basis": "One original correction round now contains one submittedAt value and its saved content. The application details and stock were sampled before, after cancellation, and after the observed browser confirmation.",
+    "httpRequestCountMonitored": false,
+    "requestIdExposedByReadOnlyDetail": false
+  }
+}

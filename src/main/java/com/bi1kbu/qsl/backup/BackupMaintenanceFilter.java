@@ -21,9 +21,11 @@ public class BackupMaintenanceFilter implements AdditionalWebFilter {
         + "\"QSL 正在维护，请稍后重试\"}").getBytes(StandardCharsets.UTF_8);
     private final ServerWebExchangeMatcher business = ServerWebExchangeMatchers.pathMatchers(
         "/apis/console.api.qsl.halo.run/**", "/apis/api.qsl.halo.run/**");
-    private final ServerWebExchangeMatcher backups = ServerWebExchangeMatchers.pathMatchers(
+    private final ServerWebExchangeMatcher controls = ServerWebExchangeMatchers.pathMatchers(
         "/apis/console.api.qsl.halo.run/v1alpha1/backups",
-        "/apis/console.api.qsl.halo.run/v1alpha1/backups/**");
+        "/apis/console.api.qsl.halo.run/v1alpha1/backups/**",
+        "/apis/console.api.qsl.halo.run/v1alpha1/v2-migration",
+        "/apis/console.api.qsl.halo.run/v1alpha1/v2-migration/**");
     private final QslMaintenance maintenance;
 
     public BackupMaintenanceFilter(QslMaintenance maintenance) {
@@ -34,7 +36,7 @@ public class BackupMaintenanceFilter implements AdditionalWebFilter {
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
         return business.matches(exchange).flatMap(match -> {
             if (!match.isMatch()) return chain.filter(exchange);
-            return backups.matches(exchange).flatMap(backup -> backup.isMatch() ? chain.filter(exchange)
+            return controls.matches(exchange).flatMap(control -> control.isMatch() ? chain.filter(exchange)
                 : withLease(maintenance, exchange, () -> chain.filter(exchange)));
         });
     }

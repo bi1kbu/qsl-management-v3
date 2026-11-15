@@ -14,14 +14,14 @@ public final class QsoChanges {
 
     /** Facts that invalidate a saved QSO decision; write receipts and reference completion do not. */
     record BusinessState(String callsignId, String activityId, String activityName, QsoFields fields,
-                         boolean deleted, ImportOrigin origin, List<ImportOrigin> mergedOrigins,
+                         boolean deleted, boolean cardSuppressed, ImportOrigin origin, List<ImportOrigin> mergedOrigins,
                          List<SourceIdentity> identities, List<String> importedVersions,
                          List<com.bi1kbu.qsl.adif.AdifRetainedValues.Value> retainedValues) { }
 
     static BusinessState businessState(Qso qso) {
         var spec = qso.getSpec();
         return new BusinessState(spec.callsignId(), spec.activityId(), qso.getActivityName(), spec.fields(),
-            qso.getDeleted(), qso.getImportOrigin(), qso.getMergedOrigins(), qso.getSourceIdentities(),
+            qso.getDeleted(), qso.getCardSuppressed(), qso.getImportOrigin(), qso.getMergedOrigins(), qso.getSourceIdentities(),
             qso.getImportedSourceVersions(), qso.getRetainedValues());
     }
 

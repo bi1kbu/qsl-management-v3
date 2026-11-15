@@ -70,6 +70,21 @@ class CardDesignOrderingTest {
     }
 
     @Test
+    void unknownCreationTimesHaveDeterministicFallbackWithoutOverridingExplicitOrder() {
+        designs.addFirst(design("unknown-b", null));
+        designs.add(design("unknown-a", null));
+        assertThat(ids(service.get(actor, "scope").block()))
+            .containsExactly("first", "second", "unknown-a", "unknown-b");
+
+        var planned = List.of("unknown-b", "first", "unknown-a", "second");
+        var ordered = service.update(actor, "scope", new CardDesignOrdering.Input(0L, planned)).block();
+        assertThat(ids(ordered)).containsExactlyElementsOf(planned);
+        assertThat(ids(service.get(actor, "scope").block())).containsExactlyElementsOf(planned);
+        assertThat(designs.stream().filter(value -> value.getMetadata().getName().startsWith("unknown-")))
+            .allSatisfy(value -> assertThat(value.getSpec().createdAt()).isNull());
+    }
+
+    @Test
     void restoredExistingZeroVersionOrderUpdatesInsteadOfCreatingAnotherObject() {
         service.update(actor, "scope", new CardDesignOrdering.Input(0L, List.of("second", "first"))).block();
         saved.getMetadata().setVersion(0L);
@@ -142,7 +157,8 @@ class CardDesignOrderingTest {
     private static CardDesign design(String id, String at) {
         var value = new CardDesign();
         value.setMetadata(RequestIdentity.metadata(id));
-        value.setSpec(new CardDesign.Spec("scope", id, "alice", Instant.parse(at), "alice", Instant.parse(at)));
+        Instant createdAt = at == null ? null : Instant.parse(at);
+        value.setSpec(new CardDesign.Spec("scope", id, new CardDesign.Usages(true, false, false), null, true, false, 1L, 100L, "alice", createdAt, "alice", createdAt));
         return value;
     }
 

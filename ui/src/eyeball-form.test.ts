@@ -28,6 +28,24 @@ it('交换时间保留分钟或秒精度，拒绝不存在的日期、缺项和�
   }
 })
 
+it('读取空值历史资料时仍提示全部必填缺项，不抛异常或补默认值', () => {
+  const fields = {
+    ...valid(),
+    stationCallsign: null,
+    call: null,
+    exchangeDate: null,
+    exchangeTime: null,
+  }
+  expect(eyeballFormErrors(fields)).toEqual([
+    '请填写我方完整呼号。',
+    '请填写对方完整呼号。',
+    '请填写有效的交换日期和时间（UTC），时间支持 HH:mm 或 HH:mm:ss。',
+  ])
+  expect(fields.stationCallsign).toBeNull()
+  expect(fields.exchangeDate).toBeNull()
+  expect(eyeballFormErrors({ ...valid(), exchangeTime: null })).toHaveLength(1)
+})
+
 it('线下登记默认双方给卡未知；场合必填但线上不要求场合', () => {
   expect(emptyOfflineExchange()).toEqual({
     occasion: '',

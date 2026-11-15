@@ -11,10 +11,44 @@ import reactor.core.publisher.Sinks;
 @Component
 public class QslMaintenance {
     private final Object contextKey = new Object();
+    private TaskLease task;
     private String owner;
     private int active;
     private Sinks.One<Void> drained;
     private Sinks.One<Void> resumed;
+
+    /** Serializes maintenance task preparation without excluding normal HTTP/business work. */
+    public TaskLease reserveTask(String ownerId) {
+        return claimTask(ownerId, false);
+    }
+
+    /** A paused task may reclaim admission while its own durable maintenance hold remains. */
+    public TaskLease resumeTask(String ownerId) {
+        return claimTask(ownerId, true);
+    }
+
+    private synchronized TaskLease claimTask(String ownerId, boolean continuing) {
+        requireOwner(ownerId);
+        if (task != null || owner != null && (!continuing || !ownerId.equals(owner))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "已有维护或备份恢复任务，请先完成当前任务");
+        }
+        task = new TaskLease(ownerId);
+        return task;
+    }
+
+    /** Closing this ticket never ends maintenance and cannot release a later ticket. */
+    public final class TaskLease implements AutoCloseable {
+        private final String ownerId;
+
+        private TaskLease(String ownerId) { this.ownerId = ownerId; }
+
+        @Override
+        public void close() {
+            synchronized (QslMaintenance.this) {
+                if (task == this) { task = null; }
+            }
+        }
+    }
 
     public <T> Mono<T> run(Supplier<Mono<T>> operation) {
         return acquire(operation, false);
@@ -55,34 +89,56 @@ public class QslMaintenance {
     public Mono<Void> begin(String ownerId) {
         return Mono.defer(() -> {
             requireOwner(ownerId);
-            Sinks.One<Void> wait;
             synchronized (this) {
+                requireTaskOwner(ownerId);
                 if (owner != null) {
                     return Mono.error(new IllegalStateException("QSL maintenance is already held"));
                 }
-                owner = ownerId;
-                drained = Sinks.one();
-                resumed = Sinks.one();
-                wait = drained;
-                if (active == 0) {
-                    return Mono.empty();
-                }
+                return createHold(ownerId);
             }
-            return wait.asMono();
         });
     }
 
+    /** Acquires an idle gate or waits for this restore's existing hold; another owner is never borrowed. */
     public Mono<Void> restoreHold(String ownerId) {
-        return begin(ownerId);
+        return Mono.defer(() -> {
+            requireOwner(ownerId);
+            synchronized (this) {
+                requireTaskOwner(ownerId);
+                if (owner == null) {
+                    return createHold(ownerId);
+                }
+                if (!ownerId.equals(owner)) {
+                    return Mono.error(new ResponseStatusException(HttpStatus.CONFLICT,
+                        "已有其他维护任务，请先完成当前任务"));
+                }
+                return active == 0 ? Mono.empty() : drained.asMono();
+            }
+        });
+    }
+
+    /** Caller holds this monitor while creating and returning the same drain signal. */
+    private Mono<Void> createHold(String ownerId) {
+        owner = ownerId;
+        drained = Sinks.one();
+        resumed = Sinks.one();
+        return active == 0 ? Mono.empty() : drained.asMono();
     }
 
     public void finish(String ownerId) {
+        if (!finishIfOwned(ownerId)) {
+            throw new IllegalStateException("QSL maintenance owner does not match");
+        }
+    }
+
+    /** Failure cleanup may arrive after completion; only its own remaining hold can be released. */
+    public boolean finishIfOwned(String ownerId) {
         requireOwner(ownerId);
         Sinks.One<Void> wait;
         Sinks.One<Void> resume;
         synchronized (this) {
             if (!ownerId.equals(owner)) {
-                throw new IllegalStateException("QSL maintenance owner does not match");
+                return false;
             }
             owner = null;
             wait = drained;
@@ -93,6 +149,7 @@ public class QslMaintenance {
         // A cancelled or abandoned drain must never be mistaken for a completed drain.
         wait.tryEmitError(new IllegalStateException("QSL maintenance ended before drain completed"));
         resume.tryEmitEmpty();
+        return true;
     }
 
     public synchronized boolean isMaintaining() {
@@ -107,6 +164,7 @@ public class QslMaintenance {
                 if (!ownerId.equals(owner) || active != 0) {
                     return Mono.error(new IllegalStateException("Maintenance has not drained or owner differs"));
                 }
+                drained = Sinks.one();
                 lease.references = 1;
                 active++;
             }
@@ -132,6 +190,13 @@ public class QslMaintenance {
     private static void requireOwner(String ownerId) {
         if (ownerId == null || ownerId.isBlank()) {
             throw new IllegalArgumentException("Maintenance owner is required");
+        }
+    }
+
+    /** Caller holds this monitor; preparation and maintenance acquisition share one admission check. */
+    private void requireTaskOwner(String ownerId) {
+        if (task != null && !ownerId.equals(task.ownerId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "已有其他维护任务，请先完成当前任务");
         }
     }
 

@@ -1,0 +1,75 @@
+{
+  "date": "2026-11-13",
+  "scope": "OFFLINE_STOCK_RECONCILIATION_AND_MIGRATION_STORAGE_COMPONENTS",
+  "inventoryDecision": {
+    "basis": "User-approved known total floor at occupied cards; not a physical count",
+    "adjustedDesigns": [
+      { "designName": "202102", "sourceTotal": 0, "occupiedCards": 1, "targetTotal": 1, "availableCards": 0 },
+      { "designName": "202603", "sourceTotal": 153, "occupiedCards": 175, "targetTotal": 175, "availableCards": 0 }
+    ],
+    "unknownSourceTotalRequiresReview": true,
+    "reservationShortfallsRemainBlocking": true,
+    "sourceValuesPreserved": true
+  },
+  "validation": {
+    "command": ".\\gradlew.bat build compileHaloTestJava --offline --console=plain",
+    "log": "build/fut07-stock-persistence-full-r3.log",
+    "durationSeconds": 49,
+    "javaTests": 3218,
+    "javaPassed": 3216,
+    "javaFailures": 0,
+    "javaErrors": 0,
+    "javaSkipped": 2,
+    "skipReason": "Existing Windows symbolic-link permission tests",
+    "sourceStorageTests": 29,
+    "targetWriterTests": 33,
+    "uiTestFiles": 47,
+    "uiTestsPassed": 319,
+    "frontendTypeAndFormatChecks": true,
+    "documentationBaseline": true,
+    "priorFailures": [
+      "First full attempt: raw Map key type in a new test did not compile; corrected",
+      "Second full attempt: key-order test unintentionally changed number precision through a mapper; test setup corrected without changing source data or weakening hash validation"
+    ]
+  },
+  "realFixture": {
+    "sourceObjectsExcludingLogs": 1459,
+    "convertedDesigns": 8,
+    "approvedStockAdjustments": 2,
+    "remainingStockCountBlockers": 0,
+    "targetCounts": {
+      "CallsignInstance": 1,
+      "Activity": 1,
+      "SharedProfile": 200,
+      "Bureau": 4,
+      "EquipmentModel": 21,
+      "CardDesign": 8,
+      "CardDesignOrder": 1,
+      "Qso": 315,
+      "Card": 374,
+      "ReceivedItem": 280,
+      "CardApplication": 43
+    },
+    "diagnosticTargetSerializationCount": 1248,
+    "diagnosticScope": "In-memory diagnostic graph and mocked Item storage only. Thirty split-link rows explicitly left unlinked only within this test; these are not production review decisions.",
+    "actualUnreviewedSplitRelations": 30,
+    "unreviewedRelationsBlockExecution": true,
+    "receivedNumberNext": 283,
+    "serverTimeZoneConfirmed": "Asia/Shanghai",
+    "browserTimeZone": "Asia/Shanghai",
+    "browserZoneEvidence": "Explicit offline fixture input, not browser capture",
+    "archiveSha256": "1b4a23f09b132492053c688e2a6206d6ead6f7d17ff384ab580925bb889b91b3",
+    "archiveUnchanged": true,
+    "privateReportDirectory": ".dev/fut07-stock-floor-20261113"
+  },
+  "implementationBoundary": {
+    "sourceArchiveAndTargetWriterImplemented": true,
+    "newStorageModelsRegistered": false,
+    "taskLifecycleAndWizardConnected": false,
+    "actualHaloRestartOrMigrationVerifiedThisRun": false,
+    "productionDataWritten": false,
+    "deployedTo8097": false,
+    "migrationExecuted": false,
+    "mailSent": false
+  }
+}

@@ -51,7 +51,6 @@ import run.halo.app.infra.utils.JsonUtils;
 
 class CardServiceTest {
     private static final String INSTANCE = "instance-a";
-    private static final String BATCH = "batch-a";
     private static final String DESIGN = "design-a";
     private static final String QSO = "qso-a";
     private static final Instant CREATED_AT = Instant.parse("2026-10-18T01:00:00Z");
@@ -63,13 +62,13 @@ class CardServiceTest {
     private final AuditWriter audit = mock(AuditWriter.class);
     private final CardImageService images = new CardImageService(client);
     private final StockService stock = org.mockito.Mockito.spy(
-        new StockService(client, callsigns, operations, audit, images));
+        new StockService(client, callsigns, operations, audit, images,
+            mock(com.bi1kbu.qsl.application.ApplicationReservations.class)));
     private final CardService service = new CardService(client, callsigns, stock, operations, audit, images, qsoOperations, com.bi1kbu.qsl.received.ReceivedTestSupport.readyOperations());
     private final Actor alice = new Actor("alice", false, true, true);
     private final Map<String, Card> cards = new HashMap<>();
     private final Map<String, Qso> qsos = new HashMap<>();
     private final Map<String, AuditEvent> events = new LinkedHashMap<>();
-    private CardBatch batch;
     private CardDesign design;
 
     @BeforeEach
@@ -112,18 +111,12 @@ class CardServiceTest {
 
         design = new CardDesign();
         design.setMetadata(RequestIdentity.metadata(DESIGN));
-        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", "alice", CREATED_AT,
-            "alice", CREATED_AT));
+        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", new CardDesign.Usages(true, false, false),
+            null, true, false, 1L, 180L, "alice", CREATED_AT, "alice", CREATED_AT));
         org.mockito.Mockito.doAnswer(invocation -> Mono.fromSupplier(() -> copy(design, CardDesign.class)))
             .when(stock).requireDesign(INSTANCE, DESIGN);
-        batch = new CardBatch();
-        batch.setMetadata(RequestIdentity.metadata(BATCH));
-        batch.getMetadata().setVersion(1L);
-        batch.setSpec(new CardBatch.Spec(INSTANCE, DESIGN, "首批", 200, 180,
-            "alice", CREATED_AT, "alice", CREATED_AT));
-        doReturn(Mono.just(batch)).when(stock).requireBatch(INSTANCE, BATCH);
         org.mockito.Mockito.doAnswer(invocation -> Mono.fromSupplier(() -> inventory(180)))
-            .when(stock).inventory(any(CardBatch.class));
+            .when(stock).inventory(any(CardDesign.class));
         qsos.put(QSO, qso(INSTANCE, QSO, "BG4ABC/P"));
 
         when(client.fetch(eq(Card.class), anyString())).thenAnswer(invocation -> Mono.defer(() -> {
@@ -148,7 +141,6 @@ class CardServiceTest {
         var command = plannedRequest();
         qsos.get(QSO).getMetadata().setVersion(0L);
         design.getMetadata().setVersion(0L);
-        batch.getMetadata().setVersion(0L);
 
         var result = service.createPlanned(alice, INSTANCE, command).block();
 
@@ -172,8 +164,8 @@ class CardServiceTest {
 
     @Test
     void plannedCardWithMissingFrozenRevisionDoesNotTreatMissingCurrentRevisionAsEqual() {
-        var command = new CardModels.PlannedCard(UUID.randomUUID().toString(), BATCH, List.of(QSO),
-            new HashMap<>(), null, null);
+        var command = new CardModels.PlannedCard(UUID.randomUUID().toString(), DESIGN, List.of(QSO),
+            new HashMap<>(), null);
         assertThatThrownBy(() -> service.createPlanned(alice, INSTANCE, command).block())
             .isInstanceOf(ResponseStatusException.class).hasMessageContaining("须重新预览");
         assertThat(cards).isEmpty();
@@ -193,7 +185,6 @@ class CardServiceTest {
         qsos.get(QSO).setBusinessRevision(UUID.randomUUID().toString());
         qsos.get(QSO).setDeleted(true);
         design.setBusinessRevision(UUID.randomUUID().toString());
-        batch.setBusinessRevision(UUID.randomUUID().toString());
         successfulAudit();
 
         var recovered = service.createPlanned(alice, INSTANCE, command).block();
@@ -220,9 +211,8 @@ class CardServiceTest {
     private CardModels.PlannedCard plannedRequest() {
         qsos.get(QSO).setBusinessRevision(UUID.randomUUID().toString());
         design.setBusinessRevision(UUID.randomUUID().toString());
-        batch.setBusinessRevision(UUID.randomUUID().toString());
-        return new CardModels.PlannedCard(UUID.randomUUID().toString(), BATCH, List.of(QSO),
-            Map.of(QSO, qsos.get(QSO).getBusinessRevision()), design.getBusinessRevision(), batch.getBusinessRevision());
+        return new CardModels.PlannedCard(UUID.randomUUID().toString(), DESIGN, List.of(QSO),
+            Map.of(QSO, qsos.get(QSO).getBusinessRevision()), design.getBusinessRevision());
     }
 
     @Test
@@ -237,27 +227,66 @@ class CardServiceTest {
         assertThat(service.get(alice, INSTANCE, created.cardId()).block()).isEqualTo(created);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"manual", "planned"})
+    void suppressedQsoRejectsNewCardWithoutConsumingStockOrChangingSource(String entry) {
+        var planned = plannedRequest();
+        qsos.get(QSO).setCardSuppressed(true);
+        var before = JsonUtils.objectToJson(qsos.get(QSO));
+
+        assertThatThrownBy(() -> {
+            if (entry.equals("planned")) { service.createPlanned(alice, INSTANCE, planned).block(); }
+            else { service.create(alice, INSTANCE, request()).block(); }
+        }).isInstanceOfSatisfying(CardCreationConflict.class, error -> {
+            assertThat(error.reasonCode()).isEqualTo(CardCreationConflict.Reason.QSO_UNAVAILABLE);
+            assertThat(error.getReason()).contains("暂不发卡");
+        });
+
+        assertThat(cards).isEmpty();
+        assertThat(events).isEmpty();
+        assertThat(JsonUtils.objectToJson(qsos.get(QSO))).isEqualTo(before);
+        verify(client, never()).create(any(Card.class));
+        verify(client, never()).update(any(Qso.class));
+        verify(client, never()).update(any(CardDesign.class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"manual", "planned"})
+    void savedCardReplaysAfterQsoSuppressionWithoutCreatingAnotherCard(String entry) {
+        var manual = request();
+        var planned = plannedRequest();
+        var original = entry.equals("planned")
+            ? service.createPlanned(alice, INSTANCE, planned).block()
+            : service.create(alice, INSTANCE, manual).block();
+        qsos.get(QSO).setCardSuppressed(true);
+        var stored = JsonUtils.objectToJson(cards);
+        var creationEvents = events.values().stream().filter(event -> event.action().equals("CREATE")).toList();
+
+        var replay = entry.equals("planned")
+            ? service.createPlanned(alice, INSTANCE, planned).block()
+            : service.create(alice, INSTANCE, manual).block();
+
+        assertThat(replay).isEqualTo(original);
+        assertThat(cards).hasSize(1);
+        assertThat(JsonUtils.objectToJson(cards)).isEqualTo(stored);
+        assertThat(events.values().stream().filter(event -> event.action().equals("CREATE")).toList())
+            .isEqualTo(creationEvents);
+        verify(client, org.mockito.Mockito.times(1)).create(any(Card.class));
+    }
+
     @Test
     void newQslCardRejectsDisabledDeletedAndEyeballOnlyStock() {
         var originalDesign = design.getSpec();
-        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", CardDesign.Purpose.EYEBALL,
-            null, true, false, "alice", CREATED_AT, "alice", CREATED_AT));
+        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", new CardDesign.Usages(false, true, true),
+            null, true, false, 1L, 180L, "alice", CREATED_AT, "alice", CREATED_AT));
         assertStatus(409, () -> service.create(alice, INSTANCE, request()).block());
-        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", CardDesign.Purpose.QSL,
-            null, false, false, "alice", CREATED_AT, "alice", CREATED_AT));
+        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", new CardDesign.Usages(true, false, false),
+            null, false, false, 1L, 180L, "alice", CREATED_AT, "alice", CREATED_AT));
         assertStatus(409, () -> service.create(alice, INSTANCE, request()).block());
-        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", CardDesign.Purpose.QSL,
-            null, true, true, "alice", CREATED_AT, "alice", CREATED_AT));
+        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", new CardDesign.Usages(true, false, false),
+            null, true, true, 1L, 180L, "alice", CREATED_AT, "alice", CREATED_AT));
         assertStatus(409, () -> service.create(alice, INSTANCE, request()).block());
         design.setSpec(originalDesign);
-        var oldBatch = batch.getSpec();
-        batch.setSpec(new CardBatch.Spec(INSTANCE, DESIGN, "首批", 200, 180,
-            false, false, "alice", CREATED_AT, "alice", CREATED_AT));
-        assertStatus(409, () -> service.create(alice, INSTANCE, request()).block());
-        batch.setSpec(new CardBatch.Spec(INSTANCE, DESIGN, "首批", 200, 180,
-            true, true, "alice", CREATED_AT, "alice", CREATED_AT));
-        assertStatus(409, () -> service.create(alice, INSTANCE, request()).block());
-        batch.setSpec(oldBatch);
         assertThat(service.create(alice, INSTANCE, request()).block()).isNotNull();
         assertThat(cards).hasSize(1);
     }
@@ -287,15 +316,15 @@ class CardServiceTest {
 
     @Test
     void multiQsoCardChecksAllPreviewsAndPreservesBothSnapshotsOnReleaseAndRetry() {
-        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", CardDesign.Purpose.QSL,
-            null, true, false, 2L, "alice", CREATED_AT, "alice", CREATED_AT));
+        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", new CardDesign.Usages(true, false, false),
+            null, true, false, 2L, 180L, "alice", CREATED_AT, "alice", CREATED_AT));
         design.getMetadata().setVersion(7L);
         qsos.put("qso-b", qso(INSTANCE, "qso-b", "bg4abc/p "));
         qsos.get(QSO).getMetadata().setVersion(5L);
         qsos.get("qso-b").getMetadata().setVersion(5L);
         when(client.countBy(eq(Card.class), any(ListOptions.class))).thenReturn(Mono.just(0L));
-        var request = new CardModels.CreateCard(UUID.randomUUID().toString(), BATCH,
-            List.of(QSO, "qso-b"), Map.of(QSO, 5L, "qso-b", 5L), 7L, 1L);
+        var request = new CardModels.CreateCard(UUID.randomUUID().toString(), DESIGN,
+            List.of(QSO, "qso-b"), Map.of(QSO, 5L, "qso-b", 5L), 7L);
 
         var created = service.create(alice, INSTANCE, request).block();
 
@@ -304,8 +333,8 @@ class CardServiceTest {
         assertThat(created.qsoSnapshots().get(1).call()).isEqualTo("bg4abc/p ");
         assertThat(created.currentQsoIds()).containsExactlyInAnyOrder(QSO, "qso-b");
         qsos.get(QSO).getMetadata().setVersion(6L);
-        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", CardDesign.Purpose.QSL,
-            null, true, false, 1L, "alice", CREATED_AT, "alice", CREATED_AT));
+        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", new CardDesign.Usages(true, false, false),
+            null, true, false, 1L, 180L, "alice", CREATED_AT, "alice", CREATED_AT));
         design.getMetadata().setVersion(8L);
         assertThat(service.create(alice, INSTANCE, request).block()).isEqualTo(created);
         var released = service.release(alice, INSTANCE, created.cardId(),
@@ -315,10 +344,10 @@ class CardServiceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"deleted", "version", "occupied"})
+    @ValueSource(strings = {"deleted", "version", "occupied", "suppressed"})
     void unavailableSecondQsoRejectsTheWholeCardWithoutSavingTheFirstSnapshot(String failure) {
-        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", CardDesign.Purpose.QSL,
-            null, true, false, 2L, "alice", CREATED_AT, "alice", CREATED_AT));
+        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", new CardDesign.Usages(true, false, false),
+            null, true, false, 2L, 180L, "alice", CREATED_AT, "alice", CREATED_AT));
         qsos.put("qso-b", qso(INSTANCE, "qso-b", "BG4ABC/P"));
         qsos.get(QSO).getMetadata().setVersion(5L);
         qsos.get("qso-b").getMetadata().setVersion(5L);
@@ -326,6 +355,8 @@ class CardServiceTest {
         var expectedReason = CardCreationConflict.Reason.QSO_UNAVAILABLE;
         if (failure.equals("deleted")) {
             qsos.get("qso-b").setDeleted(true);
+        } else if (failure.equals("suppressed")) {
+            qsos.get("qso-b").setCardSuppressed(true);
         } else if (failure.equals("version")) {
             qsos.get("qso-b").getMetadata().setVersion(6L);
             expectedReason = CardCreationConflict.Reason.QSO_CHANGED;
@@ -333,8 +364,8 @@ class CardServiceTest {
             when(client.countBy(eq(Card.class), any(ListOptions.class)))
                 .thenReturn(Mono.just(0L), Mono.just(1L));
         }
-        var command = new CardModels.CreateCard(UUID.randomUUID().toString(), BATCH,
-            List.of(QSO, "qso-b"), Map.of(QSO, 5L, "qso-b", 5L), null, null);
+        var command = new CardModels.CreateCard(UUID.randomUUID().toString(), DESIGN,
+            List.of(QSO, "qso-b"), Map.of(QSO, 5L, "qso-b", 5L), null);
         var reason = expectedReason;
 
         assertThatThrownBy(() -> service.create(alice, INSTANCE, command).block())
@@ -349,10 +380,10 @@ class CardServiceTest {
 
     @Test
     void multiQsoReleaseAuditFailureClearsAllRelationsAndRecoveryKeepsOneReleaseReceipt() {
-        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", CardDesign.Purpose.QSL,
-            null, true, false, 2L, "alice", CREATED_AT, "alice", CREATED_AT));
+        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", new CardDesign.Usages(true, false, false),
+            null, true, false, 2L, 180L, "alice", CREATED_AT, "alice", CREATED_AT));
         qsos.put("qso-b", qso(INSTANCE, "qso-b", "BG4ABC/P"));
-        var command = new CardModels.CreateCard(UUID.randomUUID().toString(), BATCH,
+        var command = new CardModels.CreateCard(UUID.randomUUID().toString(), DESIGN,
             List.of(QSO, "qso-b"));
         var created = service.create(alice, INSTANCE, command).block();
         var releaseCommand = new CardModels.ChangeCard(created.version());
@@ -381,7 +412,7 @@ class CardServiceTest {
         assertThat(events.get(pendingEvent.id())).isEqualTo(pendingEvent);
         assertThat(events.values().stream().filter(event -> event.action().equals("RELEASE"))).hasSize(1);
         var replacement = recovered.create(alice, INSTANCE, new CardModels.CreateCard(
-            UUID.randomUUID().toString(), BATCH, List.of(QSO, "qso-b"))).block();
+            UUID.randomUUID().toString(), DESIGN, List.of(QSO, "qso-b"))).block();
         assertThat(replacement.currentQsoIds()).containsExactlyInAnyOrder(QSO, "qso-b");
         assertThat(cards.values().stream().filter(card -> !card.getSpec().released())).hasSize(1);
         assertThat(recovered.create(alice, INSTANCE, command).block()).isEqualTo(complete);
@@ -392,13 +423,13 @@ class CardServiceTest {
     void multiQsoCardRejectsOverCapacityAndMismatchedFullCallsignWithoutSaving() {
         qsos.put("qso-b", qso(INSTANCE, "qso-b", "BG4ABC/P"));
         when(client.countBy(eq(Card.class), any(ListOptions.class))).thenReturn(Mono.just(0L));
-        var request = new CardModels.CreateCard(UUID.randomUUID().toString(), BATCH,
+        var request = new CardModels.CreateCard(UUID.randomUUID().toString(), DESIGN,
             List.of(QSO, "qso-b"));
         assertThatThrownBy(() -> service.create(alice, INSTANCE, request).block())
             .isInstanceOfSatisfying(CardCreationConflict.class, error ->
                 assertThat(error.reasonCode()).isEqualTo(CardCreationConflict.Reason.STOCK_UNAVAILABLE));
-        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", CardDesign.Purpose.QSL,
-            null, true, false, 2L, "alice", CREATED_AT, "alice", CREATED_AT));
+        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", new CardDesign.Usages(true, false, false),
+            null, true, false, 2L, 180L, "alice", CREATED_AT, "alice", CREATED_AT));
         qsos.put("qso-b", qso(INSTANCE, "qso-b", "BG4ABC/MM"));
         assertThatThrownBy(() -> service.create(alice, INSTANCE, request).block())
             .isInstanceOfSatisfying(CardCreationConflict.class, error ->
@@ -408,8 +439,8 @@ class CardServiceTest {
 
     @Test
     void cardCreationVersionMismatchHasStableReasonBeforeAnyWrite() {
-        var request = new CardModels.CreateCard(UUID.randomUUID().toString(), BATCH,
-            List.of(QSO), Map.of(QSO, 3L), null, batch.getMetadata().getVersion());
+        var request = new CardModels.CreateCard(UUID.randomUUID().toString(), DESIGN,
+            List.of(QSO), Map.of(QSO, 3L), null);
         qsos.get(QSO).getMetadata().setVersion(4L);
         assertThatThrownBy(() -> service.create(alice, INSTANCE, request).block())
             .isInstanceOfSatisfying(CardCreationConflict.class, error ->
@@ -431,12 +462,12 @@ class CardServiceTest {
 
     @Test
     void multiQsoSnapshotEditChangesOnlySelectedSnapshotAndKeepsAssociation() {
-        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", CardDesign.Purpose.QSL,
-            null, true, false, 2L, "alice", CREATED_AT, "alice", CREATED_AT));
+        design.setSpec(new CardDesign.Spec(INSTANCE, "测试卡款", new CardDesign.Usages(true, false, false),
+            null, true, false, 2L, 180L, "alice", CREATED_AT, "alice", CREATED_AT));
         qsos.put("qso-b", qso(INSTANCE, "qso-b", "BG4ABC/P"));
         when(client.countBy(eq(Card.class), any(ListOptions.class))).thenReturn(Mono.just(0L));
         var created = service.create(alice, INSTANCE, new CardModels.CreateCard(
-            UUID.randomUUID().toString(), BATCH, List.of(QSO, "qso-b"))).block();
+            UUID.randomUUID().toString(), DESIGN, List.of(QSO, "qso-b"))).block();
         var originalQso = copy(qsos.get("qso-b"), Qso.class);
 
         assertStatus(409, () -> service.edit(alice, INSTANCE, created.cardId(),
@@ -536,13 +567,12 @@ class CardServiceTest {
         assertThat(snapshot.txPwr()).isNull();
         assertThat(service.get(alice, INSTANCE, created.cardId()).block()).isEqualTo(edited);
         assertThat(qsos.get(QSO)).usingRecursiveComparison().isEqualTo(changedSource);
-        assertThat(edited.batchId()).isEqualTo(created.batchId());
         assertThat(edited.currentQsoIds()).isEqualTo(created.currentQsoIds());
         assertThat(edited.createdAt()).isEqualTo(created.createdAt());
         assertThat(lastEvent(created.cardId(), "MANUAL_UPDATE").changes()).containsExactly(
             new AuditEvent.Change("qsoSnapshots[" + QSO + "].stationCallsign", "BI1KBU/P", "BI1KBU/M"));
         verify(client, never()).update(any(Qso.class));
-        verify(client, never()).update(any(CardBatch.class));
+        verify(client, never()).update(any(CardDesign.class));
     }
 
     @ParameterizedTest
@@ -608,11 +638,10 @@ class CardServiceTest {
         assertThat(snapshot.address()).isNull();
         assertThat(qsos.get(QSO)).usingRecursiveComparison().isEqualTo(originalQso);
         assertThat(edited.stage()).isEqualTo(created.stage());
-        assertThat(edited.batchId()).isEqualTo(created.batchId());
         assertThat(edited.currentQsoIds()).isEqualTo(created.currentQsoIds());
         assertThat(edited.createdAt()).isEqualTo(created.createdAt());
         verify(client, never()).update(any(Qso.class));
-        verify(client, never()).update(any(CardBatch.class));
+        verify(client, never()).update(any(CardDesign.class));
     }
 
     @ParameterizedTest
@@ -717,7 +746,6 @@ class CardServiceTest {
         assertThat(editedSnapshot.activityId()).isEqualTo(originalSnapshot.activityId());
         assertThat(edited.callsignId()).isEqualTo(created.callsignId());
         assertThat(edited.cardDesignId()).isEqualTo(created.cardDesignId());
-        assertThat(edited.batchId()).isEqualTo(created.batchId());
         assertThat(edited.currentQsoIds()).isEqualTo(created.currentQsoIds());
         assertThat(edited.createdAt()).isEqualTo(created.createdAt());
         assertThat(edited.createdBy()).isEqualTo(created.createdBy());
@@ -726,7 +754,7 @@ class CardServiceTest {
             new AuditEvent.Change("qsoSnapshots[" + QSO + "].commentIntl", "国际备注", "卡片专用国际备注"),
             new AuditEvent.Change("qsoSnapshots[" + QSO + "].myAntennaLength", "12.5", "13.75"));
         verify(client, never()).update(any(Qso.class));
-        verify(client, never()).update(any(CardBatch.class));
+        verify(client, never()).update(any(CardDesign.class));
     }
 
     @Test
@@ -734,16 +762,16 @@ class CardServiceTest {
         var request = request();
         var original = service.create(alice, INSTANCE, request).block();
         qsos.put(QSO, qso(INSTANCE, QSO, "BG5XYZ"));
-        design.setSpec(new CardDesign.Spec(INSTANCE, "新卡款名称", "alice", CREATED_AT,
-            "alice", CREATED_AT.plusSeconds(60)));
+        design.setSpec(new CardDesign.Spec(INSTANCE, "新卡款名称", new CardDesign.Usages(true, false, false),
+            null, true, false, 1L, 180L, "alice", CREATED_AT, "alice", CREATED_AT.plusSeconds(60)));
 
         assertThat(service.create(alice, INSTANCE, request).block()).isEqualTo(original);
         assertThat(service.get(alice, INSTANCE, original.cardId()).block()).isEqualTo(original);
         assertThat(cards).hasSize(1);
         assertStatus(409, () -> service.create(alice, INSTANCE,
-            new CardModels.CreateCard(request.requestId(), "another-batch", List.of(QSO))).block());
+            new CardModels.CreateCard(request.requestId(), "another-design", List.of(QSO))).block());
         assertStatus(409, () -> service.create(alice, INSTANCE,
-            new CardModels.CreateCard(request.requestId(), BATCH, List.of("another-qso"))).block());
+            new CardModels.CreateCard(request.requestId(), DESIGN, List.of("another-qso"))).block());
     }
 
     @Test
@@ -834,22 +862,22 @@ class CardServiceTest {
     }
 
     @Test
-    void foreignQsoBatchAndCardCannotEnterCurrentInstance() {
+    void foreignQsoDesignAndCardCannotEnterCurrentInstance() {
         qsos.put("foreign-qso", qso("instance-b", "foreign-qso", "BG4ABC/P"));
         assertStatus(404, () -> service.create(alice, INSTANCE,
-            new CardModels.CreateCard(UUID.randomUUID().toString(), BATCH,
+            new CardModels.CreateCard(UUID.randomUUID().toString(), DESIGN,
                 List.of("foreign-qso"))).block());
-        doReturn(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "当前实例中不存在此批次")))
-            .when(stock).requireBatch(INSTANCE, "foreign-batch");
+        doReturn(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "当前实例中不存在此卡款")))
+            .when(stock).requireDesign(INSTANCE, "foreign-design");
         assertStatus(404, () -> service.create(alice, INSTANCE,
-            new CardModels.CreateCard(UUID.randomUUID().toString(), "foreign-batch",
+            new CardModels.CreateCard(UUID.randomUUID().toString(), "foreign-design",
                 List.of(QSO))).block());
         verify(client, never()).create(any(Card.class));
 
         var foreign = new Card();
         foreign.setMetadata(RequestIdentity.metadata("foreign-card"));
         foreign.getMetadata().setVersion(1L);
-        foreign.setSpec(new Card.Spec("instance-b", DESIGN, BATCH, "他人卡款",
+        foreign.setSpec(new Card.Spec("instance-b", DESIGN, "他人卡款",
             List.of(new Card.QsoSnapshot("foreign-qso", "activity-b",
                 qsos.get("foreign-qso").getSpec().fields(), null)), Card.Stage.CREATION, false,
             false, null, null, "bob", CREATED_AT, "bob", CREATED_AT));
@@ -883,10 +911,10 @@ class CardServiceTest {
     }
 
     @Test
-    void zeroOrNegativeAvailableStockRejectsCreateWithoutUsingReserveQuantity() {
-        doReturn(Mono.just(inventory(0))).when(stock).inventory(any(CardBatch.class));
+    void zeroOrNegativeAvailableStockRejectsCreate() {
+        doReturn(Mono.just(inventory(0))).when(stock).inventory(any(CardDesign.class));
         assertStatus(409, () -> service.create(alice, INSTANCE, request()).block());
-        doReturn(Mono.just(inventory(-1))).when(stock).inventory(any(CardBatch.class));
+        doReturn(Mono.just(inventory(-1))).when(stock).inventory(any(CardDesign.class));
         assertStatus(409, () -> service.create(alice, INSTANCE, request()).block());
         verify(client, never()).create(any(Card.class));
     }
@@ -904,7 +932,7 @@ class CardServiceTest {
     @Test
     void inventoryFailureCannotBecomeZeroOccupancyOrCreateSuccess() {
         doReturn(Mono.error(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "库存统计不可用")))
-            .when(stock).inventory(any(CardBatch.class));
+            .when(stock).inventory(any(CardDesign.class));
 
         assertStatus(503, () -> service.create(alice, INSTANCE, request()).block());
         verify(client, never()).create(any(Card.class));
@@ -1003,7 +1031,7 @@ class CardServiceTest {
         assertThat(creation.resource()).isEqualTo("Card");
         assertThat(creation.objectId()).isEqualTo(created.cardId());
         assertThat(creation.action()).isEqualTo("CREATE");
-        assertThat(creation.changes()).contains(new AuditEvent.Change("batchId", null, BATCH));
+        assertThat(creation.changes()).contains(new AuditEvent.Change("cardDesignId", null, DESIGN));
         assertThat(created.auditPending()).isFalse();
         assertThat(created.updatedAt()).isEqualTo(created.createdAt());
 
@@ -1219,9 +1247,8 @@ class CardServiceTest {
         assertThat(cards.get(original.cardId()).currentQsoIds()).isEmpty();
         assertStatus(409, () -> service.create(alice, INSTANCE, request()).block());
         design.setPendingAudit(null);
-        batch.setPendingAudit(pending);
-        assertStatus(409, () -> service.create(alice, INSTANCE, request()).block());
-        assertThat(cards).hasSize(1);
+        assertThat(service.create(alice, INSTANCE, request()).block()).isNotNull();
+        assertThat(cards).hasSize(2);
     }
 
     @Test
@@ -1246,7 +1273,6 @@ class CardServiceTest {
         assertThat(snapshot.address()).isNull();
         assertThat(edited.callsignId()).isEqualTo(original.callsignId());
         assertThat(edited.cardDesignId()).isEqualTo(original.cardDesignId());
-        assertThat(edited.batchId()).isEqualTo(original.batchId());
         assertThat(edited.designName()).isEqualTo(original.designName());
         assertThat(edited.image()).isEqualTo(original.image());
         assertThat(edited.createdBy()).isEqualTo(original.createdBy());
@@ -1596,6 +1622,199 @@ class CardServiceTest {
         assertThat(cards.get(made.cardId()).getMetadata().getVersion()).isEqualTo(made.version());
     }
 
+    private CardModels.CardView postalCard() {
+        var created = service.create(alice, INSTANCE, request()).block();
+        var made = service.complete(alice, INSTANCE, created.cardId(),
+            new CardModels.CompleteCard(created.version(), Card.ProductionMethod.HANDWRITTEN)).block();
+        cards.get(made.cardId()).setPostalDelivery(new Card.PostalDelivery(null, null, List.of()));
+        return service.get(alice, INSTANCE, made.cardId()).block();
+    }
+
+    @Test
+    void anUnconfirmedPostalCardCannotBeVoidedOrPackedAndIsNeverShownAsUnpacked() {
+        var made = postalCard();
+        var actions = service.actions(alice, INSTANCE, made.cardId()).block();
+        assertThat(actions.allowed()).contains("CONFIRM_POSTAL_RECEIPT", "RECALL_POSTAL_DELIVERY")
+            .doesNotContain("VOID", "PACK", "RELEASE", "CANCEL_POSTAL_RECALL");
+        assertStatus(409, () -> service.voidCard(alice, INSTANCE, made.cardId(),
+            new CardModels.VoidCard(made.version(), "不能绕过在途事实")).block());
+        assertStatus(409, () -> new com.bi1kbu.qsl.parcel.CardPacking(client)
+            .requirePackable(INSTANCE, made.cardId(), made.version(), "BG4ABC").block());
+        when(client.listAll(eq(Card.class), any(ListOptions.class), any(Sort.class)))
+            .thenAnswer(call -> Flux.fromIterable(cards.values()));
+        assertThat(service.list(alice, INSTANCE, CardQuery.of(null, null, null, "DISPATCHED", 1, 20)).block().items())
+            .singleElement().satisfies(item -> assertThat(item.delivery()).isEqualTo(CardQuery.Delivery.DISPATCHED));
+        assertThat(service.list(alice, INSTANCE, CardQuery.of(null, null, null, "UNPACKED", 1, 20)).block().items()).isEmpty();
+        assertThat(service.status(alice, INSTANCE, made.cardId()).block().postalDelivery()).isEqualTo(made.postalDelivery());
+        assertThat(made.postalDelivery().dispatchedAt()).isNull();
+    }
+
+    @Test
+    void manualPostalReceiptPreservesUnknownDispatchAndCardContentAndAllowsVoidWithoutPacking() {
+        var made = postalCard();
+        var original = copy(cards.get(made.cardId()), Card.class);
+        var input = new CardModels.ConfirmPostalReceipt(UUID.randomUUID().toString(), made.version());
+        var confirmed = service.confirmPostalReceipt(alice, INSTANCE, made.cardId(), input).block();
+        assertThat(confirmed.postalDelivery().receipt().actor()).isEqualTo("alice");
+        assertThat(confirmed.postalDelivery().receipt().at()).isNotNull();
+        assertThat(confirmed.postalDelivery().dispatchedAt()).isNull();
+        assertThat(cards.get(made.cardId()).getSpec()).isEqualTo(original.getSpec());
+        assertThat(confirmed.qsoSnapshots()).isEqualTo(made.qsoSnapshots());
+        assertThat(confirmed.production()).isEqualTo(made.production());
+        assertThat(confirmed.released()).isFalse();
+        assertThat(service.confirmPostalReceipt(alice, INSTANCE, made.cardId(), input).block()).isEqualTo(confirmed);
+        assertThat(events.values().stream().filter(event -> event.action().equals("CONFIRM_POSTAL_RECEIPT"))).hasSize(1);
+        assertThat(service.actions(alice, INSTANCE, made.cardId()).block().allowed())
+            .contains("VOID").doesNotContain("PACK", "RECALL_POSTAL_DELIVERY", "CONFIRM_POSTAL_RECEIPT");
+        assertStatus(409, () -> service.recallPostalDelivery(alice, INSTANCE, made.cardId(),
+            new CardModels.RecallPostalDelivery(UUID.randomUUID().toString(), confirmed.version(), null)).block());
+        var voided = service.voidCard(alice, INSTANCE, made.cardId(), new CardModels.VoidCard(confirmed.version(), "另制补寄")).block();
+        assertThat(voided.postalDelivery()).isEqualTo(confirmed.postalDelivery());
+        assertThat(voided.released()).isFalse();
+        verify(client, never()).create(any(Parcel.class));
+        verify(client, never()).update(any(Parcel.class));
+    }
+
+    @Test
+    void actualPostalRecallAndItsCorrectionPreserveHistoryAndDoNotChangeStockOrContent() {
+        var made = postalCard();
+        var input = new CardModels.RecallPostalDelivery(UUID.randomUUID().toString(), made.version(), " 原卡已回到手中 ");
+        var recalled = service.recallPostalDelivery(alice, INSTANCE, made.cardId(), input).block();
+        assertThat(recalled.postalDelivery().recalls()).singleElement().satisfies(recall -> {
+            assertThat(recall.note()).isEqualTo("原卡已回到手中");
+            assertThat(recall.cancellation()).isNull();
+        });
+        assertThat(service.recallPostalDelivery(alice, INSTANCE, made.cardId(), input).block()).isEqualTo(recalled);
+        assertThat(recalled.qsoSnapshots()).isEqualTo(made.qsoSnapshots());
+        assertThat(recalled.production()).isEqualTo(made.production());
+        assertThat(service.actions(alice, INSTANCE, made.cardId()).block().allowed())
+            .contains("PACK", "VOID", "CANCEL_POSTAL_RECALL").doesNotContain("RECALL_POSTAL_DELIVERY");
+        new com.bi1kbu.qsl.parcel.CardPacking(client).requirePackable(INSTANCE, made.cardId(), recalled.version(), "BG4ABC").block();
+        var cancellation = new CardModels.CancelPostalRecall(UUID.randomUUID().toString(), recalled.version(), input.requestId(), "登记错误");
+        var corrected = service.cancelPostalRecall(alice, INSTANCE, made.cardId(), cancellation).block();
+        assertThat(service.cancelPostalRecall(alice, INSTANCE, made.cardId(), cancellation).block()).isEqualTo(corrected);
+        assertThat(corrected.postalDelivery().recalls()).singleElement().satisfies(recall -> {
+            assertThat(recall.requestId()).isEqualTo(input.requestId());
+            assertThat(recall.cancellation().reason()).isEqualTo("登记错误");
+        });
+        assertThat(corrected.released()).isFalse();
+        assertThat(corrected.currentQsoIds()).containsExactly(QSO);
+        assertThat(service.actions(alice, INSTANCE, made.cardId()).block().allowed())
+            .contains("RECALL_POSTAL_DELIVERY").doesNotContain("PACK", "VOID", "CANCEL_POSTAL_RECALL");
+        assertThat(CardDelivery.current(cards.get(made.cardId()), null)).isEqualTo(CardQuery.Delivery.DISPATCHED);
+    }
+
+    @Test
+    void aLaterParcelEvenAfterRemovalPermanentlyPreventsCancellingOriginalRecall() {
+        var made = postalCard();
+        var recall = new CardModels.RecallPostalDelivery(UUID.randomUUID().toString(), made.version(), null);
+        var recalled = service.recallPostalDelivery(alice, INSTANCE, made.cardId(), recall).block();
+        var parcel = new Parcel();
+        parcel.setMetadata(RequestIdentity.metadata("later-parcel"));
+        parcel.setSpec(new Parcel.Spec(null, "later", List.of(new Parcel.ConfirmationGroup("group", INSTANCE,
+            "BI1KBU", "BG4ABC", List.of(), "token", null)), null, "alice", CREATED_AT, "alice", CREATED_AT));
+        parcel.setAssignments(List.of(new Parcel.Assignment(made.cardId(), "group")));
+        var historyOptions = ListOptions.builder().andQuery(run.halo.app.extension.index.query.Queries.equal("allCardIds", made.cardId())).build();
+        when(client.listAll(eq(Parcel.class), eq(historyOptions), any(Sort.class))).thenReturn(Flux.just(parcel));
+        var command = new CardModels.CancelPostalRecall(UUID.randomUUID().toString(), recalled.version(), recall.requestId(), "不能抹掉重寄历史");
+        assertStatus(409, () -> service.cancelPostalRecall(alice, INSTANCE, made.cardId(), command).block());
+        assertThat(service.actions(alice, INSTANCE, made.cardId()).block().allowed()).doesNotContain("CANCEL_POSTAL_RECALL");
+        assertThat(cards.get(made.cardId()).getPostalDelivery().activeRecall()).isNotNull();
+        when(client.listAll(eq(Parcel.class), eq(historyOptions), any(Sort.class)))
+            .thenReturn(Flux.error(new IllegalStateException("index unavailable")));
+        assertStatus(503, () -> service.cancelPostalRecall(alice, INSTANCE, made.cardId(), command).block());
+        assertStatus(503, () -> service.actions(alice, INSTANCE, made.cardId()).block());
+    }
+
+    @Test
+    void lateOriginalReceiptDoesNotConfirmTheNewParcelOrUndoActualRecall() {
+        var made = postalCard();
+        var recall = new CardModels.RecallPostalDelivery(UUID.randomUUID().toString(), made.version(), null);
+        var recalled = service.recallPostalDelivery(alice, INSTANCE, made.cardId(), recall).block();
+        var parcel = new Parcel();
+        parcel.setMetadata(RequestIdentity.metadata("later-parcel"));
+        parcel.setSpec(new Parcel.Spec(null, "later", List.of(new Parcel.ConfirmationGroup("group", INSTANCE,
+            "BI1KBU", "BG4ABC", List.of(made.cardId()), "token", null)),
+            new Parcel.Dispatch("POST", null, "alice", CREATED_AT), "alice", CREATED_AT, "alice", CREATED_AT));
+        when(client.listAll(eq(Parcel.class), any(ListOptions.class), any(Sort.class))).thenReturn(Flux.just(parcel));
+        var confirmed = service.confirmPostalReceipt(alice, INSTANCE, made.cardId(),
+            new CardModels.ConfirmPostalReceipt(UUID.randomUUID().toString(), recalled.version())).block();
+        assertThat(confirmed.postalDelivery().receipt()).isNotNull();
+        assertThat(confirmed.postalDelivery().recalls().getFirst().cancellation()).isNull();
+        assertThat(parcel.getSpec().groups().getFirst().receipt()).isNull();
+        assertThat(CardDelivery.current(cards.get(made.cardId()), CardQuery.Delivery.DISPATCHED)).isEqualTo(CardQuery.Delivery.DISPATCHED);
+        verify(client, never()).update(any(Parcel.class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"confirm", "recall", "cancel"})
+    void postalActionAuditFailureCanResumeAfterServiceRecreationWithoutRepeatingFacts(String action) {
+        var made = postalCard();
+        String priorRecall = UUID.randomUUID().toString();
+        if (action.equals("cancel")) {
+            made = service.recallPostalDelivery(alice, INSTANCE, made.cardId(),
+                new CardModels.RecallPostalDelivery(priorRecall, made.version(), null)).block();
+        }
+        String cardId = made.cardId();
+        Long version = made.version();
+        String requestId = UUID.randomUUID().toString();
+        java.util.function.Function<CardService, Mono<CardModels.CardView>> command = worker -> switch (action) {
+            case "confirm" -> worker.confirmPostalReceipt(alice, INSTANCE, cardId, new CardModels.ConfirmPostalReceipt(requestId, version));
+            case "recall" -> worker.recallPostalDelivery(alice, INSTANCE, cardId, new CardModels.RecallPostalDelivery(requestId, version, "原备注"));
+            case "cancel" -> worker.cancelPostalRecall(alice, INSTANCE, cardId, new CardModels.CancelPostalRecall(requestId, version, priorRecall, "原原因"));
+            default -> throw new AssertionError(action);
+        };
+        when(audit.append(any())).thenReturn(Mono.error(new IllegalStateException("audit unavailable")));
+        assertStatus(503, () -> command.apply(service).block());
+        var saved = copy(cards.get(cardId), Card.class);
+        assertThat(saved.getPendingAudit()).isNotNull();
+        assertThat(service.actions(alice, INSTANCE, cardId).block().allowed()).isEmpty();
+        assertThat(CardDelivery.current(saved, null)).isEqualTo(CardQuery.Delivery.OPERATION_PENDING);
+        successfulAudit();
+        var completed = command.apply(serviceAfterIndexRebuild()).block();
+        assertThat(completed.auditPending()).isFalse();
+        assertThat(cards.get(cardId).getPostalDelivery()).isEqualTo(saved.getPostalDelivery());
+        assertThat(cards.get(cardId).getSpec()).isEqualTo(saved.getSpec());
+        assertThat(events.get(saved.getPendingAudit().id())).isEqualTo(saved.getPendingAudit());
+    }
+
+    @Test
+    void postalCommandsRequireCurrentAuthorityIdentityVersionAndOriginalShipment() {
+        var made = postalCard();
+        var confirm = new CardModels.ConfirmPostalReceipt(UUID.randomUUID().toString(), made.version());
+        assertStatus(400, () -> service.confirmPostalReceipt(alice, INSTANCE, made.cardId(), new CardModels.ConfirmPostalReceipt("not-uuid", made.version())).block());
+        assertStatus(400, () -> service.confirmPostalReceipt(alice, INSTANCE, made.cardId(), new CardModels.ConfirmPostalReceipt(confirm.requestId(), null)).block());
+        assertStatus(409, () -> service.confirmPostalReceipt(alice, INSTANCE, made.cardId(), new CardModels.ConfirmPostalReceipt(confirm.requestId(), 0L)).block());
+        doReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "管理权限必需"))).when(callsigns).requireCardManagement(alice, INSTANCE);
+        assertStatus(403, () -> service.confirmPostalReceipt(alice, INSTANCE, made.cardId(), confirm).block());
+        var recall = new CardModels.RecallPostalDelivery(UUID.randomUUID().toString(), made.version(), null);
+        var recalled = service.recallPostalDelivery(alice, INSTANCE, made.cardId(), recall).block();
+        assertStatus(403, () -> service.cancelPostalRecall(alice, INSTANCE, made.cardId(),
+            new CardModels.CancelPostalRecall(UUID.randomUUID().toString(), recalled.version(), recall.requestId(), "错误")).block());
+        doReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "操作权限必需"))).when(callsigns).requireCardContinuation(alice, INSTANCE);
+        assertStatus(403, () -> service.recallPostalDelivery(alice, INSTANCE, made.cardId(), recall).block());
+    }
+
+    @Test
+    void postalRequestReplayCannotChangeCommandOrActOnAnotherInstance() {
+        var made = postalCard();
+        var recall = new CardModels.RecallPostalDelivery(UUID.randomUUID().toString(), made.version(), "原备注");
+        var recalled = service.recallPostalDelivery(alice, INSTANCE, made.cardId(), recall).block();
+        assertStatus(409, () -> service.recallPostalDelivery(alice, INSTANCE, made.cardId(),
+            new CardModels.RecallPostalDelivery(recall.requestId(), recall.version(), "另一备注")).block());
+        assertStatus(409, () -> service.confirmPostalReceipt(alice, INSTANCE, made.cardId(),
+            new CardModels.ConfirmPostalReceipt(recall.requestId(), recalled.version())).block());
+        assertStatus(400, () -> service.cancelPostalRecall(alice, INSTANCE, made.cardId(),
+            new CardModels.CancelPostalRecall(UUID.randomUUID().toString(), recalled.version(), recall.requestId(), " ")).block());
+        assertStatus(400, () -> service.cancelPostalRecall(alice, INSTANCE, made.cardId(),
+            new CardModels.CancelPostalRecall(UUID.randomUUID().toString(), recalled.version(), "not-a-recall", "原因")).block());
+        var authority = callsigns.requireCardContinuation(alice, INSTANCE);
+        doReturn(authority).when(callsigns).requireCardContinuation(alice, "other-instance");
+        assertStatus(404, () -> service.recallPostalDelivery(alice, "other-instance", made.cardId(), recall).block());
+        cards.get(made.cardId()).setPostalDelivery(null);
+        assertStatus(409, () -> service.recallPostalDelivery(alice, INSTANCE, made.cardId(), recall).block());
+    }
+
     private CardService serviceAfterIndexRebuild() {
         var restarted = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         restarted.indexesReady();
@@ -1814,9 +2033,9 @@ class CardServiceTest {
         }));
     }
 
-    private StockModels.BatchView inventory(long available) {
-        return new StockModels.BatchView(BATCH, INSTANCE, 1L, DESIGN, "首批", 200, 180,
-            180 - available, available, available < 0, "alice", CREATED_AT, "alice", CREATED_AT, false);
+    private StockModels.DesignInventory inventory(long available) {
+        return new StockModels.DesignInventory(DESIGN, 180, 180 - available, 180 - available,
+            0, 0, 0, available, Math.max(0, available), available < 0);
     }
 
     private Card persist(Card input, long version) {
@@ -1827,7 +2046,7 @@ class CardServiceTest {
     }
 
     private static CardModels.CreateCard request() {
-        return new CardModels.CreateCard(UUID.randomUUID().toString(), BATCH, List.of(QSO));
+        return new CardModels.CreateCard(UUID.randomUUID().toString(), DESIGN, List.of(QSO));
     }
 
     private static Qso qso(String callsignId, String id, String counterpart) {

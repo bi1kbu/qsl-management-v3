@@ -1,0 +1,43 @@
+{
+  "at": "2026-11-11T15:35:12.996159+00:00",
+  "version": "3.0.0-rc.31",
+  "command": "gradlew.bat build haloTestJar --offline --console=plain",
+  "result": "PASS",
+  "java": {
+    "tests": 2438,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2
+  },
+  "ui": {
+    "files": 41,
+    "tests": 261,
+    "failed": 0
+  },
+  "artifacts": [
+    {
+      "file": "qsl-management-3.0.0-rc.31.jar",
+      "sha256": "11d0e4ca0b58efecc1445b7d9786063f4d883f2c3b1db869ba48b895e5221e4f",
+      "bytes": 5317786
+    },
+    {
+      "file": "qsl-management-3.0.0-rc.31-halo-test.jar",
+      "sha256": "fde7a2f85c0848f4622e26e4032650fd6e1796e2e9c760a4925338f8419e0442",
+      "bytes": 5833153
+    }
+  ],
+  "notPerformed": [
+    "real SMTP delivery",
+    "browser visual review",
+    "rc.31 deployment and real Halo acceptance",
+    "full backup restore with new notification fields"
+  ],
+  "sourceIpPolicy": "Halo-resolved address; controlled proxy overwrites visitor forwarding headers; no public direct Halo access",
+  "nativeAddressTest": {
+    "transport": "localhost ephemeral Reactor Netty HTTP with forwarded(true)",
+    "tcpPeer": "127.0.0.1",
+    "resolvedWithXForwardedFor": "203.0.113.99",
+    "resolvedWithForwarded": "198.51.100.99",
+    "passed": true
+  }
+}

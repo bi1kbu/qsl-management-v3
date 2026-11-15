@@ -94,7 +94,7 @@ class CardDeliveryQueryTest {
             parcel("parcel-b", dispatch(), null, group("g-b", List.of("received"), true)));
 
         var result = service.list(actor, INSTANCE,
-            CardQuery.of("design-a", "batch-a", "MADE", "false", "UNPACKED", 2, 1)).block();
+            CardQuery.of("design-a", "MADE", "false", "UNPACKED", 2, 1)).block();
 
         assertThat(result.total()).isEqualTo(2);
         assertThat(result.items()).extracting(CardModels.CardListItem::cardId)
@@ -110,7 +110,7 @@ class CardDeliveryQueryTest {
             group("group-a", List.of(), false)));
 
         var result = service.list(actor, INSTANCE,
-            CardQuery.of(null, null, null, null, "OPERATION_PENDING", 1, 20)).block();
+            CardQuery.of(null, null, null, "OPERATION_PENDING", 1, 20)).block();
 
         assertThat(result.total()).isEqualTo(1);
         assertThat(result.items().getFirst().delivery()).isEqualTo(CardQuery.Delivery.OPERATION_PENDING);
@@ -126,7 +126,7 @@ class CardDeliveryQueryTest {
         when(callsigns.requireAccessible(actor, INSTANCE)).thenReturn(Mono.just(instance));
         when(callsigns.permissions(actor, instance)).thenReturn(Mono.just(permissions(false)));
         status(403, () -> service.deleted(actor, INSTANCE,
-            CardQuery.of(null, null, null, null, "UNPACKED", 1, 20)).block());
+            CardQuery.of(null, null, null, "UNPACKED", 1, 20)).block());
         verify(client, never()).listAll(eq(Parcel.class), any(ListOptions.class), any(Sort.class));
     }
 
@@ -136,22 +136,22 @@ class CardDeliveryQueryTest {
         parcels(parcel("parcel-a", null, null,
             new Parcel.ConfirmationGroup("bad", "instance-b", "S", "R", List.of("card-a"), "t", null)));
         status(503, () -> service.list(actor, INSTANCE,
-            CardQuery.of(null, null, null, null, "UNPACKED", 1, 20)).block());
+            CardQuery.of(null, null, null, "UNPACKED", 1, 20)).block());
 
         parcels(parcel("parcel-a", null, null, group("g1", List.of("card-a"), false),
             group("g2", List.of("card-a"), true)));
         status(503, () -> service.list(actor, INSTANCE,
-            CardQuery.of(null, null, null, null, "RECEIVED", 1, 20)).block());
+            CardQuery.of(null, null, null, "RECEIVED", 1, 20)).block());
 
         when(client.listAll(eq(Parcel.class), any(ListOptions.class), any(Sort.class)))
             .thenReturn(Flux.error(new IllegalStateException("index unavailable")));
         status(503, () -> service.list(actor, INSTANCE,
-            CardQuery.of(null, null, null, null, "UNPACKED", 1, 20)).block());
+            CardQuery.of(null, null, null, "UNPACKED", 1, 20)).block());
 
         when(client.listAll(eq(Card.class), any(ListOptions.class), any(Sort.class)))
             .thenReturn(Flux.error(new IllegalStateException("card index unavailable")));
         status(503, () -> service.list(actor, INSTANCE,
-            CardQuery.of(null, null, null, null, "UNPACKED", 1, 20)).block());
+            CardQuery.of(null, null, null, "UNPACKED", 1, 20)).block());
     }
 
     private void listPage(List<Card> cards) {
@@ -172,7 +172,7 @@ class CardDeliveryQueryTest {
     private static Card card(String id, boolean deleted) {
         var card = new Card();
         card.setMetadata(RequestIdentity.metadata(id));
-        card.setSpec(new Card.Spec(INSTANCE, "design-a", "batch-a", "测试卡款", List.of(),
+        card.setSpec(new Card.Spec(INSTANCE, "design-a", "测试卡款", List.of(),
             Card.Stage.MADE, false, deleted, null, null, "alice", NOW, "alice", NOW));
         return card;
     }

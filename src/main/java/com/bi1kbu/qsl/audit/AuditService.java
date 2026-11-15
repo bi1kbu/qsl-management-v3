@@ -218,7 +218,7 @@ public class AuditService {
     private Mono<Page> read(String dateText, String callsignId, String objectId, int page, int size) {
         LocalDate date = AuditQuery.date(dateText);
         AuditQuery.validatePage(page, size);
-        var query = new AuditQuery(date, date, null, null, null, null, objectId, page, size);
+        var query = new AuditQuery(date, date, null, null, null, null, objectId, page, size, null);
         return readRange(query, callsignId).map(result -> new Page(date, result.zone(), result.items(),
             result.page(), result.size(), result.total()));
     }

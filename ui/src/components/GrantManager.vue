@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   Dialog,
+  IconClose,
   Toast,
   VAlert,
   VButton,
@@ -9,8 +10,9 @@ import {
   VEntity,
   VEntityContainer,
   VEntityField,
+  VModal,
 } from '@halo-dev/components'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { writeFailure, type CallsignInstance, type RequestFailure } from '../api'
 import { grantApi, type GrantLevels, type GrantView } from '../grant-api'
 import { createSubmission } from '../submission'
@@ -32,6 +34,14 @@ const records = useScopedRequest<Awaited<ReturnType<typeof grantApi.list>>>()
 const editing = ref<GrantView>()
 const creating = ref(false)
 const target = ref('')
+const targetDirty = ref(false)
+const formOpen = computed(
+  () => props.instance.permissions.manageGrants && (creating.value || !!editing.value),
+)
+const formTitle = computed(() =>
+  editing.value ? `修改 ${editing.value.username} 的授权` : '添加共享授权',
+)
+let returnFocus: HTMLElement | undefined
 const levels = ref<GrantLevels>({ p01: 'READ', p02: 'READ', p03: 'READ' })
 const active = ref(true)
 const saving = ref(false)
@@ -42,7 +52,9 @@ const { timeZone } = useTimeDisplay()
 const baseline = ref('')
 const snapshot = () =>
   JSON.stringify({ target: target.value, ...levels.value, active: active.value })
-const dirty = computed(() => (creating.value || !!editing.value) && snapshot() !== baseline.value)
+const dirty = computed(
+  () => (creating.value || !!editing.value) && (targetDirty.value || snapshot() !== baseline.value),
+)
 useUnsavedForm(dirty, saving)
 const nodes = [
   { key: 'p01', label: 'P01 基本资料' },
@@ -56,12 +68,13 @@ const options = [
 ]
 const labels = { READ: '只读', OPERATE: '操作', MANAGE: '管理' }
 async function load() {
+  editing.value = undefined
+  creating.value = false
+  targetDirty.value = false
   if (!canRead.value) {
     records.clear()
     return
   }
-  editing.value = undefined
-  creating.value = false
   needsReload.value = false
   await records.run(() => grantApi.list(props.instance.callsignId, page.value))
 }
@@ -79,7 +92,9 @@ watch(records.failure, (failure) => {
   if (failure?.forbidden) emit('access-denied', failure)
 })
 function edit(grant?: GrantView) {
-  if (!props.instance.permissions.manageGrants) return
+  if (!props.instance.permissions.manageGrants || saving.value || needsReload.value) return
+  returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : undefined
+  targetDirty.value = false
   editing.value = grant
   creating.value = !grant
   target.value = grant?.username ?? ''
@@ -89,9 +104,33 @@ function edit(grant?: GrantView) {
   error.value = ''
   needsReload.value = false
 }
-function cancelEdit() {
+async function closeEditor() {
   creating.value = false
   editing.value = undefined
+  targetDirty.value = false
+  await nextTick()
+  if (returnFocus?.isConnected) returnFocus.focus()
+}
+function cancelEdit() {
+  if (saving.value) return
+  if (!dirty.value) {
+    void closeEditor()
+    return
+  }
+  Dialog.warning({
+    title: '放弃尚未保存的授权设置？',
+    description: '关闭窗口后将放弃本次输入，已保存的授权不会改变。',
+    confirmText: '放弃并关闭',
+    confirmType: 'danger',
+    cancelText: '继续填写',
+    showCancel: true,
+    onConfirm: closeEditor,
+  })
+}
+function closeOnEscape(event: KeyboardEvent) {
+  // Halo会先隐藏弹窗再发出close；在其内置处理前保留未保存表单。
+  event.stopImmediatePropagation()
+  cancelEdit()
 }
 async function perform(action: () => Promise<GrantView>) {
   if (!props.instance.permissions.manageGrants) return
@@ -103,12 +142,14 @@ async function retryAudit(grant: GrantView) {
 }
 async function persist(action: () => Promise<GrantView>) {
   if (saving.value || needsReload.value) return
+  const restoreFocus = formOpen.value
   saving.value = true
   error.value = ''
   try {
     await action()
     submission.reset()
     await load()
+    if (restoreFocus && returnFocus?.isConnected) returnFocus.focus()
     Toast.success('操作已完成，请核对当前授权与审计状态。')
   } catch (cause) {
     const failure = writeFailure(cause)
@@ -144,6 +185,7 @@ function revoke(grant: GrantView) {
     title: `撤销 ${grant.displayName || grant.username} 的共享授权？`,
     description: `账号 ${grant.username} 将失去此授权提供的实例访问能力，已有业务记录继续保留。`,
     confirmText: '撤销授权',
+    confirmType: 'danger',
     cancelText: '取消',
     showCancel: true,
     onConfirm: () => perform(() => grantApi.revoke(props.instance.callsignId, grant)),
@@ -160,7 +202,12 @@ function revoke(grant: GrantView) {
     description="共享授权仅由本实例所有者或超管查看和维护。"
   />
   <div v-else class="qsl-space-y-4">
-    <VAlert v-if="error" :closable="false" type="error" title="请核对授权结果" :description="error"
+    <VAlert
+      v-if="error && !formOpen"
+      :closable="false"
+      type="error"
+      title="请核对授权结果"
+      :description="error"
       ><template #actions
         ><VButton :disabled="saving" @click="load">重新读取并核对</VButton></template
       ></VAlert
@@ -168,7 +215,8 @@ function revoke(grant: GrantView) {
     <VCard :title="`${instance.callsign} · 共享授权`" :body-class="['!qsl-p-0']">
       <template v-if="instance.permissions.manageGrants" #actions
         ><VButton
-          :disabled="saving || records.loading.value || !!editing || creating"
+          type="primary"
+          :disabled="saving || records.loading.value || !!editing || creating || needsReload"
           @click="edit()"
           >添加授权</VButton
         ></template
@@ -226,6 +274,7 @@ function revoke(grant: GrantView) {
                   >{{ grant.active && grant.effective ? '修改授权' : '重新授权' }}</VButton
                 ><VButton
                   v-if="grant.active"
+                  type="danger"
                   :disabled="saving || !!editing || creating || needsReload"
                   @click="revoke(grant)"
                   >撤销</VButton
@@ -244,16 +293,43 @@ function revoke(grant: GrantView) {
           @change="page = $event"
       /></template>
     </VCard>
-    <VCard
-      v-if="instance.permissions.manageGrants && (creating || editing)"
-      :title="editing ? `修改 ${editing.username} 的授权` : '添加共享授权'"
+    <VModal
+      v-if="formOpen"
+      :title="formTitle"
+      :aria-label="formTitle"
+      :width="580"
+      :mount-to-body="true"
+      :layer-closable="false"
+      @keyup.esc.capture.stop="closeOnEscape"
     >
+      <template #header>
+        <div class="qsl-truncate qsl-text-base qsl-font-medium">{{ formTitle }}</div>
+        <VButton size="sm" circle :disabled="saving" aria-label="关闭授权窗口" @click="cancelEdit">
+          <template #icon><IconClose /></template>
+        </VButton>
+      </template>
       <form @submit.prevent="save">
+        <p class="qsl-mb-3 qsl-break-all qsl-text-sm qsl-text-gray-500">
+          实例：{{ instance.callsign }} · {{ instance.callsignId }}
+        </p>
+        <VAlert
+          v-if="error"
+          class="qsl-mb-3"
+          :closable="false"
+          type="error"
+          title="请核对授权结果"
+          :description="error"
+          role="alert"
+          ><template #actions
+            ><VButton :disabled="saving" @click="load">重新读取并核对</VButton></template
+          ></VAlert
+        >
         <slot
           v-if="creating"
           name="target"
           :target="target"
           :select="(username: string) => (target = username)"
+          :mark-dirty="(value: boolean) => (targetDirty = value)"
           :disabled="saving || needsReload"
         />
         <p v-else class="qsl-mb-4 qsl-text-sm">账号：{{ editing?.username }}</p>
@@ -273,9 +349,11 @@ function revoke(grant: GrantView) {
           label="重新启用此授权"
           :disabled="saving || needsReload"
         />
+      </form>
+      <template #footer>
         <div class="qsl-flex qsl-gap-2">
           <VButton
-            type="secondary"
+            type="primary"
             :loading="saving"
             :disabled="
               saving ||
@@ -287,7 +365,7 @@ function revoke(grant: GrantView) {
             >保存授权</VButton
           ><VButton :disabled="saving" @click="cancelEdit">取消</VButton>
         </div>
-      </form>
-    </VCard>
+      </template>
+    </VModal>
   </div>
 </template>

@@ -49,9 +49,9 @@ function begin(item?: ProfileAddress) {
   editing.value = item?.id
   form.value = item
     ? {
-        recipient: item.recipient,
+        recipient: item.recipient ?? '',
         country: item.country || '',
-        address: item.address,
+        address: item.address ?? '',
         postalCode: item.postalCode || '',
         phone: item.phone || '',
         email: item.email || '',
@@ -108,8 +108,9 @@ async function save() {
 function state(item: ProfileAddress) {
   Dialog.warning({
     title: item.deleted ? '恢复地址组？' : '软删除地址组？',
-    description: `${item.recipient}：${item.address}。${item.deleted ? '恢复后可重新选为默认地址，不自动设为默认。' : '退出正常地址候选；若为默认地址，将清除默认选择。历史寄送快照不变。'}`,
+    description: `${item.recipient || '未记录收件人'}：${item.address || '未记录地址'}。${item.deleted ? '恢复后可重新选为默认地址，不自动设为默认。' : '退出正常地址候选；若为默认地址，将清除默认选择。历史寄送快照不变。'}`,
     confirmText: item.deleted ? '恢复地址' : '软删除',
+    confirmType: item.deleted ? 'primary' : 'danger',
     cancelText: '取消',
     showCancel: true,
     onConfirm: () =>
@@ -146,7 +147,7 @@ function state(item: ProfileAddress) {
     <ul v-else class="qsl-divide-y qsl-divide-gray-100">
       <li v-for="item in visible" :key="item.id" class="qsl-space-y-2 qsl-py-4">
         <p class="qsl-break-words qsl-text-sm">
-          <strong>{{ item.recipient }}</strong> ·
+          <strong>{{ item.recipient || '未记录收件人' }}</strong> ·
           {{
             item.deleted
               ? '已软删除'
@@ -155,7 +156,9 @@ function state(item: ProfileAddress) {
                 : '普通地址'
           }}
         </p>
-        <p class="qsl-whitespace-pre-wrap qsl-break-words qsl-text-sm">{{ item.address }}</p>
+        <p class="qsl-whitespace-pre-wrap qsl-break-words qsl-text-sm">
+          {{ item.address || '未记录地址' }}
+        </p>
         <dl class="qsl-grid qsl-gap-2 qsl-text-xs qsl-text-gray-500 sm:qsl-grid-cols-2">
           <div>国家/地区：{{ item.country || '未填写' }}</div>
           <div>邮编：{{ item.postalCode || '未填写' }}</div>
@@ -183,9 +186,13 @@ function state(item: ProfileAddress) {
               "
               >设为默认</VButton
             ></template
-          ><VButton size="sm" :disabled="disabled || dirty" @click="state(item)">{{
-            item.deleted ? '人工恢复' : '软删除'
-          }}</VButton>
+          ><VButton
+            :type="item.deleted ? 'default' : 'danger'"
+            size="sm"
+            :disabled="disabled || dirty"
+            @click="state(item)"
+            >{{ item.deleted ? '人工恢复' : '软删除' }}</VButton
+          >
         </div>
       </li>
     </ul>

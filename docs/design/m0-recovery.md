@@ -18,8 +18,13 @@
 
 ## 2. 当前恢复清单
 
+2026-11-11现行独立备份白名单为25类业务Extension：`ApplicationSettings`、`BureauProposal`、`CardApplication`、`CardBuildTask`、`CardBuildItem`、`FillTask`、`FillItem`、`ImportBatch`、`ImportEntry`、`AuditRetention`、`DailyAudit`、`Bureau`、`EquipmentModel`、`SharedProfile`、`CallsignGrant`、`CallsignInstance`、`Activity`、`Qso`、`CardDesignOrder`、`CardDesign`、`CardBatch`、`ReceivedItem`、`EyeballExchange`、`Card`、`Parcel`。新增的申请设置、卡片局候选和申请提交已接入注册及备份／恢复基础；本批相关244项定向测试通过，三个新对象尚未验证真实Halo恢复。M6／M7历史报告中的22类保留当时范围，不据本次扩展改写其验证结论。
+
 | 对象或依赖 | 必须核对的内容 |
 | --- | --- |
+| `ApplicationSettings`（FUT-08新增） | 每实例两类申请入口开关、眼球最多卡款种数、修改主体／UTC时间及`pendingAudit`；缺省读取不自动写入对象，恢复不重新初始化设置，不把新上限回写旧申请 |
+| `BureauProposal`（FUT-08新增） | 稳定候选ID、来源`callsignId/applicationId`、原提交规范资料及UTC提交时刻、原请求摘要、审核状态／决定、正式局关联、固定新建命令与原审核账号创建身份、`pendingAudit`；恢复不改变原决定或重复建正式局，续办重新核对原账号身份和当前权限，历史审核人不当作当前授权绑定自动改写 |
+| `CardApplication`（FUT-08新增） | 原提交实例、类型、双方呼号、UTC时间、所选卡款／QSO公开核对快照、寄送资料、通知邮箱、留言和命令摘要；查询凭据保持私有，不写业务审计；待审／待办理占用键、候选提报待完成及`pendingAudit`随对象恢复。恢复不重发邮件、不重新接收原申请；续办先验当前P03权限。 |
 | `CallsignInstance` | 稳定 `callsignId`、同名不同实例、所有者及 `ownerAccountCreatedAt` 账号身份、`grantGeneration` 当前授权代际、默认活动引用、就绪/封锁标记、原创建修改主体及持久 `pendingAudit`；缺身份不自动回填，同名重建不得继承 |
 | `CallsignGrant`（M2-01新增） | `(callsignId, username)`稳定授权标识、目标账号创建标识、绑定的Halo角色修订、启用/撤销状态、P01–P03等级、首次创建请求身份、授权时 `grantGeneration`、原创建修改主体/时间、对象版本及持久`pendingAudit`；撤销、旧代际或角色失效的授权不得因恢复自动复活 |
 | `Activity`、`Qso` | 实例及活动引用、已保存中文、日期时间精度、频率精度和未知字段；M2-04还须保留Activity的说明/起止时间/后缀/单套模板及软删除状态、创建摘要与`pendingAudit`，以及QSO根字段`activityName`和原创建摘要；旧缺项不回填，不改写归属 |

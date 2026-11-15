@@ -12,9 +12,8 @@ public final class CardReplyModels {
                            @JsonDeserialize(using = IntegerInput.class) Long receivedVersion,
                            String reason) { }
 
-    public record ReplyEyeball(String requestId, String batchId,
+    public record ReplyEyeball(String requestId, String cardDesignId,
                                @JsonDeserialize(using = IntegerInput.class) Long designVersion,
-                               @JsonDeserialize(using = IntegerInput.class) Long batchVersion,
                                @JsonDeserialize(using = IntegerInput.class) Long receivedVersion,
                                EyeballExchange.Kind kind, EyeballFields fields,
                                String occasion, String reason) { }

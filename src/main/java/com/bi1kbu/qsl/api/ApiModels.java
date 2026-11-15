@@ -20,7 +20,8 @@ public final class ApiModels {
     public record EditProfile(
         @tools.jackson.databind.annotation.JsonDeserialize(using = IntegerInput.class) Long version,
         String callsign, String grid, String address, String recipient, String postalCode,
-        String country, String phone, String email) {
+        String country, String phone, String email, String addressEn, String recipientEn,
+        String postalCodeEn, String countryEn, String phoneEn, String emailEn) {
     }
 
     public record Instance(String callsignId, String callsign, String ownerUsername,
@@ -112,7 +113,7 @@ public final class ApiModels {
                           String myFeedline, String txPwr, String rig, String antenna,
                           String feedline, String rxPwr, boolean referencePending,
                           List<String> referenceWarnings, String contactProfileId, String activityName,
-                          boolean deleted, QsoDetails.Input details,
+                          boolean deleted, boolean cardSuppressed, boolean cardSuppressionPending, QsoDetails.Input details,
                           com.bi1kbu.qsl.qso.ImportOrigin importOrigin) {
         public static QsoView from(Qso qso) {
             var spec = qso.getSpec();
@@ -128,7 +129,7 @@ public final class ApiModels {
                 fields.txPwr() == null ? null : fields.txPwr().toPlainString(), fields.rig(),
                 fields.antenna(), fields.feedline(), fields.rxPwr() == null ? null : fields.rxPwr().toPlainString(),
                 qso.getPendingReference() != null, qso.getReferenceWarnings(), qso.getContactProfileId(),
-                qso.getActivityName(), qso.getDeleted(), QsoDetails.Input.from(fields.details()),
+                qso.getActivityName(), qso.getDeleted(), qso.getCardSuppressed(), qso.cardSuppressionPending(), QsoDetails.Input.from(fields.details()),
                 qso.getImportOrigin());
         }
     }

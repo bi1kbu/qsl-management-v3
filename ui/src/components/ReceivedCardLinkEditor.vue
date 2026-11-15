@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HeaderSearchField from './HeaderSearchField.vue'
 import { Toast, VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { writeFailure, type CallsignInstance, type RequestFailure } from '../api'
@@ -9,10 +10,13 @@ import {
   receivedCardApi,
   commandMustKeepOriginal,
   type ReceivedCardCandidate,
+  type ReceivedCardCandidateFilters,
   type ReceivedLinkInput,
 } from '../received-card-api'
 import { createSubmission } from '../submission'
 import { useScopedRequest } from '../use-scoped-request'
+import ListCardHeader from './ListCardHeader.vue'
+import ListFilterBar from './ListFilterBar.vue'
 import ListPagination from './ListPagination.vue'
 import RequestState from './RequestState.vue'
 
@@ -26,8 +30,10 @@ const emit = defineEmits<{
 const candidates = useScopedRequest<Page<ReceivedCardCandidate>>()
 const page = ref(1)
 const type = ref<CardType | ''>('')
+const keyword = ref('')
 const call = ref('')
 const cardId = ref('')
+let appliedFilters: ReceivedCardCandidateFilters = {}
 const selected = ref<ReceivedCardCandidate>()
 const displayedDifferences = computed(
   () => selected.value?.differences.map(displayReceivedCardDifference) ?? [],
@@ -60,14 +66,22 @@ async function search() {
   if (locked.value) return
   selected.value = undefined
   await candidates.run(() =>
-    receivedCardApi.candidates(props.instance.callsignId, props.receivedId, page.value, {
-      ...(type.value ? { type: type.value } : {}),
-      ...(call.value.trim() ? { call: call.value } : {}),
-      ...(cardId.value.trim() ? { cardId: cardId.value.trim() } : {}),
-    }),
+    receivedCardApi.candidates(
+      props.instance.callsignId,
+      props.receivedId,
+      page.value,
+      appliedFilters,
+    ),
   )
 }
 function searchFirstPage() {
+  if (locked.value) return
+  appliedFilters = {
+    ...(keyword.value.trim() ? { keyword: keyword.value.trim() } : {}),
+    ...(type.value ? { type: type.value } : {}),
+    ...(call.value.trim() ? { call: call.value.trim() } : {}),
+    ...(cardId.value.trim() ? { cardId: cardId.value.trim() } : {}),
+  }
   page.value = 1
   void search()
 }
@@ -123,7 +137,22 @@ async function save() {
 }
 </script>
 <template>
-  <VCard title="关联已有我方卡">
+  <VCard>
+    <template #header>
+      <ListCardHeader title="关联已有我方卡">
+        <form class="qsl-list-toolbar" @submit.prevent="searchFirstPage">
+          <HeaderSearchField
+            v-model="keyword"
+            class="qsl-filter-wide"
+            label="搜索卡片ID或对方呼号"
+            placeholder="卡片编号或对方呼号"
+            maxlength="253"
+            :disabled="locked"
+          />
+          <VButton :disabled="locked" @click="searchFirstPage">搜索</VButton>
+        </form>
+      </ListCardHeader>
+    </template>
     <p class="qsl-mb-3 qsl-text-xs qsl-text-gray-500">
       仅查找本实例未软删除、未释放的我方卡。关联不修改卡面、库存或QSO确认；改关联先解除，再选择另一张卡。
     </p>
@@ -141,24 +170,33 @@ async function save() {
       title="原关联请求已保留"
       description="当前选择、版本与原因已冻结。恢复后请重试原请求，核对实际结果。"
     />
-    <form class="qsl-grid qsl-gap-3 md:qsl-grid-cols-3" @submit.prevent="searchFirstPage">
-      <FormKit
-        v-model="type"
-        type="select"
-        label="我方卡类型"
-        :options="[
-          { label: '全部', value: '' },
-          { label: 'QSL', value: 'QSL' },
-          { label: '线上眼球', value: 'EYEBALL_ONLINE' },
-          { label: '线下眼球', value: 'EYEBALL_OFFLINE' },
-        ]"
-        :disabled="locked"
-        :delay="0"
-      />
-      <FormKit v-model="call" type="text" label="对方完整呼号" :disabled="locked" :delay="0" />
-      <FormKit v-model="cardId" type="text" label="准确卡片ID" :disabled="locked" :delay="0" />
-      <VButton :disabled="locked" @click="searchFirstPage">查找我方卡</VButton>
-    </form>
+    <ListFilterBar>
+      <form class="qsl-list-toolbar" @submit.prevent="searchFirstPage">
+        <FormKit
+          v-model="type"
+          type="select"
+          label="我方卡类型"
+          :options="[
+            { label: '全部', value: '' },
+            { label: 'QSL', value: 'QSL' },
+            { label: '线上眼球', value: 'EYEBALL_ONLINE' },
+            { label: '线下眼球', value: 'EYEBALL_OFFLINE' },
+          ]"
+          :disabled="locked"
+          :delay="0"
+        />
+        <FormKit
+          v-model="call"
+          type="text"
+          label="对方完整呼号（精确）"
+          :disabled="locked"
+          :delay="0"
+        />
+        <FormKit v-model="cardId" type="text" label="准确卡片ID" :disabled="locked" :delay="0" />
+        <button type="submit" :disabled="locked" hidden></button>
+        <VButton :disabled="locked" @click="searchFirstPage">应用筛选</VButton>
+      </form>
+    </ListFilterBar>
     <RequestState
       :loading="candidates.loading.value"
       :failure="candidates.failure.value"

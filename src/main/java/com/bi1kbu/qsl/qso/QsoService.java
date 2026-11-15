@@ -228,6 +228,27 @@ public class QsoService {
             }).map(ApiModels.QsoView::from));
     }
 
+    public Mono<ApiModels.QsoView> allowCard(Actor actor, String callsignId, String qsoId,
+                                            QsoCommands.AllowCard input) {
+        return operations.run(() -> callsigns.requireManagement(actor, callsignId, PermissionNode.P03)
+            .then(Mono.defer(() -> requireQso(callsignId, qsoId))).flatMap(qso -> {
+                if (input == null) { throw InputText.invalid("须提供当前通联记录版本"); }
+                // Complete only this business action's saved audit; no general P02 audit permission is granted.
+                if (qso.cardSuppressionPending()) { return savePendingAudit(qso); }
+                editable(qso, input.version());
+                if (!qso.getCardSuppressed()) { return Mono.just(qso); }
+                Instant now = Instant.now();
+                var spec = qso.getSpec();
+                qso.setCardSuppressed(false);
+                QsoChanges.revise(qso);
+                qso.setSpec(new Qso.Spec(spec.callsignId(), spec.activityId(), spec.fields(), spec.createdBy(),
+                    spec.createdAt(), actor.username(), now));
+                qso.setPendingAudit(event(qso, actor, now, "ALLOW_CARD", "allow-card:" + qso.getBusinessRevision(),
+                    List.of(new AuditEvent.Change("cardSuppressed", "true", "false"))));
+                return operations.write(client.update(qso)).flatMap(this::savePendingAudit);
+            }).map(ApiModels.QsoView::from));
+    }
+
     public Mono<ApiModels.QsoView> resumeReference(Actor actor, String callsignId, String qsoId) {
         return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P02)
             .then(Mono.defer(() -> requireReadableQso(actor, callsignId, qsoId)))

@@ -3,9 +3,9 @@ import { VAlert, VCard, VEmpty } from '@halo-dev/components'
 import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, type QsoPage, type RequestFailure } from '../api'
-import { cardApi, type CardSummary, type Page } from '../card-api'
+import { cardApi, type CardListItem, type Page } from '../card-api'
 import CardTable from '../components/CardTable.vue'
-import ListCardHeader from '../components/ListCardHeader.vue'
+import ListFilterBar from '../components/ListFilterBar.vue'
 import QsoTable from '../components/QsoTable.vue'
 import ListPagination from '../components/ListPagination.vue'
 import RequestState from '../components/RequestState.vue'
@@ -31,7 +31,7 @@ const page = computed(() => {
 })
 const deleted = computed(() => props.resource === 'Card' && route.query.deleted === 'true')
 const qsos = useScopedRequest<QsoPage>()
-const cards = useScopedRequest<Page<CardSummary>>()
+const cards = useScopedRequest<Page<CardListItem>>()
 const result = computed(() => (props.resource === 'Qso' ? qsos.data.value : cards.data.value))
 const failure = computed(() =>
   props.resource === 'Qso' ? qsos.failure.value : cards.failure.value,
@@ -71,42 +71,35 @@ function selectDeleted(event: Event) {
 
 <template>
   <div class="qsl-space-y-4">
-    <VCard :body-class="['!qsl-p-0']">
-      <template #header>
-        <ListCardHeader
-          :title="`${instance ? `${instance.callsign} · ` : ''}${resource === 'Qso' ? '通联记录' : deleted ? '已软删除卡片' : '卡片纪录'}`"
+    <VCard
+      :title="`${instance ? `${instance.callsign} · ` : ''}${resource === 'Qso' ? '通联记录' : deleted ? '已软删除卡片' : '卡片纪录'}`"
+      :body-class="['!qsl-p-0']"
+    >
+      <ListFilterBar>
+        <label class="qsl-block qsl-max-w-xl qsl-min-w-0">
+          <span class="qsl-mb-2 qsl-block qsl-text-sm qsl-font-medium qsl-text-gray-700"
+            >筛选呼号实例</span
+          >
+          <select
+            :value="id"
+            class="qsl-h-9 qsl-w-full qsl-rounded qsl-border qsl-border-gray-300 qsl-bg-white qsl-px-3 qsl-text-sm"
+            @change="selectInstance"
+          >
+            <option value="">请选择要核查的实例</option>
+            <option v-if="id && !instance" :value="id">所请求的实例：{{ id }}</option>
+            <option v-for="item in instances.items" :key="item.callsignId" :value="item.callsignId">
+              {{ item.callsign }} · {{ item.callsignId }} ·
+              {{ displayTimeText(displayInstant(item.createdAt, timeZone)) }}
+            </option>
+          </select>
+        </label>
+        <label
+          v-if="instance && resource === 'Card'"
+          class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm"
         >
-          <div class="qsl-list-toolbar">
-            <label class="qsl-block qsl-max-w-xl qsl-min-w-0">
-              <span class="qsl-mb-2 qsl-block qsl-text-sm qsl-font-medium qsl-text-gray-700"
-                >筛选呼号实例</span
-              >
-              <select
-                :value="id"
-                class="qsl-h-9 qsl-w-full qsl-rounded qsl-border qsl-border-gray-300 qsl-bg-white qsl-px-3 qsl-text-sm"
-                @change="selectInstance"
-              >
-                <option value="">请选择要核查的实例</option>
-                <option v-if="id && !instance" :value="id">所请求的实例：{{ id }}</option>
-                <option
-                  v-for="item in instances.items"
-                  :key="item.callsignId"
-                  :value="item.callsignId"
-                >
-                  {{ item.callsign }} · {{ item.callsignId }} ·
-                  {{ displayTimeText(displayInstant(item.createdAt, timeZone)) }}
-                </option>
-              </select>
-            </label>
-            <label
-              v-if="instance && resource === 'Card'"
-              class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm"
-            >
-              <input type="checkbox" :checked="deleted" @change="selectDeleted" />已软删除
-            </label>
-          </div>
-        </ListCardHeader>
-      </template>
+          <input type="checkbox" :checked="deleted" @change="selectDeleted" />已软删除
+        </label>
+      </ListFilterBar>
       <p class="qsl-p-4 qsl-text-xs qsl-text-gray-500">
         此筛选独立于 QSL 管理的当前实例。这里只核查业务记录；需修改时从详情跳转原业务页。
       </p>

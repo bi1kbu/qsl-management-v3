@@ -123,7 +123,15 @@ public final class BackupInventory {
     }
 
     public void requireEmpty() {
-        for (var type : BackupCatalog.types()) {
+        requireEmpty(BackupCatalog.types());
+    }
+
+    public void requireEmptyBusiness() {
+        requireEmpty(BackupCatalog.businessTypes());
+    }
+
+    private void requireEmpty(List<Class<? extends Extension>> types) {
+        for (var type : types) {
             if (Boolean.TRUE.equals(client.listAll(type, ListOptions.builder().build(), Sort.unsorted()).hasElements().block())) {
                 throw invalid("目标已有QSL业务数据，不能恢复: " + BackupCatalog.kind(type));
             }

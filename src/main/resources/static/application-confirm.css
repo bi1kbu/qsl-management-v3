@@ -1,0 +1,30 @@
+.qsl-confirm {
+  box-sizing: border-box;
+  width: calc(100% - 32px);
+  max-width: 460px;
+  max-height: calc(100vh - 32px);
+  margin: auto;
+  padding: 24px;
+  overflow-y: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+  color: #111827;
+  font: inherit;
+  box-shadow: 0 20px 60px rgba(15, 23, 42, .2);
+}
+.qsl-confirm::backdrop { background: rgba(15, 23, 42, .4); }
+.qsl-confirm .qsl-confirm-title { margin: 0 0 12px; font-size: 18px; line-height: 1.5; overflow-wrap: anywhere; }
+.qsl-confirm .qsl-confirm-message { margin: 0; font-size: 14px; line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; }
+.qsl-confirm .qsl-confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.qsl-confirm .qsl-confirm-button { min-height: 40px; padding: 8px 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #334155; font: inherit; font-size: 14px; line-height: 1.5; cursor: pointer; overflow-wrap: anywhere; }
+.qsl-confirm .qsl-confirm-button:hover { background: #f8fafc; }
+.qsl-confirm .qsl-confirm-button:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
+.qsl-confirm[data-intent="discard"] .qsl-confirm-accept { border-color: #dc2626; background: #dc2626; color: #fff; }
+.qsl-confirm[data-intent="discard"] .qsl-confirm-accept:hover { border-color: #b91c1c; background: #b91c1c; }
+.qsl-confirm[data-intent="submit"] .qsl-confirm-accept { border-color: #16a34a; background: #16a34a; color: #fff; }
+.qsl-confirm[data-intent="submit"] .qsl-confirm-accept:hover { border-color: #15803d; background: #15803d; }
+@media (max-width: 480px) {
+  .qsl-confirm { padding: 20px; }
+  .qsl-confirm .qsl-confirm-button { flex: 1 1 120px; }
+}

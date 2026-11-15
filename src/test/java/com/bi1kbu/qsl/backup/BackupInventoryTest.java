@@ -28,14 +28,14 @@ class BackupInventoryTest {
     private final BackupInventory inventory = new BackupInventory(client, files);
 
     @Test
-    void validatesAllTwentyTwoKindsAndRejectsAnUnlistedFile() throws Exception {
+    void validatesEveryBusinessKindAndRejectsAnUnlistedFile() throws Exception {
         var records = new ArrayList<BackupManifest.RecordFile>();
         for (var type : BackupCatalog.types()) {
             Extension object = type.getDeclaredConstructor().newInstance();
             String kind = BackupCatalog.kind(type);
             object.setMetadata(RequestIdentity.metadata("sample"));
             if (object instanceof CardBuildTask task) {
-                task.setSpec(new CardBuildTask.Spec("instance", "batch", CardBuildTask.Scope.SELECTED,
+                task.setSpec(new CardBuildTask.Spec("instance", "design", CardBuildTask.Scope.SELECTED,
                     null, "digest", List.of(), null, "actor", Instant.EPOCH, Instant.EPOCH));
             }
             if (object instanceof ImportBatch batch) {
@@ -54,10 +54,32 @@ class BackupInventoryTest {
         var manifest = new BackupManifest(BackupManifest.FORMAT, Instant.EPOCH, "2.23.2", records, List.of(missing));
         BackupJson.write(stage.resolve("manifest.json"), manifest);
 
-        assertThat(inventory.validate(stage).records()).hasSize(22);
+        assertThat(inventory.validate(stage).records()).hasSize(28);
         Files.writeString(stage.resolve("unlisted.txt"), "unexpected");
         assertThatThrownBy(() -> inventory.validate(stage)).isInstanceOf(ResponseStatusException.class)
             .hasMessageContaining("未列入清单");
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(ints = {1, 2})
+    void rejectsPreviousInventoryAndPurposeFormatsBeforeReadingTheirRecords(int format) throws Exception {
+        var previous = new BackupManifest(format, Instant.EPOCH, "2.23.2",
+            List.of(new BackupManifest.RecordFile("CardBatch", "previous", "data/CardBatch/previous.json", 0, "unused")),
+            List.of());
+        BackupJson.write(stage.resolve("manifest.json"), previous);
+
+        assertThatThrownBy(() -> inventory.validate(stage))
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("备份格式版本或清单无效");
+    }
+
+    @Test
+    void migrationIgnoresItsOwnControlRecordsButRestoreStillRequiresAnEmptyTarget() {
+        when(client.listAll(any(), any(), any())).thenReturn(Flux.empty());
+        when(client.listAll(org.mockito.ArgumentMatchers.eq(com.bi1kbu.qsl.migration.V2MigrationJob.class), any(), any()))
+            .thenReturn(Flux.just(new com.bi1kbu.qsl.migration.V2MigrationJob()));
+        inventory.requireEmptyBusiness();
+        assertThatThrownBy(inventory::requireEmpty).isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("目标已有QSL业务数据");
     }
 
     @Test

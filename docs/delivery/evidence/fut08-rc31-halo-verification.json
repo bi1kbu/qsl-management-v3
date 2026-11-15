@@ -1,0 +1,1890 @@
+{
+  "at": "2026-11-12T06:33:50.692294+00:00",
+  "halo": "2.23.2",
+  "mysql": "8.4.13",
+  "base": "http://localhost:8096",
+  "artifacts": [
+    {
+      "version": "3.0.0-rc.31",
+      "sha256": "11d0e4ca0b58efecc1445b7d9786063f4d883f2c3b1db869ba48b895e5221e4f",
+      "bytes": 5317786,
+      "testProbeClasses": 0
+    },
+    {
+      "version": "3.0.0-rc.32",
+      "sha256": "9c9eb91110910536bb024bf573d0abde9650871eb1a8eecdefd337772ab83942",
+      "bytes": 5317931,
+      "testProbeClasses": 0
+    }
+  ],
+  "httpVersion": "3.0.0-rc.31",
+  "httpPhases": {
+    "prepare": {
+      "status": "PASSED",
+      "startedAt": "2026-11-12T06:19:56.721159+00:00",
+      "finishedAt": "2026-11-12T06:20:02.841251+00:00"
+    },
+    "submit": {
+      "status": "PASSED",
+      "startedAt": "2026-11-12T06:24:28.093529+00:00",
+      "finishedAt": "2026-11-12T06:24:33.664656+00:00"
+    },
+    "review": {
+      "status": "PASSED",
+      "startedAt": "2026-11-12T06:24:53.460975+00:00",
+      "finishedAt": "2026-11-12T06:25:38.653487+00:00"
+    },
+    "expiry-source": {
+      "status": "PASSED",
+      "startedAt": "2026-11-12T06:26:23.769667+00:00",
+      "finishedAt": "2026-11-12T06:28:21.371284+00:00"
+    },
+    "quota-proposal": {
+      "status": "PASSED",
+      "startedAt": "2026-11-12T06:30:03.858696+00:00",
+      "finishedAt": "2026-11-12T06:30:12.177466+00:00"
+    },
+    "snapshot": {
+      "status": "PASSED",
+      "startedAt": "2026-11-12T06:31:38.427299+00:00",
+      "finishedAt": "2026-11-12T06:31:41.441385+00:00"
+    },
+    "readback": {
+      "status": "PASSED",
+      "startedAt": "2026-11-12T06:32:38.291739+00:00",
+      "finishedAt": "2026-11-12T06:32:41.970129+00:00"
+    }
+  },
+  "scriptFailureHistory": [
+    {
+      "phase": "submit",
+      "status": "FAILED",
+      "at": "2026-11-12T06:23:26.312196+00:00",
+      "exception": "TypeError",
+      "check": "design-list-main-design-QSL-no-store",
+      "httpStatus": 200
+    }
+  ],
+  "checks": [
+    {
+      "phase": "expiry-source",
+      "check": "changed-source-rejection-reason-public",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "custom-correction-deadline",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "deadline-rejection-has-history",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "deadline-rejection-reason-public",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "design-list-main-design-QSL-no-store",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "design-list-main-design-QSL-status",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "design-projection-whitelist",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "detail-expiry-no-store",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "detail-expiry-status",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "detail-source-change-no-store",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "detail-source-change-status",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "edit-source-qso-status",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "progress-expiry-no-store",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "progress-expiry-status",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "progress-private-values-excluded-expiry",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "progress-private-values-excluded-source-change",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "progress-projection-whitelist-expiry",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "progress-projection-whitelist-source-change",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "progress-source-change-no-store",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "progress-source-change-status",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "public-qso-query-no-store",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "public-qso-query-status",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "qso-private-fields-excluded",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "qso-projection-whitelist",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "request-correction-expiry-no-store",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "request-correction-expiry-status",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "selected-design-present",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "source-qso-before-edit-status",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "stock-derived-main-design",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "stock-main-design-status",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "stock-one-design-main-design",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "submission-completed-expiry",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "submission-completed-source-change",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "submit-expiry-no-store",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "submit-expiry-status",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "submit-source-change-no-store",
+      "passed": true
+    },
+    {
+      "phase": "expiry-source",
+      "check": "submit-source-change-status",
+      "passed": true
+    },
+    {
+      "phase": "prepare",
+      "check": "anonymous-open-EYEBALL-no-store",
+      "passed": true
+    },
+    {
+      "phase": "prepare",
+      "check": "anonymous-open-EYEBALL-status",
+      "passed": true
+    },
+    {
+      "phase": "prepare",
+      "check": "anonymous-open-QSL-no-store",
+      "passed": true
+    },
+    {
+      "phase": "prepare",
+      "check": "anonymous-open-QSL-status",
+      "passed": true
+    },
+    {
+      "phase": "prepare",
+      "check": "instance-status",
+      "passed": true
+    },
+    {
+      "phase": "prepare",
+      "check": "main-design-status",
+      "passed": true
+    },
+    {
+      "phase": "prepare",
+      "check": "open-both-application-types-without-verification-status",
+      "passed": true
+    },
+    {
+      "phase": "prepare",
+      "check": "other-design-status",
+      "passed": true
+    },
+    {
+      "phase": "prepare",
+      "check": "other-instance-status",
+      "passed": true
+    },
+    {
+      "phase": "prepare",
+      "check": "qso-0-status",
+      "passed": true
+    },
+    {
+      "phase": "prepare",
+      "check": "qso-1-status",
+      "passed": true
+    },
+    {
+      "phase": "prepare",
+      "check": "qso-2-status",
+      "passed": true
+    },
+    {
+      "phase": "prepare",
+      "check": "qso-3-status",
+      "passed": true
+    },
+    {
+      "phase": "prepare",
+      "check": "qso-4-status",
+      "passed": true
+    },
+    {
+      "phase": "prepare",
+      "check": "qso-5-status",
+      "passed": true
+    },
+    {
+      "phase": "prepare",
+      "check": "quota-design-status",
+      "passed": true
+    },
+    {
+      "phase": "prepare",
+      "check": "read-initial-settings-status",
+      "passed": true
+    },
+    {
+      "phase": "prepare",
+      "check": "verification-off-EYEBALL",
+      "passed": true
+    },
+    {
+      "phase": "prepare",
+      "check": "verification-off-QSL",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "approve-new-bureau-no-store",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "approve-new-bureau-status",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "approve-proposal-no-store",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "approve-proposal-status",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "approved-bureau-is-publicly-selectable",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "approved-bureau-public-directory-no-store",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "approved-bureau-public-directory-status",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "approved-proposal-detail-status",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "build-confirm-proposal-no-store",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "build-confirm-proposal-status",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "build-not-paused-proposal",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "build-preview-proposal-no-store",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "build-preview-proposal-status",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "build-results-proposal-no-store",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "build-results-proposal-status",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "built-card-design-proposal",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "built-card-readable-proposal-status",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "design-list-main-design-EYEBALL-no-store",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "design-list-main-design-EYEBALL-status",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "design-list-quota-design-QSL-no-store",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "design-list-quota-design-QSL-status",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "design-projection-whitelist",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "detail-proposal-no-store",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "detail-proposal-status",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "detail-quota-first-no-store",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "detail-quota-first-status",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "new-bureau-proposal-persisted",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "one-persisted-card-per-allocation-proposal",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "pending-proposal-list-status",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "progress-private-values-excluded-proposal",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "progress-private-values-excluded-quota-first",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "progress-projection-whitelist-proposal",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "progress-projection-whitelist-quota-first",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "progress-proposal-no-store",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "progress-proposal-status",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "progress-quota-first-no-store",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "progress-quota-first-status",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "progress-shows-actual-created-cards-proposal",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "proposal-approved-and-linked-to-formal-bureau",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "public-qso-query-no-store",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "public-qso-query-status",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "public-rejection-reason-quota-first",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "qso-private-fields-excluded",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "qso-projection-whitelist",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "quota-exhausted-at-submission-no-store",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "quota-exhausted-at-submission-status",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "reject-quota-first-no-store",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "reject-quota-first-status",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "rejected-quota-first",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "selected-design-present",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "stock-derived-main-design",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "stock-derived-quota-design",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "stock-main-design-status",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "stock-one-design-main-design",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "stock-one-design-quota-design",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "stock-quota-design-status",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "submission-completed-proposal",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "submission-completed-quota-first",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "submit-proposal-no-store",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "submit-proposal-status",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "submit-quota-first-no-store",
+      "passed": true
+    },
+    {
+      "phase": "quota-proposal",
+      "check": "submit-quota-first-status",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "detail-expiry-no-store",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "detail-expiry-status",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "detail-eye-after-rejection-no-store",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "detail-eye-after-rejection-status",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "detail-eye-no-store",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "detail-eye-status",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "detail-proposal-no-store",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "detail-proposal-status",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "detail-qsl-no-store",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "detail-qsl-status",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "detail-quota-first-no-store",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "detail-quota-first-status",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "detail-source-change-no-store",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "detail-source-change-status",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "operator-restarted-the-recorded-halo-container",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "persisted-application-and-no-notification-retry-expiry",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "persisted-application-and-no-notification-retry-eye",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "persisted-application-and-no-notification-retry-eye-after-rejection",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "persisted-application-and-no-notification-retry-proposal",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "persisted-application-and-no-notification-retry-qsl",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "persisted-application-and-no-notification-retry-quota-first",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "persisted-application-and-no-notification-retry-source-change",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "persisted-card-design-proposal",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "persisted-card-design-qsl",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "persisted-card-proposal-status",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "persisted-card-qsl-status",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "persisted-public-progress-expiry",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "persisted-public-progress-eye",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "persisted-public-progress-eye-after-rejection",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "persisted-public-progress-proposal",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "persisted-public-progress-qsl",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "persisted-public-progress-quota-first",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "persisted-public-progress-source-change",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-expiry-no-store",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-expiry-status",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-eye-after-rejection-no-store",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-eye-after-rejection-status",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-eye-no-store",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-eye-status",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-private-values-excluded-expiry",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-private-values-excluded-eye",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-private-values-excluded-eye-after-rejection",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-private-values-excluded-proposal",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-private-values-excluded-qsl",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-private-values-excluded-quota-first",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-private-values-excluded-source-change",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-projection-whitelist-expiry",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-projection-whitelist-eye",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-projection-whitelist-eye-after-rejection",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-projection-whitelist-proposal",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-projection-whitelist-qsl",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-projection-whitelist-quota-first",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-projection-whitelist-source-change",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-proposal-no-store",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-proposal-status",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-qsl-no-store",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-qsl-status",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-quota-first-no-store",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-quota-first-status",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-source-change-no-store",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "progress-source-change-status",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "stock-derived-main-design",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "stock-derived-quota-design",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "stock-main-design-status",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "stock-one-design-main-design",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "stock-one-design-quota-design",
+      "passed": true
+    },
+    {
+      "phase": "readback",
+      "check": "stock-quota-design-status",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "accept-correction-no-store",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "accept-correction-status",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "accepted-correction-stops-countdown",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "approve-qsl-no-store",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "approve-qsl-status",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "build-confirm-qsl-no-store",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "build-confirm-qsl-status",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "build-not-paused-qsl",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "build-preview-qsl-no-store",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "build-preview-qsl-status",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "build-results-qsl-no-store",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "build-results-qsl-status",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "built-card-design-qsl",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "built-card-readable-qsl-status",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "correction-cannot-change-fixed-email-no-store",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "correction-cannot-change-fixed-email-status",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "correction-replay-does-not-rewrite-or-renotify",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "default-correction-deadline-seven-days",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "design-list-main-design-EYEBALL-no-store",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "design-list-main-design-EYEBALL-status",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "design-projection-whitelist",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "detail-eye-after-rejection-no-store",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "detail-eye-after-rejection-status",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "detail-eye-no-store",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "detail-eye-status",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "detail-qsl-no-store",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "detail-qsl-status",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "one-persisted-card-per-allocation-qsl",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "original-contact-and-fixed-email-retained",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "progress-eye-after-rejection-no-store",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "progress-eye-after-rejection-status",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "progress-eye-no-store",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "progress-eye-status",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "progress-private-values-excluded-eye",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "progress-private-values-excluded-eye-after-rejection",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "progress-private-values-excluded-qsl",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "progress-projection-whitelist-eye",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "progress-projection-whitelist-eye-after-rejection",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "progress-projection-whitelist-qsl",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "progress-qsl-no-store",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "progress-qsl-status",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "progress-shows-actual-created-cards-qsl",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "progress-shows-correction-instructions",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "progress-token-cannot-open-correction-no-store",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "progress-token-cannot-open-correction-status",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "public-rejection-reason-eye",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "public-rejection-reason-eye-after-rejection",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "reject-eye-after-rejection-no-store",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "reject-eye-after-rejection-status",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "reject-eye-no-store",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "reject-eye-status",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "rejected-eye",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "rejected-eye-after-rejection",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "replay-correction-no-store",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "replay-correction-status",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "request-correction-eye-no-store",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "request-correction-eye-status",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "selected-design-present",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "stock-derived-main-design",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "stock-main-design-status",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "stock-one-design-main-design",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "submission-completed-eye-after-rejection",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "submit-eye-after-rejection-no-store",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "submit-eye-after-rejection-status",
+      "passed": true
+    },
+    {
+      "phase": "review",
+      "check": "valid-correction-restores-pending",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "detail-expiry-no-store",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "detail-expiry-status",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "detail-eye-after-rejection-no-store",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "detail-eye-after-rejection-status",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "detail-eye-no-store",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "detail-eye-status",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "detail-proposal-no-store",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "detail-proposal-status",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "detail-qsl-no-store",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "detail-qsl-status",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "detail-quota-first-no-store",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "detail-quota-first-status",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "detail-source-change-no-store",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "detail-source-change-status",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-does-not-write-application-expiry",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-does-not-write-application-eye",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-does-not-write-application-eye-after-rejection",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-does-not-write-application-proposal",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-does-not-write-application-qsl",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-does-not-write-application-quota-first",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-does-not-write-application-source-change",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-expiry-no-store",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-expiry-status",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-eye-after-rejection-no-store",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-eye-after-rejection-status",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-eye-no-store",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-eye-status",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-private-values-excluded-expiry",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-private-values-excluded-eye",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-private-values-excluded-eye-after-rejection",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-private-values-excluded-proposal",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-private-values-excluded-qsl",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-private-values-excluded-quota-first",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-private-values-excluded-source-change",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-projection-whitelist-expiry",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-projection-whitelist-eye",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-projection-whitelist-eye-after-rejection",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-projection-whitelist-proposal",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-projection-whitelist-qsl",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-projection-whitelist-quota-first",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-projection-whitelist-source-change",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-proposal-no-store",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-proposal-status",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-qsl-no-store",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-qsl-status",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-quota-first-no-store",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-quota-first-status",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-source-change-no-store",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "progress-source-change-status",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "stock-derived-main-design",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "stock-derived-quota-design",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "stock-main-design-status",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "stock-one-design-main-design",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "stock-one-design-quota-design",
+      "passed": true
+    },
+    {
+      "phase": "snapshot",
+      "check": "stock-quota-design-status",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "anonymous-console-denied-status",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "anonymous-raw-applications-denied-status",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "baseline-main-design-status",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "baseline-other-design-status",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "baseline-quota-design-status",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "baseline-single-valid-design-main-design",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "baseline-single-valid-design-other-design",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "baseline-single-valid-design-quota-design",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "cross-instance-application-hidden-no-store",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "cross-instance-application-hidden-status",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "design-list-main-design-EYEBALL-no-store",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "design-list-main-design-EYEBALL-status",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "design-list-main-design-QSL-no-store",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "design-list-main-design-QSL-status",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "design-list-other-design-QSL-no-store",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "design-list-other-design-QSL-status",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "design-projection-whitelist",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "duplicate-qso-different-design-rejected-no-store",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "duplicate-qso-different-design-rejected-status",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "full-call-suffix-preserved",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "full-call-trim-and-case",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "nullable-public-qth-is-explicit",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "progress-eye-no-store",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "progress-eye-status",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "progress-private-values-excluded-eye",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "progress-private-values-excluded-qsl",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "progress-projection-whitelist-eye",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "progress-projection-whitelist-qsl",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "progress-qsl-no-store",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "progress-qsl-status",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "public-qso-query-no-store",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "public-qso-query-status",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "qso-private-fields-excluded",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "qso-projection-whitelist",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "replay-eye-no-store",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "replay-eye-status",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "replay-qsl-no-store",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "replay-qsl-status",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "same-request-same-application-eye",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "same-request-same-application-qsl",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "selected-design-present",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "stock-derived-main-design",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "stock-derived-other-design",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "stock-main-design-status",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "stock-one-design-main-design",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "stock-one-design-other-design",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "stock-other-design-status",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "submission-completed-eye",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "submission-completed-qsl",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "submit-eye-no-store",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "submit-eye-status",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "submit-qsl-no-store",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "submit-qsl-status",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "unknown-progress-token-hidden-no-store",
+      "passed": true
+    },
+    {
+      "phase": "submit",
+      "check": "unknown-progress-token-hidden-status",
+      "passed": true
+    }
+  ],
+  "restartReadback": {
+    "beforeBoot": "2026-11-12T06:13:54.094312454Z",
+    "afterBoot": "2026-11-12T06:31:57.276613102Z",
+    "applicationCount": 7,
+    "cardCount": 3
+  },
+  "mailTransportTested": false,
+  "notificationSubmissionDefect": "Halo Reason.spec.author is required; current null-author notices are rejected. Author policy awaits user decision.",
+  "limitations": [
+    "SMTP transport and delivery are deliberately untested",
+    "Restart is performed separately by the operator",
+    "Original-runner interruption is not fault-injected"
+  ],
+  "followupDeployment": {
+    "intermediateVersion": "3.0.0-rc.32",
+    "result": "FAILED_ON_RESTART",
+    "at": "2026-11-12T06:40:02Z",
+    "cause": "Halo cancelled startup during scheme initialization; plugin stop raised SchemeNotFound for not-yet-registered Parcel, leaving cleanup incomplete.",
+    "plannedFixVersion": "3.0.0-rc.33"
+  }
+}

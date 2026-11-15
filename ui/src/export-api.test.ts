@@ -16,6 +16,7 @@ const request: ExportRequest = {
     band: '20M',
     mode: '',
     call: '',
+    keyword: ' Ja1 ',
     deleted: false,
   },
   format: 'ADX',
@@ -35,6 +36,7 @@ const sentRequest = {
     band: '20M',
     mode: undefined,
     call: undefined,
+    keyword: 'Ja1',
     deleted: false,
   },
 }
@@ -73,7 +75,16 @@ it('未设置筛选时不向日期解析器发送空字符串', async () => {
   post.mockResolvedValue({ data: {} })
   await exportApi.preview('radio/a', {
     ...request,
-    filters: { from: '', to: '', activityId: '', band: '', mode: '', call: '  ', deleted: false },
+    filters: {
+      from: '',
+      to: '',
+      activityId: '',
+      band: '',
+      mode: '',
+      call: '  ',
+      keyword: ' ',
+      deleted: false,
+    },
   })
   expect(JSON.parse(JSON.stringify(post.mock.calls[0]?.[1])).filters).toEqual({ deleted: false })
 })

@@ -163,7 +163,7 @@ class Client:
         if Path(self.jar.filename).exists():
             self.jar.load(ignore_discard=True, ignore_expires=True)
             status, principal = self.raw('GET', CONSOLE + '/users/-')
-            if status == 200 and principal.get('user', {}).get('metadata', {}).get('name') == self.user['name']:
+            if status == 200 and isinstance(principal, dict) and principal.get('user', {}).get('metadata', {}).get('name') == self.user['name']:
                 return
         page = self.call('GET', '/login')
         csrf = re.search(r'name="_csrf"[^>]*value="([^"]+)"', page)
@@ -275,8 +275,8 @@ def setup():
 def artifact(path):
     path = Path(path).resolve(strict=True)
     assert path.parent == (ROOT / 'build/libs').resolve()
-    match = re.fullmatch(r'qsl-management-(3\.0\.0-(?:m7\.\d+\.\d+|rc\.(?:[1-9]|10|11)))\.jar', path.name)
-    assert match, 'expected a normal M7 or rc.1 through rc.11 development jar under build/libs'
+    match = re.fullmatch(r'qsl-management-(3\.0\.0-(?:m7\.\d+\.\d+|rc\.(?:[1-9]|1[0-9]|2[0-8])))\.jar', path.name)
+    assert match, 'expected a normal M7 or rc.1 through rc.22 development jar under build/libs'
     with zipfile.ZipFile(path) as archive:
         assert not any('probe' in name.lower() for name in archive.namelist()), 'test probe prohibited'
         descriptor = archive.read('plugin.yaml').decode('utf-8')

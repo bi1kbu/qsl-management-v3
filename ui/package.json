@@ -8,7 +8,8 @@
     "type-check": "vue-tsc --noEmit",
     "test": "vitest run",
     "format:check": "prettier --check src *.ts *.js *.json",
-    "check": "pnpm format:check && pnpm type-check && pnpm test"
+    "check:ui": "node scripts/check-ui-conventions.mjs",
+    "check": "pnpm check:ui && pnpm format:check && pnpm type-check && pnpm test"
   },
   "dependencies": {
     "@halo-dev/api-client": "2.23.0",

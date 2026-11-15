@@ -169,6 +169,20 @@ public class M3QsoProbeEndpoint implements CustomEndpoint {
             activity.id(), null, null, call, 1, 100))).total() == 1, "仅起始日查询失败");
         ensure(await(qsos.list(owner, instance, QsoQuery.of(null, "1930-01-01",
             activity.id(), null, null, call, 1, 100))).total() == 1, "仅结束日查询失败");
+        var modeKeyword = QsoQuery.of(null, null, activity.id(), "20m", null, call, " w ", 1, 1);
+        ensure(await(qsos.list(owner, instance, modeKeyword)).total() == 1,
+            "关键词命中模式时仍应满足活动、准确呼号和波段筛选");
+        var bandKeyword = QsoQuery.of(null, null, activity.id(), "40m", "SSB", null, "0m", 1, 1);
+        ensure(await(qsos.list(owner, instance, bandKeyword)).total() == 1, "关键词未命中部分波段");
+        var callKeyword = QsoQuery.of(null, null, null, null, null, null, "/p", 1, 1);
+        ensure(await(qsos.list(owner, instance, callKeyword)).total() == 1, "关键词未命中对方呼号");
+        ensure(await(qsos.deleted(owner, instance, callKeyword)).total() == 0, "已删搜索混入正常通联");
+        var keywordSecond = await(qsos.list(owner, instance,
+            QsoQuery.of(null, null, activity.id(), "20m", null, call, "sB", 2, 2)));
+        ensure(keywordSecond.total() == 4 && keywordSecond.items().equals(second.items()),
+            "关键词查询应先筛选再计算总数和第二页");
+        var conflicting = QsoQuery.of(null, null, null, "20m", null, null, "40m", 1, 20);
+        ensure(await(qsos.list(owner, instance, conflicting)).total() == 0, "关键词绕开了准确筛选");
         ensure(await(qsos.list(owner, instance, QsoQuery.page(1, 100))).total() == 8, "实例索引串入其他实例");
         return Map.of("callsignId", instance, "otherCallsignId", otherInstance, "activityId", activity.id(),
             "utcFrom", "1930-01-01", "utcTo", "2099-12-31", "matchedTotal", 4,
@@ -192,9 +206,9 @@ public class M3QsoProbeEndpoint implements CustomEndpoint {
         ensure(original.details().equals(JSON.readValue(JSON.writeValueAsString(details()), QsoDetails.Input.class)), "完整details未准确回读");
         ensure("我方设备".equals(original.myRig()) && "对方设备".equals(original.rig())
             && "25.123456789".equals(original.txPwr()), "单值设备及功率未准确回读");
-        var design = await(stock.createDesign(owner, instance, new StockModels.CreateDesign(key(), "M301 " + runId, null)));
-        var batch = await(stock.createBatch(owner, instance, new StockModels.CreateBatch(key(), design.cardDesignId(), "M301 " + runId, 2L, 2L)));
-        var cardCommand = new CardModels.CreateCard(key(), batch.batchId(), List.of(original.qsoId()));
+        var design = await(stock.createDesign(owner, instance, new StockModels.CreateDesign(key(), "M301 " + runId, null, new com.bi1kbu.qsl.card.CardDesign.Usages(true, false, false), null, true, 1L, 2L)));
+
+        var cardCommand = new CardModels.CreateCard(key(), design.cardDesignId(), List.of(original.qsoId()));
         var card = await(cards.create(owner, instance, cardCommand));
         var cardStored = await(client.get(Card.class, card.cardId()));
         ensure(cardStored.getSpec().qsoSnapshots().getFirst().fields().equals(stored.getSpec().fields()), "新卡没有完整复制QSO字段");
@@ -222,10 +236,13 @@ public class M3QsoProbeEndpoint implements CustomEndpoint {
         var deleted = await(qsos.softDelete(owner, instance, original.qsoId(), new QsoCommands.Delete(moved.version())));
         ensure(deleted.deleted() && await(qsos.list(owner, instance, QsoQuery.page(1, 100))).total() == 0
             && await(qsos.deleted(owner, instance, QsoQuery.page(1, 100))).total() == 1, "软删索引未准确切换");
+        var hiddenQuery = QsoQuery.of(null, null, target.id(), null, null, null, original.call(), 1, 20);
+        ensure(await(qsos.list(owner, instance, hiddenQuery)).total() == 0
+            && await(qsos.deleted(owner, instance, hiddenQuery)).total() == 1, "软删后关键词应仅命中已删列表");
         ensure(await(client.get(Qso.class, original.qsoId())).getSpec().fields().equals(fieldsBeforeMove), "软删更改QSO字段");
         ensure(JSON.writeValueAsString(await(client.get(Card.class, card.cardId()))).equals(cardBefore), "QSO更正/活动调整/软删改变已有卡片");
         ensure(await(cards.create(owner, instance, cardCommand)).cardId().equals(card.cardId()), "QSO软删后原建卡请求重试失败");
-        expectStatus(409, () -> await(cards.create(owner, instance, new CardModels.CreateCard(key(), batch.batchId(), List.of(original.qsoId())))));
+        expectStatus(409, () -> await(cards.create(owner, instance, new CardModels.CreateCard(key(), design.cardDesignId(), List.of(original.qsoId())))));
         expectStatus(409, () -> await(qsos.edit(owner, instance, original.qsoId(), read(edit(data, deleted.version()), ApiModels.EditQso.class))));
         expectStatus(409, () -> await(qsos.changeActivity(owner, instance, original.qsoId(), new QsoCommands.ChangeActivity(deleted.version(), source.id()))));
         ensure(await(qsos.create(owner, instance, read(data, ApiModels.CreateQso.class))).equals(deleted), "原创建重放没有返回当前软删QSO");

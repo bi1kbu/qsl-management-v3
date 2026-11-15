@@ -39,19 +39,42 @@ export default definePlugin({
             component: () => import('./views/TeamOverview.vue'),
           },
           {
+            path: 'instances',
+            name: 'QslInstanceManagement',
+            component: () => import('./views/InstanceManagement.vue'),
+            meta: {
+              title: '实例管理',
+              permissions,
+              menu: { name: '实例管理', priority: 10 },
+            },
+          },
+          {
             path: 'backup',
             name: 'QslBackup',
             component: () => import('./views/Backup.vue'),
-            meta: { title: '备份与恢复', permissions: ['plugin:qsl-management:site-governance'] },
+            meta: {
+              title: '备份与恢复',
+              permissions: ['plugin:qsl-management:site-governance'],
+              menu: { name: '备份与恢复', priority: 30 },
+            },
+          },
+          {
+            path: 'v2-migration',
+            name: 'QslV2Migration',
+            component: () => import('./views/V2Migration.vue'),
+            meta: {
+              title: '2.x 数据迁移',
+              permissions: ['plugin:qsl-management:site-governance'],
+              menu: { name: '2.x 数据迁移', priority: 40 },
+            },
           },
           {
             path: 'assignment',
             name: 'QslCallsignAssignment',
             component: () => import('./views/CallsignAssignment.vue'),
             meta: {
-              title: '呼号分配',
+              title: '更换所有者',
               permissions: ['plugin:qsl-management:site-governance'],
-              menu: { name: '呼号分配', priority: 10 },
             },
           },
           {
@@ -355,7 +378,26 @@ export default definePlugin({
                 path: ':designId',
                 name: 'QslDesignDetail',
                 component: () => import('./views/CardDesignDetail.vue'),
-                meta: { title: '卡款与印刷批次' },
+                meta: { title: '卡款与库存' },
+              },
+            ],
+          },
+          {
+            path: 'applications',
+            name: 'QslApplicationsSection',
+            component: RouterView,
+            meta: { title: '申请审核', permissions, menu: { name: '申请审核', priority: 25 } },
+            children: [
+              {
+                path: '',
+                name: 'QslApplications',
+                component: () => import('./views/Applications.vue'),
+              },
+              {
+                path: ':applicationId',
+                name: 'QslApplicationDetail',
+                component: () => import('./views/ApplicationDetail.vue'),
+                meta: { title: '申请详情与办理' },
               },
             ],
           },
@@ -620,6 +662,12 @@ export default definePlugin({
             name: 'QslCallsignProfile',
             component: () => import('./views/CallsignProfile.vue'),
             meta: { title: '基本资料', permissions, menu: { name: '基本资料', priority: 10 } },
+          },
+          {
+            path: 'applications',
+            name: 'QslApplicationSettings',
+            component: () => import('./views/ApplicationSettings.vue'),
+            meta: { title: '申请设置', permissions, menu: { name: '申请设置', priority: 20 } },
           },
         ],
       },

@@ -25,9 +25,9 @@ class CardBuildTaskSerializationTest {
         task.setMetadata(RequestIdentity.metadata("build-size"));
         var stock = new CardBuildTask.StockSnapshot(
             new CardBuildTask.DesignSnapshot("design-a", "design-revision", "QSL",
-                CardDesign.Purpose.QSL, 1L, new CardImage("picture-a", "/picture-a")),
-            new CardBuildTask.BatchSnapshot("batch-a", "batch-revision", "Batch", 5000L, 0L));
-        task.setSpec(new CardBuildTask.Spec("instance-a", "batch-a", CardBuildTask.Scope.SELECTED,
+                new CardDesign.Usages(true, false, false), 1L, new CardImage("picture-a", "/picture-a")),
+            new com.bi1kbu.qsl.card.StockModels.DesignInventory("design-a", 5000L, 0, 0, 0, 0, 0, 5000L, 5000L, false));
+        task.setSpec(new CardBuildTask.Spec("instance-a", "design-a", CardBuildTask.Scope.SELECTED,
             null, "digest", plan, stock, "alice", null, null));
         task.setAdoptedStock(stock);
 

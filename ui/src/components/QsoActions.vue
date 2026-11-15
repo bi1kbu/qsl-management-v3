@@ -19,6 +19,9 @@ const error = ref<RequestFailure>()
 const canChangeActivity = computed(
   () => props.instance.permissions.p02Operate && !props.instance.blocked && !props.qso.deleted,
 )
+const canAllowCard = computed(
+  () => props.instance.permissions.p03Manage && !props.instance.blocked && !props.qso.deleted,
+)
 const canDelete = computed(
   () => props.instance.permissions.p02Manage && !props.instance.blocked && !props.qso.deleted,
 )
@@ -74,6 +77,36 @@ async function changeActivity() {
   }
 }
 
+function confirmAllowCard() {
+  if (!canAllowCard.value || busy.value) return
+  if (props.qso.cardSuppressionPending) return allowCard()
+  Dialog.warning({
+    title: '取消这条通联的“暂不发卡”？',
+    description:
+      '取消后，此通联可以按正常规则申请或创建QSL卡片。此操作不会自动创建卡片或扣除库存。',
+    confirmText: '恢复发卡资格',
+    confirmType: 'secondary',
+    cancelText: '取消',
+    showCancel: true,
+    onConfirm: allowCard,
+  })
+}
+
+async function allowCard() {
+  if (!canAllowCard.value || busy.value) return
+  busy.value = true
+  error.value = undefined
+  try {
+    emit('updated', await qsoQueryApi.allowCard(props.instance.callsignId, props.qso))
+    Toast.success('已恢复发卡资格。')
+  } catch (cause) {
+    error.value = writeFailure(cause)
+    if (error.value.forbidden) emit('access-denied', error.value)
+  } finally {
+    busy.value = false
+  }
+}
+
 function confirmDelete() {
   if (!canDelete.value || busy.value || props.qso.auditPending || props.qso.referencePending) return
   Dialog.warning({
@@ -81,6 +114,7 @@ function confirmDelete() {
     description:
       '记录将从普通查询中隐藏，仍可在已删除记录中查看。软删除不会释放库存、删除卡片或解除通联与卡片的关联。',
     confirmText: '软删除通联',
+    confirmType: 'danger',
     cancelText: '取消',
     showCancel: true,
     onConfirm: deleteQso,
@@ -115,9 +149,28 @@ async function deleteQso() {
       v-if="!instance.permissions.p02Operate && !instance.permissions.p02Manage"
       :closable="false"
       type="info"
-      title="当前业务为只读"
+      title="通联资料为只读"
       description="可以查看通联，不能调整活动或软删除。"
     />
+    <VAlert
+      v-if="qso.cardSuppressed || qso.cardSuppressionPending"
+      :closable="false"
+      type="warning"
+      :title="qso.cardSuppressionPending ? '恢复发卡资格尚待完成' : '此通联暂不发卡'"
+      description="此通联暂不能申请或新建QSL卡片，不占用库存；由卡片业务管理人员明确恢复后才可办理。"
+    >
+      <template v-if="canAllowCard" #actions>
+        <VButton
+          type="secondary"
+          :loading="busy"
+          :disabled="
+            busy || qso.referencePending || (qso.auditPending && !qso.cardSuppressionPending)
+          "
+          @click="confirmAllowCard"
+          >{{ qso.cardSuppressionPending ? '继续完成恢复' : '恢复发卡资格' }}</VButton
+        >
+      </template>
+    </VAlert>
     <VAlert
       v-if="qso.deleted"
       :closable="false"
@@ -179,7 +232,7 @@ async function deleteQso() {
       </p>
       <VButton
         v-if="canDelete"
-        type="secondary"
+        type="danger"
         :loading="busy"
         :disabled="busy || qso.auditPending || qso.referencePending"
         @click="confirmDelete"

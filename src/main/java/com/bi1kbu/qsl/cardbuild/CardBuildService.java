@@ -102,11 +102,12 @@ public class CardBuildService {
         return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
             .then(Mono.defer(() -> {
                 var scope = requireScope(input);
-                String batchId = InputText.required(input.batchId(), "卡片批次", 128);
+                String cardDesignId = InputText.required(input.cardDesignId(), "卡款", 128);
                 String id = RequestIdentity.name("card-build", callsignId + ":" + actor.username(),
                     input.requestId());
-                String digest = RequestIdentity.digest(batchId, scope.name(),
-                    Objects.toString(input.qsoIds(), null), Objects.toString(input.filters(), null));
+                String digest = RequestIdentity.digest(cardDesignId, scope.name(),
+                    Objects.toString(input.qsoIds(), null),
+                    input.filters() == null ? null : input.filters().requestIdentity());
                 return client.fetch(CardBuildTask.class, id).flatMap(existing -> {
                     if (!callsignId.equals(existing.getSpec().callsignId())
                         || !actor.username().equals(existing.getSpec().createdBy())
@@ -117,7 +118,7 @@ public class CardBuildService {
                         readAudit(task, actor, "READ_CARD_BUILD_PREVIEW")
                             .then(view(actor, task)));
                 }).switchIfEmpty(Mono.defer(() -> accountIdentity(actor)
-                    .flatMap(identity -> stockSnapshot(actor, callsignId, batchId)
+                    .flatMap(identity -> stockSnapshot(actor, callsignId, cardDesignId)
                     .doOnNext(CardBuildService::requireStockUsable)
                     .flatMap(current -> selection.selectForCardBuild(actor, callsignId,
                             scope == CardBuildTask.Scope.SELECTED ? input.qsoIds() : null,
@@ -127,7 +128,7 @@ public class CardBuildService {
                                 var task = new CardBuildTask();
                                 Instant now = Instant.now();
                                 task.setMetadata(RequestIdentity.metadata(id));
-                                task.setSpec(new CardBuildTask.Spec(callsignId, batchId, scope,
+                                task.setSpec(new CardBuildTask.Spec(callsignId, cardDesignId, scope,
                                     input.filters(), digest, plan, freeze(current), actor.username(), now,
                                     identity));
                                 task.setAdoptedStock(freeze(current));
@@ -181,7 +182,7 @@ public class CardBuildService {
                 return Mono.error(conflict("此批量建卡任务已确认"));
             }
             return originalRunner(task).flatMap(runner -> stockSnapshot(runner, callsignId,
-                task.getSpec().batchId())
+                task.getSpec().cardDesignId())
                 .flatMap(current -> {
                     checkStockVersions(input, current, false);
                     return flushAudit(task).flatMap(saved -> {
@@ -194,7 +195,7 @@ public class CardBuildService {
                     boolean paused = changed || issue != null;
                     saved.setState(paused ? CardBuildTask.State.PAUSED : CardBuildTask.State.RUNNING);
                     saved.setReason(issue != null ? issue : changed
-                        ? "卡款或批次已变化，请核对当前图片、容量和库存后继续" : null);
+                        ? "卡款已变化，请核对当前图片、容量和库存后继续" : null);
                     saved.setPendingAudit(event(saved, actor.username(), "CONFIRM_CARD_BUILD",
                         "confirm:" + UUID.randomUUID(), List.of(new AuditEvent.Change("state", "DRAFT",
                             saved.getState().name()))));
@@ -221,7 +222,7 @@ public class CardBuildService {
                 // A card may have been saved before its receipt. Replay that exact command first,
                 // even if the source stock is no longer readable or usable for new cards.
                 if (largest == 0) { return resumeWithStock(actor, task, task.getAdoptedStock()); }
-                return stockSnapshot(runner, callsignId, task.getSpec().batchId()).flatMap(current -> {
+                return stockSnapshot(runner, callsignId, task.getSpec().cardDesignId()).flatMap(current -> {
                     checkStockVersions(input, current, true);
                     requireStockUsable(current);
                     if (largest > current.design().qsoCapacity()) {
@@ -314,9 +315,9 @@ public class CardBuildService {
         for (var qso : planned.qsos()) { revisions.put(qso.qsoId(), qso.businessRevision()); }
         var adopted = task.getAdoptedStock();
         var command = new CardModels.PlannedCard(requestId(task.getMetadata().getName(), planned.number()),
-            task.getSpec().batchId(), planned.qsos().stream()
+            task.getSpec().cardDesignId(), planned.qsos().stream()
                 .map(CardBuildTask.QsoHint::qsoId).toList(), revisions,
-            adopted.design().businessRevision(), adopted.batch().businessRevision());
+            adopted.design().businessRevision());
         return cards.createPlanned(runner, task.getSpec().callsignId(), command)
             .flatMap(card -> saveResult(task, planned, CardBuildItem.State.CREATED, card.cardId(), null))
             .onErrorResume(CardCreationConflict.class, error ->
@@ -364,7 +365,7 @@ public class CardBuildService {
                     return client.fetch(Card.class, cardId).map(card -> {
                         if (!task.getSpec().callsignId().equals(card.getSpec().callsignId())
                             || !task.getRunner().equals(card.getSpec().createdBy())
-                            || !task.getSpec().batchId().equals(card.getSpec().batchId())
+                            || !task.getSpec().cardDesignId().equals(card.getSpec().cardDesignId())
                             || !card.getSpec().qsoSnapshots().stream()
                                 .map(Card.QsoSnapshot::qsoId).toList()
                                 .equals(plan.qsos().stream().map(CardBuildTask.QsoHint::qsoId).toList())) {
@@ -391,6 +392,7 @@ public class CardBuildService {
             return Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND,
                 "所选 QSO 不属于当前实例"));
         }
+        if (qso.getCardSuppressed()) { return Mono.just(new CardBuildPlanning.Candidate(hint, "此通联暂不发卡")); }
         if (qso.getDeleted()) { return Mono.just(new CardBuildPlanning.Candidate(hint, "通联已软删除")); }
         if (qso.getPendingAudit() != null || qso.getPendingReference() != null) {
             return Mono.just(new CardBuildPlanning.Candidate(hint, "通联有待完成操作"));
@@ -408,11 +410,10 @@ public class CardBuildService {
                 count > 0 ? "通联已关联未释放卡片" : null));
     }
 
-    private Mono<CardBuildModels.Stock> stockSnapshot(Actor actor, String callsignId, String batchId) {
-        return stock.forCardBuild(actor, callsignId, batchId)
+    private Mono<CardBuildModels.Stock> stockSnapshot(Actor actor, String callsignId, String cardDesignId) {
+        return stock.forCardBuild(actor, callsignId, cardDesignId)
             .map(current -> new CardBuildModels.Stock(CardBuildModels.Design.from(current.design()),
-                CardBuildModels.Batch.from(current.batch()), current.designBusinessRevision(),
-                current.batchBusinessRevision()));
+                current.inventory(), current.designBusinessRevision()));
     }
 
     private Mono<CardBuildModels.Task> view(Actor actor, CardBuildTask task) {
@@ -423,9 +424,9 @@ public class CardBuildService {
             client.countBy(CardBuildItem.class, ListOptions.builder()
                 .andQuery(equal("taskId", task.getMetadata().getName()))
                 .andQuery(equal("state", "SKIPPED")).build()))
-            .flatMap(counts -> stockSnapshot(actor, task.getSpec().callsignId(), task.getSpec().batchId())
+            .flatMap(counts -> stockSnapshot(actor, task.getSpec().callsignId(), task.getSpec().cardDesignId())
                 .map(current -> new CurrentStock(current, stockChanged(task.getAdoptedStock(), current)
-                    ? "卡款或批次已变化，请核对当前图片、容量和库存" : null))
+                    ? "卡款已变化，请核对当前图片、容量和库存" : null))
                 .onErrorResume(error -> Mono.just(new CurrentStock(null, message(error))))
                 .flatMap(current -> thaw(task.getSpec().stock()).map(original -> {
                     long excluded = task.getSpec().plan().stream()
@@ -446,7 +447,7 @@ public class CardBuildService {
                     int cards = (int) task.getSpec().plan().stream()
                         .filter(plan -> plan.exclusionReason() == null).count();
                     return new CardBuildModels.Task(task.getMetadata().getName(), task.getMetadata().getVersion(),
-                        state, reason, task.getSpec().scope(), task.getSpec().batchId(), qsos, cards,
+                        state, reason, task.getSpec().scope(), task.getSpec().cardDesignId(), qsos, cards,
                         task.getSpec().createdBy(), task.getSpec().createdAt(), task.getRunner(),
                         task.getConfirmedAt(), task.getPendingAudit() != null, values, original,
                         current.value(), current.issue());
@@ -559,58 +560,50 @@ public class CardBuildService {
     private static QsoQuery filters(CardBuildTask.Filters filters) {
         if (filters == null) { return QsoQuery.page(1, 100); }
         return QsoQuery.of(filters.from(), filters.to(), filters.activityId(), filters.band(),
-            filters.mode(), filters.call(), 1, 100);
+            filters.mode(), filters.call(), filters.keyword(), 1, 100);
     }
 
     private static CardBuildTask.StockSnapshot freeze(CardBuildModels.Stock value) {
-        if (value.designBusinessRevision() == null || value.designBusinessRevision().isBlank()
-            || value.batchBusinessRevision() == null || value.batchBusinessRevision().isBlank()) {
-            throw conflict("卡款或批次业务修订标识未知，无法保存建卡计划");
+        if (value.designBusinessRevision() == null || value.designBusinessRevision().isBlank()) {
+            throw conflict("卡款业务修订标识未知，无法保存建卡计划");
         }
         var image = value.design().image();
         return new CardBuildTask.StockSnapshot(
             new CardBuildTask.DesignSnapshot(value.design().cardDesignId(),
-                value.designBusinessRevision(), value.design().name(), value.design().purpose(),
+                value.designBusinessRevision(), value.design().name(), value.design().usages(),
                 value.design().qsoCapacity(), image == null ? null
                     : new CardImage(image.attachmentName(), image.path())),
-            new CardBuildTask.BatchSnapshot(value.batch().batchId(), value.batchBusinessRevision(),
-                value.batch().name(), value.batch().available(), value.batch().occupied()));
+            value.inventory());
     }
 
     private Mono<CardBuildModels.Stock> thaw(CardBuildTask.StockSnapshot value) {
-        var design = value.design();
-        var batch = value.batch();
-        return images.view(design.image()).map(image -> snapshotView(design, batch, image))
-            .defaultIfEmpty(snapshotView(design, batch, null));
+        return images.view(value.design().image()).map(image -> snapshotView(value, image))
+            .defaultIfEmpty(snapshotView(value, null));
     }
 
-    private static CardBuildModels.Stock snapshotView(CardBuildTask.DesignSnapshot design,
-                                                      CardBuildTask.BatchSnapshot batch,
+    private static CardBuildModels.Stock snapshotView(CardBuildTask.StockSnapshot value,
                                                       CardImageService.ImageView image) {
+        var design = value.design();
         return new CardBuildModels.Stock(new CardBuildModels.Design(design.cardDesignId(),
-            null, design.name(), null, design.purpose(), design.qsoCapacity(),
-            true, false, false, image), new CardBuildModels.Batch(batch.batchId(), null,
-            design.cardDesignId(), batch.name(), batch.available(), batch.occupied(), false,
-            true, false, false), design.businessRevision(), batch.businessRevision());
+            null, design.name(), null, design.usages(), design.qsoCapacity(),
+            true, false, false, image), value.inventory(), design.businessRevision());
     }
 
     private static boolean stockChanged(CardBuildTask.StockSnapshot original, CardBuildModels.Stock current) {
         if (original == null) { return true; }
-        return original.design().businessRevision() == null || original.batch().businessRevision() == null
-            || !Objects.equals(original.design().businessRevision(), current.designBusinessRevision())
-            || !Objects.equals(original.batch().businessRevision(), current.batchBusinessRevision());
+        return original.design().businessRevision() == null
+            || !Objects.equals(original.design().businessRevision(), current.designBusinessRevision());
     }
 
     private static void checkStockVersions(CardBuildModels.Continue input,
                                            CardBuildModels.Stock current, boolean required) {
         if (input == null) { throw InputText.invalid("请提供任务版本"); }
-        if (required && (input.designVersion() == null || input.batchVersion() == null)) {
-            throw conflict("库存已变化，须明确确认当前卡款与批次版本后继续");
+        if (required && input.designVersion() == null) {
+            throw conflict("库存已变化，须明确确认当前卡款版本后继续");
         }
-        if ((input.designVersion() != null || input.batchVersion() != null)
-            && (!Objects.equals(input.designVersion(), current.design().version())
-                || !Objects.equals(input.batchVersion(), current.batch().version()))) {
-            throw conflict("卡款或批次版本已变化，请重新核对当前图片、容量和库存");
+        if (input.designVersion() != null
+            && !Objects.equals(input.designVersion(), current.design().version())) {
+            throw conflict("卡款版本已变化，请重新核对当前图片、容量和库存");
         }
     }
 
@@ -621,13 +614,12 @@ public class CardBuildService {
 
     private static String stockIssue(CardBuildModels.Stock value) {
         if (!value.design().enabled() || value.design().deleted()
-            || !value.batch().enabled() || value.batch().deleted()
-            || value.design().auditPending() || value.batch().auditPending()
-            || value.batch().anomaly() || value.batch().available() <= 0) {
-            return "当前卡款或批次不可建卡，请处理后再继续";
+            || value.design().auditPending() || value.inventory().anomaly()
+            || value.inventory().creatable() <= 0) {
+            return "当前卡款不可建卡，请处理后再继续";
         }
-        if (value.design().purpose() == com.bi1kbu.qsl.card.CardDesign.Purpose.EYEBALL) {
-            return "此卡款仅用于眼球业务，不能批量创建 QSL 卡片";
+        if (!value.design().usages().qsl()) {
+            return "此卡款未开放 QSL 卡片，不能批量建卡";
         }
         return null;
     }

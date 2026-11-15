@@ -1,0 +1,45 @@
+apiVersion: notification.halo.run/v1alpha1
+kind: ReasonType
+metadata:
+  name: qsl-application-email-verification
+  labels:
+    halo.run/hidden: "true"
+spec:
+  displayName: "卡片申请邮箱验证"
+  description: "按申请人的请求发送本次申请邮箱验证码。"
+  properties:
+    - name: stationCallsign
+      type: string
+    - name: code
+      type: string
+    - name: expiresAt
+      type: string
+---
+apiVersion: notification.halo.run/v1alpha1
+kind: NotificationTemplate
+metadata:
+  name: qsl-application-email-verification-default
+spec:
+  reasonSelector:
+    reasonType: qsl-application-email-verification
+    language: default
+  template:
+    title: "卡片申请邮箱验证码"
+    rawBody: |
+      您正在向 [(${stationCallsign})] 提交卡片申请。
+      本次邮箱验证码：[(${code})]
+      有效期为10分钟，截止时间（UTC）：[(${expiresAt})]
+      请在发起验证的申请表单中填写，不要向他人提供此验证码。
+      如果不是您本人操作，请忽略此邮件。
+    htmlBody: |
+      <!doctype html>
+      <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+        <head><meta charset="UTF-8" /><title>卡片申请邮箱验证码</title></head>
+        <body>
+          <p>您正在向 <span th:text="${stationCallsign}"></span> 提交卡片申请。</p>
+          <p>本次邮箱验证码：<strong th:text="${code}"></strong></p>
+          <p>有效期为10分钟，截止时间（UTC）：<span th:text="${expiresAt}"></span></p>
+          <p>请在发起验证的申请表单中填写，不要向他人提供此验证码。</p>
+          <p>如果不是您本人操作，请忽略此邮件。</p>
+        </body>
+      </html>

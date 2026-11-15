@@ -1,12 +1,14 @@
 <script setup lang="ts">
+import HeaderSearchField from '../components/HeaderSearchField.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
+import ListFilterBar from '../components/ListFilterBar.vue'
 import { VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import type { CallsignInstance, RequestFailure } from '../api'
 import { receivedApi, type ReceivedSummary } from '../received-api'
 import type { Page } from '../card-api'
-import { canReadDeletedReceived, receivedTypeText } from '../received-form'
+import { canReadDeletedReceived, receivedSourceText, receivedTypeText } from '../received-form'
 import {
   receivedListQuery,
   receivedFiltersFromQuery,
@@ -27,13 +29,14 @@ const page = computed(() => {
 const deleted = computed(() => route.query.deleted === 'true')
 const denied = computed(() => deleted.value && !canReadDeletedReceived(props.instance))
 const filters = computed(() => receivedFiltersFromQuery(route.query))
-const draft = ref({ kind: '', number: '', call: '', from: '', to: '' })
+const draft = ref({ keyword: '', kind: '', number: '', call: '', from: '', to: '' })
 const validation = ref('')
 const filtered = computed(() => Object.keys(filters.value).length > 0)
 watch(
   [filters, () => props.instance.callsignId],
   () => {
     draft.value = {
+      keyword: filters.value.keyword || '',
       kind: filters.value.kind || '',
       number: filters.value.number || '',
       call: filters.value.call || '',
@@ -85,7 +88,7 @@ async function clearFilters() {
     query: { callsignId: props.instance.callsignId, ...(deleted.value ? { deleted: 'true' } : {}) },
   })
   if (route.fullPath === previous) {
-    draft.value = { kind: '', number: '', call: '', from: '', to: '' }
+    draft.value = { keyword: '', kind: '', number: '', call: '', from: '', to: '' }
     await load()
   }
 }
@@ -95,41 +98,16 @@ async function clearFilters() {
     <template #header>
       <ListCardHeader :title="`${instance.callsign} · ${deleted ? '已软删除实物' : '已收卡片'}`">
         <form class="qsl-list-toolbar" @submit.prevent="applyFilters">
-          <FormKit
-            v-model="draft.kind"
-            type="select"
-            label="实物类型"
-            :options="[
-              { label: '全部类型', value: '' },
-              { label: 'QSL 卡', value: 'QSL' },
-              { label: '眼球卡', value: 'EYEBALL' },
-              { label: '其他纪念物', value: 'OTHER' },
-            ]"
-            :delay="0"
+          <HeaderSearchField
+            v-model="draft.keyword"
+            class="qsl-filter-wide"
+            label="搜索实物编号或对方呼号"
+            placeholder="实物编号或对方呼号"
+            maxlength="253"
           />
-          <FormKit v-model="draft.number" type="text" label="准确实物编号" :delay="0" />
-          <FormKit v-model="draft.call" type="text" label="对方完整呼号" :delay="0" />
-          <FormKit v-model="draft.from" type="date" label="收到日期从（UTC）" :delay="0" />
-          <FormKit v-model="draft.to" type="date" label="收到日期至（UTC）" :delay="0" />
-
-          <VButton type="secondary" @click="applyFilters">查询收到实物</VButton
-          ><VButton @click="clearFilters">清空筛选</VButton>
-          <VButton
-            v-if="canReadDeletedReceived(instance)"
-            size="sm"
-            :route="{
-              name: 'QslReceivedItems',
-              query: {
-                callsignId: instance.callsignId,
-                ...receivedFiltersQuery(filters),
-                ...(!deleted ? { deleted: 'true' } : {}),
-              },
-            }"
-            >{{ deleted ? '正常记录' : '已软删除' }}</VButton
-          >
+          <VButton @click="applyFilters">搜索</VButton>
           <VButton
             v-if="instance.permissions.p03Operate"
-            size="sm"
             type="secondary"
             :route="{ name: 'QslReceivedCreate', query: { callsignId: instance.callsignId } }"
             >登记收到实物</VButton
@@ -137,8 +115,43 @@ async function clearFilters() {
         </form>
       </ListCardHeader>
     </template>
+    <ListFilterBar>
+      <form class="qsl-list-toolbar" @submit.prevent="applyFilters">
+        <FormKit
+          v-model="draft.kind"
+          type="select"
+          label="实物类型"
+          :options="[
+            { label: '全部类型', value: '' },
+            { label: 'QSL 卡', value: 'QSL' },
+            { label: '眼球卡', value: 'EYEBALL' },
+            { label: '其他纪念物', value: 'OTHER' },
+          ]"
+          :delay="0"
+        />
+        <FormKit v-model="draft.number" type="text" label="准确实物编号" :delay="0" />
+        <FormKit v-model="draft.call" type="text" label="对方完整呼号（精确）" :delay="0" />
+        <FormKit v-model="draft.from" type="date" label="收到日期从（UTC）" :delay="0" />
+        <FormKit v-model="draft.to" type="date" label="收到日期至（UTC）" :delay="0" />
+        <button type="submit" hidden></button>
+        <VButton @click="applyFilters">应用筛选</VButton>
+        <VButton @click="clearFilters">清空筛选</VButton>
+        <VButton
+          v-if="canReadDeletedReceived(instance)"
+          :route="{
+            name: 'QslReceivedItems',
+            query: {
+              callsignId: instance.callsignId,
+              ...receivedFiltersQuery(filters),
+              ...(!deleted ? { deleted: 'true' } : {}),
+            },
+          }"
+          >{{ deleted ? '正常记录' : '已软删除' }}</VButton
+        >
+      </form>
+    </ListFilterBar>
     <p class="qsl-px-4 qsl-py-2 qsl-text-xs qsl-text-gray-500">
-      实物编号按完整编号查询，例如
+      按准确实物编号筛选时请填写完整编号，例如
       R-000001；收到日期包含开始和结束日期，可只填一边，不限制合法跨度。
     </p>
 
@@ -163,29 +176,30 @@ async function clearFilters() {
         "
         message="每件实物分别登记；图片可以稍后补充。"
       />
-      <div v-else class="qsl-overflow-x-auto">
-        <table class="qsl-w-full qsl-min-w-[680px] qsl-text-left qsl-text-xs">
-          <thead class="qsl-border-b qsl-bg-gray-50 qsl-text-gray-500">
+      <div v-else class="qsl-table-scroll">
+        <table class="qsl-data-table qsl-min-w-[680px]">
+          <thead>
             <tr>
-              <th class="qsl-p-4">编号 / 类型</th>
-              <th class="qsl-p-4">对方完整呼号</th>
-              <th class="qsl-p-4">收到日期（UTC）</th>
-              <th class="qsl-p-4">当前图片</th>
-              <th class="qsl-p-4">操作</th>
+              <th>编号 / 类型</th>
+              <th>对方完整呼号</th>
+              <th>收到日期（UTC）</th>
+              <th>当前图片</th>
+              <th>操作</th>
             </tr>
           </thead>
-          <tbody class="qsl-divide-y qsl-divide-gray-100">
+          <tbody>
             <tr v-for="item in records.data.value.items" :key="item.id">
-              <td class="qsl-p-4">
+              <td>
                 <strong>{{ item.number }}</strong>
                 <p>{{ receivedTypeText(item.kind) }}</p>
+                <p class="qsl-text-xs qsl-text-gray-500">{{ receivedSourceText(item.source) }}</p>
                 <p v-if="item.name">{{ item.name }}</p>
                 <p v-if="item.auditPending" class="qsl-text-amber-700">审计待补记</p>
               </td>
-              <td class="qsl-p-4">{{ item.call || '未知' }}</td>
-              <td class="qsl-p-4">{{ item.receivedDate }}</td>
-              <td class="qsl-p-4">{{ item.imageCount }} 张</td>
-              <td class="qsl-p-4">
+              <td>{{ item.call || '未知' }}</td>
+              <td>{{ item.receivedDate || '未记录' }}</td>
+              <td>{{ item.imageCount }} 张</td>
+              <td>
                 <RouterLink
                   class="qsl-underline"
                   :to="{

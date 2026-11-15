@@ -299,7 +299,6 @@ async function retryAudit() {
       <VCard title="固定的来源与归属">
         <VDescription>
           <VDescriptionItem label="卡款" :content="content.data.value.designName" />
-          <VDescriptionItem label="批次 ID" :content="content.data.value.batchId" />
           <VDescriptionItem
             v-if="!content.data.value.eyeball"
             label="原始 QSO ID"

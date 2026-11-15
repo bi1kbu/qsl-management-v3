@@ -15,10 +15,12 @@ export function auditLoadedScope(query: AuditViewQuery, callsignId?: string) {
 
 export function auditLocalPage(value: AuditSummaryPage, query: AuditViewQuery): AuditSummaryPage {
   if (!value.complete) return value
-  const matches = value.items.filter((item) =>
-    (['actor', 'resource', 'action', 'objectId'] as const).every(
-      (key) => !query[key]?.trim() || query[key]?.trim() === item[key],
-    ),
+  const fields = ['actor', 'resource', 'action', 'objectId'] as const
+  const keyword = query.keyword?.trim().toLowerCase()
+  const matches = value.items.filter(
+    (item) =>
+      fields.every((key) => !query[key]?.trim() || query[key]?.trim() === item[key]) &&
+      (!keyword || fields.some((key) => item[key]?.toLowerCase().includes(keyword))),
   )
   if (value.order !== query.order) matches.reverse()
   const offset = (query.page - 1) * query.size

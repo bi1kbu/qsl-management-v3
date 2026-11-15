@@ -55,7 +55,7 @@ class CardPackingRecipientTest {
     private void stub(Card card) { when(client.fetch(eq(Card.class), eq("card"))).thenReturn(Mono.just(card)); }
     private static Card card(List<Card.QsoSnapshot> snapshots, String eyeCall) {
         var card = new Card(); card.setMetadata(RequestIdentity.metadata("card")); card.getMetadata().setVersion(3L);
-        card.setSpec(new Card.Spec("scope", "design", "batch", "card", eyeCall == null ? snapshots : List.of(), Card.Stage.MADE, false, false,
+        card.setSpec(new Card.Spec("scope", "design", "card", eyeCall == null ? snapshots : List.of(), Card.Stage.MADE, false, false,
             null, null, "maker", NOW, "maker", NOW));
         card.setProduction(new Card.Production(Card.ProductionMethod.HANDWRITTEN, "maker", NOW));
         if (eyeCall != null) { card.setEyeball(new Card.EyeballSnapshot("source", new EyeballFields(

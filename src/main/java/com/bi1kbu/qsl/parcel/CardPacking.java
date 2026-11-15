@@ -2,6 +2,7 @@ package com.bi1kbu.qsl.parcel;
 
 import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.card.Card;
+import com.bi1kbu.qsl.card.CardDelivery;
 import com.bi1kbu.qsl.qso.CallsignSubject;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -55,6 +56,7 @@ public class CardPacking {
                 return Mono.error(new ResponseStatusException(HttpStatus.CONFLICT,
                     "卡片已被修改，请重新读取后打包"));
             }
+            CardDelivery.requireInHand(card);
             return Mono.just(card);
         });
     }

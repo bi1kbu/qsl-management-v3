@@ -2,7 +2,7 @@
 import { VAlert, VButton, VCard } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
 import type { CallsignInstance, RequestFailure } from '../api'
-import type { CardBatch, CardDesign } from '../card-api'
+import type { CardDesign, DesignInventory } from '../card-api'
 import type { EyeballKind } from '../eyeball-api'
 import type { EyeballReplyDraft } from '../received-card-api'
 import {
@@ -30,12 +30,19 @@ const fields = ref(emptyEyeballFields())
 const occasion = ref('')
 const reason = ref('')
 const design = ref<CardDesign>()
-const batch = ref<CardBatch>()
+const inventory = ref<DesignInventory>()
 const error = ref('')
 const locked = computed(() => props.disabled || props.frozen || props.saving)
 function submit() {
   if (props.frozen) return
-  if (locked.value || !design.value || !batch.value) return
+  if (
+    locked.value ||
+    !design.value ||
+    !inventory.value ||
+    inventory.value.anomaly ||
+    inventory.value.creatable < 1
+  )
+    return
   const errors = [
     ...eyeballFormErrors(fields.value),
     ...eyeballOccasionErrors(kind.value, occasion.value),
@@ -51,7 +58,6 @@ function submit() {
     occasion: kind.value === 'OFFLINE' ? occasion.value : null,
     reason: reason.value || null,
     design: design.value,
-    batch: batch.value,
   })
 }
 watch(
@@ -61,7 +67,6 @@ watch(
       occasion: occasion.value,
       reason: reason.value,
       design: design.value,
-      batch: batch.value,
     }),
   () => emit('dirty', true),
 )
@@ -110,7 +115,7 @@ watch(
     />
     <ReplyInventorySelector
       v-model:design="design"
-      v-model:batch="batch"
+      v-model:inventory="inventory"
       :callsign-id="instance.callsignId"
       :usage="eyeballCardType(kind)"
       :disabled="locked"
@@ -120,7 +125,7 @@ watch(
       v-if="!frozen"
       type="secondary"
       :loading="saving"
-      :disabled="locked || !design || !batch"
+      :disabled="locked || !design || !inventory || inventory.anomaly || inventory.creatable < 1"
       @click="submit"
       >确认创建一张眼球回卡并关联实物</VButton
     >

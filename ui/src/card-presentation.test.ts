@@ -3,17 +3,20 @@ import type { Card, CardActions } from './card-api'
 import {
   cardActionVisible,
   cardActionAllowed,
+  cardContactTime,
+  cardQsoDateRange,
   cardStageText,
   cardDeliveryText,
   cardSummary,
   cardTypeText,
+  productionMethodText,
+  postalDeliveryText,
 } from './card-presentation'
 
 const saved = (): Card => ({
   cardId: 'card-1',
   callsignId: 'instance-1',
   cardDesignId: 'design-1',
-  batchId: 'batch-1',
   designName: '测试卡款',
   version: 9,
   stage: 'MADE',
@@ -60,12 +63,29 @@ const saved = (): Card => ({
   deletion: null,
 })
 
+it('通联与交换显示所选时区并保留原精度，缺少日期或时刻时显示已知 UTC 资料', () => {
+  expect(cardContactTime('2026-10-18', '23:58', 'Asia/Shanghai')).toBe('2026-10-19 07:58 UTC+08:00')
+  expect(cardContactTime('2026-10-18', '23:58:21', 'UTC')).toBe('2026-10-18 23:58:21 UTC')
+  expect(cardContactTime('2026-10-18', null, 'Asia/Shanghai')).toBe('2026-10-18 UTC · 时间未记录')
+  expect(cardContactTime(null, '23:58', 'Asia/Shanghai')).toBe('23:58 UTC · 日期未记录')
+  expect(cardContactTime(null, null, 'UTC')).toBe('日期和时间未记录')
+})
+
+it('合卡日期只展示已记录的 UTC 自然日，提示部分或全部缺项', () => {
+  const range = { firstDate: '2026-10-18', lastDate: '2026-10-20', datedCount: 2 }
+  expect(cardQsoDateRange(range, 3)).toBe('2026-10-18 至 2026-10-20 UTC · 1 条未记录日期')
+  expect(cardQsoDateRange({ ...range, lastDate: range.firstDate }, 2)).toBe('2026-10-18 UTC')
+  expect(cardQsoDateRange({ firstDate: null, lastDate: null, datedCount: 0 }, 2)).toBe(
+    '通联日期均未记录',
+  )
+})
+
 it('列表寄送事实使用与筛选一致的中文状态', () => {
   expect(
     ['UNPACKED', 'AWAITING_DISPATCH', 'DISPATCHED', 'RECEIVED', 'OPERATION_PENDING'].map((value) =>
       cardDeliveryText(value as Parameters<typeof cardDeliveryText>[0]),
     ),
-  ).toEqual(['未打包', '待投递', '已投递未确认', '已确认收到', '包裹操作待补审计'])
+  ).toEqual(['未打包', '待投递', '已投递未确认', '已确认收到', '寄送操作待补审计'])
 })
 
 it('完整快照读取后摘要采用同一版本和制卡事实，不保留旧的待制卡状态', () => {
@@ -80,6 +100,16 @@ it('完整快照读取后摘要采用同一版本和制卡事实，不保留旧�
   expect(summary).not.toHaveProperty('qsoSnapshots')
   expect(summary).not.toHaveProperty('image')
   expect(cardStageText(summary)).toBe('已制卡')
+})
+
+it('已制卡但制作资料未记录时保持未知，不推成外部打印', () => {
+  const card = { ...saved(), production: { method: null, actor: null, at: null } }
+  const summary = cardSummary(card)
+  expect(cardStageText(summary)).toBe('已制卡')
+  expect(summary.production).toEqual({ method: null, actor: null, at: null })
+  expect(productionMethodText(null)).toBe('未记录')
+  expect(productionMethodText('HANDWRITTEN')).toBe('手写')
+  expect(productionMethodText('EXTERNAL_PRINT')).toBe('外部打印')
 })
 
 it('作废保留耗用，软删除和释放分别表达', () => {
@@ -153,4 +183,45 @@ it('线下眼球与逐卡面交状态分别表达，不冒充包裹寄送', () =
     at: '2026-10-26T00:00:00Z',
   }
   expect(cardSummary(card).handover).toEqual(card.handover)
+})
+
+it('无包裹原次寄送保留未知时间，摘要与详情展示相同原事实', () => {
+  const card = saved()
+  card.postalDelivery = { dispatchedAt: null, receipt: null, recalls: [] }
+  expect(postalDeliveryText(card.postalDelivery)).toBe('原次寄送已寄出，尚未确认收到')
+  expect(cardSummary(card).postalDelivery).toEqual(card.postalDelivery)
+  card.postalDelivery.receipt = { actor: null, at: null }
+  expect(postalDeliveryText(card.postalDelivery)).toBe('原次寄送已确认收到')
+  card.postalDelivery.recalls.push({
+    requestId: 'recall',
+    actor: 'owner',
+    at: card.createdAt,
+    note: null,
+    cancellation: null,
+  })
+  expect(postalDeliveryText(card.postalDelivery)).toBe('已取回待重寄')
+  card.postalDelivery.recalls[0]!.cancellation = {
+    actor: 'owner',
+    at: card.createdAt,
+    reason: '误登记',
+  }
+  expect(postalDeliveryText(card.postalDelivery)).toBe('原次寄送已确认收到')
+})
+
+it('原次人工确认和撤销须管理权限，实际取回沿用操作权限，版本变化不放行', () => {
+  const allowed = actions([
+    'CONFIRM_POSTAL_RECEIPT',
+    'RECALL_POSTAL_DELIVERY',
+    'CANCEL_POSTAL_RECALL',
+  ])
+  const operate = { canContinueCards: true, canManageExistingCards: false }
+  const manage = { canContinueCards: true, canManageExistingCards: true }
+  expect(cardActionVisible(operate, allowed, 'RECALL_POSTAL_DELIVERY', 9)).toBe(true)
+  expect(cardActionVisible(operate, allowed, 'CONFIRM_POSTAL_RECEIPT', 9)).toBe(false)
+  expect(cardActionVisible(operate, allowed, 'CANCEL_POSTAL_RECALL', 9)).toBe(false)
+  for (const action of allowed.allowed) {
+    expect(cardActionVisible(manage, allowed, action, 9)).toBe(true)
+    expect(cardActionVisible(manage, allowed, action, 10)).toBe(false)
+    expect(cardActionVisible(manage, actions([]), action, 9)).toBe(false)
+  }
 })

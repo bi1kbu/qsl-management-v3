@@ -204,7 +204,7 @@ public class M6AuditRetentionProbeEndpoint implements CustomEndpoint {
         var result = new TreeMap<String, String>();
         for (Class<? extends AbstractExtension> type : List.of(
             com.bi1kbu.qsl.qso.Qso.class, com.bi1kbu.qsl.card.Card.class, com.bi1kbu.qsl.parcel.Parcel.class,
-            com.bi1kbu.qsl.card.CardBatch.class, com.bi1kbu.qsl.importlog.ImportBatch.class,
+            com.bi1kbu.qsl.importlog.ImportBatch.class,
             com.bi1kbu.qsl.importlog.ImportEntry.class, com.bi1kbu.qsl.bulkfill.FillTask.class,
             com.bi1kbu.qsl.bulkfill.FillItem.class, com.bi1kbu.qsl.cardbuild.CardBuildTask.class,
             com.bi1kbu.qsl.cardbuild.CardBuildItem.class)) {

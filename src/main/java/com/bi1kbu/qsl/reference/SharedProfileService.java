@@ -359,8 +359,8 @@ public class SharedProfileService {
     }
 
     private static boolean sameAddress(SharedProfile.Address before, SharedProfile.Address after) {
-        return before.recipient().equals(after.recipient()) && Objects.equals(before.country(), after.country())
-            && before.address().equals(after.address()) && Objects.equals(before.postalCode(), after.postalCode())
+        return Objects.equals(before.recipient(), after.recipient()) && Objects.equals(before.country(), after.country())
+            && Objects.equals(before.address(), after.address()) && Objects.equals(before.postalCode(), after.postalCode())
             && Objects.equals(before.phone(), after.phone()) && Objects.equals(before.email(), after.email())
             && Objects.equals(before.instructions(), after.instructions()) && Objects.equals(before.source(), after.source())
             && Objects.equals(before.verifiedAt(), after.verifiedAt());

@@ -1,21 +1,14 @@
 <script setup lang="ts">
-import { VAlert, VButton, VLoading } from '@halo-dev/components'
+import { VAlert, VButton } from '@halo-dev/components'
 import type { RequestFailure } from '../api'
+import LoadingHint from './LoadingHint.vue'
 
 defineProps<{ loading: boolean; failure?: RequestFailure }>()
 defineEmits<{ retry: [] }>()
 </script>
 
 <template>
-  <div
-    v-if="loading"
-    class="qsl-flex qsl-flex-col qsl-items-center qsl-gap-3 qsl-py-8 qsl-text-sm qsl-text-gray-500"
-    role="status"
-    aria-live="polite"
-  >
-    <VLoading />
-    <p>正在加载…</p>
-  </div>
+  <LoadingHint v-if="loading" :loading="loading" />
   <VAlert
     :closable="false"
     v-else-if="failure"

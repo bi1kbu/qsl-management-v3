@@ -182,9 +182,9 @@ public class M2ActivityProbeEndpoint implements CustomEndpoint {
         var activity = await(activities.create(owner, callsignId, input(key(), "原活动" + key())));
         var command = qso(activity.id());
         var original = await(qsos.create(owner, callsignId, command));
-        var design = await(stock.createDesign(owner, callsignId, new StockModels.CreateDesign(key(), "活动快照探针", null)));
-        var batch = await(stock.createBatch(owner, callsignId, new StockModels.CreateBatch(key(), design.cardDesignId(), "探针批次", 2L, 2L)));
-        var card = await(cards.create(owner, callsignId, new CardModels.CreateCard(key(), batch.batchId(), List.of(original.qsoId()))));
+        var design = await(stock.createDesign(owner, callsignId, new StockModels.CreateDesign(key(), "活动快照探针", null, new com.bi1kbu.qsl.card.CardDesign.Usages(true, false, false), null, true, 1L, 2L)));
+
+        var card = await(cards.create(owner, callsignId, new CardModels.CreateCard(key(), design.cardDesignId(), List.of(original.qsoId()))));
         var editedQso = await(qsos.edit(owner, callsignId, original.qsoId(), new ApiModels.EditQso(original.version(),
             original.qsoDate(), original.timeOn(), original.stationCallsign(), original.call(), original.mode(), original.band(),
             "14.075", original.myCity(), original.myGridsquare(), original.qth(), original.address(), original.gridsquare(),

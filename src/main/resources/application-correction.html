@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <title>补正申请资料</title>
+  <link rel="stylesheet" href="/plugins/qsl-management/assets/application-public.css?v=@qslPluginVersion@">
+  <link rel="stylesheet" href="/plugins/qsl-management/assets/application-confirm.css?v=@qslPluginVersion@">
+  <script src="/plugins/qsl-management/assets/application-confirm.js?v=@qslPluginVersion@" defer></script>
+  <script src="/plugins/qsl-management/assets/application-public.js?v=@qslPluginVersion@" defer></script>
+</head>
+<body data-page="correction">
+  <main>
+    <section class="panel">
+      <h1>补正申请资料</h1>
+      <p class="hint">请按本轮要求核对寄送资料并在截止前提交。双方呼号、所选通联、卡款及通知邮箱保持不变。</p>
+      <p id="message" role="status" aria-live="polite">正在读取本轮补正要求…</p>
+      <button id="reload" class="secondary" type="button" hidden>重新读取本轮补正</button>
+    </section>
+    <section id="correction" class="panel" hidden>
+      <h2 id="identity"></h2>
+      <div class="notice">
+        <h3>本轮补正要求</h3>
+        <p id="instructions" class="preserve"></p>
+        <p>截止时间（UTC）：<strong id="deadline"></strong></p>
+        <p class="hint">是否按时以服务器收到有效补正的时间为准。</p>
+      </div>
+      <p>固定通知邮箱：<span id="email"></span></p>
+      <form id="correction-form">
+        <fieldset id="fields">
+          <label for="route">寄送方式<span class="required"> *</span></label>
+          <select id="route" required>
+            <option value="DIRECT">个人直邮</option>
+            <option value="BUREAU">通过正式卡片局中转</option>
+            <option value="PROPOSED_BUREAU">提报新的卡片局</option>
+          </select>
+          <fieldset id="direct-fields" class="grid">
+            <legend>个人收件资料</legend>
+            <label>收件人<span class="required"> *</span><input id="recipient" maxlength="200" required autocomplete="name"></label>
+            <label>国家／地区<input id="country" maxlength="200" autocomplete="country-name"></label>
+            <label class="full">完整收件地址<span class="required"> *</span><textarea id="address" maxlength="2000" required autocomplete="street-address"></textarea></label>
+            <label>邮编<input id="postal-code" maxlength="32" autocomplete="postal-code"></label>
+            <label>电话<input id="phone" maxlength="64" autocomplete="tel"></label>
+          </fieldset>
+          <fieldset id="bureau-fields" hidden disabled>
+            <legend>选择正式卡片局</legend>
+            <p id="bureau-current" class="hint"></p>
+            <button id="bureau-keep" class="secondary" type="button" hidden>保留本轮原选卡片局</button>
+            <div class="query-row">
+              <label for="bureau-query">名称或国家／地区<input id="bureau-query" type="search" maxlength="500"></label>
+              <button id="bureau-search" class="secondary" type="button">查询卡片局</button>
+            </div>
+            <p id="bureau-message" role="status" aria-live="polite"></p>
+            <div id="bureau-options"></div>
+            <div class="actions">
+              <button id="bureau-previous" class="secondary" type="button" disabled>上一页</button>
+              <span id="bureau-page"></span>
+              <button id="bureau-next" class="secondary" type="button" disabled>下一页</button>
+            </div>
+          </fieldset>
+          <fieldset id="proposal-fields" class="grid" hidden disabled>
+            <legend>新卡片局资料</legend>
+            <p class="hint full">新局资料须经核实后才能采用，请填写该局公开的中转联系资料。</p>
+            <label>卡片局名称<span class="required"> *</span><input id="proposal-name" maxlength="200" required></label>
+            <label>国家／地区<span class="required"> *</span><input id="proposal-country" maxlength="200" required></label>
+            <label>收件名称<span class="required"> *</span><input id="proposal-recipient" maxlength="200" required></label>
+            <label class="full">完整中转地址<span class="required"> *</span><textarea id="proposal-address" maxlength="2000" required></textarea></label>
+            <label>邮编<input id="proposal-postal-code" maxlength="40"></label>
+            <label>电话<input id="proposal-phone" maxlength="100"></label>
+            <label class="full">卡片局公开联系邮箱<input id="proposal-email" type="email" maxlength="320"><span class="hint">这是卡片局资料，不会更改本申请的固定通知邮箱。</span></label>
+            <label class="full">接收说明<textarea id="proposal-instructions" maxlength="2000"></textarea></label>
+          </fieldset>
+          <label for="explanation">补充说明（选填）</label>
+          <textarea id="explanation" maxlength="2000"></textarea>
+        </fieldset>
+        <div class="actions">
+          <button id="submit" type="submit">核对后提交补正</button>
+          <button id="verify-submission" class="secondary" type="button" hidden>核对本次提交结果</button>
+        </div>
+        <p id="submit-message" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+    <div id="progress" hidden></div>
+    <noscript><p class="panel">请启用浏览器 JavaScript 后使用专属链接补正资料。</p></noscript>
+  </main>
+</body>
+</html>

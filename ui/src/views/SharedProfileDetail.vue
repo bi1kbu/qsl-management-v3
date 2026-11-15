@@ -58,6 +58,7 @@ function state() {
     title: item.deleted ? '恢复呼号档案？' : '软删除呼号档案？',
     description: `${item.subject}：${item.deleted ? '恢复后重新进入正常共享档案。已单独删除的候选和地址仍须人工恢复。' : '退出正常档案及候选查询；保留原ID和资料，不修改历史QSO、卡片和寄送快照。'}`,
     confirmText: item.deleted ? '恢复档案' : '软删除',
+    confirmType: item.deleted ? 'primary' : 'danger',
     cancelText: '取消',
     showCancel: true,
     onConfirm: () =>
@@ -95,9 +96,14 @@ function state() {
         <VCard :title="detail.data.value.subject">
           <p class="qsl-mb-3 qsl-text-xs qsl-text-gray-500">
             {{ detail.data.value.deleted ? '已软删除' : '正常' }} · 更新人：{{
-              detail.data.value.updatedBy
+              detail.data.value.updatedBy || '未记录'
             }}
-            · {{ displayTimeText(displayInstant(detail.data.value.updatedAt, timeZone)) }}
+            ·
+            {{
+              detail.data.value.updatedAt
+                ? displayTimeText(displayInstant(detail.data.value.updatedAt, timeZone))
+                : '未记录'
+            }}
           </p>
           <form class="qsl-max-w-3xl qsl-space-y-4" @submit.prevent="save">
             <fieldset
@@ -122,6 +128,7 @@ function state() {
             </fieldset>
           </form>
           <VButton
+            :type="detail.data.value.deleted ? 'default' : 'danger'"
             class="qsl-mt-4"
             :disabled="detail.busy.value || detail.data.value.auditPending || dirty"
             @click="state"

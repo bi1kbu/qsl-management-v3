@@ -5,7 +5,8 @@ import { useRoute, useRouter } from 'vue-router'
 import type { CallsignInstance, RequestFailure } from '../api'
 import { requestFailure } from '../api'
 import ActivityPicker from '../components/ActivityPicker.vue'
-import ListCardHeader from '../components/ListCardHeader.vue'
+import ListDisclosure from '../components/ListDisclosure.vue'
+import ListFilterBar from '../components/ListFilterBar.vue'
 import ListPagination from '../components/ListPagination.vue'
 import RequestState from '../components/RequestState.vue'
 import {
@@ -17,6 +18,7 @@ import {
   type ImportPreview,
 } from '../import-api'
 import { useScopedRequest } from '../use-scoped-request'
+import { useListExpansion } from '../use-list-expansion'
 import { displayInstant, displayTimeText } from '../time-display'
 import { useTimeDisplay } from '../use-time-display'
 import { qsoDetailFields } from '../qso-details'
@@ -55,6 +57,7 @@ interface BatchDetail {
 const detailRequest = useScopedRequest<BatchDetail>()
 const list = computed(() => listRequest.data.value)
 const detail = computed(() => detailRequest.data.value)
+const { expandedId, toggle } = useListExpansion(detail)
 const batch = computed(() => detail.value?.batch)
 const preview = computed(() => detail.value?.preview)
 const entries = computed(() => detail.value?.entries)
@@ -381,7 +384,7 @@ async function previewFormat(value: ImportFormat) {
               type="file"
               accept=".adi,.adif,.adx,application/xml,text/xml"
               :disabled="!canWrite || busy"
-              class="qsl-block qsl-w-full qsl-text-sm"
+              class="qsl-block qsl-h-9 qsl-w-full qsl-text-sm file:qsl-h-full"
               @change="chooseFile"
             />
           </label>
@@ -389,6 +392,7 @@ async function previewFormat(value: ImportFormat) {
             v-model="format"
             type="select"
             label="文件格式"
+            outer-class="!qsl-py-0"
             :options="formats.map((item) => ({ label: item.label, value: item.value }))"
             :disabled="!canWrite || busy"
             :delay="0"
@@ -415,26 +419,20 @@ async function previewFormat(value: ImportFormat) {
           原件保存为普通 Halo 附件，持有直链即可下载。请在上传前核对文件中是否含有不应公开的资料。
         </p>
       </VCard>
-      <RequestState :loading="loading" :failure="failure" @retry="loadList" />
-      <VCard :body-class="['!qsl-p-0']">
-        <template #header>
-          <ListCardHeader title="导入批次">
-            <VButton type="secondary" size="sm" :disabled="loading" @click="loadList"
-              >刷新批次</VButton
-            >
-          </ListCardHeader>
-        </template>
+      <VCard title="导入批次" :body-class="['!qsl-p-0']">
+        <ListFilterBar>
+          <template #actions>
+            <VButton type="secondary" :disabled="loading" @click="loadList">刷新批次</VButton>
+          </template>
+        </ListFilterBar>
+        <RequestState :loading="loading" :failure="failure" @retry="loadList" />
         <VEmpty
           v-if="!loading && list?.items.length === 0"
           title="还没有导入批次"
           message="上传 ADI、UTF-8 ADI 或 ADX 文件后，可在这里查看预览和处理结果。"
         />
         <ul v-else-if="list" class="qsl-divide-y qsl-divide-gray-100">
-          <li
-            v-for="item in list.items"
-            :key="item.id"
-            class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-3 qsl-p-4"
-          >
+          <li v-for="item in list.items" :key="item.id" class="qsl-list-row">
             <div class="qsl-min-w-0">
               <strong class="qsl-break-words qsl-text-sm">{{ item.filename }}</strong>
               <p class="qsl-mt-1 qsl-break-words qsl-text-xs qsl-text-gray-500">
@@ -575,10 +573,12 @@ async function previewFormat(value: ImportFormat) {
                   </li>
                 </ul>
               </VAlert>
-              <details v-if="preview.headerFields.length" class="qsl-text-xs">
-                <summary class="qsl-cursor-pointer">
-                  查看文件头字段（{{ preview.headerFields.length }}）
-                </summary>
+              <ListDisclosure
+                v-if="preview.headerFields.length"
+                :open="expandedId === 'header'"
+                :label="`查看文件头字段（${preview.headerFields.length}）`"
+                @toggle="toggle('header')"
+              >
                 <dl class="qsl-mt-2 qsl-grid qsl-grid-cols-1 qsl-gap-1 sm:qsl-grid-cols-2">
                   <div
                     v-for="(field, index) in preview.headerFields"
@@ -594,7 +594,7 @@ async function previewFormat(value: ImportFormat) {
                     </dd>
                   </div>
                 </dl>
-              </details>
+              </ListDisclosure>
               <VAlert
                 v-if="preview.invalid"
                 :closable="false"
@@ -692,7 +692,11 @@ async function previewFormat(value: ImportFormat) {
               message="可用分页查看其他条目。"
             />
             <ol v-else class="qsl-divide-y qsl-divide-gray-100">
-              <li v-for="row in preview.items" :key="row.number" class="qsl-space-y-3 qsl-p-4">
+              <li
+                v-for="row in preview.items"
+                :key="row.number"
+                class="qsl-list-item qsl-space-y-3"
+              >
                 <div class="qsl-flex qsl-flex-wrap qsl-items-center qsl-gap-2">
                   <strong class="qsl-text-sm">第 {{ row.number }} 条</strong>
                   <span
@@ -727,10 +731,11 @@ async function previewFormat(value: ImportFormat) {
                     {{ issue.message }}{{ issue.fieldName ? ` · ${issue.fieldName}` : '' }}
                   </li>
                 </ul>
-                <details class="qsl-text-xs">
-                  <summary class="qsl-cursor-pointer">
-                    查看原始字段（{{ row.mapping.sourceFields.length }}）
-                  </summary>
+                <ListDisclosure
+                  :open="expandedId === `preview-${row.number}`"
+                  :label="`查看原始字段（${row.mapping.sourceFields.length}）`"
+                  @toggle="toggle(`preview-${row.number}`)"
+                >
                   <dl class="qsl-mt-2 qsl-grid qsl-grid-cols-1 qsl-gap-1 sm:qsl-grid-cols-2">
                     <div
                       v-for="(field, index) in row.mapping.sourceFields"
@@ -746,7 +751,7 @@ async function previewFormat(value: ImportFormat) {
                       </dd>
                     </div>
                   </dl>
-                </details>
+                </ListDisclosure>
               </li>
             </ol>
             <template #footer
@@ -771,7 +776,11 @@ async function previewFormat(value: ImportFormat) {
             message="任务可能仍在准备中；刷新状态查看最新结果。"
           />
           <ol v-else class="qsl-divide-y qsl-divide-gray-100">
-            <li v-for="entry in entries.items" :key="entry.number" class="qsl-space-y-2 qsl-p-4">
+            <li
+              v-for="entry in entries.items"
+              :key="entry.number"
+              class="qsl-list-item qsl-space-y-2"
+            >
               <div class="qsl-flex qsl-flex-wrap qsl-items-center qsl-gap-2">
                 <strong class="qsl-text-sm"
                   >第 {{ entry.number }} 条 · {{ entryStateLabel(entry.state) }}</strong
@@ -808,8 +817,11 @@ async function previewFormat(value: ImportFormat) {
                   {{ issue.message }}
                 </li>
               </ul>
-              <details class="qsl-text-xs">
-                <summary class="qsl-cursor-pointer">查看保留的原始字段</summary>
+              <ListDisclosure
+                :open="expandedId === `entry-${entry.number}`"
+                label="查看保留的原始字段"
+                @toggle="toggle(`entry-${entry.number}`)"
+              >
                 <dl class="qsl-mt-2 qsl-grid qsl-grid-cols-1 qsl-gap-1 sm:qsl-grid-cols-2">
                   <div
                     v-for="(field, index) in entry.mapping.sourceFields"
@@ -824,7 +836,7 @@ async function previewFormat(value: ImportFormat) {
                     </dd>
                   </div>
                 </dl>
-              </details>
+              </ListDisclosure>
             </li>
           </ol>
           <template #footer

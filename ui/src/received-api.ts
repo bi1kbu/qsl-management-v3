@@ -1,13 +1,14 @@
 import { axiosInstance } from '@halo-dev/api-client'
 import type { Page } from './card-api'
-import type { ReceivedType } from './received-form'
+import type { ReceivedSource, ReceivedType } from './received-form'
 
 export interface ReceivedFields {
   kind: ReceivedType
   call: string | null
-  receivedDate: string
+  receivedDate: string | null
   name: string | null
   note: string | null
+  source: ReceivedSource | null
 }
 export type ReceivedImageSide = 'FRONT' | 'BACK' | 'OTHER'
 export interface ReceivedImageInput {
@@ -32,19 +33,20 @@ export interface ReceivedSummary {
   number: string
   kind: ReceivedType
   call: string | null
-  receivedDate: string
+  receivedDate: string | null
   name: string | null
-  createdBy: string
-  createdAt: string
-  updatedBy: string
-  updatedAt: string
+  createdBy: string | null
+  createdAt: string | null
+  updatedBy: string | null
+  updatedAt: string | null
   softDeleted: boolean
   auditPending: boolean
   imageCount: number
+  source: ReceivedSource | null
 }
 export interface ReceivedItem extends Omit<
   ReceivedSummary,
-  'kind' | 'call' | 'receivedDate' | 'name' | 'imageCount'
+  'kind' | 'call' | 'receivedDate' | 'name' | 'imageCount' | 'source'
 > {
   fields: ReceivedFields
   images: ReceivedImageView[]
@@ -58,6 +60,7 @@ export interface ReceivedCreate extends ReceivedInput {
   requestId: string
 }
 export interface ReceivedFilters {
+  keyword?: string
   kind?: ReceivedType
   number?: string
   call?: string

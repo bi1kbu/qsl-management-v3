@@ -15,10 +15,10 @@ export interface Page<T> {
 export type CardType = 'QSL' | 'EYEBALL_ONLINE' | 'EYEBALL_OFFLINE'
 
 export interface CardFilters {
+  keyword?: string
   type?: CardType
   exchangeId?: string
   cardDesignId?: string
-  batchId?: string
   stage?: 'CREATION' | 'MADE'
   released?: boolean
   delivery?:
@@ -36,12 +36,39 @@ export interface CardFilters {
 
 export interface CardListItem extends CardSummary {
   delivery: NonNullable<CardFilters['delivery']>
+  identity: {
+    calls: string[]
+    stationCallsigns: string[]
+    activities: { activityId: string; activityName: string | null }[]
+    occasion: string | null
+    qso: {
+      qsoDate: string | null
+      timeOn: string | null
+      band: string | null
+      mode: string | null
+    } | null
+    qsoDateRange: { firstDate: string | null; lastDate: string | null; datedCount: number } | null
+    exchange: { exchangeDate: string | null; exchangeTime: string | null } | null
+  }
 }
 
 export interface DesignInventory {
   cardDesignId: string
+  totalQuantity: number
+  occupied: number
+  qslOccupied: number
+  onlineEyeballOccupied: number
+  offlineEyeballOccupied: number
+  reserved: number
+  available: number
   creatable: number
   anomaly: boolean
+}
+
+export interface CardUsages {
+  qsl: boolean
+  eyeballOnline: boolean
+  eyeballOffline: boolean
 }
 
 export interface CardDesign {
@@ -50,7 +77,8 @@ export interface CardDesign {
   version: number
   name: string
   qsoCapacity: number
-  purpose: 'QSL' | 'EYEBALL' | 'BOTH'
+  totalQuantity: number
+  usages: CardUsages
   designVersion: string | null
   enabled: boolean
   deleted: boolean
@@ -69,29 +97,6 @@ export interface CardImage {
   unavailableReason: string | null
 }
 
-export interface CardBatch {
-  batchId: string
-  callsignId: string
-  version: number
-  cardDesignId: string
-  name: string
-  enabled: boolean
-  deleted: boolean
-  totalQuantity: number
-  initialAvailable: number
-  qslOccupied: number
-  onlineEyeballOccupied: number
-  offlineEyeballOccupied: number
-  occupied: number
-  available: number
-  anomaly: boolean
-  createdBy: string
-  createdAt: string
-  updatedBy: string
-  updatedAt: string
-  auditPending: boolean
-}
-
 export interface CardDesignOrder {
   version: number
   items: { cardDesignId: string; name: string; enabled: boolean }[]
@@ -102,6 +107,8 @@ export type QsoSnapshot = Omit<
   Qso,
   | 'callsignId'
   | 'deleted'
+  | 'cardSuppressed'
+  | 'cardSuppressionPending'
   | 'version'
   | 'createdBy'
   | 'createdAt'
@@ -117,19 +124,31 @@ export type QsoSnapshot = Omit<
 export type ProductionMethod = 'HANDWRITTEN' | 'EXTERNAL_PRINT'
 
 export interface CardProduction {
-  method: ProductionMethod
-  actor: string
-  at: string
+  method: ProductionMethod | null
+  actor: string | null
+  at: string | null
+}
+
+export interface CardPostalDelivery {
+  dispatchedAt: string | null
+  receipt: { actor: string | null; at: string | null } | null
+  recalls: {
+    requestId: string
+    actor: string
+    at: string
+    note: string | null
+    cancellation: { reason: string; actor: string; at: string } | null
+  }[]
 }
 
 export interface CardSummary {
+  postalDelivery?: CardPostalDelivery | null
   handover?: CardHandover | null
   type?: CardType
   cardId: string
   version: number
   callsignId: string
   cardDesignId: string
-  batchId: string
   designName: string
   stage: 'CREATION' | 'MADE'
   voiding: { version: number; reason: string; actor: string; at: string } | null
@@ -157,6 +176,9 @@ export type CardAction =
   | 'MARK_HANDOVER_UNKNOWN'
   | 'VERIFY_NOT_HANDED_OVER'
   | 'CONFIRM_HANDOVER'
+  | 'CONFIRM_POSTAL_RECEIPT'
+  | 'RECALL_POSTAL_DELIVERY'
+  | 'CANCEL_POSTAL_RECALL'
 
 export interface CardActions {
   cardId: string
@@ -223,6 +245,12 @@ export const cardApi = {
       )
     ).data
   },
+  async designInventory(callsignId: string, cardDesignId: string): Promise<DesignInventory> {
+    const result = await cardApi.stockSummary(callsignId, [cardDesignId])
+    const inventory = result.items.find((item) => item.cardDesignId === cardDesignId)
+    if (!inventory) throw new Error('卡款库存结果缺失，请重新读取后核对。')
+    return inventory
+  },
   async designOrder(callsignId: string) {
     return (await axiosInstance.get<CardDesignOrder>(`${scope(callsignId)}/carddesign-order`)).data
   },
@@ -260,7 +288,8 @@ export const cardApi = {
       requestId: string
       name: string
       qsoCapacity: number
-      purpose: CardDesign['purpose']
+      totalQuantity: number
+      usages: CardUsages
       designVersion: string | null
       enabled: boolean
       imageAttachmentName: string | null
@@ -275,7 +304,8 @@ export const cardApi = {
       version: number
       name: string
       qsoCapacity: number
-      purpose: CardDesign['purpose']
+      totalQuantity: number
+      usages: CardUsages
       designVersion: string | null
       enabled: boolean
       imageAttachmentName: string | null
@@ -300,71 +330,6 @@ export const cardApi = {
     return (
       await axiosInstance.post<CardDesign>(
         `${scope(callsignId)}/carddesigns/${encodeURIComponent(designId)}/retry-audit`,
-      )
-    ).data
-  },
-  async batches(
-    callsignId: string,
-    designId: string,
-    page = 1,
-    options: { deleted?: boolean; selectable?: boolean; usage?: CardType } = {},
-  ) {
-    return (
-      await axiosInstance.get<Page<CardBatch>>(`${scope(callsignId)}/cardbatches`, {
-        params: { page, size: 20, cardDesignId: designId, ...options },
-      })
-    ).data
-  },
-  async updateBatch(
-    callsignId: string,
-    batchId: string,
-    input: {
-      version: number
-      name: string
-      totalQuantity: number
-      initialAvailable: number
-      enabled: boolean
-      reason: string | null
-    },
-  ) {
-    return (
-      await axiosInstance.put<CardBatch>(
-        `${scope(callsignId)}/cardbatches/${encodeURIComponent(batchId)}`,
-        input,
-      )
-    ).data
-  },
-  async softDeleteBatch(callsignId: string, batchId: string, version: number) {
-    return (
-      await axiosInstance.post<CardBatch>(
-        `${scope(callsignId)}/cardbatches/${encodeURIComponent(batchId)}/soft-delete`,
-        { version },
-      )
-    ).data
-  },
-  async batch(callsignId: string, batchId: string) {
-    return (
-      await axiosInstance.get<CardBatch>(
-        `${scope(callsignId)}/cardbatches/${encodeURIComponent(batchId)}`,
-      )
-    ).data
-  },
-  async createBatch(
-    callsignId: string,
-    input: {
-      requestId: string
-      cardDesignId: string
-      name: string
-      totalQuantity: number
-      initialAvailable: number
-    },
-  ) {
-    return (await axiosInstance.post<CardBatch>(`${scope(callsignId)}/cardbatches`, input)).data
-  },
-  async retryBatchAudit(callsignId: string, batchId: string) {
-    return (
-      await axiosInstance.post<CardBatch>(
-        `${scope(callsignId)}/cardbatches/${encodeURIComponent(batchId)}/retry-audit`,
       )
     ).data
   },
@@ -404,6 +369,42 @@ export const cardApi = {
     return (
       await axiosInstance.put<CardNote>(
         `${scope(callsignId)}/cards/${encodeURIComponent(cardId)}/note`,
+        input,
+      )
+    ).data
+  },
+  async confirmPostalReceipt(
+    callsignId: string,
+    cardId: string,
+    input: { requestId: string; version: number },
+  ) {
+    return (
+      await axiosInstance.post<Card>(
+        `${scope(callsignId)}/cards/${encodeURIComponent(cardId)}/postal-receipt`,
+        input,
+      )
+    ).data
+  },
+  async recallPostalDelivery(
+    callsignId: string,
+    cardId: string,
+    input: { requestId: string; version: number; note: string | null },
+  ) {
+    return (
+      await axiosInstance.post<Card>(
+        `${scope(callsignId)}/cards/${encodeURIComponent(cardId)}/postal-recall`,
+        input,
+      )
+    ).data
+  },
+  async cancelPostalRecall(
+    callsignId: string,
+    cardId: string,
+    input: { requestId: string; version: number; recallId: string; reason: string },
+  ) {
+    return (
+      await axiosInstance.post<Card>(
+        `${scope(callsignId)}/cards/${encodeURIComponent(cardId)}/cancel-postal-recall`,
         input,
       )
     ).data
@@ -511,11 +512,10 @@ export const cardApi = {
     callsignId: string,
     input: {
       requestId: string
-      batchId: string
+      cardDesignId: string
       qsoIds: string[]
       qsoVersions?: Record<string, number>
       designVersion?: number
-      batchVersion?: number
     },
   ) {
     return (await axiosInstance.post<Card>(`${scope(callsignId)}/cards`, input)).data

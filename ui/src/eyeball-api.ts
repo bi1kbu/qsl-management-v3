@@ -19,10 +19,10 @@ export interface EyeballCardSummary {
   released: number
 }
 export interface EyeballFields {
-  stationCallsign: string
-  call: string
-  exchangeDate: string
-  exchangeTime: string
+  stationCallsign: string | null
+  call: string | null
+  exchangeDate: string | null
+  exchangeTime: string | null
   location: string | null
   message: string | null
 }
@@ -102,11 +102,10 @@ export const eyeballApi = {
     callsignId: string,
     input: {
       requestId: string
-      batchId: string
+      cardDesignId: string
       exchangeId: string
       exchangeVersion: number
       designVersion: number
-      batchVersion: number
     },
   ) {
     return (await axiosInstance.post<Card>(`${scope(callsignId)}/eyeball-cards`, input)).data

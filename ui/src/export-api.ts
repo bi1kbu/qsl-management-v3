@@ -1,7 +1,7 @@
 import { axiosInstance } from '@halo-dev/api-client'
 import { isAxiosError } from 'axios'
 import { requestFailure, type RequestFailure } from './request-failure'
-import { qsoRequest, type QsoFilters } from './qso-query'
+import { qsoFilterParams, type QsoFilters } from './qso-query'
 
 const base = '/apis/console.api.qsl.halo.run/v1alpha1'
 
@@ -100,10 +100,9 @@ export async function exportFailure(error: unknown): Promise<RequestFailure> {
 }
 
 function exportBody(request: ExportRequest) {
-  const { from, to, activityId, band, mode, call } = qsoRequest(request.filters, 1)
   return {
     ...request,
-    filters: { from, to, activityId, band, mode, call, deleted: request.filters.deleted },
+    filters: { ...qsoFilterParams(request.filters), deleted: request.filters.deleted },
   }
 }
 

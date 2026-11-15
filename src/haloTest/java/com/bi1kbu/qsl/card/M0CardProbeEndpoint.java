@@ -136,7 +136,7 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
 
     private Report verifyM404(Actor actor) {
         var run = new Run(UUID.randomUUID().toString(), Instant.now(), actor);
-        check(run, "summary-negative-batch-preserves-other-availability", () -> summaryAnomaly(actor));
+        check(run, "summary-negative-design-preserves-other-availability", () -> summaryAnomaly(actor));
         check(run, "summary-index-errors-never-become-zero", () -> summaryFailure(actor));
         check(run, "delivery-pending-after-membership-removed", () -> returnPendingQuery(actor));
         lastReport = run.report(true, Instant.now());
@@ -148,21 +148,26 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
         await(client.create(rawCard(fixture, List.of(qso(fixture)))));
         await(client.create(rawCard(fixture, List.of(qso(fixture)))));
         var services = services(client);
-        var healthy = await(services.stock().createBatch(actor, fixture.callsignId(),
-            new StockModels.CreateBatch(requestId(), fixture.designId(), "正常批次", 9L, 5L)));
-        var result = await(services.stock().summaries(actor, fixture.callsignId(), List.of(fixture.designId())))
-            .items().getFirst();
-        var negative = await(services.stock().getBatch(actor, fixture.callsignId(), fixture.batchId()));
-        ensure(result.creatable() == 5 && result.anomaly() && negative.available() == -1,
-            "负库存被汇总掩盖或错误扣减其他正常批次");
+        var healthy = await(services.stock().createDesign(actor, fixture.callsignId(),
+            new StockModels.CreateDesign(requestId(), "正常卡款", null, new CardDesign.Usages(true, false, false),
+                null, true, 1L, 5L)));
+        var summaries = await(services.stock().summaries(actor, fixture.callsignId(),
+            List.of(fixture.designId(), healthy.cardDesignId()))).items();
+        var negative = summaries.stream().filter(item -> item.cardDesignId().equals(fixture.designId()))
+            .findFirst().orElseThrow();
+        var usable = summaries.stream().filter(item -> item.cardDesignId().equals(healthy.cardDesignId()))
+            .findFirst().orElseThrow();
+        ensure(negative.creatable() == 0 && negative.anomaly() && negative.available() == -1
+                && usable.creatable() == 5 && !usable.anomaly(),
+            "负库存被掩盖或错误扣减其他正常卡款");
         var another = qso(fixture);
         expectStatus(409, () -> await(services.cards().create(actor, fixture.callsignId(), command(fixture, another))));
         var card = await(services.cards().create(actor, fixture.callsignId(),
-            new CardModels.CreateCard(requestId(), healthy.batchId(), List.of(another.getMetadata().getName()))));
-        ensure(await(services.stock().summaries(actor, fixture.callsignId(), List.of(fixture.designId())))
-            .items().getFirst().creatable() == 4, "正常批次新建未反映到汇总");
-        return evidence(fixture, "cardDesignId", fixture.designId(), "available", -1, "creatable", 4,
-            "anomaly", true, "healthyBatchId", healthy.batchId(), "cardId", card.cardId());
+            new CardModels.CreateCard(requestId(), healthy.cardDesignId(), List.of(another.getMetadata().getName()))));
+        ensure(await(services.stock().summaries(actor, fixture.callsignId(), List.of(healthy.cardDesignId())))
+            .items().getFirst().creatable() == 4, "正常卡款新建未反映到库存");
+        return evidence(fixture, "available", -1, "creatable", 0, "anomaly", true,
+            "healthyDesignId", healthy.cardDesignId(), "healthyCreatable", 4, "cardId", card.cardId());
     }
 
     private Map<String, Object> summaryFailure(Actor actor) {
@@ -182,7 +187,7 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
         }
         var stopped = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         var service = new StockService(client, callsigns, stopped, new com.bi1kbu.qsl.audit.AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())),
-            new CardImageService(client));
+            new CardImageService(client), new com.bi1kbu.qsl.application.ApplicationReservations(client));
         expectStatus(503, () -> await(service.summaries(actor, fixture.callsignId(), List.of(fixture.designId()))));
         ensure(await(services(client).stock().summaries(actor, fixture.callsignId(), List.of(fixture.designId())))
             .items().getFirst().creatable() == 5, "故障检查改变了库存");
@@ -211,7 +216,7 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
             List.of(new AuditEvent.Change("movementRequestId", null, movementId)))));
         parcel = await(client.create(parcel));
         var services = services(client);
-        var query = CardQuery.of(fixture.designId(), fixture.batchId(), "CREATION", "false", "OPERATION_PENDING", 1, 1);
+        var query = CardQuery.of(fixture.designId(), "CREATION", "false", "OPERATION_PENDING", 1, 1);
         ensure(await(services.cards().list(actor, fixture.callsignId(), query)).total() == 1,
             "未移出包裹的移出待寄审计未列为处理中");
         parcel.setSpec(parcel.getSpec().returned(first.getMetadata().getName(), actor.username(), now));
@@ -220,17 +225,17 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
         ensure(result.total() == 1 && result.items().getFirst().cardId().equals(first.getMetadata().getName()),
             "已移出包裹但未完成的移出待寄审计被误判未打包");
         ensure(await(services.cards().list(actor, fixture.callsignId(),
-            CardQuery.of(null, null, null, null, "OPERATION_PENDING", 2, 1))).items().isEmpty(),
+            CardQuery.of(null, null, null, "OPERATION_PENDING", 2, 1))).items().isEmpty(),
             "寄送过滤分页边界不正确");
         ensure(await(services.cards().list(actor, fixture.callsignId(),
-            CardQuery.of(null, null, null, null, "UNPACKED", 1, 10))).items().getFirst().cardId()
+            CardQuery.of(null, null, null, "UNPACKED", 1, 10))).items().getFirst().cardId()
             .equals(second.getMetadata().getName()), "未打包过滤误含审计未完成的移出待寄");
         parcel.setPendingAudits(List.of());
         await(client.update(parcel));
         ensure(await(services.cards().list(actor, fixture.callsignId(), query)).total() == 0,
             "已完成退包仍列为处理中");
         ensure(await(services.cards().list(actor, fixture.callsignId(),
-            CardQuery.of(null, null, null, null, "UNPACKED", 1, 10))).total() == 2, "已退空包裹仍占寄送状态");
+            CardQuery.of(null, null, null, "UNPACKED", 1, 10))).total() == 2, "已退空包裹仍占寄送状态");
         return evidence(fixture, "pendingBeforeAndAfterRemoval", 1, "completedPending", 0,
             "unpackedAfterCompletion", 2, "cardDesignId", fixture.designId());
     }
@@ -336,8 +341,8 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
     private Map<String, Object> notReady(Actor actor) {
         var fixture = fixture(actor, "not-ready", 1);
         var operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
-        var stock = new StockService(client, callsigns, operations, new com.bi1kbu.qsl.audit.AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new com.bi1kbu.qsl.card.CardImageService(client));
-        expectStatus(503, () -> await(stock.getBatch(actor, fixture.callsignId(), fixture.batchId())));
+        var stock = new StockService(client, callsigns, operations, new com.bi1kbu.qsl.audit.AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new com.bi1kbu.qsl.card.CardImageService(client), new com.bi1kbu.qsl.application.ApplicationReservations(client));
+        expectStatus(503, () -> await(stock.summaries(actor, fixture.callsignId(), List.of(fixture.designId())).map(inventoryPage -> inventoryPage.items().getFirst())));
         return evidence(fixture, "inventoryStatus", 503, "returnedZero", false);
     }
 
@@ -350,7 +355,7 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
         var deleted = await(services.cards().softDelete(actor, fixture.callsignId(), card.cardId(),
             new CardModels.ChangeCard(card.version())));
         ensure(deleted.deleted() && !deleted.released(), "软删除错误地释放了卡片");
-        var afterDelete = await(services.stock().getBatch(actor, fixture.callsignId(), fixture.batchId()));
+        var afterDelete = await(services.stock().summaries(actor, fixture.callsignId(), List.of(fixture.designId())).map(inventoryPage -> inventoryPage.items().getFirst()));
         ensure(afterDelete.occupied() == 1 && afterDelete.available() == 1,
             "软删除卡片未纳入库存计数");
         expectStatus(409, () -> await(services.cards().create(actor, fixture.callsignId(), command(fixture, qso))));
@@ -360,7 +365,7 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
             new CardModels.ChangeCard(deleted.version())));
         ensure(released.version().equals(retried.version()) && count(qso.getMetadata().getName()) == 0,
             "重复释放改变了版本或没有清除当前关联");
-        var afterRelease = await(services.stock().getBatch(actor, fixture.callsignId(), fixture.batchId()));
+        var afterRelease = await(services.stock().summaries(actor, fixture.callsignId(), List.of(fixture.designId())).map(inventoryPage -> inventoryPage.items().getFirst()));
         ensure(afterRelease.occupied() == 0 && afterRelease.available() == 2,
             "释放后库存没有按派生计数恢复");
         var replacement = await(services.cards().create(actor, fixture.callsignId(), command(fixture, qso)));
@@ -389,7 +394,7 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
         await(client.update(qso));
         var design = await(client.get(CardDesign.class, fixture.designId()));
         var oldDesign = design.getSpec();
-        design.setSpec(new CardDesign.Spec(oldDesign.callsignId(), "快照之后修改的卡款",
+        design.setSpec(new CardDesign.Spec(oldDesign.callsignId(), "快照之后修改的卡款", new com.bi1kbu.qsl.card.CardDesign.Usages(true, false, false), null, true, false, 1L, 100L,
             oldDesign.createdBy(), oldDesign.createdAt(), actor.username(), Instant.now()));
         await(client.update(design));
         var persisted = await(services.cards().get(actor, fixture.callsignId(), original.cardId()));
@@ -407,7 +412,7 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
         await(client.create(rawCard(fixture, List.of(qso(fixture)))));
         await(client.create(rawCard(fixture, List.of(qso(fixture)))));
         var services = services(client);
-        var inventory = await(services.stock().getBatch(actor, fixture.callsignId(), fixture.batchId()));
+        var inventory = await(services.stock().summaries(actor, fixture.callsignId(), List.of(fixture.designId())).map(inventoryPage -> inventoryPage.items().getFirst()));
         ensure(inventory.anomaly() && inventory.occupied() == 2 && inventory.available() == -1,
             "负库存没有被完整展示为异常");
         var another = qso(fixture);
@@ -424,7 +429,7 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
         String cardId = RequestIdentity.name("card", fixture.callsignId() + ":" + actor.username(), command.requestId());
         var services = services(failingClient("create", fault));
         expectStatus(503, () -> await(services.cards().create(actor, fixture.callsignId(), command)));
-        expectStatus(503, () -> await(services.stock().getBatch(actor, fixture.callsignId(), fixture.batchId())));
+        expectStatus(503, () -> await(services.stock().summaries(actor, fixture.callsignId(), List.of(fixture.designId())).map(inventoryPage -> inventoryPage.items().getFirst())));
         boolean persisted = await(client.fetch(Card.class, cardId).hasElement());
         ensure(persisted == (fault == Fault.AFTER_COMMIT), "建卡故障点与实际数据库结果不一致");
         if (persisted) {
@@ -452,13 +457,13 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
         var release = new CardModels.ChangeCard(original.version());
         var services = services(failingClient("update", fault));
         expectStatus(503, () -> await(services.cards().release(actor, fixture.callsignId(), original.cardId(), release)));
-        expectStatus(503, () -> await(services.stock().getBatch(actor, fixture.callsignId(), fixture.batchId())));
+        expectStatus(503, () -> await(services.stock().summaries(actor, fixture.callsignId(), List.of(fixture.designId())).map(inventoryPage -> inventoryPage.items().getFirst())));
         var persisted = await(services.cards().get(actor, fixture.callsignId(), original.cardId()));
         ensure(persisted.released() == (fault == Fault.AFTER_COMMIT), "释放故障点与直接 ID 回读结果不一致");
         var recovered = services(client);
         var retry = await(recovered.cards().release(actor, fixture.callsignId(), original.cardId(), release));
         var secondRetry = await(recovered.cards().release(actor, fixture.callsignId(), original.cardId(), release));
-        var inventory = await(recovered.stock().getBatch(actor, fixture.callsignId(), fixture.batchId()));
+        var inventory = await(recovered.stock().summaries(actor, fixture.callsignId(), List.of(fixture.designId())).map(inventoryPage -> inventoryPage.items().getFirst()));
         ensure(retry.released() && retry.equals(secondRetry) && count(qso.getMetadata().getName()) == 0
             && inventory.occupied() == 0 && inventory.available() == 2,
             "释放故障后原请求重试未一次性释放关联和库存");
@@ -496,10 +501,9 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
             "M0-PROBE-" + name)));
         var services = services(client);
         var design = await(services.stock().createDesign(actor, instance.callsignId(),
-            new StockModels.CreateDesign(requestId(), "M0 平台探针卡款", null)));
-        var batch = await(services.stock().createBatch(actor, instance.callsignId(),
-            new StockModels.CreateBatch(requestId(), design.cardDesignId(), "M0 平台探针批次", available, available)));
-        return new Fixture(actor, instance.callsignId(), design.cardDesignId(), batch.batchId());
+            new StockModels.CreateDesign(requestId(), "M0 平台探针卡款", null, new com.bi1kbu.qsl.card.CardDesign.Usages(true, false, false), null, true, 1L, available)));
+
+        return new Fixture(actor, instance.callsignId(), design.cardDesignId());
     }
 
     private Qso qso(Fixture fixture) {
@@ -514,7 +518,7 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
         var card = new Card();
         Instant now = Instant.now();
         card.setMetadata(RequestIdentity.metadata("m0-probe-card-" + UUID.randomUUID()));
-        card.setSpec(new Card.Spec(fixture.callsignId(), fixture.designId(), fixture.batchId(),
+        card.setSpec(new Card.Spec(fixture.callsignId(), fixture.designId(),
             "M0 平台探针卡款", qsos.stream().map(qso -> new Card.QsoSnapshot(qso.getMetadata().getName(),
                 qso.getSpec().activityId(), qso.getSpec().fields(), null)).toList(), Card.Stage.CREATION,
             false, false, null, null, fixture.actor().username(), now, fixture.actor().username(), now));
@@ -524,13 +528,13 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
     private Services services(ReactiveExtensionClient target) {
         var operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
-        var stock = new StockService(target, callsigns, operations, new com.bi1kbu.qsl.audit.AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new com.bi1kbu.qsl.card.CardImageService(target));
+        var stock = new StockService(target, callsigns, operations, new com.bi1kbu.qsl.audit.AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new com.bi1kbu.qsl.card.CardImageService(target), new com.bi1kbu.qsl.application.ApplicationReservations(target));
         return new Services(stock, new CardService(target, callsigns, stock, operations,
             new com.bi1kbu.qsl.audit.AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new com.bi1kbu.qsl.card.CardImageService(target), com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations()));
     }
 
     private static CardModels.CreateCard command(Fixture fixture, Qso qso) {
-        return new CardModels.CreateCard(requestId(), fixture.batchId(), List.of(qso.getMetadata().getName()));
+        return new CardModels.CreateCard(requestId(), fixture.designId(), List.of(qso.getMetadata().getName()));
     }
 
     private long count(String qsoId) {
@@ -573,7 +577,7 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
     private static Map<String, Object> evidence(Fixture fixture, Object... values) {
         var evidence = new LinkedHashMap<String, Object>();
         evidence.put("callsignId", fixture.callsignId());
-        evidence.put("batchId", fixture.batchId());
+        evidence.put("cardDesignId", fixture.designId());
         for (int i = 0; i < values.length; i += 2) {
             evidence.put((String) values[i], values[i + 1]);
         }
@@ -590,7 +594,7 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
 
     private enum Fault { BEFORE_WRITE, AFTER_COMMIT }
 
-    private record Fixture(Actor actor, String callsignId, String designId, String batchId) { }
+    private record Fixture(Actor actor, String callsignId, String designId) { }
 
     private record Services(StockService stock, CardService cards) { }
 

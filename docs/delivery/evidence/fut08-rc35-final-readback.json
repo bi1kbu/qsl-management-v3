@@ -1,0 +1,293 @@
+{
+  "version": "3.0.0-rc.35",
+  "scope": "read-only-follow-up",
+  "startedAt": "2026-11-12T07:43:52.095416+00:00",
+  "finalReadbackPassed": true,
+  "checks": [
+    {
+      "check": "ordinary-rc35-target",
+      "passed": true
+    },
+    {
+      "check": "evidence-belongs-to-current-artifact",
+      "passed": true
+    },
+    {
+      "check": "initial-failure-preserved",
+      "passed": true
+    },
+    {
+      "check": "initial-check-labels-are-safe",
+      "passed": true
+    },
+    {
+      "check": "initial-positive-evidence-present",
+      "passed": true
+    },
+    {
+      "check": "initial-http-boundaries-preserved",
+      "passed": true
+    },
+    {
+      "check": "smtp-remains-unconfigured",
+      "passed": true
+    },
+    {
+      "check": "plugin-status",
+      "passed": true
+    },
+    {
+      "check": "plugin-running-rc35",
+      "passed": true
+    },
+    {
+      "check": "application-belongs-to-original-fixture",
+      "passed": true
+    },
+    {
+      "check": "current-application-status",
+      "passed": true
+    },
+    {
+      "check": "current-application-has-one-accepted-submitted-notice",
+      "passed": true
+    },
+    {
+      "check": "seven-original-application-snapshots",
+      "passed": true
+    },
+    {
+      "check": "original-application-1-status",
+      "passed": true
+    },
+    {
+      "check": "original-application-unchanged-1",
+      "passed": true
+    },
+    {
+      "check": "original-application-2-status",
+      "passed": true
+    },
+    {
+      "check": "original-application-unchanged-2",
+      "passed": true
+    },
+    {
+      "check": "original-application-3-status",
+      "passed": true
+    },
+    {
+      "check": "original-application-unchanged-3",
+      "passed": true
+    },
+    {
+      "check": "original-application-4-status",
+      "passed": true
+    },
+    {
+      "check": "original-application-unchanged-4",
+      "passed": true
+    },
+    {
+      "check": "original-application-5-status",
+      "passed": true
+    },
+    {
+      "check": "original-application-unchanged-5",
+      "passed": true
+    },
+    {
+      "check": "original-application-6-status",
+      "passed": true
+    },
+    {
+      "check": "original-application-unchanged-6",
+      "passed": true
+    },
+    {
+      "check": "original-application-7-status",
+      "passed": true
+    },
+    {
+      "check": "original-application-unchanged-7",
+      "passed": true
+    },
+    {
+      "check": "original-failed-notifications-still-present",
+      "passed": true
+    },
+    {
+      "check": "main-design-stock-status",
+      "passed": true
+    },
+    {
+      "check": "main-design-single-stock-row",
+      "passed": true
+    },
+    {
+      "check": "main-design-stock-30-3-3-24-without-anomaly",
+      "passed": true
+    },
+    {
+      "check": "reason-observation-page-1-status",
+      "passed": true
+    },
+    {
+      "check": "target-and-artifact-remain-unchanged",
+      "passed": true
+    },
+    {
+      "check": "smtp-still-unconfigured-at-end",
+      "passed": true
+    },
+    {
+      "check": "private-evidence-and-state-unmodified",
+      "passed": true
+    }
+  ],
+  "smtpTransportTested": false,
+  "verificationReasonSubmissionTested": false,
+  "verificationCodeRoundtripTested": false,
+  "limitations": [
+    "The initial run remains failed at its exact Reason-set equality assertion; this follow-up does not rewrite that result.",
+    "Halo Reason objects are transient and may be deleted after notification processing. A retained count is an observation, not a creation or delivery count.",
+    "Unchanged application versions and notification records support the replay result. No continuous native Reason lifecycle monitor was installed, so list snapshots alone cannot prove that no short-lived Reason was created.",
+    "No new submission, replay, email-send/verify request, SMTP change or actual email delivery is performed in this follow-up. Earlier HTTP results are reported as earlier observations, not rerun checks."
+  ],
+  "initialRun": {
+    "passed": false,
+    "failure": {
+      "check": "replay-does-not-create-another-reason",
+      "httpStatus": 200,
+      "exception": "CheckFailed"
+    },
+    "startedAt": "2026-11-12T07:19:54.455829+00:00",
+    "sourceEvidenceSha256": "5a20f55496ea0a98d1cde2aaea1ef98a39541b308a640402e8fccbcd65cd9721",
+    "positiveCheckCount": 72,
+    "positiveChecks": [
+      "ordinary-rc35-required",
+      "unchanged-target-and-version",
+      "running-plugin-version-status",
+      "plugin-running-ordinary-rc35",
+      "original-fixture-target",
+      "new-fixture-target",
+      "old-application-qsl-status",
+      "old-failed-notifications-unchanged-qsl",
+      "old-application-eye-status",
+      "old-failed-notifications-unchanged-eye",
+      "old-application-eye-after-rejection-status",
+      "old-failed-notifications-unchanged-eye-after-rejection",
+      "old-application-expiry-status",
+      "old-failed-notifications-unchanged-expiry",
+      "old-application-source-change-status",
+      "old-failed-notifications-unchanged-source-change",
+      "old-application-quota-first-status",
+      "old-failed-notifications-unchanged-quota-first",
+      "old-application-proposal-status",
+      "old-failed-notifications-unchanged-proposal",
+      "old-snapshot-has-real-failed-notifications",
+      "native-reasons-page-status",
+      "native-reasons-page-shape",
+      "native-reasons-no-duplicate-pages",
+      "current-instance-owner-status",
+      "current-owner-account-binding-status",
+      "current-owner-account-status",
+      "owner-account-binding-is-current",
+      "current-verification-setting-status",
+      "fixture-open-with-verification-off",
+      "public-designs-status",
+      "public-designs-no-store",
+      "synthetic-design-has-capacity",
+      "new-application-status",
+      "new-application-no-store",
+      "new-application-pending-with-complete-audit",
+      "new-application-notification-status",
+      "new-notification-submitted-to-halo",
+      "new-native-reason-saved-once",
+      "native-reason-author-is-current-owner",
+      "original-request-replay-status",
+      "original-request-replay-no-store",
+      "notification-after-replay-status",
+      "saved-request-does-not-renotify",
+      "verification-disabled-refuses-send-status",
+      "verification-disabled-refuses-send-no-store",
+      "verification-disabled-refuses-verify-status",
+      "verification-disabled-refuses-verify-no-store",
+      "other-resource-name-denied",
+      "get-send-denied",
+      "put-send-denied",
+      "console-path-denied",
+      "refused-verification-creates-no-reason"
+    ],
+    "nativeReasonObservedCount": 1,
+    "authorMatchesCurrentOwner": true,
+    "notificationState": "SUBMITTED_TO_HALO",
+    "http": [
+      {
+        "check": "original-request-replay",
+        "status": 200
+      },
+      {
+        "check": "verification-disabled-refuses-send",
+        "status": 404
+      },
+      {
+        "check": "verification-disabled-refuses-verify",
+        "status": 404
+      },
+      {
+        "check": "other-resource-name-denied",
+        "status": 401
+      },
+      {
+        "check": "get-send-denied",
+        "status": 401
+      },
+      {
+        "check": "put-send-denied",
+        "status": 401
+      },
+      {
+        "check": "console-path-denied",
+        "status": 401
+      }
+    ],
+    "failureExplanation": "The final check incorrectly required the original native Reason ID to remain present. Halo deletes processed Reasons. The initial successful Reason/author observation remains valid; this readback observes current retention separately and does not turn a missing Reason into a new author-verification success.",
+    "sourceEvidenceUnmodified": true
+  },
+  "nativeLifecycleSources": [
+    "https://github.com/halo-dev/halo/blob/v2.23.2/application/src/main/java/run/halo/app/notification/NotificationTrigger.java#L40-L54",
+    "https://github.com/halo-dev/halo/blob/v2.23.2/application/src/main/java/run/halo/app/notification/DefaultNotificationCenter.java#L127-L140"
+  ],
+  "artifactSha256": "cda04f42d752e5087800ba7ef619236e84817c2f0854f345ec06dcc353c809cd",
+  "mailConfiguration": "not-configured",
+  "currentApplication": {
+    "notificationCount": 1,
+    "notificationStatus": "ACCEPTED",
+    "notificationState": "SUBMITTED_TO_HALO",
+    "subscriptionState": "SUBSCRIBED",
+    "version": 5
+  },
+  "originalApplications": {
+    "count": 7,
+    "versionsStatesAndNotificationsUnchanged": true,
+    "failedNotificationsUnchanged": 16
+  },
+  "mainDesignStock": {
+    "totalQuantity": 30,
+    "occupied": 3,
+    "reserved": 3,
+    "available": 24,
+    "creatable": 24,
+    "anomaly": false
+  },
+  "reasonObservation": {
+    "startedAt": "2026-11-12T07:43:55.848591+00:00",
+    "finishedAt": "2026-11-12T07:43:55.912573+00:00",
+    "currentApplicationRetainedStatusReasonCount": 0,
+    "assertPermanentRetention": false,
+    "provesEmissionCount": false
+  },
+  "finishedAt": "2026-11-12T07:43:56.859779+00:00",
+  "overallStatus": "READBACK_PASSED_WITH_RECORDED_INITIAL_ASSERTION_FAILURE"
+}

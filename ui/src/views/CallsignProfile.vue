@@ -10,7 +10,7 @@ import {
 } from '../api'
 import AuditPendingNotice from '../components/AuditPendingNotice.vue'
 import CallsignSummary from '../components/CallsignSummary.vue'
-import { profileToForm } from '../profile-form'
+import { profileAddressSections, profileToForm } from '../profile-form'
 import { useUnsavedForm } from '../use-unsaved-form'
 
 const props = defineProps<{ instance: CallsignInstance }>()
@@ -179,13 +179,13 @@ async function retryAudit() {
           />
         </fieldset>
       </VCard>
-      <VCard title="通信资料">
+      <VCard v-for="section in profileAddressSections" :key="section.id" :title="section.title">
         <fieldset
           :disabled="saving || reading || instance.auditPending"
           class="qsl-grid qsl-grid-cols-1 qsl-gap-x-6 qsl-gap-y-4 sm:qsl-grid-cols-2"
         >
           <FormKit
-            v-model="form.recipient"
+            v-model="form[section.recipient]"
             maxlength="200"
             type="text"
             label="收件人"
@@ -193,7 +193,7 @@ async function retryAudit() {
             outer-class="!qsl-py-0"
           />
           <FormKit
-            v-model="form.country"
+            v-model="form[section.country]"
             maxlength="200"
             type="text"
             label="国家或地区"
@@ -202,7 +202,7 @@ async function retryAudit() {
           />
           <div class="sm:qsl-col-span-2">
             <FormKit
-              v-model="form.address"
+              v-model="form[section.address]"
               maxlength="2000"
               type="textarea"
               label="通信地址"
@@ -212,7 +212,7 @@ async function retryAudit() {
             />
           </div>
           <FormKit
-            v-model="form.postalCode"
+            v-model="form[section.postalCode]"
             maxlength="32"
             type="text"
             label="邮政编码"
@@ -220,7 +220,7 @@ async function retryAudit() {
             outer-class="!qsl-py-0"
           />
           <FormKit
-            v-model="form.phone"
+            v-model="form[section.phone]"
             maxlength="64"
             type="tel"
             label="联系电话"
@@ -228,7 +228,7 @@ async function retryAudit() {
             outer-class="!qsl-py-0"
           />
           <FormKit
-            v-model="form.email"
+            v-model="form[section.email]"
             maxlength="320"
             type="email"
             label="电子邮箱"

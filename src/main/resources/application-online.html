@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<title>QSL 线上换卡申请</title>
+<link rel="stylesheet" href="/plugins/qsl-management/assets/application-online.css?v=@qslPluginVersion@">
+<link rel="stylesheet" href="/plugins/qsl-management/assets/application-confirm.css?v=@qslPluginVersion@">
+<script src="/plugins/qsl-management/assets/application-confirm.js?v=@qslPluginVersion@" defer></script>
+<script src="/plugins/qsl-management/assets/application-request.js?v=@qslPluginVersion@" defer></script></head>
+<body data-kind="EYEBALL"><main id="page" class="qsl-page"><section class="qsl-card">
+ <h1 class="qsl-title">QSL 线上换卡申请</h1><p class="qsl-desc">请填写呼号、选择卡款并核对收件资料。通知邮箱始终必填，提交后保持固定。</p>
+ <p id="station" class="qsl-desc"></p><p id="page-status" class="request-status" role="status" aria-live="polite">正在读取申请入口…</p>
+ <div class="request-actions"><button id="reload-entry" type="button" class="qsl-button request-secondary secondary">重新读取入口</button></div>
+ <form id="request-form"><fieldset id="fields" class="request-fields" disabled>
+ <div class="qsl-grid"><label class="qsl-field full"><span class="qsl-label">呼号 *</span><input id="call" maxlength="64" required class="qsl-input" type="text"></label>
+ <div class="qsl-field full"><span class="qsl-label">选择卡款 <span id="design-limit"></span></span><div id="design-options" class="qsl-card-version-list"></div><p id="design-status" class="qsl-hint request-status"></p><button id="reload-designs" type="button" class="qsl-button request-secondary secondary">重新读取卡款</button></div>
+ <div class="qsl-field full"><div class="qsl-subgrid">
+ <label class="qsl-field full"><span class="qsl-label">寄送方式</span><select id="route" class="qsl-input"><option value="DIRECT">个人直邮 / Personal Address</option><option value="BUREAU">正式卡片局 / QSL Bureau</option><option value="PROPOSED_BUREAU">提报新卡片局 / Propose a New Bureau</option></select></label>
+ <fieldset id="direct-fields" class="request-subfields full qsl-subgrid">
+ <label class="qsl-field "><span class="qsl-label">收件人姓名 *</span><input id="recipient" maxlength="200" required autocomplete="name" class="qsl-input" type="text"></label>
+ <label class="qsl-field "><span class="qsl-label">联系电话</span><input id="phone" maxlength="64" autocomplete="tel" class="qsl-input" type="text"></label>
+ <label class="qsl-field "><span class="qsl-label">国家／地区</span><input id="country" maxlength="200" autocomplete="country-name" class="qsl-input" type="text"></label>
+ <label class="qsl-field "><span class="qsl-label">邮政编码</span><input id="postal-code" maxlength="32" autocomplete="postal-code" class="qsl-input" type="text"></label>
+ <label class="qsl-field full"><span class="qsl-label">完整通信地址 *</span><textarea id="address" maxlength="2000" required autocomplete="street-address" class="qsl-textarea"></textarea></label>
+ </fieldset>
+ <fieldset id="bureau-fields" class="request-subfields full" hidden disabled>
+ <legend>选择正式卡片局</legend>
+ <label class="qsl-field full"><span class="qsl-label">名称或国家／地区</span><input id="bureau-query" maxlength="500" class="qsl-input" type="search"></label>
+ <div class="request-actions"><button id="bureau-search" type="button" class="qsl-button request-secondary secondary">查询卡片局</button></div>
+ <p id="bureau-status" class="request-status" role="status" aria-live="polite"></p><div id="bureau-options"></div>
+ <p id="bureau-selected" class="qsl-hint"></p>
+ <div class="request-actions"><button id="bureau-previous" type="button" class="qsl-button request-secondary secondary">上一页</button><span id="bureau-page"></span><button id="bureau-next" type="button" class="qsl-button request-secondary secondary">下一页</button></div>
+ </fieldset>
+ <fieldset id="proposal-fields" class="request-subfields full qsl-subgrid" hidden disabled>
+ <legend>提报新卡片局</legend>
+ <p class="qsl-field qsl-hint full">请填写该局公开中转资料。新局须经核实后才能采用。</p>
+ <label class="qsl-field "><span class="qsl-label">卡片局名称 *</span><input id="proposal-name" maxlength="200" required class="qsl-input" type="text"></label>
+ <label class="qsl-field "><span class="qsl-label">国家／地区 *</span><input id="proposal-country" maxlength="200" required class="qsl-input" type="text"></label>
+ <label class="qsl-field "><span class="qsl-label">收件名称 *</span><input id="proposal-recipient" maxlength="200" required class="qsl-input" type="text"></label>
+ <label class="qsl-field "><span class="qsl-label">邮编</span><input id="proposal-postal-code" maxlength="40" class="qsl-input" type="text"></label>
+ <label class="qsl-field full"><span class="qsl-label">完整中转地址 *</span><textarea id="proposal-address" maxlength="2000" required class="qsl-textarea"></textarea></label>
+ <label class="qsl-field "><span class="qsl-label">电话</span><input id="proposal-phone" maxlength="100" class="qsl-input" type="text"></label>
+ <label class="qsl-field "><span class="qsl-label">卡片局公开联系邮箱</span><input id="proposal-email" maxlength="320" class="qsl-input" type="email"></label>
+ <label class="qsl-field full"><span class="qsl-label">接收说明</span><textarea id="proposal-instructions" maxlength="2000" class="qsl-textarea"></textarea></label>
+ </fieldset>
+ <label class="qsl-field full"><span class="qsl-label">申请状态通知邮箱 *</span><input id="email" maxlength="320" required autocomplete="email" class="qsl-input" type="email"></label>
+ <label class="qsl-field full"><span class="qsl-label">申请留言</span><textarea id="message" maxlength="2000" class="qsl-textarea"></textarea></label>
+ </div>
+ <fieldset id="verification" class="request-subfields" hidden disabled>
+ <legend>验证通知邮箱</legend>
+ <p class="qsl-hint">此呼号要求验证邮箱。验证码为6位数字，10分钟内有效。</p>
+ <div class="request-actions"><button id="send-code" type="button" class="qsl-button request-secondary secondary">发送验证码</button></div>
+ <label><span class="qsl-label">6位验证码</span><input id="email-code" class="qsl-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></label>
+ <div class="request-actions"><button id="verify-code" type="button" class="qsl-button request-secondary secondary">验证邮箱</button></div>
+ <p id="verification-status" class="request-status" role="status" aria-live="polite"></p>
+ </fieldset></div></div><div class="request-actions"><button id="submit" type="submit" class="qsl-button ">提交申请</button></div>
+ <p id="submit-status" class="request-status" role="status" aria-live="polite"></p></fieldset><div class="request-actions"><button id="verify-submission" type="button" hidden class="qsl-button request-secondary secondary">核对原申请结果</button></div></form>
+ <section id="success" class="request-success" hidden></section></section></main>
+<noscript><p class="request-status">请启用浏览器 JavaScript 后填写申请。 / Enable JavaScript to use this form.</p></noscript></body></html>

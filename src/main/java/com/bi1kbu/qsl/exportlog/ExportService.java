@@ -83,9 +83,9 @@ public class ExportService {
                 return Mono.error(InputText.invalid("请选择导出范围和 ADI／ADX 格式"));
             }
             var filter = request.filters() == null
-                ? new ExportModels.Filters(null, null, null, null, null, null, false) : request.filters();
+                ? new ExportModels.Filters(null, null, null, null, null, null, null, false) : request.filters();
             var query = QsoQuery.of(filter.from(), filter.to(), filter.activityId(), filter.band(),
-                filter.mode(), filter.call(), 1, 100);
+                filter.mode(), filter.call(), filter.keyword(), 1, 100);
             List<String> ids = request.scope() == ExportModels.Scope.SELECTED ? request.qsoIds() : null;
             if (request.scope() == ExportModels.Scope.SELECTED && ids == null) {
                 return Mono.error(InputText.invalid("请选择要导出的通联记录"));

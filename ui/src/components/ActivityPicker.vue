@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import HeaderSearchField from './HeaderSearchField.vue'
 import { VButton, VCard, VEmpty, VModal } from '@halo-dev/components'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { activityApi } from '../activity-api'
 import type { RequestFailure } from '../request-failure'
 import { useScopedRequest } from '../use-scoped-request'
@@ -29,6 +30,7 @@ const emit = defineEmits<{
 }>()
 const records = useScopedRequest<Awaited<ReturnType<typeof activityApi.list>>>()
 const open = ref(false)
+const searchSlot = computed(() => (props.headerTrigger ? 'center' : 'actions'))
 defineExpose({
   open: () => {
     if (!props.disabled) open.value = true
@@ -93,18 +95,19 @@ function select(id: string, name: string) {
       v-bind="headerTrigger ? { width: 640, mountToBody: true } : {}"
       @close="open = false"
     >
-      <div class="qsl-space-y-3">
-        <div class="qsl-mb-3 qsl-flex qsl-flex-wrap qsl-items-end qsl-gap-3">
-          <FormKit
+      <template #[searchSlot]>
+        <div class="qsl-flex qsl-flex-wrap qsl-items-end qsl-justify-end qsl-gap-2">
+          <HeaderSearchField
             v-model="query"
-            type="search"
             label="活动名称搜索"
+            placeholder="搜索活动名称"
             :disabled="disabled"
-            :delay="0"
             @keydown.enter.prevent="search"
           />
           <VButton :disabled="disabled" @click="search">查询</VButton>
         </div>
+      </template>
+      <div class="qsl-space-y-3">
         <RequestState
           :loading="records.loading.value"
           :failure="records.failure.value"

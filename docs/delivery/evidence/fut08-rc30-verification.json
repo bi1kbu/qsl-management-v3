@@ -1,0 +1,224 @@
+{
+  "version": "3.0.0-rc.30",
+  "environment": "localhost:8096 / Halo 2.23.2 / MySQL 8.4 / dedicated empty volumes",
+  "build": {
+    "tests": 2306,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2,
+    "uiTests": 243,
+    "jars": {
+      "qsl-management-3.0.0-rc.30.jar": "48edc5ac15112ee519a52a6f2f7b5078397e59e88bbbfb80d0923100dd05aba1",
+      "qsl-management-3.0.0-rc.30-halo-test.jar": "729e94ed427283f5f49fef6924a491054d439cdee895a1234bf42ff95b29895f"
+    }
+  },
+  "stockProbe": {
+    "passed": true,
+    "checks": [
+      {
+        "name": "create-audit-before-write",
+        "passed": true
+      },
+      {
+        "name": "create-ack-before-write",
+        "passed": true
+      },
+      {
+        "name": "create-business-before-write",
+        "passed": true
+      },
+      {
+        "name": "create-audit-after-commit",
+        "passed": true
+      },
+      {
+        "name": "create-ack-after-commit",
+        "passed": true
+      },
+      {
+        "name": "create-business-after-commit",
+        "passed": true
+      },
+      {
+        "name": "quantity-update-audit-before-write",
+        "passed": true
+      },
+      {
+        "name": "quantity-update-ack-before-write",
+        "passed": true
+      },
+      {
+        "name": "quantity-update-business-before-write",
+        "passed": true
+      },
+      {
+        "name": "quantity-update-audit-after-commit",
+        "passed": true
+      },
+      {
+        "name": "quantity-update-ack-after-commit",
+        "passed": true
+      },
+      {
+        "name": "quantity-update-business-after-commit",
+        "passed": true
+      },
+      {
+        "name": "stock-list-scope-pagination-and-design-selection",
+        "passed": true
+      },
+      {
+        "name": "physical-stock-and-total-lower-bound",
+        "passed": true
+      },
+      {
+        "name": "application-reservation-real-indexes",
+        "passed": true
+      },
+      {
+        "name": "stock-without-pending-keeps-history",
+        "passed": true
+      },
+      {
+        "name": "restart-pending-stock-fixture",
+        "passed": true
+      }
+    ]
+  },
+  "applicationProbe": {
+    "passed": true,
+    "checks": [
+      {
+        "name": "empty-quota-rejects-submission",
+        "passed": true,
+        "state": null,
+        "inventory": {
+          "totalQuantity": 0,
+          "occupied": 0,
+          "reserved": 0,
+          "available": 0,
+          "creatable": 0
+        }
+      },
+      {
+        "name": "pending-source-change-rejects-and-releases",
+        "passed": true,
+        "state": null,
+        "inventory": {
+          "totalQuantity": 1,
+          "occupied": 0,
+          "reserved": 0,
+          "available": 1,
+          "creatable": 1
+        }
+      },
+      {
+        "name": "approved-source-change-rejects-and-preserves-review",
+        "passed": true,
+        "state": null,
+        "inventory": {
+          "totalQuantity": 1,
+          "occupied": 0,
+          "reserved": 0,
+          "available": 1,
+          "creatable": 1
+        }
+      },
+      {
+        "name": "eyeball-reservation-becomes-real-card",
+        "passed": true,
+        "state": "COMPLETED",
+        "inventory": {
+          "totalQuantity": 1,
+          "occupied": 1,
+          "reserved": 0,
+          "available": 0,
+          "creatable": 0
+        }
+      },
+      {
+        "name": "qsl-reservation-becomes-real-card",
+        "passed": true,
+        "state": "COMPLETED",
+        "inventory": {
+          "totalQuantity": 1,
+          "occupied": 1,
+          "reserved": 0,
+          "available": 0,
+          "creatable": 0
+        }
+      }
+    ]
+  },
+  "restart": {
+    "stockAuditRecovery": true,
+    "applicationReadback": {
+      "at": "2026-11-11T15:03:33.434355+00:00",
+      "passed": true,
+      "checks": [
+        {
+          "name": "empty-quota-rejects-submission",
+          "passed": true
+        },
+        {
+          "name": "pending-source-change-rejects-and-releases",
+          "passed": true
+        },
+        {
+          "name": "approved-source-change-rejects-and-preserves-review",
+          "passed": true
+        },
+        {
+          "name": "eyeball-reservation-becomes-real-card",
+          "passed": true
+        },
+        {
+          "name": "qsl-reservation-becomes-real-card",
+          "passed": true
+        }
+      ]
+    },
+    "ordinaryCardReadback": {
+      "passed": true,
+      "cards": 4
+    }
+  },
+  "anonymousRoutes": {
+    "passed": true,
+    "checks": [
+      {
+        "path": "/application-progress",
+        "status": 200
+      },
+      {
+        "path": "/application-correction",
+        "status": 200
+      },
+      {
+        "path": "/application-progress/view",
+        "status": 404
+      },
+      {
+        "path": "/application-correction/view",
+        "status": 404
+      },
+      {
+        "path": "/application-correction/bureaus",
+        "status": 404
+      },
+      {
+        "path": "/apis/qsl.halo.run/v1alpha1/cardapplications",
+        "status": 403
+      },
+      {
+        "path": "/apis/console.api.qsl.halo.run/v1alpha1/instances/unknown/applications",
+        "status": 401
+      }
+    ]
+  },
+  "limitations": [
+    "No browser visual verification in this run",
+    "No SMTP or email verification workflow in rc.30",
+    "Public new-request pages and notification lifecycle still in progress"
+  ]
+}

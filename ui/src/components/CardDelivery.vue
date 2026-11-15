@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { VButton, VCard } from '@halo-dev/components'
 import { watch } from 'vue'
-import type { CallsignInstance } from '../api'
+import type { CallsignInstance, RequestFailure } from '../api'
 import type { CardActions, CardSummary } from '../card-api'
 import { parcelApi } from '../parcel-api'
-import { cardActionVisible } from '../card-presentation'
+import { cardActionVisible, postalDeliveryText } from '../card-presentation'
 import { parcelStageText, parcelCardReceiptText } from '../parcel-presentation'
 import RequestState from './RequestState.vue'
+import CardPostalDelivery from './CardPostalDelivery.vue'
 import { useScopedRequest } from '../use-scoped-request'
 
 const props = defineProps<{
@@ -15,6 +16,11 @@ const props = defineProps<{
   actions: CardActions | undefined
   refreshToken: number
   disabled: boolean
+}>()
+const emit = defineEmits<{
+  refresh: [failure?: RequestFailure]
+  busy: [value: boolean]
+  'access-denied': [failure: RequestFailure]
 }>()
 const delivery = useScopedRequest<Awaited<ReturnType<typeof parcelApi.forCard>>>()
 const load = () => {
@@ -54,13 +60,17 @@ watch(() => [props.card.cardId, props.card.version, props.refreshToken], load, {
           {{
             card.voiding
               ? '此卡已作废，寄送历史保留。'
-              : delivery.data.value.history.some((parcel) =>
-                    parcel.recalls.some(
-                      (recall) => recall.cardId === card.cardId && !recall.cancellation,
-                    ),
-                  )
-                ? '已取回待重寄'
-                : '当前尚未入包'
+              : card.auditPending && card.postalDelivery
+                ? '原次寄送记录已保存，卡片操作审计待完成'
+                : delivery.data.value.history.some((parcel) =>
+                      parcel.recalls.some(
+                        (recall) => recall.cardId === card.cardId && !recall.cancellation,
+                      ),
+                    )
+                  ? '已取回待重寄'
+                  : card.postalDelivery
+                    ? postalDeliveryText(card.postalDelivery)
+                    : '当前尚未入包'
           }}
         </p>
         <VButton
@@ -73,6 +83,16 @@ watch(() => [props.card.cardId, props.card.version, props.refreshToken], load, {
           >打包此卡片</VButton
         >
       </template>
+      <CardPostalDelivery
+        v-if="card.postalDelivery"
+        :instance="instance"
+        :card="card"
+        :actions="actions"
+        :disabled="disabled"
+        @refresh="emit('refresh', $event)"
+        @busy="emit('busy', $event)"
+        @access-denied="emit('access-denied', $event)"
+      />
       <div v-if="delivery.data.value.history.length" class="qsl-mt-4 qsl-border-t qsl-pt-3">
         <p class="qsl-mb-2 qsl-text-sm qsl-font-medium">历史寄送与入包记录</p>
         <ul class="qsl-space-y-2 qsl-text-sm">

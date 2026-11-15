@@ -1,0 +1,131 @@
+{
+  "recordedDate": "2026-11-13",
+  "sourceSha256": "1b4a23f09b132492053c688e2a6206d6ead6f7d17ff384ab580925bb889b91b3",
+  "sourceFormat": "HALO_NATIVE",
+  "scope": "OFFLINE_CONVERSION_AND_MAPPING_CHECKS_NOT_PERSISTED_MIGRATION",
+  "checks": {
+    "tests": 396,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "command": "gradlew.bat test --tests com.bi1kbu.qsl.migration.* --tests com.bi1kbu.qsl.card.CardSchemaTest --offline --console=plain",
+  "designBaseline": {
+    "scopeCode": "ORIGINAL_PHYSICAL_CARD_RECORD_BASELINE_PENDING_BLANK_CALLSIGN_RULE",
+    "designCount": 8,
+    "attachmentCount": 8,
+    "cardRecordCount": 432,
+    "nonPhysicalCardRecordCount": 14,
+    "occupiedPhysicalCardCount": 455,
+    "applicationCount": 43,
+    "applicationUncreatedItemCount": 0,
+    "designRows": [
+      {
+        "row": 1,
+        "occupiedCards": 1,
+        "reservedCards": 0,
+        "sourceBase": 0,
+        "code": "PHYSICAL_COUNT_REQUIRED"
+      },
+      {
+        "row": 2,
+        "occupiedCards": 0,
+        "reservedCards": 0,
+        "sourceBase": 0,
+        "targetTotal": 0,
+        "availableCards": 0
+      },
+      {
+        "row": 3,
+        "occupiedCards": 175,
+        "reservedCards": 0,
+        "sourceBase": 153,
+        "code": "PHYSICAL_COUNT_REQUIRED"
+      },
+      {
+        "row": 4,
+        "occupiedCards": 91,
+        "reservedCards": 0,
+        "sourceBase": 180,
+        "targetTotal": 180,
+        "availableCards": 89
+      },
+      {
+        "row": 5,
+        "occupiedCards": 160,
+        "reservedCards": 0,
+        "sourceBase": 180,
+        "targetTotal": 180,
+        "availableCards": 20
+      },
+      {
+        "row": 6,
+        "occupiedCards": 6,
+        "reservedCards": 0,
+        "sourceBase": 260,
+        "targetTotal": 260,
+        "availableCards": 254
+      },
+      {
+        "row": 7,
+        "occupiedCards": 17,
+        "reservedCards": 0,
+        "sourceBase": 180,
+        "targetTotal": 180,
+        "availableCards": 163
+      },
+      {
+        "row": 8,
+        "occupiedCards": 5,
+        "reservedCards": 0,
+        "sourceBase": 180,
+        "targetTotal": 180,
+        "availableCards": 175
+      }
+    ],
+    "convertedDesignCount": 6,
+    "physicalCountRequiredCount": 2,
+    "attachmentMetadataVerifiedCount": 8,
+    "failureCount": 0
+  },
+  "cardFields": {
+    "scopeCode": "CARD_FIELDS_AND_EXPLICIT_MAPPING_ONLY_NOT_STOCK_OR_MIGRATION_EXECUTION",
+    "designProjection": "Name and current attachment only; synthetic IDs and zero quantity are test dependencies, not inventory decisions",
+    "stockVerified": false,
+    "migrationExecuted": false,
+    "relatedApplicationsAndReceivedLinksVerified": false,
+    "blankOfflineRule": "Pending disposition; expected blockers are not ignored cards or released inventory",
+    "rowConvention": "One-based position in the named native fixture array; no source names or field values are reported",
+    "convertedQsoDependencies": 315,
+    "designNameImageDependencies": 8,
+    "attachmentMetadataReferences": 8,
+    "attachmentFilesVerifiedHere": false,
+    "timeZoneEvidence": "Explicit fixture input, not captured from an executing browser",
+    "sourceCardRows": 432,
+    "convertedSourceRows": 258,
+    "convertedPhysicalCards": 295,
+    "nonPhysicalRowsWithNoCards": 14,
+    "pendingBlankOfflineRows": 160,
+    "convertedTypeCounts": {
+      "EYEBALL_ONLINE": 242,
+      "QSL": 31,
+      "EYEBALL_OFFLINE": 22
+    },
+    "convertedStageCounts": {
+      "MADE": 280,
+      "CREATION": 15
+    },
+    "failureCount": 0,
+    "verificationPassed": true
+  },
+  "limitations": [
+    "Design stock baseline includes the 160 blank offline cards; exclusion and physical counts require user confirmation.",
+    "295 cards are in-memory conversion results, not saved Halo records.",
+    "160 blank offline source rows remain explicit review blockers; no inventory has been released.",
+    "Attachment checks use original metadata; file hashes are covered separately by the native restoration report.",
+    "The full migration wizard, durable execution and post-migration workflow verification are not complete."
+  ],
+  "corrections": [
+    "The first new design test incorrectly required all applications to be completed; it was corrected to allow the one rejected application without reservations. All selected tests then passed."
+  ]
+}

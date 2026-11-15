@@ -1,0 +1,36 @@
+{
+  "version": "3.0.0-rc.27",
+  "results": [
+    {
+      "kind": "LIVE",
+      "check": "admin native search/select/check; change invalidates check; canceled without saving",
+      "labels": [
+        "m704-source-operator(m704-source-operator)",
+        "m704-source-owner(m704-source-owner)"
+      ],
+      "lookups": 2,
+      "haloUserListReads": 1,
+      "clearAvailable": true,
+      "businessWrites": 0
+    },
+    {
+      "kind": "FIXTURE LOOKUP RESPONSE",
+      "check": "ineligible or failed lookup never enables save",
+      "status": 200,
+      "businessWrites": 0
+    },
+    {
+      "kind": "FIXTURE LOOKUP RESPONSE",
+      "check": "ineligible or failed lookup never enables save",
+      "status": 503,
+      "businessWrites": 0
+    },
+    {
+      "kind": "LIVE",
+      "check": "owner keeps exact-username lookup; clear disables save; no Halo user list request",
+      "lookups": 1,
+      "haloUserListReads": 0,
+      "businessWrites": 0
+    }
+  ]
+}

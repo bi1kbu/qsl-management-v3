@@ -1,7 +1,9 @@
 package com.bi1kbu.qsl.qso;
 
 import static run.halo.app.extension.index.query.Queries.between;
+import static run.halo.app.extension.index.query.Queries.contains;
 import static run.halo.app.extension.index.query.Queries.equal;
+import static run.halo.app.extension.index.query.Queries.or;
 
 import com.bi1kbu.qsl.api.InputText;
 import java.time.LocalDate;
@@ -10,9 +12,9 @@ import java.util.Locale;
 import org.springframework.data.domain.Sort;
 import run.halo.app.extension.ListOptions;
 
-/** Exact QSO filters with optional, inclusive UTC date boundaries. */
+/** QSO search and exact filters with optional, inclusive UTC date boundaries. */
 public record QsoQuery(LocalDate from, LocalDate to, String activityId, String band,
-                       String mode, String call, int page, int size) {
+                       String mode, String call, String keyword, int page, int size) {
     public QsoQuery {
         if ((from != null && (from.getYear() < 1 || from.getYear() > 9999))
             || (to != null && (to.getYear() < 1 || to.getYear() > 9999))
@@ -26,15 +28,21 @@ public record QsoQuery(LocalDate from, LocalDate to, String activityId, String b
         band = key(InputText.optional(band, "波段", 20));
         mode = key(InputText.optional(mode, "模式", 40));
         call = key(InputText.optional(call, "对方完整呼号", 64));
+        keyword = key(InputText.optional(keyword, "搜索关键词", 253));
     }
 
     public static QsoQuery of(String from, String to, String activityId, String band,
                               String mode, String call, int page, int size) {
-        return new QsoQuery(date(from), date(to), activityId, band, mode, call, page, size);
+        return of(from, to, activityId, band, mode, call, null, page, size);
+    }
+
+    public static QsoQuery of(String from, String to, String activityId, String band,
+                              String mode, String call, String keyword, int page, int size) {
+        return new QsoQuery(date(from), date(to), activityId, band, mode, call, keyword, page, size);
     }
 
     public static QsoQuery page(int page, int size) {
-        return new QsoQuery(null, null, null, null, null, null, page, size);
+        return new QsoQuery(null, null, null, null, null, null, null, page, size);
     }
 
     ListOptions options(String callsignId, boolean deleted) {
@@ -48,6 +56,9 @@ public record QsoQuery(LocalDate from, LocalDate to, String activityId, String b
         if (band != null) { options.andQuery(equal("band", band)); }
         if (mode != null) { options.andQuery(equal("mode", mode)); }
         if (call != null) { options.andQuery(equal("call", call)); }
+        if (keyword != null) {
+            options.andQuery(or(contains("call", keyword), contains("mode", keyword), contains("band", keyword)));
+        }
         return options.build();
     }
 

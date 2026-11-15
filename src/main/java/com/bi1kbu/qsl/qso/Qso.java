@@ -38,6 +38,13 @@ public class Qso extends AbstractExtension {
     private ImportOrigin importOrigin;
     private String activityName;
     private boolean deleted;
+    private boolean cardSuppressed;
+
+    public boolean getCardSuppressed() { return cardSuppressed; }
+    public void setCardSuppressed(boolean value) { cardSuppressed = value; }
+    public boolean cardSuppressionPending() {
+        return pendingAudit != null && "ALLOW_CARD".equals(pendingAudit.action());
+    }
     private AuditEvent pendingAudit;
     private ReferenceContribution pendingReference;
     private String contactProfileId;

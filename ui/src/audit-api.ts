@@ -24,6 +24,7 @@ export interface AuditEvent {
 export interface AuditQuery {
   from: string
   to: string
+  keyword?: string
   actor?: string
   resource?: string
   action?: string

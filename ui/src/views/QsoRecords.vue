@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import HeaderSearchField from '../components/HeaderSearchField.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
+import ListFilterBar from '../components/ListFilterBar.vue'
 import { VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -122,7 +124,7 @@ watch(failure, (value) => {
   if (value?.forbidden) emit('access-denied', value)
 })
 async function applyFilters() {
-  if (rangeError.value) return
+  if (loading.value || rangeError.value) return
   await router.push({
     query: qsoRouteQuery(route.query, filters.value, 1, props.instance.callsignId),
   })
@@ -151,27 +153,44 @@ function turnPage(value: number) {
       <ListCardHeader
         :title="`${instance.callsign} · ${filters.deleted ? '已删除通联' : '通联记录'}`"
       >
+        <form class="qsl-list-toolbar" @submit.prevent="applyFilters">
+          <HeaderSearchField
+            v-model="filters.keyword"
+            class="qsl-filter-wide"
+            maxlength="253"
+            label="搜索对方呼号、波段或模式"
+            placeholder="对方呼号、波段或模式"
+          />
+          <VButton :disabled="loading" @click="applyFilters">查询</VButton>
+          <VButton
+            v-if="instance.permissions.p02Operate && !instance.blocked && !filters.deleted"
+            type="secondary"
+            :route="{ name: 'QslQsoCreate', query: { callsignId: instance.callsignId } }"
+            >录入日志</VButton
+          >
+        </form>
+      </ListCardHeader>
+    </template>
+    <ListFilterBar>
+      <form class="qsl-list-toolbar" @submit.prevent="applyFilters">
+        <FormKit v-model="filters.call" type="text" label="对方完整呼号（精确）" :delay="0" />
         <FormKit v-model="filters.from" type="date" label="UTC 起始日期（含）" :delay="0" />
         <FormKit v-model="filters.to" type="date" label="UTC 结束日期（含）" :delay="0" />
-
         <span class="qsl-text-xs qsl-text-gray-500">活动</span>
-        <VButton size="sm" :disabled="loading" @click="activityFilterPicker?.open()">
+        <VButton :disabled="loading" @click="activityFilterPicker?.open()">
           <span
             class="qsl-block qsl-max-w-40 qsl-truncate"
             :title="activityFilterName || filters.activityId"
             >{{ activityFilterName || filters.activityId || '按活动筛选' }}</span
           >
         </VButton>
-
         <VButton
           v-if="filters.activityId"
           type="secondary"
-          size="sm"
           :disabled="loading"
           @click="clearActivityFilter"
           >清除活动筛选</VButton
         >
-
         <FormKit
           v-model="filters.band"
           outer-class="qsl-filter-short"
@@ -186,17 +205,13 @@ function turnPage(value: number) {
           label="模式"
           :delay="0"
         />
-        <FormKit v-model="filters.call" type="search" label="对方完整呼号" :delay="0" />
-
-        <VButton v-if="selectedIds.length" type="secondary" @click="selectedIds = []"
-          >清除勾选</VButton
-        >
-        <VButton :disabled="loading" @click="applyFilters">查询</VButton>
+        <button type="submit" class="btn btn-md btn-default" :disabled="loading">应用筛选</button>
         <VButton
           type="secondary"
           :disabled="loading"
           @click="
             filters = {
+              keyword: '',
               from: '',
               to: '',
               activityId: '',
@@ -213,7 +228,6 @@ function turnPage(value: number) {
             instance.permissions.p02Manage || (instance.blocked && instance.permissions.readAudit)
           "
           type="secondary"
-          size="sm"
           :route="{
             name: 'QslQsoRecords',
             query: qsoRouteQuery(
@@ -225,24 +239,20 @@ function turnPage(value: number) {
           }"
           >{{ filters.deleted ? '正常记录' : '已删除记录' }}</VButton
         >
-        <VButton
-          v-if="instance.permissions.p02Operate && !instance.blocked && !filters.deleted"
-          type="secondary"
-          size="sm"
-          :route="{ name: 'QslQsoCreate', query: { callsignId: instance.callsignId } }"
-          >录入日志</VButton
+      </form>
+      <template #actions>
+        <VButton v-if="selectedIds.length" type="secondary" @click="selectedIds = []"
+          >清除勾选</VButton
         >
         <VButton
           v-if="instance.permissions.p02Operate && !instance.blocked && !filters.deleted"
           type="secondary"
-          size="sm"
           :route="{ name: 'QslQsoImports', query: { callsignId: instance.callsignId } }"
           >导入 ADIF</VButton
         >
         <VButton
           v-if="canFill"
           type="secondary"
-          size="sm"
           :route="{
             name: 'QslQsoFills',
             query: {
@@ -256,19 +266,18 @@ function turnPage(value: number) {
           }"
           >{{ selectedIds.length ? `补空所选 ${selectedIds.length} 条` : '批量补空' }}</VButton
         >
-        <VButton v-if="canExport" type="secondary" size="sm" :disabled="!data" @click="openExport"
+        <VButton v-if="canExport" type="secondary" :disabled="!data" @click="openExport"
           >导出日志</VButton
         >
         <VButton
           v-if="canBuildCards"
           type="secondary"
-          size="sm"
           :disabled="!data || loading"
           @click="openCardBuild"
           >{{ selectedIds.length ? `批量建卡所选 ${selectedIds.length} 条` : '批量建卡' }}</VButton
         >
-      </ListCardHeader>
-    </template>
+      </template>
+    </ListFilterBar>
     <ActivityPicker
       ref="activityFilterPicker"
       header-trigger

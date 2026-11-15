@@ -24,6 +24,15 @@ class QsoQueryTest {
     }
 
     @Test
+    void keywordIgnoresCaseAndSurroundingWhitespaceAndAcceptsUpTo253Characters() {
+        assertThat(QsoQuery.of(null, null, null, null, null, null, " ft8 ", 1, 20).keyword()).isEqualTo("FT8");
+        assertThat(QsoQuery.of(null, null, null, null, null, null, "  ", 1, 20).keyword()).isNull();
+        assertThat(QsoQuery.of(null, null, null, null, null, null, "a".repeat(253), 1, 20).keyword())
+            .hasSize(253);
+        invalid(() -> QsoQuery.of(null, null, null, null, null, null, "a".repeat(254), 1, 20));
+    }
+
+    @Test
     void optionalBoundariesAcceptSameDayLeapDayAndAnySpan() {
         assertThat(QsoQuery.of("2024-02-29", "2024-02-29", null, null, null, null, 1, 20).from())
             .isEqualTo(LocalDate.of(2024, 2, 29));

@@ -1,0 +1,33 @@
+{
+  "at": "2026-11-12T07:00:41.437271+00:00",
+  "version": "3.0.0-rc.34",
+  "sha256": "f7d4b336f1e6b00715672622127a7c3ea5a1a772881ce5f4c782bbe15b9aa9c5",
+  "bytes": 5321896,
+  "base": "http://127.0.0.1:8096",
+  "smtp": "not-configured",
+  "checks": [
+    "different-process-start",
+    "qsl-state-version-notifications",
+    "qsl-progress",
+    "qsl-card",
+    "qsl-card",
+    "eye-state-version-notifications",
+    "eye-progress",
+    "eye-after-rejection-state-version-notifications",
+    "eye-after-rejection-progress",
+    "expiry-state-version-notifications",
+    "expiry-progress",
+    "source-change-state-version-notifications",
+    "source-change-progress",
+    "quota-first-state-version-notifications",
+    "quota-first-progress",
+    "proposal-state-version-notifications",
+    "proposal-progress",
+    "proposal-card",
+    "main-design-stock",
+    "quota-design-stock"
+  ],
+  "originalFixtureVersion": "3.0.0-rc.31",
+  "result": "PASSED",
+  "boot": "2026-11-12T06:59:41.973637996Z"
+}

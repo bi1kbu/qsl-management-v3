@@ -70,6 +70,7 @@ function confirmBlock() {
         : '解封后恢复按当前有效授权办理其他业务；已有卡片续办和原收件确认链接继续有效。已撤销或失效的共享授权不会自动恢复，库存和已寄送事实保持不变。'
     }`,
     confirmText: blocked ? '确认封锁' : '确认解封',
+    confirmType: blocked ? 'danger' : 'primary',
     cancelText: '取消',
     showCancel: true,
     onConfirm: () => {
@@ -89,10 +90,11 @@ function confirmBlock() {
       <VButton
         size="sm"
         :route="{ name: 'QslCallsignAssignment', query: { callsignId: instance.callsignId } }"
-        >呼号分配</VButton
+        >更换所有者</VButton
       >
       <VButton
         size="sm"
+        :type="instance.blocked ? 'default' : 'danger'"
         :loading="saving"
         :disabled="saving || requiresReload || instance.auditPending"
         @click="confirmBlock"

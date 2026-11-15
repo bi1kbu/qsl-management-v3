@@ -270,26 +270,22 @@ function downloadReport() {
             <p class="qsl-mb-2 qsl-font-medium">
               {{ row.call || '呼号未知' }} · {{ row.qsoDate || '日期未知' }} · {{ row.qsoId }}
             </p>
-            <div class="qsl-overflow-x-auto">
-              <table class="qsl-w-full qsl-min-w-[640px] qsl-text-left qsl-text-xs">
-                <thead class="qsl-border-b qsl-text-gray-500">
+            <div class="qsl-table-scroll">
+              <table class="qsl-data-table qsl-data-table-compact qsl-min-w-[640px]">
+                <thead>
                   <tr>
-                    <th class="qsl-p-2">字段</th>
-                    <th class="qsl-p-2">转换前</th>
-                    <th class="qsl-p-2">本次输出</th>
+                    <th>字段</th>
+                    <th>转换前</th>
+                    <th>本次输出</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr
-                    v-for="field in row.fields"
-                    :key="field.name"
-                    class="qsl-border-b qsl-align-top"
-                  >
-                    <td class="qsl-p-2">{{ field.name }}</td>
-                    <td class="qsl-max-w-xs qsl-break-words qsl-p-2">
+                  <tr v-for="field in row.fields" :key="field.name">
+                    <td>{{ field.name }}</td>
+                    <td class="qsl-max-w-xs qsl-break-words">
                       {{ field.original ?? '—' }}
                     </td>
-                    <td class="qsl-min-w-60 qsl-break-words qsl-p-2">
+                    <td class="qsl-min-w-60 qsl-break-words">
                       <FormKit
                         v-if="field.editable"
                         type="text"

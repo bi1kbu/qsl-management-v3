@@ -241,7 +241,7 @@ public class M1ProductionProbeEndpoint implements CustomEndpoint {
         var qso = await(client.get(Qso.class, fixture.qso().getMetadata().getName()));
         ensure(qso.getSpec().equals(fixture.qso().getSpec())
             && qso.getMetadata().getVersion().equals(fixture.qso().getMetadata().getVersion()), "制卡写入回写了 QSO");
-        ensure(await(stock(client).getBatch(actor, fixture.callsignId(), fixture.batch().batchId())).equals(fixture.batch()),
+        ensure(await(stock(client).summaries(actor, fixture.callsignId(), List.of(fixture.inventory().cardDesignId())).map(inventoryPage -> inventoryPage.items().getFirst())).equals(fixture.inventory()),
             "制卡内容或状态变化改变了库存");
     }
 
@@ -255,13 +255,12 @@ public class M1ProductionProbeEndpoint implements CustomEndpoint {
             "TEST-M103/P", "BG4ABC", "SSB", "20m", null, "北京", null, null, "制卡测试通信地址", null,
             null, null, null, null, null, null, null, null, null, null)));
         var stock = stock(client);
-        var design = await(stock.createDesign(actor, instanceId, new StockModels.CreateDesign(key(), "制卡测试卡款", null)));
-        var batch = await(stock.createBatch(actor, instanceId,
-            new StockModels.CreateBatch(key(), design.cardDesignId(), "制卡测试批次", 20L, 18L)));
-        var command = new CardModels.CreateCard(key(), batch.batchId(), List.of(qso.qsoId()));
+        var design = await(stock.createDesign(actor, instanceId, new StockModels.CreateDesign(key(), "制卡测试卡款", null, new com.bi1kbu.qsl.card.CardDesign.Usages(true, false, false), null, true, 1L, 18L)));
+
+        var command = new CardModels.CreateCard(key(), design.cardDesignId(), List.of(qso.qsoId()));
         var card = await(service(client).create(actor, instanceId, command));
         return new Fixture(instanceId, card, command, await(client.get(Qso.class, qso.qsoId())),
-            await(stock.getBatch(actor, instanceId, batch.batchId())));
+            await(stock.summaries(actor, instanceId, List.of(design.cardDesignId())).map(inventoryPage -> inventoryPage.items().getFirst())));
     }
 
     private static CardModels.CardView action(CardService service, Actor actor, Fixture fixture, boolean completion) {
@@ -284,7 +283,7 @@ public class M1ProductionProbeEndpoint implements CustomEndpoint {
     private StockService stock(ReactiveExtensionClient target) {
         var operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         operations.indexesReady();
-        return new StockService(target, callsigns, operations, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new CardImageService(target));
+        return new StockService(target, callsigns, operations, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new CardImageService(target), new com.bi1kbu.qsl.application.ApplicationReservations(target));
     }
 
     private CardService service(ReactiveExtensionClient target) {
@@ -292,7 +291,7 @@ public class M1ProductionProbeEndpoint implements CustomEndpoint {
         operations.indexesReady();
         var audit = new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance()));
         var images = new CardImageService(target);
-        return new CardService(target, callsigns, new StockService(target, callsigns, operations, audit, images),
+        return new CardService(target, callsigns, new StockService(target, callsigns, operations, audit, images, new com.bi1kbu.qsl.application.ApplicationReservations(target)),
             operations, audit, images, com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations());
     }
 
@@ -346,7 +345,7 @@ public class M1ProductionProbeEndpoint implements CustomEndpoint {
 
     private interface Intercept { Object apply(String method, Object[] args, Object result); }
     private record Fixture(String callsignId, CardModels.CardView card, CardModels.CreateCard command,
-                           Qso qso, StockModels.BatchView batch) { }
+                           Qso qso, StockModels.DesignInventory inventory) { }
     public record Check(String name, boolean passed, Map<String, Object> evidence, String failure) { }
     public record Report(Instant startedAt, Instant finishedAt, boolean passed, List<Check> checks) { }
     private static final class ProbeFailure extends RuntimeException {

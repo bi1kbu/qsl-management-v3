@@ -64,6 +64,19 @@ class ReceivedFieldsTest {
         assertThatThrownBy(() -> ReceivedItem.number(0)).isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    void originIsOptionalAndDistinctFromPhysicalTypeButRejectsUnknownValues() {
+        for (String source : java.util.List.of("QSO", "ONLINE_EYEBALL", "OFFLINE_EYEBALL")) {
+            var fields = new ReceivedFields(ReceivedItem.Kind.EYEBALL, "JA1ABC", "2026-10-26", null, null, source);
+            assertThat(ReceivedFields.validate(fields).source()).isEqualTo(source);
+        }
+        assertThat(ReceivedFields.validate(new ReceivedFields(ReceivedItem.Kind.OTHER, null,
+            "2026-10-26", null, null, " ")).source()).isNull();
+        for (String source : java.util.List.of("MAIL", "1", "qso")) {
+            invalid(new ReceivedFields(ReceivedItem.Kind.QSL, "JA1ABC", "2026-10-26", null, null, source));
+        }
+    }
+
     private static void invalid(ReceivedFields fields) {
         assertThatThrownBy(() -> ReceivedFields.validate(fields)).isInstanceOfSatisfying(ResponseStatusException.class,
             error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));

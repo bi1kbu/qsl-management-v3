@@ -1,0 +1,21 @@
+apiVersion: plugin.halo.run/v1alpha1
+kind: ReverseProxy
+metadata:
+  name: qsl-management-application-assets
+rules:
+  - path: /application-confirm.js
+    file:
+      directory: static
+      filename: application-confirm.js
+  - path: /application-confirm.css
+    file:
+      directory: static
+      filename: application-confirm.css
+  - path: /application-public.js
+    file:
+      directory: static
+      filename: application-public.js
+  - path: /application-public.css
+    file:
+      directory: static
+      filename: application-public.css

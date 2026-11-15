@@ -47,7 +47,7 @@ import run.halo.app.infra.utils.JsonUtils;
 class EyeballCardServiceTest {
     private static final String INSTANCE = "instance-a";
     private static final String EXCHANGE = "exchange-a";
-    private static final String BATCH = "batch-a";
+    private static final String DESIGN = "design-a";
     private static final Instant AT = Instant.parse("2026-10-26T01:00:00Z");
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
     private final CallsignService callsigns = mock(CallsignService.class);
@@ -105,14 +105,10 @@ class EyeballCardServiceTest {
         var design = new CardDesign();
         design.setMetadata(RequestIdentity.metadata("design-a"));
         design.getMetadata().setVersion(11L);
-        design.setSpec(new CardDesign.Spec(INSTANCE, "眼球卡款", CardDesign.Purpose.EYEBALL,
-            null, true, false, "alice", AT, "alice", AT));
-        var batch = new CardBatch();
-        batch.setMetadata(RequestIdentity.metadata(BATCH));
-        batch.getMetadata().setVersion(12L);
-        batch.setSpec(new CardBatch.Spec(INSTANCE, "design-a", "首批", 20, 18, "alice", AT, "alice", AT));
-        when(stock.forNewCard(INSTANCE, BATCH, 11L, 12L, Card.Type.EYEBALL_ONLINE))
-            .thenReturn(Mono.just(new StockService.CardStock(batch, design)));
+        design.setSpec(new CardDesign.Spec(INSTANCE, "眼球卡款", new CardDesign.Usages(false, true, true),
+            null, true, false, 1L, 180L, "alice", AT, "alice", AT));
+        when(stock.forNewCard(INSTANCE, DESIGN, 11L, Card.Type.EYEBALL_ONLINE))
+            .thenReturn(Mono.just(new StockService.CardStock(design)));
         when(client.create(any(Card.class))).thenAnswer(call -> Mono.fromSupplier(() -> persist(call.getArgument(0), 1L)));
         when(client.update(any(Card.class))).thenAnswer(call -> Mono.fromSupplier(() -> {
             Card card = call.getArgument(0);
@@ -197,7 +193,7 @@ class EyeballCardServiceTest {
         assertThat(first.currentExchangeId()).isEqualTo(second.currentExchangeId());
         assertThat(service.createEyeball(alice, INSTANCE, command).block()).isEqualTo(first);
         assertThat(cards).hasSize(2);
-        verify(stock, org.mockito.Mockito.times(2)).forNewCard(INSTANCE, BATCH, 11L, 12L, Card.Type.EYEBALL_ONLINE);
+        verify(stock, org.mockito.Mockito.times(2)).forNewCard(INSTANCE, DESIGN, 11L, Card.Type.EYEBALL_ONLINE);
     }
 
     @Test
@@ -208,7 +204,7 @@ class EyeballCardServiceTest {
         var edited = service.editEyeball(alice, INSTANCE, first.cardId(),
             new CardModels.EditEyeball(first.version(), editedFields)).block();
         exchanges.clear();
-        when(stock.forNewCard(INSTANCE, BATCH, 11L, 12L, Card.Type.EYEBALL_ONLINE))
+        when(stock.forNewCard(INSTANCE, DESIGN, 11L, Card.Type.EYEBALL_ONLINE))
             .thenReturn(Mono.error(new IllegalStateException("预览已失效")));
         assertThat(service.createEyeball(alice, INSTANCE, command).block()).isEqualTo(edited);
         assertThat(cards).hasSize(1);
@@ -232,7 +228,7 @@ class EyeballCardServiceTest {
         assertStatus(reason.equals("scope") || reason.equals("missing") ? 404 : 409,
             () -> service.createEyeball(alice, INSTANCE, request()).block());
         assertThat(cards).isEmpty();
-        verify(stock, never()).forNewCard(anyString(), anyString(), any(), any(), any());
+        verify(stock, never()).forNewCard(anyString(), anyString(), any(), any());
         verify(client, never()).create(any(Card.class));
     }
 
@@ -246,11 +242,10 @@ class EyeballCardServiceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"exchange", "design", "batch"})
-    void createRequiresAllThreePreviewVersions(String field) {
-        var command = new CardModels.CreateEyeball(UUID.randomUUID().toString(), BATCH, EXCHANGE,
-            field.equals("exchange") ? null : 7L, field.equals("design") ? null : 11L,
-            field.equals("batch") ? null : 12L);
+    @ValueSource(strings = {"exchange", "design"})
+    void createRequiresBothPreviewVersions(String field) {
+        var command = new CardModels.CreateEyeball(UUID.randomUUID().toString(), DESIGN, EXCHANGE,
+            field.equals("exchange") ? null : 7L, field.equals("design") ? null : 11L);
         assertStatus(400, () -> service.createEyeball(alice, INSTANCE, command).block());
         assertThat(cards).isEmpty();
     }
@@ -261,20 +256,20 @@ class EyeballCardServiceTest {
         var failure = new CardCreationConflict(reason.equals("version")
             ? CardCreationConflict.Reason.STOCK_CHANGED : CardCreationConflict.Reason.STOCK_UNAVAILABLE,
             "库存检查拒绝：" + reason);
-        when(stock.forNewCard(INSTANCE, BATCH, 11L, 12L, Card.Type.EYEBALL_ONLINE)).thenReturn(Mono.error(failure));
+        when(stock.forNewCard(INSTANCE, DESIGN, 11L, Card.Type.EYEBALL_ONLINE)).thenReturn(Mono.error(failure));
         assertThatThrownBy(() -> service.createEyeball(alice, INSTANCE, request()).block()).isSameAs(failure);
-        verify(stock).forNewCard(INSTANCE, BATCH, 11L, 12L, Card.Type.EYEBALL_ONLINE);
+        verify(stock).forNewCard(INSTANCE, DESIGN, 11L, Card.Type.EYEBALL_ONLINE);
         assertThat(cards).isEmpty();
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"batch", "exchange"})
+    @ValueSource(strings = {"design", "exchange"})
     void reusedRequestCannotChangeItsPhysicalCardIdentity(String changed) {
         var command = request();
         service.createEyeball(alice, INSTANCE, command).block();
         assertStatus(409, () -> service.createEyeball(alice, INSTANCE, new CardModels.CreateEyeball(
-            command.requestId(), changed.equals("batch") ? "batch-b" : BATCH,
-            changed.equals("exchange") ? "exchange-b" : EXCHANGE, 7L, 11L, 12L)).block());
+            command.requestId(), changed.equals("design") ? "design-b" : DESIGN,
+            changed.equals("exchange") ? "exchange-b" : EXCHANGE, 7L, 11L)).block());
         assertThat(cards).hasSize(1);
     }
 
@@ -364,7 +359,7 @@ class EyeballCardServiceTest {
         assertThat(recovered.eyeball()).isEqualTo(pending.getEyeball());
         assertThat(recovered.auditPending()).isFalse();
         assertThat(events.get(pending.getPendingAudit().id())).isEqualTo(pending.getPendingAudit());
-        verify(stock).forNewCard(INSTANCE, BATCH, 11L, 12L, Card.Type.EYEBALL_ONLINE);
+        verify(stock).forNewCard(INSTANCE, DESIGN, 11L, Card.Type.EYEBALL_ONLINE);
     }
 
     @Test
@@ -453,7 +448,7 @@ class EyeballCardServiceTest {
     }
 
     private CardModels.CreateEyeball request() {
-        return new CardModels.CreateEyeball(UUID.randomUUID().toString(), BATCH, EXCHANGE, 7L, 11L, 12L);
+        return new CardModels.CreateEyeball(UUID.randomUUID().toString(), DESIGN, EXCHANGE, 7L, 11L);
     }
 
     private Card persist(Card value, long version) {

@@ -1,0 +1,71 @@
+{
+  "version": "3.0.0-rc.36",
+  "environment": "8096",
+  "observedAt": "2026-11-12T11:09:53.720112+00:00",
+  "productChangesThisTurn": false,
+  "actualEmailSent": false,
+  "newApplicationsSubmitted": false,
+  "correctionSubmittedThroughUi": true,
+  "browserAvailable": true,
+  "checks": [
+    {
+      "name": "qsl-query",
+      "result": "Six synthetic QSOs displayed; two existing-card rows unavailable."
+    },
+    {
+      "name": "qsl-reload-dialog",
+      "result": "One page dialog, modal=true, initial focus on cancel; red discard action."
+    },
+    {
+      "name": "qsl-escape",
+      "result": "Closes dialog, preserves one selected QSO, restores focus to reload-designs."
+    },
+    {
+      "name": "qsl-reload-designs-cancel",
+      "result": "One QSO selection and entered callsign retained."
+    },
+    {
+      "name": "qsl-reload-designs-confirm",
+      "result": "Selections become zero after successful reload; entered callsign retained."
+    },
+    {
+      "name": "qsl-reload-entry",
+      "result": "Cancel retains callsign and restores trigger focus; confirm clears listed rows and selections."
+    },
+    {
+      "name": "eyeball-reload-designs",
+      "result": "Cancel retains one selected design; confirm clears it."
+    },
+    {
+      "name": "eyeball-reload-entry",
+      "result": "Cancel retains entered callsign and restores trigger focus; confirm closes dialog and reloads."
+    },
+    {
+      "name": "correction-reload",
+      "result": "Cancel retains address and explanation; confirm restores stored address and empty explanation."
+    },
+    {
+      "name": "correction-submit-cancel",
+      "result": "Preserves both inputs, leaves submit enabled, restores submit focus, no open dialog."
+    },
+    {
+      "name": "correction-keyboard",
+      "result": "Tab moves cancel to confirm; Shift+Tab returns to cancel; Escape closes and restores submit focus."
+    },
+    {
+      "name": "correction-submit-confirm",
+      "result": "One actual confirmation; inputs disabled during request; final UI shows saved and pending review, form hidden."
+    }
+  ],
+  "screenshots": [
+    "fut08-rc36-ui/qsl-reload-dialog.png",
+    "fut08-rc36-ui/correction-submit-dialog.png",
+    "fut08-rc36-ui/correction-submitted.png"
+  ],
+  "limitations": [
+    "No SMTP transport, verification-code roundtrip, narrow-screen or embedded-page validation in this run.",
+    "No full request-count instrumentation; single persisted correction is checked separately by server readback.",
+    "Initial exact-text QSO wait and an ambiguous same-name button locator failed; refreshed AX state/scoped action resolved them. No product change was made.",
+    "The restricted DOM evaluator does not expose document.hasFocus; arbitrary repeated Tab cycling including browser chrome was not fully established. Initial focus, Tab/Shift+Tab between actions, Escape and trigger restoration were observed."
+  ]
+}

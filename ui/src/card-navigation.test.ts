@@ -16,16 +16,16 @@ it('筛选往返详情保留全部条件与未释放 false，丢弃无效状态'
   const input = {
     page: '4',
     callsignId: 'A',
+    keyword: 'ABC',
     cardDesignId: 'design-1',
-    batchId: 'batch-2',
     stage: 'MADE',
     released: 'false',
     delivery: 'OPERATION_PENDING',
   }
   expect(cardListQuery(input)).toEqual({
+    keyword: 'ABC',
     page: '4',
     cardDesignId: 'design-1',
-    batchId: 'batch-2',
     stage: 'MADE',
     released: 'false',
     delivery: 'OPERATION_PENDING',
@@ -51,4 +51,11 @@ it('线下面交的类型与三种交付筛选往返保留', () => {
       exchangeId: 'offline-1',
     })
   }
+})
+
+it('卡片列表不再接受或保留库存批次筛选', () => {
+  expect(cardListQuery({ cardDesignId: 'design-1', batchId: 'removed-batch' })).toEqual({
+    cardDesignId: 'design-1',
+    page: undefined,
+  })
 })

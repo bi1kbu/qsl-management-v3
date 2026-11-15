@@ -133,6 +133,7 @@ onScopeDispose(() => window.clearInterval(polling))
           />
           <VButton type="secondary" :disabled="locked" @click="prepare">预览并保存</VButton>
           <VButton
+            type="danger"
             :disabled="locked || state.data.value.policy.mode === 'FOREVER'"
             @click="confirmCleanup = true"
             >立即检查并清理</VButton

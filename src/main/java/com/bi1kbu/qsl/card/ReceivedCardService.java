@@ -2,7 +2,9 @@ package com.bi1kbu.qsl.card;
 
 import static com.bi1kbu.qsl.card.ReceivedCardLinks.conflict;
 import static com.bi1kbu.qsl.card.ReceivedCardLinks.forbidden;
+import static run.halo.app.extension.index.query.Queries.contains;
 import static run.halo.app.extension.index.query.Queries.equal;
+import static run.halo.app.extension.index.query.Queries.or;
 
 import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.api.InputText;
@@ -19,6 +21,7 @@ import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.data.domain.Sort;
@@ -142,7 +145,8 @@ public class ReceivedCardService {
     }
 
     public Mono<ReceivedCardModels.Candidates> candidates(Actor actor, String scope, String receivedId,
-                                                          int page, int size, Card.Type type, String call, String cardId) {
+                                                          int page, int size, Card.Type type, String call,
+                                                          String cardId, String keyword) {
         return cards.run(() -> received.run(() -> access(actor, scope).flatMap(access -> links.received(scope, receivedId)
             .flatMap(item -> readableReceived(access, item).then(Mono.defer(() -> {
                 if (item.isSoftDeleted()) { throw conflict("软删除来物不能建立新关联"); }
@@ -156,6 +160,11 @@ public class ReceivedCardService {
                 if (normalizedCall != null) { query.andQuery(equal("receivedLinkCalls", normalizedCall)); }
                 String id = InputText.optional(cardId, "卡片ID", 128);
                 if (id != null) { query.andQuery(equal("metadata.name", id)); }
+                String search = CardQuery.searchKeyword(keyword);
+                if (search != null) {
+                    query.andQuery(or(contains("metadata.name", search.toLowerCase(Locale.ROOT)),
+                        contains("receivedLinkCallSearch", ReceivedCardLinks.key(search))));
+                }
                 return links.managementRequired(scope, receivedId).flatMap(management ->
                     client.listBy(Card.class, query.build(), PageRequestImpl.of(page, size,
                         Sort.by(Sort.Order.desc("metadata.creationTimestamp"), Sort.Order.asc("metadata.name"))))

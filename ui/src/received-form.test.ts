@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import {
   emptyReceivedForm,
+  receivedSourceText,
   receivedFormErrors,
   receivedCreateMustKeepOriginal,
   receivedFields,
@@ -60,6 +61,7 @@ it('非纪念物不能静默提交隐藏名称，转换只将可选空值映射n
     receivedDate: '2026-10-27',
     name: null,
     note: null,
+    source: null,
   })
   expect(receivedToForm(fields)).toEqual({ ...form, name: '' })
 })
@@ -83,4 +85,22 @@ it('隐藏记录入口只给管理者，封锁时沿用可审计的只读核查�
   expect(
     canReadDeletedReceived({ blocked: true, permissions: { ...permissions, readAudit: true } }),
   ).toBe(true)
+})
+
+it('来源场景独立保存，历史未知日期不补造，活动和关联说明仍为原备注', () => {
+  const fields = {
+    kind: 'EYEBALL' as const,
+    call: 'BG0TST',
+    receivedDate: null,
+    name: null,
+    note: '线下活动：交流会\n原关联说明：人工核对',
+    source: 'OFFLINE_EYEBALL' as const,
+  }
+  const form = receivedToForm(fields)
+  expect(form.receivedDate).toBe('')
+  expect(form.source).toBe('OFFLINE_EYEBALL')
+  expect(receivedSourceText(form.source)).toBe('线下眼球')
+  expect(receivedSourceText(null)).toBe('未记录')
+  expect(receivedFields(form).note).toBe(fields.note)
+  expect(receivedFields(form).source).toBe(fields.source)
 })

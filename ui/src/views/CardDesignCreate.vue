@@ -7,6 +7,8 @@ import { useRouter } from 'vue-router'
 import { writeFailure, type CallsignInstance, type RequestFailure } from '../api'
 import { cardApi } from '../card-api'
 import { parseQsoCapacity } from '../card-capacity'
+import { cardUsageOptions } from '../card-design-usages'
+import { stockQuantity } from '../stock-form'
 import ImagePreview from '../components/ImagePreview.vue'
 import MyImageSelector from '../components/MyImageSelector.vue'
 import { createSubmission } from '../submission'
@@ -17,7 +19,8 @@ const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const router = useRouter()
 const name = ref('')
 const qsoCapacity = ref('1')
-const purpose = ref<'QSL' | 'EYEBALL' | 'BOTH'>('QSL')
+const totalQuantity = ref('')
+const usages = ref({ qsl: true, eyeballOnline: false, eyeballOffline: false })
 const designVersion = ref('')
 const image = ref<Attachment>()
 const imageSelectorVisible = ref(false)
@@ -29,10 +32,13 @@ const dirty = computed(
     !saved.value &&
     Boolean(
       name.value ||
+      totalQuantity.value ||
       qsoCapacity.value !== '1' ||
       designVersion.value ||
       image.value ||
-      purpose.value !== 'QSL',
+      !usages.value.qsl ||
+      usages.value.eyeballOnline ||
+      usages.value.eyeballOffline,
     ),
 )
 const submission = createSubmission()
@@ -49,13 +55,19 @@ async function save() {
     error.value = '卡面容量须为正整数。'
     return
   }
+  const quantity = stockQuantity(totalQuantity.value)
+  if (quantity === null) {
+    error.value = '请填写总数，须为非负整数。'
+    return
+  }
   saving.value = true
   error.value = ''
   try {
     const input = {
       name: name.value.trim(),
       qsoCapacity: capacity,
-      purpose: purpose.value,
+      totalQuantity: quantity,
+      usages: { ...usages.value },
       designVersion: designVersion.value.trim() || null,
       enabled: true,
       imageAttachmentName: image.value?.metadata.name || null,
@@ -109,23 +121,33 @@ async function save() {
             maxlength="200"
             :delay="0"
           />
-          <FormKit
-            v-model="purpose"
-            type="select"
-            label="用途 *"
-            :options="[
-              { label: 'QSL', value: 'QSL' },
-              { label: '眼球', value: 'EYEBALL' },
-              { label: '兼用', value: 'BOTH' },
-            ]"
-            :delay="0"
-          />
+          <fieldset class="qsl-space-y-2">
+            <legend class="qsl-text-sm qsl-font-medium">可用类型</legend>
+            <FormKit
+              v-for="usage in cardUsageOptions"
+              :key="usage.key"
+              v-model="usages[usage.key]"
+              type="checkbox"
+              :label="usage.label"
+              :delay="0"
+            />
+            <p class="qsl-text-xs qsl-text-gray-500">可独立开启，也可全部关闭。</p>
+          </fieldset>
           <FormKit
             v-model="qsoCapacity"
             type="text"
             inputmode="numeric"
             label="卡面容量（QSO 数） *"
             help="每张卡可包含的通联条数；容量不限制已有卡片。"
+            :delay="0"
+          />
+          <FormKit
+            v-model="totalQuantity"
+            type="text"
+            inputmode="numeric"
+            label="总数 *"
+            required
+            help="填写卡款总数，可用量由总数减去已占用和申请预占得出。"
             :delay="0"
           />
           <FormKit

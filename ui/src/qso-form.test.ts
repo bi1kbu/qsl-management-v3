@@ -46,6 +46,8 @@ describe('已保存 QSO 回填表单', () => {
     ...valid(),
     qsoId: 'qso-1',
     deleted: false,
+    cardSuppressed: false,
+    cardSuppressionPending: false,
     callsignId: 'instance-1',
     activityId: 'activity-1',
     activityName: null,

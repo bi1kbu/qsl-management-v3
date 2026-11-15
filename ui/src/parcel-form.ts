@@ -50,7 +50,7 @@ export function parcelQsoHints(snapshots: ParcelQsoSnapshotHint[]) {
 
 export function parcelCardHints(card: Pick<Card, 'type' | 'eyeball' | 'qsoSnapshots'>) {
   if (card.type === 'EYEBALL_ONLINE' && card.eyeball) {
-    const fullCallsign = card.eyeball.fields.call.trim()
+    const fullCallsign = (card.eyeball.fields.call ?? '').trim()
     return {
       callsignStatus: fullCallsign ? 'CONSISTENT' : 'MISSING',
       fullCallsign,

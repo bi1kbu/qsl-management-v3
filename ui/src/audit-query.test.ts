@@ -38,6 +38,7 @@ it('固定实例与对象不能被URL筛选扩围，保留其他业务分页和�
     auditResource: 'Parcel',
     auditObjectId: 'other-object',
     auditActor: 'operator',
+    auditKeyword: ' check-me ',
   })
   const scope = { callsignId: 'mine', object: { resource: 'Qso', objectId: 'qso-1' } }
   const request = auditRequest(filters, 3, scope)
@@ -46,6 +47,7 @@ it('固定实例与对象不能被URL筛选扩围，保留其他业务分页和�
     resource: 'Qso',
     objectId: 'qso-1',
     actor: 'operator',
+    keyword: 'check-me',
     page: 3,
   })
   expect(
@@ -90,6 +92,7 @@ it('摘要固定对象与可编辑筛选分开，非法排序和过长筛选不�
   expect(auditSearchError(filters)).toBe('')
   expect(auditSearchError({ ...filters, order: 'bad' })).not.toBe('')
   expect(auditSearchError({ ...filters, actor: 'a'.repeat(254) })).not.toBe('')
+  expect(auditSearchError({ ...filters, keyword: 'a'.repeat(254) })).not.toBe('')
 })
 
 it('只忽略审计导航；业务分页、实例、详情路径及未知参数仍触发宿主上下文重新加载', () => {
@@ -102,6 +105,7 @@ it('只忽略审计导航；业务分页、实例、详情路径及未知参数�
         ...route.query,
         auditPage: '3',
         auditActor: 'alice',
+        auditKeyword: 'test',
         auditOrder: 'ASC',
         auditOpen: 'object',
       },

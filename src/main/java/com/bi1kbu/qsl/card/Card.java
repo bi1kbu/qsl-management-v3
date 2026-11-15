@@ -18,6 +18,12 @@ import run.halo.app.extension.GVK;
 public class Card extends AbstractExtension {
     private Spec spec;
     private EyeballSnapshot eyeball;
+    private ApplicationSource applicationSource;
+
+    /** Fixed source relation, retained after soft deletion, release or voiding. */
+    public record ApplicationSource(String applicationId, String commandId, int item) { }
+    public ApplicationSource getApplicationSource() { return applicationSource; }
+    public void setApplicationSource(ApplicationSource value) { applicationSource = value; }
     private Voiding voiding;
 
     public record Voiding(Long version, String reason, String actor, Instant at) { }
@@ -55,7 +61,8 @@ public class Card extends AbstractExtension {
 
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record Handover(HandoverStatus status, @Schema(nullable = true) String date,
-                           @Schema(nullable = true) String time, String actor, Instant at) { }
+                           @Schema(nullable = true) String time, @Schema(nullable = true) String actor,
+                           @Schema(nullable = true) Instant at) { }
 
     private Handover handover;
     public Handover getHandover() { return handover; }
@@ -96,7 +103,7 @@ public class Card extends AbstractExtension {
     }
 
     public record ReceivedLink(String requestId, String receivedItemId, String receivedNumber,
-                               @Schema(nullable = true) Long cardVersion, Long receivedVersion,
+                               @Schema(nullable = true) Long cardVersion, @Schema(nullable = true) Long receivedVersion,
                                @Schema(nullable = true) String reason, String actor, Instant at,
                                @Schema(nullable = true) ReceivedUnlink unlink) {
         public ReceivedLink unlinked(ReceivedUnlink value) {
@@ -112,6 +119,39 @@ public class Card extends AbstractExtension {
     private CardImage image;
     private Production production;
     private Note note;
+    private PostalDelivery postalDelivery;
+
+    public PostalDelivery getPostalDelivery() { return postalDelivery; }
+    public void setPostalDelivery(PostalDelivery value) { postalDelivery = value; }
+
+    /** A known shipment whose physical parcel information is unavailable. */
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record PostalDelivery(@Schema(nullable = true) Instant dispatchedAt,
+                                 @Schema(nullable = true) PostalReceipt receipt,
+                                 List<PostalRecall> recalls) {
+        public PostalDelivery { recalls = List.copyOf(recalls); }
+        public PostalRecall activeRecall() {
+            return recalls.stream().filter(value -> value.cancellation() == null).findFirst().orElse(null);
+        }
+    }
+
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record PostalReceipt(@Schema(nullable = true) String requestId,
+                                @Schema(nullable = true) Long version,
+                                @Schema(nullable = true) String actor,
+                                @Schema(nullable = true) Instant at) { }
+
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record PostalRecall(String requestId, Long version, String actor, Instant at,
+                               @Schema(nullable = true) String note,
+                               @Schema(nullable = true) PostalRecallCancellation cancellation) {
+        public PostalRecall cancelled(PostalRecallCancellation value) {
+            return new PostalRecall(requestId, version, actor, at, note, value);
+        }
+    }
+
+    public record PostalRecallCancellation(String requestId, Long version, String reason,
+                                           String actor, Instant at) { }
 
     public Note getNote() { return note; }
     public void setNote(Note value) { note = value; }
@@ -158,7 +198,11 @@ public class Card extends AbstractExtension {
         HANDWRITTEN, EXTERNAL_PRINT
     }
 
-    public record Production(ProductionMethod method, String actor, Instant at) {
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    // Halo's OpenAPI4j enum validator rejects null even when nullable; Java still validates known enum values.
+    public record Production(@Schema(nullable = true, implementation = String.class) ProductionMethod method,
+                             @Schema(nullable = true) String actor,
+                             @Schema(nullable = true) Instant at) {
     }
 
     public record QsoSnapshot(String qsoId, String activityId, QsoFields fields, String activityName) {
@@ -167,7 +211,7 @@ public class Card extends AbstractExtension {
     public record Action(String actor, Instant at) {
     }
 
-    public record Spec(String callsignId, String cardDesignId, String batchId, String designName,
+    public record Spec(String callsignId, String cardDesignId, String designName,
                        List<QsoSnapshot> qsoSnapshots, Stage stage, boolean released,
                        boolean deleted, Action release, Action deletion,
                        String createdBy, Instant createdAt, String updatedBy, Instant updatedAt) {
@@ -179,27 +223,27 @@ public class Card extends AbstractExtension {
             var snapshots = qsoSnapshots.stream().map(previous -> previous.qsoId().equals(qsoId)
                 ? new QsoSnapshot(previous.qsoId(), previous.activityId(), fields, previous.activityName())
                 : previous).toList();
-            return new Spec(callsignId, cardDesignId, batchId, designName, snapshots, stage,
+            return new Spec(callsignId, cardDesignId, designName, snapshots, stage,
                 released, deleted, release, deletion, createdBy, createdAt, actor, at);
         }
 
         public Spec editedBy(String actor, Instant at) {
-            return new Spec(callsignId, cardDesignId, batchId, designName, qsoSnapshots, stage,
+            return new Spec(callsignId, cardDesignId, designName, qsoSnapshots, stage,
                 released, deleted, release, deletion, createdBy, createdAt, actor, at);
         }
 
         public Spec completedBy(String actor, Instant at) {
-            return new Spec(callsignId, cardDesignId, batchId, designName, qsoSnapshots, Stage.MADE,
+            return new Spec(callsignId, cardDesignId, designName, qsoSnapshots, Stage.MADE,
                 released, deleted, release, deletion, createdBy, createdAt, actor, at);
         }
 
         public Spec releasedBy(String actor, Instant at) {
-            return new Spec(callsignId, cardDesignId, batchId, designName, qsoSnapshots, stage,
+            return new Spec(callsignId, cardDesignId, designName, qsoSnapshots, stage,
                 true, deleted, new Action(actor, at), deletion, createdBy, createdAt, actor, at);
         }
 
         public Spec deletedBy(String actor, Instant at) {
-            return new Spec(callsignId, cardDesignId, batchId, designName, qsoSnapshots, stage,
+            return new Spec(callsignId, cardDesignId, designName, qsoSnapshots, stage,
                 released, true, release, new Action(actor, at), createdBy, createdAt, actor, at);
         }
     }

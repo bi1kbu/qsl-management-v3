@@ -1,0 +1,25 @@
+{
+  "date": "2026-11-13",
+  "scope": "CONFIRMED_SOURCE_SERVER_TIMEZONE_OFFLINE_REGRESSION",
+  "confirmedServerTimeZone": "Asia/Shanghai",
+  "source": "User confirmation for this production backup; not inferred from 8097 or test host",
+  "checks": {
+    "log": "build/fut07-server-zone.log",
+    "javaTests": 34,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "documentationBaseline": true
+  },
+  "nativeReviewTimesConvertedToUtc": 43,
+  "remainingServerTimeZoneIssues": 0,
+  "sourceArchiveSha256": "1b4a23f09b132492053c688e2a6206d6ead6f7d17ff384ab580925bb889b91b3",
+  "sourceArchiveUnchanged": true,
+  "sourceSnapshotSha256": "58c8f2940e1074fa6c36a2a6faef1c94ef5729f8818a04b5bc0eeb87e4e58ec4",
+  "stockRuleChanged": false,
+  "stockDecision": "Awaiting clarification: total quantity floor versus remaining blank-card quantity",
+  "migrationExecuted": false,
+  "deployedTo8097": false,
+  "mailSent": false,
+  "privateReport": ".dev/fut07-server-zone-20261113/reference-report.json"
+}

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<title>申请实体QSL卡片 | Physical QSL Card Request</title>
+<link rel="stylesheet" href="/plugins/qsl-management/assets/application-qsl.css?v=@qslPluginVersion@">
+<link rel="stylesheet" href="/plugins/qsl-management/assets/application-confirm.css?v=@qslPluginVersion@">
+<script src="/plugins/qsl-management/assets/application-confirm.js?v=@qslPluginVersion@" defer></script>
+<script src="/plugins/qsl-management/assets/application-request.js?v=@qslPluginVersion@" defer></script></head>
+<body data-kind="QSL"><main id="page" class="page"><section class="panel">
+ <h1 class="bilingual"><span class="zh">申请实体QSL卡片</span><span class="en" lang="en">Physical QSL Card Request</span></h1>
+ <p class="desc bilingual"><span class="zh">查询与本站的通联记录，选择需要申请的QSO，并为每条记录选择卡款。已有申请或卡片的记录会显示不可选原因。</span><span class="en" lang="en">Search your QSO records with this station and choose a card design for each selected record. Unavailable records include a reason.</span></p>
+ <p id="station" class="desc"></p><p id="page-status" class="request-status" role="status" aria-live="polite">正在读取申请入口…</p><div class="request-actions"><button id="reload-entry" type="button" class="request-secondary secondary"><span class="zh">重新读取入口</span><span class="en" lang="en">Reload</span></button></div></section>
+ <form id="request-form"><fieldset id="fields" class="request-fields" disabled><section class="panel">
+ <h2 class="bilingual"><span class="zh">一、查询并选择通联记录</span><span class="en" lang="en">1. Search and Select QSO Records</span></h2>
+ <div class="query-row"><label class=""><span class="field-label bilingual"><span class="zh">呼号 *</span><span class="en" lang="en">Call Sign *</span></span><input id="call" maxlength="64" required type="text"></label><button id="qso-search" type="button" class=""><span class="zh">查询通联记录</span><span class="en" lang="en">Search QSO Records</span></button></div>
+ <p id="qso-status" class="hint request-status" role="status" aria-live="polite">请输入完整呼号后查询。 / Enter your full call sign to search.</p>
+ <p id="design-status" class="hint request-status"></p><div class="request-actions"><button id="reload-designs" type="button" class="request-secondary secondary"><span class="zh">重新读取卡款</span><span class="en" lang="en">Reload Designs</span></button></div>
+ <div id="qso-table" class="table-wrap" hidden><table><thead><tr><th><span class="table-label bilingual"><span class="zh">选择</span><span class="en" lang="en">Select</span></span></th><th><span class="table-label bilingual"><span class="zh">序号／双方呼号</span><span class="en" lang="en">No. / Call Signs</span></span></th><th><span class="table-label bilingual"><span class="zh">通联日期</span><span class="en" lang="en">Date</span></span></th><th><span class="table-label bilingual"><span class="zh">通联时间</span><span class="en" lang="en">Time</span></span></th><th><span class="table-label bilingual"><span class="zh">频率／波段／模式</span><span class="en" lang="en">Frequency / Band / Mode</span></span></th><th><span class="table-label bilingual"><span class="zh">对方位置</span><span class="en" lang="en">Location</span></span></th><th><span class="table-label bilingual"><span class="zh">状态</span><span class="en" lang="en">Status</span></span></th><th><span class="table-label bilingual"><span class="zh">操作</span><span class="en" lang="en">Action</span></span></th></tr></thead><tbody id="qso-rows"></tbody></table></div>
+ <div class="request-actions"><button id="qso-previous" type="button" class="request-secondary secondary"><span class="zh">上一页</span><span class="en" lang="en">Previous</span></button><span id="qso-page"></span><button id="qso-next" type="button" class="request-secondary secondary"><span class="zh">下一页</span><span class="en" lang="en">Next</span></button></div>
+ <p id="selection-summary" class="request-selected"></p></section>
+ <section class="panel"><h2 class="bilingual"><span class="zh">二、填写收件方式</span><span class="en" lang="en">2. Enter Delivery Information</span></h2><div class="grid">
+ <label class="full"><span class="field-label bilingual"><span class="zh">寄送方式</span><span class="en" lang="en">Delivery Method</span></span><select id="route"><option value="DIRECT">个人直邮 / Personal Address</option><option value="BUREAU">正式卡片局 / QSL Bureau</option><option value="PROPOSED_BUREAU">提报新卡片局 / Propose a New Bureau</option></select></label>
+ <fieldset id="direct-fields" class="request-subfields full grid">
+ <label class=""><span class="field-label bilingual"><span class="zh">收件人姓名 *</span><span class="en" lang="en">Recipient Name *</span></span><input id="recipient" maxlength="200" required autocomplete="name" type="text"></label>
+ <label class=""><span class="field-label bilingual"><span class="zh">联系电话</span><span class="en" lang="en">Telephone</span></span><input id="phone" maxlength="64" autocomplete="tel" type="text"></label>
+ <label class=""><span class="field-label bilingual"><span class="zh">国家／地区</span><span class="en" lang="en">Country / Region</span></span><input id="country" maxlength="200" autocomplete="country-name" type="text"></label>
+ <label class=""><span class="field-label bilingual"><span class="zh">邮政编码</span><span class="en" lang="en">Postal Code</span></span><input id="postal-code" maxlength="32" autocomplete="postal-code" type="text"></label>
+ <label class="full"><span class="field-label bilingual"><span class="zh">完整通信地址 *</span><span class="en" lang="en">Mailing Address *</span></span><textarea id="address" maxlength="2000" required autocomplete="street-address"></textarea></label>
+ </fieldset>
+ <fieldset id="bureau-fields" class="request-subfields full" hidden disabled>
+ <legend><span class="zh">选择正式卡片局</span><span class="en" lang="en">Select a QSL Bureau</span></legend>
+ <label class="full"><span class="field-label bilingual"><span class="zh">名称或国家／地区</span><span class="en" lang="en">Name or Country / Region</span></span><input id="bureau-query" maxlength="500" type="search"></label>
+ <div class="request-actions"><button id="bureau-search" type="button" class="request-secondary secondary"><span class="zh">查询卡片局</span><span class="en" lang="en">Search Bureaus</span></button></div>
+ <p id="bureau-status" class="request-status" role="status" aria-live="polite"></p><div id="bureau-options"></div>
+ <p id="bureau-selected" class="hint"></p>
+ <div class="request-actions"><button id="bureau-previous" type="button" class="request-secondary secondary"><span class="zh">上一页</span><span class="en" lang="en">Previous</span></button><span id="bureau-page"></span><button id="bureau-next" type="button" class="request-secondary secondary"><span class="zh">下一页</span><span class="en" lang="en">Next</span></button></div>
+ </fieldset>
+ <fieldset id="proposal-fields" class="request-subfields full grid" hidden disabled>
+ <legend><span class="zh">提报新卡片局</span><span class="en" lang="en">Propose a New QSL Bureau</span></legend>
+ <p class="hint full"><span class="zh">请填写该局公开中转资料。新局须经核实后才能采用。</span><span class="en" lang="en">Provide the bureau’s public forwarding details. Approval is required before use.</span></p>
+ <label class=""><span class="field-label bilingual"><span class="zh">卡片局名称 *</span><span class="en" lang="en">Bureau Name *</span></span><input id="proposal-name" maxlength="200" required type="text"></label>
+ <label class=""><span class="field-label bilingual"><span class="zh">国家／地区 *</span><span class="en" lang="en">Country / Region *</span></span><input id="proposal-country" maxlength="200" required type="text"></label>
+ <label class=""><span class="field-label bilingual"><span class="zh">收件名称 *</span><span class="en" lang="en">Recipient Name *</span></span><input id="proposal-recipient" maxlength="200" required type="text"></label>
+ <label class=""><span class="field-label bilingual"><span class="zh">邮编</span><span class="en" lang="en">Postal Code</span></span><input id="proposal-postal-code" maxlength="40" type="text"></label>
+ <label class="full"><span class="field-label bilingual"><span class="zh">完整中转地址 *</span><span class="en" lang="en">Forwarding Address *</span></span><textarea id="proposal-address" maxlength="2000" required></textarea></label>
+ <label class=""><span class="field-label bilingual"><span class="zh">电话</span><span class="en" lang="en">Telephone</span></span><input id="proposal-phone" maxlength="100" type="text"></label>
+ <label class=""><span class="field-label bilingual"><span class="zh">卡片局公开联系邮箱</span><span class="en" lang="en">Bureau Contact Email</span></span><input id="proposal-email" maxlength="320" type="email"></label>
+ <label class="full"><span class="field-label bilingual"><span class="zh">接收说明</span><span class="en" lang="en">Receiving Instructions</span></span><textarea id="proposal-instructions" maxlength="2000"></textarea></label>
+ </fieldset>
+ <label class="full"><span class="field-label bilingual"><span class="zh">申请状态通知邮箱 *</span><span class="en" lang="en">Notification Email *</span></span><input id="email" maxlength="320" required autocomplete="email" type="email"></label>
+ <label class="full"><span class="field-label bilingual"><span class="zh">申请留言</span><span class="en" lang="en">Remarks</span></span><textarea id="message" maxlength="2000"></textarea></label>
+ </div>
+ <fieldset id="verification" class="request-subfields" hidden disabled>
+ <legend><span class="zh">验证通知邮箱</span><span class="en" lang="en">Verify Notification Email</span></legend>
+ <p class="hint"><span class="zh">此呼号要求验证邮箱。验证码为6位数字，10分钟内有效。</span><span class="en" lang="en">This station requires email verification. Use the six-digit code within 10 minutes.</span></p>
+ <div class="request-actions"><button id="send-code" type="button" class="request-secondary secondary"><span class="zh">发送验证码</span><span class="en" lang="en">Send Code</span></button></div>
+ <label><span class="field-label bilingual"><span class="zh">6位验证码</span><span class="en" lang="en">Six-digit Code</span></span><input id="email-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></label>
+ <div class="request-actions"><button id="verify-code" type="button" class="request-secondary secondary"><span class="zh">验证邮箱</span><span class="en" lang="en">Verify Email</span></button></div>
+ <p id="verification-status" class="request-status" role="status" aria-live="polite"></p>
+ </fieldset><div class="request-actions"><button id="submit" type="submit" class=""><span class="zh">提交申请</span><span class="en" lang="en">Submit Request</span></button></div>
+ <p id="submit-status" class="request-status" role="status" aria-live="polite"></p></section></fieldset><div class="request-actions"><button id="verify-submission" type="button" hidden class="request-secondary secondary"><span class="zh">核对原申请结果</span><span class="en" lang="en">Check Original Submission</span></button></div></form>
+ <section id="success" class="panel request-success" hidden></section></main>
+<noscript><p class="request-status">请启用浏览器 JavaScript 后填写申请。 / Enable JavaScript to use this form.</p></noscript></body></html>

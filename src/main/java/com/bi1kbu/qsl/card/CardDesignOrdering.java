@@ -122,7 +122,7 @@ public class CardDesignOrdering {
         for (int index = 0; index < ids.size(); index++) { positions.put(ids.get(index), index); }
         return designs.stream().sorted(Comparator
             .comparingInt((CardDesign value) -> positions.getOrDefault(value.getMetadata().getName(), Integer.MAX_VALUE))
-            .thenComparing(value -> value.getSpec().createdAt())
+            .thenComparing(value -> value.getSpec().createdAt(), Comparator.nullsLast(Comparator.naturalOrder()))
             .thenComparing(value -> value.getMetadata().getName())).toList();
     }
 

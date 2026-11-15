@@ -167,10 +167,10 @@ public class M4CardBuildProbeEndpoint implements CustomEndpoint {
         Instant now = Instant.now();
         var stock = new CardBuildTask.StockSnapshot(
             new CardBuildTask.DesignSnapshot("m4-design-probe", "probe-design-revision", "Probe design",
-                CardDesign.Purpose.QSL, 1L,
+                new CardDesign.Usages(true, false, false), 1L,
                 new CardImage("m4-image-probe", "/m4-image-probe")),
-            new CardBuildTask.BatchSnapshot("m4-batch-probe", "probe-batch-revision", "Probe batch", 5000L, 0L));
-        task.setSpec(new CardBuildTask.Spec("m4-storage-probe", "m4-batch-probe",
+            new StockModels.DesignInventory("m4-design-probe", 5000L, 0, 0, 0, 0, 0, 5000L, 5000L, false));
+        task.setSpec(new CardBuildTask.Spec("m4-storage-probe", "m4-design-probe",
             CardBuildTask.Scope.SELECTED, null, "m4-storage-probe", plan,
             stock, "m4-storage-probe", now, now));
         task.setAdoptedStock(stock);
@@ -209,13 +209,9 @@ public class M4CardBuildProbeEndpoint implements CustomEndpoint {
             if (instance == null) { throw new IllegalStateException("实例创建没有结果"); }
             instanceId = instance.callsignId();
             var design = stock.createDesign(actor, instanceId,
-                new StockModels.CreateDesign(UUID.randomUUID().toString(), "M4 恢复探针卡款", null))
+                new StockModels.CreateDesign(UUID.randomUUID().toString(), "M4 恢复探针卡款", null, new com.bi1kbu.qsl.card.CardDesign.Usages(true, false, false), null, true, 1L, prepareBackup ? 3L : 1L))
                 .block(WAIT);
             if (design == null) { throw new IllegalStateException("卡款创建没有结果"); }
-            var batch = stock.createBatch(actor, instanceId,
-                new StockModels.CreateBatch(UUID.randomUUID().toString(), design.cardDesignId(),
-                    "M4 恢复探针批次", prepareBackup ? 3L : 1L, prepareBackup ? 3L : 1L)).block(WAIT);
-            if (batch == null) { throw new IllegalStateException("批次创建没有结果"); }
             var qso = qsos.create(actor, instanceId,
                 new ApiModels.CreateQso(UUID.randomUUID().toString(), "2026-10-18", "12:00",
                     "M4-REC", "BG4ABC", "SSB", "20m", null, "北京", null, null,
@@ -257,7 +253,7 @@ public class M4CardBuildProbeEndpoint implements CustomEndpoint {
                 access, selection, stock, cards, images);
             isolated.start();
             var draft = isolated.create(actor, instanceId,
-                new CardBuildModels.Create(UUID.randomUUID().toString(), batch.batchId(),
+                new CardBuildModels.Create(UUID.randomUUID().toString(), design.cardDesignId(),
                     CardBuildTask.Scope.SELECTED, selectedIds, null)).block(WAIT);
             if (draft == null || draft.totalCards() != (prepareBackup ? 3 : 1)) {
                 throw new IllegalStateException("恢复探针计划不是单卡");
@@ -271,7 +267,7 @@ public class M4CardBuildProbeEndpoint implements CustomEndpoint {
             expectedCardId = RequestIdentity.name("card", instanceId + ":" + actor.username(),
                 cardRequest);
             isolated.confirm(actor, instanceId, taskId,
-                new CardBuildModels.Continue(draft.version(), null, null)).block(WAIT);
+                new CardBuildModels.Continue(draft.version(), null)).block(WAIT);
             if (!attemptedReceipt.await(30, TimeUnit.SECONDS)) {
                 throw new IllegalStateException("未触发预定的逐卡回执故障");
             }
@@ -327,7 +323,7 @@ public class M4CardBuildProbeEndpoint implements CustomEndpoint {
                         throw new IllegalStateException("后续卡片不应已执行");
                     }
                 }
-                var inventory = stock.getBatch(actor, instanceId, batch.batchId()).block(WAIT);
+                var inventory = stock.summaries(actor, instanceId, List.of(design.cardDesignId())).map(inventoryPage -> inventoryPage.items().getFirst()).block(WAIT);
                 if (inventory == null || inventory.occupied() != 1 || inventory.available() != 2
                     || design.qsoCapacity() != 1) {
                     throw new IllegalStateException("备份断点库存或卡款容量不正确");
@@ -349,7 +345,7 @@ public class M4CardBuildProbeEndpoint implements CustomEndpoint {
             evidence.put("firstFrozenRevision", task.getSpec().plan().getFirst().qsos().getFirst().businessRevision());
             evidence.put("firstCurrentVersion", client.get(Qso.class, qsoId).block(WAIT).getMetadata().getVersion());
             lastRecovery = new RecoveryReport(true, instanceId, taskId, qsoId,
-                expectedCardId, batch.batchId(), task.getMetadata().getVersion(),
+                expectedCardId, design.cardDesignId(), task.getMetadata().getVersion(),
                 ManagementFactory.getRuntimeMXBean().getStartTime(), null, evidence);
         } catch (Exception error) {
             LOG.error("M4 card build restart probe failed for task {}", taskId, error);
@@ -371,6 +367,6 @@ public class M4CardBuildProbeEndpoint implements CustomEndpoint {
     public record Report(boolean passed, String taskId, int jsonBytes, int qsoCount,
                          long processStartMillis, String errorType) { }
     public record RecoveryReport(boolean passed, String callsignId, String taskId, String qsoId,
-                                 String expectedCardId, String batchId, Long taskVersion,
+                                 String expectedCardId, String cardDesignId, Long taskVersion,
                                  long processStartMillis, String errorType, Map<String, Object> evidence) { }
 }

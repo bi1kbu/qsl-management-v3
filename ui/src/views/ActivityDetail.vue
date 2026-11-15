@@ -249,6 +249,7 @@ function state() {
     title: item.deleted ? '恢复活动？' : '软删除活动？',
     description: `${item.name}：${item.deleted ? '恢复后可供本实例的新日志选择，候选值保留。' : '退出新日志活动选择；已有QSO、卡片及其快照保持不变。'}`,
     confirmText: item.deleted ? '恢复活动' : '软删除',
+    confirmType: item.deleted ? 'primary' : 'danger',
     cancelText: '取消',
     showCancel: true,
     onConfirm: () =>
@@ -392,7 +393,6 @@ function state() {
                   />
                   <VButton
                     type="secondary"
-                    size="sm"
                     :disabled="disabled"
                     @click="removeCandidate(group.key, index)"
                   >
@@ -444,6 +444,7 @@ function state() {
             instance.permissions.p02Manage &&
             !instance.blocked
           "
+          :type="detail.data.value.deleted ? 'default' : 'danger'"
           class="qsl-mt-4"
           :disabled="busy || dirty || detail.data.value.auditPending"
           @click="state"

@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import HeaderSearchField from '../components/HeaderSearchField.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
+import ListFilterBar from '../components/ListFilterBar.vue'
 import { VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -8,6 +10,7 @@ import { cardApi, type CardFilters, type CardListItem, type Page } from '../card
 import { cardFiltersFromQuery, cardFiltersQuery } from '../card-navigation'
 import CardFilterChoices from '../components/CardFilterChoices.vue'
 import CardTable from '../components/CardTable.vue'
+import CardRowPreview from '../components/CardRowPreview.vue'
 import ListPagination from '../components/ListPagination.vue'
 import RequestState from '../components/RequestState.vue'
 import { useScopedRequest } from '../use-scoped-request'
@@ -25,10 +28,10 @@ const pending = computed(() => !deleted.value && route.query.pending === 'true')
 const filters = computed(() => cardFiltersFromQuery(route.query))
 const filtered = computed(() => Object.keys(filters.value).length > 0)
 const draft = ref({
+  keyword: '',
   type: '',
   exchangeId: '',
   cardDesignId: '',
-  batchId: '',
   stage: '',
   released: '',
   delivery: '',
@@ -38,10 +41,10 @@ watch(
   [filters, () => props.instance.callsignId],
   ([value]) => {
     draft.value = {
+      keyword: value.keyword || '',
       type: value.type || '',
       exchangeId: value.exchangeId || '',
       cardDesignId: value.cardDesignId || '',
-      batchId: value.batchId || '',
       stage: value.stage || '',
       released: value.released === undefined ? '' : String(value.released),
       delivery: value.delivery || '',
@@ -82,10 +85,10 @@ const turnPage = (value: number) =>
   })
 function submitFilters() {
   const value: CardFilters = {
+    ...(draft.value.keyword.trim() ? { keyword: draft.value.keyword.trim() } : {}),
     ...(draft.value.type ? { type: draft.value.type as CardFilters['type'] } : {}),
     ...(draft.value.exchangeId.trim() ? { exchangeId: draft.value.exchangeId.trim() } : {}),
     ...(draft.value.cardDesignId.trim() ? { cardDesignId: draft.value.cardDesignId.trim() } : {}),
-    ...(draft.value.batchId.trim() ? { batchId: draft.value.batchId.trim() } : {}),
     ...(draft.value.stage ? { stage: draft.value.stage as CardFilters['stage'] } : {}),
     ...(draft.value.released ? { released: draft.value.released === 'true' } : {}),
     ...(draft.value.delivery ? { delivery: draft.value.delivery as CardFilters['delivery'] } : {}),
@@ -103,6 +106,10 @@ const modeQuery = (mode: 'all' | 'pending' | 'deleted', retain = true) => ({
   ...(retain ? cardFiltersQuery(filters.value) : {}),
   ...(mode === 'pending' ? { pending: 'true' } : mode === 'deleted' ? { deleted: 'true' } : {}),
 })
+const clearFilters = () =>
+  router.push({
+    query: modeQuery(deleted.value ? 'deleted' : pending.value ? 'pending' : 'all', false),
+  })
 </script>
 
 <template>
@@ -112,149 +119,160 @@ const modeQuery = (mode: 'all' | 'pending' | 'deleted', retain = true) => ({
         :title="`${instance.callsign} · ${deleted ? '已软删除卡片' : pending ? '待补审计卡片' : '卡片记录'}`"
       >
         <form class="qsl-list-toolbar" @submit.prevent="submitFilters">
-          <FormKit
-            v-model="draft.type"
-            type="select"
-            label="卡片类型"
-            :options="[
-              { label: '全部类型', value: '' },
-              { label: 'QSL 卡', value: 'QSL' },
-              { label: '线上眼球卡', value: 'EYEBALL_ONLINE' },
-              { label: '线下眼球卡', value: 'EYEBALL_OFFLINE' },
-            ]"
-            :delay="0"
+          <HeaderSearchField
+            v-model="draft.keyword"
+            class="qsl-filter-wide"
+            maxlength="253"
+            label="搜索编号或双方呼号"
+            placeholder="输入部分编号或呼号"
           />
-          <FormKit v-model="draft.exchangeId" type="text" label="来源眼球登记 ID" :delay="0" />
-          <FormKit v-model="draft.cardDesignId" type="text" label="卡款编号" :delay="0" />
-          <FormKit v-model="draft.batchId" type="text" label="批次编号" :delay="0" />
-          <FormKit
-            v-model="draft.stage"
-            outer-class="qsl-filter-short"
-            type="select"
-            label="制作阶段"
-            :options="[
-              { label: '全部阶段', value: '' },
-              { label: '待制卡', value: 'CREATION' },
-              { label: '已制卡', value: 'MADE' },
-            ]"
-            :delay="0"
-          />
-          <FormKit
-            v-model="draft.released"
-            outer-class="qsl-filter-short"
-            type="select"
-            label="是否释放"
-            :options="[
-              { label: '全部', value: '' },
-              { label: '未释放', value: 'false' },
-              { label: '已释放', value: 'true' },
-            ]"
-            :delay="0"
-          />
-          <FormKit
-            v-model="draft.delivery"
-            type="select"
-            label="交付状态"
-            :options="[
-              { label: '全部状态', value: '' },
-              { label: '未打包', value: 'UNPACKED' },
-              { label: '待投递', value: 'AWAITING_DISPATCH' },
-              { label: '已投递未确认', value: 'DISPATCHED' },
-              { label: '已确认收到', value: 'RECEIVED' },
-              { label: '包裹操作待补审计', value: 'OPERATION_PENDING' },
-              { label: '已取回待重寄', value: 'WAITING_RESEND' },
-              { label: '已作废', value: 'VOIDED' },
-              { label: '待面交', value: 'OFFLINE_PENDING' },
-              { label: '面交状态未知', value: 'OFFLINE_UNKNOWN' },
-              { label: '已面交', value: 'HANDED_OVER' },
-            ]"
-            :delay="0"
-          />
-
-          <VButton type="secondary" size="sm" @click="submitFilters">查询卡片</VButton>
-          <VButton
-            size="sm"
-            @click="
-              router.push({
-                query: modeQuery(deleted ? 'deleted' : pending ? 'pending' : 'all', false),
-              })
-            "
-            >清空筛选</VButton
-          >
-          <VButton size="sm" @click="choosing = !choosing">{{
-            choosing ? '收起卡款与批次选择' : '选择卡款与批次'
-          }}</VButton>
-          <VButton
-            size="sm"
-            :route="{
-              name: 'QslCardRecords',
-              query: modeQuery(pending ? 'all' : 'pending'),
-            }"
-            >{{ pending ? '全部记录' : '待补审计' }}</VButton
-          >
-          <VButton
-            v-if="instance.permissions.viewDeletedCards"
-            size="sm"
-            :route="{
-              name: 'QslCardRecords',
-              query: modeQuery(deleted ? 'all' : 'deleted'),
-            }"
-            >{{ deleted ? '正常记录' : '已软删除' }}</VButton
-          >
+          <VButton @click="submitFilters">查询卡片</VButton>
           <VButton
             v-if="instance.permissions.p03Operate"
             type="secondary"
-            size="sm"
             :route="{ name: 'QslCardCreate', query: { callsignId: instance.callsignId } }"
             >创建 QSL 卡片</VButton
           >
         </form>
       </ListCardHeader>
     </template>
+    <ListFilterBar>
+      <form class="qsl-list-toolbar" @submit.prevent="submitFilters">
+        <FormKit
+          v-model="draft.type"
+          type="select"
+          label="卡片类型"
+          :options="[
+            { label: '全部类型', value: '' },
+            { label: 'QSL 卡', value: 'QSL' },
+            { label: '线上眼球卡', value: 'EYEBALL_ONLINE' },
+            { label: '线下眼球卡', value: 'EYEBALL_OFFLINE' },
+          ]"
+          :delay="0"
+        />
+        <FormKit v-model="draft.exchangeId" type="text" label="来源眼球登记 ID" :delay="0" />
+        <FormKit v-model="draft.cardDesignId" type="text" label="卡款编号" :delay="0" />
+        <FormKit
+          v-model="draft.stage"
+          outer-class="qsl-filter-short"
+          type="select"
+          label="制作阶段"
+          :options="[
+            { label: '全部阶段', value: '' },
+            { label: '待制卡', value: 'CREATION' },
+            { label: '已制卡', value: 'MADE' },
+          ]"
+          :delay="0"
+        />
+        <FormKit
+          v-model="draft.released"
+          outer-class="qsl-filter-short"
+          type="select"
+          label="是否释放"
+          :options="[
+            { label: '全部', value: '' },
+            { label: '未释放', value: 'false' },
+            { label: '已释放', value: 'true' },
+          ]"
+          :delay="0"
+        />
+        <FormKit
+          v-model="draft.delivery"
+          type="select"
+          label="交付状态"
+          :options="[
+            { label: '全部状态', value: '' },
+            { label: '未打包', value: 'UNPACKED' },
+            { label: '待投递', value: 'AWAITING_DISPATCH' },
+            { label: '已投递未确认', value: 'DISPATCHED' },
+            { label: '已确认收到', value: 'RECEIVED' },
+            { label: '包裹操作待补审计', value: 'OPERATION_PENDING' },
+            { label: '已取回待重寄', value: 'WAITING_RESEND' },
+            { label: '已作废', value: 'VOIDED' },
+            { label: '待面交', value: 'OFFLINE_PENDING' },
+            { label: '面交状态未知', value: 'OFFLINE_UNKNOWN' },
+            { label: '已面交', value: 'HANDED_OVER' },
+          ]"
+          :delay="0"
+        />
+        <button type="submit" class="btn btn-md btn-default">应用筛选</button>
+        <VButton @click="clearFilters">清空筛选</VButton>
+        <VButton @click="choosing = !choosing">{{
+          choosing ? '收起卡款选择' : '选择卡款'
+        }}</VButton>
+        <VButton
+          :route="{
+            name: 'QslCardRecords',
+            query: modeQuery(pending ? 'all' : 'pending'),
+          }"
+          >{{ pending ? '全部记录' : '待补审计' }}</VButton
+        >
+        <VButton
+          v-if="instance.permissions.viewDeletedCards"
+          :route="{
+            name: 'QslCardRecords',
+            query: modeQuery(deleted ? 'all' : 'deleted'),
+          }"
+          >{{ deleted ? '正常记录' : '已软删除' }}</VButton
+        >
+      </form>
+    </ListFilterBar>
     <p class="qsl-px-4 qsl-py-2 qsl-text-xs qsl-text-gray-500">
-      从“选择卡款与批次”入口选择；已删除卡款的历史卡片可输入编号查询。
+      从“选择卡款”入口选择；已删除卡款的历史卡片可输入编号查询。
     </p>
     <div v-if="choosing" class="qsl-border-b qsl-border-gray-100 qsl-p-4">
       <CardFilterChoices
         :instance="instance"
         :card-design-id="draft.cardDesignId.trim()"
-        :batch-id="draft.batchId.trim()"
         @design="
           (id) => {
             draft.cardDesignId = id
-            draft.batchId = ''
           }
         "
-        @batch="(id) => (draft.batchId = id)"
       />
     </div>
     <VAlert v-if="deniedDeleted" type="warning" :closable="false" title="无权查看已软删除卡片" />
     <RequestState :loading="loading" :failure="failure" @retry="load" />
     <template v-if="data">
       <VEmpty
-        v-if="data.items.length === 0"
+        v-if="!data.items.length && data.total > 0"
+        title="当前页没有卡片"
+        :message="`当前条件下共有 ${data.total} 张卡片。`"
+      >
+        <template #actions><VButton @click="turnPage(1)">返回第一页</VButton></template>
+      </VEmpty>
+      <VEmpty
+        v-else-if="!data.items.length"
         :title="
           filtered
             ? '没有符合筛选的卡片'
             : deleted
-              ? '此页没有已软删除卡片'
+              ? '没有已软删除的卡片'
               : pending
                 ? '没有待补审计的卡片'
-                : page === 1
-                  ? '尚无卡片记录'
-                  : '此页没有记录'
+                : '尚无卡片记录'
         "
         :message="
           filtered
-            ? '请调整筛选条件后重试。'
+            ? '可以调整关键词或筛选条件。'
             : deleted
-              ? '软删除不会释放库存或来源关联；可在详情逐级退回后释放。'
+              ? '软删除会隐藏卡片，库存耗用和来源关联仍然保留。'
               : pending
-                ? '业务写入与审计均已确认。'
-                : '从 QSL 制卡或眼球换卡创建卡片。'
+                ? '需要继续补记审计的卡片会列在这里。'
+                : instance.permissions.p03Operate
+                  ? '有通联记录时可点「创建 QSL 卡片」。眼球卡从「眼球换卡」登记中创建。'
+                  : '此呼号有卡片后，可在这里查看制作和交付状态。'
         "
-      />
-      <CardTable v-else :items="data.items" :page="page" :pending="pending" :deleted="deleted" />
+      >
+        <template v-if="filtered" #actions>
+          <VButton @click="clearFilters">清除查询条件</VButton>
+        </template>
+      </VEmpty>
+      <CardTable v-else :items="data.items" :page="page" :pending="pending" :deleted="deleted">
+        <template #expanded="{ card }">
+          <CardRowPreview :card="card" @access-denied="emit('access-denied', $event)" />
+        </template>
+      </CardTable>
     </template>
     <template v-if="data" #footer
       ><ListPagination :page="page" :size="data.size" :total="data.total" @change="turnPage"

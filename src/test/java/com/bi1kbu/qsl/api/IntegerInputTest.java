@@ -23,26 +23,23 @@ class IntegerInputTest {
     @ParameterizedTest
     @ValueSource(longs = {0L, 1L, Long.MIN_VALUE, Long.MAX_VALUE})
     void integerTokensKeepTheirExactValue(long value) {
-        var batch = decode(
-            "{\"totalQuantity\":" + value + ",\"initialAvailable\":" + value + "}",
-            StockModels.CreateBatch.class);
+        var design = decode(
+            "{\"totalQuantity\":" + value + "}",
+            StockModels.CreateDesign.class);
         var change = decode("{\"version\":" + value + "}",
             CardModels.ChangeCard.class);
 
-        assertThat(batch.totalQuantity()).isEqualTo(value);
-        assertThat(batch.initialAvailable()).isEqualTo(value);
+        assertThat(design.totalQuantity()).isEqualTo(value);
         assertThat(change.version()).isEqualTo(value);
     }
 
     @Test
     void nullAndMissingValuesRemainAvailableToRequiredFieldValidation() {
         var explicitNull = decode(
-            "{\"totalQuantity\":null,\"initialAvailable\":null}", StockModels.CreateBatch.class);
-        var missing = decode("{}", StockModels.CreateBatch.class);
+            "{\"totalQuantity\":null}", StockModels.CreateDesign.class);
+        var missing = decode("{}", StockModels.CreateDesign.class);
         assertThat(explicitNull.totalQuantity()).isNull();
-        assertThat(explicitNull.initialAvailable()).isNull();
         assertThat(missing.totalQuantity()).isNull();
-        assertThat(missing.initialAvailable()).isNull();
         assertThat(decode("{\"version\":null}",
             CardModels.ChangeCard.class).version()).isNull();
         assertThat(decode("{}", CardModels.ChangeCard.class).version()).isNull();
@@ -52,9 +49,9 @@ class IntegerInputTest {
     @ValueSource(strings = {"0.9", "1.0", "1e2", "\"1\"", "true", "[]", "{}",
         "9223372036854775808", "-9223372036854775809"})
     void fractionalCoercedAndOutOfRangeValuesCannotReachBusinessLogic(String token) {
-        for (String field : new String[] {"totalQuantity", "initialAvailable"}) {
+        for (String field : new String[] {"totalQuantity", "qsoCapacity"}) {
             assertThatThrownBy(() -> decode(
-                "{\"" + field + "\":" + token + "}", StockModels.CreateBatch.class))
+                "{\"" + field + "\":" + token + "}", StockModels.CreateDesign.class))
                 .isInstanceOf(DecodingException.class);
         }
         assertThatThrownBy(() -> decode(

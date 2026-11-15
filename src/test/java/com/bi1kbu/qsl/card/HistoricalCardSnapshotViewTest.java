@@ -16,7 +16,7 @@ class HistoricalCardSnapshotViewTest {
         card.setMetadata(RequestIdentity.metadata("card-history"));
         card.getMetadata().setVersion(1L);
         var snapshot = new Card.QsoSnapshot("qso-history", "activity-a", fields(), null);
-        card.setSpec(new Card.Spec("instance-a", "design-a", "batch-a", "设计",
+        card.setSpec(new Card.Spec("instance-a", "design-a", "设计",
             List.of(snapshot), Card.Stage.CREATION, false, false, null, null,
             "operator", Instant.EPOCH, "operator", Instant.EPOCH));
 

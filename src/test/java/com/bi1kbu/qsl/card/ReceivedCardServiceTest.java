@@ -10,7 +10,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static run.halo.app.extension.index.query.Queries.contains;
 import static run.halo.app.extension.index.query.Queries.equal;
+import static run.halo.app.extension.index.query.Queries.or;
 
 import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.api.RequestIdentity;
@@ -181,7 +183,7 @@ class ReceivedCardServiceTest {
         assertStatus(409, () -> service.link(operator, "scope", "received-b", command).block());
         cards.get("card-b").setPendingAudit(null);
         var s = cards.get("card-b").getSpec();
-        cards.get("card-b").setSpec(new Card.Spec("other", s.cardDesignId(), s.batchId(), s.designName(), s.qsoSnapshots(),
+        cards.get("card-b").setSpec(new Card.Spec("other", s.cardDesignId(), s.designName(), s.qsoSnapshots(),
             s.stage(), s.released(), s.deleted(), s.release(), s.deletion(), s.createdBy(), s.createdAt(), s.updatedBy(), s.updatedAt()));
         assertStatus(404, () -> service.link(operator, "scope", "received-b", command).block());
     }
@@ -425,21 +427,28 @@ class ReceivedCardServiceTest {
         var expected = ListOptions.builder().andQuery(equal("spec.callsignId", "scope"))
             .andQuery(equal("voided", "false")).andQuery(equal("spec.released", "false")).andQuery(equal("spec.deleted", "false"))
             .andQuery(equal("auditPending", "false")).andQuery(equal("type", "EYEBALL_ONLINE"))
-            .andQuery(equal("receivedLinkCalls", "BG1ABC/P")).andQuery(equal("metadata.name", "card-a")).build();
+            .andQuery(equal("receivedLinkCalls", "BG1ABC/P")).andQuery(equal("metadata.name", "card-a"))
+            .andQuery(or(contains("metadata.name", "1ab"), contains("receivedLinkCallSearch", "1AB"))).build();
         when(client.listBy(eq(Card.class), eq(expected), any(PageRequest.class)))
             .thenAnswer(call -> {
                 assertThat(((PageRequest) call.getArgument(2)).getSort()).isEqualTo(Sort.by(
                     Sort.Order.desc("metadata.creationTimestamp"), Sort.Order.asc("metadata.name")));
                 return Mono.just(new ListResult<>(2, 5, 6, List.of(cards.get("card-a"))));
             });
-        var result = service.candidates(operator, "scope", "received-a", 2, 5, Card.Type.EYEBALL_ONLINE, " bg1abc/p ", "card-a").block();
+        var result = service.candidates(operator, "scope", "received-a", 2, 5,
+            Card.Type.EYEBALL_ONLINE, " bg1abc/p ", "card-a", " 1aB ").block();
         assertThat(result.total()).isEqualTo(6);
         assertThat(result.items()).singleElement().satisfies(candidate -> {
             assertThat(candidate.calls()).containsExactly("BG1ABC/P");
             assertThat(candidate.differences()).isEmpty(); assertThat(candidate.reasonRequired()).isFalse();
         });
         when(client.listBy(eq(Card.class), eq(expected), any(PageRequest.class))).thenReturn(Mono.empty());
-        assertStatus(503, () -> service.candidates(operator, "scope", "received-a", 2, 5, Card.Type.EYEBALL_ONLINE, "BG1ABC/P", "card-a").block());
+        assertStatus(503, () -> service.candidates(operator, "scope", "received-a", 2, 5,
+            Card.Type.EYEBALL_ONLINE, "BG1ABC/P", "card-a", "1AB").block());
+        assertStatus(400, () -> service.candidates(operator, "scope", "received-a", 1, 20,
+            null, null, null, "a".repeat(254)).block());
+        assertStatus(400, () -> service.candidates(operator, "scope", "received-a", 1, 20,
+            null, null, null, "ABC\0BG").block());
         auditFailure.set(true);
         assertStatus(503, () -> service.forCard(operator, "scope", "card-a").block());
     }
@@ -478,7 +487,7 @@ class ReceivedCardServiceTest {
     }
     private static Card card(String id, String call) {
         var card = new Card(); card.setMetadata(RequestIdentity.metadata(id)); card.getMetadata().setVersion(1L);
-        card.setSpec(new Card.Spec("scope", "design", "batch", "卡款", List.of(), Card.Stage.CREATION,
+        card.setSpec(new Card.Spec("scope", "design", "卡款", List.of(), Card.Stage.CREATION,
             false, false, null, null, "manager", AT, "manager", AT));
         card.setEyeball(new Card.EyeballSnapshot("exchange", new EyeballFields("BI1KBU", call, "2026-10-28", "12:34", null, null), EyeballExchange.Kind.ONLINE, null));
         return card;

@@ -57,6 +57,26 @@ it('完整范围只读取一次；分页、筛选放宽和正倒序均覆盖全�
   scope.stop()
 })
 
+it('完整摘要中的关键词跨字段匹配，并与精确条件叠加后分页', async () => {
+  read.mockResolvedValue({
+    ...value,
+    items: [
+      { ...value.items[0], actor: 'target' },
+      { ...value.items[1], objectId: 'target' },
+      { ...value.items[2], resource: 'target', action: 'CREATE' },
+    ],
+  })
+  const scope = effectScope()
+  const state = scope.run(useAuditRead)!
+  await state.load({ ...query, keyword: ' aRGe ', action: 'UPDATE', size: 1, page: 2 }, 'mine')
+  expect(state.data.value?.total).toBe(2)
+  expect(state.data.value?.items.map((item) => item.id)).toEqual(['b'])
+  await state.load({ ...query, keyword: 'missing' }, 'mine')
+  expect(state.data.value?.total).toBe(0)
+  expect(read).toHaveBeenCalledTimes(1)
+  scope.stop()
+})
+
 it('超限明确使用服务端页，翻页筛选排序都重新读取且不再对单页二次筛选', async () => {
   const page = { ...value, complete: false, items: value.items.slice(0, 2), total: 5000 }
   read.mockResolvedValue(page)
