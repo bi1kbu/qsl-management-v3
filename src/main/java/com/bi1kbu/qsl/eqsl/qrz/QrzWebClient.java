@@ -1,6 +1,9 @@
 package com.bi1kbu.qsl.eqsl.qrz;
 
+import java.util.ArrayList;
 import java.util.Locale;
+import java.util.regex.Pattern;
+import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -9,6 +12,7 @@ import reactor.core.publisher.Mono;
 
 @Component
 public class QrzWebClient {
+    private static final Pattern HOVER_PROMPT = Pattern.compile("use mouse to view\\.*", Pattern.CASE_INSENSITIVE);
     private final QrzHttp http;
     private final QrzHtmlEmailExtractor extractor = new QrzHtmlEmailExtractor();
 
@@ -19,9 +23,7 @@ public class QrzWebClient {
         return http.html(callsign, credential.value).map(html -> {
             // Let the bounded parser reject login/challenge pages before considering identity.
             var document = QrzHtmlEmailExtractor.checkedDocument(html);
-            var headings = document.select("h1");
-            boolean identified = headings.size() == 1 && identifies(headings.first(), callsign);
-            if (!identified) {
+            if (!identifiesProfile(document, callsign)) {
                 throw QrzHttp.failure(HttpStatus.BAD_GATEWAY, "无法确认QRZ页面主体呼号，请改用官方XML或人工核对");
             }
             // A profile's introduction, not navigation/footer links, is the evidence source.
@@ -29,11 +31,52 @@ public class QrzWebClient {
             if (content.isEmpty()) {
                 throw QrzHttp.failure(HttpStatus.BAD_GATEWAY, "无法确认QRZ资料正文区域，请人工核对");
             }
-            return extractor.extract("<html><body>" + content.outerHtml() + "</body></html>");
+            var result = extractor.extract("<html><body>" + content.outerHtml() + "</body></html>");
+            var controls = document.select("#csdata span[onmouseover]").stream()
+                .filter(marker -> HOVER_PROMPT.matcher(marker.text()).matches()).toList();
+            if (controls.isEmpty()) {
+                return result;
+            }
+            var control = controls.getFirst();
+            if (credential.value != null && controls.size() == 1 && control.id().equals("qem")
+                && control.attr("onmouseover").contains("showqem(")) {
+                var decoded = QrzQmail.decode(html);
+                if (decoded.isPresent()) {
+                    return withProfileEmail(result, decoded.get());
+                }
+            }
+            var notices = new ArrayList<>(result.notices());
+            notices.add("QRZ 档案的 Email 字段需在登录后的网页中悬停查看。");
+            return new QrzEmailCandidates(result.source(), result.candidates(), notices);
         }).onErrorMap(QrzEmailParseException.class, QrzHttp::parseFailure);
     }
 
-    private static boolean identifies(Element heading, String callsign) {
+    private static QrzEmailCandidates withProfileEmail(QrzEmailCandidates result, String address) {
+        var candidates = new QrzEmailParsing();
+        for (var candidate : result.candidates()) {
+            for (var evidence : candidate.evidence()) {
+                candidates.add(candidate.address(), evidence);
+            }
+        }
+        candidates.add(address, new QrzEmailCandidates.Evidence(
+            QrzEmailCandidates.Location.HTML_QRZ_QMAIL, "Email", address, "QRZ 登录后档案的 Email 字段"));
+        return candidates.result(result.source(), result.notices());
+    }
+
+    private static boolean identifiesProfile(Document document, String callsign) {
+        var profiles = document.select("#csdata");
+        if (profiles.size() > 1) {
+            return false;
+        }
+        var markers = profiles.select("span.csignm.hamcall");
+        if (!markers.isEmpty()) {
+            return markers.size() == 1 && markers.first().text().strip().equalsIgnoreCase(callsign);
+        }
+        var headings = document.select("h1");
+        return headings.size() == 1 && identifiesHeading(headings.first(), callsign);
+    }
+
+    private static boolean identifiesHeading(Element heading, String callsign) {
         String text = heading.text().strip().toUpperCase(Locale.ROOT);
         String expected = callsign.toUpperCase(Locale.ROOT);
         return text.equals(expected) || text.startsWith(expected + " - ") || text.startsWith(expected + " ");

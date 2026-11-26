@@ -18,7 +18,7 @@
       <h1 class="form-title">邀请注册</h1>
       <p id="status" class="qsl-invitation-status" role="status" aria-live="polite"></p>
       <p id="request-label" hidden>注册查询编号 <code id="request-id"></code></p>
-      <form id="registration-form" class="halo-form">
+      <form id="registration-form" class="halo-form" data-allow-registration="{{allowRegistration}}" hidden>
         <div class="form-item">
           <label for="invitation-code">邀请码</label>
           <div class="form-input-group">
@@ -80,7 +80,7 @@
         <button id="check-result" type="button" hidden>核对原请求结果</button>
       </div>
     </div>
-    <p id="registration-links" class="qsl-invitation-links"><a href="/login" id="login">已有账号，前往登录</a> · <a href="/signup">普通注册</a></p>
+    <p id="registration-links" class="qsl-invitation-links"><a href="/login" id="login">已有账号，前往登录</a><span id="normal-registration" hidden> · <a href="/signup">普通注册</a></span></p>
   </main>
 </body>
 </html>

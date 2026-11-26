@@ -5,6 +5,7 @@ import static run.halo.app.extension.index.query.Queries.equal;
 import com.bi1kbu.qsl.adif.AdifDocument;
 import com.bi1kbu.qsl.adif.AdifMapper;
 import com.bi1kbu.qsl.adif.AdifParser;
+import com.bi1kbu.qsl.adif.AdifRetainedValues;
 import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
@@ -88,29 +89,60 @@ public class ImportService {
                 .onErrorMap(DataBufferLimitException.class, error -> ImportFiles.tooLarge()).map(buffer -> {
                 try { byte[] bytes = new byte[buffer.readableByteCount()]; buffer.read(bytes); return bytes; }
                 finally { DataBufferUtils.release(buffer); }
-            })).flatMap(bytes -> operations.run(() -> {
+            })).switchIfEmpty(Mono.error(InputText.invalid("导入文件不能为空")))
+            .flatMap(bytes -> operations.run(() -> {
                 if (bytes.length == 0) { return Mono.error(InputText.invalid("导入文件不能为空")); }
                 String hash = ImportFiles.sha256(bytes);
                 String id = ImportFiles.name("import", callsignId + ":" + hash);
-                return client.fetch(ImportBatch.class, id).switchIfEmpty(Mono.defer(() -> {
+                return client.fetch(ImportBatch.class, id).flatMap(batch -> {
+                    if (batch.getState() != ImportBatch.State.UPLOADING) { return Mono.just(batch); }
+                    if (batch.getFormat() != format) {
+                        return Mono.error(conflict("上次上传尚未保存完整，请用原格式重新上传同一文件"));
+                    }
+                    return parseUpload(bytes, format).flatMap(input -> saveUpload(batch, input, actor));
+                }).switchIfEmpty(Mono.defer(() -> {
                     String filename = InputText.required(part.filename(), "文件名", 255);
-                    String attachmentName = ImportFiles.name("qsl-source", callsignId + ":" + hash);
                     var batch = new ImportBatch();
                     batch.setMetadata(RequestIdentity.metadata(id));
-                    batch.setSpec(new ImportBatch.Spec(callsignId, attachmentName, hash, filename,
+                    batch.setSpec(new ImportBatch.Spec(callsignId, null, hash, filename,
                         actor.username(), Instant.now()));
                     batch.setFormat(format);
-                    // Recover an upload whose attachment succeeded but batch write did not.
-                    return originals.info(attachmentName).flatMap(info -> info.attachmentExists()
-                        ? originals.read(attachmentName).flatMap(existing -> hash.equals(ImportFiles.sha256(existing))
-                            ? Mono.empty() : Mono.error(conflict("同名原件的内容已变化，须由超管核对附件")))
-                        : originals.upload(actor, ImportFiles.part(filename, bytes, part.headers()), attachmentName).then())
-                        .then(Mono.defer(() -> {
-                            batch.setPendingAudit(event(batch, actor, "UPLOAD_IMPORT", "upload",
-                                List.of(new AuditEvent.Change("sha256", null, hash))));
-                            return operations.write(client.create(batch)).flatMap(this::flushAudit);
-                        }));
+                    batch.setState(ImportBatch.State.UPLOADING);
+                    return parseUpload(bytes, format).flatMap(input -> {
+                        batch.setTotal(input.rows().size());
+                        return operations.write(client.create(batch)).flatMap(saved -> saveUpload(saved, input, actor));
+                    });
                 })).flatMap(this::view);
+            }));
+    }
+
+    private Mono<DraftInput> parseUpload(byte[] bytes, AdifParser.Format format) {
+        return Mono.fromCallable(() -> {
+            var document = parser.parse(bytes, format);
+            if (!document.issues().isEmpty()) {
+                throw InputText.invalid("文件无法按所选格式解析：" + document.issues().getFirst().message());
+            }
+            if (document.records().isEmpty()) { throw InputText.invalid("文件没有通联条目"); }
+            return new DraftInput(document, rows(document, format, true));
+        }).subscribeOn(Schedulers.boundedElastic());
+    }
+
+    private Mono<ImportBatch> saveUpload(ImportBatch batch, DraftInput input, Actor actor) {
+        if (batch.getTotal() != input.rows().size()) {
+            return Mono.error(conflict("重新解析的条数与中断批次不一致，请核对上传文件"));
+        }
+        var document = input.document();
+        var retained = mapper.retainedValuesAll(document, batch.getFormat());
+        // The batch remains unconfirmable until every row exists. Re-upload can fill a partial write.
+        return Flux.range(0, input.rows().size()).concatMap(index ->
+            saveEntry(batch, input.rows().get(index), retained.get(index), null))
+            .then(Mono.defer(() -> {
+                batch.setHeaderFields(document.headerFields());
+                batch.setDefinitions(document.definitions());
+                batch.setState(ImportBatch.State.DRAFT);
+                batch.setPendingAudit(event(batch, actor, "UPLOAD_IMPORT", "upload",
+                    List.of(new AuditEvent.Change("sha256", null, batch.getSpec().sha256()))));
+                return operations.write(client.update(batch)).flatMap(this::flushAudit);
             }));
     }
 
@@ -135,8 +167,9 @@ public class ImportService {
             if (batch.getState() != ImportBatch.State.DRAFT) {
                 return Mono.error(conflict("已确认的批次请查看持久保存的逐条结果"));
             }
-            return readDocument(batch, format).flatMap(document -> {
-                var rows = rows(document, format, true);
+            return draftInput(batch, format).flatMap(input -> {
+                var document = input.document();
+                var rows = input.rows();
                 return readAudit(batch, actor, "PREVIEW_IMPORT").thenReturn(new ImportModels.Preview(
                     rows.stream().skip((long) (page - 1) * size).limit(size).map(row ->
                         new ImportModels.Row(row.number(), ImportModels.Mapping.from(row.mapping()), row.cannotCheckDuplicates()))
@@ -162,26 +195,30 @@ public class ImportService {
     }
 
     public Mono<ImportOriginals.OriginalInfo> original(Actor actor, String callsignId, String id) {
-        return readable(actor, callsignId, id).flatMap(batch ->
-            readAudit(batch, actor, "READ_IMPORT_ORIGINAL").then(originals.info(batch.getSpec().attachmentName())));
+        return readable(actor, callsignId, id).flatMap(batch -> {
+            String attachment = batch.getSpec().attachmentName();
+            return attachment == null ? Mono.just(new ImportOriginals.OriginalInfo(null, false, false, null, null))
+                : readAudit(batch, actor, "READ_IMPORT_ORIGINAL").then(originals.info(attachment));
+        });
     }
 
     public Mono<ImportModels.Batch> confirm(Actor actor, String callsignId, String id, ImportModels.Confirm input) {
         return operations.run(() -> writable(actor, callsignId, id).flatMap(batch -> {
             version(batch, input.version());
-            if (batch.getState() != ImportBatch.State.DRAFT) { return Mono.error(conflict("此批次已确认")); }
+            if (batch.getState() != ImportBatch.State.DRAFT) { return Mono.error(conflict("此批次当前不可确认")); }
             if (input.format() == null) { return Mono.error(InputText.invalid("请选择文件格式")); }
             return callsigns.requireOperation(actor, callsignId, PermissionNode.P02).flatMap(instance -> {
                 String selection = InputText.optional(input.activityId(), "活动ID", 100);
                 String activityId = selection == null ? instance.getSpec().defaultActivityId() : selection;
                 return activities.useForQso(actor, callsignId, activityId, activity ->
-                    readDocument(batch, input.format()).flatMap(document -> {
+                    draftInput(batch, input.format()).flatMap(draft -> {
+                        var document = draft.document();
                         if (!document.issues().isEmpty() || document.records().isEmpty()) {
                             return Mono.error(InputText.invalid("文件结构或声明有错误，或没有通联条目，请先核对预览"));
                         }
                         SourceIdConfig.Selection source = SourceIdConfig.validate(
                             input.sourceLibrary(), input.sourceIdField(), document);
-                        var rows = rows(document, input.format(), true);
+                        var rows = draft.rows();
                         if (!input.acknowledgeMissingIdentity() && rows.stream().anyMatch(PreparedRow::cannotCheckDuplicates)) {
                             return Mono.error(InputText.invalid("存在缺少双方呼号、日期或开始时间的条目，须明确确认无法查重"));
                         }
@@ -194,7 +231,9 @@ public class ImportService {
                             batch.setConfirmedAt(Instant.now()); batch.setTotal(rows.size());
                             batch.setDeriveBands(true);
                             batch.setHeaderFields(document.headerFields()); batch.setDefinitions(document.definitions());
-                            batch.setState(ImportBatch.State.PREPARING); batch.setSession(session);
+                            batch.setPrepared(batch.getSpec().attachmentName() == null);
+                            batch.setState(batch.getPrepared() ? ImportBatch.State.RUNNING : ImportBatch.State.PREPARING);
+                            batch.setSession(session);
                             batch.setPendingAudit(event(batch, actor, "CONFIRM_IMPORT", "confirm",
                                 List.of(new AuditEvent.Change("activityId", null, activityId),
                                     new AuditEvent.Change("format", null, input.format().name()),
@@ -213,6 +252,9 @@ public class ImportService {
         return operations.run(() -> writable(actor, callsignId, id).flatMap(batch -> {
             version(batch, version);
             if (jobs.contains(id)) { return Mono.error(conflict("此任务正在后台运行")); }
+            if (batch.getState() == ImportBatch.State.UPLOADING) {
+                return Mono.error(conflict("上传尚未保存完整，请重新上传同一文件"));
+            }
             if (batch.getState() == ImportBatch.State.DRAFT || batch.getState() == ImportBatch.State.COMPLETED) {
                 return flushAudit(batch).flatMap(this::view);
             }
@@ -258,17 +300,8 @@ public class ImportService {
                 var row = preparedRows.get(index);
                 var record = document.records().get(index);
                 var retained = retainedRows.get(index);
-                operations.background(() -> currentRunner(id).flatMap(actor -> {
-                    String entryId = ImportFiles.name("import-row", id + ":" + row.number());
-                    return client.fetch(ImportEntry.class, entryId).switchIfEmpty(Mono.defer(() -> {
-                        var entry = new ImportEntry(); entry.setMetadata(RequestIdentity.metadata(entryId));
-                        entry.setSpec(new ImportEntry.Spec(id, initial.getSpec().callsignId(), row.number(), row.mapping()));
-                        entry.setState(row.mapping().valid() ? ImportEntry.State.READY : ImportEntry.State.INVALID);
-                        entry.setRetainedValues(retained);
-                        entry.setSourceIdentity(SourceIdConfig.identity(initial, record));
-                        return operations.write(client.create(entry));
-                    }));
-                })).block();
+                operations.background(() -> currentRunner(id).flatMap(actor ->
+                    saveEntry(initial, row, retained, SourceIdConfig.identity(initial, record)))).block();
             }
             if (!started) { return; }
             operations.background(() -> client.get(ImportBatch.class, id).flatMap(batch -> {
@@ -289,12 +322,31 @@ public class ImportService {
         }))).block();
     }
 
+    private Mono<ImportEntry> saveEntry(ImportBatch batch, PreparedRow row,
+            List<AdifRetainedValues.Value> retained, com.bi1kbu.qsl.qso.SourceIdentity identity) {
+        String id = batch.getMetadata().getName();
+        String entryId = ImportFiles.name("import-row", id + ":" + row.number());
+        return client.fetch(ImportEntry.class, entryId).switchIfEmpty(Mono.defer(() -> {
+            var entry = new ImportEntry();
+            entry.setMetadata(RequestIdentity.metadata(entryId));
+            entry.setSpec(new ImportEntry.Spec(id, batch.getSpec().callsignId(), row.number(), row.mapping()));
+            entry.setState(row.mapping().valid() ? ImportEntry.State.READY : ImportEntry.State.INVALID);
+            entry.setRetainedValues(retained);
+            entry.setSourceIdentity(identity);
+            return operations.write(client.create(entry));
+        }));
+    }
+
     private Mono<ImportEntry> process(ImportBatch batch, Actor actor, ImportEntry entry) {
         if (entry.getState() != ImportEntry.State.READY && entry.getState() != ImportEntry.State.FAILED
             && !entry.decisionPending()) {
             return Mono.just(entry);
         }
         Mono<ImportEntry> begun = entry.getAttemptedAt() == null ? Mono.defer(() -> {
+            if (batch.getSpec().attachmentName() == null) {
+                entry.setSourceIdentity(SourceIdConfig.identity(batch, entry.getSpec().number(),
+                    entry.getSpec().mapping().sourceFields()));
+            }
             entry.setAttemptedAt(Instant.now()); return operations.write(client.update(entry));
         }) : Mono.just(entry);
         return begun.flatMap(saved -> reviews.process(batch, actor, saved).onErrorResume(error -> {
@@ -369,14 +421,40 @@ public class ImportService {
     }
 
     private record PreparedRow(int number, AdifMapper.Mapping mapping, boolean cannotCheckDuplicates) { }
+    private record DraftInput(AdifDocument document, List<PreparedRow> rows) { }
+
+    private Mono<DraftInput> draftInput(ImportBatch batch, AdifParser.Format format) {
+        if (batch.getSpec().attachmentName() != null) {
+            return readDocument(batch, format).map(document -> new DraftInput(document, rows(document, format, true)));
+        }
+        if (batch.getFormat() != format) {
+            return Mono.error(conflict("此批次已按上传时所选格式解析，请按该格式查看预览"));
+        }
+        return client.listAll(ImportEntry.class, entriesFor(batch.getMetadata().getName()), Sort.by("number"))
+            .collectList().map(entries -> {
+                if (entries.size() != batch.getTotal()) { throw conflict("批次来源条目不完整，无法继续导入"); }
+                var records = new java.util.ArrayList<AdifDocument.Record>(entries.size());
+                var rows = new java.util.ArrayList<PreparedRow>(entries.size());
+                for (var entry : entries) {
+                    var spec = entry.getSpec();
+                    if (spec.number() != rows.size() + 1 || !batch.getSpec().callsignId().equals(spec.callsignId())) {
+                        throw conflict("批次来源条目的序号或归属不一致，无法继续导入");
+                    }
+                    rows.add(preparedRow(spec.number(), spec.mapping()));
+                    records.add(new AdifDocument.Record(spec.number(), spec.mapping().sourceFields(), List.of()));
+                }
+                return new DraftInput(new AdifDocument(batch.getHeaderFields(), batch.getDefinitions(), records, List.of()), rows);
+            });
+    }
 
     private List<PreparedRow> rows(AdifDocument document, AdifParser.Format format, boolean deriveBands) {
         var mappings = mapper.mapAll(document, format, deriveBands);
-        return java.util.stream.IntStream.range(0, document.records().size()).mapToObj(index -> {
-            var mapping = mappings.get(index);
-            return new PreparedRow(document.records().get(index).number(), mapping,
-                mapping.valid() && QsoService.candidateKey(mapping.fields()) == null);
-        }).toList();
+        return java.util.stream.IntStream.range(0, document.records().size())
+            .mapToObj(index -> preparedRow(document.records().get(index).number(), mappings.get(index))).toList();
+    }
+
+    private static PreparedRow preparedRow(int number, AdifMapper.Mapping mapping) {
+        return new PreparedRow(number, mapping, mapping.valid() && QsoService.candidateKey(mapping.fields()) == null);
     }
 
     private Mono<ImportBatch> readable(Actor actor, String callsignId, String id) {
@@ -397,6 +475,9 @@ public class ImportService {
                 .doOnNext(result -> counts.put(state.name(), result.getTotal())))
             .then(Mono.fromSupplier(() -> {
                 String state = batch.getState().name(); String reason = batch.getReason();
+                if (batch.getState() == ImportBatch.State.UPLOADING) {
+                    reason = "上传尚未保存完整，请选择原格式重新上传同一文件";
+                }
                 if ((batch.getState() == ImportBatch.State.RUNNING || batch.getState() == ImportBatch.State.PREPARING)
                     && (!session.equals(batch.getSession()) || !jobs.contains(batch.getMetadata().getName()))) {
                     state = "PAUSED"; reason = "进程中断或任务未启动，请检查已保存结果并手动继续";

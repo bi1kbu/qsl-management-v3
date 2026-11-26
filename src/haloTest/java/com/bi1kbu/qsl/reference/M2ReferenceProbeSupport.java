@@ -23,7 +23,7 @@ final class M2ReferenceProbeSupport {
         var writer = new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance()));
         var audit = new ReferenceAudit(client, operations, writer);
         var claims = new com.bi1kbu.qsl.reference.ProfileClaimLifecycle(client, operations, writer,
-            new com.bi1kbu.qsl.invitation.InvitationRevocation(client, operations, writer));
+            new com.bi1kbu.qsl.invitation.InvitationRevocation(client, operations, writer), access);
         var models = new EquipmentService(client, operations, audit, access);
         var profiles = new SharedProfileService(client, operations, audit, access, models, claims);
         var references = new ReferenceService(operations, models, profiles, audit);

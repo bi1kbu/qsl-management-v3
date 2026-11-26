@@ -44,19 +44,33 @@ class InvitationRegistrationEndpointTest {
         }).configureClient().baseUrl("http://localhost").build();
         when(invitations.inspect(anyString())).thenReturn(Mono.just(new InvitationModels.Validity(
             Instant.parse("2026-11-24T12:30:00Z"), Instant.parse("2026-12-01T12:30:00Z"))));
+        when(options.registrationAllowed()).thenReturn(Mono.just(true));
         when(options.get()).thenReturn(Mono.just(new InvitationRegistrationOptions.Options(true, true,
             List.of(new InvitationRegistrationOptions.Agreement("站点协议", "/agreement")),
             new InvitationRegistrationOptions.Limits(4, 63, 5, 257))));
     }
 
     @Test
-    void staticPageDoesNotReflectQueryInputsAndHasPrivateHeaders() {
+    void pageDoesNotReflectQueryInputsAndHasPrivateHeaders() {
         http.get().uri("/registration-invitation/page?token=PRIVATE_TOKEN&username=PRIVATE_NAME").exchange()
             .expectStatus().isOk().expectHeader().valueEquals("Cache-Control", "no-store")
             .expectHeader().valueEquals("Referrer-Policy", "no-referrer")
             .expectHeader().value("Content-Security-Policy", value -> assertThat(value).contains("frame-ancestors 'none'", "form-action 'none'").doesNotContain("unsafe-inline"))
-            .expectBody(String.class).value(body -> assertThat(body).contains("invitation-registration.js", "noindex,nofollow", "confirmPassword")
+            .expectBody(String.class).value(body -> assertThat(body).contains("invitation-registration.js", "noindex,nofollow", "confirmPassword",
+                    "data-allow-registration=\"true\"")
                 .doesNotContain("PRIVATE_TOKEN", "PRIVATE_NAME", "<script>", "<style>"));
+    }
+
+    @Test
+    void pageReadsAvailabilityWithoutAnInvitationOrSession() {
+        when(options.registrationAllowed()).thenReturn(Mono.just(false), Mono.just(true));
+        for (boolean allowed : List.of(false, true)) {
+            http.get().uri("/registration-invitation/page").exchange().expectStatus().isOk()
+                .expectHeader().valueEquals("Cache-Control", "no-store")
+                .expectBody(String.class).value(body -> assertThat(body)
+                    .contains("data-allow-registration=\"" + allowed + "\""));
+        }
+        verify(invitations, never()).inspect(anyString());
     }
 
     @Test
@@ -91,6 +105,17 @@ class InvitationRegistrationEndpointTest {
             .bodyValue("{\"token\":\"opaque\"}").exchange().expectStatus().isEqualTo(503)
             .expectBody().jsonPath("$.message").value(value -> assertThat(value.toString()).contains("安全校验"));
         verify(registrations, never()).register(any());
+    }
+
+    @Test
+    void closedContextCanBeShownWithoutNativeEmailCsrf() {
+        when(options.get()).thenReturn(Mono.just(new InvitationRegistrationOptions.Options(false, true,
+            List.of(), new InvitationRegistrationOptions.Limits(4, 63, 5, 257))));
+        var session = session();
+        http.post().uri("/registration-invitation/context").cookie("SESSION", session.cookie())
+            .header(SelfProfileWriteGuard.HEADER, session.token()).contentType(MediaType.APPLICATION_JSON)
+            .bodyValue("{\"token\":\"opaque\"}").exchange().expectStatus().isOk()
+            .expectBody().jsonPath("$.registration.allowRegistration").isEqualTo(false);
     }
 
     @Test

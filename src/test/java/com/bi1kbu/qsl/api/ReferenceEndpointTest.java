@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import com.bi1kbu.qsl.reference.EquipmentService;
+import com.bi1kbu.qsl.reference.ProfileContactFollowUps;
 import com.bi1kbu.qsl.reference.ReferenceModels;
 import com.bi1kbu.qsl.reference.ReferenceService;
 import com.bi1kbu.qsl.reference.SharedProfileService;
@@ -29,6 +30,7 @@ class ReferenceEndpointTest {
     private final AccessControl access = mock(AccessControl.class);
     private final EquipmentService equipment = mock(EquipmentService.class);
     private final SharedProfileService profiles = mock(SharedProfileService.class);
+    private final ProfileContactFollowUps followUps = mock(ProfileContactFollowUps.class);
     private final ReferenceService references = mock(ReferenceService.class);
     private final AccessControl.Actor actor = new AccessControl.Actor("operator", false, false, true);
     private WebTestClient http;
@@ -36,14 +38,14 @@ class ReferenceEndpointTest {
     @BeforeEach
     void setUp() {
         when(access.currentActor()).thenReturn(Mono.just(actor));
-        http = WebTestClient.bindToRouterFunction(new ReferenceEndpoint(access, equipment, profiles, references)
+        http = WebTestClient.bindToRouterFunction(new ReferenceEndpoint(access, equipment, profiles, references, followUps)
             .endpoint()).build();
     }
 
     @ParameterizedTest
     @ValueSource(strings = {
         "/shared-profiles?page=0", "/shared-profiles?page=1.5", "/shared-profiles?size=101",
-        "/shared-profiles?size=0", "/shared-profiles?deleted=wrong",
+        "/shared-profiles?size=0", "/shared-profiles?deleted=wrong", "/shared-profiles/contact-follow-ups?size=101",
         "/equipment-models?category=UNKNOWN", "/equipment-models?deleted=1",
         "/equipment-proposals?status=UNKNOWN", "/reference-suggestions?field=UNKNOWN",
         "/reference-suggestions?scope=private"
@@ -52,7 +54,7 @@ class ReferenceEndpointTest {
         http.get().uri(path).exchange().expectStatus().isBadRequest()
             .expectHeader().valueEquals("Cache-Control", "no-store")
             .expectBody().jsonPath("status").isEqualTo(400);
-        verifyNoInteractions(equipment, profiles, references);
+        verifyNoInteractions(equipment, profiles, references, followUps);
     }
 
     @Test

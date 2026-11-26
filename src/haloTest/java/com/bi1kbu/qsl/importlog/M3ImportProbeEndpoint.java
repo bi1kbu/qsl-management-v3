@@ -150,7 +150,6 @@ public class M3ImportProbeEndpoint implements CustomEndpoint {
         ImportBatch originalBatch;
         ImportEntry entry;
         Qso originalQso;
-        boolean publicPermalink;
         var injected = new AtomicBoolean(false);
         var failUpdateOnce = new AtomicInteger(1);
         var interceptedClient = interceptEntryResultUpdate(client, failUpdateOnce, injected);
@@ -170,12 +169,9 @@ public class M3ImportProbeEndpoint implements CustomEndpoint {
                 && preview.items().getFirst().mapping().fields().get("call").equals("BG1ABC"),
                 "QSO字段映射不正确");
             expectStatus(403, () -> await(interruptedService.get(operator, callsignId, batchId)));
-            var info = await(originals.info(originalBatch.getSpec().attachmentName()));
-            publicPermalink = info.permalink() != null;
-            byte[] readBack = await(originals.read(originalBatch.getSpec().attachmentName()));
-            ensure(info.attachmentExists() && info.fileExists()
-                && ImportFiles.sha256(source).equals(ImportFiles.sha256(readBack)),
-                "原生本地附件缺失或原始字节哈希不一致");
+            var info = await(interruptedService.original(owner, callsignId, batchId));
+            ensure(originalBatch.getSpec().attachmentName() == null && !info.attachmentExists()
+                && !info.fileExists(), "新导入批次不应保存附件");
             await(interruptedService.confirm(owner, callsignId, batchId,
                 new ImportModels.Confirm(upload.version(), AdifParser.Format.ADI, null, "M3 probe", false)));
             awaitSyntheticPause(interruptedService, owner, callsignId, batchId);
@@ -274,7 +270,7 @@ public class M3ImportProbeEndpoint implements CustomEndpoint {
             "安全重试覆盖QSO人工更正或来源快照");
         verifyAudit(originalBatch, completedQso);
         return Map.of("persistentBatchEntries", 1, "sourceBytesHashVerified", true,
-            "publicPermalinkPresent", publicPermalink,
+            "publicPermalinkPresent", false,
             "p02UnauthorisedReadRejected", true, "injectedFailureAfterQsoCommit", true,
             "manualResumeRequiredAfterNewService", true, "importedEntryCount", 1,
             "editedQsoPreservedAcrossRetry", true, "importOriginRoundTrip", true,

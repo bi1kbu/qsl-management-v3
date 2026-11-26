@@ -42,17 +42,17 @@ public class InvitationRegistrationEndpoint implements CustomEndpoint {
     @Override public RouterFunction<ServerResponse> endpoint() {
         String path = "/registration-invitation";
         return RouterFunctions.route()
-            .GET(path + "/page", request -> ServerResponse.ok().contentType(MediaType.TEXT_HTML)
+            .GET(path + "/page", request -> options.registrationAllowed().flatMap(allowed -> ServerResponse.ok().contentType(MediaType.TEXT_HTML)
                 .header("Cache-Control", "no-store").header("Referrer-Policy", "no-referrer")
                 .header("X-Content-Type-Options", "nosniff")
                 .header("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
                     + "img-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
-                .bodyValue(page))
+                .bodyValue(page.replace("{{allowRegistration}}", allowed.toString()))))
             .GET(path + "/session", guard::session)
             .POST(path + "/context", request -> guard.check(request).then(InvitationEndpoint.body(request, Token.class))
                 .doOnNext(input -> checkShortCodeLimit(request, input.token()))
                 .flatMap(input -> invitations.inspect(input.token())).flatMap(validity -> options.get()
-                    .flatMap(settings -> nativeCsrf(request, settings.mustVerifyEmailOnRegistration())
+                    .flatMap(settings -> nativeCsrf(request, settings.allowRegistration() && settings.mustVerifyEmailOnRegistration())
                         .map(csrf -> new Context(validity.createdAt(), validity.expiresAt(), settings, csrf))))
                 .flatMap(InvitationEndpoint::json))
             .POST(path + "/signup", request -> guard.check(request).then(InvitationEndpoint.body(request, InvitationModels.Register.class))

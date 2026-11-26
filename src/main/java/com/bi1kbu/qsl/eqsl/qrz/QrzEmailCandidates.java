@@ -17,7 +17,7 @@ public record QrzEmailCandidates(Source source, List<Candidate> candidates, List
 
     public enum Outcome { CANDIDATES_FOUND, NO_EMAIL_IN_CONTENT }
 
-    public enum Location { XML_EMAIL_FIELD, HTML_MAILTO, HTML_VISIBLE_TEXT }
+    public enum Location { XML_EMAIL_FIELD, HTML_MAILTO, HTML_VISIBLE_TEXT, HTML_QRZ_QMAIL }
 
     public record Candidate(String address, List<Evidence> evidence) {
         public Candidate {

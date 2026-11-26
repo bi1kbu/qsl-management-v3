@@ -1,17 +1,19 @@
 package com.bi1kbu.qsl.eqsl.qrz;
 
+import static com.bi1kbu.qsl.eqsl.qrz.QrzSettingsModels.Method.WEB;
+import static com.bi1kbu.qsl.eqsl.qrz.QrzSettingsModels.Method.XML;
+
 import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
-import com.bi1kbu.qsl.callsign.CallsignService;
-import com.bi1kbu.qsl.callsign.PermissionNode;
 import com.bi1kbu.qsl.eqsl.EqslOperations;
+import com.bi1kbu.qsl.qso.CallsignSubject;
+import com.bi1kbu.qsl.security.AccessControl;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -19,216 +21,275 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import run.halo.app.core.extension.User;
 import run.halo.app.extension.ReactiveExtensionClient;
 
 @Component
 public class QrzSettingsService {
+    static final String SITE_SCOPE = "site";
     private final ReactiveExtensionClient client;
-    private final CallsignService callsigns;
+    private final AccessControl access;
     private final EqslOperations operations;
     private final AuditWriter audit;
     private final QrzCredentials credentials;
     private final QrzXmlClient xml;
     private final QrzWebClient web;
+    private final QrzWebLogin login;
 
-    public QrzSettingsService(ReactiveExtensionClient client, CallsignService callsigns, EqslOperations operations,
-                              AuditWriter audit, QrzCredentials credentials, QrzXmlClient xml, QrzWebClient web) {
-        this.client = client; this.callsigns = callsigns; this.operations = operations; this.audit = audit;
-        this.credentials = credentials; this.xml = xml; this.web = web;
+    public QrzSettingsService(ReactiveExtensionClient client, AccessControl access, EqslOperations operations,
+                              AuditWriter audit, QrzCredentials credentials, QrzXmlClient xml, QrzWebClient web,
+                              QrzWebLogin login) {
+        this.client = client;
+        this.access = access;
+        this.operations = operations;
+        this.audit = audit;
+        this.credentials = credentials;
+        this.xml = xml;
+        this.web = web;
+        this.login = login;
     }
 
-    public Mono<QrzSettingsModels.View> get(Actor actor, String scope) {
-        return operations.run(() -> callsigns.requireOperation(actor, scope, PermissionNode.P03)
-            .then(settings(scope)).flatMap(this::view));
+    public Mono<QrzSettingsModels.View> get(Actor actor) {
+        return operations.run(() -> superuser(actor).then(Mono.defer(this::site)).flatMap(this::siteView));
     }
 
-    public Mono<QrzSettingsModels.View> update(Actor actor, String scope, QrzSettingsModels.Update input) {
-        return operations.run(() -> callsigns.requireManagement(actor, scope, PermissionNode.P03)
-            .then(settings(scope)).flatMap(settings -> {
-                validate(input);
-                requireVersion(settings, input);
-                if (pending(settings)) { throw conflict("QRZ配置尚有审计或凭据清理待完成，请先补记"); }
-                var before = settings.getSpec();
-                boolean changeXml = input.xml().action() != QrzSettingsModels.Action.KEEP;
-                boolean changeWeb = input.web().action() != QrzSettingsModels.Action.KEEP;
-                if (settings.getMetadata().getVersion() != null && !changeXml && !changeWeb
-                    && before.method() == input.method()) { return view(settings); }
-                return reference(scope, QrzSettingsModels.Method.XML, input.xml().action(), before.xmlCredentialRef(),
-                    input.xml().username(), input.xml().password()).flatMap(xmlRef ->
-                    reference(scope, QrzSettingsModels.Method.WEB, input.web().action(), before.webCredentialRef(),
-                        null, input.web().cookie()).flatMap(webRef -> {
-                        Instant now = Instant.now();
-                        var retired = new ArrayList<String>();
-                        retire(retired, before.xmlCredentialRef(), xmlRef);
-                        retire(retired, before.webCredentialRef(), webRef);
-                        settings.setRetiredCredentialRefs(retired);
-                        settings.setSpec(new QrzSettings.Spec(scope, input.method(), nullable(xmlRef), nullable(webRef),
-                            actor.username(), now));
-                        settings.setBusinessRevision(UUID.randomUUID().toString());
-                        settings.setPendingAudit(new AuditEvent(settings.getMetadata().getName() + ":update:" + UUID.randomUUID(),
-                            now, actor.username(), scope, "QrzSettings", settings.getMetadata().getName(), "UPDATE",
-                            changes(before, input)));
-                        return callsigns.requireManagement(actor, scope, PermissionNode.P03)
-                            .then(write(settings.getMetadata().getVersion() == null
-                                ? client.create(settings) : client.update(settings)))
-                            .doOnNext(saved -> {
-                                if (!Objects.equals(before.xmlCredentialRef(), saved.getSpec().xmlCredentialRef())) {
-                                    xml.forget(before.xmlCredentialRef());
-                                }
-                            }).flatMap(this::completePending).flatMap(this::view);
-                    }));
-            }));
-    }
-
-    public Mono<QrzSettingsModels.View> retryAudit(Actor actor, String scope) {
-        return operations.run(() -> callsigns.requireManagement(actor, scope, PermissionNode.P03)
-            .then(settings(scope)).flatMap(this::completePending).flatMap(this::view));
-    }
-
-    public Mono<QrzSettingsModels.QueryResult> lookup(Actor actor, String scope, QrzSettingsModels.Query input) {
-        return operations.run(() -> callsigns.requireOperation(actor, scope, PermissionNode.P03)
-            .then(settings(scope)).flatMap(settings -> {
-                if (input == null) { throw InputText.invalid("须提供查询呼号"); }
-                String call = InputText.required(input.callsign(), "查询呼号", 32).toUpperCase(Locale.ROOT);
-                if (!call.matches("[A-Z0-9]+(?:/[A-Z0-9]+)*") || !call.matches(".*[A-Z].*")
-                    || !call.matches(".*[0-9].*")) { throw InputText.invalid("查询呼号须包含字母和数字，仅允许字母、数字及分隔斜杠"); }
-                if (pending(settings)) { throw conflict("QRZ配置尚有审计或凭据清理待完成，请先补记"); }
-                var spec = settings.getSpec();
-                String ref = spec.method() == QrzSettingsModels.Method.XML ? spec.xmlCredentialRef() : spec.webCredentialRef();
-                Mono<QrzCredentials.Credential> selected = spec.method() == QrzSettingsModels.Method.WEB && ref == null
-                    ? Mono.just(new QrzCredentials.Credential(null, null, null))
-                    : credentials.find(scope, spec.method(), ref);
-                return selected
-                    .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.CONFLICT,
-                        "当前QRZ读取方式尚未配置凭据，请联系管理人员或人工填写邮箱")))
-                    .map(secret -> new Lookup(call, settings.getBusinessRevision(), spec.method(), secret));
-            }))
-            // Network latency must not hold the electronic-card mutation queue.
-            .flatMap(request -> (request.method == QrzSettingsModels.Method.XML
-                ? xml.lookup(request.callsign, request.credential) : web.lookup(request.callsign, request.credential))
-                .flatMap(candidates -> operations.run(() -> callsigns.requireOperation(actor, scope, PermissionNode.P03)
-                    .then(settings(scope)).flatMap(current -> {
-                        String active = current.getSpec().method() == QrzSettingsModels.Method.XML
-                            ? current.getSpec().xmlCredentialRef() : current.getSpec().webCredentialRef();
-                        if (pending(current) || current.getSpec().method() != request.method
-                            || !Objects.equals(current.getBusinessRevision(), request.revision)
-                            || !Objects.equals(active, request.credential.reference)) {
-                            throw conflict("查询期间QRZ配置已改变，请重新查询");
-                        }
-                        var event = new AuditEvent("qrz-lookup:" + UUID.randomUUID(), Instant.now(), actor.username(), scope,
-                            "QrzSettings", current.getMetadata().getName(), "LOOKUP_EMAIL", List.of(
-                                new AuditEvent.Change("callsign", null, request.callsign),
-                                new AuditEvent.Change("method", null, request.method.name()),
-                                new AuditEvent.Change("candidateCount", null, Integer.toString(candidates.candidates().size()))));
-                        return audit.append(event).thenReturn(new QrzSettingsModels.QueryResult(request.callsign,
-                            request.method, candidates));
-                    }))));
-    }
-
-    private Mono<QrzSettings> settings(String scope) {
-        String id = name(scope);
-        return client.fetch(QrzSettings.class, id).map(settings -> {
-            if (settings.getSpec() == null || !scope.equals(settings.getSpec().callsignId())
-                || settings.getSpec().method() == null || settings.getMetadata().getDeletionTimestamp() != null) {
-                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "QRZ配置归属或内容无效，请核对存储");
+    public Mono<QrzSettingsModels.View> update(Actor actor, QrzSettingsModels.Update input) {
+        return operations.run(() -> superuser(actor).then(Mono.defer(this::site)).flatMap(value -> {
+            if (input == null || input.method() == null || input.xml() == null || input.xml().action() == null) {
+                throw InputText.invalid("须选择全站读取方式和 XML 凭据操作");
             }
-            return settings;
-        }).switchIfEmpty(Mono.fromSupplier(() -> {
-            var settings = new QrzSettings();
-            settings.setMetadata(RequestIdentity.metadata(id));
-            settings.setSpec(new QrzSettings.Spec(scope, QrzSettingsModels.Method.XML, null, null, null, null));
-            return settings;
+            version(value, input.version(), input.businessRevision());
+            var before = value.getSpec();
+            var change = input.xml();
+            if (change.action() == QrzSettingsModels.Action.REPLACE) {
+                QrzCredentials.validateXml(change.username(), change.password());
+            } else if (change.username() != null || change.password() != null) {
+                throw InputText.invalid("仅替换 XML 凭据时可提交用户名和密码");
+            }
+            Mono<String> reference = switch (change.action()) {
+                case KEEP -> Mono.just(Objects.toString(before.xmlCredentialRef(), ""));
+                case CLEAR -> Mono.just("");
+                case REPLACE -> credentials.create(SITE_SCOPE, XML, change.username(), change.password());
+            };
+            return reference.flatMap(ref -> save(value, actor, input.method(), nullable(ref), null,
+                change.action().name())).flatMap(this::siteView);
         }));
     }
 
-    private Mono<QrzSettingsModels.View> view(QrzSettings settings) {
-        var s = settings.getSpec();
-        return credentials.find(s.callsignId(), QrzSettingsModels.Method.XML, s.xmlCredentialRef())
-            .map(credential -> credential.username).defaultIfEmpty("").flatMap(username ->
-                credentials.find(s.callsignId(), QrzSettingsModels.Method.WEB, s.webCredentialRef()).hasElement()
-                    .map(webConfigured -> new QrzSettingsModels.View(s.callsignId(), settings.getMetadata().getVersion(),
-                        settings.getBusinessRevision(), s.method(), !username.isEmpty(), nullable(username), webConfigured,
-                        s.updatedBy(), s.updatedAt(), pending(settings))));
+    public Mono<QrzSettingsModels.View> retryAudit(Actor actor) {
+        return operations.run(() -> superuser(actor).then(Mono.defer(this::site))
+            .flatMap(this::completePending).flatMap(this::siteView));
     }
 
-    private Mono<String> reference(String scope, QrzSettingsModels.Method method, QrzSettingsModels.Action action,
-                                    String old, String username, String value) {
-        return switch (action) {
-            case KEEP -> Mono.just(old == null ? "" : old);
-            case CLEAR -> Mono.just("");
-            case REPLACE -> credentials.create(scope, method, username, value);
-        };
+    public Mono<QrzSettingsModels.WebView> webSession(Actor actor) {
+        return operations.run(() -> personalScope(actor).flatMap(scope -> settings(scope, WEB))
+            .flatMap(value -> site().flatMap(site -> webView(site, value))));
     }
 
-    private Mono<QrzSettings> completePending(QrzSettings settings) {
-        if (!pending(settings)) { return Mono.just(settings); }
-        Mono<Void> append = settings.getPendingAudit() == null ? Mono.empty() : audit.append(settings.getPendingAudit());
-        return append.thenMany(Flux.fromIterable(settings.getRetiredCredentialRefs()))
-            .concatMap(reference -> {
-                if (reference.equals(settings.getSpec().xmlCredentialRef()) || reference.equals(settings.getSpec().webCredentialRef())) {
-                    return Mono.error(new IllegalStateException("An active QRZ credential cannot be retired"));
+    public Mono<QrzSettingsModels.WebView> updateWebSession(Actor actor, QrzSettingsModels.WebUpdate input) {
+        return operations.run(() -> personalScope(actor).flatMap(scope -> settings(scope, WEB).map(value -> {
+                validateWeb(input);
+                version(value, input.version(), input.businessRevision());
+                return scope;
+            }))).flatMap(scope -> {
+                // A login handshake waits on QRZ outside the business mutation gate.
+                Mono<String> cookie = switch (input.action()) {
+                    case COOKIE -> Mono.just(input.cookie());
+                    case LOGIN -> login.cookie(input.username(), input.password());
+                    case CLEAR -> Mono.just("");
+                };
+                return cookie.flatMap(value -> operations.run(() -> personalScope(actor).flatMap(currentScope -> {
+                    if (!scope.equals(currentScope)) { throw conflict("当前账户已变化，请重新登录"); }
+                    return site().flatMap(site -> settings(scope, WEB).flatMap(current -> {
+                        version(current, input.version(), input.businessRevision());
+                        Mono<String> ref = value.isEmpty() ? Mono.just("") : credentials.create(scope, WEB, null, value);
+                        return ref.flatMap(savedRef -> save(current, actor, WEB, null, nullable(savedRef),
+                            input.action() == QrzSettingsModels.WebAction.CLEAR ? "CLEAR" : "REPLACE"))
+                            .flatMap(saved -> webView(site, saved));
+                    }));
+                })));
+            });
+    }
+
+    public Mono<QrzSettingsModels.WebView> retryWebAudit(Actor actor) {
+        return operations.run(() -> personalScope(actor).flatMap(scope -> settings(scope, WEB))
+            .flatMap(this::completePending).flatMap(value -> site().flatMap(site -> webView(site, value))));
+    }
+
+    public Mono<QrzSettingsModels.QueryResult> lookup(Actor actor, QrzSettingsModels.Query input) {
+        return operations.run(() -> lookupScope(actor, input)).flatMap(request -> {
+            var result = request.method() == XML ? xml.lookup(request.callsign(), request.credential())
+                : web.lookup(request.callsign(), request.credential());
+            return result.flatMap(candidates -> operations.run(() -> lookupScope(actor, input).flatMap(current -> {
+                if (current.method() != request.method() || !current.owner().equals(request.owner())
+                    || !Objects.equals(current.siteRevision(), request.siteRevision())
+                    || !Objects.equals(current.credential().reference, request.credential().reference)) {
+                    throw conflict("查询期间 QRZ 设置已变化，请重新查询");
                 }
-                return credentials.delete(settings.getSpec().callsignId(), reference);
-            }).then(Mono.defer(() -> {
-                settings.setPendingAudit(null);
-                settings.setRetiredCredentialRefs(List.of());
-                return write(client.update(settings));
-            })).onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                "QRZ配置已保存，审计或旧凭据清理待完成；请重新读取并补记，勿重复替换凭据"));
+                var event = new AuditEvent("qrz-lookup:" + UUID.randomUUID(), Instant.now(), actor.username(), null,
+                    "QrzSettings", name(request.owner()), "LOOKUP_EMAIL", List.of(
+                        new AuditEvent.Change("callsign", null, request.callsign()),
+                        new AuditEvent.Change("method", null, request.method().name()),
+                        new AuditEvent.Change("candidateCount", null, Integer.toString(candidates.candidates().size()))));
+                return audit.append(event).thenReturn(new QrzSettingsModels.QueryResult(
+                    request.callsign(), request.method(), candidates));
+            })));
+        });
     }
 
-    private Mono<QrzSettings> write(Mono<QrzSettings> write) {
-        return operations.write(write).onErrorMap(ResponseStatusException.class,
-            error -> new ResponseStatusException(error.getStatusCode(), error.getReason()));
+    private Mono<Lookup> lookupScope(Actor actor, QrzSettingsModels.Query input) {
+        return operator(actor).then(Mono.defer(this::site)).flatMap(site -> {
+            if (input == null) { throw InputText.invalid("须提供查询呼号"); }
+            String call = CallsignSubject.resolve(input.callsign(), input.callsign());
+            if (pending(site)) { throw conflict("全站 QRZ 设置尚有待办，请联系超管处理"); }
+            var method = site.getSpec().method();
+            var owner = method == XML ? Mono.just(site) : personalScope(actor).flatMap(scope -> settings(scope, WEB));
+            return owner.flatMap(settings -> {
+                if (pending(settings)) { throw conflict("个人 QRZ 会话尚有待办，请先补记"); }
+                String scope = settings.getSpec().scope();
+                String ref = method == XML ? settings.getSpec().xmlCredentialRef() : settings.getSpec().webCredentialRef();
+                return credentials.find(scope, method, ref)
+                    .switchIfEmpty(Mono.error(conflict(method == XML
+                        ? "全站 XML 凭据尚未配置，请联系超管" : "请先在呼号档案配置自己的 QRZ 网页会话")))
+                    .map(secret -> new Lookup(call, scope, site.getBusinessRevision(), method, secret));
+            });
+        });
+    }
+
+    private Mono<QrzSettings> site() { return settings(SITE_SCOPE, XML); }
+
+    private Mono<QrzSettings> settings(String scope, QrzSettingsModels.Method defaultMethod) {
+        return client.fetch(QrzSettings.class, name(scope)).map(value -> {
+            var spec = value.getSpec();
+            if (spec == null || !scope.equals(spec.scope()) || spec.method() == null
+                || value.getMetadata().getDeletionTimestamp() != null
+                || SITE_SCOPE.equals(scope) && spec.webCredentialRef() != null
+                || !SITE_SCOPE.equals(scope) && (spec.method() != WEB || spec.xmlCredentialRef() != null)) {
+                throw QrzHttp.failure(HttpStatus.SERVICE_UNAVAILABLE, "QRZ 配置归属或内容无效");
+            }
+            return value;
+        }).switchIfEmpty(Mono.fromSupplier(() -> {
+            var value = new QrzSettings();
+            value.setMetadata(RequestIdentity.metadata(name(scope)));
+            value.setSpec(new QrzSettings.Spec(scope, defaultMethod, null, null, null, null));
+            return value;
+        }));
+    }
+
+    private Mono<QrzSettings> save(QrzSettings value, Actor actor, QrzSettingsModels.Method method,
+                                   String xmlRef, String webRef, String credentialChange) {
+        var before = value.getSpec();
+        var retired = new ArrayList<String>();
+        if (before.xmlCredentialRef() != null && !before.xmlCredentialRef().equals(xmlRef)) {
+            retired.add(before.xmlCredentialRef());
+        }
+        if (before.webCredentialRef() != null && !before.webCredentialRef().equals(webRef)) {
+            retired.add(before.webCredentialRef());
+        }
+        if (value.getMetadata().getVersion() != null && before.method() == method
+            && Objects.equals(before.xmlCredentialRef(), xmlRef) && Objects.equals(before.webCredentialRef(), webRef)) {
+            return Mono.just(value);
+        }
+        Instant now = Instant.now();
+        value.setSpec(new QrzSettings.Spec(before.scope(), method, xmlRef, webRef, actor.username(), now));
+        value.setBusinessRevision(UUID.randomUUID().toString());
+        value.setRetiredCredentialRefs(retired);
+        value.setPendingAudit(new AuditEvent(value.getMetadata().getName() + ":update:" + UUID.randomUUID(),
+            now, actor.username(), null, "QrzSettings", value.getMetadata().getName(), "UPDATE", List.of(
+                new AuditEvent.Change("method", before.method().name(), method.name()),
+                new AuditEvent.Change("credential", null, credentialChange))));
+        return operations.write(value.getMetadata().getVersion() == null ? client.create(value) : client.update(value))
+            .doOnNext(saved -> {
+                if (!Objects.equals(before.xmlCredentialRef(), xmlRef)) { xml.forget(before.xmlCredentialRef()); }
+            }).flatMap(this::completePending);
+    }
+
+    private Mono<QrzSettings> completePending(QrzSettings value) {
+        if (!pending(value)) { return Mono.just(value); }
+        Mono<Void> append = value.getPendingAudit() == null ? Mono.empty() : audit.append(value.getPendingAudit());
+        return append.thenMany(Flux.fromIterable(value.getRetiredCredentialRefs())).concatMap(ref -> {
+            if (ref.equals(value.getSpec().xmlCredentialRef()) || ref.equals(value.getSpec().webCredentialRef())) {
+                return Mono.error(new IllegalStateException("An active QRZ credential cannot be retired"));
+            }
+            return credentials.delete(value.getSpec().scope(), ref);
+        }).then(Mono.defer(() -> {
+            value.setPendingAudit(null);
+            value.setRetiredCredentialRefs(List.of());
+            return operations.write(client.update(value));
+        })).onErrorMap(error -> QrzHttp.failure(HttpStatus.SERVICE_UNAVAILABLE,
+            "QRZ 设置已保存，审计或旧凭据清理待完成，请重新读取后补记"));
+    }
+
+    private Mono<QrzSettingsModels.View> siteView(QrzSettings value) {
+        var spec = value.getSpec();
+        return credentials.find(SITE_SCOPE, XML, spec.xmlCredentialRef()).map(secret -> secret.username)
+            .defaultIfEmpty("").map(username -> new QrzSettingsModels.View(value.getMetadata().getVersion(),
+                value.getBusinessRevision(), spec.method(), !username.isEmpty(), nullable(username),
+                spec.updatedBy(), spec.updatedAt(), pending(value)));
+    }
+
+    private Mono<QrzSettingsModels.WebView> webView(QrzSettings site, QrzSettings own) {
+        return credentials.find(own.getSpec().scope(), WEB, own.getSpec().webCredentialRef()).hasElement()
+            .map(configured -> new QrzSettingsModels.WebView(own.getMetadata().getVersion(), own.getBusinessRevision(),
+                site.getSpec().method(), configured, site.getSpec().xmlCredentialRef() != null && !pending(site),
+                own.getSpec().updatedAt(), pending(own)));
+    }
+
+    private Mono<Actor> operator(Actor actor) {
+        return access.actorFor(actor.username()).filter(Actor::operator)
+            .switchIfEmpty(Mono.error(QrzHttp.failure(HttpStatus.FORBIDDEN, "需要操作员权限")));
+    }
+
+    private Mono<Actor> superuser(Actor actor) {
+        return access.actorFor(actor.username()).filter(Actor::superuser)
+            .switchIfEmpty(Mono.error(QrzHttp.failure(HttpStatus.FORBIDDEN, "需要站点超级管理员权限")));
+    }
+
+    private Mono<String> personalScope(Actor actor) {
+        return operator(actor).then(Mono.defer(() -> client.fetch(User.class, actor.username())))
+            .filter(user -> user.getMetadata().getDeletionTimestamp() == null && user.getSpec() != null
+                && !Boolean.TRUE.equals(user.getSpec().getDisabled()) && user.getMetadata().getCreationTimestamp() != null)
+            .map(user -> "account-" + RequestIdentity.digest(user.getMetadata().getName(),
+                user.getMetadata().getCreationTimestamp().toString()))
+            .switchIfEmpty(Mono.error(QrzHttp.failure(HttpStatus.FORBIDDEN, "无法确认当前账户身份")));
+    }
+
+    private static void validateWeb(QrzSettingsModels.WebUpdate input) {
+        if (input == null || input.action() == null) { throw InputText.invalid("须选择网页会话操作"); }
+        switch (input.action()) {
+            case COOKIE -> {
+                if (input.username() != null || input.password() != null) {
+                    throw InputText.invalid("直接填入 Cookie 时请勿提交登录账号");
+                }
+                QrzCredentials.validateCookie(input.cookie());
+            }
+            case LOGIN -> {
+                if (input.cookie() != null) { throw InputText.invalid("账号登录时请勿同时填入 Cookie"); }
+                QrzCredentials.validateXml(input.username(), input.password());
+            }
+            case CLEAR -> {
+                if (input.cookie() != null || input.username() != null || input.password() != null) {
+                    throw InputText.invalid("清除会话时无需提交凭据");
+                }
+            }
+        }
+    }
+
+    private static void version(QrzSettings value, Long version, String revision) {
+        if (version != null && version < 0) { throw InputText.invalid("QRZ 设置版本无效"); }
+        if (!Objects.equals(value.getMetadata().getVersion(), version) || !Objects.equals(value.getBusinessRevision(), revision)) {
+            throw conflict("QRZ 设置已改变，请重新读取后编辑");
+        }
+        if (pending(value)) { throw conflict("QRZ 设置尚有审计或凭据清理待办，请先补记"); }
     }
 
     static String name(String scope) { return "qrz-" + RequestIdentity.digest(scope).substring(0, 48); }
     private static String nullable(String value) { return value.isEmpty() ? null : value; }
-    private static boolean pending(QrzSettings settings) {
-        return settings.getPendingAudit() != null || !settings.getRetiredCredentialRefs().isEmpty();
+    private static boolean pending(QrzSettings value) {
+        return value.getPendingAudit() != null || !value.getRetiredCredentialRefs().isEmpty();
     }
-    private static void retire(List<String> retired, String old, String next) {
-        if (old != null && !old.equals(next)) { retired.add(old); }
-    }
-    private static void requireVersion(QrzSettings settings, QrzSettingsModels.Update input) {
-        if (!Objects.equals(settings.getMetadata().getVersion(), input.version())
-            || !Objects.equals(settings.getBusinessRevision(), input.businessRevision())) {
-            throw conflict("QRZ配置已改变，请重新读取后编辑");
-        }
-    }
-    private static void validate(QrzSettingsModels.Update input) {
-        if (input == null || input.method() == null || input.xml() == null || input.xml().action() == null
-            || input.web() == null || input.web().action() == null || input.version() != null && input.version() < 0) {
-            throw InputText.invalid("须提供读取方式及两套凭据的保留、替换或清除操作");
-        }
-        if (input.xml().action() == QrzSettingsModels.Action.REPLACE) {
-            QrzCredentials.validateXml(input.xml().username(), input.xml().password());
-        } else if (input.xml().username() != null || input.xml().password() != null) {
-            throw InputText.invalid("仅替换XML凭据时可提交登录名和密码");
-        }
-        if (input.web().action() == QrzSettingsModels.Action.REPLACE) { QrzCredentials.validateCookie(input.web().cookie()); }
-        else if (input.web().cookie() != null) { throw InputText.invalid("仅替换网页凭据时可提交Cookie"); }
-    }
-    private static List<AuditEvent.Change> changes(QrzSettings.Spec before, QrzSettingsModels.Update input) {
-        var changes = new ArrayList<AuditEvent.Change>();
-        if (before.method() != input.method()) { changes.add(new AuditEvent.Change("method", before.method().name(), input.method().name())); }
-        if (input.xml().action() != QrzSettingsModels.Action.KEEP) {
-            changes.add(new AuditEvent.Change("xmlCredential", null, input.xml().action().name()));
-        }
-        if (input.web().action() != QrzSettingsModels.Action.KEEP) {
-            changes.add(new AuditEvent.Change("webCredential", null, input.web().action().name()));
-        }
-        if (changes.isEmpty()) { changes.add(new AuditEvent.Change("method", null, input.method().name())); }
-        return changes;
-    }
-    private static ResponseStatusException conflict(String message) { return new ResponseStatusException(HttpStatus.CONFLICT, message); }
-    private static final class Lookup {
-        final String callsign;
-        final String revision;
-        final QrzSettingsModels.Method method;
-        final QrzCredentials.Credential credential;
-        Lookup(String callsign, String revision, QrzSettingsModels.Method method, QrzCredentials.Credential credential) {
-            this.callsign = callsign; this.revision = revision; this.method = method; this.credential = credential;
-        }
-    }
+    private static ResponseStatusException conflict(String message) { return QrzHttp.failure(HttpStatus.CONFLICT, message); }
+
+    private record Lookup(String callsign, String owner, String siteRevision, QrzSettingsModels.Method method,
+                          QrzCredentials.Credential credential) { }
 }

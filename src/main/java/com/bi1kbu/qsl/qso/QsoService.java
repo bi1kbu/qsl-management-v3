@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.util.Locale;
 import java.util.List;
 import java.util.Set;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
@@ -183,6 +184,18 @@ public class QsoService {
 
     public Mono<ApiModels.Qsos> deleted(Actor actor, String callsignId, QsoQuery query) {
         return listing(actor, callsignId, query, true, Set.of());
+    }
+
+    /** Returns contact subjects only, without disclosing their source QSOs. */
+    public Mono<Set<String>> counterpartSubjects(Actor actor, String callsignId, String query) {
+        return operations.run(() -> callsigns.requireAccessible(actor, callsignId).flatMap(instance ->
+            client.listAll(Qso.class, QsoQuery.scopeOptions(callsignId, false).build(), Sort.by("metadata.name"))
+                .mapNotNull(qso -> {
+                    var fields = qso.getSpec().fields();
+                    return fields.callSubject() != null ? fields.callSubject() : CallsignSubject.suggestion(fields.call());
+                })
+                .filter(subject -> query == null || subject.contains(query))
+                .collect(java.util.stream.Collectors.toSet())));
     }
 
     public Mono<ApiModels.QsoView> changeActivity(Actor actor, String callsignId, String qsoId,

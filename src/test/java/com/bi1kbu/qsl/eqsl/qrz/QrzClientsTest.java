@@ -126,6 +126,60 @@ class QrzClientsTest {
         assertThat(result.candidates().getFirst().evidence().getFirst().context()).contains("QSL");
     }
 
+    @Test
+    void webRecognizesCurrentProfileWithoutH1AndReadsItsExplicitEmail() {
+        String body = """
+            <html><head><title>AA1AA/P - Callsign Lookup</title></head><body>
+            <div id="csdata"><span class="csignm hamcall">AA1AA/P</span>
+                <div>Email: <a href="mailto:radio@example.test">radio@example.test</a></div></div>
+            <div id="t_bio">QSL via direct mail</div><footer>support@example.test</footer>
+            </body></html>
+            """;
+        var client = new QrzWebClient(request -> Mono.just(html(body)));
+
+        assertThat(client.lookup("AA1AA/P", WEB).block().candidates())
+            .extracting(QrzEmailCandidates.Candidate::address).containsExactly("radio@example.test");
+    }
+
+    @Test
+    void webReportsProfileEmailThatMustBeRevealedByHovering() {
+        String body = """
+            <html><body><div id="csdata"><span class="csignm hamcall">AA1AA</span>
+            <div>Email: <span onmouseover="showEmail(this)">Use mouse to view..</span></div></div>
+            </body></html>
+            """;
+        var client = new QrzWebClient(request -> Mono.just(html(body)));
+
+        var result = client.lookup("AA1AA", WEB).block();
+        assertThat(result.candidates()).isEmpty();
+        assertThat(result.notices()).singleElement().asString().contains("悬停");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "<h1>AA1AA</h1><div id='csdata'><span class='csignm hamcall'>BB2BB</span></div>",
+        "<div id='csdata'><span class='csignm hamcall'>AA1AA/P</span></div>",
+        "<div id='csdata'><span class='csignm hamcall'>AA1AA</span><span class='csignm hamcall'>BB2BB</span></div>",
+        "<div id='csdata'><span class='csignm hamcall' hidden>AA1AA</span></div>",
+        "<div id='csdata'></div><footer><span class='csignm hamcall'>AA1AA</span></footer>",
+        "<div id='csdata'><span class='csignm hamcall'>AA1AA</span></div><div id='csdata'>BB2BB</div>"})
+    void webRejectsUnverifiedOrAmbiguousCurrentProfile(String body) {
+        var client = new QrzWebClient(request -> Mono.just(html(
+            "<html><body>" + body + "<div id='t_bio'>radio@example.test</div></body></html>")));
+        failure(() -> client.lookup("AA1AA", WEB).block(), "页面主体呼号");
+    }
+
+    @Test
+    void currentProfileWithRestrictedEmailRequiresLogin() {
+        String body = """
+            <html><body><div id="csdata"><span class="csignm hamcall">AA1AA</span>
+            <div>Email: <a href="/login/">Login</a> required to view</div></div>
+            </body></html>
+            """;
+        var client = new QrzWebClient(request -> Mono.just(html(body)));
+        failure(() -> client.lookup("AA1AA", WEB).block(), "要求登录");
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
         "<h1>BB2BB</h1><div id='bio'>radio@example.test</div>",

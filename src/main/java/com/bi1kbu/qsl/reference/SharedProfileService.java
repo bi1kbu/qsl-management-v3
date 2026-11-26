@@ -2,12 +2,14 @@ package com.bi1kbu.qsl.reference;
 
 import static run.halo.app.extension.index.query.Queries.contains;
 import static run.halo.app.extension.index.query.Queries.equal;
+import static run.halo.app.extension.index.query.Queries.in;
 
 import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.qso.CallsignSubject;
 import com.bi1kbu.qsl.reference.ReferenceModels.AddressInput;
 import com.bi1kbu.qsl.reference.ReferenceModels.CandidateInput;
+import com.bi1kbu.qsl.reference.ReferenceModels.ContactFollowUp;
 import com.bi1kbu.qsl.reference.ReferenceModels.DefaultAddress;
 import com.bi1kbu.qsl.reference.ReferenceModels.Page;
 import com.bi1kbu.qsl.reference.ReferenceModels.ProfileInput;
@@ -19,12 +21,14 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import run.halo.app.extension.ListOptions;
 import run.halo.app.extension.PageRequestImpl;
@@ -69,10 +73,45 @@ public class SharedProfileService {
         return authorized(actor, current -> require(id).flatMap(value -> view(value, current)));
     }
 
+    Mono<Page<ContactFollowUp>> contactFollowUps(Actor actor, Set<String> subjects, int page, int size) {
+        return authorized(actor, current -> Flux.fromIterable(subjects).sort().buffer(100)
+            .concatMap(batch -> client.listAll(SharedProfile.class,
+                    ListOptions.builder().andQuery(in("subject", Set.copyOf(batch))).build(), Sort.by("subject"))
+                .collectMap(profile -> profile.getSpec().subject())
+                .flatMapMany(profiles -> Flux.fromIterable(batch).<ContactFollowUp>handle((subject, sink) -> {
+                    var profile = profiles.get(subject);
+                    if (profile == null) {
+                        sink.next(new ContactFollowUp(subject, null, false));
+                    } else if (profile.getSpec().deleted() || !hasContactEmail(profile.getSpec())) {
+                        sink.next(new ContactFollowUp(subject, profile.getMetadata().getName(), profile.getSpec().deleted()));
+                    }
+                })))
+            .collectList().map(items -> {
+                int start = (int) Math.min((long) (page - 1) * size, items.size());
+                int end = start + Math.min(size, items.size() - start);
+                return new Page<>(List.copyOf(items.subList(start, end)), page, size, items.size());
+            }));
+    }
+
+    private static boolean hasContactEmail(SharedProfile.Spec profile) {
+        return hasEmail(profile.email()) || profile.addresses().stream()
+            .anyMatch(address -> !address.deleted() && hasEmail(address.email()));
+    }
+
+    private static boolean hasEmail(String value) {
+        return value != null && !value.isBlank();
+    }
+
     public Mono<ProfileView> lookup(Actor actor, String subject) {
         return authorized(actor, current -> bySubject(CallsignSubject.resolve(subject, subject))
             .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "尚无此主体的共享档案")))
             .flatMap(value -> view(value, current)));
+    }
+
+    public Mono<String> contactEmail(Actor actor, String subject) {
+        return authorized(actor, current -> bySubject(subject)
+            .filter(profile -> !profile.getSpec().deleted() && hasEmail(profile.getSpec().email()))
+            .map(profile -> profile.getSpec().email()));
     }
 
     public Mono<ProfileView> create(Actor actor, ProfileInput input) {

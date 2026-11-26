@@ -91,6 +91,28 @@ class BackupInventoryTest {
     }
 
     @Test
+    void acceptsNewImportBatchWithoutAnAttachmentRecord() throws Exception {
+        var batch = new ImportBatch();
+        batch.setMetadata(RequestIdentity.metadata("new-import"));
+        batch.setSpec(new ImportBatch.Spec("instance", null, "digest", "log.adi", "actor", Instant.EPOCH));
+        batch.setState(ImportBatch.State.UPLOADING);
+        String path = "data/ImportBatch/new-import.json";
+        Path target = stage.resolve(path);
+        Files.createDirectories(target.getParent());
+        BackupJson.write(target, batch);
+        var record = new BackupManifest.RecordFile("ImportBatch", "new-import", path,
+            Files.size(target), BackupArchive.sha256(target));
+        BackupJson.write(stage.resolve("manifest.json"), new BackupManifest(BackupManifest.FORMAT,
+            Instant.EPOCH, "2.27.2", List.of(record), List.of()));
+
+        var manifest = inventory.validate(stage);
+        var restored = (ImportBatch) inventory.read(stage, manifest.records().getFirst());
+        assertThat(restored.getSpec().attachmentName()).isNull();
+        assertThat(restored.getState()).isEqualTo(ImportBatch.State.UPLOADING);
+        assertThat(manifest.attachments()).isEmpty();
+    }
+
+    @Test
     void rejectsDuplicateMainCallsignsBeforeRestoringAnyBusiness() throws Exception {
         writeInstances(instance("first", "BI1KBU"), instance("second", " bi1kbu "));
 

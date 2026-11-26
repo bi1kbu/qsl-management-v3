@@ -117,7 +117,8 @@ public final class BackupCatalog {
             Objects.requireNonNull(received.getImageHistory(), "Received image history").forEach(
                 image -> names.add(requiredName(Objects.requireNonNull(image).attachmentName())));
         } else if (extension instanceof ImportBatch batch) {
-            names.add(requiredName(Objects.requireNonNull(batch.getSpec(), "Import spec").attachmentName()));
+            String name = Objects.requireNonNull(batch.getSpec(), "Import spec").attachmentName();
+            if (name != null) names.add(requiredName(name));
         } else if (extension instanceof V2MigrationJob migration && migration.getAttachments() != null) {
             migration.getAttachments().files().forEach(file -> names.add(requiredName(file.attachmentName())));
         }

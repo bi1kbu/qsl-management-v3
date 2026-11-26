@@ -21,5 +21,6 @@ public final class EqslCardModels {
     public record CardView(String cardId, String callsignId, Long version, String businessRevision, String deliveryForm,
                            EqslSendModels.QsoSummary qso, SnapshotView currentSnapshot, boolean voided, String voidReason,
                            String voidedBy, Instant voidedAt, String createdBy, Instant createdAt, boolean auditPending,
-                           List<EqslSendModels.AttemptView> attempts, boolean canRebuild, boolean canSend, boolean canVoid) { }
+                           List<EqslSendModels.AttemptView> attempts, boolean canRebuild, boolean canSend, boolean canVoid,
+                           String suggestedRecipientAddress) { }
 }

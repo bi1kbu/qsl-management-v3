@@ -43,22 +43,30 @@ final class SourceIdConfig {
     }
 
     static SourceIdentity identity(ImportBatch batch, AdifDocument.Record record) {
+        return identity(batch, record.number(), record.fields());
+    }
+
+    static SourceIdentity identity(ImportBatch batch, int number, List<AdifDocument.Field> fields) {
         String library = batch.getSourceLibrary();
         String field = batch.getSourceIdField();
         if (library == null && field == null) { return null; }
         if (library == null || field == null) {
             throw new IllegalStateException("Confirmed source identity configuration is incomplete");
         }
-        String id = value(record, field);
+        String id = value(number, fields, field);
         return id == null ? null : new SourceIdentity(library, field, id);
     }
 
     private static String value(AdifDocument.Record record, String field) {
+        return value(record.number(), record.fields(), field);
+    }
+
+    private static String value(int number, List<AdifDocument.Field> fields, String field) {
         String found = null;
         boolean seen = false;
-        for (var source : record.fields()) {
+        for (var source : fields) {
             if (!canonical(source.name()).equals(field)) { continue; }
-            if (seen) { throw InputText.invalid("第 " + record.number() + " 行记录ID字段重复"); }
+            if (seen) { throw InputText.invalid("第 " + number + " 行记录ID字段重复"); }
             seen = true;
             found = source.value();
         }

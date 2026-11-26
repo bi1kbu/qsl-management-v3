@@ -197,6 +197,11 @@ async function prepare() {
   <div class="qsl-space-y-4">
     <VAlert v-if="!canRead" :closable="false" type="info" title="当前无电子卡使用权限" />
     <template v-else>
+      <EqslTaskList
+        :callsign-id="instance.callsignId"
+        kind="BUILD"
+        @access-denied="(failure) => emit('access-denied', failure)"
+      />
       <VAlert
         v-if="error"
         :closable="false"
@@ -331,11 +336,6 @@ async function prepare() {
           <p class="qsl-text-xs qsl-text-gray-500">确认后生成卡图并保存为 Halo 公开附件。</p>
         </div>
       </VCard>
-      <EqslTaskList
-        :callsign-id="instance.callsignId"
-        kind="BUILD"
-        @access-denied="(failure) => emit('access-denied', failure)"
-      />
     </template>
   </div>
 </template>

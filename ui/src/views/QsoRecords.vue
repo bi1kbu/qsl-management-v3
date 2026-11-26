@@ -353,6 +353,7 @@ function turnPage(value: number) {
       :can-import="canEdit"
       :export-options="exportOptions"
       @import-started="importStarted = true"
+      @import-completed="load"
       @close="closeExchange"
       @access-denied="emit('access-denied', $event)"
     />

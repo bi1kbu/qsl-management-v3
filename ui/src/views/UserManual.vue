@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { IconBookRead, VButton, VCard, VPageHeader } from '@halo-dev/components'
 import PageHeaderContext from '../components/PageHeaderContext.vue'
@@ -19,12 +19,19 @@ const licenseNotices = [
 const route = useRoute()
 const router = useRouter()
 const heading = ref<HTMLElement>()
+const article = ref<HTMLElement>()
 const readingPositions = new Map<number, number>()
+const chapterIndex = (id: string) =>
+  chapters.findIndex((chapter) => chapter.id === id || chapter.sectionIds.includes(id))
 const index = computed(() => {
-  const found = chapters.findIndex((chapter) => `#${chapter.id}` === route.hash)
+  const found = chapterIndex(route.hash.slice(1))
   return found < 0 ? 0 : found
 })
 const current = computed(() => chapters[index.value])
+const sectionId = computed(() => {
+  const id = route.hash.slice(1)
+  return current.value.sectionIds.includes(id) ? id : undefined
+})
 const target = (id: string) => ({ path: route.path, query: route.query, hash: `#${id}` })
 
 function followChapter(event: MouseEvent) {
@@ -34,16 +41,31 @@ function followChapter(event: MouseEvent) {
   const href = link?.getAttribute('href')
   if (!href?.startsWith('#')) return
   const id = decodeURIComponent(href.slice(1))
-  if (!chapters.some((chapter) => chapter.id === id)) return
+  if (chapterIndex(id) < 0) return
   event.preventDefault()
   void router.push(target(id))
 }
 
-watch(index, async (next, previous) => {
-  readingPositions.set(previous, window.scrollY)
+async function moveToReadingPosition() {
   await nextTick()
-  window.scrollTo({ top: readingPositions.get(next) ?? 0, left: 0 })
+  // Halo can reset the page scroll after the route renders, including on a direct visit.
+  await new Promise<number>((resolve) => requestAnimationFrame(resolve))
+  if (!article.value) return
+  const section = sectionId.value ? document.getElementById(sectionId.value) : null
+  if (section && article.value.contains(section)) {
+    section.scrollIntoView({ block: 'start' })
+    section.focus({ preventScroll: true })
+    return
+  }
+  window.scrollTo({ top: readingPositions.get(index.value) ?? 0, left: 0 })
   heading.value?.focus({ preventScroll: true })
+}
+watch([index, sectionId], ([next], [previous]) => {
+  if (next !== previous) readingPositions.set(previous, window.scrollY)
+  void moveToReadingPosition()
+})
+onMounted(() => {
+  if (sectionId.value) void moveToReadingPosition()
 })
 </script>
 
@@ -83,7 +105,12 @@ watch(index, async (next, previous) => {
             {{ current.title }}
           </h2>
         </template>
-        <article class="qsl-manual" :aria-label="current.title" @click="followChapter">
+        <article
+          ref="article"
+          class="qsl-manual"
+          :aria-label="current.title"
+          @click="followChapter"
+        >
           <div v-html="current.html" />
           <template v-if="current.id === '开源项目与许可'">
             <details v-for="notice in licenseNotices" :key="notice.title" class="qsl-mt-6">
@@ -140,7 +167,7 @@ watch(index, async (next, previous) => {
   @apply qsl-mb-4;
 }
 .qsl-manual :deep(h3) {
-  @apply qsl-mb-3 qsl-mt-6 qsl-text-base qsl-font-semibold qsl-text-gray-900;
+  @apply qsl-mb-3 qsl-mt-6 qsl-scroll-mt-4 qsl-text-base qsl-font-semibold qsl-text-gray-900;
 }
 .qsl-manual :deep(ul) {
   @apply qsl-list-disc qsl-pl-6;

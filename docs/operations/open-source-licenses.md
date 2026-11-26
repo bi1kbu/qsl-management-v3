@@ -6,7 +6,7 @@
 
 ## 开源项目与许可
 
-本章集中展示本插件所用字体和第三方组件的项目清单、版权及使用声明。完整许可证在本章下方展开查看。
+设计电子卡时，可以从下表了解各字体的样式和用途。需要查阅原始许可证时，展开本章下方的对应许可。
 
 **本插件使用 HarmonyOS Sans SC（鸿蒙黑体）。Copyright 2021 Huawei Device Co., Ltd. All Rights Reserved. 字体按 HarmonyOS Sans Fonts License Agreement 随插件分发。**
 
@@ -24,7 +24,7 @@
 - Noto Sans SC／Noto Sans Mono CJK SC：© 2014-2021 Adobe (http://www.adobe.com/).
 - Noto Serif SC：© 2017-2024 Adobe (http://www.adobe.com/).
 
-上述字体文件均保持原始字形文件，未裁剪或转换。粗体和斜体沿用卡图渲染器的样式处理；预览与实际卡图使用同一套内置字体。缺少字符时会提示原因，不以系统字体替换。
+卡图预览与制成的电子卡使用同一套内置字体。如果预览提示缺字，请更换字体或调整文字后再核对。
 
 Noto 字体采用 OFL 开源许可。HarmonyOS Sans 采用其专用字体许可，允许按协议用于作品及软件，不属于 OFL 字体；复制分发字体时须保留版权与协议，不得修改字体文件或单独分发、销售字体。使用字体制作的作品按各自协议办理。完整条文以下方原文为准。
 

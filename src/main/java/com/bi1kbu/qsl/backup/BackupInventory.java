@@ -152,10 +152,9 @@ public final class BackupInventory {
             }
             if (value instanceof com.bi1kbu.qsl.eqsl.qrz.QrzSettings settings) {
                 var spec = settings.getSpec();
-                if (spec == null || spec.callsignId() == null || spec.callsignId().isBlank() || spec.method() == null) {
+                if (spec == null || spec.scope() == null || spec.scope().isBlank() || spec.method() == null) {
                     throw invalid("QRZ配置缺少所属实例或读取方式: " + record.name());
                 }
-                eqslInstances.put(record.kind() + "/" + record.name(), spec.callsignId());
             }
             eqsl.accept(value, path);
             selfProfiles.accept(value);

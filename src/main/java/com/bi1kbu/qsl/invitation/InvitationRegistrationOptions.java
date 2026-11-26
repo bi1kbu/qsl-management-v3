@@ -28,7 +28,7 @@ public class InvitationRegistrationOptions {
     public InvitationRegistrationOptions(ReactiveExtensionClient client) { this.client = client; }
     public Mono<Void> requireBeforeCreation(InvitationSignUpData input) {
         return get().flatMap(options -> {
-            if (!options.allowRegistration()) { return Mono.error(InputText.invalid("站点当前未开放注册")); }
+            if (!options.allowRegistration()) { return Mono.error(InputText.invalid("暂不允许注册新用户")); }
             if (options.mustVerifyEmailOnRegistration() && (input.getEmail() == null || input.getEmail().isBlank()
                 || input.getEmailCode() == null || input.getEmailCode().isBlank())) {
                 return Mono.error(InputText.invalid("须填写注册邮箱和邮箱验证码"));
@@ -43,9 +43,12 @@ public class InvitationRegistrationOptions {
     public record Limits(int usernameMin, int usernameMax, int passwordMin, int passwordMax) { }
     public record Options(boolean allowRegistration, boolean mustVerifyEmailOnRegistration, List<Agreement> agreements, Limits limits) { }
 
+    public Mono<Boolean> registrationAllowed() {
+        return userSettings().map(settings -> flag(settings, "allowRegistration"));
+    }
+
     public Mono<Options> get() {
-        return Mono.zip(config(SystemSetting.SYSTEM_CONFIG_DEFAULT), config(SystemSetting.SYSTEM_CONFIG)).flatMap(pair -> {
-            var settings = new LinkedHashMap<>(pair.getT1()); settings.putAll(pair.getT2());
+        return userSettings().flatMap(settings -> {
             boolean allow = flag(settings, "allowRegistration");
             boolean verify = flag(settings, "mustVerifyEmailOnRegistration");
             Object configuredPages = settings.get("requiredAgreementPages");
@@ -62,6 +65,13 @@ public class InvitationRegistrationOptions {
                     if (page.getSpec() == null || page.getSpec().getTitle() == null) { throw invalidConfiguration(); }
                     return new Agreement(page.getSpec().getTitle(), page.getStatus() == null ? null : page.getStatus().getPermalink());
                 })).collectList().map(agreements -> new Options(allow, verify, agreements, limits()));
+        });
+    }
+    private Mono<Map<String, Object>> userSettings() {
+        return Mono.zip(config(SystemSetting.SYSTEM_CONFIG_DEFAULT), config(SystemSetting.SYSTEM_CONFIG)).map(pair -> {
+            Map<String, Object> settings = new LinkedHashMap<>(pair.getT1());
+            settings.putAll(pair.getT2());
+            return settings;
         });
     }
     private Mono<Map<String, Object>> config(String name) {

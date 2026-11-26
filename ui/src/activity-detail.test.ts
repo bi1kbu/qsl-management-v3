@@ -39,19 +39,28 @@ async function openActivity(
   options: {
     creating?: boolean
     suffix?: string | null
+    startsAt?: string | null
+    endsAt?: string | null
     canOperate?: boolean
     blocked?: boolean
   } = {},
 ) {
-  const { creating = false, suffix = null, canOperate = true, blocked = false } = options
+  const {
+    creating = false,
+    suffix = null,
+    startsAt = null,
+    endsAt = null,
+    canOperate = true,
+    blocked = false,
+  } = options
   const activity: Activity = {
     id: 'activity-a',
     callsignId: 'radio-a',
     version: 7,
     name: '野外通联',
     description: null,
-    startsAt: null,
-    endsAt: null,
+    startsAt,
+    endsAt,
     callsignSuffix: suffix,
     candidates: { rigs: [], antennas: [], feedlines: [], powers: [], cities: [], gridsquares: [] },
     defaults: {
@@ -148,6 +157,29 @@ it('选择无后缀会清空之前的选择并保存为 null', async () => {
   expect(api.create).toHaveBeenCalledWith(
     'radio-a',
     expect.objectContaining({ callsignSuffix: null }),
+  )
+})
+
+it('新建及保存后的活动表单都按分钟选择 UTC 起止时间', () => {
+  const pickers = descriptor.template!.content.match(/<UtcDateTimePicker\b[^>]*\/>/g) ?? []
+  expect(pickers).toHaveLength(2)
+  for (const picker of pickers) {
+    expect(picker).toMatch(/\sminute-precision\s/)
+  }
+})
+
+it('仅改活动名称时，保存仍带上原有的 UTC 秒和小数秒', async () => {
+  const startsAt = '2026-11-26T08:15:20.123456789Z'
+  const endsAt = '2026-11-26T09:42:10.987Z'
+  const { page, api } = await openActivity({ startsAt, endsAt })
+  page.form.value.name = '更正活动名称'
+
+  await page.save()
+
+  expect(api.update).toHaveBeenCalledWith(
+    'radio-a',
+    'activity-a',
+    expect.objectContaining({ name: '更正活动名称', startsAt, endsAt }),
   )
 })
 

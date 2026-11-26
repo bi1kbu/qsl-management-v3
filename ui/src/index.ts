@@ -134,6 +134,16 @@ export default definePlugin({
               menu: { name: '授权管理', priority: 20 },
             },
           },
+          {
+            path: 'qrz-settings',
+            name: 'QslQrzSettings',
+            component: () => import('./views/EqslQrzSettings.vue'),
+            meta: {
+              title: 'QRZ邮箱查询设置',
+              permissions: ['plugin:qsl-management:site-governance'],
+              menu: { name: 'QRZ邮箱查询设置', priority: 50 },
+            },
+          },
         ],
         meta: {
           title: '团队管理',
@@ -270,7 +280,7 @@ export default definePlugin({
             path: 'records',
             name: 'QslQsoRecordsSection',
             component: RouterView,
-            meta: { title: '通联记录', permissions, menu: { name: '通联记录', priority: 20 } },
+            meta: { title: '通联日志', permissions, menu: { name: '通联日志', priority: 20 } },
             children: [
               {
                 path: '',
@@ -518,7 +528,7 @@ export default definePlugin({
             ['eqsl-mail-templates', 'QslEqslMailTemplates'],
             ['eqsl-mail-templates/new', 'QslEqslMailTemplateCreate'],
             ['eqsl-mail-templates/:templateId', 'QslEqslMailTemplateEdit'],
-            ['eqsl-qrz-settings', 'QslEqslQrzSettings'],
+            ['eqsl-qrz-settings', 'QslQrzSettings'],
             ['eyeball', 'QslEyeballExchanges'],
             ['eyeball/new', 'QslEyeballCreate'],
             ['eyeball/:exchangeId', 'QslEyeballDetail'],
@@ -651,13 +661,7 @@ export default definePlugin({
           },
           {
             path: 'qrz-settings',
-            name: 'QslEqslQrzSettings',
-            component: () => import('./views/EqslQrzSettings.vue'),
-            meta: {
-              title: 'QRZ邮箱查询设置',
-              permissions,
-              menu: { name: 'QRZ邮箱查询设置', priority: 50 },
-            },
+            redirect: { name: 'QslQrzSettings' },
           },
         ],
       },

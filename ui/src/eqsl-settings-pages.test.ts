@@ -183,28 +183,24 @@ interface QrzPage {
     xmlAction: 'KEEP' | 'REPLACE' | 'CLEAR'
     username: string
     password: string
-    webAction: 'KEEP' | 'REPLACE' | 'CLEAR'
-    cookie: string
   }>
   uncertain: vue.Ref<boolean>
   disabled: vue.Ref<boolean>
 }
 async function qrzPage() {
   const current: EqslQrzSettings = {
-    callsignId: 'radio-a',
     version: 3,
     businessRevision: 'rev-a',
     method: 'XML',
     xmlConfigured: true,
     xmlUsername: 'synthetic-user',
-    webConfigured: false,
     updatedBy: 'manager',
     updatedAt: '2026-11-24T00:00:00Z',
     auditPending: false,
   }
   const api = {
     get: vi.fn().mockResolvedValue(current),
-    update: vi.fn().mockImplementation(async (_id, input: EqslQrzInput) => ({
+    update: vi.fn().mockImplementation(async (input: EqslQrzInput) => ({
       ...current,
       method: input.method,
       version: 4,
@@ -220,42 +216,35 @@ it('QRZ保留与清除不附秘密字段，替换密码保留原始空格且成�
   const { page, api } = await qrzPage()
   page.form.value.method = 'WEB'
   page.form.value.password = '不应发送'
-  page.form.value.cookie = '不应发送'
   await page.write()
-  expect(api.update.mock.calls[0]![1]).toMatchObject({
+  expect(api.update.mock.calls[0]![0]).toMatchObject({
     xml: { action: 'KEEP' },
-    web: { action: 'KEEP' },
   })
-  expect(Object.keys(api.update.mock.calls[0]![1].xml)).toEqual(['action'])
+  expect(Object.keys(api.update.mock.calls[0]![0].xml)).toEqual(['action'])
   page.form.value.xmlAction = 'REPLACE'
   await settle()
   page.form.value.username = 'synthetic-user'
   page.form.value.password = ' synthetic-password '
   await page.write()
-  expect(api.update.mock.calls[1]![1].xml).toEqual({
+  expect(api.update.mock.calls[1]![0].xml).toEqual({
     action: 'REPLACE',
     username: 'synthetic-user',
     password: ' synthetic-password ',
   })
   expect(page.form.value.password).toBe('')
-  page.form.value.webAction = 'CLEAR'
-  page.form.value.cookie = 'must-not-be-sent'
+  page.form.value.xmlAction = 'CLEAR'
   await page.write()
-  expect(api.update.mock.calls[2]![1].web).toEqual({ action: 'CLEAR' })
+  expect(api.update.mock.calls[2]![0].xml).toEqual({ action: 'CLEAR' })
 })
 
-it('QRZ管理权限撤回立即清空秘密，不再允许写入', async () => {
-  const { page, props, api } = await qrzPage()
+it('全站 QRZ 设置被拒绝时清除当前密码', async () => {
+  const { page, api } = await qrzPage()
   page.form.value.xmlAction = 'REPLACE'
-  page.form.value.webAction = 'REPLACE'
   await settle()
   page.form.value.password = 'synthetic-password'
-  page.form.value.cookie = 'synthetic-cookie'
-  props.instance.permissions.p03Manage = false
-  expect(page.form.value.password).toBe('')
-  expect(page.form.value.cookie).toBe('')
+  api.update.mockRejectedValueOnce(httpFailure(403))
   await page.write()
-  expect(api.update).not.toHaveBeenCalled()
+  expect(page.form.value.password).toBe('')
 })
 
 it('QRZ未知写入冻结，回读不会自动认定秘密已保存或重发', async () => {

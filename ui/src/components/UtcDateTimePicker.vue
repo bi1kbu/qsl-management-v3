@@ -17,7 +17,8 @@ function withSeconds(value: string) {
 }
 
 function changeTime(value: unknown) {
-  const next = typeof value === 'string' ? value : ''
+  const input = typeof value === 'string' ? value : ''
+  const next = props.minutePrecision ? input.slice(0, 16) : input
   // Browsers can serialize zero seconds as a minute value. Keep the original fraction on re-emission.
   if (withSeconds(next) === withSeconds(pickerValue.value)) return
   emit(

@@ -181,7 +181,8 @@ public class EqslSendWorker {
 
     private Mono<Void> transmit(EqslSendTask task, EqslSendTask.Plan plan, EqslDeliveryGateway.Prepared sender, Sending sending) {
         // SEND_BEGIN is durable before leaving the gate. From here a pause lets this one attempt settle.
-        return Mono.defer(() -> sender.send(new EqslSmtpSender.Delivery(plan.recipientAddress(), plan.subject(), plan.body(), "eqsl.png", sending.bytes())))
+        return Mono.defer(() -> sender.send(new EqslSmtpSender.Delivery(plan.recipientAddress(), plan.subject(), plan.body(),
+                EqslImages.fileName(sending.attempt().getSpec().cardSnapshot().qso()), sending.bytes())))
             .switchIfEmpty(Mono.error(new IllegalStateException("邮件适配未返回结果")))
             .onErrorReturn(new EqslSmtpSender.Result(EqslSmtpSender.Outcome.UNKNOWN,
                 EqslSmtpSender.Reason.SEND_OUTCOME_UNKNOWN, null, null, false))
@@ -216,7 +217,8 @@ public class EqslSendWorker {
             return callsigns.requireOperation(actor, scope, PermissionNode.P03)
                 .then(sources.verifyAndCommit(actor, scope, plan.qso(), () -> operations.run(() -> cards.requireNoCurrent(scope, plan.qso().qsoId()))))
                 .then(templates.renderSnapshot(plan.imageTemplate(), plan.qso().data()))
-                .flatMap(bytes -> operations.run(() -> images.save(actor, EqslCardService.attachmentName(EqslSendStore.snapshotId(taskId, plan.number())), bytes)))
+                .flatMap(bytes -> operations.run(() -> images.save(actor,
+                    EqslCardService.attachmentName(EqslSendStore.snapshotId(taskId, plan.number())), plan.qso(), bytes)))
                 .flatMap(png -> sources.verifyAndCommit(actor, scope, plan.qso(), () -> operations.run(() ->
                     requireRunning(task).then(cards.commitNew(actor, scope, cardId, new EqslCard.Snapshot(EqslSendStore.snapshotId(taskId, plan.number()),
                         EqslCardService.snapshotDigest(plan.qso(), plan.imageTemplate()), plan.qso(), plan.imageTemplate(), png, actor.username(), Instant.now()))))));

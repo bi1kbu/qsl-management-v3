@@ -70,8 +70,10 @@ class EqslCardServiceTest {
     private final EqslOperations operations = new EqslOperations(maintenance);
     private final QsoOperations qsoOperations = new QsoOperations(maintenance);
     private final EqslQsoSource sources = new EqslQsoSource(client, callsigns, qsoOperations);
+    private final com.bi1kbu.qsl.reference.SharedProfileService profiles =
+        mock(com.bi1kbu.qsl.reference.SharedProfileService.class);
     private final EqslCardService service = new EqslCardService(client, callsigns, operations, audit,
-        history, pngs, images, templates, sources);
+        history, pngs, images, templates, sources, profiles);
     private final Map<String, EqslCard> stored = new HashMap<>();
     private final Map<String, AuditEvent> events = new LinkedHashMap<>();
     private final List<EqslSendAttempt> attempts = new ArrayList<>();
@@ -85,6 +87,7 @@ class EqslCardServiceTest {
 
     @BeforeEach
     void setUp() {
+        when(profiles.contactEmail(any(Actor.class), anyString())).thenReturn(Mono.empty());
         operations.indexesReady(); qsoOperations.indexesReady();
         qso = qso();
         var instance = new CallsignInstance(); instance.setMetadata(RequestIdentity.metadata(SCOPE));
@@ -123,7 +126,7 @@ class EqslCardServiceTest {
         when(templates.snapshot(alice, SCOPE, "template-a")).thenReturn(Mono.just(template));
         when(templates.renderSnapshot(eq(template), any(ApiModels.QsoView.class)))
             .thenAnswer(call -> Mono.fromSupplier(() -> { afterRender.run(); return new byte[] {1, 2, 3}; }));
-        when(pngs.save(eq(alice), anyString(), any(byte[].class))).thenReturn(Mono.just(png));
+        when(pngs.save(eq(alice), anyString(), any(EqslCard.QsoSnapshot.class), any(byte[].class))).thenReturn(Mono.just(png));
     }
 
     @Test
@@ -154,7 +157,7 @@ class EqslCardServiceTest {
         qso.setBusinessRevision("later-qso-revision");
         assertThat(service.rebuild(alice, SCOPE, "card-a", command).block()).isEqualTo(rebuilt);
         verify(templates, times(1)).renderSnapshot(eq(template), any(ApiModels.QsoView.class));
-        verify(pngs, times(1)).save(eq(alice), anyString(), any(byte[].class));
+        verify(pngs, times(1)).save(eq(alice), anyString(), any(EqslCard.QsoSnapshot.class), any(byte[].class));
         assertThat(events).hasSize(2);
         fails(409, () -> service.rebuild(alice, SCOPE, "card-a", new EqslCardModels.Rebuild(command.requestId(),
             command.version(), command.businessRevision(), "another-template")).block());
@@ -169,7 +172,7 @@ class EqslCardServiceTest {
         var view = service.get(alice, SCOPE, "card-a").block();
         assertThat(view.canRebuild()).isFalse(); assertThat(view.canSend()).isTrue(); assertThat(view.canVoid()).isTrue();
         verify(templates, never()).renderSnapshot(any(), any());
-        verify(pngs, never()).save(any(), any(), any());
+        verify(pngs, never()).save(any(), any(), any(), any());
         assertThat(stored.get("card-a").getCurrentSnapshot()).isEqualTo(card.getCurrentSnapshot());
     }
 
@@ -209,7 +212,7 @@ class EqslCardServiceTest {
         assertThat(stored.get("card-a").getCurrentSnapshot()).isEqualTo(card.getCurrentSnapshot());
         assertThat(stored.get("card-a").getRetainedSnapshots()).isEmpty();
         assertThat(events).hasSize(1);
-        verify(pngs).save(eq(alice), anyString(), any(byte[].class));
+        verify(pngs).save(eq(alice), anyString(), any(EqslCard.QsoSnapshot.class), any(byte[].class));
     }
 
     @Test
@@ -279,6 +282,7 @@ class EqslCardServiceTest {
         var permissions = new ApiModels.InstancePermissions(false, false, false, false,
             operate, manage, false, false, false, false, false, false, false, operate, manage);
         when(callsigns.cardPermissions(eq(alice), any(CallsignInstance.class))).thenReturn(Mono.just(permissions));
+        when(profiles.contactEmail(alice, "BB2BB")).thenReturn(Mono.just("profile@example.test"));
 
         var view = service.get(alice, SCOPE, "card-a").block();
         assertThat(view.currentSnapshot().image().url()).isEqualTo("/upload/generated.png");
@@ -286,11 +290,13 @@ class EqslCardServiceTest {
         assertThat(view.canSend()).isEqualTo(operate);
         assertThat(view.canVoid()).isEqualTo(manage);
         if (operate) {
+            assertThat(view.suggestedRecipientAddress()).isEqualTo("profile@example.test");
             assertThat(view.attempts()).hasSize(1);
             assertThat(view.attempts().getFirst().recipientAddress()).isEqualTo("receiver@example.test");
             assertThat(view.attempts().getFirst().subject()).isEqualTo("QSL");
             assertThat(view.attempts().getFirst().body()).isEqualTo("Hello");
         } else {
+            assertThat(view.suggestedRecipientAddress()).isNull();
             assertThat(view.attempts()).isEmpty();
             assertThat(JsonUtils.objectToJson(view)).doesNotContain("receiver@example.test", "sender@example.test",
                 "\"recipientAddress\"", "\"subject\"", "\"body\"");

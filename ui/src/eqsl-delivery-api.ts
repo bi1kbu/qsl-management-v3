@@ -132,6 +132,7 @@ export interface EqslCard extends EqslVersion {
   canRebuild: boolean
   canSend: boolean
   canVoid: boolean
+  suggestedRecipientAddress?: string | null
 }
 
 export const eqslDeliveryApi = {

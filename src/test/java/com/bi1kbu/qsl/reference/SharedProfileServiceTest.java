@@ -5,9 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static run.halo.app.extension.index.query.Queries.equal;
+import static run.halo.app.extension.index.query.Queries.in;
 
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
@@ -25,6 +27,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -110,6 +113,32 @@ class SharedProfileServiceTest {
         assertThat(restored.createdAt()).isEqualTo(saved.createdAt());
         assertThat(restored.deleted()).isFalse();
         assertThat(service.create(alice, profileInput("BG2XYZ", null, null)).block().subject()).isEqualTo("BG2XYZ");
+    }
+
+    @Test
+    void followUpsExcludeProfilesWithEmailAndKeepMissingOrSoftDeletedProfilesActionable() {
+        var addressProfile = create();
+        addressProfile = service.address(alice, addressProfile.id(), null, new AddressInput(addressProfile.version(),
+            "收件人", null, "地址", null, null, "address@example.test", null, null, null)).block();
+        var contactProfile = service.create(alice, profileInput("BG2XYZ", null, "station@example.test")).block();
+        var subjects = Set.of("BA1ABC", "BG2XYZ", "BI1ABC");
+        doAnswer(call -> Flux.fromIterable(records.values())).when(client).listAll(SharedProfile.class,
+            ListOptions.builder().andQuery(in("subject", subjects)).build(), Sort.by("subject"));
+
+        assertThat(service.contactFollowUps(alice, subjects, 1, 20).block().items())
+            .containsExactly(new ReferenceModels.ContactFollowUp("BI1ABC", null, false));
+
+        service.addressState(alice, addressProfile.id(), addressProfile.addresses().getFirst().id(),
+            new State(addressProfile.version(), true)).block();
+        service.state(alice, contactProfile.id(), new State(contactProfile.version(), true)).block();
+
+        var result = service.contactFollowUps(alice, subjects, 1, 2).block();
+        assertThat(result.total()).isEqualTo(3);
+        assertThat(result.items()).containsExactly(
+            new ReferenceModels.ContactFollowUp("BA1ABC", addressProfile.id(), false),
+            new ReferenceModels.ContactFollowUp("BG2XYZ", contactProfile.id(), true));
+        assertThat(service.contactFollowUps(alice, subjects, 2, 2).block().items())
+            .containsExactly(new ReferenceModels.ContactFollowUp("BI1ABC", null, false));
     }
 
     @Test

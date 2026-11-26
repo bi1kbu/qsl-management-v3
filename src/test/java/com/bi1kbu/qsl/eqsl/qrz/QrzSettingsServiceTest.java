@@ -1,5 +1,7 @@
 package com.bi1kbu.qsl.eqsl.qrz;
 
+import static com.bi1kbu.qsl.eqsl.qrz.QrzSettingsModels.Method.WEB;
+import static com.bi1kbu.qsl.eqsl.qrz.QrzSettingsModels.Method.XML;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -10,14 +12,14 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.backup.QslMaintenance;
-import com.bi1kbu.qsl.callsign.CallsignInstance;
-import com.bi1kbu.qsl.callsign.CallsignService;
-import com.bi1kbu.qsl.callsign.PermissionNode;
 import com.bi1kbu.qsl.eqsl.EqslOperations;
+import com.bi1kbu.qsl.security.AccessControl;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,15 +29,18 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
+import run.halo.app.core.extension.User;
 import run.halo.app.extension.ReactiveExtensionClient;
 import run.halo.app.extension.Secret;
 import run.halo.app.infra.utils.JsonUtils;
 
 class QrzSettingsServiceTest {
-    private static final Actor ACTOR = new Actor("alice", false, true, true);
-    private static final String SCOPE = "instance-a";
+    private static final Actor ADMIN = new Actor("root", true, true, true);
+    private static final Actor ALICE = new Actor("alice", false, false, true);
+    private static final Actor BOB = new Actor("bob", false, false, true);
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
-    private final CallsignService callsigns = mock(CallsignService.class);
+    private final AccessControl access = mock(AccessControl.class);
+    private final QrzWebLogin login = mock(QrzWebLogin.class);
     private final AuditWriter audit = mock(AuditWriter.class);
     private final QrzXmlClient xml = mock(QrzXmlClient.class);
     private final QrzWebClient web = mock(QrzWebClient.class);
@@ -49,9 +54,11 @@ class QrzSettingsServiceTest {
     void prepare() {
         operations = new EqslOperations(new QslMaintenance());
         operations.indexesReady();
-        service = new QrzSettingsService(client, callsigns, operations, audit, new QrzCredentials(client), xml, web);
-        when(callsigns.requireOperation(ACTOR, SCOPE, PermissionNode.P03)).thenReturn(Mono.just(new CallsignInstance()));
-        when(callsigns.requireManagement(ACTOR, SCOPE, PermissionNode.P03)).thenReturn(Mono.just(new CallsignInstance()));
+        service = new QrzSettingsService(client, access, operations, audit, new QrzCredentials(client), xml, web, login);
+        for (var actor : List.of(ADMIN, ALICE, BOB)) {
+            when(access.actorFor(actor.username())).thenReturn(Mono.just(actor));
+            when(client.fetch(User.class, actor.username())).thenReturn(Mono.just(user(actor, Instant.EPOCH)));
+        }
         when(client.fetch(eq(QrzSettings.class), anyString())).thenAnswer(invocation ->
             Mono.justOrEmpty(copy(settings.get(invocation.getArgument(1)), QrzSettings.class)));
         when(client.create(any(QrzSettings.class))).thenAnswer(invocation -> Mono.fromSupplier(() -> {
@@ -83,175 +90,144 @@ class QrzSettingsServiceTest {
     }
 
     @Test
-    void missingConfigurationIsReadOnlyAndBothCredentialsCanBeReusedAcrossMethodSwitches() {
-        var empty = service.get(ACTOR, SCOPE).block();
+    void onlySuperuserCanConfigureSiteXmlAndOperatorsUseIt() {
+        var empty = service.get(ADMIN).block();
         assertThat(empty.version()).isNull();
-        assertThat(settings).isEmpty();
-        var created = saveBoth(empty);
-        var first = stored();
-        assertThat(created.xmlConfigured()).isTrue();
-        assertThat(created.webConfigured()).isTrue();
-        assertThat(created.xmlUsername()).isEqualTo("AA1AA");
-        assertThat(secrets).hasSize(2);
-        var selected = service.update(ACTOR, SCOPE, command(created, QrzSettingsModels.Method.WEB, keepXml(), keepWeb())).block();
-        assertThat(selected.method()).isEqualTo(QrzSettingsModels.Method.WEB);
-        assertThat(stored().getSpec().xmlCredentialRef()).isEqualTo(first.getSpec().xmlCredentialRef());
-        assertThat(stored().getSpec().webCredentialRef()).isEqualTo(first.getSpec().webCredentialRef());
-        assertThat(secrets).hasSize(2);
-        assertThat(JsonUtils.objectToJson(selected)).doesNotContain("never-expose-password", "secret-cookie", "CredentialRef");
-        assertThat(JsonUtils.objectToJson(events)).doesNotContain("never-expose-password", "secret-cookie", "qsl-eqsl-qrz-");
+        fails(403, () -> service.get(ALICE).block());
+        var saved = saveXml(empty);
+        assertThat(saved.xmlConfigured()).isTrue();
+        assertThat(saved.xmlUsername()).isEqualTo("AA1AA");
+        when(xml.lookup(eq("AA1AA"), any())).thenAnswer(invocation -> {
+            QrzCredentials.Credential value = invocation.getArgument(1);
+            assertThat(value.value).isEqualTo("never-expose-password");
+            return Mono.just(candidates());
+        });
+        assertThat(service.lookup(ALICE, new QrzSettingsModels.Query("aa1aa")).block().method()).isEqualTo(XML);
+        verify(web, never()).lookup(anyString(), any());
+        assertThat(JsonUtils.objectToJson(saved)).doesNotContain("never-expose-password", "CredentialRef");
+        assertThat(JsonUtils.objectToJson(events)).doesNotContain("never-expose-password", "qsl-eqsl-qrz-");
     }
 
     @Test
-    void replacingOneCredentialCreatesNewSnapshotAndClearingOtherDeletesOnlyItsSecret() {
-        var created = saveBoth(service.get(ACTOR, SCOPE).block());
-        String oldXml = stored().getSpec().xmlCredentialRef();
-        var updated = service.update(ACTOR, SCOPE, command(created, QrzSettingsModels.Method.XML,
-            new QrzSettingsModels.XmlChange(QrzSettingsModels.Action.REPLACE, "BB2BB", " new password "),
-            new QrzSettingsModels.WebChange(QrzSettingsModels.Action.CLEAR, null))).block();
-        assertThat(updated.xmlUsername()).isEqualTo("BB2BB");
-        assertThat(updated.webConfigured()).isFalse();
-        assertThat(secrets).hasSize(1).doesNotContainKey(oldXml);
-        assertThat(secrets.values().iterator().next().getStringData()).containsEntry("value", " new password ");
-        assertThat(stored().getRetiredCredentialRefs()).isEmpty();
+    void personalWebCookiesAreSeparatedAndAnAccountRecreationCannotInheritOne() {
+        switchToWeb();
+        saveCookie(ALICE, "session=alice-cookie");
+        saveCookie(BOB, "session=bob-cookie");
+        when(web.lookup(eq("AA1AA"), any())).thenAnswer(invocation -> {
+            QrzCredentials.Credential value = invocation.getArgument(1);
+            return Mono.just(new QrzEmailCandidates(QrzEmailCandidates.Source.PROVIDED_HTML, List.of(), List.of(value.value)));
+        });
+        var query = new QrzSettingsModels.Query("AA1AA");
+        assertThat(service.lookup(ALICE, query).block().candidates().notices()).containsExactly("session=alice-cookie");
+        assertThat(service.lookup(BOB, query).block().candidates().notices()).containsExactly("session=bob-cookie");
+        assertThat(JsonUtils.objectToJson(service.webSession(ALICE).block())).doesNotContain("alice-cookie", "bob-cookie");
+        when(client.fetch(User.class, ALICE.username())).thenReturn(Mono.just(user(ALICE, Instant.EPOCH.plusSeconds(10))));
+        assertThat(service.webSession(ALICE).block().webConfigured()).isFalse();
+        fails(409, () -> service.lookup(ALICE, query).block());
+        assertThat(service.webSession(BOB).block().webConfigured()).isTrue();
     }
 
     @Test
-    void secretFailureNeverActivatesNewMethodOrUsernameAndUnknownConfigWriteIsFenced() {
-        var created = saveBoth(service.get(ACTOR, SCOPE).block());
-        var original = stored().getSpec();
-        when(client.create(any(Secret.class))).thenReturn(Mono.error(new IllegalStateException("secret-cookie")));
-        fails(503, () -> service.update(ACTOR, SCOPE, command(created, QrzSettingsModels.Method.WEB,
-            new QrzSettingsModels.XmlChange(QrzSettingsModels.Action.REPLACE, "BB2BB", "password"), keepWeb())).block());
-        assertThat(stored().getSpec()).isEqualTo(original);
-        when(client.update(any(QrzSettings.class))).thenReturn(Mono.error(new IllegalStateException("secret-cookie")));
-        fails(503, () -> service.update(ACTOR, SCOPE, command(created, QrzSettingsModels.Method.WEB, keepXml(), keepWeb())).block());
-        fails(503, () -> service.get(ACTOR, SCOPE).block());
+    void passwordLoginStoresOnlyTheReturnedCookieAndFailedLoginKeepsTheExistingSession() {
+        var first = service.webSession(ALICE).block();
+        when(login.cookie("AA1AA", "one-use-password")).thenReturn(Mono.just("session=issued"));
+        var saved = service.updateWebSession(ALICE, new QrzSettingsModels.WebUpdate(first.version(),
+            first.businessRevision(), QrzSettingsModels.WebAction.LOGIN, "AA1AA", "one-use-password", null)).block();
+        assertThat(saved.webConfigured()).isTrue();
+        assertThat(secrets.values()).singleElement().satisfies(secret ->
+            assertThat(secret.getStringData()).containsEntry("value", "session=issued")
+                .doesNotContainValue("one-use-password").doesNotContainValue("AA1AA"));
+        when(login.cookie("AA1AA", "wrong-password")).thenReturn(Mono.error(QrzHttp.failure(HttpStatus.CONFLICT, "需要二次验证")));
+        fails(409, () -> service.updateWebSession(ALICE, new QrzSettingsModels.WebUpdate(saved.version(),
+            saved.businessRevision(), QrzSettingsModels.WebAction.LOGIN, "AA1AA", "wrong-password", null)).block());
+        assertThat(service.webSession(ALICE).block()).isEqualTo(saved);
     }
 
     @Test
-    void invalidCommandsAndStaleRevisionCreateNoSecret() {
-        var empty = service.get(ACTOR, SCOPE).block();
-        fails(400, () -> service.update(ACTOR, SCOPE, command(empty, QrzSettingsModels.Method.XML,
-            new QrzSettingsModels.XmlChange(QrzSettingsModels.Action.KEEP, "AA1AA", "password"), keepWeb())).block());
-        fails(400, () -> service.update(ACTOR, SCOPE, command(empty, QrzSettingsModels.Method.XML, keepXml(),
-            new QrzSettingsModels.WebChange(QrzSettingsModels.Action.REPLACE, "session=x\r\nHost: evil.invalid"))).block());
-        fails(409, () -> service.update(ACTOR, SCOPE, new QrzSettingsModels.Update(1L, "stale",
-            QrzSettingsModels.Method.XML, keepXml(), keepWeb())).block());
+    void malformedOrStaleUpdatesCannotCreateAnySecret() {
+        var first = service.webSession(ALICE).block();
+        fails(400, () -> service.updateWebSession(ALICE, new QrzSettingsModels.WebUpdate(first.version(),
+            first.businessRevision(), QrzSettingsModels.WebAction.LOGIN, "AA1AA", "password", "session=x")).block());
+        fails(400, () -> saveCookie(ALICE, "session=x\r\nHost: other.invalid"));
+        fails(409, () -> service.update(ADMIN, new QrzSettingsModels.Update(1L, "stale", XML, keepXml())).block());
         assertThat(secrets).isEmpty();
         assertThat(settings).isEmpty();
     }
 
     @Test
-    void auditFailureCanBeCompletedWithoutRepeatingSecretReplacement() {
+    void replacingOrClearingOneScopeKeepsOtherSecretsAndAuditIsRetryable() {
+        saveXml(service.get(ADMIN).block());
+        var first = saveCookie(ALICE, "session=first");
+        var other = saveCookie(BOB, "session=second");
         when(audit.append(any())).thenReturn(Mono.error(new IllegalStateException("audit failed")));
-        fails(503, () -> saveBoth(service.get(ACTOR, SCOPE).block()));
-        assertThat(secrets).hasSize(2);
-        var pending = service.get(ACTOR, SCOPE).block();
-        assertThat(pending.auditPending()).isTrue();
-        fails(409, () -> service.update(ACTOR, SCOPE, command(pending, QrzSettingsModels.Method.WEB, keepXml(), keepWeb())).block());
-        fails(409, () -> service.lookup(ACTOR, SCOPE, new QrzSettingsModels.Query("AA1AA")).block());
-        String event = stored().getPendingAudit().id();
+        fails(503, () -> service.updateWebSession(ALICE, new QrzSettingsModels.WebUpdate(first.version(),
+            first.businessRevision(), QrzSettingsModels.WebAction.CLEAR, null, null, null)).block());
+        assertThat(service.webSession(ALICE).block().auditPending()).isTrue();
+        assertThat(secrets).hasSize(3);
         successfulAudit();
-        assertThat(service.retryAudit(ACTOR, SCOPE).block().auditPending()).isFalse();
+        var recovered = service.retryWebAudit(ALICE).block();
+        assertThat(recovered.auditPending()).isFalse();
+        assertThat(recovered.webConfigured()).isFalse();
+        assertThat(service.webSession(BOB).block()).isEqualTo(other);
+        assertThat(service.get(ADMIN).block().xmlConfigured()).isTrue();
         assertThat(secrets).hasSize(2);
-        assertThat(events).containsOnlyKeys(event);
     }
 
     @Test
-    void failedSecretCleanupRemainsRetryableAndDoesNotReactivateClearedReference() {
-        var created = saveBoth(service.get(ACTOR, SCOPE).block());
-        when(client.delete(any(Secret.class))).thenReturn(Mono.error(new IllegalStateException("delete unavailable")));
-        fails(503, () -> service.update(ACTOR, SCOPE, command(created, QrzSettingsModels.Method.XML, keepXml(),
-            new QrzSettingsModels.WebChange(QrzSettingsModels.Action.CLEAR, null))).block());
-        var pending = service.get(ACTOR, SCOPE).block();
-        assertThat(pending.webConfigured()).isFalse();
-        assertThat(pending.auditPending()).isTrue();
-        assertThat(stored().getRetiredCredentialRefs()).hasSize(1);
-    }
-
-    @Test
-    void backupProjectionCannotReconnectResidualSecretsAndPreservesOrdinarySelection() {
-        var created = saveBoth(service.get(ACTOR, SCOPE).block());
-        service.update(ACTOR, SCOPE, command(created, QrzSettingsModels.Method.WEB, keepXml(), keepWeb())).block();
-        var restored = stored();
-        restored.clearCredentialReferences();
-        settings.put(restored.getMetadata().getName(), restored);
-        var view = service.get(ACTOR, SCOPE).block();
-        assertThat(view.method()).isEqualTo(QrzSettingsModels.Method.WEB);
-        assertThat(view.xmlConfigured()).isFalse();
-        assertThat(view.webConfigured()).isFalse();
-        assertThat(secrets).hasSize(2);
-        when(web.lookup(eq("AA1AA"), any())).thenAnswer(invocation -> {
-            QrzCredentials.Credential credential = invocation.getArgument(1);
-            assertThat(credential.reference).isNull();
-            assertThat(credential.value).isNull();
-            return Mono.just(candidates());
-        });
-        assertThat(service.lookup(ACTOR, SCOPE, new QrzSettingsModels.Query("AA1AA")).block().method())
-            .isEqualTo(QrzSettingsModels.Method.WEB);
-    }
-
-    @Test
-    void onlySelectedMethodIsCalledAndFailureNeverFallsBack() {
-        var created = saveBoth(service.get(ACTOR, SCOPE).block());
-        when(xml.lookup(eq("AA1AA"), any())).thenReturn(Mono.error(new ResponseStatusException(HttpStatus.BAD_GATEWAY, "refused")));
-        fails(502, () -> service.lookup(ACTOR, SCOPE, new QrzSettingsModels.Query("aa1aa")).block());
-        verify(web, never()).lookup(anyString(), any());
-        service.update(ACTOR, SCOPE, command(created, QrzSettingsModels.Method.WEB, keepXml(), keepWeb())).block();
-        when(web.lookup(eq("AA1AA"), any())).thenReturn(Mono.just(candidates()));
-        var result = service.lookup(ACTOR, SCOPE, new QrzSettingsModels.Query("AA1AA")).block();
-        assertThat(result.method()).isEqualTo(QrzSettingsModels.Method.WEB);
-        assertThat(result.candidates().candidates()).isEmpty();
-    }
-
-    @Test
-    void permissionAndRevisionAreRecheckedAfterNetworkCompletion() {
-        var created = saveBoth(service.get(ACTOR, SCOPE).block());
+    void modeChangesOrAccessRevocationDuringLookupDiscardTheRemoteResult() {
+        var saved = saveXml(service.get(ADMIN).block());
+        saveCookie(ALICE, "session=own");
         var remote = Sinks.<QrzEmailCandidates>one();
         when(xml.lookup(eq("AA1AA"), any())).thenReturn(remote.asMono());
-        var result = service.lookup(ACTOR, SCOPE, new QrzSettingsModels.Query("AA1AA")).toFuture();
-        service.update(ACTOR, SCOPE, command(created, QrzSettingsModels.Method.WEB, keepXml(), keepWeb())).block();
+        var query = new QrzSettingsModels.Query("AA1AA");
+        var inFlight = service.lookup(ALICE, query).toFuture();
+        service.update(ADMIN, new QrzSettingsModels.Update(saved.version(), saved.businessRevision(), WEB, keepXml())).block();
         remote.tryEmitValue(candidates());
-        assertThatThrownBy(result::join).hasCauseInstanceOf(ResponseStatusException.class).hasMessageContaining("配置已改变");
+        assertThatThrownBy(inFlight::join).hasCauseInstanceOf(ResponseStatusException.class).hasMessageContaining("QRZ 设置已变化");
         when(web.lookup(eq("AA1AA"), any())).thenAnswer(invocation -> {
-            when(callsigns.requireOperation(ACTOR, SCOPE, PermissionNode.P03))
-                .thenReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "revoked")));
+            when(access.actorFor(ALICE.username())).thenReturn(Mono.just(new Actor(ALICE.username(), false, false, false)));
             return Mono.just(candidates());
         });
-        fails(403, () -> service.lookup(ACTOR, SCOPE, new QrzSettingsModels.Query("AA1AA")).block());
+        fails(403, () -> service.lookup(ALICE, query).block());
     }
 
     @Test
-    void serviceRejectsOtherScopesBeforeReadingSecrets() {
-        when(callsigns.requireOperation(ACTOR, "instance-b", PermissionNode.P03))
-            .thenReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "different scope")));
-        fails(403, () -> service.get(ACTOR, "instance-b").block());
-        assertThat(secrets).isEmpty();
-    }
-
-    @Test
-    void missingStoredWebSecretNeverFallsBackToAnonymousAndXmlRequiresCredentials() {
-        fails(409, () -> service.lookup(ACTOR, SCOPE, new QrzSettingsModels.Query("AA1AA")).block());
-        var created = saveBoth(service.get(ACTOR, SCOPE).block());
-        service.update(ACTOR, SCOPE, command(created, QrzSettingsModels.Method.WEB, keepXml(), keepWeb())).block();
-        secrets.remove(stored().getSpec().webCredentialRef());
-        fails(409, () -> service.lookup(ACTOR, SCOPE, new QrzSettingsModels.Query("AA1AA")).block());
+    void missingWebSessionNeverUsesXmlOrAnonymousWeb() {
+        saveXml(service.get(ADMIN).block());
+        switchToWeb();
+        fails(409, () -> service.lookup(ALICE, new QrzSettingsModels.Query("AA1AA")).block());
+        verify(xml, never()).lookup(anyString(), any());
         verify(web, never()).lookup(anyString(), any());
     }
 
-    private QrzSettingsModels.View saveBoth(QrzSettingsModels.View view) {
-        return service.update(ACTOR, SCOPE, command(view, QrzSettingsModels.Method.XML,
-            new QrzSettingsModels.XmlChange(QrzSettingsModels.Action.REPLACE, "AA1AA", "never-expose-password"),
-            new QrzSettingsModels.WebChange(QrzSettingsModels.Action.REPLACE, "session=secret-cookie"))).block();
+    private void switchToWeb() {
+        var current = service.get(ADMIN).block();
+        service.update(ADMIN, new QrzSettingsModels.Update(current.version(), current.businessRevision(), WEB, keepXml())).block();
     }
-    private static QrzSettingsModels.Update command(QrzSettingsModels.View view, QrzSettingsModels.Method method,
-                                                     QrzSettingsModels.XmlChange xml, QrzSettingsModels.WebChange web) {
-        return new QrzSettingsModels.Update(view.version(), view.businessRevision(), method, xml, web);
+
+    private QrzSettingsModels.View saveXml(QrzSettingsModels.View view) {
+        return service.update(ADMIN, new QrzSettingsModels.Update(view.version(), view.businessRevision(), XML,
+            new QrzSettingsModels.XmlChange(QrzSettingsModels.Action.REPLACE, "AA1AA", "never-expose-password"))).block();
     }
-    private static QrzSettingsModels.XmlChange keepXml() { return new QrzSettingsModels.XmlChange(QrzSettingsModels.Action.KEEP, null, null); }
-    private static QrzSettingsModels.WebChange keepWeb() { return new QrzSettingsModels.WebChange(QrzSettingsModels.Action.KEEP, null); }
-    private QrzSettings stored() { return copy(settings.get(QrzSettingsService.name(SCOPE)), QrzSettings.class); }
+
+    private QrzSettingsModels.WebView saveCookie(Actor actor, String cookie) {
+        var current = service.webSession(actor).block();
+        return service.updateWebSession(actor, new QrzSettingsModels.WebUpdate(current.version(),
+            current.businessRevision(), QrzSettingsModels.WebAction.COOKIE, null, null, cookie)).block();
+    }
+
+    private static User user(Actor actor, Instant createdAt) {
+        var user = new User();
+        user.setMetadata(RequestIdentity.metadata(actor.username()));
+        user.getMetadata().setCreationTimestamp(createdAt);
+        user.setSpec(new User.UserSpec());
+        return user;
+    }
+
+    private static QrzSettingsModels.XmlChange keepXml() {
+        return new QrzSettingsModels.XmlChange(QrzSettingsModels.Action.KEEP, null, null);
+    }
+
     private static QrzEmailCandidates candidates() { return new QrzEmailCandidates(QrzEmailCandidates.Source.PROVIDED_HTML, List.of(), List.of()); }
     private void successfulAudit() {
         when(audit.append(any())).thenAnswer(invocation -> Mono.fromRunnable(() -> {

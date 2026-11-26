@@ -68,14 +68,18 @@ const context = () => ({
   nativeCsrf: { headerName: 'X-NATIVE-CSRF', token: 'native-token' },
 })
 const settle = () => new Promise((resolve) => setImmediate(resolve))
-function page(fetch: ReturnType<typeof vi.fn>, hash = `#${token}`) {
+function page(fetch: ReturnType<typeof vi.fn>, hash = `#${token}`, allowRegistration = true) {
   const nodes = new Map<string, Element>()
-  for (const match of resource('invitation-registration.html').matchAll(
-    /<([a-z]+)[^>]*\bid="([^"]+)"[^>]*>/g,
-  )) {
+  const html = resource('invitation-registration.html').replace(
+    '{{allowRegistration}}',
+    String(allowRegistration),
+  )
+  for (const match of html.matchAll(/<([a-z]+)[^>]*\bid="([^"]+)"[^>]*>/g)) {
     const value = new Element()
     value.hidden = /\bhidden\b/.test(match[0])
     value.disabled = /\bdisabled\b/.test(match[0])
+    const allowed = match[0].match(/\bdata-allow-registration="([^"]+)"/)?.[1]
+    if (allowed) value.dataset.allowRegistration = allowed
     const href = match[0].match(/\bhref="([^"]+)"/)?.[1]
     if (href) Object.assign(value, { href })
     nodes.set(match[2], value)
@@ -150,8 +154,38 @@ it('格式有误的旧链接不发请求，仍可手动填写邀请码', async (
   await settle()
   expect(fetch).not.toHaveBeenCalled()
   expect(view.element('status').textContent).toContain('链接格式无效')
+  expect(view.element('registration-form').hidden).toBe(false)
+  expect(view.element('normal-registration').hidden).toBe(false)
   expect(view.element('invitation-code').readOnly).toBe(false)
   expect(view.element('registration-fields').hidden).toBe(true)
+})
+
+it.each(['', '#bad', `#${token}`])('站点关闭注册时打开邀请页 %s 直接显示提示', async (hash) => {
+  const fetch = vi.fn()
+  const view = page(fetch, hash, false)
+
+  expect(view.element('status').textContent).toBe('暂不允许注册新用户')
+  expect(view.element('registration-form').hidden).toBe(true)
+  expect(view.element('normal-registration').hidden).toBe(true)
+  expect(view.element('registration-links').hidden).toBe(false)
+  expect(view.element('login')).toHaveProperty('href', '/login')
+  await view.fire('verify-invitation')
+  await view.fire('registration-form', 'submit')
+  expect(fetch).not.toHaveBeenCalled()
+})
+
+it('核对邀请码时发现注册已关闭，会收起注册入口', async () => {
+  const value = context()
+  value.registration.allowRegistration = false
+  const fetch = vi.fn(async (url: string) =>
+    response(url === base + '/session' ? { token: 'self-token' } : value),
+  )
+  const view = page(fetch)
+  await settle()
+
+  expect(view.element('status').textContent).toBe('暂不允许注册新用户')
+  expect(view.element('registration-form').hidden).toBe(true)
+  expect(view.element('normal-registration').hidden).toBe(true)
 })
 
 it('链接带入邀请码，手动换码后须重新核对，呼号统一为显示名称', async () => {
@@ -355,13 +389,13 @@ it('注册成功后用立即登录替换页脚，10 秒后跳转到登录页', a
   expect(view.replaceLocation).toHaveBeenCalledExactlyOnceWith('/login')
 })
 
-it('刷新带原命令的链接只核对，不加载新注册表单或重调signup', async () => {
+it.each([true, false])('注册开关为 %s 时仍能核对原请求，且不会重调 signup', async (allowed) => {
   const fetch = fetchWith(
     async () => response({}),
     async () =>
       response({ requestId, state: 'COMPLETED', userCreated: true, currentAccountMatches: false }),
   )
-  const view = page(fetch, `#${token}.${requestId}`)
+  const view = page(fetch, `#${token}.${requestId}`, allowed)
   await settle()
   expect(fetch.mock.calls.map(([url]) => url)).toEqual([base + '/session', base + '/status'])
   expect(view.element('status').textContent).toContain('历史记录已完成')

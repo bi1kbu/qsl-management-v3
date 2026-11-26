@@ -67,8 +67,7 @@ public record QsoQuery(LocalDate from, LocalDate to, String activityId, String b
     }
 
     ListOptions options(String callsignId, boolean deleted, Set<String> excludedIds) {
-        var options = ListOptions.builder().andQuery(equal("spec.callsignId", callsignId))
-            .andQuery(equal("deleted", Boolean.toString(deleted)));
+        var options = scopeOptions(callsignId, deleted);
         if (!excludedIds.isEmpty()) { options.andQuery(not(in("metadata.name", Set.copyOf(excludedIds)))); }
         if (from != null || to != null) {
             options.andQuery(between("qsoDate", from == null ? "0001-01-01" : from.toString(), true,
@@ -82,6 +81,11 @@ public record QsoQuery(LocalDate from, LocalDate to, String activityId, String b
             options.andQuery(or(contains("call", keyword), contains("mode", keyword), contains("band", keyword)));
         }
         return options.build();
+    }
+
+    static ListOptions.ListOptionsBuilder scopeOptions(String callsignId, boolean deleted) {
+        return ListOptions.builder().andQuery(equal("spec.callsignId", callsignId))
+            .andQuery(equal("deleted", Boolean.toString(deleted)));
     }
 
     static Sort sort() {

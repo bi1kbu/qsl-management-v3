@@ -15,6 +15,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import org.springframework.core.env.Environment;
 import org.springframework.core.io.buffer.DataBuffer;
@@ -55,7 +56,7 @@ public class EqslImages {
     }
 
     /** Caller holds EqslOperations across upload and the subsequent business reference write. */
-    public Mono<EqslCard.Png> save(Actor actor, String name, byte[] renderedPng) {
+    public Mono<EqslCard.Png> save(Actor actor, String name, EqslCard.QsoSnapshot qso, byte[] renderedPng) {
         if (name == null || !name.matches("eqsl-png-[a-f0-9-]{36}") || actor == null || actor.username() == null) {
             return Mono.error(new IllegalArgumentException("电子卡图片保存上下文无效"));
         }
@@ -73,16 +74,32 @@ public class EqslImages {
                 return Mono.error(conflict("电子卡图片附件编号已被其他内容占用"));
             }
             return reference(existing, digest, bytes.length).flatMap(png -> read(png).thenReturn(png));
-        }).switchIfEmpty(Mono.defer(() -> options().flatMap(options -> localPolicy(options.policyName())
-            .then(operations.write(attachments.upload(actor.username(), options.policyName(), options.groupName(),
-                new PngPart(name + ".png", bytes), attachment -> {
-                    attachment.getMetadata().setName(name);
-                    var annotations = attachment.getMetadata().getAnnotations() == null ? new HashMap<String, String>()
-                        : new HashMap<>(attachment.getMetadata().getAnnotations());
-                    annotations.put(MARKER_KEY, MARKER); annotations.put(HASH_KEY, digest);
-                    attachment.getMetadata().setAnnotations(annotations);
-                })))
-            .flatMap(saved -> reference(saved, digest, bytes.length)))));
+        }).switchIfEmpty(Mono.defer(() -> {
+            String fileName = fileName(qso);
+            return options().flatMap(options -> localPolicy(options.policyName())
+                .then(operations.write(attachments.upload(actor.username(), options.policyName(), options.groupName(),
+                    new PngPart(fileName, bytes), attachment -> {
+                        attachment.getMetadata().setName(name);
+                        attachment.getSpec().setDisplayName(fileName);
+                        var annotations = attachment.getMetadata().getAnnotations() == null ? new HashMap<String, String>()
+                            : new HashMap<>(attachment.getMetadata().getAnnotations());
+                        annotations.put(MARKER_KEY, MARKER); annotations.put(HASH_KEY, digest);
+                        attachment.getMetadata().setAnnotations(annotations);
+                    })))
+                .flatMap(saved -> reference(saved, digest, bytes.length)));
+        }));
+    }
+
+    public static String fileName(EqslCard.QsoSnapshot qso) {
+        var data = qso.data();
+        String recipient = data.callSubject() == null || data.callSubject().isBlank() ? data.call() : data.callSubject();
+        return fileNameCallsign(recipient) + "-" + fileNameCallsign(data.stationCallsign()) + "-eQSL.png";
+    }
+
+    private static String fileNameCallsign(String callsign) {
+        int suffix = callsign.indexOf('/');
+        String subject = suffix < 0 ? callsign : callsign.substring(0, suffix);
+        return subject.strip().toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9_-]", "_");
     }
 
     public Mono<byte[]> read(EqslCard.Png png) {

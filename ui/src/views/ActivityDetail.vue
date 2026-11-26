@@ -356,13 +356,13 @@ function state() {
                 v-model="form.startsAt"
                 label="开始时间（UTC）"
                 help="选填。"
-                :minute-precision="creating"
+                minute-precision
               />
               <UtcDateTimePicker
                 v-model="form.endsAt"
                 label="结束时间（UTC）"
                 help="未知时间留空。"
-                :minute-precision="creating"
+                minute-precision
               />
             </div>
             <div class="qsl-space-y-2">

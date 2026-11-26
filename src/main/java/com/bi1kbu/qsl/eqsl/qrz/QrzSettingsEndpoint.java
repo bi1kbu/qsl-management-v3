@@ -22,22 +22,27 @@ public class QrzSettingsEndpoint implements CustomEndpoint {
     public QrzSettingsEndpoint(AccessControl access, QrzSettingsService service) { this.access = access; this.service = service; }
     @Override public GroupVersion groupVersion() { return new GroupVersion("console.api.qsl.halo.run", "v1alpha1"); }
     @Override public RouterFunction<ServerResponse> endpoint() {
-        String path = "/instances/{callsignId}/eqsl-qrz-settings";
+        String path = "/qrz-settings";
+        String session = "/qrz-web-session";
         return RouterFunctions.route()
-            .GET(path, request -> access.currentActor().flatMap(actor -> service.get(actor, scope(request))).flatMap(QrzSettingsEndpoint::json))
+            .GET(path, request -> access.currentActor().flatMap(service::get).flatMap(QrzSettingsEndpoint::json))
             .PUT(path, request -> access.currentActor().flatMap(actor -> body(request, QrzSettingsModels.Update.class)
-                .flatMap(input -> service.update(actor, scope(request), input))).flatMap(QrzSettingsEndpoint::json))
-            .POST(path + "/retry-audit", request -> access.currentActor().flatMap(actor -> service.retryAudit(actor, scope(request)))
+                .flatMap(input -> service.update(actor, input))).flatMap(QrzSettingsEndpoint::json))
+            .POST(path + "/retry-audit", request -> access.currentActor().flatMap(service::retryAudit)
                 .flatMap(QrzSettingsEndpoint::json))
-            .POST("/instances/{callsignId}/eqsl-email-candidates", request -> access.currentActor()
-                .flatMap(actor -> body(request, QrzSettingsModels.Query.class).flatMap(input -> service.lookup(actor, scope(request), input)))
+            .GET(session, request -> access.currentActor().flatMap(service::webSession).flatMap(QrzSettingsEndpoint::json))
+            .PUT(session, request -> access.currentActor().flatMap(actor -> body(request, QrzSettingsModels.WebUpdate.class)
+                .flatMap(input -> service.updateWebSession(actor, input))).flatMap(QrzSettingsEndpoint::json))
+            .POST("/qrz-web-session-retry-audit", request -> access.currentActor().flatMap(service::retryWebAudit)
+                .flatMap(QrzSettingsEndpoint::json))
+            .POST("/qrz-email-candidates", request -> access.currentActor()
+                .flatMap(actor -> body(request, QrzSettingsModels.Query.class).flatMap(input -> service.lookup(actor, input)))
                 .flatMap(QrzSettingsEndpoint::json))
             .filter((request, next) -> Mono.defer(() -> next.handle(request)).onErrorResume(ResponseStatusException.class,
                 error -> ServerResponse.status(error.getStatusCode()).contentType(MediaType.APPLICATION_JSON)
                     .header("Cache-Control", "no-store").bodyValue(new ApiModels.Error(error.getStatusCode().value(), error.getReason()))))
             .build();
     }
-    private static String scope(ServerRequest request) { return request.pathVariable("callsignId"); }
     private static <T> Mono<T> body(ServerRequest request, Class<T> type) {
         return request.bodyToMono(type).onErrorMap(ServerWebInputException.class,
             error -> InputText.invalid("请求内容格式无效，请核对字段类型"))

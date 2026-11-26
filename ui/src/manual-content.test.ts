@@ -10,6 +10,10 @@ const licensesSource = readFileSync(
   new URL('../../docs/operations/open-source-licenses.md', import.meta.url),
   'utf8',
 )
+const quickStart = readFileSync(
+  new URL('../../docs/operations/user-guide.md', import.meta.url),
+  'utf8',
+)
 
 describe('bundled workflow manual', () => {
   it('includes every scenario once and keeps all chapter links usable', () => {
@@ -18,15 +22,16 @@ describe('bundled workflow manual', () => {
     const html = chapters.map((chapter) => chapter.html).join('\n')
     expect(chapters).toHaveLength(19)
     expect(allChapters).toHaveLength(20)
-    expect(new Set(allChapters.map((chapter) => chapter.id)).size).toBe(allChapters.length)
+    const ids = allChapters.flatMap((chapter) => [chapter.id, ...chapter.sectionIds])
+    expect(new Set(ids).size).toBe(ids.length)
     const scenarios = [...source.matchAll(/^### (\d+\.\d+ .+)$/gm)].map((match) => match[1])
-    expect(scenarios).toHaveLength(57)
-    for (const scenario of scenarios) expect(html.split(`<h3>${scenario}</h3>`)).toHaveLength(2)
+    expect(scenarios).toHaveLength(59)
+    for (const scenario of scenarios) expect(html.split(`>${scenario}</h3>`)).toHaveLength(2)
     for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
-      expect(allChapters.some((chapter) => `#${chapter.id}` === decodeURIComponent(href))).toBe(
-        true,
-      )
+      expect(ids, href).toContain(decodeURIComponent(href).slice(1))
     }
+    for (const [, hash] of quickStart.matchAll(/\]\(workflow-manual\.md#([^\)]+)\)/g))
+      expect(ids).toContain(hash)
     expect(html).not.toContain('文档维护依据')
     expect(html).not.toContain('待用户确认')
     expect(html).toContain('<table>')
@@ -36,7 +41,9 @@ describe('bundled workflow manual', () => {
   it('从快速索引可找到认领审核邮箱的设置说明', () => {
     const chapters = readManual(source)
     const chapter = chapters.find((item) => item.id === '18-维护本人的呼号档案与邀请注册')
-    expect(chapters[0].html).toContain(`<a href="#${encodeURI(chapter!.id)}">设置审核收件邮箱</a>`)
+    const sectionId = '184-设置呼号认领的审核邮箱'
+    expect(chapter?.sectionIds).toContain(sectionId)
+    expect(chapters[0].html).toContain(`<a href="#${encodeURI(sectionId)}">设置审核收件邮箱</a>`)
     for (const label of [
       '18.4 设置呼号认领的审核邮箱',
       '超级管理员',
@@ -46,6 +53,19 @@ describe('bundled workflow manual', () => {
       '保存审核邮箱',
     ]) {
       expect(chapter?.html).toContain(label)
+    }
+  })
+
+  it('用同一流程解释邀请认领与电子卡操作，并集中说明删除后的管理动作', () => {
+    const chapters = readManual(source)
+    const management = chapters.find((chapter) => chapter.id === '12-管理核查与备份恢复')!
+    expect(management.sectionIds).toContain('126-查阅与恢复已删除记录')
+    expect(management.html).toContain('已删除的通联、卡片、卡款和收到的实物记录无法撤销删除')
+    for (const text of [source, quickStart]) {
+      expect(text).not.toMatch(/软删除|软删|对方不能自行提交申请|一次确认开始连续制卡发送/)
+      expect(text).toContain('已完成认领')
+      expect(text).toContain('生成待确认制卡任务')
+      expect(text).toContain('生成待确认发卡任务')
     }
   })
 

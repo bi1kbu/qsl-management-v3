@@ -6,9 +6,10 @@ import { eqslQrzApi, type EqslEmailCandidates } from '../eqsl-qrz-api'
 import { useScopedRequest } from '../use-scoped-request'
 import RequestState from './RequestState.vue'
 const props = defineProps<{
-  callsignId: string
+  method?: 'XML' | 'WEB'
   callsign: string | null
   modelValue: string
+  label?: string
   disabled?: boolean
 }>()
 const emit = defineEmits<{
@@ -16,13 +17,22 @@ const emit = defineEmits<{
   'access-denied': [failure: RequestFailure]
 }>()
 const result = useScopedRequest<EqslEmailCandidates>()
-watch([() => props.callsignId, () => props.callsign], result.clear, { flush: 'sync' })
+const evidenceLocationLabels = {
+  XML_EMAIL_FIELD: 'XML 邮箱字段',
+  HTML_MAILTO: '邮箱链接',
+  HTML_VISIBLE_TEXT: '可见文字',
+  HTML_QRZ_QMAIL: 'QRZ 档案邮箱',
+}
+watch([() => props.method, () => props.callsign, () => props.disabled], result.clear, {
+  flush: 'sync',
+})
 watch(result.failure, (failure) => {
   if (failure?.forbidden) emit('access-denied', failure)
 })
 async function lookup() {
-  if (props.disabled || !props.callsign || result.loading.value) return
-  await result.run(() => eqslQrzApi.candidates(props.callsignId, props.callsign!))
+  const callsign = props.callsign?.trim()
+  if (props.disabled || !callsign || result.loading.value) return
+  await result.run(() => eqslQrzApi.candidates(callsign))
 }
 </script>
 <template>
@@ -31,7 +41,7 @@ async function lookup() {
       <FormKit
         :model-value="modelValue"
         type="email"
-        label="收件邮箱"
+        :label="label ?? '收件邮箱'"
         :disabled="disabled"
         @update:model-value="(value: unknown) => emit('update:modelValue', String(value || ''))"
       />
@@ -43,17 +53,25 @@ async function lookup() {
     <div v-if="result.data.value" class="qsl-space-y-2">
       <p class="qsl-text-xs qsl-text-gray-500">
         {{ result.data.value.callsign }} ·
-        {{
-          result.data.value.method === 'XML' ? '官方 XML' : '网页内容'
-        }}，请根据原文自行选定收件邮箱。
+        {{ result.data.value.method === 'XML' ? '官方 XML' : '网页内容' }}，请核对原文后选用邮箱。
       </p>
       <VAlert
         v-if="!result.data.value.candidates.candidates.length"
         :closable="false"
         type="info"
-        title="该来源内容未列出邮箱"
+        title="未自动读取到邮箱"
         description="可人工核实并输入收件邮箱。"
-      />
+      >
+        <template v-if="result.data.value.method === 'WEB'" #actions>
+          <a
+            :href="`https://www.qrz.com/db/${encodeURIComponent(result.data.value.callsign)}`"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="qsl-text-sm qsl-text-blue-700 hover:qsl-underline"
+            >打开 QRZ 档案</a
+          >
+        </template>
+      </VAlert>
       <p
         v-for="(notice, index) in result.data.value.candidates.notices"
         :key="index"
@@ -77,16 +95,7 @@ async function lookup() {
           :key="index"
           class="qsl-text-xs qsl-text-gray-600"
         >
-          <p>
-            {{
-              evidence.section ||
-              (evidence.location === 'XML_EMAIL_FIELD'
-                ? 'XML 邮箱字段'
-                : evidence.location === 'HTML_MAILTO'
-                  ? '邮箱链接'
-                  : '可见文字')
-            }}
-          </p>
+          <p>{{ evidence.section || evidenceLocationLabels[evidence.location] }}</p>
           <p class="qsl-whitespace-pre-wrap qsl-break-words">{{ evidence.originalValue }}</p>
           <p class="qsl-whitespace-pre-wrap qsl-break-words">{{ evidence.context }}</p>
         </div>

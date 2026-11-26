@@ -3,6 +3,7 @@ package com.bi1kbu.qsl.importlog;
 import com.bi1kbu.qsl.adif.AdifDocument;
 import com.bi1kbu.qsl.adif.AdifParser;
 import com.bi1kbu.qsl.audit.AuditEvent;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.List;
 import run.halo.app.extension.AbstractExtension;
@@ -30,8 +31,9 @@ public class ImportBatch extends AbstractExtension {
     private List<AdifDocument.Definition> definitions = List.of();
     private AuditEvent pendingAudit;
 
-    public enum State { DRAFT, PREPARING, RUNNING, PAUSED, COMPLETED }
-    public record Spec(String callsignId, String attachmentName, String sha256, String filename,
+    public enum State { UPLOADING, DRAFT, PREPARING, RUNNING, PAUSED, COMPLETED }
+    public record Spec(String callsignId,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) String attachmentName, String sha256, String filename,
                        String createdBy, Instant createdAt) { }
     public Spec getSpec() { return spec; }
     public void setSpec(Spec value) { spec = value; }

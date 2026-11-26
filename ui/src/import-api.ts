@@ -125,7 +125,7 @@ export interface ImportBatch {
   callsignId: string
   filename: string
   sha256: string
-  attachmentName: string
+  attachmentName?: string | null
   format: ImportFormat | null
   state: string
   reason: string | null

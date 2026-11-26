@@ -2,6 +2,7 @@ package com.bi1kbu.qsl.api;
 
 import com.bi1kbu.qsl.reference.EquipmentModel;
 import com.bi1kbu.qsl.reference.EquipmentService;
+import com.bi1kbu.qsl.reference.ProfileContactFollowUps;
 import com.bi1kbu.qsl.reference.ReferenceModels;
 import com.bi1kbu.qsl.reference.ReferenceService;
 import com.bi1kbu.qsl.reference.SharedProfile;
@@ -26,13 +27,15 @@ public class ReferenceEndpoint implements CustomEndpoint {
     private final AccessControl access;
     private final EquipmentService equipment;
     private final SharedProfileService profiles;
+    private final ProfileContactFollowUps followUps;
     private final ReferenceService references;
 
     public ReferenceEndpoint(AccessControl access, EquipmentService equipment,
-                             SharedProfileService profiles, ReferenceService references) {
+                             SharedProfileService profiles, ReferenceService references, ProfileContactFollowUps followUps) {
         this.access = access;
         this.equipment = equipment;
         this.profiles = profiles;
+        this.followUps = followUps;
         this.references = references;
     }
 
@@ -56,6 +59,10 @@ public class ReferenceEndpoint implements CustomEndpoint {
                 .flatMap(actor -> profiles.lookup(actor, request.queryParam("subject")
                     .filter(value -> !value.isBlank())
                     .orElseThrow(() -> InputText.invalid("subject 不能为空"))))
+                .flatMap(value -> json(HttpStatus.OK, value)))
+            .GET("/shared-profiles/contact-follow-ups", request -> access.currentActor()
+                .flatMap(actor -> followUps.list(actor, query(request),
+                    number(request, "page", 1), number(request, "size", 20)))
                 .flatMap(value -> json(HttpStatus.OK, value)))
             .GET("/shared-profiles/{id}", request -> access.currentActor()
                 .flatMap(actor -> profiles.get(actor, id(request)))

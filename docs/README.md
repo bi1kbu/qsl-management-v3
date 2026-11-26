@@ -1,5 +1,15 @@
 # QSL Management System 3.0.0 文档导航
 
+2026-11-27 [QRZ 凭据与发卡邮箱](design/fut-06-eqsl.md#qrz凭据与发卡邮箱2026-11-27确认)已实现。超级管理员在团队管理统一选择读取方式，操作员在呼号档案配置个人网页会话，电子卡发卡带入档案联系邮箱。见[8098 核验](delivery/fut-06-workflow-verification.md#2026-11-27-qrz凭据与发卡邮箱)。
+
+2026-11-26 邀请注册页打开时读取 Halo 注册开关，关闭时显示「暂不允许注册新用户」。见[邀请注册设计](design/fut-10-self-service-callsign-profile.md#4-当前实施边界)。
+
+2026-11-26 用户确认呼号档案新建页增加[缺邮箱的呼号待办](design/m2-03-shared-reference-data.md#缺邮箱的呼号待办2026-11-26)，汇总当前账号可读的通联。QRZ 查询采用次日确认的全站读取方式。
+
+2026-11-26 新增未来计划。实时录入时可暂记多个完整或部分呼号，从历史相似呼号或原样输入中点击回填「对方呼号」。见[FUT-11 堆叠模式](delivery/future-feature-backlog.md#fut-11堆叠模式)。
+
+2026-11-26：[实际ADI上传415核验](delivery/m3-02-file-type-verification.md)已在8098复现“无限制”仍拒绝文件的行为；临时清空限制后34条预览全部有效。原策略已恢复，测试附件已删除，未确认导入，产品兼容修复尚未实施。
+
 2026-11-26 用户要求活动起止时间及其他日期时间表单使用选择控件。新建活动按 UTC 选到分钟，通联等字段保留可选秒数。见[日期和时间选择控件](design/time-conventions.md#日期和时间选择控件2026-11-26确认)。
 
 2026-11-26 用户确认[活动呼号与后缀相邻显示](design/m2-04-activities-and-bureaus.md#活动呼号后缀呈现2026-11-26确认)，后缀改为普通下拉，保留无后缀及自定义输入。
@@ -102,6 +112,8 @@
 2026-11-04用户确认仅修插件：[菜单导航加载条修复](delivery/rc-navigation-loading-verification.md)调整当前呼号的地址衔接，原导航完成后再补参；保持官方Halo、原菜单/URL/权限和历史行为。原始问题见[诊断](delivery/rc-navigation-loading-diagnosis.md)，普通预览为`3.0.0-rc.11`。
 
 2026-11-04手册调整：[完整使用手册](operations/workflow-manual.md)面向实际操作人员，按入口、步骤、结果和提醒说明流程；工程与验收信息移出用户正文。[快速入门](operations/user-guide.md)同步简化。预览`3.0.0-rc.9`的实际检查见[改写记录](delivery/rc-user-manual-verification.md)。
+
+2026-11-26 用户确认手册按办理任务整理索引，统一使用“删除”，将查阅删除记录和恢复方法集中到管理章节。同步[完整手册](operations/workflow-manual.md)和[快速入门](operations/user-guide.md)中的邀请注册、访客申请及电子卡制卡与发卡步骤。
 
 2026-11-04新增未来计划：[后续功能待办](delivery/future-feature-backlog.md)记录场景邮件模板与自动发送控制、Halo手动模板/自定义发信、QRZ.com的大模型地址及询址分析、Buro支持标记、国家/地区获取与卡片局关联、根据QSO和QRZ邮箱自动发送eQSL卡片邮件、2.0→3.0专用数据迁移入口，以及与2.0版视觉完全一致的前台线上换卡/申请QSO卡片页面，共八项，均待规划、未开发、未排期。
 

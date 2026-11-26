@@ -85,8 +85,8 @@ class EqslSendWorkerTest extends EqslSendFixture {
         gateway.unavailable = true;
         byte[] rendered = {4, 5, 6};
         var png = new EqslCard.Png(new CardImage("public-png", "/upload/public.png"), "a".repeat(64), rendered.length);
-        when(images.save(eq(actor), anyString(), any(byte[].class))).thenAnswer(call -> {
-            assertThat((byte[]) call.getArgument(2)).containsExactly(rendered);
+        when(images.save(eq(actor), anyString(), eq(build.getSpec().plan().getFirst().qso()), any(byte[].class))).thenAnswer(call -> {
+            assertThat((byte[]) call.getArgument(3)).containsExactly(rendered);
             return Mono.just(png);
         });
         when(cards.commitNew(eq(actor), eq("scope"), anyString(), any(EqslCard.Snapshot.class))).thenAnswer(call -> {
@@ -115,6 +115,7 @@ class EqslSendWorkerTest extends EqslSendFixture {
         gateway.unavailable = false;
         assertThat(worker.step("send-png").block()).isTrue();
         assertThat(gateway.sent).isEqualTo(1);
+        assertThat(gateway.lastDelivery).hasFieldOrPropertyWithValue("fileName", "BG1TEST-BI1KBU-eQSL.png");
         verify(images).read(png);
         verify(templates).renderSnapshot(any(), any());
         assertThat(store.attempt("send-png", 1).block().getSpec().cardSnapshot()).isEqualTo(snapshot);

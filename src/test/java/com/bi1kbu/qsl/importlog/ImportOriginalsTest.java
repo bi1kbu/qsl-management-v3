@@ -18,29 +18,22 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Map;
-import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.core.io.buffer.DataBufferUtils;
-import org.springframework.core.io.buffer.DefaultDataBufferFactory;
 import org.springframework.core.env.Environment;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.codec.multipart.FilePart;
 import org.springframework.web.server.ResponseStatusException;
-import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import run.halo.app.core.extension.attachment.Attachment;
 import run.halo.app.core.extension.attachment.Constant;
 import run.halo.app.core.extension.attachment.Policy;
 import run.halo.app.core.extension.service.AttachmentService;
-import run.halo.app.extension.ConfigMap;
 import run.halo.app.extension.Metadata;
 import run.halo.app.extension.ReactiveExtensionClient;
-import com.bi1kbu.qsl.security.AccessControl;
 
 class ImportOriginalsTest {
     private static final String ATTACHMENT_NAME = "source-batch-123";
@@ -60,47 +53,6 @@ class ImportOriginalsTest {
         client = mock(ReactiveExtensionClient.class);
         environment = new MockEnvironment().withProperty("halo.work-dir", workDir.toString());
         originals = new ImportOriginals(attachmentService, client, environment);
-    }
-
-    @Test
-    void uploadUsesCurrentUserCenterPolicyAndPreservesTheUploadedPart() {
-        var filePart = mock(FilePart.class);
-        when(filePart.filename()).thenReturn("source.adi");
-        byte[] rawBytes = new byte[] {0, 10, (byte) 0x80, (byte) 0xff, 13};
-        when(filePart.content()).thenReturn(Flux.just(
-            new DefaultDataBufferFactory().wrap(rawBytes)));
-        var attachment = attachment("local/original.adi");
-        var policy = policy("local");
-        when(client.fetch(ConfigMap.class, "system-default"))
-            .thenReturn(Mono.just(configMap(Map.of("attachment",
-                "{\"uc\":{\"policyName\":\"local-policy\",\"groupName\":\"default-group\"}}"))));
-        when(client.fetch(ConfigMap.class, "system"))
-            .thenReturn(Mono.just(configMap(Map.of("attachment",
-                "{\"uc\":{\"groupName\":\"import-source\"}}"))));
-        when(client.get(Policy.class, POLICY_NAME)).thenReturn(Mono.just(policy));
-        when(attachmentService.upload(eq("operator"), eq(POLICY_NAME), eq("import-source"),
-            same(filePart), any()))
-            .thenAnswer(invocation -> {
-                Consumer<Attachment> beforeCreating = invocation.getArgument(4);
-                FilePart forwardedFile = invocation.getArgument(3);
-                return DataBufferUtils.join(forwardedFile.content()).map(buffer -> {
-                    byte[] actualBytes = new byte[buffer.readableByteCount()];
-                    buffer.read(actualBytes);
-                    DataBufferUtils.release(buffer);
-                    assertArrayEquals(rawBytes, actualBytes);
-                    beforeCreating.accept(attachment);
-                    return attachment;
-                });
-            });
-
-        var result = originals.upload(new AccessControl.Actor("operator", false, true, true),
-            filePart, ATTACHMENT_NAME).block();
-
-        assertEquals(ATTACHMENT_NAME, result.getMetadata().getName());
-        assertEquals(ImportOriginals.SOURCE_ATTACHMENT_MARKER,
-            result.getMetadata().getAnnotations().get(ImportOriginals.SOURCE_ATTACHMENT_ANNOTATION));
-        verify(attachmentService).upload(eq("operator"), eq(POLICY_NAME), eq("import-source"),
-            same(filePart), any());
     }
 
     @Test
@@ -224,9 +176,4 @@ class ImportOriginalsTest {
         return policy;
     }
 
-    private static ConfigMap configMap(Map<String, String> data) {
-        var config = new ConfigMap();
-        config.setData(data);
-        return config;
-    }
 }

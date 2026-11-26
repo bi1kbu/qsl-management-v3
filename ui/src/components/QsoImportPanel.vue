@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Toast, VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
-import { computed, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import type { CallsignInstance, RequestFailure } from '../api'
 import { requestFailure } from '../api'
 import ActivityPicker from './ActivityPicker.vue'
@@ -12,6 +12,7 @@ import {
   importApi,
   type ImportBatch,
   type ImportEntries,
+  type ImportEntry,
   type ImportFormat,
   type ImportOriginalInfo,
   type ImportPreview,
@@ -27,6 +28,7 @@ const emit = defineEmits<{
   'open-batch': [id: string]
   'access-denied': [failure: RequestFailure]
   'import-started': []
+  'import-completed': []
 }>()
 const { timeZone } = useTimeDisplay()
 const batchId = computed(() => props.batchId ?? '')
@@ -51,29 +53,39 @@ interface BatchDetail {
   batch: ImportBatch
   preview?: ImportPreview
   entries?: ImportEntries
-  original: ImportOriginalInfo
+  original?: ImportOriginalInfo
 }
 const detailRequest = useScopedRequest<BatchDetail>()
 const list = computed(() => listRequest.data.value)
 const detail = computed(() => detailRequest.data.value)
-const { expandedId, toggle } = useListExpansion(detail)
 const batch = computed(() => detail.value?.batch)
 const preview = computed(() => detail.value?.preview)
 const entries = computed(() => detail.value?.entries)
 const original = computed(() => detail.value?.original)
 const originalBatchId = ref('')
 const page = ref(1)
+const { expandedId, toggle } = useListExpansion(() =>
+  [props.instance.callsignId, batchId.value, page.value, format.value].join(':'),
+)
 const formatBatchId = ref('')
 const busy = ref(false)
+const progressFailure = ref<RequestFailure>()
+let progressTimer: ReturnType<typeof setTimeout> | undefined
+let progressRevision = 0
 defineExpose({ busy })
 const loading = computed(() =>
   batchId.value ? detailRequest.loading.value : listRequest.loading.value,
 )
 const failure = computed(() =>
-  batchId.value ? detailRequest.failure.value : listRequest.failure.value,
+  batchId.value
+    ? (detailRequest.failure.value ?? progressFailure.value)
+    : listRequest.failure.value,
 )
 const error = ref('')
 const isDraft = computed(() => batch.value?.state === 'DRAFT')
+const processing = computed(
+  () => batch.value?.state === 'PREPARING' || batch.value?.state === 'RUNNING',
+)
 const hasGlobalIssues = computed(() => (preview.value?.issues.length ?? 0) > 0)
 const needsMissingAcknowledgement = computed(() => (preview.value?.missingIdentity ?? 0) > 0)
 const canConfirm = computed(
@@ -82,6 +94,7 @@ const canConfirm = computed(
     !!batch.value &&
     isDraft.value &&
     !!preview.value &&
+    preview.value.total > 0 &&
     !hasGlobalIssues.value &&
     ((!sourceLibrary.value.trim() && !sourceIdField.value) ||
       (!!sourceLibrary.value.trim() && !!sourceIdField.value)) &&
@@ -95,9 +108,13 @@ async function loadList() {
 }
 
 async function loadDetail() {
+  cancelProgressRefresh()
+  progressFailure.value = undefined
   const callsignId = props.instance.callsignId
   const id = batchId.value
   if (!id) return
+  const previous = batch.value
+  const currentPage = page.value
   error.value = ''
   const result = await detailRequest.run(async () => {
     const loadedBatch = await importApi.get(callsignId, id)
@@ -105,13 +122,15 @@ async function loadDetail() {
       formatBatchId.value === loadedBatch.id ? format.value : (loadedBatch.format ?? 'ADI')
     const cachedOriginal = originalBatchId.value === loadedBatch.id ? original.value : undefined
     const [originalInfo, previewResult, entriesResult] = await Promise.all([
-      cachedOriginal ?? importApi.original(callsignId, id),
+      loadedBatch.attachmentName
+        ? (cachedOriginal ?? importApi.original(callsignId, id))
+        : undefined,
       loadedBatch.state === 'DRAFT'
-        ? importApi.preview(callsignId, id, selectedFormat, page.value, 20)
+        ? importApi.preview(callsignId, id, selectedFormat, currentPage, 20)
         : Promise.resolve(undefined),
-      loadedBatch.state === 'DRAFT'
+      loadedBatch.state === 'DRAFT' || loadedBatch.state === 'UPLOADING'
         ? Promise.resolve(undefined)
-        : importApi.entries(callsignId, id, page.value, 20),
+        : importApi.entries(callsignId, id, currentPage, 20),
     ])
     return {
       batch: loadedBatch,
@@ -131,7 +150,56 @@ async function loadDetail() {
     formatBatchId.value = result.batch.id
   }
   originalBatchId.value = result.batch.id
+  reportCompletion(previous, result.batch)
+  scheduleProgressRefresh()
 }
+
+function reportCompletion(previous: ImportBatch | undefined, next: ImportBatch) {
+  if (next.state === 'COMPLETED' && (previous?.id !== next.id || previous.state !== 'COMPLETED')) {
+    emit('import-completed')
+  }
+}
+
+function cancelProgressRefresh() {
+  progressRevision++
+  clearTimeout(progressTimer)
+  progressTimer = undefined
+}
+
+function scheduleProgressRefresh() {
+  if (!processing.value) return
+  const revision = progressRevision
+  progressTimer = setTimeout(() => void refreshProgress(revision), 3000)
+}
+
+async function refreshProgress(revision: number) {
+  const previous = detail.value
+  if (!previous || revision !== progressRevision) return
+  const callsignId = props.instance.callsignId
+  const id = batchId.value
+  const currentPage = page.value
+  try {
+    const next = await importApi.get(callsignId, id)
+    if (revision !== progressRevision) return
+    // The results endpoint audits source reads; only reload rows when progress has changed.
+    const changed =
+      next.state !== previous.batch.state ||
+      Object.entries(next.counts).some(([state, count]) => count !== previous.batch.counts[state])
+    const nextEntries = changed
+      ? await importApi.entries(callsignId, id, currentPage, 20)
+      : previous.entries
+    if (revision !== progressRevision) return
+    detailRequest.data.value = { ...previous, batch: next, entries: nextEntries }
+    reportCompletion(previous.batch, next)
+    scheduleProgressRefresh()
+  } catch (cause) {
+    if (revision !== progressRevision) return
+    progressFailure.value = requestFailure(cause)
+    if (progressFailure.value.forbidden) detailRequest.clear()
+  }
+}
+
+onScopeDispose(cancelProgressRefresh)
 
 async function refresh() {
   if (batchId.value) {
@@ -146,6 +214,8 @@ watch(
     const previousCallsignId = previous?.[0]
     const previousBatchId = previous?.[1]
     if (callsignId !== previousCallsignId || currentBatchId !== previousBatchId) {
+      cancelProgressRefresh()
+      progressFailure.value = undefined
       acknowledgeMissingIdentity.value = false
       listRequest.clear()
       detailRequest.clear()
@@ -184,7 +254,7 @@ async function upload() {
     busy.value = true
     error.value = ''
     const created = await importApi.upload(callsignId, file.value, format.value)
-    Toast.success('文件已保存，请核对预览。')
+    Toast.success(created.state === 'DRAFT' ? '请核对导入预览。' : '已打开现有导入批次。')
     if (props.instance.callsignId === callsignId && batchId.value === startingBatchId) {
       file.value = undefined
       emit('open-batch', created.id)
@@ -263,6 +333,7 @@ function stateLabel(value: string) {
   return (
     (
       {
+        UPLOADING: '待重新上传',
         DRAFT: '待核对',
         PREPARING: '准备中',
         RUNNING: '处理中',
@@ -287,6 +358,12 @@ function entryStateLabel(value: string) {
         FAILED: '失败',
       } as Record<string, string>
     )[value] ?? value
+  )
+}
+
+function canReviewEntry(entry: ImportEntry) {
+  return (
+    !progressFailure.value && (entry.decisionPending ? !processing.value : entry.state === 'REVIEW')
   )
 }
 
@@ -413,10 +490,7 @@ async function previewFormat(value: ImportFormat) {
           单个原始文件上限：16 MiB（16,777,216 字节）。
         </p>
         <p class="qsl-mt-3 qsl-text-xs qsl-text-gray-500">
-          格式须按文件实际编码和 ADIF 长度规则选择；不会猜测编码或转换原件字节。
-        </p>
-        <p class="qsl-mt-2 qsl-text-xs qsl-text-gray-500">
-          原件保存为普通 Halo 附件，持有直链即可下载。请在上传前核对文件中是否含有不应公开的资料。
+          请按文件编码和 ADIF 长度规则选择格式。系统会保存解析结果和逐条来源，原始文件请自行留存。
         </p>
       </VCard>
       <VCard title="导入批次" :body-class="['!qsl-p-0']">
@@ -519,6 +593,12 @@ async function previewFormat(value: ImportFormat) {
             title="审计待补记"
             description="批次状态可能尚未完整保存，请刷新核对。"
           />
+          <p
+            v-if="processing && !progressFailure"
+            class="qsl-px-4 qsl-pb-4 qsl-text-sm qsl-text-gray-600"
+          >
+            后台正在导入，处理结果会自动刷新。
+          </p>
           <template #footer>
             <div v-if="original" class="qsl-space-y-2">
               <p class="qsl-text-xs qsl-text-gray-600">
@@ -541,6 +621,9 @@ async function previewFormat(value: ImportFormat) {
               >
               <p v-else class="qsl-text-xs qsl-text-gray-500">当前没有可用的附件链接。</p>
             </div>
+            <p v-else-if="!batch.attachmentName" class="qsl-text-xs qsl-text-gray-500">
+              此批次保存解析后的来源资料。原始文件请在本地查阅。
+            </p>
           </template>
         </VCard>
 
@@ -602,6 +685,7 @@ async function previewFormat(value: ImportFormat) {
               />
               <div class="qsl-grid qsl-grid-cols-1 qsl-gap-3 md:qsl-grid-cols-2">
                 <FormKit
+                  v-if="batch.attachmentName"
                   :model-value="format"
                   type="select"
                   label="按此格式解析原件"
@@ -610,6 +694,9 @@ async function previewFormat(value: ImportFormat) {
                   :delay="0"
                   @update:model-value="previewFormat($event as ImportFormat)"
                 />
+                <div v-else class="qsl-self-center qsl-text-sm">
+                  解析格式：{{ formats.find((item) => item.value === format)?.label }}
+                </div>
                 <FormKit
                   v-model="sourceLabel"
                   type="text"
@@ -764,7 +851,7 @@ async function previewFormat(value: ImportFormat) {
           <VEmpty
             v-if="!entries.items.length"
             title="还没有逐条结果"
-            message="任务可能仍在准备中；刷新状态查看最新结果。"
+            :message="processing ? '后台正在准备条目，稍后会自动显示。' : undefined"
           />
           <ol v-else class="qsl-divide-y qsl-divide-gray-100">
             <li
@@ -777,7 +864,7 @@ async function previewFormat(value: ImportFormat) {
                   >第 {{ entry.number }} 条 · {{ entryStateLabel(entry.state) }}</strong
                 >
                 <VButton
-                  v-if="entry.state === 'REVIEW' || entry.decisionPending"
+                  v-if="canReviewEntry(entry)"
                   size="sm"
                   type="secondary"
                   :route="{

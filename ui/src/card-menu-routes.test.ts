@@ -8,6 +8,7 @@ vi.mock('@halo-dev/components', () => ({ IconBookRead: {}, IconTeam: {} }))
 const routes = plugin.routes!.flatMap((entry) => ('route' in entry ? [entry.route] : []))
 const paper = routes.find((route) => route.name === 'QslCards')!
 const electronic = routes.find((route) => route.name === 'QslEqsl')!
+const team = routes.find((route) => route.name === 'QslTeam')!
 const eyeball = routes.find((route) => route.name === 'QslEyeballSection')!
 const received = routes.find((route) => route.name === 'QslReceivedSection')!
 const placeholder = { render: () => null }
@@ -44,7 +45,6 @@ it('实体卡片和电子卡片是同组一级入口，二级菜单分别归入�
     'QslEqslSend',
     'QslEqslTemplatesSection',
     'QslEqslMailTemplatesSection',
-    'QslEqslQrzSettings',
   ])
 })
 
@@ -94,7 +94,6 @@ it('电子卡旧书签解析到电子分组，保留实例、资源和列表页�
     ['eqsl-send/task-a', 'QslEqslTask'],
     ['eqsl-templates/new', 'QslEqslTemplateCreate'],
     ['eqsl-mail-templates/template-a', 'QslEqslMailTemplateEdit'],
-    ['eqsl-qrz-settings', 'QslEqslQrzSettings'],
   ]) {
     await router.push(`/qsl-cards/${path}?callsignId=radio-a`)
     const resolved = router.currentRoute.value
@@ -106,4 +105,20 @@ it('电子卡旧书签解析到电子分组，保留实例、资源和列表页�
   await router.push('/qsl-cards/records?deliveryForm=ELECTRONIC&callsignId=radio-a&page=2')
   expect(router.currentRoute.value.fullPath).toBe('/qsl-eqsl/records?callsignId=radio-a&page=2')
   expect(router.resolve('/qsl-cards/records?callsignId=radio-a').name).toBe('QslCardRecords')
+})
+
+it('QRZ 设置归团队管理，电子卡旧地址可跳转', async () => {
+  const route = team.children?.find((child) => child.name === 'QslQrzSettings')
+  expect(route?.meta).toMatchObject({
+    permissions: ['plugin:qsl-management:site-governance'],
+    menu: { name: 'QRZ邮箱查询设置' },
+  })
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [paper, electronic, team].map(withoutViews),
+  })
+  for (const path of ['/qsl-cards/eqsl-qrz-settings', '/qsl-eqsl/qrz-settings']) {
+    await router.push(path)
+    expect(router.currentRoute.value.path).toBe('/qsl-team/qrz-settings')
+  }
 })

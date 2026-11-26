@@ -66,6 +66,7 @@ class ImportServiceTest {
     private final ImportOperations operations = new ImportOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final Actor alice = new Actor("alice", false, true, true);
     private final Map<String, ImportBatch> batches = new HashMap<>();
+    private final Map<String, ImportEntry> uploadedEntries = new HashMap<>();
     private final CallsignInstance instance = instance();
     private ImportService service;
 
@@ -105,50 +106,152 @@ class ImportServiceTest {
     }
 
     @Test
-    void repeatedUploadOfIdenticalSourceReusesTheBatchAndAttachment() {
+    void uploadPersistsSourceRowsForPreviewAndReusesTheBatchOnRepeatedUpload() {
+        stubUploadedEntries();
         FilePart file = filePart("contacts.adi", SAMPLE_ADI);
         String hash = ImportFiles.sha256(SAMPLE_ADI);
-        String expectedId = ImportFiles.name("import", CALLSIGN_ID + ":" + hash);
-        String attachmentName = ImportFiles.name("qsl-source", CALLSIGN_ID + ":" + hash);
-        when(originals.info(attachmentName)).thenReturn(Mono.just(
-            new ImportOriginals.OriginalInfo(attachmentName, false, false, null, null)));
-        when(originals.upload(eq(alice), any(FilePart.class), eq(attachmentName)))
-            .thenReturn(Mono.just(new run.halo.app.core.extension.attachment.Attachment()));
 
         var first = service.upload(alice, CALLSIGN_ID, file, AdifParser.Format.ADI).block();
-        var second = service.upload(alice, CALLSIGN_ID, file, AdifParser.Format.ADI).block();
+        var preview = service.preview(alice, CALLSIGN_ID, first.id(), AdifParser.Format.ADI, 1, 20).block();
+        var second = service.upload(alice, CALLSIGN_ID, file, AdifParser.Format.ADI_UTF8).block();
 
-        assertThat(first.id()).isEqualTo(expectedId);
-        assertThat(second.id()).isEqualTo(expectedId);
-        assertThat(batches).hasSize(1);
-        assertThat(batches.get(expectedId).getSpec().attachmentName()).isEqualTo(attachmentName);
+        assertThat(first.id()).isEqualTo(ImportFiles.name("import", CALLSIGN_ID + ":" + hash));
+        assertThat(second.id()).isEqualTo(first.id());
+        assertThat(second.format()).isEqualTo(AdifParser.Format.ADI);
+        assertThat(first.attachmentName()).isNull();
+        assertThat(first.state()).isEqualTo("DRAFT");
+        assertThat(preview.items()).singleElement().satisfies(row -> {
+            assertThat(row.mapping().fields()).containsEntry("call", "ABC");
+            assertThat(row.mapping().sourceFields()).anyMatch(field -> field.name().equals("CALL")
+                && field.value().equals("ABC"));
+        });
         verify(client, times(1)).create(any(ImportBatch.class));
-        verify(originals, times(1)).upload(eq(alice), any(FilePart.class), eq(attachmentName));
+        verify(client, times(1)).create(any(ImportEntry.class));
+        verifyNoInteractions(originals);
     }
 
     @Test
-    void uploadAcceptsExactlySixteenMiBWithoutChangingBytes() {
+    void interruptedUploadRequiresOriginalFileAndFillsOnlyMissingRows() {
+        stubUploadedEntries();
+        var attempts = new AtomicInteger();
+        when(client.create(any(ImportEntry.class))).thenAnswer(invocation -> {
+            ImportEntry entry = invocation.getArgument(0);
+            if (attempts.incrementAndGet() == 2) {
+                return Mono.error(new org.springframework.dao.DuplicateKeyException("interrupted test write"));
+            }
+            return Mono.fromSupplier(() -> storeUploadedEntry(entry));
+        });
+        byte[] bytes = (new String(SAMPLE_ADI, StandardCharsets.US_ASCII) + "<CALL:3>DEF<EOR>")
+            .getBytes(StandardCharsets.US_ASCII);
+        FilePart file = filePart("contacts.adi", bytes);
+        String id = ImportFiles.name("import", CALLSIGN_ID + ":" + ImportFiles.sha256(bytes));
+        assertThatThrownBy(() -> service.upload(alice, CALLSIGN_ID, file, AdifParser.Format.ADI).block())
+            .isInstanceOf(ResponseStatusException.class);
+        assertThat(service.get(alice, CALLSIGN_ID, id).block().state()).isEqualTo("UPLOADING");
+        assertThatThrownBy(() -> service.preview(alice, CALLSIGN_ID, id, AdifParser.Format.ADI, 1, 20).block())
+            .isInstanceOf(ResponseStatusException.class);
+        assertThat(uploadedEntries).hasSize(1);
+
+        var result = service.upload(alice, CALLSIGN_ID, file, AdifParser.Format.ADI).block();
+
+        assertThat(result.state()).isEqualTo("DRAFT");
+        assertThat(result.total()).isEqualTo(2);
+        assertThat(uploadedEntries).hasSize(2);
+        assertThat(attempts).hasValue(3);
+        verifyNoInteractions(originals);
+    }
+
+    @Test
+    void parserRejectsInvalidInputBeforeCreatingBatchOrEntry() {
+        var bytes = "<CALL:32>ABC<EOR>".getBytes(StandardCharsets.US_ASCII);
+        assertThatThrownBy(() -> service.upload(alice, CALLSIGN_ID, filePart("bad.adi", bytes),
+            AdifParser.Format.ADI).block()).isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("文件无法按所选格式解析");
+        verify(client, never()).create(any(ImportBatch.class));
+        verify(client, never()).create(any(ImportEntry.class));
+        verifyNoInteractions(originals);
+    }
+
+    @Test
+    void confirmedUploadResumesFromSavedRowsWithTheOriginalSourceIdentity() throws Exception {
+        stubUploadedEntries();
+        byte[] bytes = (new String(SAMPLE_ADI, StandardCharsets.US_ASCII).replace("<EOR>", "<APP_TEST_ID:3>one<EOR>"))
+            .getBytes(StandardCharsets.US_ASCII);
+        var uploaded = service.upload(alice, CALLSIGN_ID, filePart("contacts.adi", bytes), AdifParser.Format.ADI).block();
+        var paused = new CountDownLatch(1);
+        var completed = new CountDownLatch(1);
+        when(client.update(any(ImportBatch.class))).thenAnswer(call -> Mono.fromSupplier(() -> {
+            ImportBatch value = persist(call.getArgument(0), false);
+            if (value.getState() == ImportBatch.State.PAUSED && value.getPendingAudit() == null) paused.countDown();
+            if (value.getState() == ImportBatch.State.COMPLETED && value.getPendingAudit() == null) completed.countDown();
+            return value;
+        }));
+        when(client.get(eq(ImportEntry.class), anyString())).thenAnswer(call ->
+            Mono.justOrEmpty(uploadedEntries.get(call.getArgument(1))));
+        when(client.update(any(ImportEntry.class))).thenAnswer(call -> Mono.just(call.getArgument(0)));
+        doAnswer(call -> {
+            Function<Activity, Mono<ImportModels.Batch>> action = call.getArgument(3);
+            return action.apply(null);
+        }).when(activities).useForQso(eq(alice), eq(CALLSIGN_ID), eq(ACTIVITY_ID), any());
+        when(reviews.process(any(), eq(alice), any(ImportEntry.class)))
+            .thenReturn(Mono.error(new IllegalStateException("interrupted test import")))
+            .thenAnswer(call -> {
+                ImportEntry entry = call.getArgument(2);
+                assertThat(entry.getSourceIdentity()).isEqualTo(
+                    new com.bi1kbu.qsl.qso.SourceIdentity("Main log", "APP_TEST_ID", "one"));
+                entry.setState(ImportEntry.State.IMPORTED);
+                return Mono.just(entry);
+            });
+
+        service.confirm(alice, CALLSIGN_ID, uploaded.id(), new ImportModels.Confirm(uploaded.version(),
+            AdifParser.Format.ADI, null, null, true, "Main log", "APP_TEST_ID")).block();
+        assertThat(paused.await(3, TimeUnit.SECONDS)).isTrue();
+        service.stop();
+        service = new ImportService(client, callsigns, activities, access, reviews, originals, operations, audit);
+        service.start();
+        var restored = service.get(alice, CALLSIGN_ID, uploaded.id()).block();
+        assertThat(restored.state()).isEqualTo("PAUSED");
+        assertThat(restored.prepared()).isTrue();
+
+        service.resume(alice, CALLSIGN_ID, uploaded.id(), restored.version()).block();
+
+        assertThat(completed.await(3, TimeUnit.SECONDS)).isTrue();
+        assertThat(uploadedEntries.values()).singleElement().satisfies(entry -> {
+            assertThat(entry.getState()).isEqualTo(ImportEntry.State.IMPORTED);
+            assertThat(entry.getRetainedValues()).hasSize(1);
+        });
+        verify(client, times(1)).create(any(ImportEntry.class));
+        verifyNoInteractions(originals);
+    }
+
+    @Test
+    void uploadAcceptsExactlySixteenMiBWithoutChangingSourceHash() {
+        stubUploadedEntries();
         byte[] bytes = new byte[16 * 1024 * 1024];
-        bytes[0] = 65; bytes[bytes.length - 1] = 90;
-        String hash = ImportFiles.sha256(bytes);
-        String attachmentName = ImportFiles.name("qsl-source", CALLSIGN_ID + ":" + hash);
-        when(originals.info(attachmentName)).thenReturn(Mono.just(
-            new ImportOriginals.OriginalInfo(attachmentName, false, false, null, null)));
-        when(originals.upload(eq(alice), any(FilePart.class), eq(attachmentName)))
-            .thenAnswer(invocation -> org.springframework.core.io.buffer.DataBufferUtils
-                .join(((FilePart) invocation.getArgument(1)).content()).map(buffer -> {
-                    byte[] saved = new byte[buffer.readableByteCount()];
-                    buffer.read(saved);
-                    org.springframework.core.io.buffer.DataBufferUtils.release(buffer);
-                    assertThat(saved).isEqualTo(bytes);
-                    return new run.halo.app.core.extension.attachment.Attachment();
-                }));
+        java.util.Arrays.fill(bytes, (byte) ' ');
+        System.arraycopy(SAMPLE_ADI, 0, bytes, 0, SAMPLE_ADI.length);
 
         var result = service.upload(alice, CALLSIGN_ID, filePart("boundary.adi", bytes),
             AdifParser.Format.ADI).block();
 
-        assertThat(result.sha256()).isEqualTo(hash);
-        assertThat(batches).hasSize(1);
+        assertThat(result.sha256()).isEqualTo(ImportFiles.sha256(bytes));
+        assertThat(result.total()).isEqualTo(1);
+        verifyNoInteractions(originals);
+    }
+
+    private void stubUploadedEntries() {
+        when(client.fetch(eq(ImportEntry.class), anyString())).thenAnswer(invocation ->
+            Mono.defer(() -> Mono.justOrEmpty(uploadedEntries.get(invocation.getArgument(1)))));
+        when(client.create(any(ImportEntry.class))).thenAnswer(invocation -> Mono.fromSupplier(() ->
+            storeUploadedEntry(invocation.getArgument(0))));
+        when(client.listAll(eq(ImportEntry.class), any(ListOptions.class), any(org.springframework.data.domain.Sort.class)))
+            .thenAnswer(invocation -> Flux.fromIterable(uploadedEntries.values()).sort(
+                java.util.Comparator.comparingInt(entry -> entry.getSpec().number())));
+    }
+
+    private ImportEntry storeUploadedEntry(ImportEntry entry) {
+        uploadedEntries.put(entry.getMetadata().getName(), entry);
+        return entry;
     }
 
     @Test

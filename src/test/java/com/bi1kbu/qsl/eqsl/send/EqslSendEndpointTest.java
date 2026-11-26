@@ -81,7 +81,7 @@ class EqslSendEndpointTest {
         verify(service).resend(actor, "one", "card", input);
         var command = new EqslCardModels.Void(3L, "card-revision", "更正已发卡");
         var view = new EqslCardModels.CardView("card", "one", 5L, "new", "ELECTRONIC", null, null, true, "更正已发卡",
-            "alice", Instant.EPOCH, "alice", Instant.EPOCH, false, List.of(), false, false, false);
+            "alice", Instant.EPOCH, "alice", Instant.EPOCH, false, List.of(), false, false, false, null);
         when(cards.voidCard(actor, "one", "card", command)).thenReturn(Mono.just(view));
         http.post().uri(CARD + "/void").contentType(MediaType.APPLICATION_JSON).bodyValue(command).exchange().expectStatus().isOk()
             .expectBody().jsonPath("cardId").isEqualTo("card").jsonPath("deliveryForm").isEqualTo("ELECTRONIC")

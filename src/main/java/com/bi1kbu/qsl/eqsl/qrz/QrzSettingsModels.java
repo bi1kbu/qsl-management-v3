@@ -12,17 +12,21 @@ public final class QrzSettingsModels {
     public record XmlChange(Action action, String username, String password) {
         @Override public String toString() { return "XmlChange[redacted]"; }
     }
-    public record WebChange(Action action, String cookie) {
-        @Override public String toString() { return "WebChange[redacted]"; }
-    }
     public record Update(@JsonDeserialize(using = IntegerInput.class) Long version, String businessRevision,
-                         Method method, XmlChange xml, WebChange web) {
+                         Method method, XmlChange xml) {
         @Override public String toString() { return "QrzUpdate[redacted]"; }
     }
+    public enum WebAction { COOKIE, LOGIN, CLEAR }
+    public record WebUpdate(@JsonDeserialize(using = IntegerInput.class) Long version, String businessRevision,
+                            WebAction action, String username, String password, String cookie) {
+        @Override public String toString() { return "QrzWebUpdate[redacted]"; }
+    }
     @JsonInclude(JsonInclude.Include.ALWAYS)
-    public record View(String callsignId, Long version, String businessRevision, Method method,
-                       boolean xmlConfigured, String xmlUsername, boolean webConfigured,
+    public record View(Long version, String businessRevision, Method method, boolean xmlConfigured, String xmlUsername,
                        String updatedBy, Instant updatedAt, boolean auditPending) { }
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record WebView(Long version, String businessRevision, Method method, boolean webConfigured,
+                          boolean xmlAvailable, Instant updatedAt, boolean auditPending) { }
     public record Query(String callsign) { }
     public record QueryResult(String callsign, Method method, QrzEmailCandidates candidates) { }
 }

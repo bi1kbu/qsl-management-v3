@@ -18,7 +18,6 @@ import { displayQsoTime, displayTimeText } from '../time-display'
 import { useScopedRequest } from '../use-scoped-request'
 import { useTimeDisplay } from '../use-time-display'
 import { useUnsavedForm } from '../use-unsaved-form'
-import EqslRecipientInput from '../components/EqslRecipientInput.vue'
 import EqslSendTemplatePicker from '../components/EqslSendTemplatePicker.vue'
 import EqslTaskList from '../components/EqslTaskList.vue'
 import HeaderSearchField from '../components/HeaderSearchField.vue'
@@ -135,7 +134,12 @@ async function select(record: ElectronicCardRecord) {
       card.currentSnapshot.image.unavailableReason || '此卡目前无法发送，请查看卡片详情。'
     return
   }
-  selected.value.push({ card, address: '', confirmed: false, duplicateRisk: false })
+  selected.value.push({
+    card,
+    address: card.suggestedRecipientAddress ?? '',
+    confirmed: false,
+    duplicateRisk: false,
+  })
 }
 function chooseTemplate(value: { id: string; name: string }) {
   if (locked.value) return
@@ -317,13 +321,13 @@ async function prepare() {
                   >移除选择</VButton
                 >
               </div>
-              <EqslRecipientInput
-                :callsign-id="instance.callsignId"
-                :callsign="item.card.qso.call"
+              <FormKit
                 :model-value="item.address"
+                type="email"
+                label="收件邮箱"
+                help="改动仅用于本次发送。"
                 :disabled="locked"
-                @update:model-value="(value) => changeAddress(index, value)"
-                @access-denied="(failure) => emit('access-denied', failure)"
+                @update:model-value="(value: unknown) => changeAddress(index, String(value ?? ''))"
               />
               <FormKit
                 v-model="item.confirmed"

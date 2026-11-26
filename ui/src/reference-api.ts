@@ -90,6 +90,12 @@ export interface ReferencePage<T> {
   size: number
   total: number
 }
+export interface ProfileContactFollowUp {
+  subject: string
+  profileId: string | null
+  deleted: boolean
+}
+export type ProfileContactFollowUps = ReferencePage<ProfileContactFollowUp>
 export type ProposalStatus = 'PENDING' | 'IGNORED' | 'LINKED' | 'APPROVED'
 export interface EquipmentProposal extends ReferenceHistory {
   id: string
@@ -135,6 +141,16 @@ export const referenceApi = {
   async profiles(params: { query: string; deleted: boolean; page: number; size: number }) {
     return (
       await axiosInstance.get<ReferencePage<SharedProfile>>(`${base}/shared-profiles`, { params })
+    ).data
+  },
+  async profileContactFollowUps(params: { query: string; page: number; size: number }) {
+    return (
+      await axiosInstance.get<ProfileContactFollowUps>(
+        `${base}/shared-profiles/contact-follow-ups`,
+        {
+          params,
+        },
+      )
     ).data
   },
   async createProfile(input: {

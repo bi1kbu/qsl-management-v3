@@ -175,6 +175,7 @@ class EqslSendFixture {
         final ArrayDeque<EqslSmtpSender.Result> results = new ArrayDeque<>();
         int preparations;
         int sent;
+        EqslSmtpSender.Delivery lastDelivery;
         boolean unavailable;
         Runnable onPrepare = () -> { };
         Runnable onSend = () -> { };
@@ -184,7 +185,12 @@ class EqslSendFixture {
         @Override public String senderAddress() { return "sender@example.com"; }
         @Override public String senderDisplayName() { return "发送者"; }
         @Override public Mono<EqslSmtpSender.Result> send(EqslSmtpSender.Delivery delivery) {
-            return Mono.fromSupplier(() -> { sent++; onSend.run(); return results.isEmpty() ? accepted() : results.removeFirst(); });
+            return Mono.fromSupplier(() -> {
+                sent++;
+                lastDelivery = delivery;
+                onSend.run();
+                return results.isEmpty() ? accepted() : results.removeFirst();
+            });
         }
         static EqslSmtpSender.Result accepted() { return new EqslSmtpSender.Result(EqslSmtpSender.Outcome.ACCEPTED, EqslSmtpSender.Reason.SERVER_ACCEPTED, null, NOW, false); }
     }

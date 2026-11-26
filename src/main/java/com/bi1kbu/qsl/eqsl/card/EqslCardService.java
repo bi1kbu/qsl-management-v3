@@ -14,10 +14,13 @@ import com.bi1kbu.qsl.eqsl.send.EqslSendAttempt;
 import com.bi1kbu.qsl.eqsl.send.EqslSendHistory;
 import com.bi1kbu.qsl.eqsl.send.EqslSendModels;
 import com.bi1kbu.qsl.eqsl.template.EqslTemplateService;
+import com.bi1kbu.qsl.qso.CallsignSubject;
+import com.bi1kbu.qsl.reference.SharedProfileService;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -41,12 +44,14 @@ public class EqslCardService {
     private final CardImageService images;
     private final EqslTemplateService templates;
     private final EqslQsoSource sources;
+    private final SharedProfileService profiles;
 
     public EqslCardService(ReactiveExtensionClient client, CallsignService callsigns, EqslOperations operations,
                            AuditWriter audit, EqslSendHistory history, EqslImages pngs, CardImageService images,
-                           EqslTemplateService templates, EqslQsoSource sources) {
+                           EqslTemplateService templates, EqslQsoSource sources, SharedProfileService profiles) {
         this.client = client; this.callsigns = callsigns; this.operations = operations; this.audit = audit;
         this.history = history; this.pngs = pngs; this.images = images; this.templates = templates; this.sources = sources;
+        this.profiles = profiles;
     }
 
     public Mono<EqslCardModels.CardView> get(Actor actor, String scope, String id) {
@@ -105,7 +110,7 @@ public class EqslCardService {
                 return requireRebuildable(card).thenReturn(new RebuildStart(card.getSpec().qsoId(), null));
             })).flatMap(start -> start.replay() != null ? Mono.just(start.replay()) : sources.read(actor, scope, start.qsoId())
                 .flatMap(qso -> templates.snapshot(actor, scope, templateId).flatMap(template -> templates.renderSnapshot(template, qso.data())
-                    .flatMap(bytes -> operations.run(() -> pngs.save(actor, attachmentName(snapshotId), bytes)))
+                    .flatMap(bytes -> operations.run(() -> pngs.save(actor, attachmentName(snapshotId), qso, bytes)))
                     .flatMap(png -> sources.verifyAndCommit(actor, scope, qso, () -> operations.run(() ->
                         callsigns.requireOperation(actor, scope, PermissionNode.P03).then(require(scope, id)).flatMap(card -> {
                             version(card, input.version(), input.businessRevision());
@@ -196,19 +201,27 @@ public class EqslCardService {
         return callsigns.requireCardAccessible(actor, scope).flatMap(instance -> callsigns.cardPermissions(actor, instance))
             .flatMap(permissions -> history.forCard(scope, card.getMetadata().getName()).collectList().flatMap(attempts ->
                 Flux.fromIterable(permissions.canContinueCards() ? attempts : List.<EqslSendAttempt>of()).concatMap(this::attemptView).collectList().flatMap(views ->
-                    imageView(card.getCurrentSnapshot().png()).map(image -> {
+                    imageView(card.getCurrentSnapshot().png()).flatMap(image -> {
                         boolean pending = card.getPendingAudit() != null || attempts.stream().anyMatch(attempt -> attempt.getPendingAudit() != null);
                         boolean sending = attempts.stream().anyMatch(attempt -> attempt.getState() == EqslSendAttempt.State.SENDING);
                         boolean protectedImage = attempts.stream().anyMatch(attempt -> attempt.getState() == EqslSendAttempt.State.ACCEPTED || attempt.getState() == EqslSendAttempt.State.UNKNOWN);
                         var snapshot = card.getCurrentSnapshot(); var template = snapshot.template();
-                        return new EqslCardModels.CardView(card.getMetadata().getName(), scope, card.getMetadata().getVersion(), card.getBusinessRevision(),
+                        boolean canSend = permissions.canContinueCards() && !card.getVoided() && !pending && !sending;
+                        var recipient = canSend ? contactEmail(actor, snapshot.qso()) : Mono.<String>empty();
+                        return recipient.map(Optional::of).defaultIfEmpty(Optional.empty()).map(email ->
+                            new EqslCardModels.CardView(card.getMetadata().getName(), scope, card.getMetadata().getVersion(), card.getBusinessRevision(),
                             "ELECTRONIC", EqslSendModels.QsoSummary.from(snapshot.qso()), new EqslCardModels.SnapshotView(snapshot.snapshotId(),
                             template.templateId(), template.name(), template.businessRevision(), template.layout(), image), card.getVoided(),
                             card.getVoidReason(), card.getVoidedBy(), card.getVoidedAt(), card.getSpec().createdBy(), card.getSpec().createdAt(), pending, views,
                             permissions.p03Operate() && !card.getVoided() && !pending && !sending && !protectedImage,
-                            permissions.canContinueCards() && !card.getVoided() && !pending && !sending,
-                            permissions.canManageExistingCards() && !card.getVoided() && !pending && !sending);
+                            canSend, permissions.canManageExistingCards() && !card.getVoided() && !pending && !sending,
+                            email.orElse(null)));
                     }))));
+    }
+    private Mono<String> contactEmail(Actor actor, EqslCard.QsoSnapshot snapshot) {
+        var qso = snapshot.data();
+        String subject = qso.callSubject() == null ? CallsignSubject.suggestion(qso.call()) : qso.callSubject();
+        return subject == null ? Mono.empty() : profiles.contactEmail(actor, subject);
     }
     public Mono<EqslSendModels.AttemptView> attemptView(EqslSendAttempt attempt) {
         var spec = attempt.getSpec();

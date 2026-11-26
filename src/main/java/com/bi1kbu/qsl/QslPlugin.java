@@ -386,10 +386,7 @@ public class QslPlugin extends BasePlugin {
             indexes.add(IndexSpecs.<EqslMailTemplate, String>single("spec.callsignId", String.class)
                 .indexFunc(value -> value.getSpec().callsignId()));
         });
-        schemes.register(QrzSettings.class, indexes -> {
-            indexes.add(IndexSpecs.<QrzSettings, String>single("spec.callsignId", String.class)
-                .indexFunc(value -> value.getSpec().callsignId()));
-        });
+        schemes.register(QrzSettings.class);
         schemes.register(EqslCard.class, indexes -> {
             indexes.add(IndexSpecs.<EqslCard, String>single("recordCreatedAt", String.class)
                 .indexFunc(value -> value.getSpec().createdAt() == null ? "" : APPLICATION_TIME_INDEX.format(value.getSpec().createdAt())));

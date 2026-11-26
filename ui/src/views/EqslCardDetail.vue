@@ -12,7 +12,6 @@ import { displayInstant, displayQsoTime, displayTimeText } from '../time-display
 import { useTimeDisplay } from '../use-time-display'
 import { cardListQuery } from '../card-navigation'
 import EqslSendTemplatePicker from '../components/EqslSendTemplatePicker.vue'
-import EqslRecipientInput from '../components/EqslRecipientInput.vue'
 import ImagePreview from '../components/ImagePreview.vue'
 import RequestState from '../components/RequestState.vue'
 
@@ -38,6 +37,7 @@ const mailTemplate = ref<{ id: string; name: string }>()
 const imageTemplate = ref<{ id: string; name: string }>()
 const picker = ref<'image' | 'mail'>()
 const address = ref('')
+const suggestedAddress = ref('')
 const confirmedAddress = ref(false)
 const confirmDuplicateRisk = ref(false)
 const voidReason = ref('')
@@ -53,7 +53,7 @@ const dirty = computed(
     !completed.value &&
     Boolean(
       pending.value ||
-      address.value ||
+      address.value !== suggestedAddress.value ||
       mailTemplate.value ||
       imageTemplate.value ||
       voidReason.value,
@@ -90,12 +90,20 @@ watch(address, () => {
 watch(record.failure, (failure) => {
   if (failure?.forbidden) emit('access-denied', failure)
 })
+function prefillAddress(value: EqslCard) {
+  if (address.value === suggestedAddress.value)
+    address.value = value.suggestedRecipientAddress ?? ''
+  suggestedAddress.value = value.suggestedRecipientAddress ?? ''
+}
 async function load() {
   if (busy.value || pending.value) return
   const value = await record.run(() =>
     eqslDeliveryApi.card(props.instance.callsignId, cardId.value),
   )
-  if (value) needsReload.value = false
+  if (value) {
+    prefillAddress(value)
+    needsReload.value = false
+  }
 }
 onMounted(load)
 function chooseTemplate(value: { id: string; name: string }) {
@@ -156,11 +164,17 @@ async function execute(kind: 'send' | 'rebuild') {
         query: { callsignId: props.instance.callsignId },
       })
     } else {
-      record.data.value = await eqslDeliveryApi.rebuild(
+      const rebuilt = await eqslDeliveryApi.rebuild(
         props.instance.callsignId,
         current.cardId,
         command.input,
       )
+      if (current.qso.call !== rebuilt.qso.call) {
+        address.value = suggestedAddress.value
+        confirmedAddress.value = false
+      }
+      record.data.value = rebuilt
+      prefillAddress(rebuilt)
       pending.value = undefined
       uncertain.value = false
       imageTemplate.value = undefined
@@ -223,6 +237,7 @@ async function writeRecord(action: 'void' | 'audit') {
             reason: voidReason.value,
           })
         : await eqslDeliveryApi.retryCardAudit(props.instance.callsignId, current.cardId)
+    if (action === 'audit') prefillAddress(record.data.value)
     voidReason.value = ''
   } catch (cause) {
     const failure = writeFailure(cause)
@@ -328,12 +343,12 @@ async function writeRecord(action: 'void' | 'audit') {
             @select="chooseTemplate"
             @access-denied="(failure) => emit('access-denied', failure)"
           />
-          <EqslRecipientInput
-            :callsign-id="instance.callsignId"
-            :callsign="record.data.value.qso.call"
+          <FormKit
             v-model="address"
+            type="email"
+            label="收件邮箱"
+            help="改动仅用于本次发送。"
             :disabled="locked"
-            @access-denied="(failure) => emit('access-denied', failure)"
           />
           <FormKit
             v-model="confirmedAddress"

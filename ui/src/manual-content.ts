@@ -4,6 +4,7 @@ export interface ManualChapter {
   id: string
   title: string
   html: string
+  sectionIds: string[]
 }
 
 function headingId(title: string) {
@@ -24,7 +25,23 @@ export function readManual(source: string, openingTitle = '快速找到要做的
   const chapters: ManualChapter[] = []
   let start = 0
   let title = openingTitle
-  let id = headingId(title)
+  const addChapter = (end: number) => {
+    const content = tokens.slice(start, end)
+    const sectionIds: string[] = []
+    for (let i = 0; i < content.length; i++) {
+      if (content[i].type !== 'heading_open' || content[i].tag !== 'h3') continue
+      const id = headingId(content[i + 1].content)
+      content[i].attrSet('id', id)
+      content[i].attrSet('tabindex', '-1')
+      sectionIds.push(id)
+    }
+    chapters.push({
+      id: headingId(title),
+      title,
+      html: md.renderer.render(content, md.options, {}),
+      sectionIds,
+    })
+  }
   for (let i = 0; i < tokens.length; i++) {
     if (tokens[i].type !== 'heading_open' || tokens[i].tag !== 'h2') continue
     const nextTitle = tokens[i + 1].content
@@ -34,11 +51,10 @@ export function readManual(source: string, openingTitle = '快速找到要做的
       i--
       continue
     }
-    chapters.push({ id, title, html: md.renderer.render(tokens.slice(start, i), md.options, {}) })
+    addChapter(i)
     title = nextTitle
-    id = headingId(title)
     start = i + 3
   }
-  chapters.push({ id, title, html: md.renderer.render(tokens.slice(start), md.options, {}) })
+  addChapter(tokens.length)
   return chapters
 }

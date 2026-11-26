@@ -32,7 +32,7 @@ public final class QsoProbeSupport {
         var writer = new AuditWriter(client, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance()));
         var audit = new ReferenceAudit(client, operations, writer);
         var claims = new com.bi1kbu.qsl.reference.ProfileClaimLifecycle(client, operations, writer,
-            new com.bi1kbu.qsl.invitation.InvitationRevocation(client, operations, writer));
+            new com.bi1kbu.qsl.invitation.InvitationRevocation(client, operations, writer), access);
         var equipment = new EquipmentService(client, operations, audit, access);
         var profiles = new SharedProfileService(client, operations, audit, access, equipment, claims);
         return new QsoReferences(new ReferenceService(operations, equipment, profiles, audit));

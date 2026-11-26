@@ -23,6 +23,17 @@ class InvitationRegistrationOptionsTest {
     private final InvitationRegistrationOptions options = new InvitationRegistrationOptions(client);
 
     @Test
+    void savedRegistrationSwitchOverridesTheDefaultWithoutReadingAgreements() {
+        when(client.fetch(ConfigMap.class, SystemSetting.SYSTEM_CONFIG_DEFAULT))
+            .thenReturn(Mono.just(config("{\"allowRegistration\":true,\"requiredAgreementPages\":[\"missing\"]}")));
+        when(client.fetch(ConfigMap.class, SystemSetting.SYSTEM_CONFIG))
+            .thenReturn(Mono.just(config("{\"allowRegistration\":false}")));
+        assertThat(options.registrationAllowed().block()).isFalse();
+        when(client.fetch(ConfigMap.class, SystemSetting.SYSTEM_CONFIG)).thenReturn(Mono.empty());
+        assertThat(options.registrationAllowed().block()).isTrue();
+    }
+
+    @Test
     void overlaysNativeSettingsAndUsesNativeAgreementPagesAndFieldLimits() {
         when(client.fetch(ConfigMap.class, SystemSetting.SYSTEM_CONFIG_DEFAULT)).thenReturn(Mono.just(config("{\"allowRegistration\":true,\"mustVerifyEmailOnRegistration\":false}")));
         when(client.fetch(ConfigMap.class, SystemSetting.SYSTEM_CONFIG)).thenReturn(Mono.just(config("{\"mustVerifyEmailOnRegistration\":true,\"requiredAgreementPages\":[\"terms\"]}")));

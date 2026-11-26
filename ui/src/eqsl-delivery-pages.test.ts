@@ -5,6 +5,7 @@ import { ModuleKind, transpileModule } from 'typescript'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Qso } from './api'
 import type { EqslCard, EqslSendInput, EqslTask } from './eqsl-delivery-api'
+import type { ElectronicCardRecord } from './card-records-api'
 import { requestFailure, writeFailure } from './request-failure'
 import { createSubmission } from './submission'
 import { commandMustKeepOriginal } from './received-card-api'
@@ -112,6 +113,7 @@ interface SendPage {
   mailTemplate: vue.Ref<{ id: string; name: string } | undefined>
   locked: vue.Ref<boolean>
   pending: vue.Ref<EqslSendInput | undefined>
+  select(record: ElectronicCardRecord): Promise<void>
   changeAddress(index: number, value: string): void
   prepare(): Promise<void>
 }
@@ -235,6 +237,32 @@ it('变更收件地址立即撤销该条确认，未确认不能建立任务', a
   await page.prepare()
   expect(page.selected.value[0]!.confirmed).toBe(false)
   expect(api.prepareSend).not.toHaveBeenCalled()
+})
+
+it('发卡带入档案邮箱，手工覆盖仅进入本次发送请求', async () => {
+  const api = {
+    card: vi.fn().mockResolvedValue({
+      ...card,
+      attempts: [],
+      currentSnapshot: {
+        ...card.currentSnapshot,
+        image: { url: '/upload/card.png', unavailableReason: null },
+      },
+      suggestedRecipientAddress: 'profile@example.invalid',
+    }),
+    prepareSend: vi.fn().mockResolvedValue(task),
+  }
+  const { page } = setup<SendPage>('views/EqslSend', api)
+  await page.select({ cardId: card.cardId } as ElectronicCardRecord)
+  expect(page.selected.value[0]!.address).toBe('profile@example.invalid')
+  page.changeAddress(0, 'just-this-send@example.invalid')
+  expect(page.selected.value[0]!.card.suggestedRecipientAddress).toBe('profile@example.invalid')
+  page.selected.value[0]!.confirmed = true
+  page.mailTemplate.value = { id: 'mail-a', name: '邮件' }
+  await page.prepare()
+  expect(api.prepareSend.mock.calls[0]?.[1].items[0].recipientAddress).toBe(
+    'just-this-send@example.invalid',
+  )
 })
 
 interface TaskPage {

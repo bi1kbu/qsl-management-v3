@@ -15,6 +15,7 @@ const emit = defineEmits<{
   close: []
   'access-denied': [failure: RequestFailure]
   'import-started': []
+  'import-completed': []
 }>()
 const mode = ref<'import' | 'export'>(props.canImport ? 'import' : 'export')
 const batchId = ref('')
@@ -58,6 +59,7 @@ const busy = computed(() => !!imports.value?.busy || !!exports.value?.busy)
         @open-batch="batchId = $event"
         @access-denied="emit('access-denied', $event)"
         @import-started="emit('import-started')"
+        @import-completed="emit('import-completed')"
       />
       <QsoExportPanel
         v-if="exportOptions"

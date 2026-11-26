@@ -9,6 +9,7 @@ import tools.jackson.databind.annotation.JsonDeserialize;
 public final class ReferenceModels {
     private ReferenceModels() { }
     public record Page<T>(List<T> items, int page, int size, long total) { }
+    public record ContactFollowUp(String subject, String profileId, boolean deleted) { }
     public record State(@JsonDeserialize(using = IntegerInput.class) Long version, boolean deleted) { }
     public record ProposalState(@JsonDeserialize(using = IntegerInput.class) Long version, boolean ignored) { }
     public record Link(@JsonDeserialize(using = IntegerInput.class) Long version, String modelId) { }

@@ -11,6 +11,7 @@
   const fragment = location.hash.slice(1).split(".");
   const shortCode = /^(?=.*[A-HJ-NP-Z])(?=.*[0-9])[A-HJ-NP-Z0-9]{8}$/i;
   const legacyCode = /^[A-Za-z0-9_-]{43}$/;
+  let allowRegistration = form.dataset.allowRegistration === "true";
   let token = "";
   let requestId;
   let csrf;
@@ -53,6 +54,13 @@
     fields.disabled = true;
     nativeCsrf = null;
     element("expiry").hidden = true;
+  }
+  function showRegistrationClosed() {
+    allowRegistration = false;
+    form.hidden = true;
+    element("normal-registration").hidden = true;
+    hideRegistrationFields();
+    message("暂不允许注册新用户");
   }
   async function responseMessage(response) {
     const body = await response.text();
@@ -97,8 +105,7 @@
     const value = await post("/context", { token });
     const options = value.registration;
     if (!options.allowRegistration) {
-      hideRegistrationFields();
-      message("站点当前未开放注册，请联系管理员。", true); return;
+      showRegistrationClosed(); return;
     }
     nativeCsrf = value.nativeCsrf;
     for (const [id, min, max] of [["username", options.limits.usernameMin, options.limits.usernameMax],
@@ -126,7 +133,7 @@
     if (lastState !== "FAILED") message("请填写注册资料。");
   }
   async function verifyInvitation() {
-    if (busy || requestId && lastState !== "FAILED") return;
+    if (!allowRegistration || busy || requestId && lastState !== "FAILED") return;
     const entered = validCode(invitationCode.value.trim());
     if (!entered) {
       hideRegistrationFields();
@@ -207,7 +214,7 @@
   }
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (busy || (requestId && lastState !== "FAILED")) return;
+    if (!allowRegistration || busy || (requestId && lastState !== "FAILED")) return;
     if (fields.hidden) { await verifyInvitation(); return; }
     element("username").value = element("username").value.trim();
     uppercaseCallsign();
@@ -239,7 +246,7 @@
     }
   });
   invitationCode.addEventListener("input", () => {
-    if (busy || requestId && lastState !== "FAILED") return;
+    if (!allowRegistration || busy || requestId && lastState !== "FAILED") return;
     hideRegistrationFields();
     token = "";
     rememberRequest(null);
@@ -292,11 +299,18 @@
     clearTimeout(loginTimer);
   });
   async function initialize() {
+    if (allowRegistration) {
+      form.hidden = false;
+      element("normal-registration").hidden = false;
+    } else {
+      showRegistrationClosed();
+    }
     const [submittedCode, originalRequest] = fragment;
     if (!submittedCode) return;
     const initialCode = validCode(submittedCode);
     if (!initialCode || fragment.length > 2 || (originalRequest && !/^[0-9a-f-]{36}$/.test(originalRequest))) {
-      message("邀请链接格式无效，可以在下方填写完整邀请码。", true); return;
+      if (allowRegistration) message("邀请链接格式无效，可以在下方填写完整邀请码。", true);
+      return;
     }
     invitationCode.value = initialCode;
     if (originalRequest) {
@@ -305,7 +319,7 @@
       rememberRequest(originalRequest);
       lockInvitation(true);
       await check();
-    } else {
+    } else if (allowRegistration) {
       await verifyInvitation();
     }
   }
