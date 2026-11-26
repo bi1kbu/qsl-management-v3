@@ -171,13 +171,15 @@ class SelfProfileEndpointTest {
         return Stream.concat(Stream.of(
             Arguments.of(false, "GET", "/self-profile-session"), Arguments.of(false, "GET", "/self-profile-settings"),
             Arguments.of(false, "GET", "/profile-claims"), Arguments.of(false, "GET", "/profile-claims/claim"),
-            Arguments.of(false, "GET", "/profiles/claim"), Arguments.of(true, "GET", "/profile-claims"),
+            Arguments.of(false, "GET", "/profiles/claim"), Arguments.of(false, "GET", "/profiles/claim/bureaus"),
+            Arguments.of(true, "GET", "/profile-claims"),
             Arguments.of(true, "GET", "/profile-claims/claim"), Arguments.of(true, "GET", "/self-profile-settings")), writeRoutes());
     }
     private static Stream<Arguments> writeRoutes() {
         return Stream.of(
             Arguments.of(false, "POST", "/profile-claims"), Arguments.of(false, "POST", "/profile-claims/claim/retry-audit"),
             Arguments.of(false, "PUT", "/profiles/claim/email"), Arguments.of(false, "POST", "/profiles/claim/candidates"),
+            Arguments.of(false, "PUT", "/profiles/claim/contact"), Arguments.of(false, "PUT", "/profiles/claim/receiving"),
             Arguments.of(false, "PUT", "/profiles/claim/candidates/entry"), Arguments.of(false, "PUT", "/profiles/claim/candidates/entry/state"),
             Arguments.of(false, "POST", "/profiles/claim/addresses"), Arguments.of(false, "PUT", "/profiles/claim/addresses/entry"),
             Arguments.of(false, "PUT", "/profiles/claim/addresses/entry/state"), Arguments.of(false, "PUT", "/profiles/claim/default-address"),
@@ -192,6 +194,7 @@ class SelfProfileEndpointTest {
             Arguments.of(false, "PUT", "/profiles/claim/email", ""),
             Arguments.of(false, "PUT", "/profiles/claim/email", "{\"version\":1.5}"),
             Arguments.of(false, "PUT", "/profiles/claim/email", "{\"version\":\"1\"}"),
+            Arguments.of(false, "PUT", "/profiles/claim/receiving", "{\"version\":1,\"method\":\"UNKNOWN\"}"),
             Arguments.of(false, "POST", "/profiles/claim/candidates", "{\"version\":1,\"field\":\"UNKNOWN\",\"value\":\"x\"}"),
             Arguments.of(false, "PUT", "/profiles/claim/addresses/entry", "{\"version\":1.5}"),
             Arguments.of(false, "PUT", "/profiles/claim/default-address", "{\"version\":\"1\"}"),
@@ -210,6 +213,6 @@ class SelfProfileEndpointTest {
             List.of(new SharedProfile.Address("address", "收件人", "中国", "完整地址", "100000", "123456", "post@example.test",
                 "寄送说明", "内部来源", Instant.EPOCH, false, "operator", Instant.EPOCH, "operator", Instant.EPOCH)),
             "address", "operator", Instant.EPOCH, "operator", Instant.EPOCH));
-        return SelfProfileModels.Profile.from("claim", profile);
+        return SelfProfileModels.Profile.from("claim", profile, null);
     }
 }

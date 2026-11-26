@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.migration;
 
+import com.bi1kbu.qsl.api.TableOrder;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
@@ -34,12 +35,19 @@ public class V2MigrationArchive {
     }
 
     public Mono<Page> list(Actor actor, String id, int page, String kind) {
+        return list(actor, id, page, kind, "ASC");
+    }
+
+    public Mono<Page> list(Actor actor, String id, int page, String kind, String order) {
+        boolean ascending = TableOrder.direction(order == null ? "ASC" : order).isAscending();
         return completed(actor, id).flatMap(job -> sources.read(job.getSource())).map(snapshot -> {
             if (page < 1) { throw badRequest("页码须大于零"); }
             var entries = snapshot.sources();
             var kinds = entries.stream().map(value -> value.identity().kind()).distinct().sorted().toList();
             if (kind != null && !kind.isBlank() && !kinds.contains(kind)) { throw badRequest("资料类型不存在"); }
-            var rows = IntStream.range(0, entries.size()).filter(index -> kind == null || kind.isBlank()
+            var rows = IntStream.range(0, entries.size())
+                .map(index -> ascending ? index : entries.size() - index - 1)
+                .filter(index -> kind == null || kind.isBlank()
                     || kind.equals(entries.get(index).identity().kind()))
                 .mapToObj(index -> new Row(index, entries.get(index).identity().kind(), entries.get(index).identity().name()))
                 .toList();

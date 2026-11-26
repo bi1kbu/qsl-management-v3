@@ -40,8 +40,8 @@ function chooseAddress(address: string) {
   }
   if (contact.value.address && contact.value.address !== address)
     Dialog.warning({
-      title: '替换本次物理通信地址？',
-      description: '将采用所选卡面ADDRESS候选，只替换通信地址，其余收件字段保留，请继续核对。',
+      title: '替换本次寄送地址？',
+      description: '将采用所选卡面地址。请核对其他收件资料。',
       confirmText: '采用此地址',
       cancelText: '保留输入',
       showCancel: true,
@@ -51,9 +51,9 @@ function chooseAddress(address: string) {
 }
 </script>
 <template>
-  <VCard title="物理包裹路线与共同收件快照">
+  <VCard title="包裹寄送路线与收件资料">
     <p class="qsl-mb-3 qsl-text-xs qsl-text-gray-500">
-      一个物理包裹保存一份实际收件地址，各最终收卡组分别保存邮箱。选择或更正本次快照不回写卡面、共享档案或卡片局名录。
+      这个包裹使用一份实际收件地址。各组收卡人的邮箱分别填写。
     </p>
     <FormKit
       v-model="route"
@@ -67,15 +67,13 @@ function chooseAddress(address: string) {
       :delay="0"
     />
     <template v-if="route === 'BUREAU'"
-      ><p v-if="bureau" class="qsl-mb-3 qsl-text-sm">
-        本次卡片局：{{ bureau.name }}（已选版本 {{ bureau.version }}）
-      </p>
+      ><p v-if="bureau" class="qsl-mb-3 qsl-text-sm">本次卡片局：{{ bureau.name }}</p>
       <VAlert
         v-else
         type="info"
         :closable="false"
         title="请明确选择正式卡片局"
-        description="选用名录后允许修改下方本次中转快照；不会回写正式名录。" /><ParcelBureauPicker
+        description="选好卡片局后，可在下方核对或更正本次中转地址。" /><ParcelBureauPicker
         :disabled="disabled"
         @selected="selected"
         @access-denied="emit('access-denied', $event)"

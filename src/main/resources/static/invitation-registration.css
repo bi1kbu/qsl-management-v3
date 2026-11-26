@@ -1,15 +1,25 @@
-.qsl-invitation-page { box-sizing: border-box; max-width: 34rem; margin: 3rem auto; padding: 1.5rem; }
+.qsl-invitation-page { max-width: 38em; }
+.qsl-invitation-page .halo-logo { display: flex; justify-content: center; margin-bottom: 2em; }
+.qsl-invitation-page .halo-logo img { width: 6em; }
 .qsl-invitation-page fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-.qsl-invitation-page input:not([type="checkbox"]) { box-sizing: border-box; width: 100%; }
-.qsl-invitation-page .form-item { margin-block: 1rem; }
-.qsl-invitation-page .form-item > label { display: block; margin-bottom: .35rem; }
-.qsl-invitation-page .form-help { font-size: .875rem; color: #6b7280; }
-.qsl-invitation-page .qsl-invitation-code { display: flex; align-items: center; gap: .5rem; }
-.qsl-invitation-page .qsl-invitation-code input { flex: 1; min-width: 0; }
-.qsl-invitation-page .qsl-invitation-code button { flex-shrink: 0; }
 .qsl-invitation-page .qsl-invitation-status { white-space: pre-line; overflow-wrap: anywhere; }
-.qsl-invitation-page .qsl-invitation-status[data-error="true"] { color: #b91c1c; }
-.qsl-invitation-page .qsl-invitation-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem; }
+.qsl-invitation-page .qsl-invitation-status:empty { display: none; }
+.qsl-invitation-page .qsl-invitation-status[data-error="true"] { color: var(--color-error, #b91c1c); }
+.qsl-invitation-page .qsl-invitation-help { font-size: var(--text-sm, .875rem); color: var(--color-text); }
+.qsl-invitation-page .qsl-invitation-links { font-size: var(--text-sm, .875rem); text-align: center; margin: 1em 0; }
+.qsl-invitation-page .qsl-invitation-links a { color: var(--color-link); }
+.qsl-invitation-page .qsl-invitation-primary-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5em;
+  padding: 0 .75rem;
+  border-radius: var(--rounded-base, .25em);
+  background-color: var(--color-secondary, #0e1731);
+  color: #fff;
+  text-decoration: none;
+}
+.qsl-invitation-page .qsl-invitation-primary-link:hover { opacity: .9; }
+.qsl-invitation-page .qsl-invitation-primary-link:focus-visible { outline-offset: 3px; }
 .qsl-invitation-page code { overflow-wrap: anywhere; }
 .qsl-invitation-page [hidden] { display: none !important; }
-@media (max-width: 36rem) { .qsl-invitation-page { margin: 1rem auto; padding: 1rem; } }

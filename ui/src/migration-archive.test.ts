@@ -82,7 +82,7 @@ async function openArchive() {
 
 it('完成任务目录只加载摘要，逐条主动打开原文且可立即关闭', async () => {
   const { page, api } = await openArchive()
-  expect(api.archive).toHaveBeenCalledWith('job-1', 1, '')
+  expect(api.archive).toHaveBeenCalledWith('job-1', 1, '', 'ASC')
   expect(api.archivedSource).not.toHaveBeenCalled()
   expect(page.source.value).toBeUndefined()
   await page.openSource(0)
@@ -99,7 +99,7 @@ it('筛选和翻页均清除当前原文，翻页复用已应用类型', async (
   expect(page.source.value).toBeUndefined()
   await page.openSource(1)
   await page.loadArchive(2)
-  expect(api.archive).toHaveBeenLastCalledWith('job-1', 2, 'CardRecord')
+  expect(api.archive).toHaveBeenLastCalledWith('job-1', 2, 'CardRecord', 'ASC')
   expect(page.archive.value?.page).toBe(2)
   expect(page.source.value).toBeUndefined()
 })
@@ -120,7 +120,7 @@ it('切换任务清原文并丢弃上一任务迟到的原文响应', async () =
   finish({ ordinal: 0, kind: 'SystemSetting', name: 'source-0', originalJson: '{}' })
   await pending
   expect(page.source.value).toBeUndefined()
-  expect(api.archive).toHaveBeenLastCalledWith('job-2', 1, '')
+  expect(api.archive).toHaveBeenLastCalledWith('job-2', 1, '', 'ASC')
 })
 
 it('关闭原文后迟到响应不重新显示，离页清除已读取原文', async () => {

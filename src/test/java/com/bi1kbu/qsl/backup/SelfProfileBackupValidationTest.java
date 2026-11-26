@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.invitation.InvitationRegistration;
+import com.bi1kbu.qsl.invitation.RegistrationInvitation;
 import com.bi1kbu.qsl.reference.ProfileClaim;
 import com.bi1kbu.qsl.reference.SharedProfile;
 import com.bi1kbu.qsl.security.SelfProfileAccounts.Account;
@@ -30,6 +31,35 @@ class SelfProfileBackupValidationTest {
         fixture.registration.setState(InvitationRegistration.State.FAILED); fixture.registration.setCompletedAt(SelfProfileBackupFixtures.AT); validate(fixture);
         fixture.registration.setState(InvitationRegistration.State.UNKNOWN); fixture.registration.setCompletedAt(null);
         fixture.registration.setUserCreatedAt(SelfProfileBackupFixtures.AT); validate(fixture);
+    }
+
+    @Test void countsCompletedRegistrationsOnlyAfterTheirReservationIsReleased() {
+        var fixture = new SelfProfileBackupFixtures(); fixture.completed(true);
+        var invitation = fixture.invitation;
+        var spec = invitation.getSpec();
+        invitation.setSpec(new RegistrationInvitation.Spec(spec.sponsor(), spec.tokenDigest(), spec.issueRequestId(),
+            spec.createdAt(), spec.expiresAt(), 2));
+        invitation.setCompletedUses(1);
+        invitation.setRegistrationId(null);
+        validate(fixture);
+
+        var pending = new InvitationRegistration();
+        pending.setMetadata(RequestIdentity.metadata("pending"));
+        pending.setSpec(new InvitationRegistration.Spec("sample", "33333333-3333-4333-8333-333333333333",
+            "another-invited", "a".repeat(64), SelfProfileBackupFixtures.AT, null));
+        pending.setState(InvitationRegistration.State.COMPLETED);
+        pending.setUserCreatedAt(SelfProfileBackupFixtures.AT.plusSeconds(3));
+        pending.setCompletedAt(SelfProfileBackupFixtures.AT.plusSeconds(4));
+        invitation.setRegistrationId("pending");
+        var validator = new SelfProfileBackupValidation();
+        fixture.all().forEach(validator::accept); validator.accept(pending); validator.finish();
+
+        invitation.setRegistrationId(null);
+        assertThatThrownBy(validator::finish).hasMessageContaining("使用次数与已计入的注册结果不一致");
+        invitation.setCompletedUses(2);
+        invitation.setUsedBy(pending.getSpec().username());
+        invitation.setUsedAt(pending.getCompletedAt());
+        validator.finish();
     }
     @Test void softDeletedProfileRemainsHistoricalReferenceButMissingOrDifferentSubjectDoesNot() {
         var fixture = new SelfProfileBackupFixtures(); var spec = fixture.profile.getSpec();

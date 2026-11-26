@@ -1,6 +1,7 @@
 import { axiosInstance } from '@halo-dev/api-client'
 import type { EyeballFields, EyeballKind } from './eyeball-api'
 import type { api, CallsignInstance, Qso, QsoInput } from './api'
+import type { OrderDirection } from './table-order'
 
 const scope = (callsignId: string) =>
   `/apis/console.api.qsl.halo.run/v1alpha1/instances/${encodeURIComponent(callsignId)}`
@@ -15,6 +16,7 @@ export interface Page<T> {
 export type CardType = 'QSL' | 'EYEBALL_ONLINE' | 'EYEBALL_OFFLINE'
 
 export interface CardFilters {
+  idOrder?: OrderDirection
   keyword?: string
   type?: CardType
   exchangeId?: string

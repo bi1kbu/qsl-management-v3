@@ -8,7 +8,7 @@ import java.util.Locale;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
-/** Loads the two bundled physical fonts for server rendering without system-font substitution. */
+/** Loads bundled physical fonts for server rendering without system-font substitution. */
 @Component
 public final class EqslFonts {
     private final Map<String, Font> fonts;
@@ -17,10 +17,14 @@ public final class EqslFonts {
     public EqslFonts() {
         fonts = Map.of(
             "noto-sans-sc", load("NotoSansSC-Regular.otf"),
-            "noto-serif-sc", load("NotoSerifSC-Regular.otf"));
+            "noto-serif-sc", load("NotoSerifSC-Regular.otf"),
+            "noto-sans-mono-cjk-sc", load("NotoSansMonoCJKsc-Regular.otf"),
+            "harmonyos-sans-sc", load("HarmonyOS_Sans_SC_Regular.ttf"));
         options = List.of(
             option("noto-sans-sc", "Noto 中文黑体"),
-            option("noto-serif-sc", "Noto 中文宋体"));
+            option("noto-serif-sc", "Noto 中文宋体"),
+            option("noto-sans-mono-cjk-sc", "Noto 中文等宽黑体"),
+            option("harmonyos-sans-sc", "HarmonyOS Sans SC（鸿蒙黑体）"));
     }
 
     public List<Option> options() { return options; }

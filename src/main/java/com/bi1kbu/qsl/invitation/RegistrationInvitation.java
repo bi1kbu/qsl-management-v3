@@ -16,6 +16,7 @@ public class RegistrationInvitation extends AbstractExtension {
     private String revokedReason;
     private String usedBy;
     private Instant usedAt;
+    private Integer completedUses;
     private AuditEvent pendingAudit;
 
     public Spec getSpec() { return spec; }
@@ -32,9 +33,21 @@ public class RegistrationInvitation extends AbstractExtension {
     public void setUsedBy(String value) { usedBy = value; }
     public Instant getUsedAt() { return usedAt; }
     public void setUsedAt(Instant value) { usedAt = value; }
+    public Integer getCompletedUses() { return completedUses; }
+    public void setCompletedUses(Integer value) { completedUses = value; }
     public AuditEvent getPendingAudit() { return pendingAudit; }
     public void setPendingAudit(AuditEvent value) { pendingAudit = value; }
 
+    public int usedCount() {
+        return completedUses == null ? (usedAt == null ? 0 : 1) : completedUses;
+    }
+    public boolean hasRemainingUses() { return usedCount() < spec.useLimit(); }
+
     public record Spec(Account sponsor, String tokenDigest, String issueRequestId, Instant createdAt,
-                       Instant expiresAt) { }
+                       Instant expiresAt, Integer maxUses) {
+        public Spec(Account sponsor, String tokenDigest, String issueRequestId, Instant createdAt, Instant expiresAt) {
+            this(sponsor, tokenDigest, issueRequestId, createdAt, expiresAt, null);
+        }
+        public int useLimit() { return maxUses == null ? 1 : maxUses; }
+    }
 }

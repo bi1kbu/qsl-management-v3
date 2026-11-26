@@ -44,6 +44,11 @@ it('本人资料、邀请和手册挂在受Halo登录保护的UC Root，无需QS
   ])
   for (const value of exported.default.ucRoutes)
     expect(value.route.meta?.permissions).toBeUndefined()
+  const selfProfile = exported.default.ucRoutes.find(({ route }) => route.path === '/qsl-profile')
+  expect(selfProfile?.route.meta?.menu).toMatchObject({
+    name: '我的呼号',
+    group: '业余无线电管理系统',
+  })
 })
 
 it.each([
@@ -70,5 +75,19 @@ it('移除UC不可获取的权限标记不改变后台公共资料和站点治�
   const team = exported.default.routes.find((value) => value.route.name === 'QslTeam')!.route
   expect(team.children!.find((value) => value.name === 'QslBackup')!.meta?.permissions).toEqual([
     'plugin:qsl-management:site-governance',
+  ])
+})
+
+it('控制台的呼号管理归入业余无线电管理系统，保留原有子页和业务资格', () => {
+  const entry = exported.default.routes.find(({ route }) => route.path === '/qsl-callsign')
+  expect(entry?.parentName).toBe('Root')
+  expect(entry?.route.meta).toMatchObject({
+    permissions: ['plugin:qsl-management:use'],
+    menu: { name: '呼号管理', group: '业余无线电管理系统' },
+  })
+  expect(entry?.route.children?.filter(({ meta }) => meta?.menu).map(({ path }) => path)).toEqual([
+    'grants',
+    'profile',
+    'applications',
   ])
 })

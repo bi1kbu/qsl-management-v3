@@ -99,8 +99,8 @@ async function save() {
       v-if="pending"
       type="warning"
       :closable="false"
-      title="原追加请求已冻结"
-      description="原卡片、版本、主呼号和邮箱保持。恢复后重试原请求核对，不能改内容另起请求。"
+      title="追加卡片的结果尚未确认"
+      description="已保留本次选择的卡片和收卡人资料。恢复操作后，请先核对本次结果，以免重复追加。"
   /></VCard>
   <ParcelCardSelection
     v-model="groups"

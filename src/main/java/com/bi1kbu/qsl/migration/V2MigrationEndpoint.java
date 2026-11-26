@@ -39,7 +39,7 @@ public class V2MigrationEndpoint implements CustomEndpoint {
                     .flatMap(input -> migrations.preview(actor, input))).flatMap(this::json))
             .GET("/v2-migration/{id}/archive", request -> access.currentActor().flatMap(actor ->
                 archive.list(actor, request.pathVariable("id"), integer(request.queryParam("page").orElse("1")),
-                    request.queryParam("kind").orElse(null))).flatMap(this::json))
+                    request.queryParam("kind").orElse(null), request.queryParam("order").orElse(null))).flatMap(this::json))
             .GET("/v2-migration/{id}/archive/{ordinal}", request -> access.currentActor().flatMap(actor ->
                 archive.read(actor, request.pathVariable("id"), integer(request.pathVariable("ordinal")))).flatMap(this::json))
             .GET("/v2-migration/{id}", request -> access.currentActor().flatMap(actor ->

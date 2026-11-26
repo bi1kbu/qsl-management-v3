@@ -43,7 +43,7 @@ export function auditFieldText(resource: string, field: string): string {
 
 // Keep null and the empty string distinct, without inventing a historical value.
 export function auditValueText(value: string | null) {
-  return value === null ? '无值（null）' : value === '' ? '空字符串' : value
+  return value === null ? '未记录' : value === '' ? '空白' : value
 }
 
 export function auditActionText(resource: string, action: string): string {

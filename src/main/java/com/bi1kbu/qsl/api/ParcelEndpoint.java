@@ -80,7 +80,7 @@ public class ParcelEndpoint implements CustomEndpoint {
             request.queryParam("recipientCallsign").orElse(null), request.queryParam("route").orElse(null),
             bool(request, "dispatched"), request.queryParam("received").orElse(null),
             request.queryParam("from").orElse(null), request.queryParam("to").orElse(null),
-            request.queryParam("keyword").orElse(null), pending))
+            request.queryParam("keyword").orElse(null), pending, request.queryParam("idOrder").orElse(null)))
             .flatMap(value -> json(HttpStatus.OK, value));
     }
     private static Boolean bool(ServerRequest request, String key) {

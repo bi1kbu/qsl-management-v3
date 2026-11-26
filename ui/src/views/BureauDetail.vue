@@ -166,7 +166,7 @@ function state() {
   if (!item || !item.canManage || busy.value || item.auditPending || dirty.value) return
   Dialog.warning({
     title: item.deleted ? '恢复卡片局？' : '软删除卡片局？',
-    description: `${item.name}：${item.deleted ? '保留原ID和原启用状态；恢复后只有启用的卡片局可供新业务选择。' : '退出正常名录和新业务选择；保留原ID、资料及历史寄送快照。'}`,
+    description: `${item.name}：${item.deleted ? '恢复后可重新在名录查看；启用的卡片局可用于新包裹。' : '将从名录和新寄送选项中隐藏，已有寄送记录保留原资料。'}`,
     confirmText: item.deleted ? '恢复卡片局' : '软删除',
     confirmType: item.deleted ? 'primary' : 'danger',
     cancelText: '取消',

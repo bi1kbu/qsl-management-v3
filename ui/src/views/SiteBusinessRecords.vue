@@ -12,6 +12,8 @@ import RequestState from '../components/RequestState.vue'
 import { displayInstant, displayTimeText } from '../time-display'
 import { useTimeDisplay } from '../use-time-display'
 import { useScopedRequest } from '../use-scoped-request'
+import { qsoOrderFromQuery, type QsoOrder } from '../qso-query'
+import { orderDirection, type OrderDirection } from '../table-order'
 
 const props = defineProps<{
   resource: 'Qso' | 'Card'
@@ -30,6 +32,14 @@ const page = computed(() => {
   return Number.isSafeInteger(value) && value > 0 ? value : 1
 })
 const deleted = computed(() => props.resource === 'Card' && route.query.deleted === 'true')
+const qsoOrder = computed(() => qsoOrderFromQuery(route.query))
+const idOrder = computed(() => orderDirection(route.query.idOrder))
+function sortQsos(order: QsoOrder) {
+  void router.push({ query: { ...route.query, ...order, page: '1' } })
+}
+function sortCards(direction: OrderDirection) {
+  void router.push({ query: { ...route.query, idOrder: direction, page: '1' } })
+}
 const qsos = useScopedRequest<QsoPage>()
 const cards = useScopedRequest<Page<CardListItem>>()
 const result = computed(() => (props.resource === 'Qso' ? qsos.data.value : cards.data.value))
@@ -41,15 +51,17 @@ async function load() {
   qsos.clear()
   cards.clear()
   if (!instance.value) return
-  if (props.resource === 'Qso') await qsos.run(() => api.qsos(id.value, page.value))
+  if (props.resource === 'Qso') await qsos.run(() => api.qsos(id.value, page.value, qsoOrder.value))
   else
     await cards.run(() =>
       deleted.value
-        ? cardApi.deletedCards(id.value, page.value)
-        : cardApi.cards(id.value, page.value),
+        ? cardApi.deletedCards(id.value, page.value, { idOrder: idOrder.value })
+        : cardApi.cards(id.value, page.value, { idOrder: idOrder.value }),
     )
 }
-watch([id, page, deleted], load, { immediate: true })
+watch([id, page, deleted, idOrder, () => qsoOrder.value.sortBy, () => qsoOrder.value.order], load, {
+  immediate: true,
+})
 watch(failure, (value) => {
   if (value?.forbidden) emit('access-denied', value)
 })
@@ -127,6 +139,9 @@ function selectDeleted(event: Event) {
           :items="qsos.data.value.items"
           :page="page"
           detail-route="QslSiteQsoDetail"
+          :order="qsoOrder"
+          :busy="loading"
+          @sort="sortQsos"
         />
         <CardTable
           v-if="cards.data.value?.items.length"
@@ -134,6 +149,9 @@ function selectDeleted(event: Event) {
           :page="page"
           :deleted="deleted"
           detail-route="QslSiteCardDetail"
+          sortable
+          :id-order="idOrder"
+          @sort="sortCards"
         />
       </template>
       <template v-if="result" #footer>

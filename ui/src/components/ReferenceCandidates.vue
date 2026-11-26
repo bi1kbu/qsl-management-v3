@@ -62,7 +62,7 @@ async function save() {
 function state(item: ProfileCandidate) {
   Dialog.warning({
     title: item.deleted ? '恢复候选？' : '软删除候选？',
-    description: `${candidateLabels[item.field]}：${item.value}。${item.deleted ? '恢复后重新进入正常候选。' : '退出正常候选，保留原ID，不修改历史QSO和卡片快照。'}`,
+    description: `${candidateLabels[item.field]}：${item.value}。${item.deleted ? '恢复后重新进入正常候选。' : '以后填写时将不再推荐此项。已有通联和卡片保留原内容。'}`,
     confirmText: item.deleted ? '恢复候选' : '软删除',
     confirmType: item.deleted ? 'primary' : 'danger',
     cancelText: '取消',

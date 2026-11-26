@@ -45,6 +45,13 @@ public class SelfProfileEndpoint implements CustomEndpoint {
             .GET(profile, request -> accounts.current().flatMap(account -> profiles.get(account, request.pathVariable("claimId"))).flatMap(SelfProfileEndpoint::json))
             .PUT(profile + "/email", request -> write(request, account -> body(request, SelfProfileModels.Email.class)
                 .flatMap(input -> profiles.email(account, request.pathVariable("claimId"), input))))
+            .PUT(profile + "/contact", request -> write(request, account -> body(request, SelfProfileModels.Contact.class)
+                .flatMap(input -> profiles.contact(account, request.pathVariable("claimId"), input))))
+            .PUT(profile + "/receiving", request -> write(request, account -> body(request, SelfProfileModels.Receiving.class)
+                .flatMap(input -> profiles.receiving(account, request.pathVariable("claimId"), input))))
+            .GET(profile + "/bureaus", request -> accounts.current().flatMap(account -> profiles.bureauChoices(account,
+                request.pathVariable("claimId"), page(request, "page", 1), page(request, "size", 20), request.queryParam("query").orElse(null)))
+                .flatMap(SelfProfileEndpoint::json))
             .POST(profile + "/candidates", request -> write(request, account -> body(request, SelfProfileModels.CandidateInput.class)
                 .flatMap(input -> profiles.candidate(account, request.pathVariable("claimId"), null, input))))
             .PUT(profile + "/candidates/{id}", request -> write(request, account -> body(request, SelfProfileModels.CandidateInput.class)

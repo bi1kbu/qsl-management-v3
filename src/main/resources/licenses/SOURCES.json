@@ -1,0 +1,200 @@
+{
+  "reviewedOn": "2026-11-26",
+  "scope": "Bundled Java runtime dependencies and browser code; fonts are recorded separately in eqsl/fonts/SOURCES.json. Build-only tools and host-provided libraries are excluded.",
+  "components": [
+    {
+      "name": "pinyin",
+      "version": "0.4.0",
+      "license": "Apache-2.0",
+      "sourceUrl": "https://github.com/houbb/pinyin",
+      "scope": "bundled Java runtime",
+      "note": "License identity is declared in the distributed POM. The complete unmodified Apache 2.0 text is retained from the distributed java-json-tools ASL-2.0.txt; no separate copyright or NOTICE file exists in this artifact.",
+      "licenseTextSha256": "283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b"
+    },
+    {
+      "name": "nlp-common",
+      "version": "0.0.5",
+      "license": "Apache-2.0",
+      "sourceUrl": "https://github.com/houbb/nlp-common",
+      "scope": "bundled Java runtime",
+      "note": "License identity is declared in the distributed POM. The complete unmodified Apache 2.0 text is retained from the distributed java-json-tools ASL-2.0.txt; no separate copyright or NOTICE file exists in this artifact.",
+      "licenseTextSha256": "283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b"
+    },
+    {
+      "name": "heaven",
+      "version": "0.2.0",
+      "license": "Apache-2.0",
+      "sourceUrl": "https://github.com/houbb/heaven",
+      "scope": "bundled Java runtime",
+      "note": "License identity is declared in the distributed POM. The complete unmodified Apache 2.0 text is retained from the distributed java-json-tools ASL-2.0.txt; no separate copyright or NOTICE file exists in this artifact.",
+      "licenseTextSha256": "283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b"
+    },
+    {
+      "name": "json-patch",
+      "version": "1.13",
+      "license": "Apache-2.0 OR LGPL-3.0-or-later",
+      "sourceUrl": "https://github.com/java-json-tools/json-patch",
+      "scope": "bundled Java runtime",
+      "note": "Preserve the original dual-license statement and both license texts; this inventory does not select one license.",
+      "licenseTextSha256": "034a725fb4ba7be8d13cc4d7d28d66cc28b282809630dd50f1821510676f7383"
+    },
+    {
+      "name": "jackson-coreutils",
+      "version": "2.0",
+      "license": "Apache-2.0 OR LGPL-3.0-or-later",
+      "sourceUrl": "https://github.com/java-json-tools/jackson-coreutils",
+      "scope": "bundled Java runtime",
+      "note": "Preserve the original dual-license statement and both license texts; this inventory does not select one license.",
+      "licenseTextSha256": "034a725fb4ba7be8d13cc4d7d28d66cc28b282809630dd50f1821510676f7383"
+    },
+    {
+      "name": "msg-simple",
+      "version": "1.2",
+      "license": "Apache-2.0 OR LGPL-3.0-or-later",
+      "sourceUrl": "https://github.com/java-json-tools/msg-simple",
+      "scope": "bundled Java runtime",
+      "note": "Preserve the original dual-license statement and both license texts; this inventory does not select one license.",
+      "licenseTextSha256": "034a725fb4ba7be8d13cc4d7d28d66cc28b282809630dd50f1821510676f7383"
+    },
+    {
+      "name": "btf",
+      "version": "1.3",
+      "license": "Apache-2.0 OR LGPL-3.0-or-later",
+      "sourceUrl": "https://github.com/java-json-tools/btf",
+      "scope": "bundled Java runtime",
+      "note": "Preserve the original dual-license statement and both license texts; this inventory does not select one license.",
+      "licenseTextSha256": "034a725fb4ba7be8d13cc4d7d28d66cc28b282809630dd50f1821510676f7383"
+    },
+    {
+      "name": "FindBugs JSR-305 annotations",
+      "version": "3.0.2",
+      "license": "Apache-2.0",
+      "sourceUrl": "https://code.google.com/archive/p/jsr-305/",
+      "scope": "bundled Java runtime",
+      "note": "License is declared in the distributed POM; original source project URL is retained. No standalone license or NOTICE exists in this artifact.",
+      "licenseTextSha256": "283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b"
+    },
+    {
+      "name": "API Guardian",
+      "version": "1.0.0",
+      "license": "Apache-2.0",
+      "sourceUrl": "https://github.com/apiguardian-team/apiguardian",
+      "scope": "bundled Java runtime",
+      "note": "LICENSE read at the exact Build-Revision in the distributed JAR manifest; Apache 2.0 also verified in the official Maven Central 1.0.0 POM.",
+      "licenseTextSha256": "6dc0e068dcf3a5bc8e054205b85b7720e1d49265bbc64bf515d2cf79197df69a"
+    },
+    {
+      "name": "markdown-it",
+      "version": "15.0.3",
+      "license": "MIT",
+      "sourceUrl": "https://github.com/markdown-it/markdown-it",
+      "scope": "bundled browser code",
+      "note": "Markdown renderer bundled for the user manual.",
+      "licenseTextSha256": "9fc15c73fe40f618d0485364854183747b26d00163810e8ba4a8f8f1cd68f851"
+    },
+    {
+      "name": "entities",
+      "version": "8.1.0",
+      "license": "BSD-2-Clause",
+      "sourceUrl": "https://github.com/fb55/entities",
+      "scope": "bundled browser code",
+      "note": "markdown-it browser dependency; argparse is CLI-only and is excluded.",
+      "licenseTextSha256": "0e57eeaccc07eadeb2c7f720ab2601ef37e02fbc6a86cd6667caf7bf5c614de6"
+    },
+    {
+      "name": "linkify-it",
+      "version": "6.1.0",
+      "license": "MIT",
+      "sourceUrl": "https://github.com/markdown-it/linkify-it",
+      "scope": "bundled browser code",
+      "note": "markdown-it browser dependency; argparse is CLI-only and is excluded.",
+      "licenseTextSha256": "655fb7baa3721defda72c48e7e4e0e12ee0699c13f4697bbc5fc1704839a252f"
+    },
+    {
+      "name": "mdurl",
+      "version": "2.1.0",
+      "license": "MIT",
+      "sourceUrl": "https://github.com/markdown-it/mdurl",
+      "scope": "bundled browser code",
+      "note": "markdown-it browser dependency; argparse is CLI-only and is excluded.",
+      "licenseTextSha256": "a094e8da18394b1d8eee1098a6a0d69d189db0a81c2bdf29711eea4d3695e560"
+    },
+    {
+      "name": "punycode.js",
+      "version": "2.3.1",
+      "license": "MIT",
+      "sourceUrl": "https://github.com/mathiasbynens/punycode.js",
+      "scope": "bundled browser code",
+      "note": "markdown-it browser dependency; argparse is CLI-only and is excluded.",
+      "licenseTextSha256": "e7f14c40a4fc6bcd3ac4cbbabe5b6a2fd9c4063f4fe124e3a5222fb3ce13f479"
+    },
+    {
+      "name": "uc.micro",
+      "version": "3.0.0",
+      "license": "MIT",
+      "sourceUrl": "https://github.com/markdown-it/uc.micro",
+      "scope": "bundled browser code",
+      "note": "markdown-it browser dependency; argparse is CLI-only and is excluded.",
+      "licenseTextSha256": "e7f14c40a4fc6bcd3ac4cbbabe5b6a2fd9c4063f4fe124e3a5222fb3ce13f479"
+    },
+    {
+      "name": "rspack-vue-loader",
+      "version": "17.7.1",
+      "license": "MIT",
+      "sourceUrl": "https://github.com/rstackjs/rspack-vue-loader",
+      "scope": "bundled browser code",
+      "note": "Only dist/exportHelper.js is embedded; the build tool itself is not distributed.",
+      "licenseTextSha256": "6de294370061ca5878c83555704f8224737a8f26c97733a48b04be419fe4ce46"
+    },
+    {
+      "name": "OXC runtime helpers",
+      "version": "0.154.0",
+      "license": "MIT",
+      "sourceUrl": "https://github.com/oxc-project/oxc.git",
+      "scope": "inline helpers in the published markdown-it 15.0.3 distribution",
+      "note": "Only typeof/toPrimitive/toPropertyKey/defineProperty helpers appear in markdown-it.mjs. Official npm tarball SHA-512 verified; no dependency installed.",
+      "licenseTextSha256": "5b0650b078309ba2772569bb419e40e6883874af64d21bd9c27b44cc1a8e46ff"
+    },
+    {
+      "name": "Rolldown runtime helper",
+      "version": "embedded in markdown-it 15.0.3; upstream build version not declared",
+      "license": "MIT",
+      "sourceUrl": "https://github.com/rolldown/rolldown",
+      "scope": "inline __exportAll helper in markdown-it 15.0.3",
+      "note": "markdown-it.mjs explicitly marks this fragment as rolldown/runtime.js but does not record the Rolldown build version. The local Rolldown 1.2.14 package supplies the upstream copyright/license text only; its version must not be claimed for the embedded fragment.",
+      "licenseTextSha256": "93a675c915fd5846a0d9956bfc10cea9b2deeacf59074abf398f0fdcce10a19b"
+    }
+  ],
+  "hostProvided": [
+    {
+      "name": "@halo-dev/api-client",
+      "compileVersion": "2.23.0",
+      "globalName": "HaloApiClient"
+    },
+    {
+      "name": "@halo-dev/components",
+      "compileVersion": "2.23.0",
+      "globalName": "HaloComponents"
+    },
+    {
+      "name": "@halo-dev/ui-shared",
+      "compileVersion": "2.23.0",
+      "globalName": "HaloUiShared"
+    },
+    {
+      "name": "vue",
+      "compileVersion": "3.5.32",
+      "globalName": "Vue"
+    },
+    {
+      "name": "vue-router",
+      "compileVersion": "5.0.4",
+      "globalName": "VueRouter"
+    },
+    {
+      "name": "axios",
+      "compileVersion": "1.15.0",
+      "globalName": "axios"
+    }
+  ]
+}

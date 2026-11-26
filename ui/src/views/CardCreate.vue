@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import PageSelectionHeader from '../components/PageSelectionHeader.vue'
+import TableSortHeader from '../components/TableSortHeader.vue'
+import { defaultQsoOrder, type QsoOrder } from '../qso-query'
+import type { OrderDirection } from '../table-order'
 import { VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -90,7 +94,14 @@ const selectionBlocked = computed(() =>
 )
 useUnsavedForm(dirty, busy)
 
-const loadQsos = () => qsos.run(() => api.qsos(props.instance.callsignId, qsoPage.value))
+const qsoOrder = ref<QsoOrder>(defaultQsoOrder)
+const loadQsos = () =>
+  qsos.run(() => api.qsos(props.instance.callsignId, qsoPage.value, qsoOrder.value))
+function sortQsos(sortBy: QsoOrder['sortBy'], order: OrderDirection) {
+  qsoOrder.value = { sortBy, order }
+  if (qsoPage.value !== 1) qsoPage.value = 1
+  else void loadQsos()
+}
 const loadDesigns = () =>
   designs.run(() =>
     cardApi.designs(props.instance.callsignId, designPage.value, {
@@ -153,6 +164,26 @@ watch(
     }
   },
 )
+
+const selectableQsos = computed(() =>
+  (qsos.data.value?.items ?? []).filter(
+    (qso) =>
+      !qso.auditPending &&
+      !qso.referencePending &&
+      hasCardBuildCallsigns(qso.stationCallsign, qso.call),
+  ),
+)
+function selectPage(checked: boolean) {
+  if (busy.value || pendingCreate.value || requestedQso.loading.value || qsos.loading.value) return
+  const ids = new Set(selectableQsos.value.map((qso) => qso.qsoId))
+  if (checked) {
+    const selected = new Set(selectedQsos.value.map((qso) => qso.qsoId))
+    selectedQsos.value = [
+      ...selectedQsos.value,
+      ...selectableQsos.value.filter((qso) => !selected.has(qso.qsoId)),
+    ]
+  } else selectedQsos.value = selectedQsos.value.filter((qso) => !ids.has(qso.qsoId))
+}
 
 function toggleQso(qso: Qso) {
   if (busy.value || pendingCreate.value || !hasCardBuildCallsigns(qso.stationCallsign, qso.call))
@@ -362,7 +393,7 @@ async function save() {
         :closable="false"
         type="warning"
         title="原建卡请求已保留"
-        description="输入与请求编号已冻结。恢复权限或服务后重试原请求，核对已创建结果；不要另起请求重复建卡。"
+        description="填写的内容已保留。恢复操作后，请核对本次建卡结果，以免重复建卡。"
       />
       <VAlert
         v-if="error"
@@ -389,10 +420,29 @@ async function save() {
               <table class="qsl-data-table qsl-min-w-[650px]">
                 <thead>
                   <tr>
-                    <th>选择</th>
-                    <th>开始时间</th>
-                    <th>我方 / 对方完整呼号</th>
-                    <th>模式 / 波段 / 频率</th>
+                    <PageSelectionHeader
+                      :ids="selectableQsos.map((qso) => qso.qsoId)"
+                      :selected="selectedQsos.map((qso) => qso.qsoId)"
+                      :disabled="
+                        busy || !!pendingCreate || requestedQso.loading.value || qsos.loading.value
+                      "
+                      @change="selectPage"
+                    />
+                    <TableSortHeader
+                      label="开始时间"
+                      :direction="qsoOrder.sortBy === 'TIME' ? qsoOrder.order : undefined"
+                      @sort="sortQsos('TIME', $event)"
+                    />
+                    <TableSortHeader
+                      label="我方 / 对方完整呼号"
+                      :direction="qsoOrder.sortBy === 'CALL' ? qsoOrder.order : undefined"
+                      @sort="sortQsos('CALL', $event)"
+                    />
+                    <TableSortHeader
+                      label="模式 / 波段 / 频率"
+                      :direction="qsoOrder.sortBy === 'MODE' ? qsoOrder.order : undefined"
+                      @sort="sortQsos('MODE', $event)"
+                    />
                   </tr>
                 </thead>
                 <tbody>
@@ -577,8 +627,8 @@ async function save() {
           description="所选记录缺少我方或对方完整呼号、待补审计或共享资料，卡款已停用 / 删除、卡款未开放 QSL 类型，或库存不足 / 异常。请返回核对处理。"
         />
         <p class="qsl-text-xs qsl-text-gray-500">
-          保存时核验本次预览版本；通联、卡款变化时须重新核对。成功创建占用 1
-          张库存并进入待制卡状态；提交时重新校验当前库存及每条 QSO 最多属于一张未释放卡。
+          如果通联或卡款发生变化，请重新核对。建卡会占用 1
+          张库存，卡片进入「待制卡」。每条通联最多只能用于一张尚未释放的纸质卡。
         </p>
         <div class="qsl-flex qsl-flex-wrap qsl-gap-3">
           <VButton :disabled="busy || !!pendingCreate" @click="step = 2">返回修改选择</VButton

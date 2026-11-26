@@ -1,15 +1,28 @@
 <script setup lang="ts">
 import { VButton, VCard, VEmpty } from '@halo-dev/components'
-import { onMounted, watch } from 'vue'
+import { computed, onMounted, shallowRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { api, type CallsignInstance, type QsoPage, type RequestFailure } from '../api'
+import { api, type CallsignInstance, type Qso, type QsoPage, type RequestFailure } from '../api'
 import RequestState from '../components/RequestState.vue'
 import QsoTable from '../components/QsoTable.vue'
+import { defaultQsoOrder, type QsoOrder, type QsoSortColumn } from '../qso-query'
+import { sortRowsBy } from '../table-order'
 import { useScopedRequest } from '../use-scoped-request'
 
 const props = defineProps<{ instance: CallsignInstance }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const { data, loading, failure, run } = useScopedRequest<QsoPage>()
+const order = shallowRef<QsoOrder>(defaultQsoOrder)
+const sortKeys: Record<QsoSortColumn, (row: Qso) => string | null> = {
+  TIME: (row) => (row.qsoDate && row.timeOn ? `${row.qsoDate}T${row.timeOn}` : null),
+  STATION: (row) => row.stationCallsign,
+  CALL: (row) => row.call,
+  MODE: (row) => row.mode,
+  BAND: (row) => row.band,
+}
+const recent = computed(() =>
+  sortRowsBy(data.value?.items.slice(0, 5) ?? [], sortKeys[order.value.sortBy], order.value.order),
+)
 const load = () => run(() => api.qsos(props.instance.callsignId))
 onMounted(load)
 watch(failure, (value) => {
@@ -44,7 +57,7 @@ watch(failure, (value) => {
           title="尚无通联记录"
           message="录入一条真实通联后，可在这里查看保存的记录。"
         />
-        <QsoTable v-else :items="data.items.slice(0, 5)" />
+        <QsoTable v-else :items="recent" :order="order" @sort="order = $event" />
       </template>
       <template v-if="data" #footer>
         <div class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-3">

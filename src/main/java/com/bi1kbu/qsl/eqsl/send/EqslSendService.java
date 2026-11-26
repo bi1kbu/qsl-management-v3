@@ -1,6 +1,7 @@
 package com.bi1kbu.qsl.eqsl.send;
 
 import static run.halo.app.extension.index.query.Queries.equal;
+import static run.halo.app.extension.index.query.Queries.or;
 
 import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.api.RequestIdentity;
@@ -11,6 +12,7 @@ import com.bi1kbu.qsl.eqsl.card.EqslCard;
 import com.bi1kbu.qsl.eqsl.card.EqslCardService;
 import com.bi1kbu.qsl.eqsl.card.EqslImages;
 import com.bi1kbu.qsl.eqsl.card.EqslQsoSource;
+import com.bi1kbu.qsl.eqsl.mailtemplate.EqslMailTemplate;
 import com.bi1kbu.qsl.eqsl.mailtemplate.EqslMailTemplateService;
 import com.bi1kbu.qsl.eqsl.template.EqslTemplateService;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
@@ -55,34 +57,55 @@ public class EqslSendService {
     public void start() { worker.start(); }
     public void stop() { worker.stop(); }
 
-    public Mono<EqslSendModels.TaskView> create(Actor actor, String scope, EqslSendModels.Create input) {
-        if (input == null || input.items() == null || input.items().isEmpty() || input.items().size() > 100) {
-            return Mono.error(InputText.invalid("请选择 1–100 条通联并填写各自邮箱"));
+    public Mono<EqslSendModels.TaskView> prepareBuild(Actor actor, String scope, EqslSendModels.Build input) {
+        if (input == null || input.qsoIds() == null || input.qsoIds().isEmpty() || input.qsoIds().size() > 100) {
+            return Mono.error(InputText.invalid("请选择 1–100 条待制卡通联"));
         }
         String imageId = InputText.required(input.imageTemplateId(), "卡图模板", 128);
+        var qsoIds = input.qsoIds().stream().map(qsoId -> InputText.required(qsoId, "通联编号", 128)).toList();
+        if (new HashSet<>(qsoIds).size() != qsoIds.size()) { throw InputText.invalid("不能重复选择同一通联"); }
+        String id = RequestIdentity.name("eqsl-build", scope + ":" + actor.username(), input.requestId());
+        String digest = RequestIdentity.digest(imageId, JSON.writeValueAsString(qsoIds));
+        return operations.run(() -> callsigns.requireOperation(actor, scope, PermissionNode.P03).then(replay(actor, scope, id, digest)))
+            .switchIfEmpty(Mono.defer(() -> templates.snapshot(actor, scope, imageId)
+                .flatMap(template -> Flux.range(0, qsoIds.size()).concatMap(index -> sources.read(actor, scope, qsoIds.get(index))
+                    .map(qso -> new EqslSendTask.Plan(index + 1, qso, template, null, null, null, null, List.of(), null, null, false)))
+                    .collectList())
+                .flatMap(plan -> operations.run(() -> callsigns.requireOperation(actor, scope, PermissionNode.P03)
+                    .then(replay(actor, scope, id, digest)).switchIfEmpty(Mono.defer(() -> Flux.fromIterable(plan)
+                        .concatMap(item -> cards.requireNoCurrent(scope, item.qso().qsoId()))
+                        .then(newTask(actor, scope, id, digest, EqslSendTask.Kind.BUILD, plan))))))))
+            .flatMap(task -> view(actor, task));
+    }
+
+    public Mono<EqslSendModels.TaskView> prepareSend(Actor actor, String scope, EqslSendModels.Send input) {
+        if (input == null || input.items() == null || input.items().isEmpty() || input.items().size() > 100) {
+            return Mono.error(InputText.invalid("请选择 1–100 张已制成的电子卡并填写各自邮箱"));
+        }
         String mailId = InputText.required(input.mailTemplateId(), "邮件模板", 128);
-        var selections = new ArrayList<EqslSendModels.Selection>(); var ids = new HashSet<String>();
-        for (var selection : input.items()) {
-            if (selection == null) { throw InputText.invalid("通联和邮箱不能为空"); }
-            String qsoId = InputText.required(selection.qsoId(), "通联编号", 128);
-            if (!ids.add(qsoId)) { throw InputText.invalid("不能重复选择同一通联"); }
-            selections.add(new EqslSendModels.Selection(qsoId, validateRecipient(selection.recipientAddress())));
+        var selections = new ArrayList<EqslSendModels.CardSelection>();
+        var ids = new HashSet<String>();
+        for (var item : input.items()) {
+            if (item == null) { throw InputText.invalid("电子卡不能为空"); }
+            String cardId = InputText.required(item.cardId(), "电子卡编号", 128);
+            if (!ids.add(cardId)) { throw InputText.invalid("不能重复选择同一电子卡"); }
+            selections.add(new EqslSendModels.CardSelection(cardId, item.version(), item.businessRevision(),
+                validateRecipient(item.recipientAddress()), Boolean.TRUE.equals(item.confirmDuplicateRisk())));
         }
         String id = RequestIdentity.name("eqsl-send", scope + ":" + actor.username(), input.requestId());
-        String digest = RequestIdentity.digest(imageId, mailId, JSON.writeValueAsString(selections));
-        return operations.run(() -> callsigns.requireOperation(actor, scope, PermissionNode.P03).then(replay(actor, scope, id, digest)))
-            .flatMap(task -> view(actor, task)).switchIfEmpty(Mono.defer(() -> Mono.zip(templates.snapshot(actor, scope, imageId), mail.snapshot(actor, scope, mailId))
-                .flatMap(pair -> Flux.range(0, selections.size()).concatMap(index -> {
-                    var selected = selections.get(index);
-                    return sources.read(actor, scope, selected.qsoId()).map(qso -> {
-                        var rendered = mail.render(pair.getT2(), qso.data());
-                        return new EqslSendTask.Plan(index + 1, qso, pair.getT1(), pair.getT2(), selected.recipientAddress(),
-                            rendered.subject(), rendered.body(), rendered.missingFields(), null, null, false);
+        String digest = RequestIdentity.digest(mailId, JSON.writeValueAsString(selections));
+        return operations.run(() -> callsigns.requireCardContinuation(actor, scope).then(replay(actor, scope, id, digest))
+            .switchIfEmpty(Mono.defer(() -> mail.snapshotForContinuation(actor, scope, mailId)
+                .flatMap(template -> Flux.range(0, selections.size()).concatMap(index -> {
+                    var item = selections.get(index);
+                    return cards.forSend(actor, scope, item.cardId()).flatMap(card -> {
+                        EqslCardService.version(card, item.version(), item.businessRevision());
+                        return cards.requireDuplicateRisk(card, item.confirmDuplicateRisk())
+                            .thenReturn(existingPlan(index + 1, card, template, item.recipientAddress(), item.confirmDuplicateRisk()));
                     });
-                }).collectList()).flatMap(plan -> operations.run(() -> callsigns.requireOperation(actor, scope, PermissionNode.P03)
-                    .then(replay(actor, scope, id, digest)).switchIfEmpty(Mono.defer(() -> Flux.fromIterable(plan)
-                        .concatMap(item -> cards.requireNoCurrent(scope, item.qso().qsoId())).then(newTask(actor, scope, id, digest, plan))))))
-                .flatMap(task -> view(actor, task))));
+                }).collectList())
+                .flatMap(plan -> newTask(actor, scope, id, digest, EqslSendTask.Kind.SEND, plan)))))
+            .flatMap(task -> view(actor, task));
     }
 
     public Mono<EqslSendModels.TaskView> resend(Actor actor, String scope, String cardId, EqslSendModels.Resend input) {
@@ -96,15 +119,23 @@ public class EqslSendService {
                 EqslCardService.version(card, input.version(), input.businessRevision());
                 return cards.requireDuplicateRisk(card, Boolean.TRUE.equals(input.confirmDuplicateRisk()))
                     .then(mail.snapshotForContinuation(actor, scope, mailId)).flatMap(template -> {
-                        var snapshot = card.getCurrentSnapshot(); var rendered = mail.render(template, snapshot.qso().data());
-                        return newTask(actor, scope, id, digest, List.of(new EqslSendTask.Plan(1, snapshot.qso(), snapshot.template(), template,
-                            recipient, rendered.subject(), rendered.body(), rendered.missingFields(), cardId, snapshot, Boolean.TRUE.equals(input.confirmDuplicateRisk()))));
+                        var plan = existingPlan(1, card, template, recipient, Boolean.TRUE.equals(input.confirmDuplicateRisk()));
+                        return newTask(actor, scope, id, digest, EqslSendTask.Kind.SEND, List.of(plan));
                 });
             })))).flatMap(task -> view(actor, task));
     }
 
-    private Mono<EqslSendTask> newTask(Actor actor, String scope, String id, String digest, List<EqslSendTask.Plan> plan) {
+    private EqslSendTask.Plan existingPlan(int number, EqslCard card, EqslMailTemplate.Snapshot template,
+                                          String recipient, boolean confirmDuplicateRisk) {
+        var snapshot = card.getCurrentSnapshot();
+        var rendered = mail.render(template, snapshot.qso().data());
+        return new EqslSendTask.Plan(number, snapshot.qso(), snapshot.template(), template, recipient, rendered.subject(),
+            rendered.body(), rendered.missingFields(), card.getMetadata().getName(), snapshot, confirmDuplicateRisk);
+    }
+
+    private Mono<EqslSendTask> newTask(Actor actor, String scope, String id, String digest, EqslSendTask.Kind kind, List<EqslSendTask.Plan> plan) {
         var task = new EqslSendTask(); task.setMetadata(RequestIdentity.metadata(id));
+        task.setTaskType(kind);
         task.setSpec(new EqslSendTask.Spec(scope, digest, plan, actor.username(), Instant.now())); task.setBusinessRevision(UUID.randomUUID().toString());
         task.setPendingAudit(EqslSendStore.taskEvent(task, actor.username(), "PREPARE", "prepare", null));
         return store.createTask(task);
@@ -112,7 +143,7 @@ public class EqslSendService {
     private Mono<EqslSendTask> replay(Actor actor, String scope, String id, String digest) {
         return client.fetch(EqslSendTask.class, id).flatMap(task -> {
             if (!scope.equals(task.getSpec().callsignId()) || !actor.username().equals(task.getSpec().createdBy()) || !digest.equals(task.getSpec().requestDigest())) {
-                throw conflict("此请求编号已用于其他电子卡发送内容");
+                throw conflict("此请求编号已用于其他电子卡任务");
             }
             return store.flush(task);
         });
@@ -120,6 +151,7 @@ public class EqslSendService {
 
     public Mono<EqslSendModels.TaskView> confirm(Actor actor, String scope, String id, EqslSendModels.Version input) {
         return operations.run(() -> readable(actor, scope, id).doOnNext(task -> {
+            requireCurrentWorkflow(task);
             version(task, input); if (task.getState() != EqslSendTask.State.DRAFT) { throw conflict("任务已经确认，请查看当前结果"); }
         })).flatMap(task -> worker.identity(actor).flatMap(identity -> checkPlans(actor, task).flatMap(skipped -> operations.run(() ->
             readable(actor, scope, id).flatMap(current -> current.getSpec().plan().stream().anyMatch(plan -> plan.existingCardId() == null)
@@ -154,6 +186,7 @@ public class EqslSendService {
 
     public Mono<EqslSendModels.TaskView> resume(Actor actor, String scope, String id, EqslSendModels.Version input) {
         return operations.run(() -> readable(actor, scope, id).flatMap(task -> {
+            requireCurrentWorkflow(task);
             version(task, input);
             if (task.getState() == EqslSendTask.State.DRAFT) { throw conflict("任务尚未确认"); }
             if (worker.active(id)) { throw conflict("任务仍在后台运行，请等当前卡完成"); }
@@ -170,7 +203,7 @@ public class EqslSendService {
     public Mono<EqslSendModels.TaskView> pause(Actor actor, String scope, String id, EqslSendModels.Version input) {
         return operations.run(() -> readable(actor, scope, id).flatMap(task -> {
             version(task, input); if (task.getState() != EqslSendTask.State.RUNNING) { throw conflict("任务当前未运行"); }
-            task.setState(EqslSendTask.State.PAUSED); task.setReason("操作员已暂停任务，当前在途邮件仍会记录结果");
+            task.setState(EqslSendTask.State.PAUSED); task.setReason("操作员已暂停任务，已开始的操作仍会记录结果");
             task.setBusinessRevision(UUID.randomUUID().toString());
             task.setPendingAudit(EqslSendStore.taskEvent(task, actor.username(), "PAUSE", "pause:" + UUID.randomUUID(), "RUNNING"));
             return store.updateTask(task);
@@ -193,9 +226,18 @@ public class EqslSendService {
         return operations.run(() -> readable(actor, scope, id)).flatMap(task -> view(actor, task));
     }
     public Mono<EqslSendModels.Tasks> list(Actor actor, String scope, int page, int size) {
+        return list(actor, scope, page, size, null);
+    }
+    public Mono<EqslSendModels.Tasks> list(Actor actor, String scope, int page, int size, EqslSendTask.Kind kind) {
         page(page, size);
+        var query = ListOptions.builder().andQuery(equal("spec.callsignId", scope));
+        if (kind == EqslSendTask.Kind.BUILD) {
+            query.andQuery(equal("taskType", kind.name()));
+        } else if (kind == EqslSendTask.Kind.SEND) {
+            query.andQuery(or(equal("taskType", kind.name()), equal("taskType", EqslSendTask.Kind.LEGACY.name())));
+        }
         return operations.run(() -> callsigns.requireCardContinuation(actor, scope).then(client.listBy(EqslSendTask.class,
-                ListOptions.builder().andQuery(equal("spec.callsignId", scope)).build(), PageRequestImpl.of(page, size,
+                query.build(), PageRequestImpl.of(page, size,
                     Sort.by(Sort.Order.desc("metadata.creationTimestamp"), Sort.Order.asc("metadata.name")))))
             .flatMap(result -> Flux.fromIterable(result.getItems()).filter(task -> scope.equals(task.getSpec().callsignId()))
                 .concatMap(task -> view(actor, task)).collectList().map(items -> new EqslSendModels.Tasks(items, page, size, result.getTotal()))));
@@ -209,7 +251,11 @@ public class EqslSendService {
     public Mono<byte[]> preview(Actor actor, String scope, String id, int number) {
         return operations.run(() -> readable(actor, scope, id).flatMap(task -> {
             var plan = task.getSpec().plan().stream().filter(value -> value.number() == number).findFirst().orElseThrow(() -> conflict("任务中不存在此项"));
-            return frozenPng(task, plan).flatMap(images::read)
+            var saved = frozenPng(task, plan).flatMap(images::read);
+            if (task.kind() == EqslSendTask.Kind.SEND) {
+                return saved.switchIfEmpty(Mono.error(conflict("已制成的电子卡附件不可用")));
+            }
+            return saved
                 .switchIfEmpty(Mono.defer(() -> templates.renderSnapshot(plan.imageTemplate(), plan.qso().data())));
         }));
     }
@@ -225,13 +271,14 @@ public class EqslSendService {
             .concatMap(plan -> itemStatus(task.getMetadata().getName(), plan.number())).collectList().map(states -> {
                 int[] count = new int[EqslSendItem.State.values().length]; states.forEach(status -> count[status.state().ordinal()]++);
                 var state = effectiveState(task); boolean pending = task.getPendingAudit() != null || states.stream().anyMatch(ItemStatus::auditPending);
-                boolean requiresNewCard = task.getSpec().plan().stream().anyMatch(plan -> plan.existingCardId() == null);
+                boolean legacy = task.kind() == EqslSendTask.Kind.LEGACY;
                 return new EqslSendModels.TaskView(task.getMetadata().getName(), task.getSpec().callsignId(), task.getMetadata().getVersion(), task.getBusinessRevision(), state,
-                    state != task.getState() ? "后台或恢复已中断，须人工继续；在途结果将核对为未知" : task.getReason(), task.getSpec().createdBy(), task.getSpec().createdAt(),
+                    legacy && state != EqslSendTask.State.COMPLETED ? "这是旧流程的记录，请从制卡或发卡菜单办理" :
+                        state != task.getState() ? "后台或恢复已中断，须人工继续" : task.getReason(), task.getSpec().createdBy(), task.getSpec().createdAt(),
                     task.getRunner(), task.getConfirmedAt(), new EqslSendModels.Counts(states.size(), count[0], count[1], count[2], count[3], count[4], count[5], count[6]),
-                    pending, !pending && state == EqslSendTask.State.DRAFT && (!requiresNewCard || permissions.p03Operate()),
-                    !pending && state == EqslSendTask.State.PAUSED && !worker.active(task.getMetadata().getName()),
-                    !pending && state == EqslSendTask.State.RUNNING);
+                    pending, !legacy && !pending && state == EqslSendTask.State.DRAFT && (task.kind() != EqslSendTask.Kind.BUILD || permissions.p03Operate()),
+                    !legacy && !pending && state == EqslSendTask.State.PAUSED && !worker.active(task.getMetadata().getName()),
+                    !legacy && !pending && state == EqslSendTask.State.RUNNING, task.kind());
             }));
     }
     private Mono<ItemStatus> itemStatus(String taskId, int number) {
@@ -264,13 +311,17 @@ public class EqslSendService {
     }
     private static EqslSendModels.ItemView itemView(EqslSendTask.Plan plan, EqslSendItem item, com.bi1kbu.qsl.card.CardImageService.ImageView image) {
         return new EqslSendModels.ItemView(plan.number(), EqslSendModels.QsoSummary.from(plan.qso()), plan.recipientAddress(), plan.subject(), plan.body(),
-            plan.missingFields(), plan.imageTemplate().name(), plan.mailTemplate().name(), item == null ? EqslSendItem.State.WAITING : item.getState(),
+            plan.missingFields(), plan.imageTemplate().name(), plan.mailTemplate() == null ? null : plan.mailTemplate().name(),
+            item == null ? EqslSendItem.State.WAITING : item.getState(),
             item == null ? null : item.getReason(), item == null ? null : item.getCardId(), item == null ? null : item.getAttemptId(), image);
     }
     private static void version(EqslSendTask task, EqslSendModels.Version input) {
         if (input == null || input.version() == null || input.version() < 0 || input.businessRevision() == null || input.businessRevision().isBlank()) { throw InputText.invalid("须提供任务版本和业务修订标识"); }
         if (task.getPendingAudit() != null) { throw conflict("任务审计待补，请先补记"); }
         if (!input.version().equals(task.getMetadata().getVersion()) || !input.businessRevision().equals(task.getBusinessRevision())) { throw conflict("任务已改变，请重新读取"); }
+    }
+    private static void requireCurrentWorkflow(EqslSendTask task) {
+        if (task.kind() == EqslSendTask.Kind.LEGACY) { throw conflict("这是旧流程的记录，请从制卡或发卡菜单办理"); }
     }
     public static String validateRecipient(String input) {
         if (input != null && input.codePoints().anyMatch(Character::isISOControl)) { throw InputText.invalid("须提供一个有效收件邮箱"); }

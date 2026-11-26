@@ -74,7 +74,7 @@ const businessRoute = computed(() => ({
         :closable="false"
         type="warning"
         title="实例已封锁"
-        description="超管可核查业务及审计，普通业务写入仍暂停。"
+        description="超级管理员可查看业务和审计记录。日常业务暂时只能查看。"
       />
       <RequestState
         :loading="qso.loading.value || card.loading.value"

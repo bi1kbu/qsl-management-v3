@@ -55,13 +55,15 @@ public final class ReferenceModels {
                                boolean deleted, List<SharedProfile.Candidate> candidates,
                                List<SharedProfile.Address> addresses, String defaultAddressId,
                                String createdBy, Instant createdAt, String updatedBy, Instant updatedAt,
-                               boolean auditPending, boolean claimed, boolean canDelete, boolean canRetryAudit) {
+                               boolean auditPending, boolean claimed, boolean canDelete, boolean canRetryAudit,
+                               String phone, SharedProfile.ReceivingMethod receivingMethod, String receivingBureauId) {
         public static ProfileView from(SharedProfile value, boolean claimed, boolean canDelete, boolean canRetryAudit) {
             var s = value.getSpec();
             return new ProfileView(value.getMetadata().getName(), value.getMetadata().getVersion(),
                 s.subject(), s.note(), s.email(), s.deleted(), s.candidates(), s.addresses(),
                 s.defaultAddressId(), s.createdBy(), s.createdAt(), s.updatedBy(), s.updatedAt(),
-                value.getPendingAudit() != null, claimed, canDelete, canRetryAudit);
+                value.getPendingAudit() != null, claimed, canDelete, canRetryAudit,
+                s.phone(), s.receivingMethod(), s.receivingBureauId());
         }
     }
 

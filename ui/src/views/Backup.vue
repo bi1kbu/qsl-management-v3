@@ -170,7 +170,7 @@ onUnmounted(() => {
     <div class="qsl-mx-auto qsl-max-w-6xl qsl-space-y-4 qsl-p-4">
       <VAlert v-if="list?.maintaining" :closable="false" type="warning" title="QSL 正在维护">
         <template #description
-          >普通 QSL 业务写入和后台任务暂时暂停；恢复完成并验证后解除。</template
+          >QSL 业务暂时只能查看，后台任务也已暂停。恢复完成并核对通过后即可继续办理。</template
         >
       </VAlert>
       <VAlert
@@ -191,7 +191,7 @@ onUnmounted(() => {
       />
       <VCard title="完整备份">
         <div class="qsl-space-y-3 qsl-text-sm qsl-text-gray-600">
-          <p>备份全部 QSL 数据和可读取的附件。备份期间 QSL 写入短暂暂停，业务历史不会改变。</p>
+          <p>备份全部 QSL 数据和可读取的附件。备份期间，QSL 业务暂时只能查看。</p>
           <p>
             备份含历史链接和附件，请妥善保存。ZIP 与解压内容各不超过 1
             GiB；文件需手动清理，没有自动过期或定时备份。

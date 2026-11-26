@@ -12,6 +12,7 @@ import type {
   MigrationOverview,
 } from './migration-api'
 import * as selection from './migration-selection'
+import * as tableOrder from './table-order'
 import * as stock from './stock-form'
 import * as failure from './request-failure'
 import * as progress from './migration-progress'
@@ -241,6 +242,7 @@ async function openPage(initial = fixture(), openExisting = true) {
     '../migration-time': { captureMigrationTimeContext: () => ({ browserTimeZone: 'Asia/Tokyo' }) },
     '../migration-progress': progress,
     '../migration-selection': selection,
+    '../table-order': tableOrder,
     '../card-design-usages': {},
     '../stock-form': stock,
     '../request-failure': failure,

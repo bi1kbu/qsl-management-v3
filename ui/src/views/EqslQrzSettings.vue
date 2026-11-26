@@ -113,7 +113,7 @@ function reload() {
   }
   Dialog.warning({
     title: '重新读取 QRZ 设置？',
-    description: '未保存的修改和秘密输入将清除。',
+    description: '将清除尚未保存的修改，以及刚填写的密码和 Cookie。',
     confirmText: '重新读取',
     cancelText: '保留输入',
     showCancel: true,
@@ -125,7 +125,7 @@ function resumeEditing() {
   Dialog.warning({
     title: '已核对当前配置，重新编辑？',
     description:
-      '当前状态不能证明密码或 Cookie 是否已替换。将清空本次秘密输入，并以刚读取的版本重新编辑；如需确保凭据内容，请重新选择替换并完整输入。',
+      '仍无法确认上次是否换好了密码或 Cookie。重新编辑将清除刚填写的内容。如需确认更新，请选择替换并重新输入。',
     confirmText: '重新编辑',
     cancelText: '继续核对',
     showCancel: true,
@@ -217,7 +217,7 @@ async function retryAudit() {
       :closable="false"
       type="warning"
       title="保存结果尚未确认"
-      description="编辑已冻结。请读取当前配置核对；配置标志和更新时间不能证明秘密内容，系统不会自动重发原请求。"
+      description="上次保存结果尚未确认。请先重新读取设置。页面只显示密码和 Cookie 是否已配置，无法确认具体内容。"
     >
       <template #actions>
         <VButton :disabled="busy || saved.loading.value" @click="read">读取当前配置</VButton>

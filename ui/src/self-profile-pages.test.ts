@@ -10,6 +10,7 @@ import {
   selfWriteUnknown,
   invitationCommand,
   claimStates,
+  receivingMethods,
   type ClaimApply,
   type SelfProfile,
   type SelfAddressInput,
@@ -41,7 +42,13 @@ function setup<T>(
   const modules: Record<string, unknown> = {
     vue: { ...vue, onMounted: () => {}, onUnmounted: () => {} },
     '@halo-dev/components': { Dialog: { warning: dialog } },
-    '../self-profile-api': { ...api, selfWriteUnknown, invitationCommand, claimStates },
+    '../self-profile-api': {
+      ...api,
+      selfWriteUnknown,
+      invitationCommand,
+      claimStates,
+      receivingMethods,
+    },
     '../request-failure': { requestFailure, writeFailure },
     '../use-scoped-request': { useScopedRequest },
     '../use-unsaved-form': { useUnsavedForm: () => {} },
@@ -67,6 +74,10 @@ const profile = (): SelfProfile => ({
   subject: 'AA1AA',
   version: 4,
   email: null,
+  phone: null,
+  receivingMethod: null,
+  receivingBureauId: null,
+  receivingBureauName: null,
   candidates: [],
   addresses: [],
   defaultAddressId: null,
@@ -107,19 +118,19 @@ it('本人邮箱和地址冲突后冻结修改，重新读取核对前不会重�
 })
 
 it('撤回本人权限后不保留可见资料，也不继续提交', async () => {
-  const api = { email: vi.fn().mockRejectedValue(failure(403)) }
+  const api = { contact: vi.fn().mockRejectedValue(failure(403)) }
   const { page } = setup<{
     edit(kind: string): Promise<void>
     save(): Promise<void>
     email: vue.Ref<string>
     forbidden: vue.Ref<boolean>
   }>('./components/SelfProfileEditor.vue', { selfProfileApi: api }, { initial: profile() })
-  await page.edit('email')
+  await page.edit('contact')
   page.email.value = 'a@example.test'
   await page.save()
   await page.save()
   expect(page.forbidden.value).toBe(true)
-  expect(api.email).toHaveBeenCalledTimes(1)
+  expect(api.contact).toHaveBeenCalledTimes(1)
 })
 
 it('申请结果未知保留原requestId和原内容；重试不会换成新申请', async () => {
@@ -161,6 +172,117 @@ it('过时呼号详情返回不覆盖后来展开的另一个呼号', async () =
   await first
   expect(page.selectedId.value).toBe('second')
   expect(page.detail.data.value?.claim.claimId).toBe('second')
+})
+
+it('仅有一个有效认领时自动展开，并尊重用户之后主动收起', async () => {
+  const claim = { claimId: 'claim', state: 'APPROVED', canMaintain: true }
+  const api = {
+    claims: vi.fn().mockResolvedValue({
+      items: [{ claimId: 'earlier', state: 'REJECTED', canMaintain: false }, claim],
+      soleMaintainable: { claimId: 'claim', page: 1 },
+    }),
+    claim: vi.fn().mockResolvedValue(claim),
+    profile: vi.fn().mockResolvedValue(profile()),
+  }
+  const { page } = setup<{
+    loadWithDefault(): Promise<void>
+    open(id: string): Promise<void>
+    selectedId: vue.Ref<string | undefined>
+  }>('./views/SelfProfiles.vue', { selfProfileApi: api })
+
+  await page.loadWithDefault()
+  expect(page.selectedId.value).toBe('claim')
+  expect(api.profile).toHaveBeenCalledExactlyOnceWith('claim')
+  await page.open('claim')
+  await page.loadWithDefault()
+  expect(page.selectedId.value).toBeUndefined()
+  expect(api.profile).toHaveBeenCalledTimes(1)
+})
+
+it('有效认领在后续页时读取其所在页；没有唯一认领时保持收起', async () => {
+  const claim = { claimId: 'claim', state: 'APPROVED', canMaintain: true }
+  const api = {
+    claims: vi
+      .fn()
+      .mockResolvedValueOnce({ items: [], soleMaintainable: null })
+      .mockResolvedValueOnce({ items: [], soleMaintainable: { claimId: 'claim', page: 2 } })
+      .mockResolvedValueOnce({ items: [claim], soleMaintainable: null }),
+    claim: vi.fn().mockResolvedValue(claim),
+    profile: vi.fn().mockResolvedValue(profile()),
+  }
+  const { page } = setup<{
+    loadWithDefault(): Promise<void>
+    selectedId: vue.Ref<string | undefined>
+    page: vue.Ref<number>
+  }>('./views/SelfProfiles.vue', { selfProfileApi: api })
+
+  await page.loadWithDefault()
+  expect(page.selectedId.value).toBeUndefined()
+  expect(api.profile).not.toHaveBeenCalled()
+  await page.loadWithDefault()
+  expect(api.claims.mock.calls.map(([page]) => page)).toEqual([1, 1, 2])
+  expect(page.page.value).toBe(2)
+  expect(page.selectedId.value).toBe('claim')
+})
+
+it('缺少可用收件地址时提示，保存完整地址后提醒消失', async () => {
+  const base = {
+    id: 'address',
+    recipient: null,
+    country: null,
+    address: '已填写街道地址',
+    postalCode: null,
+    phone: null,
+    email: null,
+    instructions: null,
+    deleted: false,
+  }
+  const initial = {
+    ...profile(),
+    receivingMethod: 'DIRECT',
+    defaultAddressId: base.id,
+    addresses: [base, { ...base, id: 'old', recipient: '收件人', deleted: true }],
+  }
+  const complete = { ...initial, addresses: [{ ...base, recipient: '收件人' }] }
+  const api = { profile: vi.fn().mockResolvedValue(complete) }
+  const { page } = setup<{ needsAddress: vue.Ref<boolean>; reload(): Promise<void> }>(
+    './components/SelfProfileEditor.vue',
+    { selfProfileApi: api },
+    { initial },
+  )
+  expect(page.needsAddress.value).toBe(true)
+  await page.reload()
+  expect(page.needsAddress.value).toBe(false)
+})
+
+it('非直邮只保存接收方式和选定卡片局，联系资料缺项独立提示', async () => {
+  const receiving = vi
+    .fn()
+    .mockResolvedValue({ ...profile(), receivingMethod: 'BURO', receivingBureauId: 'b1' })
+  const list = vi.fn().mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
+  const { page } = setup<{
+    edit(kind: string): Promise<void>
+    save(): Promise<void>
+    receivingMethod: vue.Ref<string>
+    bureauId: vue.Ref<string>
+    needsAddress: vue.Ref<boolean>
+    needsContact: vue.Ref<boolean>
+  }>(
+    './components/SelfProfileEditor.vue',
+    { selfProfileApi: { receiving, bureaus: list } },
+    { initial: profile() },
+  )
+  await page.edit('receiving')
+  page.receivingMethod.value = 'BURO'
+  await vue.nextTick()
+  expect(list).toHaveBeenCalledWith('claim', '', 1)
+  await page.save()
+  expect(receiving).not.toHaveBeenCalled()
+  page.bureauId.value = 'b1'
+  await page.save()
+  expect(receiving).toHaveBeenCalledWith('claim', 4, { method: 'BURO', bureauId: 'b1' })
+  expect(page.needsAddress.value).toBe(false)
+  expect(page.needsContact.value).toBe(true)
 })
 
 it('邀请码未知写保持原token且无资格时不能再生成', async () => {
@@ -206,7 +328,7 @@ it('邀请码以起止时间和本地时刻显示剩余时间，终止状态不�
   expect(page.remainingTime(invitation)).toBe('按本地时间已到期')
 })
 
-it.each(['USED', 'REVOKING'])('邀请码变为不可用状态%s后清除当前页面可复制链接', async (state) => {
+it.each(['USED', 'REVOKING'])('邀请码变为不可用状态%s后停止显示原码和链接', async (state) => {
   const api = {
     list: vi.fn().mockResolvedValue({
       eligible: true,
@@ -215,16 +337,16 @@ it.each(['USED', 'REVOKING'])('邀请码变为不可用状态%s后清除当前�
       items: [{ id: 'one', state }],
     }),
   }
-  const { page } = setup<{ load(): Promise<void>; links: vue.Ref<Record<string, string>> }>(
+  const { page } = setup<{ load(): Promise<void>; codes: vue.Ref<Record<string, string>> }>(
     './views/RegistrationInvitations.vue',
     { invitationApi: api },
   )
-  page.links.value = { one: 'https://example.test/qsl/invite#secret' }
+  page.codes.value = { one: 'AX1H2N4P' }
   await page.load()
-  expect(page.links.value).toEqual({})
+  expect(page.codes.value).toEqual({})
 })
 
-it('邀请码翻页不清除本次页面内存中其他页的原链接', async () => {
+it('邀请码翻页仍能找回同页会话中已生成的码', async () => {
   const api = {
     list: vi.fn().mockResolvedValue({
       eligible: true,
@@ -238,12 +360,46 @@ it('邀请码翻页不清除本次页面内存中其他页的原链接', async (
   }
   const { page } = setup<{
     changePage(value: number): Promise<void>
-    links: vue.Ref<Record<string, string>>
+    codes: vue.Ref<Record<string, string>>
   }>('./views/RegistrationInvitations.vue', { invitationApi: api })
-  page.links.value = { first: 'https://example.test/qsl/invite#secret' }
+  page.codes.value = { first: 'AX1H2N4P' }
   await page.changePage(2)
   expect(api.list).toHaveBeenCalledWith(2)
-  expect(page.links.value.first).toBe('https://example.test/qsl/invite#secret')
+  expect(page.codes.value.first).toBe('AX1H2N4P')
+})
+
+it('邀请人可以分别复制新生成的短码和完整链接', async () => {
+  const item = { id: 'first', state: 'AVAILABLE' }
+  const api = {
+    list: vi
+      .fn()
+      .mockResolvedValue({ eligible: true, activeCount: 1, maxActive: 5, items: [item] }),
+    create: vi.fn((_input: InvitationCommand) => Promise.resolve(item)),
+  }
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  vi.stubGlobal('window', { location: { origin: 'https://radio.example.invalid' } })
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  try {
+    const { page } = setup<{
+      load(): Promise<void>
+      create(): Promise<void>
+      codes: vue.Ref<Record<string, string>>
+      invitationLink(code: string): string
+      copy(value: string, label: '邀请码' | '邀请链接'): Promise<void>
+    }>('./views/RegistrationInvitations.vue', { invitationApi: api })
+    await page.load()
+    await page.create()
+    const code = page.codes.value.first
+    expect(code).toBe(api.create.mock.calls[0][0].token)
+    await page.copy(code, '邀请码')
+    await page.copy(page.invitationLink(code), '邀请链接')
+    expect(writeText.mock.calls).toEqual([
+      [code],
+      [`https://radio.example.invalid/qsl/invite#${code}`],
+    ])
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })
 
 it('后台刷新沿用已应用筛选，未提交选择不暗中切换列表', async () => {

@@ -40,6 +40,7 @@ it('实体卡片和电子卡片是同组一级入口，二级菜单分别归入�
   ])
   expect(electronic.children!.flatMap((route) => (route.meta?.menu ? [route.name] : []))).toEqual([
     'QslEqslRecordsSection',
+    'QslEqslBuild',
     'QslEqslSend',
     'QslEqslTemplatesSection',
     'QslEqslMailTemplatesSection',

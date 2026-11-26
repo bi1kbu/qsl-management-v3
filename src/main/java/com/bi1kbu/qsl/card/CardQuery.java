@@ -5,15 +5,17 @@ import static run.halo.app.extension.index.query.Queries.equal;
 import static run.halo.app.extension.index.query.Queries.or;
 
 import com.bi1kbu.qsl.api.InputText;
+import com.bi1kbu.qsl.api.TableOrder;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.springframework.data.domain.Sort;
 import run.halo.app.extension.ListOptions;
 
 /** Card keyword and exact filters applied by Halo before pagination. */
 public record CardQuery(String cardDesignId, Card.Stage stage,
                         Boolean released, Delivery delivery, int page, int size,
-                        Card.Type type, String exchangeId, String keyword) {
+                        Card.Type type, String exchangeId, String keyword, Sort.Direction idOrder) {
     public enum Delivery { UNPACKED, AWAITING_DISPATCH, DISPATCHED, RECEIVED, OPERATION_PENDING, WAITING_RESEND, VOIDED,
         OFFLINE_PENDING, OFFLINE_UNKNOWN, HANDED_OVER }
 
@@ -34,11 +36,11 @@ public record CardQuery(String cardDesignId, Card.Stage stage,
     public static CardQuery of(String cardDesignId, String stage,
                                String released, String delivery, int page, int size) {
         return new CardQuery(cardDesignId, stage(stage), released(released),
-            delivery(delivery), page, size, null, null, null);
+            delivery(delivery), page, size, null, null, null, null);
     }
 
     public static CardQuery page(int page, int size) {
-        return new CardQuery(null, null, null, null, page, size, null, null, null);
+        return new CardQuery(null, null, null, null, page, size, null, null, null, null);
     }
 
     public static CardQuery of(String cardDesignId, String stage,
@@ -51,7 +53,17 @@ public record CardQuery(String cardDesignId, Card.Stage stage,
                                String released, String delivery, int page, int size,
                                String type, String exchangeId, String keyword) {
         return new CardQuery(cardDesignId, stage(stage), released(released),
-            delivery(delivery), page, size, type(type), exchangeId, keyword);
+            delivery(delivery), page, size, type(type), exchangeId, keyword, null);
+    }
+
+    public CardQuery orderedById(String direction) {
+        if (direction == null) { return this; }
+        return new CardQuery(cardDesignId, stage, released, delivery, page, size, type, exchangeId, keyword,
+            TableOrder.direction(direction));
+    }
+
+    Sort sort(Sort fallback) {
+        return idOrder == null ? fallback : TableOrder.by("metadata.name", idOrder);
     }
 
     public static Card.Type type(String value) {

@@ -230,7 +230,7 @@ onMounted(load)
         <p class="qsl-whitespace-pre-wrap">原因：{{ task.reason }}</p>
         <p v-if="task.error">{{ task.error }}</p>
         <p v-if="task.state === 'PENDING'">已保存撤码任务，尚未确认完成。请刷新任务状态。</p>
-        <p v-if="task.state === 'ARCHIVED'">备份恢复已统一使旧未用码失效，此归档任务不再重放。</p>
+        <p v-if="task.state === 'ARCHIVED'">已随备份恢复使旧的未用邀请码失效。这条记录仅供查阅。</p>
         <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
           <VButton :disabled="busy" @click="read(task.id)">刷新任务状态</VButton>
           <VButton

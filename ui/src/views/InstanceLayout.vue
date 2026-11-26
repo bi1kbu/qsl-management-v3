@@ -64,25 +64,18 @@ watch(
   },
   { flush: 'sync' },
 )
-watch([() => auditContextRouteKey(route), scope.normalizing], loadCurrent, {
-  immediate: true,
-  flush: 'sync',
-})
-
-function shortInstanceId(instance: CallsignInstance) {
-  const peers =
-    instances.data.value?.items.filter(
-      (item) => item.callsign === instance.callsign && item.callsignId !== instance.callsignId,
-    ) ?? []
-  let length = Math.min(8, instance.callsignId.length)
-  while (
-    length < instance.callsignId.length &&
-    peers.some((item) => item.callsignId.slice(-length) === instance.callsignId.slice(-length))
-  ) {
-    length++
-  }
-  return instance.callsignId.slice(-length)
-}
+watch(
+  [
+    () =>
+      auditContextRouteKey(
+        route,
+        route.name === 'QslQsoRecords' ? ['page', 'sortBy', 'order'] : [],
+      ),
+    scope.normalizing,
+  ],
+  loadCurrent,
+  { immediate: true, flush: 'sync' },
+)
 
 async function selectInstance(event: Event) {
   const select = event.target as HTMLSelectElement
@@ -91,37 +84,39 @@ async function selectInstance(event: Event) {
   const listRoute =
     route.name === 'QslEqslTask'
       ? 'QslEqslSend'
-      : route.params.applicationId
-        ? 'QslApplications'
-        : route.params.receivedId
-          ? 'QslReceivedItems'
-          : route.params.activityId
-            ? 'QslActivities'
-            : route.params.exchangeId
-              ? 'QslEyeballExchanges'
-              : route.params.qsoId
-                ? 'QslQsoRecords'
-                : route.name === 'QslQsoImports' ||
-                    route.name === 'QslQsoImportDetail' ||
-                    route.name === 'QslQsoImportEntryReview'
-                  ? 'QslQsoImports'
-                  : route.name === 'QslQsoFillDetail'
-                    ? 'QslQsoFills'
-                    : route.name === 'QslCardBuildDetail'
-                      ? 'QslCardBuilds'
-                      : route.params.cardId
-                        ? route.name === 'QslEqslCardDetail'
-                          ? 'QslEqslRecords'
-                          : 'QslCardRecords'
-                        : route.params.parcelId
-                          ? 'QslParcels'
-                          : route.params.designId
-                            ? 'QslStock'
-                            : route.params.templateId
-                              ? String(route.name).startsWith('QslEqslMail')
-                                ? 'QslEqslMailTemplates'
-                                : 'QslEqslTemplates'
-                              : undefined
+      : route.name === 'QslEqslBuildTask'
+        ? 'QslEqslBuild'
+        : route.params.applicationId
+          ? 'QslApplications'
+          : route.params.receivedId
+            ? 'QslReceivedItems'
+            : route.params.activityId
+              ? 'QslActivities'
+              : route.params.exchangeId
+                ? 'QslEyeballExchanges'
+                : route.params.qsoId
+                  ? 'QslQsoRecords'
+                  : route.name === 'QslQsoImports' ||
+                      route.name === 'QslQsoImportDetail' ||
+                      route.name === 'QslQsoImportEntryReview'
+                    ? 'QslQsoImports'
+                    : route.name === 'QslQsoFillDetail'
+                      ? 'QslQsoFills'
+                      : route.name === 'QslCardBuildDetail'
+                        ? 'QslCardBuilds'
+                        : route.params.cardId
+                          ? route.name === 'QslEqslCardDetail'
+                            ? 'QslEqslRecords'
+                            : 'QslCardRecords'
+                          : route.params.parcelId
+                            ? 'QslParcels'
+                            : route.params.designId
+                              ? 'QslStock'
+                              : route.params.templateId
+                                ? String(route.name).startsWith('QslEqslMail')
+                                  ? 'QslEqslMailTemplates'
+                                  : 'QslEqslTemplates'
+                                : undefined
   await router.push(
     listRoute
       ? { name: listRoute, query: { callsignId: nextId } }
@@ -176,27 +171,26 @@ function accessDenied(failure: RequestFailure) {
               <!-- Keep the native control so a cancelled navigation restores the displayed selection. -->
               <select
                 :value="callsignId"
-                :title="callsignId"
                 class="qsl-h-9 qsl-min-w-0 qsl-max-w-xs qsl-rounded qsl-border qsl-border-gray-300 qsl-bg-white qsl-px-3 qsl-text-sm qsl-text-gray-700 focus:qsl-border-gray-500 focus:qsl-outline-none"
                 @change="selectInstance"
               >
-                <option disabled value="">请选择实例</option>
+                <option disabled value="">请选择呼号</option>
                 <option
                   v-if="
                     callsignId &&
                     !instances.data.value.items.some((item) => item.callsignId === callsignId)
                   "
                   :value="callsignId"
+                  disabled
                 >
-                  所请求的实例：{{ callsignId.slice(-8) }}
+                  此呼号不可用
                 </option>
                 <option
                   v-for="instance in instances.data.value.items"
                   :key="instance.callsignId"
                   :value="instance.callsignId"
-                  :title="instance.callsignId"
                 >
-                  {{ instance.callsign }} · {{ shortInstanceId(instance) }}
+                  {{ instance.callsign }}
                 </option>
               </select>
             </label>
@@ -206,7 +200,7 @@ function accessDenied(failure: RequestFailure) {
                   ? '加载中'
                   : instances.failure.value || current.failure.value
                     ? '读取失败'
-                    : '暂无可选实例'
+                    : '暂无可选呼号'
               }}
             </span>
           </template>
@@ -262,12 +256,12 @@ function accessDenied(failure: RequestFailure) {
             "
             :description="
               module === 'cards'
-                ? '新建卡片、库存及新增来源业务仍暂停。已保存卡片的制卡、更正、退回、释放和寄送按服务端返回的当前续办权限办理。'
+                ? '暂不能新建卡片、调整库存或新增交换记录。已有卡片仍可在当前权限允许时继续制作、更正或寄送。'
                 : module === 'eqsl'
                   ? '新制电子卡已暂停。已有电子卡和发卡任务可按当前有效授权续办。'
                   : module === 'eyeball' || module === 'received'
                     ? '新增登记已暂停，已有记录可按当前有效授权办理。'
-                    : '此模块业务写入已暂停。已有卡片可在实体卡片或电子卡片中按当前有效授权续办，原收件确认链接继续有效；已撤销或失效的共享授权不会恢复。可由超管在实例管理中解封。'
+                    : '此模块暂不能添加或修改资料。仍有权限的用户可在实体卡片或电子卡片中继续办理已有记录，原收件确认链接仍可使用。超级管理员可在实例管理中解封。'
             "
           />
           <p
@@ -297,8 +291,8 @@ function accessDenied(failure: RequestFailure) {
       </template>
       <VEmpty
         v-else-if="instances.data.value?.items.length"
-        title="先选择呼号实例"
-        message="请选择本次办理业务的呼号实例。"
+        title="请选择呼号"
+        message="从右上角选择本次办理业务的呼号。"
       />
     </div>
   </section>

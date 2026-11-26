@@ -4,10 +4,28 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.invitation.InvitationRegistration;
+import com.bi1kbu.qsl.invitation.RegistrationInvitation;
 import org.junit.jupiter.api.Test;
 import run.halo.app.infra.utils.JsonUtils;
 
 class InvitationRestoreTest {
+    @Test void restoredPendingInvitedClaimKeepsEvidenceAndReleasesCallsignReservation() {
+        var fixture = new SelfProfileBackupFixtures();
+        var spec = fixture.registration.getSpec();
+        fixture.registration.setSpec(new InvitationRegistration.Spec(spec.invitationId(), spec.requestId(), spec.username(),
+            spec.inputDigest(), spec.startedAt(), "BG1ABC"));
+        fixture.registration.setState(InvitationRegistration.State.CLAIM_PENDING);
+        fixture.registration.setUserCreatedAt(SelfProfileBackupFixtures.AT);
+        assertThat(fixture.registration.reservedCallsign()).isEqualTo("BG1ABC");
+        InvitationRestore.normalize(fixture.invitation, job());
+        InvitationRestore.normalize(fixture.registration, job());
+        assertThat(fixture.invitation.getRevokedAt()).isNotNull();
+        assertThat(fixture.registration.getState()).isEqualTo(InvitationRegistration.State.ARCHIVED);
+        assertThat(fixture.registration.reservedCallsign()).isNull();
+        assertThat(fixture.registration.getSpec().callsign()).isEqualTo("BG1ABC");
+        assertThat(fixture.registration.getUserCreatedAt()).isEqualTo(SelfProfileBackupFixtures.AT);
+    }
+
     @Test void unusedCodeIsPermanentlyRevokedAndInterruptedRegistrationBecomesUnknownIdempotently() {
         var fixture = new SelfProfileBackupFixtures(); var spec = fixture.invitation.getSpec(); var command = fixture.registration.getSpec();
         var job = job(); InvitationRestore.normalize(fixture.invitation, job); InvitationRestore.normalize(fixture.registration, job);
@@ -28,6 +46,21 @@ class InvitationRestoreTest {
         fixture.invitation.setUsedBy(null); fixture.invitation.setUsedAt(null); fixture.invitation.setRevokedAt(SelfProfileBackupFixtures.AT);
         fixture.invitation.setRevokedReason("原撤销原因"); String revoked = JsonUtils.objectToJson(fixture.invitation);
         InvitationRestore.normalize(fixture.invitation, job()); assertThat(JsonUtils.objectToJson(fixture.invitation)).isEqualTo(revoked);
+    }
+
+    @Test void partiallyUsedCodeLosesRemainingUsesOnRestoreAndRetainsUsageHistory() {
+        var fixture = new SelfProfileBackupFixtures();
+        fixture.completed(true);
+        var invitation = fixture.invitation;
+        var spec = invitation.getSpec();
+        invitation.setSpec(new RegistrationInvitation.Spec(spec.sponsor(), spec.tokenDigest(), spec.issueRequestId(),
+            spec.createdAt(), spec.expiresAt(), 3));
+        invitation.setCompletedUses(1);
+        var lastRedeemedAt = invitation.getUsedAt();
+        InvitationRestore.normalize(invitation, job());
+        assertThat(invitation.getRevokedAt()).isNotNull();
+        assertThat(invitation.usedCount()).isEqualTo(1);
+        assertThat(invitation.getUsedAt()).isEqualTo(lastRedeemedAt);
     }
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.EnumSource(com.bi1kbu.qsl.invitation.InvitationRevocationCommand.State.class)

@@ -154,11 +154,12 @@ class EqslSendFixture {
     EqslSendTask task(String id, int count, boolean existing) {
         var plans = java.util.stream.IntStream.rangeClosed(1, count).mapToObj(number -> {
             var card = card("card-" + number, "qso-" + number);
-            return new EqslSendTask.Plan(number, card.getCurrentSnapshot().qso(), template, mailTemplate, "recipient@example.com",
-                "通联确认", "谢谢通联", List.<String>of(), existing ? card.getMetadata().getName() : null, existing ? card.getCurrentSnapshot() : null, false);
+            return new EqslSendTask.Plan(number, card.getCurrentSnapshot().qso(), template, existing ? mailTemplate : null,
+                existing ? "recipient@example.com" : null, existing ? "通联确认" : null, existing ? "谢谢通联" : null, List.<String>of(), existing ? card.getMetadata().getName() : null, existing ? card.getCurrentSnapshot() : null, false);
         }).toList();
         var task = new EqslSendTask(); task.setMetadata(RequestIdentity.metadata(id)); task.getMetadata().setVersion(1L);
         task.setSpec(new EqslSendTask.Spec("scope", "digest", plans, "alice", NOW)); task.setBusinessRevision("task-revision");
+        task.setTaskType(existing ? EqslSendTask.Kind.SEND : EqslSendTask.Kind.BUILD);
         task.setRunner("alice"); task.setRunnerIdentity(NOW); task.setConfirmedAt(NOW);
         task.setState(EqslSendTask.State.RUNNING); task.setSession(worker.session()); objects.put(id, copy(task)); return task;
     }

@@ -124,10 +124,10 @@ async function resumeReference() {
               type="secondary"
               :disabled="retrying || data.auditPending || data.referencePending || instance.blocked"
               :route="{
-                name: 'QslEqslSend',
+                name: 'QslEqslBuild',
                 query: { callsignId: instance.callsignId, qsoId: data.qsoId },
               }"
-              >制作并发送电子卡</VButton
+              >制作电子卡</VButton
             >
             <VButton
               v-if="instance.permissions.p03Operate && !data.deleted"

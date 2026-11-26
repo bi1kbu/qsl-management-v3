@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 import com.bi1kbu.qsl.application.ApplicationSettingsService;
 import com.bi1kbu.qsl.application.CardApplication;
 import com.bi1kbu.qsl.application.PublicApplicationEntryService;
-import com.bi1kbu.qsl.application.PublicBureauDirectory;
+import com.bi1kbu.qsl.reference.PublicBureauDirectory;
 import com.bi1kbu.qsl.application.PublicModels;
 import com.bi1kbu.qsl.application.PublicQsoQueryService;
 import java.util.List;

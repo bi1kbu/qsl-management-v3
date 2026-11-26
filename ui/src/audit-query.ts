@@ -141,10 +141,13 @@ export function auditViewRequest(
 }
 
 // Only audit navigation is local to the mounted page. Business navigation still reloads its context.
-export function auditContextRouteKey(route: { path: string; hash: string; query: LocationQuery }) {
-  const auditKeys = new Set<string>([...Object.values(keys), 'auditPage', 'auditOpen'])
+export function auditContextRouteKey(
+  route: { path: string; hash: string; query: LocationQuery },
+  viewKeys: readonly string[] = [],
+) {
+  const navigationKeys = new Set([...Object.values(keys), 'auditPage', 'auditOpen', ...viewKeys])
   const query = Object.fromEntries(
-    Object.entries(route.query).filter(([key]) => !auditKeys.has(key)),
+    Object.entries(route.query).filter(([key]) => !navigationKeys.has(key)),
   )
   return JSON.stringify([route.path, query, route.hash])
 }

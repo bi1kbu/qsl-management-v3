@@ -40,6 +40,8 @@ public class ApplicationPublicRateLimits {
 
     public synchronized void requireQuery(String sourceIp) { admit(key("query", sourceIp), 30); }
 
+    public synchronized void requireInvitationCode(String sourceIp) { admit(key("invitation-code", sourceIp), 20); }
+
     /** New applications and corrections intentionally share the same source-IP budget. */
     public synchronized void requireWrite(String sourceIp) { admit(key("write", sourceIp), 5); }
 

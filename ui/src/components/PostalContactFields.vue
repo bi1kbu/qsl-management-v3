@@ -47,7 +47,7 @@ withDefaults(defineProps<{ disabled?: boolean; showEmail?: boolean }>(), { showE
       type="email"
       label="邮箱"
       maxlength="320"
-      help="可留空，本轮不会发送通知邮件。"
+      help="选填，仅用于记录收件联系方式。"
       :disabled="disabled"
     />
   </div>

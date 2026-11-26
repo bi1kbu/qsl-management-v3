@@ -22,8 +22,7 @@ public class CardRecordsEndpoint implements CustomEndpoint {
     @Override public GroupVersion groupVersion() { return new GroupVersion("console.api.qsl.halo.run", "v1alpha1"); }
     @Override public RouterFunction<ServerResponse> endpoint() {
         return RouterFunctions.route()
-            .GET("/instances/{callsignId}/card-records", request -> access.currentActor().flatMap(actor -> service.list(actor,
-                request.pathVariable("callsignId"), query(request), form(request), flag(request, "deleted"), flag(request, "pending")))
+            .GET("/instances/{callsignId}/card-records", request -> access.currentActor().flatMap(actor -> list(actor, request))
                 .flatMap(CardRecordsEndpoint::json))
             .GET("/instances/{callsignId}/qsos/{qsoId}/electronic-cards", request -> access.currentActor().flatMap(actor ->
                 service.forQso(actor, request.pathVariable("callsignId"), request.pathVariable("qsoId"))).flatMap(CardRecordsEndpoint::json))
@@ -32,11 +31,25 @@ public class CardRecordsEndpoint implements CustomEndpoint {
                     .header("Cache-Control", "no-store").bodyValue(new ApiModels.Error(error.getStatusCode().value(), error.getReason()))))
             .build();
     }
+    private Mono<CardRecordsQuery.Records> list(AccessControl.Actor actor, ServerRequest request) {
+        String scope = request.pathVariable("callsignId");
+        var query = query(request);
+        var form = form(request);
+        boolean deleted = flag(request, "deleted"), pending = flag(request, "pending");
+        if (flag(request, "unsentOnly")) {
+            if (form != CardRecordsQuery.Form.ELECTRONIC || deleted || pending || query.delivery() != null) {
+                throw InputText.invalid("仅电子卡的普通列表支持按未发卡筛选");
+            }
+            return service.listUnsent(actor, scope, query);
+        }
+        return service.list(actor, scope, query, form, deleted, pending);
+    }
     private static CardQuery query(ServerRequest r) {
         return CardQuery.of(r.queryParam("cardDesignId").orElse(null), r.queryParam("stage").orElse(null),
             r.queryParam("released").orElse(null), r.queryParam("delivery").orElse(null),
             page(r, "page", 1), page(r, "size", 20), r.queryParam("type").orElse(null),
-            r.queryParam("exchangeId").orElse(null), r.queryParam("keyword").orElse(null));
+            r.queryParam("exchangeId").orElse(null), r.queryParam("keyword").orElse(null))
+            .orderedById(r.queryParam("idOrder").orElse(null));
     }
     private static CardRecordsQuery.Form form(ServerRequest r) {
         String value = r.queryParam("deliveryForm").orElse(null);

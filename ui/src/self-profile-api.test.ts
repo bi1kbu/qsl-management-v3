@@ -89,8 +89,7 @@ it('后台审核沿用独立console动作且提交双版本', async () => {
 it('邀请码原命令可原样重试，补记审计仍带JSON和写入防护', async () => {
   ready()
   const input = invitationCommand()
-  expect(input.token).toMatch(/^[A-Za-z0-9_-]{43}$/)
-  expect(Buffer.from(input.token, 'base64url')).toHaveLength(32)
+  expect(input.token).toMatch(/^(?=.*[A-HJ-NP-Z])(?=.*[0-9])[A-HJ-NP-Z0-9]{8}$/)
   expect(invitationCommand().token).not.toBe(input.token)
   await invitationApi.create(input)
   await invitationApi.create(input)

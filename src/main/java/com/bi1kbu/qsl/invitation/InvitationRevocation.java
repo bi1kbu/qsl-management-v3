@@ -56,7 +56,7 @@ public class InvitationRevocation {
             .andQuery(or(and(equal("unused", "true"), greaterThan("expiresAtEpochMilli", Instant.now().toEpochMilli())),
                 equal("pendingAudit.action", "REVOKE_ELIGIBILITY"), equal("pendingAudit.action", "REVOKE_ADMIN"))).build();
         return client.listAll(RegistrationInvitation.class, options, Sort.unsorted())
-            .filter(value -> account.equals(value.getSpec().sponsor()) && value.getUsedAt() == null && !value.getSpec().createdAt().isAfter(cutoff))
+            .filter(value -> account.equals(value.getSpec().sponsor()) && value.hasRemainingUses() && !value.getSpec().createdAt().isAfter(cutoff))
             .concatMap(value -> finish(value).flatMap(current -> {
                 if (current.getRevokedAt() != null) { return Mono.just(current); }
                 current.setRevokedAt(Instant.now());

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import TableSortHeader from '../components/TableSortHeader.vue'
+import { orderDirection, type OrderDirection } from '../table-order'
 import { VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -23,6 +25,10 @@ const props = defineProps<{ instance: CallsignInstance }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const route = useRoute()
 const router = useRouter()
+const order = computed(() => orderDirection(route.query.order) ?? 'DESC')
+function sortRows(next: OrderDirection) {
+  void router.push({ query: { ...route.query, order: next, page: '1' } })
+}
 const { timeZone } = useTimeDisplay()
 const page = computed(() => {
   const value = Number(route.query.page || 1)
@@ -50,20 +56,31 @@ function load() {
     clear()
     return
   }
-  return run(() => applicationApi.list(props.instance.callsignId, page.value, filters.value))
+  return run(() =>
+    applicationApi.list(props.instance.callsignId, page.value, filters.value, order.value),
+  )
 }
-watch([() => props.instance.callsignId, page, filters, canRead], load, { immediate: true })
+watch([() => props.instance.callsignId, page, filters, canRead, order], load, { immediate: true })
 watch(failure, (value) => {
   if (value?.forbidden) emit('access-denied', value)
 })
 function search() {
   void router.push({
-    query: { callsignId: props.instance.callsignId, ...applicationFilters(draft.value) },
+    query: {
+      callsignId: props.instance.callsignId,
+      ...applicationFilters(draft.value),
+      order: order.value,
+    },
   })
 }
 function turnPage(value: number) {
   void router.push({
-    query: { callsignId: props.instance.callsignId, ...filters.value, page: value },
+    query: {
+      callsignId: props.instance.callsignId,
+      ...filters.value,
+      page: value,
+      order: order.value,
+    },
   })
 }
 </script>
@@ -136,7 +153,7 @@ function turnPage(value: number) {
             <tr>
               <th scope="col">申请人</th>
               <th scope="col">类型 / 寄送</th>
-              <th scope="col">提交时间</th>
+              <TableSortHeader label="提交时间" :direction="order" @sort="sortRows" />
               <th scope="col">状态</th>
               <th scope="col">选择项数</th>
               <th scope="col">操作</th>

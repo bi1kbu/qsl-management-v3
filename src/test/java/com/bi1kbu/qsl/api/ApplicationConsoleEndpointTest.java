@@ -88,28 +88,28 @@ class ApplicationConsoleEndpointTest {
 
     @Test
     void applicationListKeepsThePathScopeAndExplicitFilters() {
-        when(applications.list(actor, "instance-a", 2, 100, Kind.QSL, State.APPROVED, " bg1abc/p "))
+        when(applications.list(actor, "instance-a", 2, 100, Kind.QSL, State.APPROVED, " bg1abc/p ", "ASC"))
             .thenReturn(Mono.just(new ApplicationReadModels.Page(List.of(), 2, 100, 0)));
 
         http.get().uri(builder -> builder.path(APPLICATIONS).queryParam("page", 2).queryParam("size", 100)
                 .queryParam("kind", "QSL").queryParam("state", "APPROVED")
-                .queryParam("call", " bg1abc/p ").queryParam("callsignId", "other-instance").build())
+                .queryParam("call", " bg1abc/p ").queryParam("order", "ASC").queryParam("callsignId", "other-instance").build())
             .exchange().expectStatus().isOk().expectHeader().valueEquals("Cache-Control", "no-store")
             .expectBody().jsonPath("items").isEmpty().jsonPath("page").isEqualTo(2)
             .jsonPath("size").isEqualTo(100).jsonPath("total").isEqualTo(0);
-        verify(applications).list(actor, "instance-a", 2, 100, Kind.QSL, State.APPROVED, " bg1abc/p ");
+        verify(applications).list(actor, "instance-a", 2, 100, Kind.QSL, State.APPROVED, " bg1abc/p ", "ASC");
         verifyNoMoreInteractions(applications);
         verifyNoInteractions(settings, submissions, bureaus);
     }
 
     @Test
     void applicationListUsesBoundedDefaultsAndNoImplicitKindOrState() {
-        when(applications.list(actor, "instance-a", 1, 20, null, null, null))
+        when(applications.list(actor, "instance-a", 1, 20, null, null, null, null))
             .thenReturn(Mono.just(new ApplicationReadModels.Page(List.of(), 1, 20, 0)));
 
         http.get().uri(APPLICATIONS).exchange().expectStatus().isOk()
             .expectHeader().valueEquals("Cache-Control", "no-store");
-        verify(applications).list(actor, "instance-a", 1, 20, null, null, null);
+        verify(applications).list(actor, "instance-a", 1, 20, null, null, null, null);
     }
 
     @Test

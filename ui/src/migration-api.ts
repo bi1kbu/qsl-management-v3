@@ -1,3 +1,4 @@
+import type { OrderDirection } from './table-order'
 import { axiosInstance } from '@halo-dev/api-client'
 import type { CardUsages } from './card-api'
 
@@ -181,10 +182,10 @@ export const migrationApi = {
   async continue(id: string, version: number) {
     return (await axiosInstance.post<MigrationJob>(`${path(id)}/continue`, { version })).data
   },
-  async archive(id: string, page: number, kind = '') {
+  async archive(id: string, page: number, kind = '', order?: OrderDirection) {
     return (
       await axiosInstance.get<MigrationArchivePage>(`${path(id)}/archive`, {
-        params: { page, kind: kind || undefined },
+        params: { page, kind: kind || undefined, order },
       })
     ).data
   },

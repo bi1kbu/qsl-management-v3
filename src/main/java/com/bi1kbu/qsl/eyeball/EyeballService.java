@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.eyeball;
 
+import com.bi1kbu.qsl.api.TableOrder;
 import static run.halo.app.extension.index.query.Queries.equal;
 
 import com.bi1kbu.qsl.api.InputText;
@@ -45,6 +46,13 @@ public class EyeballService {
 
     public Mono<EyeballModels.Page> list(Actor actor, String callsignId, int page, int size,
                                         EyeballExchange.Kind kind) {
+        return list(actor, callsignId, page, size, kind, null);
+    }
+
+    public Mono<EyeballModels.Page> list(Actor actor, String callsignId, int page, int size,
+                                        EyeballExchange.Kind kind, String idOrder) {
+        var sort = idOrder == null ? TableOrder.by("metadata.creationTimestamp", Sort.Direction.DESC)
+            : TableOrder.by("metadata.name", TableOrder.direction(idOrder));
         return operations.run(() -> callsigns.requireAccessible(actor, callsignId).flatMap(instance -> {
             if (page < 1 || size < 1 || size > 100) {
                 throw InputText.invalid("页码须大于0，每页条数须为1–100");
@@ -52,8 +60,7 @@ public class EyeballService {
             var options = ListOptions.builder().andQuery(equal("spec.callsignId", callsignId));
             if (kind != null) { options.andQuery(equal("kind", kind.name())); }
             return client.listBy(EyeballExchange.class, options.build(),
-                    PageRequestImpl.of(page, size, Sort.by(Sort.Order.desc("metadata.creationTimestamp"),
-                        Sort.Order.asc("metadata.name"))))
+                    PageRequestImpl.of(page, size, sort))
                 .map(result -> new EyeballModels.Page(result.getItems().stream()
                     .map(EyeballModels.Summary::from).toList(), page, size, result.getTotal()));
         }));
@@ -154,7 +161,7 @@ public class EyeballService {
     private Mono<EyeballExchange> readContent(Actor actor, EyeballExchange value) {
         return audit.append(event(value, actor, Instant.now(), "READ_CONTENT", "read:" + UUID.randomUUID(), List.of()))
             .onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                "读取审计保存失败，本次未返回登记内容；可通过状态接口核对登记", error)).thenReturn(value);
+                "本次查看未能记入操作记录，暂时无法显示交换详情。请稍后重新打开", error)).thenReturn(value);
     }
 
     private static AuditEvent event(EyeballExchange value, Actor actor, Instant now, String action,

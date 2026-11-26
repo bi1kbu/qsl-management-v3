@@ -89,7 +89,7 @@ async function refreshCards() {
         ),
       })),
     )
-    error.value = '已重新读取卡片版本，请核对每组主呼号、卡片和本次快照后再提交。'
+    error.value = '已重新读取卡片资料，请核对各组的收卡呼号、卡片和寄送资料后再提交。'
   } catch (cause) {
     const failure = writeFailure(cause)
     error.value = failure.message
@@ -158,8 +158,8 @@ async function save() {
       v-if="pending"
       type="warning"
       :closable="false"
-      title="原打包请求已冻结"
-      description="卡片、版本、确认组、邮箱和路线快照保持原请求。恢复后重试同一请求核对结果，不要重新创建。"
+      title="打包结果尚未确认"
+      description="已保留本次选择的卡片、收卡组和寄送资料。请恢复后核对原提交结果，以免重复打包。"
     />
     <template v-if="!reviewing">
       <ParcelCardSelection
@@ -183,7 +183,7 @@ async function save() {
       <VButton type="secondary" :disabled="locked" @click="review">核对完整包裹内容</VButton>
     </template>
     <template v-else>
-      <VCard title="本次物理寄送快照"
+      <VCard title="本次包裹寄送资料"
         ><VDescription
           ><VDescriptionItem
             label="路线"
@@ -216,11 +216,11 @@ async function save() {
         <ParcelPackingCard v-for="card in group.cards" :key="card.cardId" :card="card"
       /></VCard>
       <p class="qsl-text-xs qsl-text-gray-500">
-        提交时重新核验全部实例权限、卡片状态与版本。保存后的最终主呼号固定；需要变更时按退回、释放和更正来源后重新建卡办理。打包不再占用库存。
+        保存后，最终收卡人的主呼号将固定。若选错，请退回卡片，释放原卡并更正来源资料后重新建卡。打包不会再次占用库存。
       </p>
       <div class="qsl-flex qsl-flex-wrap qsl-gap-3">
         <VButton :disabled="locked" @click="reviewing = false">返回修改本次选择</VButton
-        ><VButton :disabled="locked" @click="refreshCards">重新读取所选卡片版本</VButton
+        ><VButton :disabled="locked" @click="refreshCards">刷新所选卡片资料</VButton
         ><VButton
           type="secondary"
           :loading="saving"

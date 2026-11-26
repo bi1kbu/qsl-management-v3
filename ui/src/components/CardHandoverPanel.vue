@@ -166,7 +166,7 @@ async function save() {
         v-if="card.handover.status === 'HANDED_OVER'"
         type="info"
         :closable="false"
-        title="已面交，交付事实已冻结"
+        title="已完成面交"
         description="此卡不能撤销面交、更正实际面交时间、编辑卡面、退回或释放；可按权限补充独立说明或软删除。"
       />
       <VAlert

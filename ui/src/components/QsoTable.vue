@@ -6,18 +6,36 @@ import { displayQsoTime, displayTimeText } from '../time-display'
 import { useTimeDisplay } from '../use-time-display'
 import { useListExpansion } from '../use-list-expansion'
 import ListDisclosure from './ListDisclosure.vue'
+import PageSelectionHeader from './PageSelectionHeader.vue'
+import TableSortHeader from './TableSortHeader.vue'
+import type { QsoOrder, QsoSortColumn } from '../qso-query'
 
 const props = defineProps<{
-  items: Qso[]
+  items: readonly Qso[]
   page?: number
   detailRoute?: string
   routeQuery?: LocationQuery
   deleted?: boolean
   selectedIds?: string[]
+  selectableIds?: readonly string[]
+  order: QsoOrder
+  busy?: boolean
 }>()
-const emit = defineEmits<{ select: [id: string, selected: boolean] }>()
+const emit = defineEmits<{
+  select: [id: string, selected: boolean]
+  'select-page': [checked: boolean]
+  sort: [order: QsoOrder]
+}>()
 const { timeZone, label } = useTimeDisplay()
 const { expandedId, toggle } = useListExpansion(() => props.items)
+const columns = [
+  { key: 'STATION', label: '我方呼号' },
+  { key: 'CALL', label: '对方呼号' },
+  { key: 'MODE', label: '模式' },
+  { key: 'BAND', label: '波段 / 频率' },
+] as const
+const direction = (column: QsoSortColumn) =>
+  props.order.sortBy === column ? props.order.order : undefined
 </script>
 
 <template>
@@ -25,12 +43,28 @@ const { expandedId, toggle } = useListExpansion(() => props.items)
     <table class="qsl-data-table qsl-min-w-[760px]">
       <thead>
         <tr>
-          <th v-if="selectedIds" scope="col">选择</th>
-          <th scope="col">开始时间（{{ label }}）</th>
-          <th scope="col">我方呼号</th>
-          <th scope="col">对方呼号</th>
-          <th scope="col">模式</th>
-          <th scope="col">波段 / 频率</th>
+          <PageSelectionHeader
+            v-if="selectedIds && selectableIds"
+            :ids="selectableIds"
+            :selected="selectedIds"
+            :disabled="busy"
+            @change="emit('select-page', $event)"
+          />
+          <th v-else-if="selectedIds" scope="col">选择</th>
+          <TableSortHeader
+            :label="`开始时间（${label}）`"
+            :direction="direction('TIME')"
+            :disabled="busy"
+            @sort="emit('sort', { sortBy: 'TIME', order: $event })"
+          />
+          <TableSortHeader
+            v-for="column in columns"
+            :key="column.key"
+            :label="column.label"
+            :direction="direction(column.key)"
+            :disabled="busy"
+            @sort="emit('sort', { sortBy: column.key, order: $event })"
+          />
           <th scope="col">位置资料</th>
           <th scope="col">操作</th>
         </tr>
@@ -38,12 +72,14 @@ const { expandedId, toggle } = useListExpansion(() => props.items)
       <tbody>
         <tr v-for="qso in items" :key="qso.qsoId">
           <td v-if="selectedIds">
-            <FormKit
-              type="checkbox"
-              :model-value="selectedIds.includes(qso.qsoId)"
-              :aria-label="`选择 ${qso.call || qso.qsoId}`"
-              @update:model-value="emit('select', qso.qsoId, Boolean($event))"
-            />
+            <slot name="selection" :qso="qso">
+              <FormKit
+                type="checkbox"
+                :model-value="selectedIds.includes(qso.qsoId)"
+                :aria-label="`选择 ${qso.call || qso.qsoId}`"
+                @update:model-value="emit('select', qso.qsoId, Boolean($event))"
+              />
+            </slot>
           </td>
           <td class="qsl-whitespace-nowrap qsl-tabular-nums">
             {{ displayTimeText(displayQsoTime(qso.qsoDate, qso.timeOn, timeZone)) }}

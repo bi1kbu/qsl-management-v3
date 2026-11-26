@@ -9,14 +9,14 @@ import org.springframework.web.reactive.function.server.ServerRequest;
 import org.springframework.web.server.ResponseStatusException;
 
 /** Uses Halo's resolved address. Deployment must control forwarding headers and prevent public direct access. */
-final class PublicRequestSource {
+public final class PublicRequestSource {
     private PublicRequestSource() { }
 
     static String of(ServerHttpRequest request) {
         return address(Optional.ofNullable(request.getRemoteAddress()));
     }
 
-    static String of(ServerRequest request) { return address(request.remoteAddress()); }
+    public static String of(ServerRequest request) { return address(request.remoteAddress()); }
 
     private static String address(Optional<InetSocketAddress> address) {
         return address.map(InetSocketAddress::getAddress).map(InetAddress::getHostAddress)

@@ -104,7 +104,7 @@ public class ApplicationSelectionReader {
     }
 
     private static ResponseStatusException inconsistent() {
-        return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "公开选择索引异常，请稍后重试");
+        return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "暂时无法读取申请选项，请稍后重试");
     }
 
     private Mono<CardDesign> design(String callsignId, Kind kind, String id) {

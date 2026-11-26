@@ -21,6 +21,7 @@ public class SharedProfile extends AbstractExtension {
     public void setCreationDigest(String value) { creationDigest = value; }
 
     public enum Field { RIG, ANTENNA, FEEDLINE, POWER, QTH, GRID }
+    public enum ReceivingMethod { DIRECT, BURO, EQSL, NONE }
 
     public record Candidate(String id, Field field, String value, String modelId, String source,
                             boolean deleted, String createdBy, Instant createdAt,
@@ -33,10 +34,18 @@ public class SharedProfile extends AbstractExtension {
 
     public record Spec(String subject, String note, String email, boolean deleted,
                        List<Candidate> candidates, List<Address> addresses, String defaultAddressId,
-                       String createdBy, Instant createdAt, String updatedBy, Instant updatedAt) {
+                       String createdBy, Instant createdAt, String updatedBy, Instant updatedAt,
+                       String phone, ReceivingMethod receivingMethod, String receivingBureauId) {
         public Spec {
             candidates = List.copyOf(candidates);
             addresses = List.copyOf(addresses);
+        }
+
+        public Spec(String subject, String note, String email, boolean deleted,
+                    List<Candidate> candidates, List<Address> addresses, String defaultAddressId,
+                    String createdBy, Instant createdAt, String updatedBy, Instant updatedAt) {
+            this(subject, note, email, deleted, candidates, addresses, defaultAddressId,
+                createdBy, createdAt, updatedBy, updatedAt, null, null, null);
         }
     }
 }

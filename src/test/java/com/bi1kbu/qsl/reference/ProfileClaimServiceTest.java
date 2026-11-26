@@ -8,11 +8,14 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 import static run.halo.app.extension.index.query.Queries.equal;
 
+import com.bi1kbu.qsl.invitation.InvitationRegistration;
+import com.bi1kbu.qsl.invitation.RegistrationInvitation;
 import com.bi1kbu.qsl.security.SelfProfileAccounts.Account;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Sort;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -23,6 +26,62 @@ import run.halo.app.extension.ListResult;
 import run.halo.app.extension.PageRequest;
 
 class ProfileClaimServiceTest extends ProfileClaimFixture {
+    @Test void invitedApprovalMakesTheExistingProfileAvailableWithoutReviewEmailOrDuplicateClaim() {
+        objects.remove(SelfProfileSettings.NAME);
+        profile("existing", "BI1KBU", false);
+        operations.run(() -> claims.requireInvitableWithinGate("BI1KBU")).block();
+        operations.run(() -> claims.approveInvitedWithinGate(alice, "BI1KBU", "registration-one")).block();
+        operations.run(() -> claims.approveInvitedWithinGate(alice, "BI1KBU", "registration-one")).block();
+        var claim = objects.values().stream().filter(ProfileClaim.class::isInstance).map(ProfileClaim.class::cast).findFirst().orElseThrow();
+        assertThat(claim.getState()).isEqualTo(ProfileClaim.State.APPROVED);
+        assertThat(claim.getSpec().account()).isEqualTo(alice);
+        assertThat(claim.getProfileId()).isEqualTo("existing");
+        assertThat(claim.getReviewedBy()).isEqualTo("system");
+        assertThat(self.get(alice, claim.getMetadata().getName()).block().subject()).isEqualTo("BI1KBU");
+        assertThatThrownBy(() -> self.get(bob, claim.getMetadata().getName()).block()).hasMessageContaining("404");
+        assertThatThrownBy(() -> operations.run(() -> claims.requireInvitableWithinGate("BI1KBU")).block())
+            .hasMessageContaining("409");
+        assertThat(events.values()).singleElement().satisfies(event -> assertThat(event.action()).isEqualTo("APPROVE_INVITED"));
+    }
+
+    @Test void unresolvedInvitationHoldsTheCallsignAcrossOrdinaryClaims() {
+        var registration = new InvitationRegistration();
+        registration.setSpec(new InvitationRegistration.Spec("invitation", "request", bob.username(), "digest", NOW, "BI1KBU"));
+        registration.setState(InvitationRegistration.State.UNKNOWN);
+        objects.put("registration", registration);
+        assertThatThrownBy(() -> apply(alice, "BI1KBU")).hasMessageContaining("409");
+        assertThatThrownBy(() -> operations.run(() -> claims.requireInvitableWithinGate("BI1KBU")).block())
+            .hasMessageContaining("409");
+        assertThat(apply(alice, "BG2ABC").state()).isEqualTo(ProfileClaim.State.PENDING);
+        registration.setState(InvitationRegistration.State.FAILED);
+        assertThat(apply(alice, "BI1KBU").state()).isEqualTo(ProfileClaim.State.PENDING);
+    }
+
+    @Test void pendingManualReviewPreventsInvitedSignupForThatSubject() {
+        var application = apply(alice, "BI1KBU");
+        assertThatThrownBy(() -> operations.run(() -> claims.requireInvitableWithinGate("BI1KBU")).block())
+            .hasMessageContaining("待审核认领");
+        claims.reject(manager, application.claimId(), new SelfProfileModels.Decision(application.version(),
+            application.businessRevision(), "资料无法核实")).block();
+        operations.run(() -> claims.requireInvitableWithinGate("BI1KBU")).block();
+    }
+
+    @Test void superuserCanSponsorWithoutAClaimButOtherRolesNeedAnApprovedProfile() {
+        assertThat(operations.run(() -> claims.canSponsorWithinGate(superuser)).block()).isTrue();
+        assertThat(operations.run(() -> claims.canSponsorWithinGate(manager)).block()).isFalse();
+        assertThat(operations.run(() -> claims.canSponsorWithinGate(alice)).block()).isFalse();
+        assertThat(objects.values()).noneMatch(value -> value instanceof ProfileClaim || value instanceof SharedProfile);
+
+        var claim = apply(alice, "BI1KBU");
+        assertThat(operations.run(() -> claims.canSponsorWithinGate(alice)).block()).isFalse();
+        approve(claim);
+        assertThat(operations.run(() -> claims.canSponsorWithinGate(alice)).block()).isTrue();
+
+        ((User) objects.get(superuser.username())).getSpec().setDisabled(true);
+        assertThatThrownBy(() -> operations.run(() -> claims.canSponsorWithinGate(superuser)).block())
+            .hasMessageContaining("403");
+    }
+
     @Test void normalAccountAppliesWithoutCreatingProfileOrGrantingConsoleAccess() {
         var input = new SelfProfileModels.Apply(UUID.randomUUID().toString(), "bi1kbu", "本人申请");
         var claim = claims.apply(alice, input).block();
@@ -160,9 +219,25 @@ class ProfileClaimServiceTest extends ProfileClaimFixture {
             .thenReturn(Mono.error(new IllegalStateException("storage unavailable")));
         assertThatThrownBy(() -> claims.ownList(alice, 1, 20).block()).hasMessage("storage unavailable");
     }
+    @Test void ownListIdentifiesTheSoleMaintainableClaimAcrossPages() {
+        var active = approve(apply(alice, "BI1KBU"));
+        var history = apply(alice, "BG2ABC");
+        var approved = (ProfileClaim) objects.get(active.claimId());
+        var pending = (ProfileClaim) objects.get(history.claimId());
+        var options = ListOptions.builder().andQuery(equal("spec.account.username", alice.username()))
+            .andQuery(equal("spec.account.createdAt", alice.createdAt().toString())).build();
+        when(client.listBy(eq(ProfileClaim.class), eq(options), any(PageRequest.class)))
+            .thenReturn(Mono.just(new ListResult<>(1, 1, 2, List.of(pending))));
+        when(client.listAll(eq(ProfileClaim.class), eq(options), any(Sort.class)))
+            .thenReturn(Flux.just(pending, approved));
+
+        var page = claims.ownList(alice, 1, 1).block();
+        assertThat(page.soleMaintainable()).isEqualTo(new SelfProfileModels.SoleMaintainable(active.claimId(), 2));
+        assertThat(page.items()).singleElement().extracting(SelfProfileModels.ClaimView::claimId).isEqualTo(history.claimId());
+    }
     @Test void revokingLastClaimPermanentlyRevokesUnusedInvitationsAndAuditRetryCompletesBoth() {
         var first = approve(apply(alice, "BI1KBU")); var last = approve(apply(alice, "BG2ABC"));
-        var unused = invitation("unused", false); var used = invitation("used", true);
+        var unused = invitation("unused", alice, false); var used = invitation("used", alice, true);
         claims.revoke(manager, first.claimId(), new SelfProfileModels.Decision(first.version(), first.businessRevision(), "撤销第一项认领")).block();
         assertThat(((com.bi1kbu.qsl.invitation.RegistrationInvitation) objects.get("unused")).getRevokedAt()).isNull();
         failAuditAction = "REVOKE_ELIGIBILITY";
@@ -183,7 +258,7 @@ class ProfileClaimServiceTest extends ProfileClaimFixture {
         assertThat(((com.bi1kbu.qsl.invitation.RegistrationInvitation) objects.get("unused")).getRevokedAt()).isNotNull();
     }
     @Test void replayingAnEarlierPendingApprovalCannotBypassAnUnfinishedLastClaimRevocation() {
-        var active = approve(apply(alice, "BI1KBU")); var waiting = apply(alice, "BG2ABC"); invitation("unused", false);
+        var active = approve(apply(alice, "BI1KBU")); var waiting = apply(alice, "BG2ABC"); invitation("unused", alice, false);
         failAuditAction = "APPROVE";
         assertThatThrownBy(() -> approve(waiting)).hasMessageContaining("503");
         failAuditAction = "REVOKE_ELIGIBILITY";
@@ -196,11 +271,22 @@ class ProfileClaimServiceTest extends ProfileClaimFixture {
         assertThat(approve(waiting).auditPending()).isFalse();
         assertThat(((com.bi1kbu.qsl.invitation.RegistrationInvitation) objects.get("unused")).getRevokedAt()).isNotNull();
     }
-    private com.bi1kbu.qsl.invitation.RegistrationInvitation invitation(String id, boolean used) {
-        var value = new com.bi1kbu.qsl.invitation.RegistrationInvitation();
+    @Test void revokingSuperusersLastClaimPreservesInvitationsAndDoesNotRestoreProfileAccess() {
+        var last = approve(apply(superuser, "BI1KBU"));
+        var unused = invitation("unused", superuser, false);
+        claims.revoke(manager, last.claimId(), new SelfProfileModels.Decision(last.version(),
+            last.businessRevision(), "解除本人档案绑定")).block();
+
+        assertThat(operations.run(() -> claims.canSponsorWithinGate(superuser)).block()).isTrue();
+        assertThat(((RegistrationInvitation) objects.get(unused.getMetadata().getName())).getRevokedAt()).isNull();
+        assertThatThrownBy(() -> self.get(superuser, last.claimId()).block()).hasMessageContaining("403");
+    }
+
+    private RegistrationInvitation invitation(String id, Account sponsor, boolean used) {
+        var value = new RegistrationInvitation();
         value.setMetadata(com.bi1kbu.qsl.api.RequestIdentity.metadata(id)); value.getMetadata().setVersion(1L);
         var issuedAt = java.time.Instant.now();
-        value.setSpec(new com.bi1kbu.qsl.invitation.RegistrationInvitation.Spec(alice, "a".repeat(64), UUID.randomUUID().toString(), issuedAt, issuedAt.plusSeconds(604800)));
+        value.setSpec(new RegistrationInvitation.Spec(sponsor, "a".repeat(64), UUID.randomUUID().toString(), issuedAt, issuedAt.plusSeconds(604800)));
         value.setBusinessRevision("revision");
         if (used) { value.setUsedAt(NOW); value.setUsedBy("registered-user"); }
         objects.put(id, copy(value)); return value;

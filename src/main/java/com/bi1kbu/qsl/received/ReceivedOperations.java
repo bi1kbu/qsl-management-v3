@@ -57,12 +57,12 @@ public class ReceivedOperations {
             // Halo 2.23.2 mutates the in-memory index before its DB transaction commits.
             indexUncertain = true;
             return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                "收到实物写入结果待核对，已暂停实物索引操作；请重启 Halo 重建索引后重试原请求", error);
+                "收卡记录的保存结果待确认。请联系管理员重启 Halo，再打开原记录核对后继续", error);
         });
     }
 
     private static ResponseStatusException unavailable() {
         return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-            "收到实物索引尚未就绪或状态待核对，操作已暂停；请等待初始化或重启 Halo 重建索引后重试");
+            "收卡记录暂不可用，请稍后重试。如果持续失败，请联系管理员重启 Halo");
     }
 }

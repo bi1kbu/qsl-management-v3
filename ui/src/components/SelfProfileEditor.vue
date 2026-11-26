@@ -1,14 +1,21 @@
 <script setup lang="ts">
-import { Dialog, VAlert, VButton, VCard } from '@halo-dev/components'
-import { computed, onUnmounted, ref } from 'vue'
+import { Dialog, VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import {
+  receivingMethods,
   selfProfileApi,
+  type ReceivingMethod,
+  type ReceivingBureau,
+  type SelfPage,
   type SelfProfile,
   type SelfCandidate,
   type SelfAddress,
 } from '../self-profile-api'
 import { requestFailure, writeFailure } from '../request-failure'
 import { useUnsavedForm } from '../use-unsaved-form'
+import { useScopedRequest } from '../use-scoped-request'
+import ListPagination from './ListPagination.vue'
+import RequestState from './RequestState.vue'
 
 const props = defineProps<{ initial: SelfProfile }>()
 const profile = ref<SelfProfile>(props.initial)
@@ -16,9 +23,45 @@ const busy = ref(false)
 const blocked = ref(false)
 const forbidden = ref(false)
 const error = ref('')
-const mode = ref<'email' | 'candidate' | 'address'>()
+const mode = ref<'contact' | 'candidate' | 'address' | 'receiving'>()
 const entry = ref<string>()
 const email = ref('')
+const phone = ref('')
+const receivingMethod = ref<ReceivingMethod | ''>('')
+const receivingAddressId = ref('')
+const bureauId = ref('')
+const bureauName = ref('')
+const bureauQuery = ref('')
+const appliedBureauQuery = ref('')
+const bureauPage = ref(1)
+const bureaus = useScopedRequest<SelfPage<ReceivingBureau>>()
+const loadBureaus = () =>
+  bureaus.run(() =>
+    selfProfileApi.bureaus(profile.value.claimId, appliedBureauQuery.value, bureauPage.value),
+  )
+const bureauPickerOpen = computed(
+  () => mode.value === 'receiving' && receivingMethod.value === 'BURO',
+)
+watch(bureauPickerOpen, (open) => {
+  if (open) void loadBureaus()
+  else bureaus.clear()
+})
+watch(bureaus.failure, (failure) => {
+  if (failure?.forbidden) {
+    forbidden.value = true
+    error.value = failure.message
+  }
+})
+function searchBureaus(page: number) {
+  if (disabled.value || !bureauPickerOpen.value) return
+  if (page === 1) appliedBureauQuery.value = bureauQuery.value.trim()
+  bureauPage.value = page
+  void loadBureaus()
+}
+function selectBureau(bureau: ReceivingBureau) {
+  bureauId.value = bureau.id
+  bureauName.value = bureau.name
+}
 const candidate = ref<{ field: 'QTH' | 'GRID'; value: string }>({ field: 'QTH', value: '' })
 const emptyAddress = () => ({
   recipient: '',
@@ -32,11 +75,32 @@ const emptyAddress = () => ({
 const address = ref(emptyAddress())
 const baseline = ref('')
 const snapshot = () =>
-  JSON.stringify({ email: email.value, candidate: candidate.value, address: address.value })
+  JSON.stringify({
+    email: email.value,
+    phone: phone.value,
+    candidate: candidate.value,
+    address: address.value,
+    method: receivingMethod.value,
+    addressId: receivingAddressId.value,
+    bureauId: bureauId.value,
+  })
 const dirty = computed(() => !!mode.value && snapshot() !== baseline.value)
 const disabled = computed(
   () => busy.value || blocked.value || forbidden.value || profile.value.auditPending,
 )
+const activeAddresses = computed(() => profile.value.addresses.filter((item) => !item.deleted))
+const completeAddresses = computed(() =>
+  activeAddresses.value.filter((item) => item.recipient?.trim() && item.address?.trim()),
+)
+const directAddress = computed(() =>
+  activeAddresses.value.find((item) => item.id === profile.value.defaultAddressId),
+)
+const needsAddress = computed(
+  () =>
+    profile.value.receivingMethod === 'DIRECT' &&
+    !completeAddresses.value.some((item) => item.id === profile.value.defaultAddressId),
+)
+const needsContact = computed(() => !profile.value.phone?.trim() || !profile.value.email?.trim())
 useUnsavedForm(dirty, busy)
 let active = true
 onUnmounted(() => {
@@ -58,10 +122,21 @@ async function close() {
   )
 }
 defineExpose({ close })
-async function edit(kind: 'email' | 'candidate' | 'address', item?: SelfCandidate | SelfAddress) {
+async function edit(kind: NonNullable<typeof mode.value>, item?: SelfCandidate | SelfAddress) {
   if (disabled.value || !(await close())) return
   entry.value = item?.id
   email.value = profile.value.email || ''
+  phone.value = profile.value.phone || ''
+  if (kind === 'receiving') {
+    receivingMethod.value = profile.value.receivingMethod || ''
+    receivingAddressId.value =
+      completeAddresses.value.find((item) => item.id === profile.value.defaultAddressId)?.id || ''
+    bureauId.value = profile.value.receivingBureauName ? profile.value.receivingBureauId || '' : ''
+    bureauName.value = profile.value.receivingBureauName || ''
+    bureauQuery.value = ''
+    appliedBureauQuery.value = ''
+    bureauPage.value = 1
+  }
   candidate.value =
     kind === 'candidate' && item && 'field' in item
       ? { field: item.field, value: item.value }
@@ -109,9 +184,42 @@ async function perform(action: () => Promise<SelfProfile>) {
 async function save() {
   if (disabled.value) return
   const value = profile.value
-  if (mode.value === 'email')
-    await perform(() => selfProfileApi.email(value.claimId, value.version, email.value || null))
-  else if (mode.value === 'candidate') {
+  if (mode.value === 'contact')
+    await perform(() =>
+      selfProfileApi.contact(
+        value.claimId,
+        value.version,
+        phone.value || null,
+        email.value || null,
+      ),
+    )
+  else if (mode.value === 'receiving') {
+    const method = receivingMethod.value
+    if (!method) {
+      error.value = '请选择接收方式。'
+      return
+    }
+    if (method === 'BURO' && !bureauId.value) {
+      error.value = '请选择卡片局。'
+      return
+    }
+    const directInput = method === 'DIRECT' && !receivingAddressId.value
+    if (directInput && (!address.value.recipient.trim() || !address.value.address.trim())) {
+      error.value = '请填写收件人和完整通信地址。'
+      return
+    }
+    await perform(() =>
+      selfProfileApi.receiving(value.claimId, value.version, {
+        method,
+        ...(method === 'BURO' ? { bureauId: bureauId.value } : {}),
+        ...(method === 'DIRECT'
+          ? directInput
+            ? { address: { ...address.value } }
+            : { addressId: receivingAddressId.value }
+          : {}),
+      }),
+    )
+  } else if (mode.value === 'candidate') {
     if (!candidate.value.value.trim()) {
       error.value = '请填写QTH或网格。'
       return
@@ -163,7 +271,7 @@ function state(kind: 'candidate' | 'address', item: SelfCandidate | SelfAddress)
     title: item.deleted ? '恢复这项资料？' : '停用这项资料？',
     description:
       kind === 'address'
-        ? '停用默认地址会同时清空默认选择。历史通联、卡片和寄送快照不变。'
+        ? '停用后将没有默认地址，直到你重新指定。以前的通联、卡片和寄送资料仍保留原内容。'
         : '停用后退出正常候选，原记录和历史资料仍保留。',
     confirmText: item.deleted ? '恢复' : '停用',
     confirmType: item.deleted ? 'primary' : 'danger',
@@ -180,11 +288,11 @@ function state(kind: 'candidate' | 'address', item: SelfCandidate | SelfAddress)
 }
 const addressFields = [
   { name: 'recipient', label: '收件人 *', type: 'text' },
-  { name: 'country', label: '国家／地区', type: 'text' },
+  { name: 'country', label: '国家／地区（中国大陆范围内留空）', type: 'text' },
   { name: 'address', label: '完整通信地址 *', type: 'textarea' },
   { name: 'postalCode', label: '邮编', type: 'text' },
-  { name: 'phone', label: '电话', type: 'text' },
-  { name: 'email', label: '邮箱', type: 'email' },
+  { name: 'phone', label: '电话', type: 'tel' },
+  { name: 'email', label: '电子邮箱', type: 'email' },
   { name: 'instructions', label: '寄送说明', type: 'textarea' },
 ] as const
 </script>
@@ -201,28 +309,65 @@ const addressFields = [
       >
     </div>
     <template v-if="!forbidden">
-      <p class="qsl-text-sm qsl-text-gray-500">
-        修改保存后直接生效；已经保存的通联、卡片和寄送快照保持原样。
-      </p>
+      <VCard title="接收方式">
+        <template #actions>
+          <VButton
+            size="sm"
+            type="secondary"
+            :disabled="disabled || mode === 'receiving'"
+            @click="edit('receiving')"
+          >
+            {{ profile.receivingMethod ? '调整接收方式' : '选择接收方式' }}
+          </VButton>
+        </template>
+        <div class="qsl-space-y-3">
+          <p class="qsl-text-sm">
+            {{
+              profile.receivingMethod
+                ? receivingMethods[profile.receivingMethod]
+                : '请选择你希望接收卡片的方式。'
+            }}
+          </p>
+          <p v-if="profile.receivingMethod === 'BURO'" class="qsl-text-sm">
+            {{ profile.receivingBureauName || '原卡片局当前不可用，请重新选择。' }}
+          </p>
+          <div
+            v-if="needsAddress && mode !== 'receiving' && mode !== 'address'"
+            class="qsl-space-y-2"
+          >
+            <VAlert
+              :closable="false"
+              type="warning"
+              title="请完善收件地址"
+              description="请填写收件人和完整通信地址。"
+            />
+            <VButton
+              size="sm"
+              :disabled="disabled"
+              @click="directAddress ? edit('address', directAddress) : edit('receiving')"
+              >完善收件地址</VButton
+            >
+          </div>
+        </div>
+      </VCard>
       <VCard
         v-if="mode"
         :title="
-          mode === 'email'
-            ? '修改联系邮箱'
+          mode === 'contact'
+            ? '修改联系资料'
             : mode === 'candidate'
               ? '维护QTH／网格'
-              : '维护完整地址组'
+              : mode === 'receiving'
+                ? '选择接收方式'
+                : '维护完整地址组'
         "
       >
         <form class="qsl-max-w-3xl qsl-space-y-4" @submit.prevent="save">
           <fieldset :disabled="disabled" class="qsl-space-y-4">
-            <FormKit
-              v-if="mode === 'email'"
-              v-model="email"
-              type="email"
-              label="联系邮箱"
-              :delay="0"
-            />
+            <template v-if="mode === 'contact'">
+              <FormKit v-model="phone" type="tel" label="电话" :delay="0" />
+              <FormKit v-model="email" type="email" label="联系邮箱" :delay="0" />
+            </template>
             <template v-else-if="mode === 'candidate'">
               <FormKit
                 v-model="candidate.field"
@@ -237,7 +382,79 @@ const addressFields = [
               />
               <FormKit v-model="candidate.value" type="text" label="内容 *" :delay="0" />
             </template>
-            <template v-else>
+            <template v-else-if="mode === 'receiving'">
+              <FormKit
+                v-model="receivingMethod"
+                type="radio"
+                label="接收方式"
+                :options="receivingMethods"
+                :delay="0"
+              />
+              <FormKit
+                v-if="receivingMethod === 'DIRECT' && completeAddresses.length"
+                v-model="receivingAddressId"
+                type="select"
+                label="直邮地址"
+                :options="[
+                  { value: '', label: '填写新地址' },
+                  ...completeAddresses.map((item) => ({
+                    value: item.id,
+                    label: `${item.recipient} · ${item.address}`,
+                  })),
+                ]"
+                :delay="0"
+              />
+              <div v-if="receivingMethod === 'BURO'" class="qsl-space-y-2">
+                <p v-if="bureauName" class="qsl-text-sm">已选卡片局：{{ bureauName }}</p>
+                <FormKit
+                  v-model="bureauQuery"
+                  type="search"
+                  label="按名称或国家／地区搜索卡片局"
+                  :delay="0"
+                  @keydown.enter.prevent="searchBureaus(1)"
+                />
+                <VButton @click="searchBureaus(1)">搜索卡片局</VButton>
+                <RequestState
+                  :loading="bureaus.loading.value"
+                  :failure="bureaus.failure.value"
+                  @retry="loadBureaus"
+                />
+                <template v-if="bureaus.data.value">
+                  <VEmpty v-if="!bureaus.data.value.items.length" title="没有找到可选的卡片局" />
+                  <ul class="qsl-divide-y qsl-divide-gray-100">
+                    <li
+                      v-for="bureau in bureaus.data.value.items"
+                      :key="bureau.id"
+                      class="qsl-list-row"
+                    >
+                      <span class="qsl-text-sm"
+                        >{{ bureau.name }}{{ bureau.country ? ` · ${bureau.country}` : '' }}</span
+                      >
+                      <VButton
+                        size="sm"
+                        :disabled="disabled || bureauId === bureau.id"
+                        @click="selectBureau(bureau)"
+                      >
+                        {{ bureauId === bureau.id ? '已选择' : '选择' }}
+                      </VButton>
+                    </li>
+                  </ul>
+                  <ListPagination
+                    :page="bureauPage"
+                    :size="bureaus.data.value.size"
+                    :total="bureaus.data.value.total"
+                    :disabled="disabled"
+                    @change="searchBureaus"
+                  />
+                </template>
+              </div>
+            </template>
+            <template
+              v-if="
+                mode === 'address' ||
+                (mode === 'receiving' && receivingMethod === 'DIRECT' && !receivingAddressId)
+              "
+            >
               <FormKit
                 v-for="field in addressFields"
                 :key="field.name"
@@ -265,10 +482,22 @@ const addressFields = [
         </form>
       </VCard>
       <VCard title="联系资料">
-        <p class="qsl-break-all qsl-text-sm">邮箱：{{ profile.email || '未填写' }}</p>
-        <VButton class="qsl-mt-3" size="sm" :disabled="disabled" @click="edit('email')"
-          >修改邮箱</VButton
+        <template #actions
+          ><VButton size="sm" :disabled="disabled" @click="edit('contact')"
+            >修改联系资料</VButton
+          ></template
         >
+        <div class="qsl-space-y-2">
+          <VAlert
+            v-if="needsContact && mode !== 'contact'"
+            :closable="false"
+            type="warning"
+            title="请完善联系资料"
+            description="请填写电话和联系邮箱。"
+          />
+          <p class="qsl-break-all qsl-text-sm">电话：{{ profile.phone || '未填写' }}</p>
+          <p class="qsl-break-all qsl-text-sm">联系邮箱：{{ profile.email || '未填写' }}</p>
+        </div>
       </VCard>
       <VCard title="QTH与网格">
         <template #actions
@@ -304,7 +533,13 @@ const addressFields = [
           </li>
         </ul>
       </VCard>
-      <VCard title="完整地址组">
+      <VCard
+        v-if="
+          profile.receivingMethod === 'DIRECT' &&
+          (mode !== 'receiving' || receivingMethod === 'DIRECT')
+        "
+        title="直邮地址"
+      >
         <template #actions
           ><VButton size="sm" :disabled="disabled" @click="edit('address')"
             >新增地址组</VButton
@@ -316,16 +551,16 @@ const addressFields = [
         <ul class="qsl-divide-y qsl-divide-gray-100">
           <li v-for="item in profile.addresses" :key="item.id" class="qsl-py-3 qsl-space-y-2">
             <p class="qsl-break-words qsl-text-sm">
-              <strong>{{ item.recipient || '收件人未填写' }}</strong> ·
-              {{ item.country || '国家／地区未填写' }}{{ item.deleted ? ' · 已停用' : ''
-              }}{{ profile.defaultAddressId === item.id ? ' · 默认地址' : '' }}
+              <strong>{{ item.recipient || '收件人未填写' }}</strong>
+              {{ item.country ? ` · ${item.country}` : '' }}{{ item.deleted ? ' · 已停用' : ''
+              }}{{ profile.defaultAddressId === item.id ? ' · 当前地址' : '' }}
             </p>
             <p class="qsl-whitespace-pre-wrap qsl-break-words qsl-text-sm">
               {{ item.address || '地址未填写' }}
             </p>
             <p class="qsl-break-words qsl-text-xs qsl-text-gray-500">
               邮编：{{ item.postalCode || '未填写' }} · 电话：{{ item.phone || '未填写' }} ·
-              邮箱：{{ item.email || '未填写' }}
+              电子邮箱：{{ item.email || '未填写' }}
             </p>
             <p v-if="item.instructions" class="qsl-whitespace-pre-wrap qsl-break-words qsl-text-sm">
               寄送说明：{{ item.instructions }}
@@ -339,19 +574,21 @@ const addressFields = [
                 >修改</VButton
               >
               <VButton
-                v-if="!item.deleted"
+                v-if="
+                  completeAddresses.some((address) => address.id === item.id) &&
+                  profile.defaultAddressId !== item.id
+                "
                 size="sm"
                 :disabled="disabled || !!mode"
                 @click="
                   perform(() =>
-                    selfProfileApi.defaultAddress(
-                      profile.claimId,
-                      profile.version,
-                      profile.defaultAddressId === item.id ? null : item.id,
-                    ),
+                    selfProfileApi.receiving(profile.claimId, profile.version, {
+                      method: 'DIRECT',
+                      addressId: item.id,
+                    }),
                   )
                 "
-                >{{ profile.defaultAddressId === item.id ? '取消默认' : '设为默认' }}</VButton
+                >用作当前地址</VButton
               >
               <VButton
                 size="sm"

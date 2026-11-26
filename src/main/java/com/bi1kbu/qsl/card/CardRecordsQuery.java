@@ -2,6 +2,8 @@ package com.bi1kbu.qsl.card;
 
 import static run.halo.app.extension.index.query.Queries.equal;
 import static run.halo.app.extension.index.query.Queries.contains;
+import static run.halo.app.extension.index.query.Queries.in;
+import static run.halo.app.extension.index.query.Queries.not;
 import static run.halo.app.extension.index.query.Queries.or;
 
 import com.bi1kbu.qsl.api.InputText;
@@ -14,9 +16,11 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.data.domain.Sort;
@@ -68,7 +72,7 @@ public class CardRecordsQuery {
         return paper.flatMap(paperCards -> electronic(actor, scope, null).map(electronicCards -> {
             var merged = new ArrayList<Object>(paperCards);
             electronicCards.stream().filter(card -> matches(card, query, pendingOnly)).forEach(merged::add);
-            merged.sort(RECORD_COMPARATOR);
+            merged.sort(recordOrder(query));
             var page = merged.stream().skip((long) (query.page() - 1) * query.size()).limit(query.size()).toList();
             return new Records(page, query.page(), query.size(), merged.size());
         })).flatMap(result -> callsigns.requireCardAccessible(actor, scope).thenReturn(result));
@@ -80,6 +84,19 @@ public class CardRecordsQuery {
             .flatMap(result -> callsigns.requireCardAccessible(actor, scope).thenReturn(result));
     }
 
+    public Mono<Records> listUnsent(Actor actor, String scope, CardQuery query) {
+        return operations.run(() -> callsigns.requireCardAccessible(actor, scope)
+            .thenMany(client.listAll(EqslSendAttempt.class, ListOptions.builder().andQuery(equal("spec.callsignId", scope))
+                .andQuery(equal("state", EqslSendAttempt.State.ACCEPTED.name())).build(), Sort.unsorted()))
+            .filter(attempt -> scope.equals(attempt.getSpec().callsignId()) && attempt.getState() == EqslSendAttempt.State.ACCEPTED)
+            .map(attempt -> attempt.getSpec().cardId())
+            .collect(HashSet<String>::new, HashSet::add)
+            .flatMap(sentIds -> electronicWindow(scope, query, query.size(), query.page(), sentIds))
+            .flatMap(page -> Flux.fromIterable(page.items()).concatMap(this::withHistory).cast(Object.class)
+                .collectList().map(items -> new Records(items, query.page(), query.size(), page.total()))))
+            .flatMap(result -> callsigns.requireCardAccessible(actor, scope).thenReturn(result));
+    }
+
     private Mono<Records> window(Actor actor, String scope, CardQuery query, Form form) {
         long requested = (long) query.page() * query.size();
         int limit = (int) Math.min(requested, Integer.MAX_VALUE);
@@ -88,25 +105,38 @@ public class CardRecordsQuery {
         return paper.flatMap(paperCards -> operations.run(() -> callsigns.requireCardAccessible(actor, scope)
             .then(Mono.defer(() -> electronicWindow(scope, query, limit))).flatMap(electronicCards -> {
                 var merged = new ArrayList<Object>(paperCards.items()); merged.addAll(electronicCards.items());
-                merged.sort(RECORD_COMPARATOR);
+                merged.sort(recordOrder(query));
                 return Flux.fromIterable(merged.stream().skip((long) (query.page() - 1) * query.size()).limit(query.size()).toList())
                     .concatMap(value -> value instanceof ElectronicRecord card ? withHistory(card).cast(Object.class) : Mono.just(value))
                     .collectList().map(items -> new Records(items, query.page(), query.size(), paperCards.total() + electronicCards.total()));
             }))).flatMap(result -> callsigns.requireCardAccessible(actor, scope).thenReturn(result));
     }
 
-    private Mono<ElectronicWindow> electronicWindow(String scope, CardQuery query, int limit) {
-        if (!supportsElectronic(query)) { return Mono.just(new ElectronicWindow(List.of(), 0)); }
+    private ListOptions electronicOptions(String scope, CardQuery query, Set<String> excluded) {
         var options = ListOptions.builder().andQuery(equal("spec.callsignId", scope));
         if (query.keyword() != null) {
             options.andQuery(or(contains("metadata.name", query.keyword()), contains("snapshotCallsigns", query.keyword())));
         }
-        var indexed = options.build(); int batchSize = Math.min(limit, 1000);
-        return client.listBy(EqslCard.class, indexed, PageRequestImpl.of(1, batchSize, RECORD_ORDER)).flatMap(first -> {
+        if (!excluded.isEmpty()) { options.andQuery(not(in("metadata.name", Set.copyOf(excluded)))); }
+        return options.build();
+    }
+
+    private Mono<ElectronicWindow> electronicWindow(String scope, CardQuery query, int size, int page, Set<String> excluded) {
+        if (!supportsElectronic(query)) { return Mono.just(new ElectronicWindow(List.of(), 0)); }
+        return client.listBy(EqslCard.class, electronicOptions(scope, query, excluded), PageRequestImpl.of(page, size, query.sort(RECORD_ORDER)))
+            .map(result -> new ElectronicWindow(result.getItems().stream().filter(card -> scope.equals(card.getSpec().callsignId()))
+                .map(CardRecordsQuery::summary).toList(), result.getTotal()));
+    }
+
+    private Mono<ElectronicWindow> electronicWindow(String scope, CardQuery query, int limit) {
+        if (!supportsElectronic(query)) { return Mono.just(new ElectronicWindow(List.of(), 0)); }
+        var indexed = electronicOptions(scope, query, Set.of()); int batchSize = Math.min(limit, 1000);
+        var sort = query.sort(RECORD_ORDER);
+        return client.listBy(EqslCard.class, indexed, PageRequestImpl.of(1, batchSize, sort)).flatMap(first -> {
             int batches = (int) ((Math.min((long) limit, first.getTotal()) + batchSize - 1) / batchSize);
             // A fixed batch size preserves Halo's page offsets; only the requested prefix is retained.
             return Flux.concat(Flux.fromIterable(first.getItems()), Flux.range(2, Math.max(0, batches - 1))
-                    .concatMap(page -> client.listBy(EqslCard.class, indexed, PageRequestImpl.of(page, batchSize, RECORD_ORDER))
+                    .concatMap(page -> client.listBy(EqslCard.class, indexed, PageRequestImpl.of(page, batchSize, sort))
                         .flatMapMany(result -> Flux.fromIterable(result.getItems()))))
                 .take(limit).filter(card -> scope.equals(card.getSpec().callsignId())).map(CardRecordsQuery::summary)
                 .collectList().map(items -> new ElectronicWindow(items, first.getTotal()));
@@ -186,5 +216,10 @@ public class CardRecordsQuery {
     }
     private static String id(Object value) {
         return value instanceof ElectronicRecord card ? card.cardId() : ((CardModels.CardListItem) value).cardId();
+    }
+    private static Comparator<Object> recordOrder(CardQuery query) {
+        if (query.idOrder() == null) { return RECORD_COMPARATOR; }
+        Comparator<Object> order = Comparator.comparing(CardRecordsQuery::id);
+        return query.idOrder().isAscending() ? order : order.reversed();
     }
 }

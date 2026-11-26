@@ -52,7 +52,7 @@ public class ApplicationConsoleEndpoint implements CustomEndpoint {
             .GET(APPLICATIONS, request -> json(access.currentActor().flatMap(actor -> applications.list(actor,
                 scope(request), number(request, "page", 1), number(request, "size", 20),
                 option(request, "kind", CardApplication.Kind.class), option(request, "state", CardApplication.State.class),
-                request.queryParam("call").orElse(null)))))
+                request.queryParam("call").orElse(null), request.queryParam("order").orElse(null)))))
             .GET(APPLICATIONS + "/{id}", request -> json(access.currentActor()
                 .flatMap(actor -> applications.get(actor, scope(request), id(request)))))
             .POST(APPLICATIONS + "/{id}/continue-submission", request -> json(access.currentActor()

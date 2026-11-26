@@ -5,15 +5,19 @@ import { expect, it, vi } from 'vitest'
 const resource = (name: string) =>
   readFileSync(new URL(`../../src/main/resources/${name}`, import.meta.url), 'utf8')
 const script = resource('static/invitation-registration.js')
-const token = 'A'.repeat(43)
+const token = 'AX1H2N4P'
 const requestId = '1b8d24f2-6c30-49f5-a654-38400decb020'
 const base = '/apis/api.qsl.halo.run/v1alpha1/registration-invitation'
-type Event = { preventDefault: () => void }
+type Event = { preventDefault: () => void; isComposing?: boolean }
 class Element {
   textContent = ''
-  value = ''
+  private inputValue = ''
+  selectionStart = 0
+  selectionEnd = 0
+  selectionDirection = 'none'
   hidden = false
   disabled = false
+  readOnly = false
   checked = false
   required = false
   dataset: Record<string, string> = {}
@@ -28,7 +32,20 @@ class Element {
   reportValidity() {
     return true
   }
+  focus() {}
   setCustomValidity(_value: string) {}
+  get value() {
+    return this.inputValue
+  }
+  set value(value: string) {
+    if (this.inputValue !== value) this.setSelectionRange(value.length, value.length, 'none')
+    this.inputValue = value
+  }
+  setSelectionRange(start: number, end: number, direction: string) {
+    this.selectionStart = start
+    this.selectionEnd = end
+    this.selectionDirection = direction
+  }
   set innerHTML(_value: string) {
     throw new Error('Untrusted HTML must never be inserted')
   }
@@ -59,6 +76,8 @@ function page(fetch: ReturnType<typeof vi.fn>, hash = `#${token}`) {
     const value = new Element()
     value.hidden = /\bhidden\b/.test(match[0])
     value.disabled = /\bdisabled\b/.test(match[0])
+    const href = match[0].match(/\bhref="([^"]+)"/)?.[1]
+    if (href) Object.assign(value, { href })
     nodes.set(match[2], value)
   }
   const element = (id: string) => {
@@ -67,11 +86,23 @@ function page(fetch: ReturnType<typeof vi.fn>, hash = `#${token}`) {
     return result
   }
   const history = { replaceState: vi.fn() }
-  const timeout = vi.fn()
+  const timeout = vi.fn<(handler: () => void, delay: number) => void>()
+  const replaceLocation = vi.fn()
+  let now = Date.now()
   runInNewContext(script, {
     document: { getElementById: element, createElement: () => new Element() },
-    location: { hash, pathname: '/qsl/invite', origin: 'https://radio.example.invalid' },
+    location: {
+      hash,
+      pathname: '/qsl/invite',
+      origin: 'https://radio.example.invalid',
+      replace: replaceLocation,
+    },
     history,
+    Date: class extends Date {
+      static now() {
+        return now
+      }
+    },
     crypto: { randomUUID: () => requestId },
     fetch,
     URL,
@@ -79,16 +110,16 @@ function page(fetch: ReturnType<typeof vi.fn>, hash = `#${token}`) {
     clearTimeout: vi.fn(),
     addEventListener: vi.fn(),
   })
-  async function fire(id: string, name = 'click') {
+  async function fire(id: string, name = 'click', event: Partial<Event> = {}) {
     for (const listener of element(id).listeners.get(name) || []) {
-      await listener({ preventDefault: vi.fn() })
+      await listener({ preventDefault: vi.fn(), ...event })
     }
     await settle()
   }
   const fill = () => {
     for (const [id, value] of Object.entries({
       username: ' invitee ',
-      displayName: ' Invited user ',
+      callsign: ' bg1abc ',
       email: 'invitee@example.invalid',
       password: 'private-password',
       confirmPassword: 'private-password',
@@ -97,7 +128,11 @@ function page(fetch: ReturnType<typeof vi.fn>, hash = `#${token}`) {
       element(id).value = value
     element('agreedToTerms').checked = true
   }
-  return { element, fire, fill, history, timeout }
+  const elapse = (milliseconds: number) => {
+    now += milliseconds
+    timeout.mock.lastCall?.[0]()
+  }
+  return { element, fire, fill, history, timeout, elapse, replaceLocation }
 }
 const fetchWith = (signup: () => Promise<unknown>, status?: () => Promise<unknown>) =>
   vi.fn(async (url: string, _input?: unknown) => {
@@ -109,12 +144,89 @@ const fetchWith = (signup: () => Promise<unknown>, status?: () => Promise<unknow
     throw new Error('Unexpected request: ' + url)
   })
 
-it('邀请码仅从fragment读取，错误链接不发送请求', async () => {
+it('格式有误的旧链接不发请求，仍可手动填写邀请码', async () => {
   const fetch = vi.fn()
   const view = page(fetch, '#bad')
   await settle()
   expect(fetch).not.toHaveBeenCalled()
   expect(view.element('status').textContent).toContain('链接格式无效')
+  expect(view.element('invitation-code').readOnly).toBe(false)
+  expect(view.element('registration-fields').hidden).toBe(true)
+})
+
+it('链接带入邀请码，手动换码后须重新核对，呼号统一为显示名称', async () => {
+  const alt = 'BA2Q3V5R'
+  const fetch = fetchWith(async () => response({ requestId, state: 'UNKNOWN' }))
+  const view = page(fetch)
+  await settle()
+  expect(view.element('invitation-code').value).toBe(token)
+  expect(view.element('registration-fields').hidden).toBe(false)
+  view.element('invitation-code').value = ` ${alt.toLowerCase()} `
+  await view.fire('invitation-code', 'input')
+  expect(view.element('registration-fields').hidden).toBe(true)
+  await view.fire('verify-invitation')
+  expect(view.element('invitation-code').value).toBe(alt)
+  expect(fetch.mock.calls.filter(([url]) => url === base + '/context').at(-1)?.[1]).toMatchObject({
+    body: JSON.stringify({ token: alt }),
+  })
+  view.fill()
+  await view.fire('registration-form', 'submit')
+  const submitted = fetch.mock.calls.find(([url]) => url === base + '/signup')?.[1] as {
+    body: string
+  }
+  expect(JSON.parse(submitted.body)).toMatchObject({
+    token: alt,
+    callsign: 'BG1ABC',
+    registration: { displayName: 'BG1ABC', username: 'invitee', emailCode: '123456' },
+  })
+  expect(view.element('invitation-code').readOnly).toBe(true)
+})
+
+it('输入或粘贴呼号时立即转大写，并保留光标位置和选择方向', async () => {
+  const view = page(fetchWith(async () => response({})))
+  const callsign = view.element('callsign')
+
+  callsign.value = 'bg1abC'
+  callsign.setSelectionRange(3, 4, 'backward')
+  await view.fire('callsign', 'input')
+
+  expect(callsign.value).toBe('BG1ABC')
+  expect([callsign.selectionStart, callsign.selectionEnd, callsign.selectionDirection]).toEqual([
+    3,
+    4,
+    'backward',
+  ])
+})
+
+it('等待输入法选字结束，只转换呼号中的英文字母', async () => {
+  const view = page(fetchWith(async () => response({})))
+  const callsign = view.element('callsign')
+  callsign.value = 'bg1aß'
+
+  await view.fire('callsign', 'input', { isComposing: true })
+  expect(callsign.value).toBe('bg1aß')
+
+  await view.fire('callsign', 'compositionend')
+  expect(callsign.value).toBe('BG1Aß')
+})
+
+it('旧的长邀请码链接保留原样，新的短码必须同时包含字母和数字', async () => {
+  const legacy = 'Aa_-' + 'A'.repeat(39)
+  const fetch = fetchWith(async () => response({}))
+  const view = page(fetch, `#${legacy}`)
+  await settle()
+  expect(view.element('invitation-code').value).toBe(legacy)
+  expect(fetch.mock.calls.find(([url]) => url === base + '/context')?.[1]).toMatchObject({
+    body: JSON.stringify({ token: legacy }),
+  })
+  fetch.mockClear()
+  for (const badCode of ['ABCDEFGH', '12345678', 'BO123BCD', 'BI123BCD']) {
+    view.element('invitation-code').value = badCode
+    await view.fire('invitation-code', 'input')
+    await view.fire('verify-invitation')
+    expect(view.element('status').textContent).toContain('8 位邀请码')
+  }
+  expect(fetch).not.toHaveBeenCalled()
 })
 
 it('受邀人用返回的起止时间显示本地日期和实际时长', async () => {
@@ -147,7 +259,38 @@ it('验证码沿用原生端点及CSRF，协议原文作为文本呈现', async 
   expect(view.element('agreements').children[0].textContent).toContain('<img src=x')
   expect(view.element('agreements').children[0]).not.toHaveProperty('href')
   expect(view.element('code-status').textContent).toBe('验证码请求已提交，请检查邮箱。')
-  expect(view.timeout).toHaveBeenCalledWith(expect.any(Function), 60000)
+  expect(view.element('send-code').textContent).toContain('秒后重新获取')
+  expect(view.timeout).toHaveBeenCalledWith(expect.any(Function), 1000)
+})
+
+it('站点未要求邮箱验证时隐藏验证码，且不会请求发送', async () => {
+  const value = context()
+  value.registration.mustVerifyEmailOnRegistration = false
+  const fetch = vi.fn(async (url: string) =>
+    response(url === base + '/session' ? { token: 'self-token' } : value),
+  )
+  const view = page(fetch)
+  await settle()
+  expect(view.element('email-verification').hidden).toBe(true)
+  expect(view.element('emailCode').required).toBe(false)
+  await view.fire('send-code')
+  expect(fetch.mock.calls.map(([url]) => url)).not.toContain('/signup/send-email-code')
+})
+
+it('显示原生验证码校验错误，并允许更正邮箱后再发送', async () => {
+  const fetch = vi.fn(async (url: string) => {
+    if (url === base + '/session') return response({ token: 'self-token' })
+    if (url === base + '/context') return response(context())
+    return response({ errors: ['此邮箱不能用于当前注册'] }, 400)
+  })
+  const view = page(fetch)
+  await settle()
+  view.fill()
+  await view.fire('send-code')
+  expect(view.element('code-status').textContent).toBe('此邮箱不能用于当前注册')
+  expect(view.element('send-code').disabled).toBe(false)
+  await view.fire('email', 'input')
+  expect(view.element('emailCode').value).toBe('')
 })
 
 it('提交结果未知冻结字段，固定原命令只查询状态且清空密码验证码', async () => {
@@ -169,6 +312,8 @@ it('提交结果未知冻结字段，固定原命令只查询状态且清空密�
   view.fill()
   await view.fire('registration-form', 'submit')
   expect(view.element('registration-fields').disabled).toBe(true)
+  expect(view.element('registration-links').hidden).toBe(true)
+  expect(view.element('registration-success').hidden).toBe(true)
   expect(view.element('password').value).toBe('')
   expect(view.element('confirmPassword').value).toBe('')
   expect(view.element('emailCode').value).toBe('')
@@ -187,6 +332,29 @@ it('提交结果未知冻结字段，固定原命令只查询状态且清空密�
   expect(view.element('registration-fields').disabled).toBe(true)
 })
 
+it('注册成功后用立即登录替换页脚，10 秒后跳转到登录页', async () => {
+  const fetch = fetchWith(async () =>
+    response({ requestId, state: 'COMPLETED', currentAccountMatches: true }),
+  )
+  const view = page(fetch)
+  await settle()
+  view.fill()
+  await view.fire('registration-form', 'submit')
+
+  expect(view.element('registration-form').hidden).toBe(true)
+  expect(view.element('registration-links').hidden).toBe(true)
+  expect(view.element('registration-success').hidden).toBe(false)
+  expect(view.element('success-login')).toHaveProperty('href', '/login')
+  expect(view.element('login-countdown').textContent).toContain('10 秒后')
+
+  view.elapse(1000)
+  expect(view.element('login-countdown').textContent).toContain('9 秒后')
+  view.elapse(8999)
+  expect(view.replaceLocation).not.toHaveBeenCalled()
+  view.elapse(1)
+  expect(view.replaceLocation).toHaveBeenCalledExactlyOnceWith('/login')
+})
+
 it('刷新带原命令的链接只核对，不加载新注册表单或重调signup', async () => {
   const fetch = fetchWith(
     async () => response({}),
@@ -199,9 +367,11 @@ it('刷新带原命令的链接只核对，不加载新注册表单或重调sign
   expect(view.element('status').textContent).toContain('历史记录已完成')
   expect(view.element('status').textContent).toContain('当前账号身份未能匹配')
   expect(view.element('registration-form').hidden).toBe(true)
+  expect(view.element('registration-success').hidden).toBe(true)
+  expect(view.timeout).not.toHaveBeenCalled()
 })
 
-it.each([400, 503])('明确入站拒绝和未知写入%s分别处理，不把503当未创建', async (status) => {
+it.each([400, 429, 503])('明确入站拒绝和未知写入%s分别处理，不把503当未创建', async (status) => {
   const fetch = fetchWith(async () => response({ message: '无法完成请求' }, status))
   const view = page(fetch)
   await settle()
@@ -209,5 +379,7 @@ it.each([400, 503])('明确入站拒绝和未知写入%s分别处理，不把503
   await view.fire('registration-form', 'submit')
   expect(view.element('registration-fields').disabled).toBe(status === 503)
   expect(view.element('check-result').hidden).toBe(status !== 503)
-  expect(view.element('request-label').hidden).toBe(status === 400)
+  expect(view.element('request-label').hidden).toBe(status !== 503)
+  expect(view.element('registration-links').hidden).toBe(status === 503)
+  expect(view.element('registration-success').hidden).toBe(true)
 })

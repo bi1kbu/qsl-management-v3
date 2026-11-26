@@ -56,9 +56,9 @@ async function select(displayed: Bureau) {
       return
     }
     Dialog.warning({
-      title: '使用此卡片局的本次中转快照？',
-      description: `${current.name}；${current.recipient}；${current.address}。将替换当前物理收件资料，仍可更正本次快照，不回写名录；卡片局邮箱不代替各组最终收卡邮箱。`,
-      confirmText: '使用中转快照',
+      title: '使用此卡片局的中转资料？',
+      description: `${current.name}；${current.recipient}；${current.address}。将替换本次包裹的收件资料，选用后仍可更正。每组最终收卡人的邮箱请分别填写。`,
+      confirmText: '使用中转资料',
       cancelText: '保留当前填写',
       showCancel: true,
       onConfirm: () => {

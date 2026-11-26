@@ -144,7 +144,7 @@ function reload() {
   if (dirty.value)
     Dialog.warning({
       title: '重新读取并放弃尚未保存的资料更改？',
-      description: '服务端最新包裹将替换当前编辑输入。本次追加选择保留。',
+      description: '将重新加载已保存的包裹资料，当前编辑内容会被替换。你选中的待追加卡片会保留。',
       confirmText: '重新读取',
       cancelText: '保留输入',
       showCancel: true,
@@ -317,7 +317,7 @@ function added() {
         type="info"
         :closable="false"
         title="仅显示本实例有权内容"
-        description="共同物理寄送快照可查看；不展示其他实例的确认组、邮箱、卡片或数量。混合包裹整体修改及退卡仅由超管办理。"
+        description="你可以查看本包裹的共同寄送资料，以及你有权查看的卡片和收卡组。修改整个跨呼号包裹或退回卡片，请联系超级管理员。"
       />
       <AuditPendingNotice
         :pending="status.data.value.auditPending"

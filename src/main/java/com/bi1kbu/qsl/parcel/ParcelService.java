@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.parcel;
 
+import com.bi1kbu.qsl.api.TableOrder;
 import static run.halo.app.extension.index.query.Queries.equal;
 
 import com.bi1kbu.qsl.api.InputText;
@@ -130,6 +131,16 @@ public class ParcelService {
                                           String senderId, String recipientCallsign, String route,
                                           Boolean dispatched, String received, String from, String to,
                                           String keyword, boolean pendingOnly) {
+        return list(actor, scope, page, size, senderId, recipientCallsign, route, dispatched, received, from, to,
+            keyword, pendingOnly, null);
+    }
+
+    public Mono<ParcelModels.Parcels> list(Actor actor, String scope, int page, int size,
+                                          String senderId, String recipientCallsign, String route,
+                                          Boolean dispatched, String received, String from, String to,
+                                          String keyword, boolean pendingOnly, String idOrder) {
+        var sort = idOrder == null ? TableOrder.by("metadata.creationTimestamp", Sort.Direction.DESC)
+            : TableOrder.by("metadata.name", TableOrder.direction(idOrder));
         if (page < 1 || size < 1 || size > 100) { return Mono.error(InputText.invalid("页码须大于0，每页条数须为1–100")); }
         return operations.run(() -> Mono.defer(() -> {
             if (scope != null && senderId != null && !scope.equals(senderId)) { throw ParcelPacking.forbidden(); }
@@ -147,8 +158,7 @@ public class ParcelService {
             if (sender != null) { options.andQuery(equal("callsignIds", sender)); }
             if (pendingOnly) { options.andQuery(equal("operationPending", "true")); }
             Mono<?> permission = scope == null ? callsigns.requireParcelAdministrator(actor) : callsigns.requireCardAccessible(actor, scope);
-            return permission.thenMany(client.listAll(Parcel.class, options.build(), Sort.by(
-                    Sort.Order.desc("metadata.creationTimestamp"), Sort.Order.asc("metadata.name"))))
+            return permission.thenMany(client.listAll(Parcel.class, options.build(), sort))
                 .filter(parcel -> selectedRoute == null || parcel.route() == selectedRoute)
                 .filter(parcel -> dispatched == null || dispatched == (parcel.getSpec().dispatch() != null))
                 .filter(parcel -> {

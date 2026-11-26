@@ -4,7 +4,7 @@ import { compileScript, parse } from 'vue/compiler-sfc'
 import { ModuleKind, transpileModule } from 'typescript'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Qso } from './api'
-import type { EqslCard, EqslPrepareInput, EqslTask } from './eqsl-delivery-api'
+import type { EqslCard, EqslSendInput, EqslTask } from './eqsl-delivery-api'
 import { requestFailure, writeFailure } from './request-failure'
 import { createSubmission } from './submission'
 import { commandMustKeepOriginal } from './received-card-api'
@@ -54,6 +54,7 @@ function setup<T>(file: string, api: object, modules: Record<string, unknown> = 
     '../eqsl-delivery-api': { eqslDeliveryApi: api },
     '../qso-query-api': { qsoQueryApi: {} },
     '../qso-query': {},
+    '../card-records-api': { cardRecordsApi: { list: vi.fn().mockResolvedValue({ items: [] }) } },
     '../use-scoped-request': { useScopedRequest },
     '../use-eqsl-preview': { useEqslPreview },
     '../use-unsaved-form': { useUnsavedForm: () => {} },
@@ -81,6 +82,7 @@ const task: EqslTask = {
   version: 1,
   businessRevision: 'rev-a',
   state: 'DRAFT',
+  kind: 'SEND',
   createdBy: 'sender',
   createdAt: '2026-11-24T00:00:00Z',
   runner: null,
@@ -104,23 +106,22 @@ const task: EqslTask = {
 
 interface SendPage {
   canRead: vue.Ref<boolean>
-  canCreate: vue.Ref<boolean>
-  loadTasks(): Promise<unknown> | void
-  loadQsos(): Promise<unknown> | void
-  selected: vue.Ref<{ qso: Qso; address: string; confirmed: boolean }[]>
-  imageTemplate: vue.Ref<{ id: string; name: string } | undefined>
+  selected: vue.Ref<
+    { card: EqslCard; address: string; confirmed: boolean; duplicateRisk: boolean }[]
+  >
   mailTemplate: vue.Ref<{ id: string; name: string } | undefined>
   locked: vue.Ref<boolean>
-  pending: vue.Ref<EqslPrepareInput | undefined>
+  pending: vue.Ref<EqslSendInput | undefined>
   changeAddress(index: number, value: string): void
   prepare(): Promise<void>
 }
-it('封锁实例保留既有任务读取，停止新通联与制卡请求', async () => {
-  const api = { tasks: vi.fn().mockResolvedValue({ items: [], page: 1, size: 20, total: 0 }) }
-  const qsoApi = { list: vi.fn() }
-  const { page, props } = setup<SendPage>('views/EqslSend', api, {
-    '../qso-query-api': { qsoQueryApi: qsoApi },
-  })
+it('封锁实例停止新通联与制卡请求', async () => {
+  const api = { buildCandidates: vi.fn() }
+  const { page, props } = setup<{
+    canRead: vue.Ref<boolean>
+    canCreate: vue.Ref<boolean>
+    loadQsos(): Promise<unknown> | void
+  }>('views/EqslBuild', api)
   Object.assign(props.instance, { blocked: true })
   Object.assign(props.instance.permissions, {
     p03Operate: false,
@@ -129,45 +130,111 @@ it('封锁实例保留既有任务读取，停止新通联与制卡请求', asyn
   })
   expect(page.canRead.value).toBe(true)
   expect(page.canCreate.value).toBe(false)
-  await page.loadTasks()
   await page.loadQsos()
-  expect(api.tasks).toHaveBeenCalledTimes(1)
-  expect(qsoApi.list).not.toHaveBeenCalled()
+  expect(api.buildCandidates).not.toHaveBeenCalled()
 })
-it('发卡任务结果未知时冻结全部QSO与邮箱，再次403仍以原请求重试', async () => {
-  const api = { prepare: vi.fn().mockResolvedValue(task) }
+it('制卡默认隐藏已制卡通联，显示开关回到第一页', async () => {
+  const api = {
+    buildCandidates: vi.fn().mockResolvedValue({ items: [], total: 0, builtCards: {} }),
+  }
+  const { page } = setup<{
+    qsoPage: vue.Ref<number>
+    showBuilt: vue.Ref<boolean>
+    loadQsos(): Promise<void>
+  }>('views/EqslBuild', api)
+  await page.loadQsos()
+  expect(api.buildCandidates).toHaveBeenLastCalledWith(
+    'radio-a',
+    expect.objectContaining({ page: 1, includeBuilt: false }),
+  )
+  page.qsoPage.value = 2
+  await settle()
+  page.showBuilt.value = true
+  await settle()
+  expect(api.buildCandidates).toHaveBeenLastCalledWith(
+    'radio-a',
+    expect.objectContaining({ page: 1, includeBuilt: true }),
+  )
+})
+it('发卡默认只查询未发卡片，显示开关回到第一页', async () => {
+  const list = vi.fn().mockResolvedValue({ items: [], total: 0 })
+  const { page } = setup<{ page: vue.Ref<number>; showSent: vue.Ref<boolean> }>(
+    'views/EqslSend',
+    {},
+    { '../card-records-api': { cardRecordsApi: { list } } },
+  )
+  expect(list).toHaveBeenLastCalledWith('radio-a', 1, expect.anything(), {
+    deliveryForm: 'ELECTRONIC',
+    unsentOnly: true,
+  })
+  page.page.value = 2
+  await settle()
+  page.showSent.value = true
+  await settle()
+  expect(list).toHaveBeenLastCalledWith('radio-a', 1, expect.anything(), {
+    deliveryForm: 'ELECTRONIC',
+    unsentOnly: false,
+  })
+})
+it('制卡只提交所选通联及卡图模板', async () => {
+  const api = { prepareBuild: vi.fn().mockResolvedValue({ ...task, kind: 'BUILD' }) }
+  const { page, router } = setup<{
+    selected: vue.Ref<Qso[]>
+    imageTemplate: vue.Ref<{ id: string; name: string } | undefined>
+    prepare(): Promise<void>
+  }>('views/EqslBuild', api)
+  page.selected.value = [{ qsoId: 'qso-a' } as Qso]
+  page.imageTemplate.value = { id: 'image-a', name: '图片' }
+  await page.prepare()
+  expect(api.prepareBuild).toHaveBeenCalledWith('radio-a', {
+    imageTemplateId: 'image-a',
+    qsoIds: ['qso-a'],
+    requestId: expect.any(String),
+  })
+  expect(router.push).toHaveBeenCalledWith(expect.objectContaining({ name: 'QslEqslBuildTask' }))
+})
+it('发卡任务结果未知时冻结卡片快照与邮箱，再次403仍以原请求重试', async () => {
+  const api = { prepareSend: vi.fn().mockResolvedValue(task) }
   const { page, router, emit } = setup<SendPage>('views/EqslSend', api)
   page.selected.value = [
-    { qso: { qsoId: 'qso-a' } as Qso, address: 'first@example.invalid', confirmed: true },
+    {
+      card: { ...card, attempts: [] },
+      address: 'first@example.invalid',
+      confirmed: true,
+      duplicateRisk: false,
+    },
   ]
-  page.imageTemplate.value = { id: 'image-a', name: '图片' }
   page.mailTemplate.value = { id: 'mail-a', name: '邮件' }
-  api.prepare.mockRejectedValueOnce(failure(503))
+  api.prepareSend.mockRejectedValueOnce(failure(503))
   await page.prepare()
   expect(page.locked.value).toBe(true)
-  const original = api.prepare.mock.calls[0]![1]
+  const original = api.prepareSend.mock.calls[0]![1]
   page.selected.value[0]!.address = 'second@example.invalid'
-  page.imageTemplate.value.id = 'image-b'
-  api.prepare.mockRejectedValueOnce(failure(403))
+  page.mailTemplate.value.id = 'mail-b'
+  api.prepareSend.mockRejectedValueOnce(failure(403))
   await page.prepare()
   expect(emit).not.toHaveBeenCalled()
   await page.prepare()
-  expect(api.prepare.mock.calls.map((call) => call[1])).toEqual([original, original, original])
+  expect(api.prepareSend.mock.calls.map((call) => call[1])).toEqual([original, original, original])
   expect(page.pending.value).toBeUndefined()
   expect(router.push).toHaveBeenCalledWith(expect.objectContaining({ name: 'QslEqslTask' }))
 })
 it('变更收件地址立即撤销该条确认，未确认不能建立任务', async () => {
-  const api = { prepare: vi.fn() }
+  const api = { prepareSend: vi.fn() }
   const { page } = setup<SendPage>('views/EqslSend', api)
   page.selected.value = [
-    { qso: { qsoId: 'qso-a' } as Qso, address: 'first@example.invalid', confirmed: true },
+    {
+      card: { ...card, attempts: [] },
+      address: 'first@example.invalid',
+      confirmed: true,
+      duplicateRisk: false,
+    },
   ]
-  page.imageTemplate.value = { id: 'image-a', name: '图片' }
   page.mailTemplate.value = { id: 'mail-a', name: '邮件' }
   page.changeAddress(0, 'second@example.invalid')
   await page.prepare()
   expect(page.selected.value[0]!.confirmed).toBe(false)
-  expect(api.prepare).not.toHaveBeenCalled()
+  expect(api.prepareSend).not.toHaveBeenCalled()
 })
 
 interface TaskPage {

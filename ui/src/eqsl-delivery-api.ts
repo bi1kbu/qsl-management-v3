@@ -1,5 +1,7 @@
 import { axiosInstance } from '@halo-dev/api-client'
 import { isAxiosError } from 'axios'
+import type { QsoPage } from './api'
+import type { QsoOrder } from './qso-query'
 import type { EqslLayout } from './eqsl-template-api'
 
 const base = (callsignId: string) =>
@@ -36,6 +38,7 @@ export interface EqslTask extends EqslVersion {
   taskId: string
   callsignId: string
   state: 'DRAFT' | 'RUNNING' | 'PAUSED' | 'COMPLETED'
+  kind: 'BUILD' | 'SEND' | 'LEGACY'
   reason: string | null
   createdBy: string
   createdAt: string
@@ -59,23 +62,31 @@ export interface EqslTask extends EqslVersion {
 export interface EqslTaskItem {
   number: number
   qso: EqslQsoSummary
-  recipientAddress: string
-  subject: string
-  body: string
+  recipientAddress: string | null
+  subject: string | null
+  body: string | null
   missingFields: string[]
   imageTemplateName: string
-  mailTemplateName: string
+  mailTemplateName: string | null
   state: 'WAITING' | 'GENERATED' | 'SENDING' | 'ACCEPTED' | 'FAILED' | 'UNKNOWN' | 'SKIPPED'
   reason: string | null
   cardId: string | null
   attemptId: string | null
   image: EqslImage | null
 }
-export interface EqslPrepareInput {
+export interface EqslBuildInput {
   requestId: string
   imageTemplateId: string
+  qsoIds: string[]
+}
+export interface EqslSendInput {
+  requestId: string
   mailTemplateId: string
-  items: { qsoId: string; recipientAddress: string }[]
+  items: (EqslVersion & {
+    cardId: string
+    recipientAddress: string
+    confirmDuplicateRisk: boolean
+  })[]
 }
 export interface EqslAttempt {
   attemptId: string
@@ -124,13 +135,36 @@ export interface EqslCard extends EqslVersion {
 }
 
 export const eqslDeliveryApi = {
-  async prepare(callsignId: string, input: EqslPrepareInput) {
+  async buildCandidates(
+    callsignId: string,
+    params: {
+      page: number
+      size: number
+      keyword?: string
+      includeBuilt: boolean
+    } & Partial<QsoOrder>,
+  ) {
+    return (
+      await axiosInstance.get<QsoPage & { builtCards: Record<string, string> }>(
+        `${base(callsignId)}/eqsl-send-tasks/build-candidates`,
+        { params },
+      )
+    ).data
+  },
+  async prepareBuild(callsignId: string, input: EqslBuildInput) {
+    return (
+      await axiosInstance.post<EqslTask>(`${base(callsignId)}/eqsl-send-tasks`, input, {
+        params: { kind: 'BUILD' },
+      })
+    ).data
+  },
+  async prepareSend(callsignId: string, input: EqslSendInput) {
     return (await axiosInstance.post<EqslTask>(`${base(callsignId)}/eqsl-send-tasks`, input)).data
   },
-  async tasks(callsignId: string, page = 1) {
+  async tasks(callsignId: string, page: number, kind: 'BUILD' | 'SEND') {
     return (
       await axiosInstance.get<EqslPage<EqslTask>>(`${base(callsignId)}/eqsl-send-tasks`, {
-        params: { page, size: 20 },
+        params: { page, size: 20, kind },
       })
     ).data
   },
@@ -170,9 +204,9 @@ export const eqslDeliveryApi = {
             'message' in parsed &&
             typeof parsed.message === 'string'
               ? parsed
-              : { message: '预览失败，服务端没有返回错误说明。' }
+              : { message: '预览未能打开，请稍后重试。' }
         } catch {
-          error.response.data = { message: '预览失败，服务端返回了无法解析的错误响应。' }
+          error.response.data = { message: '预览未能打开，请稍后重试。' }
         }
       }
       throw error

@@ -202,9 +202,7 @@ async function save() {
         最近说明修改：{{ note.data.value.updatedBy }} ·
         {{ displayTimeText(displayInstant(note.data.value.updatedAt, timeZone)) }}
       </p>
-      <p class="qsl-mt-2 qsl-text-xs qsl-text-gray-500">
-        独立说明不更改卡面快照、打印内容或公开收件确认。
-      </p>
+      <p class="qsl-mt-2 qsl-text-xs qsl-text-gray-500">说明只显示在卡片管理记录中。</p>
       <VButton
         v-if="instance.permissions.canContinueCards"
         class="qsl-mt-3"

@@ -2,12 +2,58 @@ package com.bi1kbu.qsl.reference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.bi1kbu.qsl.reference.SharedProfile.ReceivingMethod.*;
 
+import com.bi1kbu.qsl.api.RequestIdentity;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import run.halo.app.infra.utils.JsonUtils;
 
 class SelfProfileServiceTest extends ProfileClaimFixture {
+    @Test void receivingSelectionRetainsAddressesAndOnlyFillsMissingContactFields() {
+        var claim = approve(apply(alice, "BI1KBU"));
+        var view = self.get(alice, claim.claimId()).block();
+        var contact = self.contact(alice, claim.claimId(), new SelfProfileModels.Contact(view.version(), null, "owner@example.test")).block();
+        var postal = new SelfProfileModels.PostalAddress("收件人", null, "通信地址", null, "123456", "post@example.test", null);
+        var direct = self.receiving(alice, claim.claimId(), new SelfProfileModels.Receiving(contact.version(), DIRECT, null, null, postal)).block();
+        assertThat(direct.phone()).isEqualTo("123456");
+        assertThat(direct.email()).isEqualTo("owner@example.test");
+        assertThat(direct.addresses()).singleElement().satisfies(address -> {
+            assertThat(address.id()).isEqualTo(direct.defaultAddressId());
+            assertThat(address.email()).isEqualTo("post@example.test");
+        });
+        var noPostal = self.receiving(alice, claim.claimId(), new SelfProfileModels.Receiving(direct.version(), EQSL, null, null, null)).block();
+        assertThat(noPostal.receivingMethod()).isEqualTo(EQSL);
+        assertThat(noPostal.addresses()).isEqualTo(direct.addresses());
+        assertThatThrownBy(() -> self.receiving(alice, claim.claimId(),
+            new SelfProfileModels.Receiving(noPostal.version(), NONE, null, null, postal)).block()).hasMessageContaining("400");
+        var retained = self.receiving(alice, claim.claimId(), new SelfProfileModels.Receiving(noPostal.version(), DIRECT,
+            direct.defaultAddressId(), null, null)).block();
+        assertThat(retained.addresses()).isEqualTo(direct.addresses());
+        assertThat(retained.defaultAddressId()).isEqualTo(direct.defaultAddressId());
+    }
+
+    @Test void selectingBureauRequiresAnAvailableDirectoryEntryAndTheOwnersClaim() {
+        var claim = approve(apply(alice, "BI1KBU"));
+        var view = self.get(alice, claim.claimId()).block();
+        assertThatThrownBy(() -> self.receiving(alice, claim.claimId(),
+            new SelfProfileModels.Receiving(view.version(), BURO, null, "test-bureau", null)).block()).hasMessageContaining("400");
+        var bureau = new Bureau();
+        bureau.setMetadata(RequestIdentity.metadata("test-bureau"));
+        bureau.setSpec(new Bureau.Spec("示例卡片局", "中国", "收件人", "通信地址", null, null, null, null,
+            null, null, true, false, "manager", NOW, "manager", NOW));
+        objects.put("test-bureau", bureau);
+        var input = new SelfProfileModels.Receiving(view.version(), BURO, null, "test-bureau", null);
+        assertThatThrownBy(() -> self.receiving(bob, claim.claimId(), input).block()).hasMessageContaining("404");
+        var preferred = self.receiving(alice, claim.claimId(), input).block();
+        assertThat(preferred.receivingMethod()).isEqualTo(BURO);
+        assertThat(preferred.receivingBureauName()).isEqualTo("示例卡片局");
+        assertThat(preferred.addresses()).isEmpty();
+        objects.remove("test-bureau");
+        var unavailable = self.get(alice, claim.claimId()).block();
+        assertThat(unavailable.receivingBureauId()).isEqualTo("test-bureau");
+        assertThat(unavailable.receivingBureauName()).isNull();
+    }
     @Test void approvedNormalAccountCanEditAllowedDataButCannotAddressAnotherClaimOrEquipmentCandidate() {
         var shared = profile("existing", "BI1KBU", false);
         shared.setSpec(new SharedProfile.Spec("BI1KBU", "后台内部说明", "original@example.test", false,

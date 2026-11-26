@@ -36,6 +36,23 @@ const dirty = computed(
 )
 useUnsavedForm(dirty, saving)
 const load = () => records.run(() => selfProfileApi.claims(page.value))
+let canAutoOpen = true
+async function loadWithDefault() {
+  const selection = (await load())?.soleMaintainable
+  if (!canAutoOpen || !selection) return
+  if (selection.page !== page.value) {
+    page.value = selection.page
+    if (!(await load())) {
+      if (canAutoOpen) page.value = 1
+      return
+    }
+  }
+  if (
+    canAutoOpen &&
+    records.data.value?.items.some((item) => item.claimId === selection.claimId && item.canMaintain)
+  )
+    await open(selection.claimId)
+}
 async function close() {
   if (saving.value || (editor.value && !(await editor.value.close()))) return false
   selectedId.value = undefined
@@ -43,6 +60,7 @@ async function close() {
   return true
 }
 async function open(id: string) {
+  canAutoOpen = false
   const closing = selectedId.value === id
   if (!(await close()) || closing) return
   selectedId.value = id
@@ -52,12 +70,14 @@ async function open(id: string) {
   })
 }
 async function changePage(value: number) {
+  canAutoOpen = false
   if (await close()) {
     page.value = value
     await load()
   }
 }
 async function begin() {
+  canAutoOpen = false
   if (await close()) creating.value = true
 }
 async function apply() {
@@ -109,7 +129,7 @@ function mailLink(claim: ClaimView) {
   return `mailto:${encodeURIComponent(claim.reviewEmail || '')}?subject=${encodeURIComponent(claim.mailSubject)}`
 }
 onMounted(() => {
-  void load()
+  void loadWithDefault()
   void settings.run(selfProfileApi.settings)
 })
 </script>
@@ -165,9 +185,9 @@ onMounted(() => {
         <template #header
           ><ListCardHeader title="认领记录"
             ><div class="qsl-list-toolbar">
-              <VButton :disabled="saving" @click="load">刷新记录</VButton
+              <VButton :disabled="saving" @click="loadWithDefault">刷新记录</VButton
               ><VButton type="secondary" :disabled="saving || !!pending" @click="begin"
-                >申请认领</VButton
+                >新增认领</VButton
               >
             </div></ListCardHeader
           ></template
@@ -175,7 +195,7 @@ onMounted(() => {
         <RequestState
           :loading="records.loading.value"
           :failure="records.failure.value"
-          @retry="load"
+          @retry="loadWithDefault"
         />
         <VEmpty
           v-if="records.data.value && !records.data.value.items.length"

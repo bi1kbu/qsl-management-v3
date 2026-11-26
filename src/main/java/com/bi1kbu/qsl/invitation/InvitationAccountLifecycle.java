@@ -87,7 +87,7 @@ public class InvitationAccountLifecycle {
     Mono<Void> scanInvalidSponsors() {
         return client.listAll(RegistrationInvitation.class, ListOptions.builder().andQuery(equal("unused", "true"))
                 .andQuery(greaterThan("expiresAtEpochMilli", Instant.now().toEpochMilli())).build(), Sort.unsorted())
-            .filter(value -> value.getRevokedAt() == null && value.getUsedAt() == null)
+            .filter(value -> value.getRevokedAt() == null && value.hasRemainingUses())
             .map(value -> value.getSpec().sponsor()).distinct().concatMap(account -> client.fetch(User.class, account.username())
                 .map(Optional::of).defaultIfEmpty(Optional.empty()).flatMap(found -> {
                     if (found.isEmpty()) { return commands.captureAccountEvent(account, InvitationRevocationCommand.Source.ACCOUNT_DELETED,

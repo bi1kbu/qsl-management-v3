@@ -1,4 +1,5 @@
 import { axiosInstance } from '@halo-dev/api-client'
+import type { ReceivingMethod } from './self-profile-api'
 
 const base = '/apis/console.api.qsl.halo.run/v1alpha1'
 const profilePath = (id: string) => `${base}/shared-profiles/${encodeURIComponent(id)}`
@@ -56,6 +57,9 @@ export interface SharedProfile extends ReferenceHistory {
   subject: string
   note: string | null
   email: string | null
+  phone?: string | null
+  receivingMethod?: ReceivingMethod | null
+  receivingBureauId?: string | null
   deleted: boolean
   version: number
   auditPending: boolean

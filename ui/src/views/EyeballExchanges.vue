@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import TableSortHeader from '../components/TableSortHeader.vue'
+import { orderDirection, type OrderDirection } from '../table-order'
 import ListCardHeader from '../components/ListCardHeader.vue'
 import ListFilterBar from '../components/ListFilterBar.vue'
 import { VButton, VCard, VEmpty } from '@halo-dev/components'
@@ -16,6 +18,10 @@ const props = defineProps<{ instance: CallsignInstance }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const route = useRoute()
 const router = useRouter()
+const order = computed(() => orderDirection(route.query.idOrder))
+function sortRows(next: OrderDirection) {
+  void router.push({ query: { ...route.query, idOrder: next, page: '1' } })
+}
 const { timeZone } = useTimeDisplay()
 const page = computed(() => {
   const value = Number(route.query.page || 1)
@@ -32,14 +38,15 @@ function filterKind() {
   return router.push({
     query: {
       callsignId: props.instance.callsignId,
+      idOrder: order.value,
       ...(draftKind.value ? { kind: draftKind.value } : {}),
     },
   })
 }
 const records = useScopedRequest<Awaited<ReturnType<typeof eyeballApi.list>>>()
 const load = () =>
-  records.run(() => eyeballApi.list(props.instance.callsignId, page.value, kind.value))
-watch([page, kind, () => props.instance.callsignId], load, { immediate: true })
+  records.run(() => eyeballApi.list(props.instance.callsignId, page.value, kind.value, order.value))
+watch([page, kind, order, () => props.instance.callsignId], load, { immediate: true })
 watch(records.failure, (value) => {
   if (value?.forbidden) emit('access-denied', value)
 })
@@ -87,7 +94,7 @@ watch(records.failure, (value) => {
               <th>类型 / 场合</th>
               <th>双方完整呼号</th>
               <th>交换时间</th>
-              <th>登记编号</th>
+              <TableSortHeader label="登记编号" :direction="order" @sort="sortRows" />
               <th>操作</th>
             </tr>
           </thead>
@@ -138,7 +145,12 @@ watch(records.failure, (value) => {
         :total="records.data.value.total"
         @change="
           router.push({
-            query: { callsignId: instance.callsignId, page: $event, ...(kind ? { kind } : {}) },
+            query: {
+              callsignId: instance.callsignId,
+              page: $event,
+              idOrder: order,
+              ...(kind ? { kind } : {}),
+            },
           })
         "
       />

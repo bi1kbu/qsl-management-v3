@@ -6,6 +6,7 @@ import static run.halo.app.extension.index.query.Queries.in;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.invitation.InvitationRevocation;
+import com.bi1kbu.qsl.security.AccessControl;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
@@ -27,10 +28,11 @@ public class ProfileClaimLifecycle {
     private final ReferenceOperations operations;
     private final AuditWriter audit;
     private final InvitationRevocation invitations;
+    private final AccessControl access;
 
     public ProfileClaimLifecycle(ReactiveExtensionClient client, ReferenceOperations operations,
-                                 AuditWriter audit, InvitationRevocation invitations) {
-        this.client = client; this.operations = operations; this.audit = audit; this.invitations = invitations;
+                                 AuditWriter audit, InvitationRevocation invitations, AccessControl access) {
+        this.client = client; this.operations = operations; this.audit = audit; this.invitations = invitations; this.access = access;
     }
 
     Mono<Set<String>> claimedProfiles(Collection<String> ids) {
@@ -77,7 +79,8 @@ public class ProfileClaimLifecycle {
             .concatMap(other -> client.fetch(SharedProfile.class, other.getProfileId())
                 .filter(profile -> !profile.getSpec().deleted() && Objects.equals(profile.getSpec().subject(), other.getSpec().subject())))
             .hasElements().flatMap(remaining -> remaining ? Mono.empty()
-                : invitations.revokeSponsorWithinGate(account, InvitationRevocation.Reason.NO_APPROVED_CLAIM))
+                : access.actorFor(account.username()).flatMap(actor -> actor.superuser() ? Mono.empty()
+                    : invitations.revokeSponsorWithinGate(account, InvitationRevocation.Reason.NO_APPROVED_CLAIM)))
             .then(Mono.defer(() -> finishAudit(claim)));
     }
 

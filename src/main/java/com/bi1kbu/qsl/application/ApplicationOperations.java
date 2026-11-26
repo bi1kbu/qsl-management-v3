@@ -49,7 +49,7 @@ public class ApplicationOperations {
             }
             return previous.then(Mono.defer(() -> !ready || uncertain
                     ? Mono.error(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                        "申请索引尚未就绪或写入结果待核对，请重启Halo重建索引后继续"))
+                        "申请功能暂不可用，请稍后重试。如果持续失败，请联系管理员"))
                     : cards.run(() -> action.apply(admittedAt))))
                 .doFinally(signal -> finished.tryEmitEmpty()).cache();
         }));
@@ -64,7 +64,7 @@ public class ApplicationOperations {
             uncertain = true;
             cards.reservationWriteUncertain();
             return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                "申请写入结果待核对，已暂停相关索引操作；请重启Halo后读取核对", error);
+                "申请的保存结果待确认。请联系管理员核对，暂勿重复提交", error);
         });
     }
 }

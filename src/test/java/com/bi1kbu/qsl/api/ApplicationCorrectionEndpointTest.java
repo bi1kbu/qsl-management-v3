@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 
 import com.bi1kbu.qsl.application.ApplicationCorrectionModels;
 import com.bi1kbu.qsl.application.ApplicationCorrectionService;
-import com.bi1kbu.qsl.application.PublicBureauDirectory;
+import com.bi1kbu.qsl.reference.PublicBureauDirectory;
 import com.bi1kbu.qsl.security.AccessControl;
 import java.time.Instant;
 import java.util.Map;

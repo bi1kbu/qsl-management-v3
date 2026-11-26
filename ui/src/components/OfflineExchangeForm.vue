@@ -14,7 +14,7 @@ const choices = [
       v-model="offline.occasion"
       type="text"
       label="交换场合名称 *"
-      help="会保存到每张新卡的独立快照中。更正登记不会改写旧卡片。"
+      help="用于以后新建的卡片。已经建好的卡片保留原内容。"
       :disabled="disabled"
       :delay="0"
     />
@@ -42,7 +42,7 @@ const choices = [
       v-model="offline.note"
       type="textarea"
       label="登记备注（仅后台，选填）"
-      help="不进入卡面快照。对方实物的编号、照片和关联稍后另行登记。"
+      help="此项只记在交换登记上。对方实物的编号和照片可在收卡管理中另行登记。"
       :disabled="disabled"
       :delay="0"
     />

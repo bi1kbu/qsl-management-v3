@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import TableSortHeader from './TableSortHeader.vue'
+import type { OrderDirection } from '../table-order'
 import { VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import {
@@ -10,6 +12,11 @@ import { requestFailure } from '../request-failure'
 import ListFilterBar from './ListFilterBar.vue'
 import ListPagination from './ListPagination.vue'
 
+const order = ref<OrderDirection>('ASC')
+function sortRows(next: OrderDirection) {
+  order.value = next
+  void loadArchive()
+}
 const props = defineProps<{ jobId: string }>()
 const emit = defineEmits<{ forbidden: [error: unknown] }>()
 const archive = ref<MigrationArchivePage>()
@@ -71,7 +78,7 @@ async function loadArchive(page = 1, selectedKind = appliedKind.value) {
   error.value = ''
   archive.value = undefined
   try {
-    const result = await migrationApi.archive(jobId, page, selectedKind)
+    const result = await migrationApi.archive(jobId, page, selectedKind, order.value)
     if (disposed || request !== listRequest || props.jobId !== jobId) return
     archive.value = result
     kinds.value = result.kinds
@@ -134,7 +141,7 @@ onBeforeUnmount(() => {
         type="warning"
         :closable="false"
         title="原资料仅供超级管理员对账"
-        description="旧配置可能含私人联系方式或密钥，请勿转发。原文逐条打开，并记录读取审计；这里只读，不执行旧配置。"
+        description="请勿转发含私人联系方式或密钥的原资料。可逐条打开核对，每次查看都会记入审计日志。"
       />
     </div>
     <ListFilterBar v-if="!denied">
@@ -176,7 +183,7 @@ onBeforeUnmount(() => {
       <table class="qsl-data-table">
         <thead>
           <tr>
-            <th>序号</th>
+            <TableSortHeader label="序号" :direction="order" :disabled="busy" @sort="sortRows" />
             <th>来源类型</th>
             <th>原记录编号</th>
             <th>操作</th>

@@ -231,7 +231,7 @@ async function save() {
             requestId: submission.forBody({ kind: kind.value, ...body }),
           })
     accept(value)
-    Toast.success('眼球登记已保存；既有卡片内容保持各自快照。')
+    Toast.success('眼球登记已保存。此前制作的卡片保留原内容。')
     saving.value = false
     if (!id.value)
       await router.replace({
@@ -243,7 +243,7 @@ async function save() {
     fail(cause)
     if (!id.value && needsReload.value) {
       needsReload.value = false
-      error.value += ' 输入已保留，可再次保存同一内容以幂等核对结果；也可返回列表核对登记。'
+      error.value += ' 填写的内容已保留。可再次保存相同内容来核对结果，或先返回列表查看登记。'
     } else if (id.value)
       await status.run(() => eyeballApi.status(props.instance.callsignId, id.value))
   } finally {
@@ -425,7 +425,7 @@ async function createCard() {
               { label: '线上眼球', value: 'ONLINE' },
               { label: '线下眼球', value: 'OFFLINE' },
             ]"
-            help="保存后类型固定；线下卡本轮只走逐张面交。"
+            help="保存后不可更改交换类型。线下卡请逐张登记面交情况。"
             :disabled="!canEdit"
             :delay="0"
           />
@@ -507,7 +507,7 @@ async function createCard() {
     />
     <VCard v-if="record.data.value" title="从当前登记逐张建卡">
       <p class="qsl-mb-3 qsl-text-sm qsl-text-gray-600">
-        每次成功建卡占用一张库存，保存当前登记的独立卡面快照。后续修改登记不回写旧卡片；同一登记可以再次建卡。
+        每建一张卡占用一张库存，卡面使用当前登记内容。以后修改登记，已建卡片保留原内容。同一登记可以再次建卡。
       </p>
       <VButton
         :route="{
@@ -586,7 +586,7 @@ async function createCard() {
           </p>
           <VDescription v-if="record.data.value.offline"
             ><VDescriptionItem
-              label="交换场合名称（卡面快照）"
+              label="卡面上的交换场合"
               :content="record.data.value.offline.occasion"
           /></VDescription>
           <EyeballFacts :fields="record.data.value.fields" />

@@ -15,6 +15,9 @@ import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.backup.QslMaintenance;
+import com.bi1kbu.qsl.callsign.CallsignInstance;
+import com.bi1kbu.qsl.callsign.CallsignOperations;
+import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.reference.ProfileClaimService;
 import com.bi1kbu.qsl.reference.ProfileClaim;
 import com.bi1kbu.qsl.reference.ReferenceOperations;
@@ -30,6 +33,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -66,6 +70,8 @@ class InvitationCoreTest {
     private final InvitationRegistrationOptions options = mock(InvitationRegistrationOptions.class);
     private final QslMaintenance maintenance = new QslMaintenance();
     private final ReferenceOperations operations = new ReferenceOperations(maintenance);
+    private final CallsignOperations callsignOperations = new CallsignOperations(maintenance);
+    private final CallsignService callsigns = new CallsignService(client, audit, callsignOperations, mock(AccessControl.class));
     private final MutableClock clock = new MutableClock();
     private final Map<String, RegistrationInvitation> invitations = new HashMap<>();
     private final Map<String, InvitationRegistration> commands = new HashMap<>();
@@ -80,11 +86,16 @@ class InvitationCoreTest {
     @BeforeEach
     void setup() {
         operations.indexesReady();
+        callsignOperations.indexesReady();
         service = new InvitationService(client, operations, accounts, claims, audit, revocations, clock);
-        registration = new InvitationRegistrationService(client, operations, service, validation, users, extensions, options);
+        registration = new InvitationRegistrationService(client, operations, service, validation, users, extensions, options, claims, callsigns);
+        when(client.listAll(eq(CallsignInstance.class), any(ListOptions.class), any(Sort.class))).thenReturn(Flux.empty());
         when(options.requireBeforeCreation(any())).thenReturn(Mono.empty());
+        when(claims.requireInvitableWithinGate(anyString())).thenReturn(Mono.empty());
+        when(claims.approveInvitedWithinGate(any(Account.class), anyString(), anyString())).thenReturn(Mono.empty());
         when(accounts.require(any(Account.class))).thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
-        when(claims.hasApprovedWithinGate(any(Account.class))).thenReturn(Mono.just(true));
+        when(claims.canSponsorWithinGate(any(Account.class))).thenReturn(Mono.just(true));
+        when(claims.sponsorshipWithinGate(any(Account.class))).thenReturn(Mono.just(new ProfileClaimService.Sponsorship(true, false)));
         when(revocations.pendingWithinGate(any(Account.class))).thenReturn(Mono.just(new InvitationRevocationCommands.Pending(false, null)));
         when(extensions.getExtensions(UserPreCreatingHandler.class)).thenReturn(Flux.just(handler));
         when(client.listAll(eq(RegistrationInvitation.class), any(ListOptions.class), any(Sort.class)))
@@ -142,6 +153,30 @@ class InvitationCoreTest {
     }
 
     @Test
+    void newIssuanceRequiresShortCodeButExistingLegacyInvitationRetainsItsLifetime() {
+        String legacy = Base64.getUrlEncoder().withoutPadding().encodeToString(new byte[32]);
+        var command = new InvitationModels.Issue(UUID.randomUUID().toString(), legacy);
+        fails(400, () -> service.issue(SPONSOR, command).block());
+        fails(400, () -> service.issue(SPONSOR, new InvitationModels.Issue(UUID.randomUUID().toString(), "aBcD1224")).block());
+        assertThat(invitations).isEmpty();
+
+        var invitation = new RegistrationInvitation();
+        var id = RequestIdentity.name("invitation", SPONSOR.username() + ":" + SPONSOR.createdAt(), command.requestId());
+        invitation.setMetadata(RequestIdentity.metadata(id));
+        var expires = clock.instant().plus(Duration.ofDays(7));
+        invitation.setSpec(new RegistrationInvitation.Spec(SPONSOR, InvitationTokens.digest(legacy), command.requestId(), clock.instant(), expires));
+        invitation.setBusinessRevision(UUID.randomUUID().toString());
+        invitations.put(id, invitation);
+        assertThat(service.issue(SPONSOR, command).block().id()).isEqualTo(id);
+        assertThat(service.inspect(legacy).block().expiresAt()).isEqualTo(expires);
+        var signup = register(1);
+        var result = registration.register(new InvitationModels.Register(signup.requestId(), legacy, signup.callsign(), signup.registration())).block();
+        assertThat(result.state()).isEqualTo(InvitationRegistration.State.COMPLETED);
+        assertThat(invitations.get(id).getUsedBy()).isEqualTo(signup.registration().getUsername());
+        fails(409, () -> service.inspect(legacy).block());
+    }
+
+    @Test
     void maxFiveCountsAllUnusedUnexpiredAndRevokeOrExpiryFreesCapacity() {
         var first = issue(1);
         for (int i = 2; i <= 5; i++) { issue(i); }
@@ -155,12 +190,102 @@ class InvitationCoreTest {
     }
 
     @Test
+    void onlySuperuserCanSetUseLimitAndExpiryAndOriginalIssueOptionsCannotBeChanged() {
+        var id = UUID.randomUUID().toString();
+        var expiry = clock.instant().plusSeconds(600);
+        var input = new InvitationModels.Issue(id, token(1), 2L, expiry);
+        assertThat(service.list(SPONSOR, 1, 20).block().canConfigureLimits()).isFalse();
+        fails(403, () -> service.issue(SPONSOR, input).block());
+        fails(403, () -> service.issue(SPONSOR, new InvitationModels.Issue(id, token(1), null, expiry)).block());
+        assertThat(invitations).isEmpty();
+        allowCustomLimits();
+        assertThat(service.list(SPONSOR, 1, 20).block().canConfigureLimits()).isTrue();
+        fails(400, () -> service.issue(SPONSOR, new InvitationModels.Issue(id, token(1), 0L, expiry)).block());
+        fails(400, () -> service.issue(SPONSOR, new InvitationModels.Issue(id, token(1), 2L, clock.instant())).block());
+        var issued = service.issue(SPONSOR, input).block();
+        assertThat(issued.maxUses()).isEqualTo(2);
+        assertThat(issued.usedCount()).isZero();
+        assertThat(issued.expiresAt()).isEqualTo(expiry);
+        fails(409, () -> service.issue(SPONSOR, new InvitationModels.Issue(id, token(1), 3L, expiry)).block());
+        fails(409, () -> service.issue(SPONSOR, new InvitationModels.Issue(id, token(1), 2L, expiry.plusSeconds(1))).block());
+        clock.now = expiry;
+        assertThat(service.issue(SPONSOR, input).block().id()).isEqualTo(issued.id());
+        assertThat(invitations).hasSize(1);
+    }
+
+    @Test
+    void successfulDistinctRegistrationsUseUpQuotaAndEarlierResultNeverConsumesAgain() {
+        allowCustomLimits();
+        service.issue(SPONSOR, new InvitationModels.Issue(UUID.randomUUID().toString(), token(1), 2L, null)).block();
+        var first = register(1);
+        var second = registerWithToken(2, first.token());
+        var third = registerWithToken(3, first.token());
+        assertThat(registration.register(first).block().state()).isEqualTo(InvitationRegistration.State.COMPLETED);
+        assertThat(service.inspect(first.token()).block()).isNotNull();
+        var partial = service.list(SPONSOR, 1, 20).block();
+        assertThat(partial.activeCount()).isEqualTo(1);
+        assertThat(partial.items().getFirst().usedCount()).isEqualTo(1);
+        assertThat(partial.items().getFirst().state()).isEqualTo("AVAILABLE");
+        assertThat(registration.register(second).block().state()).isEqualTo(InvitationRegistration.State.COMPLETED);
+        assertThat(registration.register(first).block().state()).isEqualTo(InvitationRegistration.State.COMPLETED);
+        assertThat(registration.check(new InvitationModels.Check(second.requestId(), second.token())).block().state())
+            .isEqualTo(InvitationRegistration.State.COMPLETED);
+        fails(409, () -> registration.register(third).block());
+        var exhausted = service.list(SPONSOR, 1, 20).block();
+        assertThat(exhausted.activeCount()).isZero();
+        assertThat(exhausted.items().getFirst().usedCount()).isEqualTo(2);
+        assertThat(exhausted.items().getFirst().state()).isEqualTo("USED");
+        assertThat(events.stream().filter(event -> "REGISTER".equals(event.action()))).hasSize(2);
+        verify(users, times(2)).signUp(any());
+    }
+
+    @Test
+    void recheckingCompletedRegistrationRepairsItsAuditAndLeavesItsUseCountUnchanged() {
+        allowCustomLimits();
+        service.issue(SPONSOR, new InvitationModels.Issue(UUID.randomUUID().toString(), token(1), 2L, null)).block();
+        var failedAudit = new AtomicBoolean();
+        when(audit.append(any(AuditEvent.class))).thenAnswer(invocation -> {
+            AuditEvent event = invocation.getArgument(0);
+            return "REGISTER".equals(event.action()) && !failedAudit.getAndSet(true)
+                ? Mono.error(new IllegalStateException("audit unavailable")) : Mono.fromRunnable(() -> events.add(event));
+        });
+        var first = register(1);
+        fails(503, () -> registration.register(first).block());
+        var partial = service.list(SPONSOR, 1, 20).block().items().getFirst();
+        assertThat(partial.usedCount()).isEqualTo(1);
+        assertThat(partial.auditPending()).isTrue();
+        fails(409, () -> service.inspect(first.token()).block());
+        assertThat(registration.check(new InvitationModels.Check(first.requestId(), first.token())).block().state())
+            .isEqualTo(InvitationRegistration.State.COMPLETED);
+        assertThat(service.list(SPONSOR, 1, 20).block().items().getFirst().usedCount()).isEqualTo(1);
+        assertThat(registration.register(registerWithToken(2, first.token())).block().state()).isEqualTo(InvitationRegistration.State.COMPLETED);
+        assertThat(events.stream().filter(event -> "REGISTER".equals(event.action()))).hasSize(2);
+    }
+
+    @Test
+    void expiryCrossedDuringValidationStopsNextRegistrationWithCapacityRemaining() {
+        allowCustomLimits();
+        var expiry = clock.instant().plusSeconds(300);
+        service.issue(SPONSOR, new InvitationModels.Issue(UUID.randomUUID().toString(), token(1), 3L, expiry)).block();
+        var first = register(1);
+        assertThat(registration.register(first).block().state()).isEqualTo(InvitationRegistration.State.COMPLETED);
+        when(claims.requireInvitableWithinGate(anyString())).thenReturn(Mono.fromRunnable(() -> clock.now = expiry));
+        fails(409, () -> registration.register(registerWithToken(2, first.token())).block());
+        var expired = service.list(SPONSOR, 1, 20).block();
+        assertThat(expired.activeCount()).isZero();
+        assertThat(expired.items().getFirst().state()).isEqualTo("EXPIRED");
+        assertThat(expired.items().getFirst().usedCount()).isEqualTo(1);
+        assertThat(commands).hasSize(1);
+        verify(users, times(1)).signUp(any());
+    }
+
+    @Test
     void expirationBoundaryAndCurrentSponsorQualificationAreRecheckedBeforeNativeCall() {
         issue(1);
         clock.now = clock.now.plus(Duration.ofDays(7));
         fails(409, () -> registration.register(register(1)).block());
         clock.now = clock.now.minus(Duration.ofDays(7));
-        when(claims.hasApprovedWithinGate(SPONSOR)).thenReturn(Mono.just(false));
+        when(claims.canSponsorWithinGate(SPONSOR)).thenReturn(Mono.just(false));
         fails(403, () -> registration.register(register(1)).block());
         assertThat(commands).isEmpty();
         verify(users, never()).signUp(any());
@@ -173,16 +298,65 @@ class InvitationCoreTest {
         var result = registration.register(request).block();
         assertThat(result.state()).isEqualTo(InvitationRegistration.State.COMPLETED);
         assertThat(result.userCreated()).isTrue();
+        assertThat(result.claimedCallsign()).isEqualTo("BG1TEST1");
+        assertThat(registered.get("invitee1").getSpec().getDisplayName()).isEqualTo("BG1TEST1");
         assertThat(registration.register(request).block().state()).isEqualTo(InvitationRegistration.State.COMPLETED);
         assertThat(registration.check(new InvitationModels.Check(request.requestId(), request.token())).block().state())
             .isEqualTo(InvitationRegistration.State.COMPLETED);
         verify(users, times(1)).signUp(any());
+        verify(claims, times(1)).approveInvitedWithinGate(eq(new Account("invitee1", registered.get("invitee1")
+            .getMetadata().getCreationTimestamp())), eq("BG1TEST1"), anyString());
         assertThat(service.list(SPONSOR, 1, 20).block().items().getFirst().state()).isEqualTo("USED");
         fails(409, () -> registration.register(register(1)).block());
         String stored = JsonUtils.objectToJson(invitations) + JsonUtils.objectToJson(commands) + JsonUtils.objectToJson(events);
         assertThat(stored).doesNotContain(request.token(), request.registration().getPassword(), request.registration().getEmailCode());
         assertThat(registered.get("invitee1").getMetadata().getAnnotations()).containsKeys(
             InvitationUserCreatingHandler.COMMAND, InvitationUserCreatingHandler.INVITATION);
+    }
+
+    @Test
+    void conflictingCallsignDoesNotCreateAnAccountOrUseTheInvitation() {
+        var view = issue(1);
+        when(claims.requireInvitableWithinGate("BG1TEST1"))
+            .thenReturn(Mono.error(InvitationService.conflict("此呼号已有有效认领")));
+        fails(409, () -> registration.register(register(1)).block());
+        assertThat(commands).isEmpty();
+        assertThat(invitations.get(view.id()).getRegistrationId()).isNull();
+        assertThat(registered).isEmpty();
+        verify(users, never()).signUp(any());
+    }
+
+    @Test
+    void evenAnUnreadyBlockedBusinessInstancePreventsRegistrationAndCodeConsumption() {
+        var view = issue(1);
+        var existing = new CallsignInstance();
+        existing.setMetadata(RequestIdentity.metadata("existing-instance"));
+        existing.setSpec(new CallsignInstance.Spec("Bg1TeSt1", "station-owner", "default", false, true,
+            "root", clock.instant(), "root", clock.instant(), null, 0));
+        when(client.listAll(eq(CallsignInstance.class), any(ListOptions.class), any(Sort.class))).thenReturn(Flux.just(existing));
+        fails(409, () -> registration.register(register(1)).block());
+        assertThat(commands).isEmpty();
+        assertThat(invitations.get(view.id()).getRegistrationId()).isNull();
+        verify(users, never()).signUp(any());
+    }
+
+    @Test
+    void claimFailureAfterNativeSignupResumesTheSameClaimWithoutRegisteringAgain() {
+        var view = issue(1);
+        var request = register(1);
+        when(claims.approveInvitedWithinGate(any(Account.class), eq("BG1TEST1"), anyString()))
+            .thenReturn(Mono.error(new IllegalStateException("claim storage unavailable")), Mono.empty());
+        fails(503, () -> registration.register(request).block());
+        assertThat(registered).containsOnlyKeys("invitee1");
+        var command = commands.values().iterator().next();
+        assertThat(command.getState()).isEqualTo(InvitationRegistration.State.CLAIM_PENDING);
+        assertThat(command.reservedCallsign()).isEqualTo("BG1TEST1");
+        assertThat(invitations.get(view.id()).getUsedAt()).isNull();
+        var result = registration.check(new InvitationModels.Check(request.requestId(), request.token())).block();
+        assertThat(result.state()).isEqualTo(InvitationRegistration.State.COMPLETED);
+        assertThat(result.claimedCallsign()).isEqualTo("BG1TEST1");
+        assertThat(invitations.get(view.id()).getUsedAt()).isNotNull();
+        verify(users, times(1)).signUp(any());
     }
 
     @Test
@@ -267,7 +441,7 @@ class InvitationCoreTest {
         var stored = invitations.get(invitation.id());
         var old = new InvitationRegistration();
         old.setMetadata(RequestIdentity.metadata("failed-command"));
-        old.setSpec(new InvitationRegistration.Spec(invitation.id(), UUID.randomUUID().toString(), "earlier", "digest", clock.instant()));
+        old.setSpec(new InvitationRegistration.Spec(invitation.id(), UUID.randomUUID().toString(), "earlier", "digest", clock.instant(), null));
         old.setState(InvitationRegistration.State.FAILED);
         stored.setRegistrationId("later-command");
         service.conclude(copy(stored, RegistrationInvitation.class), old).block();
@@ -343,7 +517,7 @@ class InvitationCoreTest {
         config.setData(Map.of(SystemSetting.User.GROUP, "{\"allowRegistration\":true,\"mustVerifyEmailOnRegistration\":true}"));
         when(client.fetch(ConfigMap.class, SystemSetting.SYSTEM_CONFIG_DEFAULT)).thenReturn(Mono.just(config));
         when(client.fetch(ConfigMap.class, SystemSetting.SYSTEM_CONFIG)).thenReturn(Mono.empty());
-        var nativeRegistration = new InvitationRegistrationService(client, operations, service, validation, users, extensions, nativeOptions);
+        var nativeRegistration = new InvitationRegistrationService(client, operations, service, validation, users, extensions, nativeOptions, claims, callsigns);
         var request = register(1); request.registration().setEmailCode(" ");
         fails(400, () -> nativeRegistration.register(request).block());
         assertThat(commands).isEmpty(); assertThat(invitations.values().iterator().next().getRegistrationId()).isNull();
@@ -467,17 +641,25 @@ class InvitationCoreTest {
     private InvitationModels.View issue(int seed) {
         return service.issue(SPONSOR, new InvitationModels.Issue(UUID.randomUUID().toString(), token(seed))).block();
     }
+    private void allowCustomLimits() {
+        when(claims.sponsorshipWithinGate(SPONSOR)).thenReturn(Mono.just(new ProfileClaimService.Sponsorship(true, true)));
+    }
+    private InvitationModels.Register registerWithToken(int seed, String token) {
+        var request = register(seed);
+        return new InvitationModels.Register(request.requestId(), token, request.callsign(), request.registration());
+    }
     private InvitationModels.Register register(int seed) {
         var input = new InvitationSignUpData();
         input.setUsername("invitee" + seed); input.setDisplayName("Invitee " + seed);
         input.setEmail("invitee" + seed + "@example.invalid"); input.setPassword("ValidPassword123!");
         input.setConfirmPassword("ValidPassword123!"); input.setEmailCode("654321"); input.setAgreedToTerms(true);
-        return new InvitationModels.Register(UUID.randomUUID().toString(), token(seed), input);
+        return new InvitationModels.Register(UUID.randomUUID().toString(), token(seed), "bg1test" + seed, input);
     }
     private void nativeRegistration(boolean failAfterCreation) {
         when(users.signUp(any())).thenAnswer(invocation -> Mono.defer(() -> {
             InvitationSignUpData input = invocation.getArgument(0);
             var value = user(input.getUsername());
+            value.getSpec().setDisplayName(input.getDisplayName());
             return handler.preCreating(value).then(Mono.defer(() -> {
                 registered.put(input.getUsername(), copy(value, User.class));
                 return failAfterCreation ? Mono.error(new IllegalStateException("role creation failed")) : Mono.just(value);
@@ -507,8 +689,7 @@ class InvitationCoreTest {
         });
     }
     private static String token(int seed) {
-        byte[] bytes = new byte[32]; bytes[0] = (byte) seed;
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        return String.format(Locale.ROOT, "BG%06d", seed);
     }
     private static InvitationModels.Revision revision(InvitationModels.View view) {
         return new InvitationModels.Revision(view.version(), view.businessRevision());

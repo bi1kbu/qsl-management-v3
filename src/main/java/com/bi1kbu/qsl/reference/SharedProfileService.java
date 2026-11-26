@@ -299,12 +299,19 @@ public class SharedProfileService {
 
     /** Internal self-service mutations: caller owns ReferenceOperations and current approved-claim authorization. */
     Mono<SharedProfile> selfEmail(String username, SharedProfile profile, Long version, String email) {
-        editable(profile, version);
-        var before = profile.getSpec(); String checked = ReferenceText.email(email);
-        if (Objects.equals(before.email(), checked)) { return Mono.just(profile); }
+        return selfContact(username, profile, new SelfProfileModels.Contact(version, profile.getSpec().phone(), email));
+    }
+
+    Mono<SharedProfile> selfContact(String username, SharedProfile profile, SelfProfileModels.Contact input) {
+        editable(profile, input.version());
+        var before = profile.getSpec();
+        String email = ReferenceText.email(input.email());
+        String phone = InputText.optional(input.phone(), "电话", 64);
+        if (Objects.equals(before.email(), email) && Objects.equals(before.phone(), phone)) { return Mono.just(profile); }
         Instant now = Instant.now();
-        profile.setSpec(spec(before, before.note(), checked, before.deleted(), before.candidates(), before.addresses(),
-            before.defaultAddressId(), username, now));
+        profile.setSpec(new SharedProfile.Spec(before.subject(), before.note(), email, before.deleted(), before.candidates(),
+            before.addresses(), before.defaultAddressId(), before.createdBy(), before.createdAt(), username, now,
+            phone, before.receivingMethod(), before.receivingBureauId()));
         return save(profile, before, username, now, "MANUAL_UPDATE", "edit:" + UUID.randomUUID());
     }
 
@@ -324,6 +331,51 @@ public class SharedProfileService {
         editable(profile, input.version());
         var previous = editableAddress(profile, addressId);
         Instant now = Instant.now();
+        var next = selfAddressValue(username, previous, input, now);
+        if (previous != null && Objects.equals(profile.getSpec().defaultAddressId(), addressId)
+            && profile.getSpec().receivingMethod() == SharedProfile.ReceivingMethod.DIRECT) {
+            return saveReceiving(username, profile, SharedProfile.ReceivingMethod.DIRECT, null, previous, next, now);
+        }
+        return saveAddress(username, profile, previous, next, now);
+    }
+
+    Mono<SharedProfile> selfReceiving(String username, SharedProfile profile, SelfProfileModels.Receiving input) {
+        editable(profile, input.version());
+        Instant now = Instant.now();
+        if (input.method() != SharedProfile.ReceivingMethod.DIRECT) {
+            return saveReceiving(username, profile, input.method(), input.bureauId(), null, null, now);
+        }
+        var previous = editableAddress(profile, input.addressId());
+        var next = input.address() == null ? previous : selfAddressValue(username, previous, input.address().input(input.version()), now);
+        if (next == null || next.recipient() == null || next.recipient().isBlank() || next.address() == null || next.address().isBlank()) {
+            throw InputText.invalid("请选择或填写含收件人和完整通信地址的直邮地址");
+        }
+        return saveReceiving(username, profile, input.method(), null, previous, next, now);
+    }
+
+    private Mono<SharedProfile> saveReceiving(String username, SharedProfile profile, SharedProfile.ReceivingMethod method,
+                                              String bureauId, SharedProfile.Address previous, SharedProfile.Address next, Instant now) {
+        var before = profile.getSpec();
+        var addresses = new ArrayList<>(before.addresses());
+        String defaultId = before.defaultAddressId();
+        String phone = before.phone();
+        String email = before.email();
+        if (next != null) {
+            defaultId = next.id();
+            if (previous == null) { addresses.add(next); }
+            else if (!sameAddress(previous, next)) { addresses.set(addresses.indexOf(previous), next); }
+            if (phone == null || phone.isBlank()) { phone = next.phone(); }
+            if (email == null || email.isBlank()) { email = next.email(); }
+        }
+        if (method == before.receivingMethod() && Objects.equals(bureauId, before.receivingBureauId())
+            && Objects.equals(defaultId, before.defaultAddressId()) && Objects.equals(phone, before.phone())
+            && Objects.equals(email, before.email()) && addresses.equals(before.addresses())) { return Mono.just(profile); }
+        profile.setSpec(new SharedProfile.Spec(before.subject(), before.note(), email, before.deleted(), before.candidates(),
+            addresses, defaultId, before.createdBy(), before.createdAt(), username, now, phone, method, bureauId));
+        return save(profile, before, username, now, "SET_RECEIVING", "receiving:" + UUID.randomUUID());
+    }
+
+    private static SharedProfile.Address selfAddressValue(String username, SharedProfile.Address previous, AddressInput input, Instant now) {
         var next = addressValue(username, previous, input, previous == null ? null : previous.source(),
             previous == null ? null : previous.verifiedAt(), now);
         if (previous != null && !sameAddress(previous, next)) {
@@ -332,7 +384,7 @@ public class SharedProfileService {
                 next.phone(), next.email(), next.instructions(), next.source(), null, next.deleted(), next.createdBy(),
                 next.createdAt(), next.updatedBy(), next.updatedAt());
         }
-        return saveAddress(username, profile, previous, next, now);
+        return next;
     }
 
     Mono<SharedProfile> selfAddressState(String username, SharedProfile profile, String addressId, State input) {
@@ -486,7 +538,7 @@ public class SharedProfileService {
                                            List<SharedProfile.Candidate> candidates, List<SharedProfile.Address> addresses,
                                            String defaultId, String username, Instant at) {
         return new SharedProfile.Spec(before.subject(), note, email, deleted, candidates, addresses, defaultId,
-            before.createdBy(), before.createdAt(), username, at);
+            before.createdBy(), before.createdAt(), username, at, before.phone(), before.receivingMethod(), before.receivingBureauId());
     }
 
     private static ResponseStatusException notFound(String message) {

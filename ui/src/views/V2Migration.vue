@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import PageSelectionHeader from '../components/PageSelectionHeader.vue'
+import TableSortHeader from '../components/TableSortHeader.vue'
+import { useTableSort } from '../table-order'
 import { Dialog, VAlert, VButton, VCard, VEmpty, VPageHeader } from '@halo-dev/components'
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import {
@@ -110,11 +113,11 @@ const currentInstructions = computed(
     [
       [
         '建议先在 Halo 后台完成全站备份，并妥善保存备份文件。仅有旧插件 CSV 导出不能还原账号、附件及完整原数据。',
-        '本入口面向同一 Halo 站点升级，当前核验版本为 2.3.35。须使用超级管理员账号，3.0 业务库必须为空。',
+        '本入口面向同一 Halo 站点升级，支持从 2.3.35 升级。请使用超级管理员账号，并确认 3.0 尚未建立业务记录。',
       ],
       [
         '选择旧生产服务器实际使用的时区。当前浏览器时区自动读取，用于旧浏览器录入及无法识别来源的眼球时间。',
-        '读取生成预览和核对草稿，不创建 3.0 业务记录。时区随预览固定，更改时区必须重新预览并重新核对，原任务仍保留。',
+        '这一步只预览待迁资料。更改时区后，请重新生成预览并核对。',
       ],
       [
         '先核对迁入数量、排除记录和历史缺项。明确未制作的空白线下活动卡不迁入；已制作的仍保留实物及耗用。',
@@ -126,19 +129,19 @@ const currentInstructions = computed(
       ],
       [
         '逐款核对用途、先后顺序和库存。三个用途可分别选择，也可全部关闭。',
-        '可选盘点只填剩余空白卡数（含已预占部分），不是总量。保存后查看服务端计算结果；修改库存不要求重选来物，修改顺序则须再核对来物关联。',
+        '可选盘点只填剩余空白卡数（含已预占部分），不是总量。保存后请核对库存。若调整了卡款排序，请再核对来物关联。',
       ],
       [
         '唯一原关联直接保留。多卡候选逐件选择一张，或明确不关联。快捷操作只处理已勾选且尚未决定的项。',
         '更改卡款顺序不会自动改绑已有选择；请核对现有关系后确认。这里只选择原数据中的候选，不按相同呼号猜测对应关系。',
       ],
       [
-        '逐项核对本次最终汇总；如需更正，可点击前面的步骤返回。只有点击“确认并开始迁移”并再次确认，才开始写入新业务。',
+        '逐项核对本次最终汇总；如需更正，可点击前面的步骤返回。只有点击“确认并开始迁移”并再次确认，才会开始迁移。',
         '开始后使用固定计划，无法返回修改。页面关闭不停止执行；出错或 Halo 重启后需手动继续，已完成项目不会重复创建。',
       ],
       [
-        '等待写入和完整核验完成，页面自动更新进度。暂停时先查看原因，再按原计划继续，不创建另一份任务。',
-        '只有显示“迁移完成”才可开始日常办理。旧数据冻结保留，新业务使用独立模型；公开申请入口需在迁移后自行启用。',
+        '页面会自动更新迁移进度。若任务暂停，请查看原因，再打开原任务继续。',
+        '显示“迁移完成”后即可办理日常业务。旧数据保留供核对。需要开放申请时，请在迁移后启用公开申请入口。',
       ],
     ][stepIndex.value] ?? [],
 )
@@ -176,11 +179,6 @@ const unresolved = computed(() =>
 const fixedLinkCount = computed(
   () => preview.value?.receivedLinks.filter((row) => row.initialChoice?.cardId).length ?? 0,
 )
-const allChecked = computed(
-  () =>
-    manualLinks.value.length > 0 &&
-    manualLinks.value.every((row) => checkedIds.value.includes(row.sourceReceivedId)),
-)
 const activeJob = computed(() =>
   overview.value?.jobs.some((job) => ['PREVIEWING', 'RUNNING', 'PAUSED'].includes(job.state)),
 )
@@ -206,7 +204,7 @@ const requirements = computed(() => {
     messages.push('盘点空白卡数须为空或有效非负整数。')
   if (unresolved.value.length)
     messages.push(`还有 ${unresolved.value.length} 件来物关联待选；可明确选择不关联。`)
-  if (!confirmSnapshots.value) messages.push('请确认现存 QSO 与当前卡款图片将固化为独立卡片快照。')
+  if (!confirmSnapshots.value) messages.push('请确认迁入卡片使用当前通联和卡款图片。')
   if (!confirmIgnored.value) messages.push('请确认未制空白活动卡的排除结果。')
   if (reviewSteps.slice(0, 4).some((step) => !completedSteps.value.includes(step)))
     messages.push('请先完成前面步骤的保存与确认。')
@@ -676,7 +674,7 @@ function confirmMigration() {
   const jobId = detail.value.job.id
   Dialog.warning({
     title: '确认将旧数据迁入 3.0？',
-    description: `目标主呼号 ${callsign.value.trim()}，归任务执行账号所有。将按已保存的核对结果写入数据并固化卡片快照；开始后不能修改计划，暂停时须手动继续。`,
+    description: `目标主呼号 ${callsign.value.trim()}，归本次操作账号所有。将按核对结果迁入资料并保留每张卡片的卡面。开始后无法修改计划，若暂停请打开原任务继续。`,
     confirmText: '确认并开始迁移',
     confirmType: 'primary',
     cancelText: '返回核对',
@@ -741,6 +739,24 @@ onMounted(() => {
 onUnmounted(() => {
   disposed = true
   if (timer) clearInterval(timer)
+})
+const issuesOrder = useTableSort(() => preview.value?.issues ?? [], {
+  kind: (issue) => issue.kind,
+  source: (issue) => issue.sourceId ?? issue.sourcePosition,
+  field: (issue) => issue.path,
+})
+const stockOrder = useTableSort(() => preview.value?.designRows ?? [], {
+  design: (row) => row.cardVersion,
+  total: (row) => stockResult(row)?.targetTotal,
+  available: (row) => stockResult(row)?.availableCards,
+})
+const finalStockOrder = useTableSort(() => preview.value?.designRows ?? [], {
+  design: (row) => row.cardVersion,
+  total: (row) => stockResult(row)?.targetTotal,
+  available: (row) => stockResult(row)?.availableCards,
+})
+const linkOrder = useTableSort(() => manualLinks.value, {
+  source: (row) => row.sourceReceivedId,
 })
 </script>
 
@@ -842,7 +858,9 @@ onUnmounted(() => {
                   </tr>
                   <tr>
                     <td>历史卡面与寄送</td>
-                    <td>用核对后的当前 QSO 和卡款图片生成独立快照；不虚构旧包裹，历史缺项留空。</td>
+                    <td>
+                      迁入卡片采用已核对的通联和卡款图片。只有确定的历史资料会迁入，缺项保留为空。
+                    </td>
                   </tr>
                   <tr>
                     <td>已收卡片与申请</td>
@@ -861,7 +879,7 @@ onUnmounted(() => {
               </table>
             </div>
             <p class="qsl-text-gray-600">
-              当前为候选版本。遇到不确定的缺项、关联或库存，应先核实，避免将猜测写成历史事实。
+              请先核实不确定的历史资料、卡片关联和实际库存，再确认迁移。
             </p>
           </div>
         </VCard>
@@ -991,14 +1009,26 @@ onUnmounted(() => {
               <table class="qsl-data-table">
                 <thead>
                   <tr>
-                    <th>来源类型</th>
-                    <th>原记录</th>
-                    <th>字段</th>
+                    <TableSortHeader
+                      label="来源类型"
+                      :direction="issuesOrder.direction('kind')"
+                      @sort="issuesOrder.sort('kind', $event)"
+                    />
+                    <TableSortHeader
+                      label="原记录"
+                      :direction="issuesOrder.direction('source')"
+                      @sort="issuesOrder.sort('source', $event)"
+                    />
+                    <TableSortHeader
+                      label="字段"
+                      :direction="issuesOrder.direction('field')"
+                      @sort="issuesOrder.sort('field', $event)"
+                    />
                     <th>问题</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="(issue, index) in preview.issues" :key="index">
+                  <tr v-for="(issue, index) in issuesOrder.rows.value" :key="index">
                     <td>{{ issue.kind }}</td>
                     <td class="qsl-break-all">
                       {{
@@ -1012,7 +1042,7 @@ onUnmounted(() => {
                 </tbody>
               </table>
             </div>
-            <p v-else>本次预览未报告阻断问题；附件、库存及最终关系在提交时由服务端再次核验。</p>
+            <p v-else>预览通过。开始迁移前会再次核对附件、库存和记录之间的关联。</p>
             <FormKit
               v-model="confirmIgnored"
               type="checkbox"
@@ -1065,26 +1095,38 @@ onUnmounted(() => {
         <VCard v-if="stepIndex === 4" title="卡款用途、顺序与库存">
           <div class="qsl-space-y-3 qsl-text-sm">
             <p>
-              三个可用类型独立核对，可全部关闭；申请预占与用途是否兼容由服务端校验。顺序越小越靠前，将用于下方人工触发的关联快捷选择。
+              请逐项核对卡款用途。已为申请预留的卡片需要保留相应用途。序号越小越靠前，可在下一步按此顺序快速选择要关联的卡片。
             </p>
             <p>
-              表中库存为最近一次服务端核对结果。修改盘点数后，点击下一步保存并重新核算；最终核对页展示保存后的结果。盘点只填剩余空白卡（含已预占部分），不是总数。
+              盘点时，请填写剩余空白卡数量，含已为申请预留的部分。点击下一步保存后，可在最终核对页查看重新计算的库存。
             </p>
             <div class="qsl-overflow-x-auto">
               <table class="qsl-data-table">
                 <thead>
                   <tr>
-                    <th>卡款</th>
+                    <TableSortHeader
+                      label="卡款"
+                      :direction="stockOrder.direction('design')"
+                      @sort="stockOrder.sort('design', $event)"
+                    />
                     <th>旧基数</th>
                     <th>实体占量</th>
                     <th>申请预占</th>
-                    <th>迁入总量</th>
-                    <th>可用</th>
+                    <TableSortHeader
+                      label="迁入总量"
+                      :direction="stockOrder.direction('total')"
+                      @sort="stockOrder.sort('total', $event)"
+                    />
+                    <TableSortHeader
+                      label="可用"
+                      :direction="stockOrder.direction('available')"
+                      @sort="stockOrder.sort('available', $event)"
+                    />
                     <th>依据</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="row in preview.designRows" :key="row.sourceId">
+                  <tr v-for="row in stockOrder.rows.value" :key="row.sourceId">
                     <td>{{ row.cardVersion }}</td>
                     <td>{{ count(row.sourceBase) }}</td>
                     <td>{{ count(row.occupiedCards) }}</td>
@@ -1139,7 +1181,7 @@ onUnmounted(() => {
                   type="text"
                   inputmode="numeric"
                   label="实际盘点剩余空白卡（可选）"
-                  help="空白表示沿用预览对账；填 0 表示盘点后没有空白卡。填写后须核对服务端结果。"
+                  help="留空沿用预览数量。若已经没有空白卡，请填写 0。"
                   :disabled="disabled"
                   :delay="0"
                 />
@@ -1161,14 +1203,6 @@ onUnmounted(() => {
             </p>
           </div>
           <ListFilterBar v-if="manualLinks.length">
-            <FormKit
-              type="checkbox"
-              label="勾选本表全部待核对来物"
-              :model-value="allChecked"
-              :disabled="disabled"
-              :delay="0"
-              @update:model-value="toggleAll(Boolean($event))"
-            />
             <template #actions
               ><VButton :disabled="disabled || !checkedIds.length" @click="chooseFirst"
                 >均绑定卡款靠前的卡片编号</VButton
@@ -1187,13 +1221,22 @@ onUnmounted(() => {
             <table class="qsl-data-table">
               <thead>
                 <tr>
-                  <th>勾选</th>
-                  <th>原件编号／对方呼号</th>
+                  <PageSelectionHeader
+                    :ids="manualLinks.map((row) => row.sourceReceivedId)"
+                    :selected="checkedIds"
+                    :disabled="disabled"
+                    @change="toggleAll"
+                  />
+                  <TableSortHeader
+                    label="原件编号／对方呼号"
+                    :direction="linkOrder.direction('source')"
+                    @sort="linkOrder.sort('source', $event)"
+                  />
                   <th>关联我方卡片</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="row in manualLinks" :key="row.sourceReceivedId">
+                <tr v-for="row in linkOrder.rows.value" :key="row.sourceReceivedId">
                   <td>
                     <input
                       v-model="checkedIds"
@@ -1276,16 +1319,28 @@ onUnmounted(() => {
               <table class="qsl-data-table">
                 <thead>
                   <tr>
-                    <th>卡款</th>
+                    <TableSortHeader
+                      label="卡款"
+                      :direction="finalStockOrder.direction('design')"
+                      @sort="finalStockOrder.sort('design', $event)"
+                    />
                     <th>可用类型</th>
                     <th>顺序</th>
-                    <th>总量</th>
+                    <TableSortHeader
+                      label="总量"
+                      :direction="finalStockOrder.direction('total')"
+                      @sort="finalStockOrder.sort('total', $event)"
+                    />
                     <th>占用／预占</th>
-                    <th>可用</th>
+                    <TableSortHeader
+                      label="可用"
+                      :direction="finalStockOrder.direction('available')"
+                      @sort="finalStockOrder.sort('available', $event)"
+                    />
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="row in preview.designRows" :key="row.sourceId">
+                  <tr v-for="row in finalStockOrder.rows.value" :key="row.sourceId">
                     <td>{{ row.cardVersion }}</td>
                     <td>
                       {{
@@ -1310,12 +1365,12 @@ onUnmounted(() => {
               type="error"
               :closable="false"
               title="开始后按固定计划执行"
-              description="现存 QSO 和当前卡款图片将生成独立快照；后续改动不会回写已迁入卡面。开始后如中断，保留已完成项目并手动继续原计划。"
+              description="迁入卡片采用当前的通联和卡款图片，迁入后保持原卡面。若中断，可从原任务继续，已完成的项目会保留。"
             />
             <FormKit
               v-model="confirmSnapshots"
               type="checkbox"
-              label="我已核对，理解现存 QSO 与当前卡款图片将固化为独立卡片快照"
+              label="我已核对，确认迁入卡片使用当前通联和卡款图片"
               :disabled="disabled"
               :delay="0"
             />

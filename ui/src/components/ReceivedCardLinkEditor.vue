@@ -168,7 +168,7 @@ async function save() {
       type="warning"
       :closable="false"
       title="原关联请求已保留"
-      description="当前选择、版本与原因已冻结。恢复后请重试原请求，核对实际结果。"
+      description="已保留选中的卡片和填写的原因。恢复操作后，请先核对原关联结果。"
     />
     <ListFilterBar>
       <form class="qsl-list-toolbar" @submit.prevent="searchFirstPage">
@@ -242,7 +242,7 @@ async function save() {
           query: { callsignId: instance.callsignId },
         }"
         :disabled="saving || !!pending"
-        >查看完整卡面快照</VButton
+        >查看完整卡面</VButton
       >
       <VAlert
         v-if="selected.differences.length"

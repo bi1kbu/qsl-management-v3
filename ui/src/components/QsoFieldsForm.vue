@@ -147,7 +147,7 @@ function selectActivityCandidate(field: ActivityCandidateField, value: unknown) 
           :delay="0"
           :help="
             referenceEnabled
-              ? '新日志的简单呼号可由服务端关联主体；复杂呼号请指定其中一段。历史缺项保持未知。'
+              ? '普通呼号可自动关联档案。复杂呼号请指定对应档案的那一段呼号。历史记录缺项可保留。'
               : '此处仅更正当前记录，不会补充共享档案。'
           "
         />

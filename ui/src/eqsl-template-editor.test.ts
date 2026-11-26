@@ -39,6 +39,7 @@ interface PageSetup {
   pendingCreate: vue.Ref<(EqslTemplateInput & { requestId: string }) | undefined>
   selectedQso: vue.Ref<Qso | undefined>
   options: ReturnType<typeof useScopedRequest<EqslTemplateOptions>>
+  fontOptions: vue.ComputedRef<{ value: string; label: string }[]>
   preview: ReturnType<typeof useEqslPreview>
 }
 const scopes: vue.EffectScope[] = []
@@ -88,7 +89,20 @@ async function openEditor(
     get: vi.fn().mockResolvedValue(template),
     options: vi.fn().mockResolvedValue({
       canPreview,
-      fonts: [{ id: 'noto-sans-sc', label: '思源黑体', family: 'Noto Sans SC' }],
+      fonts: [
+        { id: 'noto-sans-sc', label: 'Noto 中文黑体', family: 'Noto Sans SC' },
+        { id: 'noto-serif-sc', label: 'Noto 中文宋体', family: 'Noto Serif SC' },
+        {
+          id: 'noto-sans-mono-cjk-sc',
+          label: 'Noto 中文等宽黑体',
+          family: 'Noto Sans Mono CJK SC',
+        },
+        {
+          id: 'harmonyos-sans-sc',
+          label: 'HarmonyOS Sans SC（鸿蒙黑体）',
+          family: 'HarmonyOS Sans SC',
+        },
+      ],
       fields: [],
       limits: {
         maxDimension: 4096,
@@ -306,4 +320,27 @@ it('读取旧模板不补垂直字段或产生未保存状态，只读时不能�
   page.name.value = '只改模板名称'
   await page.save()
   expect(api.update.mock.calls[0]?.[2].layout.elements[0]).toEqual(legacyBox)
+})
+
+it.each([
+  ['noto-sans-mono-cjk-sc', 'Noto 中文等宽黑体'],
+  ['harmonyos-sans-sc', 'HarmonyOS Sans SC（鸿蒙黑体）'],
+])('可选新字体 %s，预览、保存与重新读取保留选择且默认项不变', async (fontId, label) => {
+  const { page, api } = await openEditor()
+  expect(page.fontOptions.value).toContainEqual({ value: fontId, label })
+  page.addBox()
+  const box = page.layout.value.elements[0]!
+  expect(box.fontId).toBe('noto-sans-sc')
+  box.fontId = fontId
+  page.chooseQso({ qsoId: 'qso-a' } as Qso)
+  await settle()
+  vi.advanceTimersByTime(300)
+  await settle()
+  expect(api.preview.mock.calls.at(-1)?.[1].layout.elements[0].fontId).toBe(fontId)
+  await page.save()
+  expect(api.update.mock.calls[0]?.[2].layout.elements[0].fontId).toBe(fontId)
+  api.get.mockResolvedValueOnce(await api.update.mock.results[0]!.value)
+  await page.load()
+  expect(page.layout.value.elements[0]?.fontId).toBe(fontId)
+  expect(page.dirty.value).toBe(false)
 })

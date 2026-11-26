@@ -29,7 +29,7 @@ export function writeFailure(error: unknown): RequestFailure {
   if (!failure.forbidden && (failure.status === undefined || failure.status >= 500)) {
     return {
       ...failure,
-      message: `${failure.message} 保存结果尚未确认，数据可能已经写入。输入已保留，请重新读取核对实际记录及待补审计。`,
+      message: `${failure.message} 保存结果尚未确认，操作可能已经生效。填写的内容已保留，请刷新核对记录和审计状态。`,
     }
   }
   return failure

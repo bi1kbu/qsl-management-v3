@@ -1,5 +1,7 @@
 package com.bi1kbu.qsl.application;
 
+import com.bi1kbu.qsl.reference.PublicBureauDirectory;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;

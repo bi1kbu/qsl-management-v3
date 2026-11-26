@@ -29,16 +29,11 @@ const { timeZone } = useTimeDisplay()
       />
     </VDescription>
   </VCard>
-  <VCard title="卡款图片快照">
+  <VCard title="这张卡的卡款图片">
     <ImagePreview :image="card.image" :alt="`${card.designName} · 卡片图片`" />
-    <p v-if="card.image" class="qsl-mt-3 qsl-break-all qsl-text-xs qsl-text-gray-500">
-      保存的图片路径：{{ card.image.path }}
-    </p>
   </VCard>
-  <p class="qsl-text-xs qsl-text-gray-500">
-    以下是这张卡独立保存的制卡内容，更正不回写来源记录。查看不会再次占用库存，也不会标记完成制卡。
-  </p>
-  <VCard v-if="card.eyeball" :title="`${cardTypeText(card.type)}内容快照`">
+  <p class="qsl-text-xs qsl-text-gray-500">以下是这张卡的制卡资料，更正只影响此卡。</p>
+  <VCard v-if="card.eyeball" :title="`${cardTypeText(card.type)}卡面内容`">
     <VDescription v-if="card.eyeball.kind === 'OFFLINE'"
       ><VDescriptionItem label="交换场合名称" :content="card.eyeball.occasion || '未记录'"
     /></VDescription>
@@ -50,7 +45,7 @@ const { timeZone } = useTimeDisplay()
       v-if="card.eyeball.exchangeId && !card.currentExchangeId"
       class="qsl-mt-3 qsl-text-xs qsl-text-gray-500"
     >
-      当前关联已释放；以上保留历史快照。
+      此卡当前已解除与交换登记的关联，原卡面内容保留。
     </p>
   </VCard>
   <VCard
@@ -63,7 +58,7 @@ const { timeZone } = useTimeDisplay()
     <VDescription>
       <VDescriptionItem label="原始 QSO ID" :content="qso.qsoId" />
       <VDescriptionItem label="活动 ID" :content="qso.activityId" />
-      <VDescriptionItem label="活动名称快照" :content="qso.activityName || '未记录'" />
+      <VDescriptionItem label="制卡时的活动名称" :content="qso.activityName || '未记录'" />
     </VDescription>
   </VCard>
 </template>

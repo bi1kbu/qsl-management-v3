@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.received;
 
+import com.bi1kbu.qsl.api.TableOrder;
 import static run.halo.app.extension.index.query.Queries.equal;
 
 import com.bi1kbu.qsl.api.InputText;
@@ -51,11 +52,24 @@ public class ReceivedService {
     public Mono<ReceivedModels.Page> list(Actor actor, String callsignId, int page, int size,
                                          boolean deleted, ReceivedItem.Kind kind, String number,
                                          String call, String from, String to, String keyword) {
+        return list(actor, callsignId, page, size, deleted, kind, number, call, from, to, keyword, null, null);
+    }
+
+    public Mono<ReceivedModels.Page> list(Actor actor, String callsignId, int page, int size,
+                                         boolean deleted, ReceivedItem.Kind kind, String number,
+                                         String call, String from, String to, String keyword, String sortBy, String direction) {
+        String field = switch (sortBy == null ? "NUMBER" : sortBy) {
+            case "NUMBER" -> "spec.sequence";
+            case "DATE" -> "spec.fields.receivedDate";
+            case "CALL" -> "spec.fields.call";
+            default -> throw InputText.invalid("未知的收卡排序列");
+        };
+        var order = sortBy == null && direction == null ? ReceivedQuery.sort() : TableOrder.by(field, TableOrder.direction(direction));
         return operations.run(() -> (deleted ? requireHiddenRead(actor, callsignId)
             : callsigns.requireAccessible(actor, callsignId)).flatMap(instance -> {
                 var query = ReceivedQuery.of(kind, number, call, from, to, keyword, page, size);
                 return client.listBy(ReceivedItem.class, query.options(callsignId, deleted),
-                        PageRequestImpl.of(page, size, ReceivedQuery.sort()))
+                        PageRequestImpl.of(page, size, order))
                     .map(result -> new ReceivedModels.Page(result.getItems().stream()
                         .map(ReceivedModels.Summary::from).toList(), page, size, result.getTotal()));
             }));
@@ -220,7 +234,7 @@ public class ReceivedService {
     private Mono<ReceivedItem> readContent(Actor actor, ReceivedItem value) {
         return audit.append(event(value, actor, Instant.now(), "READ_CONTENT", "read:" + UUID.randomUUID(), List.of()))
             .onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                "读取审计保存失败，本次未返回实物内容；可通过状态接口核对记录", error)).thenReturn(value);
+                "本次查看未能记入操作记录，暂时无法显示收卡详情。请稍后重新打开", error)).thenReturn(value);
     }
 
     private static AuditEvent event(ReceivedItem value, Actor actor, Instant now, String action,

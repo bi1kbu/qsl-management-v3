@@ -135,7 +135,8 @@ public class ReferenceService {
                 if (next.equals(before.candidates())) { return Mono.just(profile); }
                 profile.setSpec(new SharedProfile.Spec(before.subject(), before.note(), before.email(),
                     false, next, before.addresses(), before.defaultAddressId(), before.createdBy(),
-                    before.createdAt(), contribution.actor(), contribution.occurredAt()));
+                    before.createdAt(), contribution.actor(), contribution.occurredAt(), before.phone(),
+                    before.receivingMethod(), before.receivingBureauId()));
                 return profiles.save(profile, before, originalActor, contribution.occurredAt(),
                     "SUPPLEMENT_FROM_QSO", contribution.id() + ":supplement:" + UUID.randomUUID());
             });

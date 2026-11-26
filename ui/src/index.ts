@@ -46,7 +46,12 @@ export default definePlugin({
         component: () => import('./views/SelfProfiles.vue'),
         meta: {
           title: '我的呼号',
-          menu: { name: '我的呼号', priority: 30, icon: markRaw(IconBookRead) },
+          menu: {
+            name: '我的呼号',
+            group: '业余无线电管理系统',
+            priority: 30,
+            icon: markRaw(IconBookRead),
+          },
         },
       },
     },
@@ -567,6 +572,18 @@ export default definePlugin({
             ],
           },
           {
+            path: 'build',
+            name: 'QslEqslBuild',
+            component: () => import('./views/EqslBuild.vue'),
+            meta: { title: '电子卡制卡', permissions, menu: { name: '电子卡制卡', priority: 15 } },
+          },
+          {
+            path: 'build/:taskId',
+            name: 'QslEqslBuildTask',
+            component: () => import('./views/EqslTask.vue'),
+            meta: { title: '电子卡制卡任务', permissions },
+          },
+          {
             path: 'send',
             name: 'QslEqslSend',
             component: () => import('./views/EqslSend.vue'),
@@ -846,7 +863,12 @@ export default definePlugin({
           title: '呼号管理',
           permissions,
           qslInstance: 'station',
-          menu: { name: '呼号管理', group: 'QSL管理', priority: 40, icon: markRaw(IconTeam) },
+          menu: {
+            name: '呼号管理',
+            group: '业余无线电管理系统',
+            priority: 25,
+            icon: markRaw(IconTeam),
+          },
         },
         children: [
           {

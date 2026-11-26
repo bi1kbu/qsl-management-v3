@@ -108,7 +108,7 @@ async function save() {
 function state(item: ProfileAddress) {
   Dialog.warning({
     title: item.deleted ? '恢复地址组？' : '软删除地址组？',
-    description: `${item.recipient || '未记录收件人'}：${item.address || '未记录地址'}。${item.deleted ? '恢复后可重新选为默认地址，不自动设为默认。' : '退出正常地址候选；若为默认地址，将清除默认选择。历史寄送快照不变。'}`,
+    description: `${item.recipient || '未记录收件人'}：${item.address || '未记录地址'}。${item.deleted ? '恢复后可重新选为默认地址，不自动设为默认。' : '新寄送时将不再推荐此地址。若它是默认地址，请重新指定。已有寄送记录保留原资料。'}`,
     confirmText: item.deleted ? '恢复地址' : '软删除',
     confirmType: item.deleted ? 'primary' : 'danger',
     cancelText: '取消',

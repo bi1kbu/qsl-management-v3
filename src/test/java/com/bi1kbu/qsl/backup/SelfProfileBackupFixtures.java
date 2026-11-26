@@ -33,7 +33,7 @@ final class SelfProfileBackupFixtures {
         invitation.setSpec(new RegistrationInvitation.Spec(new Account("owner", AT), "b".repeat(64),
             "11111111-1111-4111-8111-111111111111", AT, AT.plusSeconds(604800))); invitation.setRegistrationId("sample");
         registration.setMetadata(RequestIdentity.metadata("sample")); registration.setState(InvitationRegistration.State.STARTED);
-        registration.setSpec(new InvitationRegistration.Spec("sample", "22222222-2222-4222-8222-222222222222", "invited", "c".repeat(64), AT));
+        registration.setSpec(new InvitationRegistration.Spec("sample", "22222222-2222-4222-8222-222222222222", "invited", "c".repeat(64), AT, null));
         revocation.setMetadata(RequestIdentity.metadata("sample")); revocation.setState(InvitationRevocationCommand.State.PENDING);
         revocation.setSpec(new InvitationRevocationCommand.Spec(new Account("owner", AT), InvitationRevocationCommand.Source.ACCOUNT_DISABLED,
             "user-version-event", "d".repeat(64), AT, "账号停用", null, AT));

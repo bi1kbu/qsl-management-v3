@@ -186,8 +186,7 @@ async function handleFailure(cause: unknown, creating = false) {
     if (!uncertainCreate.value) {
       pendingCreate.value = undefined
       submission.reset()
-    } else
-      error.value += ' 原创建内容与请求编号已冻结，请恢复后重试同一请求；不要修改内容后重复登记。'
+    } else error.value += ' 填写的内容已保留。恢复操作后，请先核对本次登记结果，以免重复登记。'
     // 未知创建结果必须保留原请求，即使后一次权限检查失败也不能将其当成未写入。
     if (failure.forbidden && !uncertainCreate.value) emit('access-denied', failure)
     return
@@ -405,7 +404,7 @@ function cancelEyeReply() {
       type="warning"
       :closable="false"
       title="原创建请求已保留"
-      description="当前内容已冻结。恢复权限或服务后，请重试原请求以核对结果；成功前不要另起请求重复登记。"
+      description="上次登记的结果尚未确认。请在恢复操作后核对原登记，以免重复登记。"
     />
     <VAlert
       v-if="needsReload"
@@ -598,10 +597,10 @@ function cancelEyeReply() {
       v-if="eyeReplyPending"
       type="warning"
       :closable="false"
-      title="原眼球回卡请求已保留"
-      description="内容、版本与请求编号已冻结。恢复后请重试原请求，核对实际结果；不要重复创建。"
+      title="已保留本次眼球回卡资料"
+      description="眼球回卡的结果尚未确认。恢复后请点击下方按钮核对本次结果，以免重复建卡。"
       ><template #actions
-        ><VButton :disabled="busy" @click="replyEyeball()">重试原眼球回卡请求</VButton></template
+        ><VButton :disabled="busy" @click="replyEyeball()">核对原眼球回卡结果</VButton></template
       ></VAlert
     >
     <AuditObjectPanel

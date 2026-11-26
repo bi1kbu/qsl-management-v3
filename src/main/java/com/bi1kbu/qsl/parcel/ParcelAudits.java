@@ -64,7 +64,7 @@ final class ParcelAudits {
         return Flux.fromIterable(scopes).concatMap(owner -> audit.append(event(parcel, owner, actor.username(),
             Instant.now(), action, "read:" + UUID.randomUUID(), List.of())))
             .onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                "读取审计保存失败，本次未返回寄送资料或确认入口；可通过状态接口核对包裹", error))
+                "本次查看未能记入操作记录，暂时无法显示寄送资料和确认入口。请稍后重新打开包裹", error))
             .then(Mono.just(parcel));
     }
 

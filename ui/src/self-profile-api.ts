@@ -32,6 +32,9 @@ export interface ClaimView {
   reviewEmail: string | null
   mailSubject: string
 }
+interface OwnClaimsPage extends SelfPage<ClaimView> {
+  soleMaintainable?: { claimId: string; page: number } | null
+}
 export interface ClaimReview extends Omit<
   ClaimView,
   'canMaintain' | 'reviewEmail' | 'mailSubject'
@@ -72,11 +75,27 @@ export interface SelfAddress extends Omit<SelfAddressInput, 'recipient' | 'addre
   address: string | null
   deleted: boolean
 }
+export const receivingMethods = {
+  DIRECT: '直邮',
+  BURO: '卡片局',
+  EQSL: '电子卡片',
+  NONE: '无需寄送',
+} as const
+export type ReceivingMethod = keyof typeof receivingMethods
+export interface ReceivingBureau {
+  id: string
+  name: string
+  country: string | null
+}
 export interface SelfProfile {
   claimId: string
   subject: string
   version: number
   email: string | null
+  phone: string | null
+  receivingMethod: ReceivingMethod | null
+  receivingBureauId: string | null
+  receivingBureauName: string | null
   candidates: SelfCandidate[]
   addresses: SelfAddress[]
   defaultAddressId: string | null
@@ -110,7 +129,7 @@ export const selfProfileApi = {
   },
   async claims(page = 1) {
     return (
-      await axiosInstance.get<SelfPage<ClaimView>>(`${uc}/profile-claims`, {
+      await axiosInstance.get<OwnClaimsPage>(`${uc}/profile-claims`, {
         params: { page, size: 20 },
       })
     ).data
@@ -126,6 +145,25 @@ export const selfProfileApi = {
   },
   email: (id: string, version: number, email: string | null) =>
     selfWrite<SelfProfile>('put', `${profilePath(id)}/email`, { version, email }),
+  contact: (id: string, version: number, phone: string | null, email: string | null) =>
+    selfWrite<SelfProfile>('put', `${profilePath(id)}/contact`, { version, phone, email }),
+  receiving: (
+    id: string,
+    version: number,
+    input: {
+      method: ReceivingMethod
+      addressId?: string
+      address?: SelfAddressInput
+      bureauId?: string
+    },
+  ) => selfWrite<SelfProfile>('put', `${profilePath(id)}/receiving`, { version, ...input }),
+  async bureaus(id: string, query: string, page: number) {
+    return (
+      await axiosInstance.get<SelfPage<ReceivingBureau>>(`${profilePath(id)}/bureaus`, {
+        params: { query, page, size: 20 },
+      })
+    ).data
+  },
   candidate: (
     id: string,
     entry: string | undefined,
@@ -192,6 +230,8 @@ export interface RegistrationInvitation {
   state: 'AVAILABLE' | 'EXPIRED' | 'REVOKED' | 'REVOKING' | 'REGISTERING' | 'UNKNOWN' | 'USED'
   createdAt: string
   expiresAt: string
+  maxUses: number
+  usedCount: number
   usedBy: string | null
   usedAt: string | null
   reason: string | null
@@ -200,12 +240,15 @@ export interface RegistrationInvitation {
 export interface InvitationCommand {
   requestId: string
   token: string
+  maxUses?: number
+  expiresAt?: string
 }
 export const invitationApi = {
   async list(page = 1) {
     return (
       await axiosInstance.get<{
         eligible: boolean
+        canConfigureLimits: boolean
         items: RegistrationInvitation[]
         activeCount: number
         maxActive: number
@@ -267,12 +310,19 @@ export const invitationRevocationApi = {
     selfWrite<InvitationRevocation>('post', `${revokePath}/${encoded(id)}/continue`),
 }
 export function invitationCommand(): InvitationCommand {
-  const bytes = crypto.getRandomValues(new Uint8Array(32))
-  return {
-    requestId: crypto.randomUUID(),
-    token: btoa(String.fromCharCode(...bytes))
-      .replace(/\+/g, '-')
-      .replace(/\//g, '_')
-      .replace(/=+$/, ''),
-  }
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789'
+  const bytes = new Uint8Array(8)
+  const cutoff = 256 - (256 % alphabet.length)
+  let token: string
+  do {
+    token = ''
+    while (token.length < 8) {
+      for (const byte of crypto.getRandomValues(bytes)) {
+        if (byte >= cutoff) continue
+        token += alphabet.charAt(byte % alphabet.length)
+        if (token.length === 8) break
+      }
+    }
+  } while (!/[A-Z]/.test(token) || !/[0-9]/.test(token))
+  return { requestId: crypto.randomUUID(), token }
 }

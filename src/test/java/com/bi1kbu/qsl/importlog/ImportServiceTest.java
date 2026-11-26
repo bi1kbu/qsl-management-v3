@@ -372,11 +372,13 @@ class ImportServiceTest {
 
     @Test
     void firstConfirmationLocksConfirmingAccountIdentity() throws Exception {
-        byte[] frequencyOnly = ("<CALL:3>ABC<QSO_DATE:8:D>20261023"
-            + "<TIME_ON:4:T>0917<MODE:3:E>FT8<FREQ:5>438.5<EOR>").getBytes(StandardCharsets.US_ASCII);
-        ImportBatch batch = draftBatch(BATCH_ID, frequencyOnly);
+        byte[] source = ("<CALL:3>ABC<QSO_DATE:8:D>20261023"
+            + "<TIME_ON:4:T>0917<MODE:3:E>FT8<FREQ:5>438.5"
+            + "<MY_CITY:7>Beijing<MY_GRIDSQUARE:6>OM89dc<QTH:8>Shanghai<GRIDSQUARE:4>PM01<EOR>")
+            .getBytes(StandardCharsets.US_ASCII);
+        ImportBatch batch = draftBatch(BATCH_ID, source);
         batches.put(BATCH_ID, batch);
-        when(originals.read(batch.getSpec().attachmentName())).thenReturn(Mono.just(frequencyOnly));
+        when(originals.read(batch.getSpec().attachmentName())).thenReturn(Mono.just(source));
         doAnswer(invocation -> {
             Function<Activity, Mono<ImportModels.Batch>> action = invocation.getArgument(3);
             return action.apply(null);
@@ -400,6 +402,11 @@ class ImportServiceTest {
             return updated;
         }));
 
+        var preview = service.preview(alice, CALLSIGN_ID, BATCH_ID, AdifParser.Format.ADI, 1, 20).block();
+        assertThat(preview.items()).singleElement().satisfies(row -> assertThat(row.mapping().fields())
+            .containsEntry("myCity", "Beijing").containsEntry("myGridsquare", "OM89dc")
+            .containsEntry("qth", "Shanghai").containsEntry("gridsquare", "PM01"));
+
         service.confirm(alice, CALLSIGN_ID, BATCH_ID,
             new ImportModels.Confirm(1L, AdifParser.Format.ADI, null, null, true)).block();
 
@@ -409,7 +416,12 @@ class ImportServiceTest {
         assertThat(completed.await(3, TimeUnit.SECONDS)).isTrue();
         assertThat(entries.values()).singleElement().satisfies(entry -> {
             assertThat(entry.getSpec().mapping().valid()).isTrue();
-            assertThat(entry.getSpec().mapping().fields().band()).isEqualTo("70cm");
+            var fields = entry.getSpec().mapping().fields();
+            assertThat(fields.band()).isEqualTo("70cm");
+            assertThat(fields.myCity()).isEqualTo("Beijing");
+            assertThat(fields.myGridsquare()).isEqualTo("OM89dc");
+            assertThat(fields.qth()).isEqualTo("Shanghai");
+            assertThat(fields.gridsquare()).isEqualTo("PM01");
             assertThat(entry.getSpec().mapping().sourceFields()).extracting(field -> field.name())
                 .doesNotContain("BAND");
         });

@@ -132,9 +132,9 @@ export const eqslTemplateApi = {
             'message' in parsed &&
             typeof parsed.message === 'string'
               ? parsed
-              : { message: '预览失败，服务端没有返回错误说明。' }
+              : { message: '预览未能打开，请稍后重试。' }
         } catch {
-          error.response.data = { message: '预览失败，服务端返回了无法解析的错误响应。' }
+          error.response.data = { message: '预览未能打开，请稍后重试。' }
         }
       }
       throw error

@@ -3,12 +3,13 @@ import HeaderSearchField from '../components/HeaderSearchField.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
 import ListFilterBar from '../components/ListFilterBar.vue'
 import { VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
-import { computed, ref, watch } from 'vue'
+import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { type CallsignInstance, type QsoPage, type RequestFailure } from '../api'
+import type { CallsignInstance, Qso, QsoPage, RequestFailure } from '../api'
 import ActivityPicker from '../components/ActivityPicker.vue'
-import QsoExportDialog from '../components/QsoExportDialog.vue'
+import QsoBatchEditDialog from '../components/QsoBatchEditDialog.vue'
 import QsoCardBuildDialog from '../components/QsoCardBuildDialog.vue'
+import QsoExchangeDialog from '../components/QsoExchangeDialog.vue'
 import { canOpenCardBuild } from '../card-build-api'
 import QsoTable from '../components/QsoTable.vue'
 import RequestState from '../components/RequestState.vue'
@@ -17,10 +18,12 @@ import { qsoQueryApi } from '../qso-query-api'
 import {
   qsoFiltersFromQuery,
   qsoPageFromQuery,
+  qsoOrderFromQuery,
   qsoRangeError,
   qsoRequest,
   qsoRouteQuery,
   type QsoFilters,
+  type QsoOrder,
 } from '../qso-query'
 
 const props = defineProps<{ instance: CallsignInstance }>()
@@ -30,11 +33,13 @@ const router = useRouter()
 const filters = ref<QsoFilters>(qsoFiltersFromQuery(route.query))
 const appliedFilters = ref<QsoFilters>(qsoFiltersFromQuery(route.query))
 const page = computed(() => qsoPageFromQuery(route.query))
+const order = computed(() => qsoOrderFromQuery(route.query))
 const rangeError = computed(() => qsoRangeError(filters.value))
 const activityFilterName = ref('')
 const activityFilterPicker = ref<InstanceType<typeof ActivityPicker>>()
-const selectedIds = ref<string[]>([])
-const canFill = computed(
+const selected = reactive(new Map<string, Qso>())
+const selectedIds = computed(() => [...selected.keys()])
+const canEdit = computed(
   () =>
     props.instance.permissions.p02Operate &&
     !props.instance.blocked &&
@@ -54,32 +59,29 @@ const canExport = computed(
       props.instance.permissions.p02Manage ||
       (props.instance.blocked && props.instance.permissions.readAudit)),
 )
-const exportContext = ref<{
-  callsignId: string
-  filters: QsoFilters
-  selectedIds: string[]
-  total: number
-} | null>(null)
+const exchangeOpen = ref(false)
+const importStarted = ref(false)
+const editTargets = shallowRef<Qso[]>()
 const cardBuildContext = ref<{
   callsignId: string
   filters: QsoFilters
   selectedIds: string[]
   total: number
 } | null>(null)
-watch(canExport, (allowed) => {
-  if (!allowed) exportContext.value = null
+watch([canEdit, canExport], () => {
+  exchangeOpen.value = false
+  if (!canEdit.value) editTargets.value = undefined
 })
 watch(canBuildCards, (allowed) => {
   if (!allowed) cardBuildContext.value = null
 })
-function openExport() {
-  if (!canExport.value || !data.value) return
-  exportContext.value = {
-    callsignId: props.instance.callsignId,
-    filters: { ...appliedFilters.value },
-    selectedIds: [...selectedIds.value],
-    total: data.value.total,
-  }
+function openExchange() {
+  importStarted.value = false
+  exchangeOpen.value = true
+}
+function closeExchange() {
+  exchangeOpen.value = false
+  if (importStarted.value) void load()
 }
 function openCardBuild() {
   if (!canBuildCards.value || !data.value) return
@@ -90,20 +92,43 @@ function openCardBuild() {
     total: data.value.total,
   }
 }
-function selectQso(id: string, selected: boolean) {
-  selectedIds.value = selected
-    ? [...new Set([...selectedIds.value, id])]
-    : selectedIds.value.filter((value) => value !== id)
+function selectQso(id: string, checked: boolean) {
+  if (!checked) {
+    selected.delete(id)
+    return
+  }
+  const row = data.value?.items.find((item) => item.qsoId === id)
+  if (row && !selected.has(id)) selected.set(id, row)
 }
 watch([() => props.instance.callsignId, () => JSON.stringify(appliedFilters.value)], () => {
-  selectedIds.value = []
-  exportContext.value = null
+  selected.clear()
+  exchangeOpen.value = false
+  editTargets.value = undefined
   cardBuildContext.value = null
 })
 const { data, loading, failure, clear, run } = useScopedRequest<QsoPage>()
+const exportOptions = computed(() =>
+  canExport.value && data.value
+    ? { filters: appliedFilters.value, selectedIds: selectedIds.value, total: data.value.total }
+    : undefined,
+)
+const selectableIds = computed(() => data.value?.items.map((item) => item.qsoId) ?? [])
+function selectPage(checked: boolean) {
+  for (const row of data.value?.items ?? []) {
+    if (!checked) selected.delete(row.qsoId)
+    else if (!selected.has(row.qsoId)) selected.set(row.qsoId, row)
+  }
+}
+function acceptBatchResult(resolvedIds: string[]) {
+  for (const id of resolvedIds) selected.delete(id)
+  void load()
+}
+function sortRows(next: QsoOrder) {
+  void router.push({ query: { ...route.query, ...next, page: '1' } })
+}
 const load = () =>
   run(() => {
-    const params = qsoRequest(appliedFilters.value, page.value)
+    const params = qsoRequest(appliedFilters.value, page.value, order.value)
     return appliedFilters.value.deleted
       ? qsoQueryApi.deleted(props.instance.callsignId, params)
       : qsoQueryApi.list(props.instance.callsignId, params)
@@ -241,34 +266,19 @@ function turnPage(value: number) {
         >
       </form>
       <template #actions>
-        <VButton v-if="selectedIds.length" type="secondary" @click="selectedIds = []"
+        <VButton v-if="selectedIds.length" type="secondary" @click="selected.clear()"
           >清除勾选</VButton
         >
         <VButton
-          v-if="instance.permissions.p02Operate && !instance.blocked && !filters.deleted"
+          v-if="canEdit || canExport"
           type="secondary"
-          :route="{ name: 'QslQsoImports', query: { callsignId: instance.callsignId } }"
-          >导入 ADIF</VButton
+          :disabled="!canEdit && !exportOptions"
+          @click="openExchange"
+          >导入导出</VButton
         >
-        <VButton
-          v-if="canFill"
-          type="secondary"
-          :route="{
-            name: 'QslQsoFills',
-            query: {
-              callsignId: instance.callsignId,
-              ...(selectedIds.length
-                ? { scope: 'SELECTED', qsoIds: selectedIds.join(',') }
-                : appliedFilters.activityId
-                  ? { scope: 'ACTIVITY', activityId: appliedFilters.activityId }
-                  : {}),
-            },
-          }"
-          >{{ selectedIds.length ? `补空所选 ${selectedIds.length} 条` : '批量补空' }}</VButton
-        >
-        <VButton v-if="canExport" type="secondary" :disabled="!data" @click="openExport"
-          >导出日志</VButton
-        >
+        <VButton v-if="canEdit" type="secondary" @click="editTargets = [...selected.values()]">{{
+          selectedIds.length ? `批量编辑（${selectedIds.length} 条）` : '批量编辑'
+        }}</VButton>
         <VButton
           v-if="canBuildCards"
           type="secondary"
@@ -315,8 +325,13 @@ function turnPage(value: number) {
         :page="page"
         :route-query="route.query"
         :deleted="appliedFilters.deleted"
-        :selected-ids="canExport || canBuildCards ? selectedIds : undefined"
+        :selected-ids="canEdit || canExport || canBuildCards ? selectedIds : undefined"
+        :selectable-ids="selectableIds"
+        :order="order"
+        :busy="loading"
         @select="selectQso"
+        @select-page="selectPage"
+        @sort="sortRows"
       />
     </template>
     <template v-if="data" #footer>
@@ -332,13 +347,22 @@ function turnPage(value: number) {
         </div>
       </div>
     </template>
-    <QsoExportDialog
-      v-if="exportContext && exportContext.callsignId === instance.callsignId"
+    <QsoExchangeDialog
+      v-if="exchangeOpen"
       :instance="instance"
-      :filters="exportContext.filters"
-      :selected-ids="exportContext.selectedIds"
-      :total="exportContext.total"
-      @close="exportContext = null"
+      :can-import="canEdit"
+      :export-options="exportOptions"
+      @import-started="importStarted = true"
+      @close="closeExchange"
+      @access-denied="emit('access-denied', $event)"
+    />
+    <QsoBatchEditDialog
+      v-if="editTargets"
+      :instance="instance"
+      :records="editTargets"
+      :activity-filter="appliedFilters.activityId"
+      @close="editTargets = undefined"
+      @completed="acceptBatchResult"
       @access-denied="emit('access-denied', $event)"
     />
     <QsoCardBuildDialog

@@ -176,7 +176,7 @@ class EqslPngRendererTest {
     }
 
     @Test
-    void bothBundledFontsKeepChineseEnglishAndStyledOverhangInsideAllNinePositions() throws Exception {
+    void allBundledFontsKeepChineseEnglishAndStyledOverhangInsideAllNinePositions() throws Exception {
         var fonts = new EqslFonts();
         for (var option : fonts.options()) {
             for (boolean styled : List.of(false, true)) {

@@ -1,3 +1,4 @@
+import type { OrderDirection } from './table-order'
 import { axiosInstance } from '@halo-dev/api-client'
 import type { Page } from './card-api'
 import type { ReceivedSource, ReceivedType } from './received-form'
@@ -71,10 +72,16 @@ const base = (callsignId: string) =>
   `/apis/console.api.qsl.halo.run/v1alpha1/instances/${encodeURIComponent(callsignId)}/received-items`
 const item = (callsignId: string, id: string) => `${base(callsignId)}/${encodeURIComponent(id)}`
 export const receivedApi = {
-  async list(callsignId: string, page = 1, deleted = false, filters: ReceivedFilters = {}) {
+  async list(
+    callsignId: string,
+    page = 1,
+    deleted = false,
+    filters: ReceivedFilters = {},
+    sort?: { sortBy: 'NUMBER' | 'CALL' | 'DATE'; order: OrderDirection },
+  ) {
     return (
       await axiosInstance.get<Page<ReceivedSummary>>(base(callsignId), {
-        params: { page, size: 20, deleted, ...filters },
+        params: { page, size: 20, deleted, ...filters, ...sort },
       })
     ).data
   },

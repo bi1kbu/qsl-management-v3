@@ -5,8 +5,17 @@ import { IconBookRead, VButton, VCard, VPageHeader } from '@halo-dev/components'
 import PageHeaderContext from '../components/PageHeaderContext.vue'
 import { readManual } from '../manual-content'
 import source from '../../../docs/operations/workflow-manual.md?raw'
+import licensesSource from '../../../docs/operations/open-source-licenses.md?raw'
+import notoLicense from '../../../src/main/resources/eqsl/fonts/OFL-NotoSansSC.txt?raw'
+import harmonyLicense from '../../../src/main/resources/eqsl/fonts/LICENSE-HarmonyOS-Sans.txt?raw'
+import thirdPartyNotices from '../../../src/main/resources/licenses/THIRD-PARTY-NOTICES.txt?raw'
 
-const chapters = readManual(source)
+const chapters = [...readManual(source), ...readManual(licensesSource, '开源项目与许可')]
+const licenseNotices = [
+  { title: 'Noto 字体 — SIL Open Font License 1.1', text: notoLicense },
+  { title: 'HarmonyOS Sans Fonts License Agreement', text: harmonyLicense },
+  { title: '随插件分发的第三方组件许可', text: thirdPartyNotices },
+]
 const route = useRoute()
 const router = useRouter()
 const heading = ref<HTMLElement>()
@@ -45,11 +54,12 @@ watch(index, async (next, previous) => {
       <template #actions><PageHeaderContext /></template>
     </VPageHeader>
     <div class="qsl-grid qsl-items-start qsl-gap-4 qsl-p-4 lg:qsl-grid-cols-[16rem_minmax(0,1fr)]">
-      <VCard
-        title="目录"
-        class="lg:qsl-sticky lg:qsl-top-4 lg:qsl-max-h-[calc(100vh-2rem)] lg:qsl-overflow-y-auto"
-      >
-        <nav aria-label="手册章节" class="qsl-flex qsl-flex-col qsl-gap-1">
+      <VCard title="目录" class="lg:qsl-sticky lg:qsl-top-4">
+        <nav
+          aria-label="手册章节"
+          tabindex="0"
+          class="qsl-manual-toc qsl-flex qsl-flex-col qsl-gap-1"
+        >
           <RouterLink
             v-for="chapter in chapters"
             :key="chapter.id"
@@ -73,12 +83,17 @@ watch(index, async (next, previous) => {
             {{ current.title }}
           </h2>
         </template>
-        <article
-          class="qsl-manual"
-          :aria-label="current.title"
-          @click="followChapter"
-          v-html="current.html"
-        />
+        <article class="qsl-manual" :aria-label="current.title" @click="followChapter">
+          <div v-html="current.html" />
+          <template v-if="current.id === '开源项目与许可'">
+            <details v-for="notice in licenseNotices" :key="notice.title" class="qsl-mt-6">
+              <summary class="qsl-cursor-pointer qsl-font-medium qsl-text-gray-900">
+                {{ notice.title }}
+              </summary>
+              <pre class="qsl-mt-3">{{ notice.text }}</pre>
+            </details>
+          </template>
+        </article>
         <template #footer>
           <div
             class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-2 qsl-p-4"
@@ -106,6 +121,13 @@ watch(index, async (next, previous) => {
 </template>
 
 <style scoped>
+@screen lg {
+  .qsl-manual-toc {
+    max-height: max(8rem, calc(100dvh - 9rem));
+    overflow-y: auto;
+  }
+}
+
 .qsl-manual {
   @apply qsl-text-sm qsl-leading-7 qsl-text-gray-700;
   overflow-wrap: anywhere;

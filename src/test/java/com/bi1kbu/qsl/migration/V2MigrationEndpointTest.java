@@ -94,12 +94,12 @@ class V2MigrationEndpointTest {
     }
 
     @Test void archivePaginationDoesNotExposeOriginalText() {
-        when(archive.list(admin, "task", 2, "StationCard")).thenReturn(Mono.just(
+        when(archive.list(admin, "task", 2, "StationCard", "DESC")).thenReturn(Mono.just(
             new V2MigrationArchive.Page(2, 21, List.of("StationCard"), List.of(new V2MigrationArchive.Row(20, "StationCard", "old")))));
-        http.get().uri("/v2-migration/task/archive?page=2&kind=StationCard").exchange().expectStatus().isOk()
+        http.get().uri("/v2-migration/task/archive?page=2&kind=StationCard&order=DESC").exchange().expectStatus().isOk()
             .expectHeader().valueEquals("Cache-Control", "no-store").expectBody()
             .jsonPath("items[0].ordinal").isEqualTo(20).jsonPath("items[0].originalJson").doesNotExist();
-        verify(archive).list(admin, "task", 2, "StationCard");
+        verify(archive).list(admin, "task", 2, "StationCard", "DESC");
     }
 
     @Test void malformedOrdinalIsRejectedBeforeReadingSource() {

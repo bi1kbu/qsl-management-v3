@@ -3,18 +3,22 @@ package com.bi1kbu.qsl.qso;
 import static run.halo.app.extension.index.query.Queries.between;
 import static run.halo.app.extension.index.query.Queries.contains;
 import static run.halo.app.extension.index.query.Queries.equal;
+import static run.halo.app.extension.index.query.Queries.in;
+import static run.halo.app.extension.index.query.Queries.not;
 import static run.halo.app.extension.index.query.Queries.or;
 
 import com.bi1kbu.qsl.api.InputText;
+import com.bi1kbu.qsl.api.TableOrder;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Locale;
+import java.util.Set;
 import org.springframework.data.domain.Sort;
 import run.halo.app.extension.ListOptions;
 
 /** QSO search and exact filters with optional, inclusive UTC date boundaries. */
 public record QsoQuery(LocalDate from, LocalDate to, String activityId, String band,
-                       String mode, String call, String keyword, int page, int size) {
+                       String mode, String call, String keyword, int page, int size, Sort order) {
     public QsoQuery {
         if ((from != null && (from.getYear() < 1 || from.getYear() > 9999))
             || (to != null && (to.getYear() < 1 || to.getYear() > 9999))
@@ -38,16 +42,34 @@ public record QsoQuery(LocalDate from, LocalDate to, String activityId, String b
 
     public static QsoQuery of(String from, String to, String activityId, String band,
                               String mode, String call, String keyword, int page, int size) {
-        return new QsoQuery(date(from), date(to), activityId, band, mode, call, keyword, page, size);
+        return new QsoQuery(date(from), date(to), activityId, band, mode, call, keyword, page, size, sort());
     }
 
     public static QsoQuery page(int page, int size) {
-        return new QsoQuery(null, null, null, null, null, null, null, page, size);
+        return new QsoQuery(null, null, null, null, null, null, null, page, size, sort());
+    }
+
+    public QsoQuery ordered(String column, String direction) {
+        String field = switch (column == null ? "TIME" : column) {
+            case "TIME" -> "occurredAt";
+            case "STATION" -> "stationCallsign";
+            case "CALL" -> "call";
+            case "MODE" -> "mode";
+            case "BAND" -> "band";
+            default -> throw InputText.invalid("未知的通联排序列");
+        };
+        return new QsoQuery(from, to, activityId, band, mode, call, keyword, page, size,
+            TableOrder.by(field, TableOrder.direction(direction)));
     }
 
     ListOptions options(String callsignId, boolean deleted) {
+        return options(callsignId, deleted, Set.of());
+    }
+
+    ListOptions options(String callsignId, boolean deleted, Set<String> excludedIds) {
         var options = ListOptions.builder().andQuery(equal("spec.callsignId", callsignId))
             .andQuery(equal("deleted", Boolean.toString(deleted)));
+        if (!excludedIds.isEmpty()) { options.andQuery(not(in("metadata.name", Set.copyOf(excludedIds)))); }
         if (from != null || to != null) {
             options.andQuery(between("qsoDate", from == null ? "0001-01-01" : from.toString(), true,
                 to == null ? "9999-12-31" : to.toString(), true));

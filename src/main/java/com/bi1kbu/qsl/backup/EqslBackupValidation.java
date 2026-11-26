@@ -79,9 +79,16 @@ final class EqslBackupValidation {
                 qso(plan.qso(), scope);
                 require(qsoIds.add(plan.qso().qsoId()), "发送计划重复包含同一通联");
                 template(plan.imageTemplate(), scope);
-                mail(plan.mailTemplate(), plan.qso(), scope, plan.subject(), plan.body(), plan.missingFields());
-                recipient(plan.recipientAddress());
                 require((plan.existingCardId() == null) == (plan.existingSnapshot() == null), "重发计划的电子卡和快照须同时存在");
+                if (task.kind() == EqslSendTask.Kind.BUILD) {
+                    require(plan.mailTemplate() == null && plan.recipientAddress() == null && plan.subject() == null
+                        && plan.body() == null && plan.missingFields().isEmpty() && plan.existingCardId() == null
+                        && !plan.confirmDuplicateRisk(), "制卡计划不能包含邮件或已有卡");
+                } else {
+                    mail(plan.mailTemplate(), plan.qso(), scope, plan.subject(), plan.body(), plan.missingFields());
+                    recipient(plan.recipientAddress());
+                    require(task.kind() != EqslSendTask.Kind.SEND || plan.existingCardId() != null, "发卡计划须引用已生成的电子卡");
+                }
                 if (plan.existingSnapshot() != null) {
                     snapshot(plan.existingSnapshot(), scope, plan.qso().qsoId());
                     require(plan.qso().equals(plan.existingSnapshot().qso())
@@ -124,6 +131,10 @@ final class EqslBackupValidation {
         for (var item : items.values()) {
             var s = item.getSpec(); var plan = plan(s.taskId(), s.number(), s.callsignId());
             require(positions.add(s.taskId() + ":" + s.number()), "同一发送计划位置存在重复条目");
+            if (tasks.get(s.taskId()).kind() == EqslSendTask.Kind.BUILD) {
+                require(item.getAttemptId() == null && (item.getState() == EqslSendItem.State.SKIPPED
+                    || item.getState() == EqslSendItem.State.GENERATED && item.getCardId() != null), "制卡条目状态或结果无效");
+            }
             if (item.getCardId() != null) {
                 var card = card(item.getCardId(), s.callsignId());
                 require(plan.qso().qsoId().equals(card.getSpec().qsoId()), "发送条目电子卡不属于计划通联");
@@ -137,6 +148,7 @@ final class EqslBackupValidation {
         }
         for (var attempt : attempts.values()) {
             var s = attempt.getSpec(); var plan = plan(s.taskId(), s.itemNumber(), s.callsignId());
+            require(tasks.get(s.taskId()).kind() != EqslSendTask.Kind.BUILD, "制卡任务不能引用发信尝试");
             history(s.cardId(), s.cardSnapshot(), s.callsignId());
             require(plan.qso().equals(s.cardSnapshot().qso()) && plan.imageTemplate().equals(s.cardSnapshot().template())
                 && plan.mailTemplate().equals(s.mailTemplate()) && plan.recipientAddress().equals(s.recipientAddress())

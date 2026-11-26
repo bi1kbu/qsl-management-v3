@@ -4,10 +4,49 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class AdifMapperTest {
     private final AdifParser parser = new AdifParser();
     private final AdifMapper mapper = new AdifMapper();
+
+    @ParameterizedTest
+    @EnumSource(value = AdifParser.Format.class, names = {"ADI", "ADI_UTF8", "ADX"})
+    void mapsBothGridsSeparatelyFromBothLocations(AdifParser.Format format) {
+        String source = format == AdifParser.Format.ADX ? """
+            <ADX><HEADER><ADIF_VER>3.1.8</ADIF_VER></HEADER><RECORDS><RECORD>
+              <MY_CITY>Beijing</MY_CITY><MY_GRIDSQUARE>OM89dc</MY_GRIDSQUARE>
+              <QTH>Shanghai</QTH><GRIDSQUARE>PM01</GRIDSQUARE>
+            </RECORD></RECORDS></ADX>
+            """ : "<MY_CITY:7>Beijing<MY_GRIDSQUARE:6>OM89dc<QTH:8>Shanghai<GRIDSQUARE:4>PM01<EOR>";
+        var document = parser.parse(source.getBytes(StandardCharsets.UTF_8), format);
+
+        var row = mapper.mapAll(document, format).getFirst();
+
+        assertThat(row.issues()).isEmpty();
+        assertThat(row.fields().myCity()).isEqualTo("Beijing");
+        assertThat(row.fields().myGridsquare()).isEqualTo("OM89dc");
+        assertThat(row.fields().qth()).isEqualTo("Shanghai");
+        assertThat(row.fields().gridsquare()).isEqualTo("PM01");
+        assertThat(row.sourceFields()).filteredOn(field -> field.name().equals("MY_GRIDSQUARE"))
+            .singleElement().extracting(AdifDocument.Field::value).isEqualTo("OM89dc");
+    }
+
+    @Test
+    void leavesLocationAndGridMissingIndependently() {
+        var document = adi("<my_gridsquare:4>OM89<QTH:4>PM01<EOR><gridsquare:4>PM01<EOR>");
+
+        var rows = mapper.mapAll(document, AdifParser.Format.ADI);
+
+        assertThat(rows).allMatch(AdifMapper.Mapping::valid);
+        assertThat(rows.get(0).fields().myCity()).isNull();
+        assertThat(rows.get(0).fields().myGridsquare()).isEqualTo("OM89");
+        assertThat(rows.get(0).fields().qth()).isEqualTo("PM01");
+        assertThat(rows.get(0).fields().gridsquare()).isNull();
+        assertThat(rows.get(1).fields().qth()).isNull();
+        assertThat(rows.get(1).fields().gridsquare()).isEqualTo("PM01");
+    }
 
     @Test
     void derivesMissingBandFromFrequencyWhileRetainingSourceExtensions() {

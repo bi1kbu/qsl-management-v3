@@ -26,6 +26,7 @@ export function parcelListQuery(query: LocationQuery, callsignId?: string) {
   if (callsignId) result.callsignId = callsignId
   for (const key of [
     'page',
+    'idOrder',
     'pending',
     'keyword',
     'senderId',

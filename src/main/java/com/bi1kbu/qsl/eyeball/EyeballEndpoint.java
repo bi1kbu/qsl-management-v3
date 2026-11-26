@@ -34,7 +34,7 @@ public class EyeballEndpoint implements CustomEndpoint {
         String path = "/instances/{callsignId}/eyeball-exchanges";
         return RouterFunctions.route()
             .GET(path, request -> access.currentActor().flatMap(actor -> exchanges.list(actor,
-                    scope(request), number(request, "page", 1), number(request, "size", 20), kind(request)))
+                    scope(request), number(request, "page", 1), number(request, "size", 20), kind(request), request.queryParam("idOrder").orElse(null)))
                 .flatMap(value -> json(HttpStatus.OK.value(), value)))
             .POST(path, request -> access.currentActor().flatMap(actor -> body(request, EyeballModels.Create.class)
                     .flatMap(input -> exchanges.create(actor, scope(request), input)))

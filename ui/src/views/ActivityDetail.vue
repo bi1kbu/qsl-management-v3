@@ -247,7 +247,7 @@ function state() {
     return
   Dialog.warning({
     title: item.deleted ? '恢复活动？' : '软删除活动？',
-    description: `${item.name}：${item.deleted ? '恢复后可供本实例的新日志选择，候选值保留。' : '退出新日志活动选择；已有QSO、卡片及其快照保持不变。'}`,
+    description: `${item.name}：${item.deleted ? '恢复后可供本实例的新日志选择，候选值保留。' : '将从新日志的活动选项中隐藏。已有通联和卡片保留原内容。'}`,
     confirmText: item.deleted ? '恢复活动' : '软删除',
     confirmType: item.deleted ? 'primary' : 'danger',
     cancelText: '取消',

@@ -32,7 +32,7 @@ public final class InvitationQueryFixture {
         return switch (name) {
             case "spec.sponsor.username" -> value.getSpec().sponsor().username();
             case "spec.sponsor.createdAt" -> value.getSpec().sponsor().createdAt().toString();
-            case "unused" -> Boolean.toString(value.getUsedAt() == null && value.getRevokedAt() == null);
+            case "unused" -> Boolean.toString(value.hasRemainingUses() && value.getRevokedAt() == null);
             case "expiresAtEpochMilli" -> value.getSpec().expiresAt().toEpochMilli();
             case "pendingAudit.action" -> value.getPendingAudit() == null ? null : value.getPendingAudit().action();
             default -> throw new AssertionError("Unsupported invitation index: " + name);

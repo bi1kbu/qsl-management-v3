@@ -1,3 +1,4 @@
+import type { OrderDirection } from './table-order'
 import { axiosInstance } from '@halo-dev/api-client'
 import type { Page } from './card-api'
 
@@ -124,11 +125,12 @@ export const parcelApi = {
     page = 1,
     pending = false,
     filters: ParcelFilters = {},
+    idOrder?: OrderDirection,
   ) {
     return (
       await axiosInstance.get<Page<ParcelSummary>>(
         `${scope(callsignId)}/parcels${pending ? '/audit-pending' : ''}`,
-        { params: { page, size: 20, ...filters } },
+        { params: { page, size: 20, ...filters, idOrder } },
       )
     ).data
   },

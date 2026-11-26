@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.application;
 
+import com.bi1kbu.qsl.api.TableOrder;
 import static run.halo.app.extension.index.query.Queries.equal;
 
 import com.bi1kbu.qsl.api.InputText;
@@ -12,7 +13,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
@@ -40,6 +40,12 @@ public class ApplicationReadService {
     public Mono<ApplicationReadModels.Page> list(Actor actor, String callsignId, int page, int size,
                                                  CardApplication.Kind kind, CardApplication.State state,
                                                  String call) {
+        return list(actor, callsignId, page, size, kind, state, call, null);
+    }
+
+    public Mono<ApplicationReadModels.Page> list(Actor actor, String callsignId, int page, int size,
+                                                 CardApplication.Kind kind, CardApplication.State state,
+                                                 String call, String order) {
         return operations.run(() -> {
             String scope = InputText.required(callsignId, "实例编号", 128);
             return requireReadable(actor, scope).flatMap(instance -> {
@@ -54,7 +60,7 @@ public class ApplicationReadService {
                     options.andQuery(equal("spec.call", normalizedCall.toUpperCase(Locale.ROOT)));
                 }
                 return client.listBy(CardApplication.class, options.build(), PageRequestImpl.of(page, size,
-                        Sort.by(Sort.Order.desc("spec.submittedAt"), Sort.Order.asc("metadata.name"))))
+                        TableOrder.by("spec.submittedAt", TableOrder.direction(order))))
                     .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                         "申请列表查询未返回结果")))
                     .map(result -> new ApplicationReadModels.Page(result.getItems().stream()

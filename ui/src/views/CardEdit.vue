@@ -365,7 +365,7 @@ async function retryAudit() {
           label="交换场合名称 *"
           :disabled="!canEdit"
           :delay="0"
-          help="只更正本卡的场合名称快照，不回写来源记录。"
+          help="更正这张卡印出的场合名称，原交换登记保留已有内容。"
         />
         <VAlert
           type="info"
@@ -405,7 +405,7 @@ async function retryAudit() {
         v-else-if="content.data.value && !content.data.value.qsoSnapshots.length && !eyeballForm"
         :closable="false"
         type="info"
-        title="这张卡没有可更正的通联快照"
+        title="这张卡没有可更正的卡面通联资料"
         description="请返回卡片详情查看保存内容。"
       />
     </template>

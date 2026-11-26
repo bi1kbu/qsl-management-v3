@@ -1,12 +1,9 @@
-package com.bi1kbu.qsl.application;
+package com.bi1kbu.qsl.reference;
 
 import static run.halo.app.extension.index.query.Queries.contains;
 import static run.halo.app.extension.index.query.Queries.equal;
 
 import com.bi1kbu.qsl.api.InputText;
-import com.bi1kbu.qsl.reference.Bureau;
-import com.bi1kbu.qsl.reference.ReferenceOperations;
-import com.bi1kbu.qsl.reference.ReferenceText;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 import java.util.Objects;
@@ -19,7 +16,7 @@ import run.halo.app.extension.ListOptions;
 import run.halo.app.extension.PageRequestImpl;
 import run.halo.app.extension.ReactiveExtensionClient;
 
-/** Shared directory. The caller must first authorize an open entry or the active correction credential. */
+/** Enabled bureau directory with fields suitable for applicants and callsign owners. */
 @Component
 public class PublicBureauDirectory {
     private final ReactiveExtensionClient client;
@@ -35,7 +32,14 @@ public class PublicBureauDirectory {
     public record Page(List<Item> items, int page, int size, long total) { }
 
     public Mono<Page> query(int page, int size, String query) {
-        return operations.run(() -> {
+        return operations.run(() -> queryWithinGate(page, size, query));
+    }
+
+    Mono<Item> findAvailableWithinGate(String id) {
+        return client.fetch(Bureau.class, id).filter(PublicBureauDirectory::available).map(PublicBureauDirectory::item);
+    }
+
+    Mono<Page> queryWithinGate(int page, int size, String query) {
             if (page < 1 || size < 1 || size > 100) { throw InputText.invalid("页码须大于0，每页条数须为1–100"); }
             String text = InputText.optional(query, "名称或国家／地区", 500);
             var options = ListOptions.builder().andQuery(equal("enabled", "true"))
@@ -55,16 +59,19 @@ public class PublicBureauDirectory {
                     || ReferenceText.key(Objects.toString(value.country(), "")).contains(key))
                 .collectList().map(values -> new Page(values.stream().skip((long) (page - 1) * size).limit(size).toList(),
                     page, size, values.size()));
-        });
     }
 
     private static Item item(Bureau bureau) {
         var spec = bureau.getSpec();
-        if (!spec.enabled() || spec.deleted() || bureau.getPendingAudit() != null) {
-            throw unavailable("卡片局目录索引待核对，请稍后重试");
+        if (!available(bureau)) {
+            throw unavailable("卡片局名录暂不可用，请稍后重试");
         }
         return new Item(bureau.getMetadata().getName(), spec.name(), spec.country(), spec.recipient(), spec.address(),
             spec.postalCode());
+    }
+
+    private static boolean available(Bureau bureau) {
+        return bureau.getSpec().enabled() && !bureau.getSpec().deleted() && bureau.getPendingAudit() == null;
     }
 
     private static ResponseStatusException unavailable(String message) {

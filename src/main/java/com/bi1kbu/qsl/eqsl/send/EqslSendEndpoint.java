@@ -2,8 +2,10 @@ package com.bi1kbu.qsl.eqsl.send;
 
 import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.api.InputText;
+import com.bi1kbu.qsl.eqsl.card.EqslBuildCandidates;
 import com.bi1kbu.qsl.eqsl.card.EqslCardModels;
 import com.bi1kbu.qsl.eqsl.card.EqslCardService;
+import com.bi1kbu.qsl.qso.QsoQuery;
 import com.bi1kbu.qsl.security.AccessControl;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -22,8 +24,9 @@ public class EqslSendEndpoint implements CustomEndpoint {
     private final AccessControl access;
     private final EqslSendService service;
     private final EqslCardService cards;
-    public EqslSendEndpoint(AccessControl access, EqslSendService service, EqslCardService cards) {
-        this.access = access; this.service = service; this.cards = cards;
+    private final EqslBuildCandidates candidates;
+    public EqslSendEndpoint(AccessControl access, EqslSendService service, EqslCardService cards, EqslBuildCandidates candidates) {
+        this.access = access; this.service = service; this.cards = cards; this.candidates = candidates;
     }
     @Override public GroupVersion groupVersion() { return new GroupVersion("console.api.qsl.halo.run", "v1alpha1"); }
 
@@ -32,9 +35,17 @@ public class EqslSendEndpoint implements CustomEndpoint {
         String card = "/instances/{callsignId}/eqsl-cards/{id}";
         return RouterFunctions.route()
             .GET(tasks, request -> access.currentActor().flatMap(actor -> service.list(actor, scope(request),
-                page(request, "page", 1), page(request, "size", 20))).flatMap(EqslSendEndpoint::json))
-            .POST(tasks, request -> access.currentActor().flatMap(actor -> body(request, EqslSendModels.Create.class)
-                .flatMap(input -> service.create(actor, scope(request), input))).flatMap(EqslSendEndpoint::json))
+                page(request, "page", 1), page(request, "size", 20), kind(request))).flatMap(EqslSendEndpoint::json))
+            .POST(tasks, request -> access.currentActor().flatMap(actor ->
+                kind(request) == EqslSendTask.Kind.BUILD
+                    ? body(request, EqslSendModels.Build.class).flatMap(input -> service.prepareBuild(actor, scope(request), input))
+                    : body(request, EqslSendModels.Send.class).flatMap(input -> service.prepareSend(actor, scope(request), input)))
+                .flatMap(EqslSendEndpoint::json))
+            .GET(tasks + "/build-candidates", request -> access.currentActor().flatMap(actor -> candidates.list(actor, scope(request),
+                QsoQuery.of(null, null, null, null, null, null, request.queryParam("keyword").orElse(null),
+                    page(request, "page", 1), page(request, "size", 20))
+                    .ordered(request.queryParam("sortBy").orElse(null), request.queryParam("order").orElse(null)),
+                includeBuilt(request))).flatMap(EqslSendEndpoint::json))
             .GET(tasks + "/{id}", request -> access.currentActor().flatMap(actor -> service.get(actor, scope(request), id(request)))
                 .flatMap(EqslSendEndpoint::json))
             .GET(tasks + "/{id}/items", request -> access.currentActor().flatMap(actor -> service.items(actor, scope(request), id(request),
@@ -67,6 +78,20 @@ public class EqslSendEndpoint implements CustomEndpoint {
     }
     private static String scope(ServerRequest request) { return request.pathVariable("callsignId"); }
     private static String id(ServerRequest request) { return request.pathVariable("id"); }
+    private static boolean includeBuilt(ServerRequest request) {
+        return switch (request.queryParam("includeBuilt").orElse("false")) {
+            case "true" -> true;
+            case "false" -> false;
+            default -> throw InputText.invalid("includeBuilt 须为 true 或 false");
+        };
+    }
+    private static EqslSendTask.Kind kind(ServerRequest request) {
+        return request.queryParam("kind").map(value -> switch (value) {
+            case "BUILD" -> EqslSendTask.Kind.BUILD;
+            case "SEND" -> EqslSendTask.Kind.SEND;
+            default -> throw InputText.invalid("电子卡任务类别无效");
+        }).orElse(null);
+    }
     private static int page(ServerRequest request, String key, int fallback) {
         return request.queryParam(key).map(EqslSendEndpoint::integer).orElse(fallback);
     }

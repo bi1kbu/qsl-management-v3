@@ -375,7 +375,7 @@ function reload() {
         :closable="false"
         type="warning"
         title="原模板创建请求已保留"
-        description="创建结果尚未确认，输入与请求编号已冻结。恢复权限或服务后，使用原请求核对重试；确认保存后再编辑，避免重复创建。"
+        description="模板是否创建成功尚未确认，填写的内容已保留。恢复操作后，请先核对本次结果，再继续编辑。"
       />
       <VAlert
         v-if="record.data.value?.auditPending"

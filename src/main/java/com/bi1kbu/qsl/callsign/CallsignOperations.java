@@ -58,12 +58,12 @@ public class CallsignOperations {
             // Halo 2.23.2 updates its in-memory index before committing the database write.
             indexUncertain = true;
             return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                "呼号写入结果待核对，已暂停实例索引操作；请查询当前记录，并重启 Halo 重建索引后处理", error);
+                "呼号资料的保存结果待确认。请联系管理员重启 Halo，再核对当前资料后继续", error);
         });
     }
 
     private static ResponseStatusException unavailable() {
         return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-            "呼号索引尚未就绪或状态待核对；请等待初始化或重启 Halo 重建索引后处理");
+            "呼号资料暂不可用，请稍后重试。如果持续失败，请联系管理员重启 Halo");
     }
 }

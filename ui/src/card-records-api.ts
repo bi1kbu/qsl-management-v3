@@ -48,6 +48,7 @@ export const cardRecordsApi = {
       deliveryForm?: 'PAPER' | 'ELECTRONIC'
       deleted?: boolean
       pending?: boolean
+      unsentOnly?: boolean
     } = {},
   ) {
     return (

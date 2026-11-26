@@ -167,7 +167,7 @@ class CardServiceTest {
         var command = new CardModels.PlannedCard(UUID.randomUUID().toString(), DESIGN, List.of(QSO),
             new HashMap<>(), null);
         assertThatThrownBy(() -> service.createPlanned(alice, INSTANCE, command).block())
-            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("须重新预览");
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("请重新预览");
         assertThat(cards).isEmpty();
     }
 

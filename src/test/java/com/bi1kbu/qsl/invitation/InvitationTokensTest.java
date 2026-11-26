@@ -9,6 +9,19 @@ import org.springframework.web.server.ResponseStatusException;
 
 class InvitationTokensTest {
     @Test
+    void shortCodesAreMixedAndCanonicalizeOnlyAsciiInput() {
+        assertThat(InvitationTokens.isShortCode("ABH12N90")).isTrue();
+        assertThat(InvitationTokens.isShortCode("abh12n90")).isFalse();
+        String digest = InvitationTokens.digest("ABH12N90");
+        assertThat(digest).hasSize(64).doesNotContain("ABH12N90");
+        assertThat(InvitationTokens.digest("  abh12n90  ")).isEqualTo(digest);
+        for (String value : new String[] { "ABOI1223", "ABOI1234", "12345678", "ABCDPQRS", "AB12C_D3", "AB12C-23", "AB12CDEF0", "AB12345", "AB12ſCDE" }) {
+            assertThat(InvitationTokens.isShortCode(value)).isFalse();
+            assertThatThrownBy(() -> InvitationTokens.digest(value)).isInstanceOf(ResponseStatusException.class);
+        }
+    }
+
+    @Test
     void acceptsExactlyCanonicalThirtyTwoByteTokensAndRejectsAliases() {
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(new byte[32]);
         assertThat(InvitationTokens.digest(token)).hasSize(64).doesNotContain(token);

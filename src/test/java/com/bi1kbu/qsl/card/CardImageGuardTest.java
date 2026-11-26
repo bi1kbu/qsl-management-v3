@@ -293,7 +293,7 @@ class CardImageGuardTest {
         assertThatThrownBy(() -> guard.filter(exchange(HttpMethod.DELETE, null, new byte[0]), ignored -> {
             called.set(true);
             return Mono.empty();
-        }).block()).isInstanceOf(ResponseStatusException.class).hasMessageContaining("电子卡索引");
+        }).block()).isInstanceOf(ResponseStatusException.class).hasMessageContaining("电子卡暂不可用");
         assertThat(called).isFalse();
     }
 

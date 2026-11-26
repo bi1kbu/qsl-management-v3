@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import TableSortHeader from './TableSortHeader.vue'
+import { orderDirection, type OrderDirection } from '../table-order'
 import HeaderSearchField from './HeaderSearchField.vue'
 import { VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, reactive, ref, watch } from 'vue'
@@ -91,6 +93,11 @@ function recent(days: 7 | 30) {
   void search()
 }
 
+function sortRows(order: OrderDirection) {
+  const applied = { ...auditFiltersFromQuery(route.query), order }
+  void router.replace({ query: auditRouteQuery(route.query, applied, 1, scope.value) })
+}
+
 function turnPage(value: number) {
   return router.replace({
     query: auditRouteQuery(route.query, auditFiltersFromQuery(route.query), value, scope.value),
@@ -108,7 +115,7 @@ function turnPage(value: number) {
               v-model="filters.keyword"
               label="搜索审计记录"
               maxlength="253"
-              placeholder="操作者、类型、动作或对象 ID"
+              placeholder="操作者、类型、操作或对象编号"
               class="qsl-filter-wide"
             />
             <VButton type="secondary" @click="search">搜索</VButton>
@@ -176,7 +183,7 @@ function turnPage(value: number) {
             outer-class="!qsl-py-0"
             v-model="filters.action"
             type="text"
-            label="动作（准确名称）"
+            label="操作（准确名称）"
             :delay="0"
           />
           <FormKit
@@ -184,7 +191,7 @@ function turnPage(value: number) {
             v-if="!object"
             v-model="filters.objectId"
             type="text"
-            label="对象 ID（准确值）"
+            label="对象编号（准确值）"
             :delay="0"
           />
           <label class="qsl-block">
@@ -231,8 +238,8 @@ function turnPage(value: number) {
         <p v-if="records.data.value" class="qsl-text-xs qsl-text-gray-500">
           {{
             records.data.value.complete
-              ? '所选范围的摘要已完整加载，筛选和翻页在当前页面完成；查看新增记录请刷新。'
-              : '所选范围较大，当前使用服务端筛选和分页，未截断查询结果。'
+              ? '查看新增的审计记录，请点击「刷新」。'
+              : '此范围内的审计记录较多，可缩小日期范围或添加筛选条件。'
           }}
         </p>
       </div>
@@ -246,11 +253,15 @@ function turnPage(value: number) {
           <table class="qsl-data-table qsl-min-w-[860px]">
             <thead>
               <tr>
-                <th scope="col">操作时间（{{ label }}）</th>
+                <TableSortHeader
+                  :label="`操作时间（${label}） · 追加顺序`"
+                  :direction="orderDirection(auditFiltersFromQuery(route.query).order)"
+                  @sort="sortRows"
+                />
                 <th scope="col">操作者</th>
-                <th scope="col">资源 / 动作</th>
+                <th scope="col">对象类型 / 操作</th>
                 <th scope="col">对象 / 实例</th>
-                <th scope="col">前后值</th>
+                <th scope="col">变更详情</th>
               </tr>
             </thead>
             <tbody>

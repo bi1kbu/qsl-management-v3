@@ -121,7 +121,9 @@ public class EqslSendWorker {
                 if (task.getState() != EqslSendTask.State.RUNNING || !session.equals(task.getSession())) { return Mono.just(false); }
                 return operations.run(() -> store.flush(task)).flatMap(saved -> runner(saved).flatMap(actor ->
                     Flux.fromIterable(saved.getSpec().plan()).concatMap(plan -> store.item(id, plan.number())
-                            .map(item -> new Next(plan, item.terminal())).defaultIfEmpty(new Next(plan, false)))
+                            .map(item -> new Next(plan, item.terminal() || (saved.kind() == EqslSendTask.Kind.BUILD
+                                && item.getState() == EqslSendItem.State.GENERATED && item.getPendingAudit() == null)))
+                            .defaultIfEmpty(new Next(plan, false)))
                         .filter(next -> !next.terminal()).next()
                         .flatMap(next -> process(saved, next.plan(), actor)
                             .onErrorResume(EqslQsoSource.SourceChanged.class, changed -> operations.run(() ->
@@ -142,6 +144,12 @@ public class EqslSendWorker {
     }
 
     private Mono<Void> process(EqslSendTask task, EqslSendTask.Plan plan, Actor actor) {
+        if (task.kind() == EqslSendTask.Kind.BUILD) {
+            return obtainCard(task, plan, actor).then();
+        }
+        if (task.kind() != EqslSendTask.Kind.SEND) {
+            return Mono.error(unavailable("这是旧流程的记录，请从制卡或发卡菜单办理"));
+        }
         String taskId = task.getMetadata().getName();
         // A terminal attempt outranks a missing item receipt. It must never pass through SMTP again.
         return operations.run(() -> store.attempt(taskId, plan.number()).flatMap(attempt -> store.interrupted(attempt)
@@ -191,6 +199,9 @@ public class EqslSendWorker {
 
     private Mono<EqslCard> obtainCard(EqslSendTask task, EqslSendTask.Plan plan, Actor actor) {
         String scope = task.getSpec().callsignId(); String taskId = task.getMetadata().getName();
+        if (task.kind() == EqslSendTask.Kind.SEND && (plan.existingCardId() == null || plan.existingSnapshot() == null)) {
+            return Mono.error(unavailable("发送任务缺少已制卡快照，请核对原卡后重建发送任务"));
+        }
         String cardId = plan.existingCardId() == null ? EqslSendStore.cardId(taskId, plan.number()) : plan.existingCardId();
         return operations.run(() -> requireRunning(task).then(cards.find(scope, cardId)).flatMap(card -> cards.flushAudit(card).flatMap(saved -> {
             if (saved.getVoided() || !plan.qso().qsoId().equals(saved.getSpec().qsoId())

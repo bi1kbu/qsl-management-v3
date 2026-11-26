@@ -30,6 +30,7 @@ watch(failure, (value) => {
     <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
       <VButton :route="{ name: 'QslEqslRecords', query }">电子卡记录</VButton>
       <template v-if="canUseTemplates">
+        <VButton :route="{ name: 'QslEqslBuild', query }">制卡与任务</VButton>
         <VButton :route="{ name: 'QslEqslSend', query }">发卡与任务</VButton>
         <VButton :route="{ name: 'QslEqslTemplates', query }">电子卡模板</VButton>
         <VButton :route="{ name: 'QslEqslMailTemplates', query }">邮件文字模板</VButton>

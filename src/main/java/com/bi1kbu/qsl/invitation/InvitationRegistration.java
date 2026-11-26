@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.invitation;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
@@ -8,7 +9,7 @@ import run.halo.app.extension.GVK;
 @GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "InvitationRegistration",
     plural = "invitationregistrations", singular = "invitationregistration")
 public class InvitationRegistration extends AbstractExtension {
-    public enum State { STARTED, COMPLETED, FAILED, UNKNOWN }
+    public enum State { STARTED, CLAIM_PENDING, COMPLETED, FAILED, UNKNOWN, ARCHIVED }
     private Spec spec;
     private State state;
     private Instant completedAt;
@@ -26,6 +27,10 @@ public class InvitationRegistration extends AbstractExtension {
     public String getReason() { return reason; }
     public void setReason(String value) { reason = value; }
 
+    public String reservedCallsign() {
+        return state == State.STARTED || state == State.CLAIM_PENDING || state == State.UNKNOWN ? spec.callsign() : null;
+    }
+
     public record Spec(String invitationId, String requestId, String username, String inputDigest,
-                       Instant startedAt) { }
+                       Instant startedAt, @Schema(nullable = true) String callsign) { }
 }

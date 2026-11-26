@@ -8,16 +8,21 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.bi1kbu.qsl.application.ApplicationPublicRateLimits;
 import com.bi1kbu.qsl.security.SelfProfileWriteGuard;
+import io.github.resilience4j.ratelimiter.RateLimiterRegistry;
 import java.io.IOException;
+import java.net.InetSocketAddress;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.web.server.csrf.CsrfToken;
 import org.springframework.security.web.server.csrf.DefaultCsrfToken;
 import org.springframework.test.web.reactive.server.WebTestClient;
+import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
 
 class InvitationRegistrationEndpointTest {
@@ -28,12 +33,14 @@ class InvitationRegistrationEndpointTest {
 
     @BeforeEach
     void setup() throws IOException {
-        var endpoint = new InvitationRegistrationEndpoint(new SelfProfileWriteGuard(), invitations, registrations, options);
+        var endpoint = new InvitationRegistrationEndpoint(new SelfProfileWriteGuard(), invitations, registrations, options,
+            new ApplicationPublicRateLimits(RateLimiterRegistry.ofDefaults()));
         http = WebTestClient.bindToRouterFunction(endpoint.endpoint()).webFilter((exchange, chain) -> {
             if (exchange.getRequest().getHeaders().getFirst("Test-Native-Csrf") != null) {
                 exchange.getAttributes().put(CsrfToken.class.getName(), Mono.just(new DefaultCsrfToken("X-CSRF-TOKEN", "_csrf", "native-session-token")));
             }
-            return chain.filter(exchange);
+            return chain.filter(exchange.mutate().request(exchange.getRequest().mutate()
+                .remoteAddress(new InetSocketAddress("192.0.2.10", 42000)).build()).build());
         }).configureClient().baseUrl("http://localhost").build();
         when(invitations.inspect(anyString())).thenReturn(Mono.just(new InvitationModels.Validity(
             Instant.parse("2026-11-24T12:30:00Z"), Instant.parse("2026-12-01T12:30:00Z"))));
@@ -91,6 +98,30 @@ class InvitationRegistrationEndpointTest {
         for (String path : List.of("/signup", "/signup/send-email-code", "/registration-invitation/send-email-code")) {
             http.post().uri(path).contentType(MediaType.APPLICATION_JSON).bodyValue("{}").exchange().expectStatus().isNotFound();
         }
+    }
+
+    @Test
+    void shortCodeAttemptsShareTheSameSourceBudgetAcrossEndpointsAndBrowserSessions() {
+        var rejected = Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "邀请码无效"));
+        when(registrations.register(any())).thenReturn(rejected.cast(InvitationModels.Result.class));
+        when(registrations.check(any())).thenReturn(rejected.cast(InvitationModels.Result.class));
+        when(invitations.inspect("AB1234CD")).thenReturn(rejected.cast(InvitationModels.Validity.class));
+        var session = session();
+        var routes = List.of("context", "signup", "status");
+        for (int attempt = 0; attempt < 20; attempt++) {
+            postCode(routes.get(attempt % routes.size()), session, "AB1234CD").expectStatus().isNotFound();
+        }
+        var next = session();
+        for (String route : routes) {
+            postCode(route, next, "AB1234CD").expectStatus().isEqualTo(429);
+        }
+        postCode("context", next, "A".repeat(43)).expectStatus().isOk();
+    }
+
+    private WebTestClient.ResponseSpec postCode(String route, Session session, String code) {
+        return http.post().uri("/registration-invitation/" + route).cookie("SESSION", session.cookie())
+            .header(SelfProfileWriteGuard.HEADER, session.token()).header("Test-Native-Csrf", "true")
+            .contentType(MediaType.APPLICATION_JSON).bodyValue("{\"token\":\"" + code + "\"}").exchange();
     }
 
     private Session session() {

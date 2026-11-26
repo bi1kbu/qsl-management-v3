@@ -31,6 +31,7 @@ STORE = "/apis/qsl.halo.run/v1alpha1"
 ROLE_CONSOLE = "fut10-console-default"
 MARKER = "qsl.halo.run/fut10-fixture"
 SUBJECTS = {"alice": "BG0FTA", "alice2": "BG0FTC", "bob": "BG0FTB", "charlie": "BG0FTD"}
+INVITED_SUBJECTS = {"inviteguest": "BG0FTG", "inviteconsole": "BG0FTE"}
 
 
 def utc():
@@ -273,9 +274,17 @@ def own_edits():
     check(True, "unsupported equipment and nonboolean state rejected")
 
 
+def invitation_code():
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789"
+    while True:
+        code = "".join(secrets.choice(alphabet) for _ in range(8))
+        if any(ch.isalpha() for ch in code) and any(ch.isdigit() for ch in code):
+            return code
+
+
 def issue(label, key):
     if key not in S["invitations"]:
-        S["invitations"][key] = {"requestId": request_id("invite:" + key), "token": secrets.token_urlsafe(32), "sponsor": label}
+        S["invitations"][key] = {"requestId": request_id("invite:" + key), "token": invitation_code(), "sponsor": label}
         save()
     item = S["invitations"][key]
     result = write(user(label), "POST", UC + "/registration-invitations", {"requestId": item["requestId"], "token": item["token"]})
@@ -298,7 +307,7 @@ def invitations():
     listing = user("alice").call("GET", UC + "/registration-invitations?page=2&size=2")
     check(listing["activeCount"] == 5 and len(listing["items"]) == 2 and listing["total"] == 5, "active-code cap counts beyond current page")
     write(user("alice"), "POST", UC + "/registration-invitations", {"requestId": request_id("sixth-code"),
-          "token": secrets.token_urlsafe(32)}, expected=(409,))
+          "token": invitation_code()}, expected=(409,))
     context = inspect("alice-0")
     check(context["registration"]["allowRegistration"] and not context["registration"]["mustVerifyEmailOnRegistration"],
           "public context follows native registration settings without requesting email")
@@ -310,9 +319,10 @@ def signup(key, account_key, default_role):
         S["users"][account_key] = {"name": "fut10" + account_key, "password": "Fut10!" + secrets.token_hex(18)}
         save()
     account = S["users"][account_key]
+    callsign = INVITED_SUBJECTS[account_key]
     c = Client()
-    body = {"requestId": request_id("signup:" + account_key), "token": S["invitations"][key]["token"],
-            "registration": {"username": account["name"], "displayName": "FUT-10 " + account_key,
+    body = {"requestId": request_id("signup:" + account_key), "token": S["invitations"][key]["token"], "callsign": callsign,
+            "registration": {"username": account["name"], "displayName": callsign,
                 "password": account["password"], "confirmPassword": account["password"],
                 "email": account["name"] + "@example.invalid", "agreedToTerms": True}}
     result = write(c, "POST", PUBLIC + "/signup", body, public=True)
@@ -323,10 +333,12 @@ def signup(key, account_key, default_role):
     permissions = current_admin().call("GET", NATIVE + "/users/" + account["name"] + "/permissions")
     granted = {role["metadata"]["name"] for role in permissions["roles"]}
     check(granted == {default_role}, account_key + " retains exactly the native configured default role")
-    user(account_key).call("GET", UC + "/profile-claims")
+    claims = user(account_key).call("GET", UC + "/profile-claims")
+    check(result["claimedCallsign"] == callsign and any(claim["subject"] == callsign and claim["canMaintain"]
+          for claim in claims["items"]), account_key + " maintains the automatically approved callsign")
     expected_status(user(account_key), "GET", CONSOLE + "/instances", None, (403,), account_key + " gains no QSL operator access")
     listing = user(account_key).call("GET", UC + "/registration-invitations")
-    check(not listing["eligible"], account_key + " sponsorship does not replace callsign approval")
+    check(listing["eligible"], account_key + " newly approved claims confer normal invitation eligibility")
     check(True, account_key + " invitation cannot register another request")
     configure_registration()
 

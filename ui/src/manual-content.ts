@@ -14,7 +14,7 @@ function headingId(title: string) {
 }
 
 // Only the reviewed, bundled manual is rendered. No server or user content enters this renderer.
-export function readManual(source: string): ManualChapter[] {
+export function readManual(source: string, openingTitle = '快速找到要做的事'): ManualChapter[] {
   const body = source.split('<!-- manual:start -->')[1]?.split('<!-- manual:end -->')[0]
   if (!body || !source.includes('<!-- manual:end -->')) {
     throw new Error('使用手册缺少正文边界')
@@ -23,7 +23,7 @@ export function readManual(source: string): ManualChapter[] {
   const tokens = md.parse(body, {})
   const chapters: ManualChapter[] = []
   let start = 0
-  let title = '快速找到要做的事'
+  let title = openingTitle
   let id = headingId(title)
   for (let i = 0; i < tokens.length; i++) {
     if (tokens[i].type !== 'heading_open' || tokens[i].tag !== 'h2') continue

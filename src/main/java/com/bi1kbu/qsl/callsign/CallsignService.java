@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -200,11 +201,16 @@ public class CallsignService {
         }).flatMap(instance -> view(actor, instance)));
     }
 
+    /** Keep the availability check and invitation signup ordered against instance creation and renaming. */
+    public <T> Mono<T> withUnusedMainCallsign(String callsign, Supplier<Mono<T>> operation) {
+        return operations.run(() -> requireAvailableMainCallsign(callsign, null).then(Mono.defer(operation)));
+    }
+
     private Mono<Void> requireAvailableMainCallsign(String callsign, String currentId) {
         String key = CallsignProfile.mainCallsignKey(callsign);
         // 与实例写入共用串行队列；未完成、封锁及其他所有者的实例也保留呼号。
         return client.listAll(CallsignInstance.class, ListOptions.builder().build(), Sort.unsorted())
-            .any(instance -> !currentId.equals(instance.getMetadata().getName())
+            .any(instance -> !Objects.equals(currentId, instance.getMetadata().getName())
                 && key.equals(CallsignProfile.mainCallsignKey(instance.getSpec().callsign())))
             .flatMap(used -> used
                 ? Mono.error(conflict("主呼号已被其他实例使用，请使用不同的主呼号")) : Mono.empty());

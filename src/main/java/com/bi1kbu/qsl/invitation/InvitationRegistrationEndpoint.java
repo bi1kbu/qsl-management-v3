@@ -1,5 +1,7 @@
 package com.bi1kbu.qsl.invitation;
 
+import com.bi1kbu.qsl.api.PublicRequestSource;
+import com.bi1kbu.qsl.application.ApplicationPublicRateLimits;
 import com.bi1kbu.qsl.security.SelfProfileWriteGuard;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -24,10 +26,13 @@ public class InvitationRegistrationEndpoint implements CustomEndpoint {
     private final InvitationService invitations;
     private final InvitationRegistrationService registrations;
     private final InvitationRegistrationOptions options;
+    private final ApplicationPublicRateLimits limits;
     private final String page;
     public InvitationRegistrationEndpoint(SelfProfileWriteGuard guard, InvitationService invitations,
-                                          InvitationRegistrationService registrations, InvitationRegistrationOptions options) throws IOException {
+                                          InvitationRegistrationService registrations, InvitationRegistrationOptions options,
+                                          ApplicationPublicRateLimits limits) throws IOException {
         this.guard = guard; this.invitations = invitations; this.registrations = registrations; this.options = options;
+        this.limits = limits;
         page = new ClassPathResource("invitation-registration.html", getClass().getClassLoader()).getContentAsString(StandardCharsets.UTF_8);
     }
     record Token(String token) { }
@@ -45,16 +50,22 @@ public class InvitationRegistrationEndpoint implements CustomEndpoint {
                 .bodyValue(page))
             .GET(path + "/session", guard::session)
             .POST(path + "/context", request -> guard.check(request).then(InvitationEndpoint.body(request, Token.class))
+                .doOnNext(input -> checkShortCodeLimit(request, input.token()))
                 .flatMap(input -> invitations.inspect(input.token())).flatMap(validity -> options.get()
                     .flatMap(settings -> nativeCsrf(request, settings.mustVerifyEmailOnRegistration())
                         .map(csrf -> new Context(validity.createdAt(), validity.expiresAt(), settings, csrf))))
                 .flatMap(InvitationEndpoint::json))
             .POST(path + "/signup", request -> guard.check(request).then(InvitationEndpoint.body(request, InvitationModels.Register.class))
+                .doOnNext(input -> checkShortCodeLimit(request, input.token()))
                 .flatMap(registrations::register).flatMap(InvitationEndpoint::json))
             .POST(path + "/status", request -> guard.check(request).then(InvitationEndpoint.body(request, InvitationModels.Check.class))
+                .doOnNext(input -> checkShortCodeLimit(request, input.token()))
                 .flatMap(registrations::check).flatMap(InvitationEndpoint::json))
             .filter((request, next) -> Mono.defer(() -> next.handle(request)).onErrorResume(ResponseStatusException.class, InvitationEndpoint::error))
             .build();
+    }
+    private void checkShortCodeLimit(ServerRequest request, String token) {
+        if (InvitationTokens.isShortAttempt(token)) { limits.requireInvitationCode(PublicRequestSource.of(request)); }
     }
     private static Mono<NativeCsrf> nativeCsrf(ServerRequest request, boolean required) {
         Mono<CsrfToken> nativeToken = request.exchange().getAttribute(CsrfToken.class.getName());

@@ -4,15 +4,34 @@
   const element = (id) => document.getElementById(id);
   const form = element("registration-form");
   const fields = element("registration-fields");
+  const invitationCode = element("invitation-code");
+  const callsign = element("callsign");
+  const verifyButton = element("verify-invitation");
+  const sendButton = element("send-code");
   const fragment = location.hash.slice(1).split(".");
-  const token = fragment[0] || "";
-  let requestId = fragment[1] || null;
+  const shortCode = /^(?=.*[A-HJ-NP-Z])(?=.*[0-9])[A-HJ-NP-Z0-9]{8}$/i;
+  const legacyCode = /^[A-Za-z0-9_-]{43}$/;
+  let token = "";
+  let requestId;
   let csrf;
   let nativeCsrf;
   let busy = false;
-  let lastState = requestId ? "UNKNOWN" : null;
+  let lastState;
   let sendTimer;
+  let loginTimer;
+  let resendAt = 0;
 
+  function validCode(value) {
+    if (shortCode.test(value)) return value.toUpperCase();
+    return legacyCode.test(value) ? value : "";
+  }
+  function uppercaseCallsign() {
+    const uppercase = callsign.value.replace(/[a-z]/g, (letter) => letter.toUpperCase());
+    if (uppercase === callsign.value) return;
+    const { selectionStart, selectionEnd, selectionDirection } = callsign;
+    callsign.value = uppercase;
+    callsign.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
+  }
   function message(value, error = false) {
     element("status").textContent = value;
     element("status").dataset.error = String(error);
@@ -20,17 +39,31 @@
   function rememberRequest(value) {
     requestId = value;
     // Only the bearer invitation and non-secret command ID stay in the fragment; no form data is stored.
-    history.replaceState(null, "", location.pathname + "#" + token + (value ? "." + value : ""));
+    history.replaceState(null, "", location.pathname + (token ? "#" + token + (value ? "." + value : "") : ""));
     element("request-id").textContent = value || "";
     element("request-label").hidden = !value;
+    element("registration-links").hidden = Boolean(value);
+  }
+  function lockInvitation(locked) {
+    invitationCode.readOnly = locked;
+    verifyButton.disabled = locked;
+  }
+  function hideRegistrationFields() {
+    fields.hidden = true;
+    fields.disabled = true;
+    nativeCsrf = null;
+    element("expiry").hidden = true;
   }
   async function responseMessage(response) {
     const body = await response.text();
-    if (!body) return "请求未完成（" + response.status + "）";
+    const fallback = "暂时无法完成此操作，请稍后重试。";
+    if (!body) return fallback;
     try {
       const value = JSON.parse(body);
-      return value.message || value.detail || value.title || "请求未完成（" + response.status + "）";
-    } catch { return "请求未完成（" + response.status + "）"; }
+      const error = Array.isArray(value.errors) ? value.errors[0] : null;
+      return (typeof error === "string" ? error : error?.message)
+        || value.message || value.detail || fallback;
+    } catch { return fallback; }
   }
   async function post(path, body) {
     const response = await fetch(base + path, {
@@ -47,7 +80,7 @@
     const response = await fetch(base + "/session", { credentials: "same-origin", cache: "no-store" });
     if (!response.ok) throw new Error(await responseMessage(response));
     const value = await response.json();
-    if (!value.token) throw new Error("无法取得页面安全校验，请重新读取");
+    if (!value.token) throw new Error("页面已过期，请刷新后重试。");
     csrf = value.token;
   }
   function agreementLink(agreement) {
@@ -64,7 +97,8 @@
     const value = await post("/context", { token });
     const options = value.registration;
     if (!options.allowRegistration) {
-      message("站点当前未开放注册，请联系管理员。", true); form.hidden = true; return;
+      hideRegistrationFields();
+      message("站点当前未开放注册，请联系管理员。", true); return;
     }
     nativeCsrf = value.nativeCsrf;
     for (const [id, min, max] of [["username", options.limits.usernameMin, options.limits.usernameMax],
@@ -87,21 +121,78 @@
         + (Number.isInteger(days) ? "（" + days + " 天）" : "")
       : "邀请链接有效期至 " + endsAt.toLocaleString() + "（本地时间）";
     element("expiry").hidden = !Number.isFinite(endsAt.getTime());
-    form.hidden = false; fields.disabled = false;
+    fields.hidden = false; fields.disabled = false;
     element("check-result").hidden = true;
     if (lastState !== "FAILED") message("请填写注册资料。");
+  }
+  async function verifyInvitation() {
+    if (busy || requestId && lastState !== "FAILED") return;
+    const entered = validCode(invitationCode.value.trim());
+    if (!entered) {
+      hideRegistrationFields();
+      message("请输入 8 位邀请码，须包含字母和数字，不含 O 和 I。", true);
+      return;
+    }
+    invitationCode.value = entered;
+    token = entered;
+    hideRegistrationFields();
+    busy = true;
+    lockInvitation(true);
+    message("正在核对邀请码…");
+    try {
+      await session();
+      await context();
+      if (!fields.hidden) rememberRequest(requestId);
+    } catch (error) {
+      message(error.message, true);
+    } finally {
+      busy = false;
+      lockInvitation(false);
+    }
+  }
+  function showLoginCountdown() {
+    const login = element("success-login");
+    const countdown = element("login-countdown");
+    const deadline = Date.now() + 10000;
+    element("registration-success").hidden = false;
+    login.focus();
+    function update() {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) {
+        countdown.textContent = "正在打开登录页…";
+        location.replace(login.href);
+        return;
+      }
+      countdown.textContent = Math.ceil(remaining / 1000) + " 秒后自动跳转到登录页。";
+      loginTimer = setTimeout(update, Math.min(1000, remaining));
+    }
+    update();
   }
   async function showResult(value) {
     lastState = value.state;
     rememberRequest(value.requestId);
     if (value.state === "COMPLETED") {
       form.hidden = true; element("check-result").hidden = true;
-      message(value.currentAccountMatches ? "注册已完成，可以登录后申请认领呼号。"
+      message(value.currentAccountMatches ? (value.claimedCallsign
+        ? "注册已完成，已认领 " + value.claimedCallsign + "。登录后可在「我的呼号」查看。"
+        : "注册已完成，可以登录。")
         : "此邀请注册的历史记录已完成，但当前账号身份未能匹配；请联系管理员核对。");
+      if (value.currentAccountMatches) showLoginCountdown();
     } else if (value.state === "FAILED") {
       message(value.reason || "注册未完成，请更正后重新提交。", true);
-      await context();
-      element("submit").textContent = "更正后重新提交";
+      element("registration-links").hidden = false;
+      lockInvitation(false);
+      try {
+        await context();
+        element("submit").textContent = "更正后重新提交";
+      } catch (error) {
+        hideRegistrationFields();
+        message((value.reason || "注册未完成") + "\n" + error.message, true);
+      }
+    } else if (value.state === "ARCHIVED") {
+      fields.disabled = true;
+      element("check-result").hidden = true;
+      message(value.reason || "原请求已归档，请联系管理员核对。", true);
     } else {
       fields.disabled = true; element("check-result").hidden = false;
       message(value.reason || "注册结果待核对，请保留原请求编号；不会自动重新注册。", true);
@@ -117,20 +208,27 @@
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (busy || (requestId && lastState !== "FAILED")) return;
+    if (fields.hidden) { await verifyInvitation(); return; }
     element("username").value = element("username").value.trim();
-    element("displayName").value = element("displayName").value.trim();
+    uppercaseCallsign();
+    callsign.value = callsign.value.trim();
+    callsign.setCustomValidity(/^(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]+$/.test(callsign.value)
+      ? "" : "请填写包含英文字母和数字的主体呼号。");
     element("confirmPassword").setCustomValidity(element("password").value === element("confirmPassword").value ? "" : "两次密码不一致");
     if (!form.reportValidity()) return;
-    const registration = Object.fromEntries(["username", "displayName", "email", "emailCode", "password", "confirmPassword"]
+    const registration = Object.fromEntries(["username", "email", "emailCode", "password", "confirmPassword"]
       .map((key) => [key, element(key).value]));
+    registration.displayName = callsign.value;
     registration.agreedToTerms = element("agreedToTerms").checked;
     busy = true; fields.disabled = true;
+    lockInvitation(true);
     rememberRequest(crypto.randomUUID()); lastState = "UNKNOWN";
     message("正在提交注册请求，请勿重复提交…");
-    try { await showResult(await post("/signup", { requestId, token, registration })); }
+    try { await showResult(await post("/signup", { requestId, token, callsign: callsign.value, registration })); }
     catch (error) {
-      if ([400, 401, 403, 404, 409, 415].includes(error.status)) {
-        rememberRequest(null); lastState = null; fields.disabled = false; message(error.message, true);
+      if ([400, 401, 403, 404, 409, 415, 429].includes(error.status)) {
+        rememberRequest(null); lastState = null; fields.disabled = false; lockInvitation(false);
+        message(error.message, true);
       } else {
         element("check-result").hidden = false;
         message(error.message + "\n注册结果待核对，请保留原请求编号，不要重新注册。", true);
@@ -140,33 +238,76 @@
       busy = false;
     }
   });
+  invitationCode.addEventListener("input", () => {
+    if (busy || requestId && lastState !== "FAILED") return;
+    hideRegistrationFields();
+    token = "";
+    rememberRequest(null);
+    lastState = null;
+    message("");
+  });
+  verifyButton.addEventListener("click", verifyInvitation);
+  callsign.addEventListener("input", (event) => {
+    callsign.setCustomValidity("");
+    if (!event.isComposing) uppercaseCallsign();
+  });
+  callsign.addEventListener("compositionend", uppercaseCallsign);
   element("confirmPassword").addEventListener("input", () => element("confirmPassword").setCustomValidity(""));
   element("password").addEventListener("input", () => element("confirmPassword").setCustomValidity(""));
-  element("send-code").addEventListener("click", async () => {
-    if (!element("email").reportValidity() || !nativeCsrf?.headerName || !nativeCsrf?.token) return;
-    const button = element("send-code"); button.disabled = true;
+  function emailMessage(value, error = false) {
+    const status = element("code-status");
+    status.textContent = value;
+    status.dataset.error = String(error);
+  }
+  function updateResendButton() {
+    const seconds = Math.ceil((resendAt - Date.now()) / 1000);
+    sendButton.disabled = seconds > 0;
+    sendButton.textContent = seconds > 0 ? seconds + " 秒后重新获取" : "获取验证码";
+    if (seconds > 0) sendTimer = setTimeout(updateResendButton, 1000);
+  }
+  element("email").addEventListener("input", () => {
+    element("emailCode").value = "";
+    emailMessage("");
+  });
+  sendButton.addEventListener("click", async () => {
+    if (busy || fields.hidden || sendButton.disabled || element("email-verification").hidden
+      || !element("email").reportValidity() || !nativeCsrf?.headerName || !nativeCsrf?.token) return;
+    const email = element("email").value;
+    sendButton.disabled = true;
+    sendButton.textContent = "正在发送…";
     try {
       // Halo owns email validation and the IP rate limiter for this native endpoint.
       const response = await fetch("/signup/send-email-code", { method: "POST", credentials: "same-origin", cache: "no-store",
         headers: { "Content-Type": "application/json", [nativeCsrf.headerName]: nativeCsrf.token },
-        body: JSON.stringify({ email: element("email").value }) });
+        body: JSON.stringify({ email }) });
       if (!response.ok) throw new Error(await responseMessage(response));
-      element("code-status").textContent = "验证码请求已提交，请检查邮箱。";
-      sendTimer = setTimeout(() => { button.disabled = false; }, 60000);
-    } catch (error) { element("code-status").textContent = error.message; button.disabled = false; }
+      if (element("email").value === email) emailMessage("验证码请求已提交，请检查邮箱。");
+      resendAt = Date.now() + 60000;
+    } catch (error) { emailMessage(error.message, true); }
+    finally { updateResendButton(); }
   });
   element("check-result").addEventListener("click", check);
-  element("reload").addEventListener("click", initialize);
-  addEventListener("pagehide", () => { clearTimeout(sendTimer); });
+  addEventListener("pagehide", () => {
+    clearTimeout(sendTimer);
+    clearTimeout(loginTimer);
+  });
   async function initialize() {
-    element("reload").hidden = true;
-    if (!/^[A-Za-z0-9_-]{43}$/.test(token) || fragment.length > 2 || (requestId && !/^[0-9a-f-]{36}$/.test(requestId))) {
-      message("邀请链接格式无效，请使用邀请人提供的完整链接。", true); return;
+    const [submittedCode, originalRequest] = fragment;
+    if (!submittedCode) return;
+    const initialCode = validCode(submittedCode);
+    if (!initialCode || fragment.length > 2 || (originalRequest && !/^[0-9a-f-]{36}$/.test(originalRequest))) {
+      message("邀请链接格式无效，可以在下方填写完整邀请码。", true); return;
     }
-    rememberRequest(requestId);
-    if (requestId) { await check(); return; }
-    try { await session(); await context(); }
-    catch (error) { message(error.message, true); element("reload").hidden = false; }
+    invitationCode.value = initialCode;
+    if (originalRequest) {
+      token = initialCode;
+      lastState = "UNKNOWN";
+      rememberRequest(originalRequest);
+      lockInvitation(true);
+      await check();
+    } else {
+      await verifyInvitation();
+    }
   }
   initialize();
 })();

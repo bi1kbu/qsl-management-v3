@@ -6,8 +6,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 
 import com.bi1kbu.qsl.api.RequestIdentity;
+import com.bi1kbu.qsl.card.CardImage;
 import com.bi1kbu.qsl.eqsl.card.EqslCard;
 import com.bi1kbu.qsl.eqsl.card.EqslCardService;
 import com.bi1kbu.qsl.eqsl.card.EqslQsoSource;
@@ -76,6 +78,46 @@ class EqslSendWorkerTest extends EqslSendFixture {
         task("configuration", 1, true); gateway.unavailable = true;
         assertThatThrownBy(() -> worker.step("configuration").block()).isInstanceOf(ResponseStatusException.class);
         assertThat(store.attempt("configuration", 1).block()).isNull(); assertThat(gateway.sent).isZero();
+    }
+
+    @Test void buildPersistsOnePublicPngWithoutMailAndSendUsesThatAttachment() {
+        var build = task("build-png", 1, false);
+        gateway.unavailable = true;
+        byte[] rendered = {4, 5, 6};
+        var png = new EqslCard.Png(new CardImage("public-png", "/upload/public.png"), "a".repeat(64), rendered.length);
+        when(images.save(eq(actor), anyString(), any(byte[].class))).thenAnswer(call -> {
+            assertThat((byte[]) call.getArgument(2)).containsExactly(rendered);
+            return Mono.just(png);
+        });
+        when(cards.commitNew(eq(actor), eq("scope"), anyString(), any(EqslCard.Snapshot.class))).thenAnswer(call -> {
+            EqslCard.Snapshot snapshot = call.getArgument(3);
+            var saved = card(call.getArgument(2), snapshot.qso().qsoId());
+            saved.setCurrentSnapshot(snapshot);
+            return Mono.just(saved);
+        });
+        assertThat(worker.step("build-png").block()).isTrue();
+        assertThat(worker.step("build-png").block()).isFalse();
+        var item = store.item("build-png", 1).block();
+        var saved = cardObjects.get(item.getCardId());
+        assertThat(item.getState()).isEqualTo(EqslSendItem.State.GENERATED);
+        assertThat(saved.getCurrentSnapshot().png()).isEqualTo(png);
+        assertThat(store.attempt("build-png", 1).block()).isNull();
+        assertThat(gateway.preparations).isZero();
+
+        var outgoing = task("send-png", 1, true);
+        var plan = outgoing.getSpec().plan().getFirst();
+        var snapshot = saved.getCurrentSnapshot();
+        outgoing.setSpec(new EqslSendTask.Spec("scope", "digest", List.of(new EqslSendTask.Plan(1, snapshot.qso(), snapshot.template(),
+            plan.mailTemplate(), plan.recipientAddress(), plan.subject(), plan.body(), plan.missingFields(),
+            saved.getMetadata().getName(), snapshot, false)), "alice", build.getSpec().createdAt()));
+        objects.put("send-png", copy(outgoing));
+        when(images.read(png)).thenReturn(Mono.just(rendered));
+        gateway.unavailable = false;
+        assertThat(worker.step("send-png").block()).isTrue();
+        assertThat(gateway.sent).isEqualTo(1);
+        verify(images).read(png);
+        verify(templates).renderSnapshot(any(), any());
+        assertThat(store.attempt("send-png", 1).block().getSpec().cardSnapshot()).isEqualTo(snapshot);
     }
 
     @Test void revokedOrRecreatedRunnerCannotSendFrozenCard() {
@@ -182,7 +224,7 @@ class EqslSendWorkerTest extends EqslSendFixture {
         assertThat(worker.step("restored").block()).isFalse(); assertThat(gateway.sent).isZero();
     }
 
-    @Test void legacyTaskResumesAnAlreadyGeneratedCardWithoutChangingItsTemplateDigest() {
+    @Test void buildRecoversAnAlreadyGeneratedCardWithoutChangingItsTemplateDigest() {
         // This is the exact pre-vertical-alignment JSON shape used by snapshotDigest.
         String legacyTemplate = """
             {"templateId":"image-template","businessRevision":"image-revision","name":"中文卡图","layout":{"width":64,"height":64,"backgroundFit":"COVER","elements":[{"id":"call","content":"{{call}}","x":0,"y":0,"width":64,"height":64,"fontId":"noto-sans-sc","fontSize":20.0,"color":"#123456","bold":false,"italic":false,"alignment":"CENTER"}]},"image":{"attachmentName":"background","path":"/upload/background.png"}}
@@ -208,11 +250,10 @@ class EqslSendWorkerTest extends EqslSendFixture {
         var restoredPlan = ((EqslSendTask) objects.get("legacy-generated")).getSpec().plan().getFirst();
         assertThat(EqslCardService.snapshotDigest(restoredPlan.qso(), restoredPlan.imageTemplate())).isEqualTo(legacyDigest);
         assertThat(worker.step("legacy-generated").block()).isTrue();
-        assertThat(store.item("legacy-generated", 1).block().getState()).isEqualTo(EqslSendItem.State.ACCEPTED);
-        var sent = store.attempt("legacy-generated", 1).block().getSpec().cardSnapshot();
-        assertThat(sent.requestDigest()).isEqualTo(legacyDigest);
-        assertThat(sent.png()).isEqualTo(original.png());
-        assertThat(json.writeValueAsString(sent.template())).isEqualTo(legacyTemplate);
-        assertThat(gateway.sent).isEqualTo(1);
+        assertThat(store.item("legacy-generated", 1).block().getState()).isEqualTo(EqslSendItem.State.GENERATED);
+        assertThat(cardObjects.get(cardId).getCurrentSnapshot().requestDigest()).isEqualTo(legacyDigest);
+        assertThat(cardObjects.get(cardId).getCurrentSnapshot().png()).isEqualTo(original.png());
+        assertThat(store.attempt("legacy-generated", 1).block()).isNull();
+        assertThat(gateway.sent).isZero();
     }
 }

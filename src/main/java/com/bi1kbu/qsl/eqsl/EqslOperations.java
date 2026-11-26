@@ -30,7 +30,7 @@ public class EqslOperations {
             synchronized (this) { previous = tail; tail = finished.asMono(); }
             return previous.then(Mono.defer(() -> !indexesReady || indexUncertain
                     ? Mono.error(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                        "电子卡索引尚未就绪或写入结果待核对，请等待初始化或重启 Halo 后重试原请求"))
+                        "电子卡暂不可用，请稍后重试。如果持续失败，请联系管理员重启 Halo"))
                     : operation.get()))
                 .doFinally(signal -> finished.tryEmitEmpty()).cache();
         }));
@@ -44,7 +44,7 @@ public class EqslOperations {
             // Halo changes the in-memory index before DB commit; an unknown result fences later decisions.
             indexUncertain = true;
             return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                "电子卡写入结果待核对，已暂停索引操作；请重启 Halo 重建索引后重试原请求", error);
+                "电子卡的保存结果待确认。请联系管理员重启 Halo，再核对原卡片或任务后继续", error);
         });
     }
 }

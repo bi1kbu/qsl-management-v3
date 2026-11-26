@@ -17,6 +17,8 @@ import {
 import { useTimeDisplay } from '../use-time-display'
 import { useListExpansion } from '../use-list-expansion'
 import ExpandButton from './ExpandButton.vue'
+import TableSortHeader from './TableSortHeader.vue'
+import type { OrderDirection } from '../table-order'
 
 const props = defineProps<{
   items: CardRecord[]
@@ -24,7 +26,10 @@ const props = defineProps<{
   pending?: boolean
   deleted?: boolean
   detailRoute?: string
+  sortable?: boolean
+  idOrder?: OrderDirection
 }>()
+const emit = defineEmits<{ sort: [order: OrderDirection] }>()
 const slots = defineSlots<{ expanded?: (props: { card: CardRecord }) => unknown }>()
 const { timeZone } = useTimeDisplay()
 const route = useRoute()
@@ -46,7 +51,13 @@ function clickRow(event: MouseEvent, cardId: string) {
           <th>对方呼号</th>
           <th>通联 / 交换</th>
           <th>办理状态</th>
-          <th>卡片编号 / 卡款</th>
+          <TableSortHeader
+            v-if="sortable"
+            label="卡片编号 / 卡款"
+            :direction="idOrder"
+            @sort="emit('sort', $event)"
+          />
+          <th v-else>卡片编号 / 卡款</th>
         </tr>
       </thead>
       <tbody>

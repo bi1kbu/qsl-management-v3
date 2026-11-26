@@ -311,7 +311,7 @@ async function continueDecision() {
           :closable="false"
           type="warning"
           title="关联通联已软删除"
-          description="保留来源关联；本轮只能跳过这条导入记录。"
+          description="这条来源记录已关联一条被软删除的通联。请跳过这条导入记录。"
         />
         <p v-if="review.deletedQso" class="qsl-mt-2 qsl-text-sm">
           已删除通联 {{ review.deletedQso.qsoId }} · {{ review.deletedQso.stationCallsign }} ↔
@@ -477,7 +477,7 @@ async function continueDecision() {
           >
             <p>
               <strong>{{ label(diff.field) }}</strong> ·
-              {{ diff.kind === 'FILL' ? '已有空值，将补入' : '已有值与导入值冲突' }}
+              {{ diff.kind === 'FILL' ? '原记录未填写，将补入' : '已有值与导入值冲突' }}
             </p>
             <p>已有：{{ diff.before ?? '空' }} · 导入：{{ diff.incoming ?? '空' }}</p>
             <div v-if="diff.kind === 'CONFLICT'" class="qsl-mt-2 qsl-flex qsl-gap-4">

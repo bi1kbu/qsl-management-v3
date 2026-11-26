@@ -133,7 +133,7 @@ async function unlink(link: ReceivedLinkView) {
       type="warning"
       :closable="false"
       title="原解除请求已保留"
-      description="版本和原因已冻结。恢复后请重试原请求，核对实际结果。"
+      description="已保留填写的解除原因。恢复操作后，请先核对原解除结果。"
     />
     <template v-if="links.data.value">
       <p v-if="!current" class="qsl-mb-3 qsl-text-sm qsl-text-gray-600">当前未关联我方卡片。</p>

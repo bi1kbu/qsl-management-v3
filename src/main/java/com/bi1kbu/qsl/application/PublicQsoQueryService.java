@@ -4,6 +4,8 @@ import static run.halo.app.extension.index.query.Queries.equal;
 import static run.halo.app.extension.index.query.Queries.in;
 
 import com.bi1kbu.qsl.api.InputText;
+import com.bi1kbu.qsl.api.TableOrder;
+import org.springframework.data.domain.Sort;
 import com.bi1kbu.qsl.card.Card;
 import com.bi1kbu.qsl.card.CardDesign;
 import com.bi1kbu.qsl.card.CardDesignOrdering;
@@ -15,7 +17,6 @@ import com.bi1kbu.qsl.qso.QsoQuery;
 import java.util.HashSet;
 import java.util.List;
 import java.util.stream.Collectors;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
@@ -49,6 +50,10 @@ public class PublicQsoQueryService {
     }
 
     public Mono<PublicModels.Qsos> query(String callsignId, String call, int page, int size) {
+        return query(callsignId, call, page, size, null);
+    }
+
+    public Mono<PublicModels.Qsos> query(String callsignId, String call, int page, int size, String order) {
         return operations.run(() -> {
             String scope = InputText.required(callsignId, "实例编号", 128);
             String exactCall = QsoQuery.key(InputText.required(call, "对方完整呼号", 64));
@@ -56,7 +61,7 @@ public class PublicQsoQueryService {
             return settings.openWithinOperation(scope, ApplicationSettingsService.Kind.QSL).then(qsos.run(() ->
                 client.listBy(Qso.class, ListOptions.builder().andQuery(equal("spec.callsignId", scope))
                         .andQuery(equal("call", exactCall)).andQuery(equal("deleted", "false")).build(),
-                    PageRequestImpl.of(page, size, Sort.by(Sort.Order.desc("occurredAt"), Sort.Order.asc("metadata.name"))))
+                    PageRequestImpl.of(page, size, TableOrder.by("occurredAt", TableOrder.direction(order))))
                     .switchIfEmpty(Mono.error(unavailable("通联查询未返回结果")))
                     .flatMap(result -> page(scope, exactCall, result.getItems())
                         .map(items -> new PublicModels.Qsos(items, page, size, result.getTotal())))));
@@ -69,7 +74,7 @@ public class PublicQsoQueryService {
         for (var qso : values) {
             if (!scope.equals(qso.getSpec().callsignId()) || qso.getDeleted()
                 || !call.equals(QsoQuery.key(qso.getSpec().fields().call()))
-                || !ids.add(qso.getMetadata().getName())) { return Mono.error(unavailable("通联查询索引异常")); }
+                || !ids.add(qso.getMetadata().getName())) { return Mono.error(unavailable("暂时无法查询通联，请稍后重试")); }
         }
         var keys = ids.stream().map(id -> CardApplication.qsoKey(scope, id)).collect(Collectors.toSet());
         var occupied = client.listAll(Card.class, ListOptions.builder().andQuery(equal("spec.callsignId", scope))
@@ -77,7 +82,7 @@ public class PublicQsoQueryService {
             .collect(HashSet<String>::new, (found, card) -> {
                 var current = card.currentQsoIds();
                 if (!scope.equals(card.getSpec().callsignId()) || current.stream().noneMatch(ids::contains)) {
-                    throw unavailable("卡片占用索引异常");
+                    throw unavailable("暂时无法核对通联的发卡情况，请稍后重试");
                 }
                 current.stream().filter(ids::contains).forEach(found::add);
             });
@@ -87,7 +92,7 @@ public class PublicQsoQueryService {
             .collect(HashSet<String>::new, (found, application) -> {
                 var current = application.currentRequestKeys();
                 if (!scope.equals(application.getSpec().callsignId()) || current.stream().noneMatch(keys::contains)) {
-                    throw unavailable("申请占用索引异常");
+                    throw unavailable("暂时无法核对通联的申请情况，请稍后重试");
                 }
                 current.stream().filter(keys::contains).forEach(found::add);
             });
@@ -127,7 +132,7 @@ public class PublicQsoQueryService {
                         var spec = design.getSpec();
                         if (!scope.equals(spec.callsignId()) || spec.isDeleted() || !spec.isEnabled()
                             || design.getPendingAudit() != null || !spec.usages().allows(usage)) {
-                            return Mono.error(unavailable("卡款查询索引异常"));
+                            return Mono.error(unavailable("暂时无法查询可选卡款，请稍后重试"));
                         }
                     }
                     return ordering.sort(values, scope);

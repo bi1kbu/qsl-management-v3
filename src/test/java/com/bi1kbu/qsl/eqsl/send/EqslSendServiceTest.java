@@ -40,20 +40,22 @@ class EqslSendServiceTest extends EqslSendFixture {
     }
 
     @Test void prepareFreezesContentsAndReplaysWithoutReadingChangedSources() {
-        var command = create(); var created = service.create(actor, "scope", command).block();
+        var command = build(); var created = service.prepareBuild(actor, "scope", command).block();
         assertThat(created.state()).isEqualTo(EqslSendTask.State.DRAFT);
         when(sources.read(any(), anyString(), anyString())).thenReturn(Mono.error(new IllegalStateException("source changed")));
-        assertThat(service.create(actor, "scope", command).block()).isEqualTo(created);
+        assertThat(service.prepareBuild(actor, "scope", command).block()).isEqualTo(created);
         var item = service.items(actor, "scope", created.taskId(), 1, 20).block().items().getFirst();
-        assertThat(item.qso().stationCallsign()).isEqualTo("BI1KBU/P"); assertThat(item.subject()).isEqualTo("通联确认");
-        assertThat(item.recipientAddress()).isEqualTo("recipient@example.com");
-        assertThatThrownBy(() -> service.create(actor, "scope", new EqslSendModels.Create(command.requestId(), command.imageTemplateId(), command.mailTemplateId(),
-            List.of(new EqslSendModels.Selection("qso-1", "changed@example.com")))).block()).isInstanceOf(ResponseStatusException.class);
+        assertThat(item.qso().stationCallsign()).isEqualTo("BI1KBU/P");
+        assertThat(item.subject()).isNull();
+        assertThat(item.recipientAddress()).isNull();
+        verify(mail, never()).snapshot(any(), anyString(), anyString());
+        assertThatThrownBy(() -> service.prepareBuild(actor, "scope", new EqslSendModels.Build(command.requestId(),
+            command.imageTemplateId(), List.of("another-qso"))).block()).isInstanceOf(ResponseStatusException.class);
         assertThat(events).hasSize(1); verify(lifecycle, never()).launch(anyString());
     }
 
     @Test void readOnlyCardAccessCannotReadPrivateTaskContentThroughOtherEndpoints() {
-        var draft = service.create(actor, "scope", create()).block();
+        var draft = service.prepareBuild(actor, "scope", build()).block();
         when(client.listBy(eq(EqslSendTask.class), any(ListOptions.class), any(PageRequest.class)))
             .thenReturn(Mono.defer(() -> Mono.error(new AssertionError("无操作权限时不应订阅任务存储查询"))));
         when(callsigns.requireCardContinuation(actor, "scope"))
@@ -71,16 +73,16 @@ class EqslSendServiceTest extends EqslSendFixture {
     }
 
     @Test void prepareAuditFailureReplaysOriginalCommandAndDoesNotCreateSecondTask() {
-        var command = create(); auditFails = true;
-        assertThatThrownBy(() -> service.create(actor, "scope", command).block()).isInstanceOf(ResponseStatusException.class);
+        var command = build(); auditFails = true;
+        assertThatThrownBy(() -> service.prepareBuild(actor, "scope", command).block()).isInstanceOf(ResponseStatusException.class);
         assertThat(objects.values().stream().filter(EqslSendTask.class::isInstance)).hasSize(1);
-        auditFails = false; var replay = service.create(actor, "scope", command).block();
+        auditFails = false; var replay = service.prepareBuild(actor, "scope", command).block();
         assertThat(replay.auditPending()).isFalse(); assertThat(events).hasSize(1);
         assertThat(objects.values().stream().filter(EqslSendTask.class::isInstance)).hasSize(1);
     }
 
     @Test void firstConfirmerBecomesRunnerAndChangedQsoIsSkippedBeforeLaunch() {
-        var draft = service.create(actor, "scope", create()).block();
+        var draft = service.prepareBuild(actor, "scope", build()).block();
         when(sources.verifyAndCommit(any(), anyString(), any(EqslCard.QsoSnapshot.class), any(Supplier.class)))
             .thenReturn(Mono.error(new EqslQsoSource.SourceChanged("通联已改变")));
         var confirmer = new Actor("bob", false, false, true);
@@ -93,7 +95,7 @@ class EqslSendServiceTest extends EqslSendFixture {
     }
 
     @Test void finalConfirmRechecksNewCardPermissionAfterSourceValidation() {
-        var draft = service.create(actor, "scope", create()).block();
+        var draft = service.prepareBuild(actor, "scope", build()).block();
         when(sources.verifyAndCommit(any(), anyString(), any(EqslCard.QsoSnapshot.class), any(Supplier.class)))
             .thenAnswer(call -> { blocked = true; return Mono.just(true); });
         assertThatThrownBy(() -> service.confirm(actor, "scope", draft.taskId(), version(draft)).block()).isInstanceOf(ResponseStatusException.class);
@@ -102,8 +104,8 @@ class EqslSendServiceTest extends EqslSendFixture {
     }
 
     @Test void concurrentDraftWhoseQsoNowHasCardIsSkippedWithoutCreatingOrSendingAgain() {
-        var first = service.create(actor, "scope", create()).block();
-        var second = service.create(actor, "scope", create()).block();
+        var first = service.prepareBuild(actor, "scope", build()).block();
+        var second = service.prepareBuild(actor, "scope", build()).block();
         assertThat(first.taskId()).isNotEqualTo(second.taskId());
         when(cards.requireNoCurrent("scope", "qso-1")).thenReturn(Mono.error(new EqslCardService.CurrentCardExists()));
         service.confirm(actor, "scope", second.taskId(), version(second)).block();
@@ -115,7 +117,7 @@ class EqslSendServiceTest extends EqslSendFixture {
     }
 
     @Test void staleVersionAndMissingRevisionCannotConfirmOrPause() {
-        var draft = service.create(actor, "scope", create()).block();
+        var draft = service.prepareBuild(actor, "scope", build()).block();
         assertThatThrownBy(() -> service.confirm(actor, "scope", draft.taskId(), new EqslSendModels.Version(draft.version() - 1, draft.businessRevision())).block())
             .isInstanceOf(ResponseStatusException.class);
         assertThatThrownBy(() -> service.confirm(actor, "scope", draft.taskId(), new EqslSendModels.Version(draft.version(), null)).block())
@@ -124,7 +126,7 @@ class EqslSendServiceTest extends EqslSendFixture {
     }
 
     @Test void crossInstanceAndRevokedReadsCannotExposeRecipientOrPreview() {
-        var draft = service.create(actor, "scope", create()).block();
+        var draft = service.prepareBuild(actor, "scope", build()).block();
         assertThatThrownBy(() -> service.items(actor, "different-scope", draft.taskId(), 1, 20).block()).isInstanceOf(ResponseStatusException.class);
         revoked = true;
         assertThatThrownBy(() -> service.preview(actor, "scope", draft.taskId(), 1).block()).isInstanceOf(ResponseStatusException.class);
@@ -152,6 +154,25 @@ class EqslSendServiceTest extends EqslSendFixture {
         assertThat(service.preview(actor, "scope", draft.taskId(), 1).block()).containsExactly(1, 2, 3);
         verify(sources, never()).read(any(), anyString(), anyString());
         verify(templates, never()).renderSnapshot(any(), any());
+    }
+
+    @Test void batchSendPreparesOnlyExistingCardSnapshotsAndTheirMail() {
+        var first = card("made-first", "qso-1");
+        var second = card("made-second", "qso-2");
+        var input = new EqslSendModels.Send(UUID.randomUUID().toString(), mailTemplate.templateId(), List.of(
+            new EqslSendModels.CardSelection("made-first", 1L, first.getBusinessRevision(), "first@example.com", false),
+            new EqslSendModels.CardSelection("made-second", 1L, second.getBusinessRevision(), "second@example.com", false)));
+        var draft = service.prepareSend(actor, "scope", input).block();
+        assertThat(draft.kind()).isEqualTo(EqslSendTask.Kind.SEND);
+        assertThat(draft.counts().total()).isEqualTo(2);
+        var planned = ((EqslSendTask) objects.get(draft.taskId())).getSpec().plan();
+        assertThat(planned).extracting(EqslSendTask.Plan::existingSnapshot)
+            .containsExactly(first.getCurrentSnapshot(), second.getCurrentSnapshot());
+        assertThat(service.prepareSend(actor, "scope", input).block()).isEqualTo(draft);
+        assertThat(service.preview(actor, "scope", draft.taskId(), 2).block()).containsExactly(1, 2, 3);
+        verify(images).read(second.getCurrentSnapshot().png());
+        verify(templates, never()).renderSnapshot(any(), any());
+        verify(sources, never()).read(any(), anyString(), anyString());
     }
 
     @Test void confirmRechecksUnknownRiskEvenForAnOlderResendDraft() {
@@ -188,11 +209,11 @@ class EqslSendServiceTest extends EqslSendFixture {
     }
 
     @Test void preparingMoreThanOneHundredOrDuplicateQsosFailsBeforeAnyWrite() {
-        var over = java.util.stream.IntStream.range(0, 101).mapToObj(n -> new EqslSendModels.Selection("qso-" + n, "a@example.com")).toList();
-        assertThatThrownBy(() -> service.create(actor, "scope", new EqslSendModels.Create(UUID.randomUUID().toString(), "image", "mail", over)).block())
+        var over = java.util.stream.IntStream.range(0, 101).mapToObj(n -> "qso-" + n).toList();
+        assertThatThrownBy(() -> service.prepareBuild(actor, "scope", new EqslSendModels.Build(UUID.randomUUID().toString(), "image", over)).block())
             .isInstanceOf(ResponseStatusException.class);
-        assertThatThrownBy(() -> service.create(actor, "scope", new EqslSendModels.Create(UUID.randomUUID().toString(), "image", "mail",
-            List.of(new EqslSendModels.Selection("same", "a@example.com"), new EqslSendModels.Selection("same", "b@example.com")))).block())
+        assertThatThrownBy(() -> service.prepareBuild(actor, "scope", new EqslSendModels.Build(UUID.randomUUID().toString(), "image",
+            List.of("same", "same"))).block())
             .isInstanceOf(ResponseStatusException.class);
         assertThat(objects.values().stream().filter(EqslSendTask.class::isInstance)).isEmpty();
     }
@@ -207,9 +228,8 @@ class EqslSendServiceTest extends EqslSendFixture {
         assertThat(EqslSendService.validateRecipient("  Radio.Operator+QSL@Example.com  ")).isEqualTo("Radio.Operator+QSL@Example.com");
     }
 
-    private EqslSendModels.Create create() {
-        return new EqslSendModels.Create(UUID.randomUUID().toString(), template.templateId(), mailTemplate.templateId(),
-            List.of(new EqslSendModels.Selection("qso-1", "recipient@example.com")));
+    private EqslSendModels.Build build() {
+        return new EqslSendModels.Build(UUID.randomUUID().toString(), template.templateId(), List.of("qso-1"));
     }
     private static EqslSendModels.Version version(EqslSendModels.TaskView value) { return new EqslSendModels.Version(value.version(), value.businessRevision()); }
 }

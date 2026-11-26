@@ -2,6 +2,7 @@ package com.bi1kbu.qsl.eqsl.render;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.Alignment;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.BackgroundFit;
@@ -10,6 +11,8 @@ import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.TextBoxException;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.VerticalAlignment;
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.font.FontRenderContext;
+import java.awt.font.TextLayout;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.util.Arrays;
@@ -22,10 +25,12 @@ class EqslFontsTest {
     private static final EqslFonts FONTS = new EqslFonts();
 
     @Test
-    void exposesTwoStableBundledFamiliesWithChineseAndLatinCoverage() {
+    void exposesStableBundledFamiliesWithChineseAndLatinCoverage() {
         assertThat(FONTS.options()).containsExactly(
             new EqslFonts.Option("noto-sans-sc", "Noto 中文黑体", "Noto Sans SC"),
-            new EqslFonts.Option("noto-serif-sc", "Noto 中文宋体", "Noto Serif SC"));
+            new EqslFonts.Option("noto-serif-sc", "Noto 中文宋体", "Noto Serif SC"),
+            new EqslFonts.Option("noto-sans-mono-cjk-sc", "Noto 中文等宽黑体", "Noto Sans Mono CJK SC"),
+            new EqslFonts.Option("harmonyos-sans-sc", "HarmonyOS Sans SC（鸿蒙黑体）", "HarmonyOS Sans SC"));
         for (var option : FONTS.options()) {
             var font = FONTS.font(option.id());
             assertThat(font.getFamily(Locale.ROOT)).isEqualTo(option.family());
@@ -37,7 +42,7 @@ class EqslFontsTest {
     }
 
     @Test
-    void rendersChineseAndEnglishWithBothFontsAndDerivedStyles() throws Exception {
+    void rendersChineseAndEnglishWithEveryFontAndDerivedStyles() throws Exception {
         var background = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);
         background.setRGB(0, 0, Color.WHITE.getRGB());
         var renderer = new EqslPngRenderer();
@@ -54,6 +59,34 @@ class EqslFontsTest {
                 assertThat(FONTS.font(option.id()).getStyle()).isEqualTo(Font.PLAIN);
                 assertThat(FONTS.font(option.id()).getSize2D()).isEqualTo(1);
             }
+        }
+    }
+
+    @Test
+    void monoFontAlignsAllPrintableAsciiAndUsesTwoCellsForChinese() {
+        var font = FONTS.font("noto-sans-mono-cjk-sc").deriveFont(32f);
+        var context = new FontRenderContext(null, true, true);
+        float cellWidth = new TextLayout("0", font, context).getAdvance();
+        for (char character = ' '; character <= '~'; character++) {
+            assertThat(new TextLayout(String.valueOf(character), font, context).getAdvance())
+                .as("ASCII U+%04X", (int) character).isCloseTo(cellWidth, within(0.01f));
+        }
+        for (char character : "中文通联".toCharArray()) {
+            assertThat(new TextLayout(String.valueOf(character), font, context).getAdvance())
+                .as("Chinese character %s", character).isCloseTo(cellWidth * 2, within(0.01f));
+        }
+    }
+
+    @Test
+    void harmonyOsUsesDefaultProportionalLettersAndAlignedDigits() {
+        var font = FONTS.font("harmonyos-sans-sc").deriveFont(32f);
+        var context = new FontRenderContext(null, true, true);
+        assertThat(new TextLayout("i", font, context).getAdvance())
+            .isLessThan(new TextLayout("W", font, context).getAdvance());
+        float digitWidth = new TextLayout("0", font, context).getAdvance();
+        for (char digit = '1'; digit <= '9'; digit++) {
+            assertThat(new TextLayout(String.valueOf(digit), font, context).getAdvance())
+                .as("Digit %s", digit).isCloseTo(digitWidth, within(0.01f));
         }
     }
 

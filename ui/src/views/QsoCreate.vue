@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import TableSortHeader from '../components/TableSortHeader.vue'
+import { useTableSort } from '../table-order'
 import { VAlert, VButton, VModal } from '@halo-dev/components'
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -38,6 +40,7 @@ const body = () => {
 const initialBody = ref(body())
 const dirty = computed(() => body() !== initialBody.value)
 const pendingDefaults = ref<ActivityDefaultChange[]>([])
+const defaultsOrder = useTableSort(() => pendingDefaults.value, { field: (change) => change.field })
 const busy = computed(
   () => saving.value || activityRequest.loading.value || pendingDefaults.value.length > 0,
 )
@@ -270,13 +273,17 @@ async function save() {
           <table class="qsl-data-table">
             <thead>
               <tr>
-                <th>字段</th>
+                <TableSortHeader
+                  label="字段"
+                  :direction="defaultsOrder.direction('field')"
+                  @sort="defaultsOrder.sort('field', $event)"
+                />
                 <th>当前输入</th>
                 <th>活动默认值</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="change in pendingDefaults" :key="change.field">
+              <tr v-for="change in defaultsOrder.rows.value" :key="change.field">
                 <td>{{ change.label }}</td>
                 <td class="qsl-break-words">{{ change.before }}</td>
                 <td class="qsl-break-words">{{ change.after }}</td>

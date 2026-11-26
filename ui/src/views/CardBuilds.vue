@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import TableSortHeader from '../components/TableSortHeader.vue'
+import { sortRowsBy, type OrderDirection } from '../table-order'
 import { Dialog, Toast, VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -19,6 +21,13 @@ const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const route = useRoute()
 const router = useRouter()
 const { timeZone } = useTimeDisplay()
+const order = ref<OrderDirection>('DESC')
+const callOrder = ref<OrderDirection>()
+function sortRows(next: OrderDirection) {
+  order.value = next
+  if (page.value !== 1) page.value = 1
+  else void load()
+}
 const taskId = computed(() => (typeof route.params.taskId === 'string' ? route.params.taskId : ''))
 const page = ref(1)
 const busy = ref(false)
@@ -61,7 +70,7 @@ async function load() {
   const callsignId = props.instance.callsignId
   const id = taskId.value
   if (!id) {
-    await listRequest.run(() => cardBuildApi.list(callsignId, page.value))
+    await listRequest.run(() => cardBuildApi.list(callsignId, page.value, 20, order.value))
     return
   }
   const result = await detailRequest.run(async () => {
@@ -219,7 +228,7 @@ async function retryCompletedAudit() {
           <table class="qsl-data-table qsl-min-w-[760px]">
             <thead>
               <tr>
-                <th scope="col">创建时间</th>
+                <TableSortHeader label="创建时间" :direction="order" @sort="sortRows" />
                 <th scope="col">卡款</th>
                 <th scope="col">状态</th>
                 <th scope="col">计划卡数</th>
@@ -375,14 +384,21 @@ async function retryCompletedAudit() {
                 <thead>
                   <tr>
                     <th scope="col">我方完整呼号</th>
-                    <th scope="col">对方完整呼号</th>
+                    <TableSortHeader
+                      label="对方完整呼号"
+                      :direction="callOrder"
+                      @sort="callOrder = $event"
+                    />
                     <th scope="col">通联时间</th>
                     <th scope="col">模式 / 波段</th>
                     <th scope="col"></th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="qso in item.qsos" :key="qso.qsoId">
+                  <tr
+                    v-for="qso in sortRowsBy(item.qsos, (record) => record.call, callOrder)"
+                    :key="qso.qsoId"
+                  >
                     <td>
                       {{ qso.stationCallsign || '未填写' }}
                     </td>

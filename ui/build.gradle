@@ -17,6 +17,10 @@ tasks.register('pnpmBuild', com.github.gradle.node.pnpm.task.PnpmTask) {
     args = ['build']
     inputs.dir('src')
     inputs.file('../docs/operations/workflow-manual.md')
+    inputs.file('../docs/operations/open-source-licenses.md')
+    inputs.files('../src/main/resources/eqsl/fonts/OFL-NotoSansSC.txt',
+        '../src/main/resources/eqsl/fonts/LICENSE-HarmonyOS-Sans.txt',
+        '../src/main/resources/licenses/THIRD-PARTY-NOTICES.txt')
     inputs.files('package.json', 'pnpm-lock.yaml', 'rsbuild.config.ts', 'tsconfig.json', 'env.d.ts',
         'tailwind.config.ts', 'postcss.config.js')
     outputs.dir(layout.buildDirectory.dir('dist'))

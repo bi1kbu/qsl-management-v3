@@ -57,8 +57,8 @@ export function qsoFilterParams(filters: QsoFilters) {
   }
 }
 
-export function qsoRequest(filters: QsoFilters, page: number) {
-  return { ...qsoFilterParams(filters), page, size: 20 }
+export function qsoRequest(filters: QsoFilters, page: number, order?: QsoOrder) {
+  return { ...qsoFilterParams(filters), ...order, page, size: 20 }
 }
 
 export function qsoRouteQuery(
@@ -80,4 +80,21 @@ export function qsoRouteQuery(
     qsoKeyword: filters.keyword || undefined,
     qsoDeleted: filters.deleted ? 'true' : undefined,
   }
+}
+import { orderDirection, type OrderDirection } from './table-order'
+
+export type QsoSortColumn = 'TIME' | 'STATION' | 'CALL' | 'MODE' | 'BAND'
+export interface QsoOrder {
+  sortBy: QsoSortColumn
+  order: OrderDirection
+}
+export const defaultQsoOrder: QsoOrder = { sortBy: 'TIME', order: 'DESC' }
+
+export function qsoOrderFromQuery(query: Record<string, unknown>): QsoOrder {
+  const column = query.sortBy
+  const sortBy =
+    column === 'STATION' || column === 'CALL' || column === 'MODE' || column === 'BAND'
+      ? column
+      : 'TIME'
+  return { sortBy, order: orderDirection(query.order) ?? 'DESC' }
 }

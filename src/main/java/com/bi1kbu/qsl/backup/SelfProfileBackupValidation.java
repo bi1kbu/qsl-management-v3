@@ -10,7 +10,9 @@ import com.bi1kbu.qsl.reference.ReferenceText;
 import com.bi1kbu.qsl.reference.SelfProfileSettings;
 import com.bi1kbu.qsl.reference.SharedProfile;
 import com.bi1kbu.qsl.security.SelfProfileAccounts.Account;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -25,6 +27,7 @@ final class SelfProfileBackupValidation {
     private final Map<String, RegistrationInvitation> invitations = new HashMap<>();
     private final Map<String, InvitationRegistration> registrations = new HashMap<>();
     private final Map<String, String> activeSubjects = new HashMap<>();
+    private final Map<String, String> reservedCallsigns = new HashMap<>();
     private final Map<String, String> digests = new HashMap<>();
 
     void accept(Extension value) {
@@ -67,7 +70,10 @@ final class SelfProfileBackupValidation {
             require(text(invitation.getBusinessRevision()), "邀请码缺少业务修订标识");
             require(digests.putIfAbsent(spec.tokenDigest(), id) == null, "备份中邀请码摘要重复");
             require((invitation.getUsedAt() == null) == (invitation.getUsedBy() == null), "邀请码使用事实不完整");
-            if (invitation.getUsedAt() != null) { require(text(invitation.getUsedBy()) && text(invitation.getRegistrationId()), "已使用邀请码缺少注册关联"); }
+            int used = invitation.usedCount();
+            require(spec.useLimit() > 0 && used >= 0 && used <= spec.useLimit(), "邀请码使用次数无效");
+            require(used == 0 ? invitation.getUsedAt() == null : invitation.getUsedAt() != null && text(invitation.getUsedBy()),
+                "邀请码使用次数与登记事实不一致");
             limited(invitation.getRevokedReason(), 2000); audit(invitation.getPendingAudit(), "RegistrationInvitation", id);
             invitations.put(id, invitation);
         }
@@ -75,6 +81,13 @@ final class SelfProfileBackupValidation {
             var spec = registration.getSpec();
             require(spec != null && text(spec.invitationId()) && text(spec.username()) && spec.startedAt() != null && registration.getState() != null, "邀请注册命令不完整");
             requestId(spec.requestId()); digest(spec.inputDigest()); limited(registration.getReason(), 2000);
+            if (spec.callsign() != null) { subject(spec.callsign()); }
+            if (registration.reservedCallsign() != null) {
+                require(reservedCallsigns.putIfAbsent(spec.callsign(), id) == null, "备份中存在同呼号的多个未完成邀请注册");
+            }
+            if (registration.getState() == InvitationRegistration.State.CLAIM_PENDING) {
+                require(spec.callsign() != null && registration.getUserCreatedAt() != null, "邀请注册待认领记录缺少账号身份或呼号");
+            }
             if (registration.getState() == InvitationRegistration.State.COMPLETED) {
                 require(registration.getCompletedAt() != null && registration.getUserCreatedAt() != null, "邀请注册完成记录缺少账号身份或完成时间");
             }
@@ -107,22 +120,41 @@ final class SelfProfileBackupValidation {
             var profile = profiles.get(claim.getProfileId());
             require(profile != null && profile.getSpec() != null && Objects.equals(profile.getSpec().subject(), claim.getSpec().subject()), "认领关联档案缺失或主体不一致");
         }
+        var completedUses = new HashMap<String, List<InvitationRegistration>>();
         for (var registration : registrations.values()) {
             var invitation = invitations.get(registration.getSpec().invitationId());
             require(invitation != null, "邀请注册命令缺少原邀请码记录");
             if (registration.getState() == InvitationRegistration.State.COMPLETED) {
-                require(registration.getMetadata().getName().equals(invitation.getRegistrationId()), "已完成注册与邀请码关联不一致");
+                // Legacy single-use codes held the completed registration in the same field as a reservation.
+                boolean stillReserved = registration.getMetadata().getName().equals(invitation.getRegistrationId())
+                    && !legacyUse(invitation);
+                if (!stillReserved) {
+                    completedUses.computeIfAbsent(registration.getSpec().invitationId(), ignored -> new ArrayList<>()).add(registration);
+                }
             }
         }
         for (var invitation : invitations.values()) {
-            if (invitation.getRegistrationId() == null) { continue; }
-            var registration = registrations.get(invitation.getRegistrationId());
-            require(registration != null && invitation.getMetadata().getName().equals(registration.getSpec().invitationId()), "邀请码注册关联缺失或相互不一致");
+            String id = invitation.getMetadata().getName();
+            if (invitation.getRegistrationId() != null || legacyUse(invitation)) {
+                var reserved = registrations.get(invitation.getRegistrationId());
+                require(reserved != null && id.equals(reserved.getSpec().invitationId()), "邀请码注册关联缺失或相互不一致");
+                if (legacyUse(invitation)) {
+                    require(reserved.getState() == InvitationRegistration.State.COMPLETED && matchesUse(invitation, reserved),
+                        "邀请码担保历史与注册结果不一致");
+                }
+            }
+            var uses = completedUses.getOrDefault(id, List.of());
+            require(invitation.usedCount() == uses.size(), "邀请码使用次数与已计入的注册结果不一致");
             if (invitation.getUsedAt() != null) {
-                require(registration.getState() == InvitationRegistration.State.COMPLETED
-                    && invitation.getUsedBy().equals(registration.getSpec().username()) && invitation.getUsedAt().equals(registration.getCompletedAt()), "邀请码担保历史与注册结果不一致");
+                require(uses.stream().anyMatch(registration -> matchesUse(invitation, registration)), "邀请码担保历史与注册结果不一致");
             }
         }
+    }
+    private static boolean legacyUse(RegistrationInvitation invitation) {
+        return invitation.getCompletedUses() == null && invitation.getUsedAt() != null;
+    }
+    private static boolean matchesUse(RegistrationInvitation invitation, InvitationRegistration registration) {
+        return invitation.getUsedBy().equals(registration.getSpec().username()) && invitation.getUsedAt().equals(registration.getCompletedAt());
     }
     private static void subject(String value) {
         try { require(text(value) && value.equals(CallsignSubject.resolve(value, value)), "认领呼号主体无效"); }

@@ -89,7 +89,7 @@ export async function exportFailure(error: unknown): Promise<RequestFailure> {
           if (typeof value === 'string' && value) message = value
         }
       } catch {
-        message = '服务端返回无法解析的错误响应。'
+        message = '无法完成导出，请稍后重试。'
       }
     }
     if (status === 401 || status === 403)
@@ -127,7 +127,7 @@ export const exportApi = {
       const message =
         body && typeof body === 'object' && 'message' in body
           ? String((body as { message: unknown }).message)
-          : '服务端未返回导出文件。'
+          : '导出文件未能下载，请重新导出。'
       throw new Error(message)
     }
     return {

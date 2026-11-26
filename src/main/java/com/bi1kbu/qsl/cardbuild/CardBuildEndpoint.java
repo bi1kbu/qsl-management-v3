@@ -34,7 +34,7 @@ public class CardBuildEndpoint implements CustomEndpoint {
         return RouterFunctions.route()
             .GET(path, request -> access.currentActor().flatMap(actor -> service.list(actor,
                 request.pathVariable("callsignId"), integer(request, "page", 1),
-                integer(request, "size", 20))).flatMap(CardBuildEndpoint::json))
+                integer(request, "size", 20), request.queryParam("order").orElse(null))).flatMap(CardBuildEndpoint::json))
             .POST(path, request -> access.currentActor().flatMap(actor ->
                 body(request, CardBuildModels.Create.class).flatMap(input -> service.create(actor,
                     request.pathVariable("callsignId"), input))).flatMap(CardBuildEndpoint::json))

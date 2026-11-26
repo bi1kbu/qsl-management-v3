@@ -10,6 +10,7 @@ import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.backup.QslMaintenance;
+import com.bi1kbu.qsl.invitation.InvitationRegistration;
 import com.bi1kbu.qsl.security.AccessControl;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import com.bi1kbu.qsl.security.SelfProfileAccounts;
@@ -38,11 +39,11 @@ class ProfileClaimFixture {
     final AccessControl access = mock(AccessControl.class);
     final SelfProfileAccounts accounts = new SelfProfileAccounts(client);
     final ProfileClaimLifecycle lifecycle = new ProfileClaimLifecycle(client, operations, writer,
-        new com.bi1kbu.qsl.invitation.InvitationRevocation(client, operations, writer));
+        new com.bi1kbu.qsl.invitation.InvitationRevocation(client, operations, writer), access);
     final SharedProfileService profiles = new SharedProfileService(client, operations, audit, access, mock(EquipmentService.class), lifecycle);
     final SelfProfileSettingsService settings = new SelfProfileSettingsService(client, operations, accounts, access, writer);
     final ProfileClaimService claims = new ProfileClaimService(client, operations, accounts, access, audit, profiles, settings, lifecycle);
-    final SelfProfileService self = new SelfProfileService(operations, claims, profiles, audit);
+    final SelfProfileService self = new SelfProfileService(operations, claims, profiles, audit, new PublicBureauDirectory(client, operations));
     final Map<String, AbstractExtension> objects = new HashMap<>();
     final Map<String, AuditEvent> events = new LinkedHashMap<>();
     final Account alice = new Account("alice", NOW);
@@ -72,6 +73,15 @@ class ProfileClaimFixture {
         }));
         when(client.create(any(AbstractExtension.class))).thenAnswer(call -> Mono.fromSupplier(() -> persist(call.getArgument(0), true)));
         when(client.update(any(AbstractExtension.class))).thenAnswer(call -> Mono.fromSupplier(() -> persist(call.getArgument(0), false)));
+        when(client.countBy(org.mockito.ArgumentMatchers.eq(InvitationRegistration.class), any(ListOptions.class))).thenAnswer(call ->
+            Mono.fromSupplier(() -> {
+                ListOptions options = call.getArgument(1);
+                return objects.values().stream().filter(InvitationRegistration.class::isInstance)
+                    .map(InvitationRegistration.class::cast).map(InvitationRegistration::reservedCallsign)
+                    .filter(java.util.Objects::nonNull)
+                    .filter(subject -> options.equals(ListOptions.builder().andQuery(equal("reservedCallsign", subject)).build()))
+                    .count();
+            }));
         when(client.listAll(any(Class.class), any(ListOptions.class), any(Sort.class))).thenAnswer(call -> Flux.defer(() -> {
             Class<?> type = call.getArgument(0); ListOptions options = call.getArgument(1);
             if (type == SharedProfile.class) {

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import TableSortHeader from '../components/TableSortHeader.vue'
+import { orderDirection, type OrderDirection } from '../table-order'
 import HeaderSearchField from '../components/HeaderSearchField.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
 import ListFilterBar from '../components/ListFilterBar.vue'
@@ -26,6 +28,17 @@ const page = computed(() => {
   const number = Number(route.query.page || 1)
   return Number.isSafeInteger(number) && number > 0 ? number : 1
 })
+type SortColumn = 'NUMBER' | 'CALL' | 'DATE'
+const sortBy = computed<SortColumn>(() =>
+  route.query.sortBy === 'CALL' || route.query.sortBy === 'DATE' ? route.query.sortBy : 'NUMBER',
+)
+const order = computed(() => orderDirection(route.query.order) ?? 'DESC')
+function direction(column: SortColumn) {
+  return sortBy.value === column ? order.value : undefined
+}
+function sortRows(column: SortColumn, next: OrderDirection) {
+  void router.push({ query: { ...route.query, sortBy: column, order: next, page: '1' } })
+}
 const deleted = computed(() => route.query.deleted === 'true')
 const denied = computed(() => deleted.value && !canReadDeletedReceived(props.instance))
 const filters = computed(() => receivedFiltersFromQuery(route.query))
@@ -58,10 +71,15 @@ const load = () => {
     return
   }
   return records.run(() =>
-    receivedApi.list(props.instance.callsignId, page.value, deleted.value, filters.value),
+    receivedApi.list(props.instance.callsignId, page.value, deleted.value, filters.value, {
+      sortBy: sortBy.value,
+      order: order.value,
+    }),
   )
 }
-watch([page, deleted, denied, filters, () => props.instance.callsignId], load, { immediate: true })
+watch([page, deleted, denied, filters, sortBy, order, () => props.instance.callsignId], load, {
+  immediate: true,
+})
 watch(records.failure, (value) => {
   if (value?.forbidden) emit('access-denied', value)
 })
@@ -76,6 +94,8 @@ async function applyFilters() {
   await router.push({
     query: {
       callsignId: props.instance.callsignId,
+      sortBy: sortBy.value,
+      order: order.value,
       ...receivedFiltersQuery(selected),
       ...(deleted.value ? { deleted: 'true' } : {}),
     },
@@ -180,9 +200,21 @@ async function clearFilters() {
         <table class="qsl-data-table qsl-min-w-[680px]">
           <thead>
             <tr>
-              <th>编号 / 类型</th>
-              <th>对方完整呼号</th>
-              <th>收到日期（UTC）</th>
+              <TableSortHeader
+                label="编号 / 类型"
+                :direction="direction('NUMBER')"
+                @sort="sortRows('NUMBER', $event)"
+              />
+              <TableSortHeader
+                label="对方完整呼号"
+                :direction="direction('CALL')"
+                @sort="sortRows('CALL', $event)"
+              />
+              <TableSortHeader
+                label="收到日期（UTC）"
+                :direction="direction('DATE')"
+                @sort="sortRows('DATE', $event)"
+              />
               <th>当前图片</th>
               <th>操作</th>
             </tr>

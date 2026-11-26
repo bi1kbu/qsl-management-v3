@@ -1,3 +1,4 @@
+import type { OrderDirection } from './table-order'
 import { axiosInstance } from '@halo-dev/api-client'
 import type { Card, Page } from './card-api'
 
@@ -56,10 +57,10 @@ const scope = (callsignId: string) =>
 const item = (callsignId: string, id: string) =>
   `${scope(callsignId)}/eyeball-exchanges/${encodeURIComponent(id)}`
 export const eyeballApi = {
-  async list(callsignId: string, page = 1, kind?: EyeballKind) {
+  async list(callsignId: string, page = 1, kind?: EyeballKind, idOrder?: OrderDirection) {
     return (
       await axiosInstance.get<Page<EyeballSummary>>(`${scope(callsignId)}/eyeball-exchanges`, {
-        params: { page, size: 20, ...(kind ? { kind } : {}) },
+        params: { page, size: 20, ...(kind ? { kind } : {}), idOrder },
       })
     ).data
   },

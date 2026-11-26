@@ -5,6 +5,7 @@ import static run.halo.app.extension.index.query.Queries.equal;
 import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.invitation.InvitationRegistration;
 import com.bi1kbu.qsl.qso.CallsignSubject;
 import com.bi1kbu.qsl.security.AccessControl;
 import com.bi1kbu.qsl.security.SelfProfileAccounts;
@@ -25,6 +26,7 @@ import run.halo.app.extension.ReactiveExtensionClient;
 
 @Component
 public class ProfileClaimService {
+    private static final String INVITED_APPROVAL = "邀请注册免审";
     private final ReactiveExtensionClient client;
     private final ReferenceOperations operations;
     private final SelfProfileAccounts accounts;
@@ -55,6 +57,7 @@ public class ProfileClaimService {
                 return existing.getPendingAudit() == null || "APPLY".equals(existing.getPendingAudit().action())
                     ? finish(existing) : Mono.just(existing);
             }).switchIfEmpty(Mono.defer(() -> settings.requireReviewEmailWithinGate().then(noActiveSubject(subject, null))
+                .then(noInvitationReservation(subject))
                 .then(client.listAll(ProfileClaim.class, ListOptions.builder().andQuery(equal("spec.account.username", account.username()))
                     .andQuery(equal("spec.subject", subject)).andQuery(equal("state", ProfileClaim.State.PENDING.name())).build(), Sort.unsorted())
                     .filter(value -> account.equals(value.getSpec().account()) && subject.equals(value.getSpec().subject()) && value.getState() == ProfileClaim.State.PENDING)
@@ -69,13 +72,36 @@ public class ProfileClaimService {
         })));
     }
 
-    public Mono<SelfProfileModels.Page<SelfProfileModels.ClaimView>> ownList(Account account, int page, int size) {
+    public Mono<SelfProfileModels.OwnClaimsPage> ownList(Account account, int page, int size) {
         page(page, size);
-        return operations.run(() -> accounts.require(account).then(client.listBy(ProfileClaim.class,
-                ListOptions.builder().andQuery(equal("spec.account.username", account.username()))
-                    .andQuery(equal("spec.account.createdAt", account.createdAt().toString())).build(), PageRequestImpl.of(page, size, order())))
+        var own = ListOptions.builder().andQuery(equal("spec.account.username", account.username()))
+            .andQuery(equal("spec.account.createdAt", account.createdAt().toString())).build();
+        return operations.run(() -> accounts.require(account).then(Mono.defer(() ->
+                client.listBy(ProfileClaim.class, own, PageRequestImpl.of(page, size, order()))))
             .flatMap(result -> Flux.fromIterable(result.getItems()).filter(value -> account.equals(value.getSpec().account()))
-                .concatMap(this::ownView).collectList().map(items -> new SelfProfileModels.Page<>(items, page, size, result.getTotal()))));
+                .concatMap(this::ownView).collectList().flatMap(items -> {
+                    long total = result.getTotal();
+                    var withoutSelection = new SelfProfileModels.OwnClaimsPage(items, page, size, total, null);
+                    if (page != 1) { return Mono.just(withoutSelection); }
+                    return soleMaintainable(account, own, items, total, size)
+                        .map(selection -> new SelfProfileModels.OwnClaimsPage(items, page, size, total, selection))
+                        .defaultIfEmpty(withoutSelection);
+                })));
+    }
+
+    private Mono<SelfProfileModels.SoleMaintainable> soleMaintainable(Account account, ListOptions own,
+            List<SelfProfileModels.ClaimView> firstPage, long total, int size) {
+        var maintainable = firstPage.stream().filter(SelfProfileModels.ClaimView::canMaintain).limit(2).toList();
+        if (maintainable.size() > 1) { return Mono.empty(); }
+        if (total == firstPage.size()) {
+            return maintainable.isEmpty() ? Mono.empty()
+                : Mono.just(new SelfProfileModels.SoleMaintainable(maintainable.getFirst().claimId(), 1));
+        }
+        return client.listAll(ProfileClaim.class, own, order()).index()
+            .filter(entry -> account.equals(entry.getT2().getSpec().account()) && approved(entry.getT2()))
+            .concatMap(entry -> availableProfile(entry.getT2()).map(profile -> new SelfProfileModels.SoleMaintainable(
+                entry.getT2().getMetadata().getName(), Math.toIntExact(entry.getT1() / size + 1))))
+            .take(2).collectList().filter(items -> items.size() == 1).map(List::getFirst);
     }
     public Mono<SelfProfileModels.ClaimView> ownGet(Account account, String id) {
         return operations.run(() -> ownWithinGate(account, id).flatMap(this::ownView));
@@ -127,7 +153,8 @@ public class ProfileClaimService {
             Mono<ProfileClaim> ready = target == ProfileClaim.State.APPROVED
                 ? accounts.require(claim.getSpec().account()).then(noIncompleteRevocation(claim.getSpec().account()))
                     .then(noActiveSubject(claim.getSpec().subject(), id))
-                    .then(ensureProfile(claim, account)).map(profile -> { claim.setProfileId(profile.getMetadata().getName()); return claim; })
+                    .then(noInvitationReservation(claim.getSpec().subject()))
+                    .then(ensureProfile(claim, account.username())).map(profile -> { claim.setProfileId(profile.getMetadata().getName()); return claim; })
                 : Mono.just(claim);
             return ready.flatMap(value -> {
                 String before = value.getState().name(); value.setState(target); value.setReviewedBy(account.username());
@@ -143,11 +170,62 @@ public class ProfileClaimService {
         return operations.run(() -> reviewer(account).then(require(id)).flatMap(this::finishDecision).map(ProfileClaimService::reviewView));
     }
 
-    /** Used by invitation eligibility. Caller must not already hold ReferenceOperations. */
-    public Mono<Boolean> hasApproved(Account account) { return operations.run(() -> hasApprovedWithinGate(account)); }
-    /** Invitation and self-service callers that already hold ReferenceOperations use this boundary. */
-    public Mono<Boolean> hasApprovedWithinGate(Account account) {
-        return accounts.require(account).thenMany(approvedProfiles(account)).hasElements();
+    public Mono<Boolean> hasApproved(Account account) {
+        return operations.run(() -> accounts.require(account).thenMany(approvedProfiles(account)).hasElements());
+    }
+    public record Sponsorship(boolean eligible, boolean superuser) { }
+
+    /** An invitation can be sponsored by a current superuser or through an active claim. Caller holds ReferenceOperations. */
+    public Mono<Sponsorship> sponsorshipWithinGate(Account account) {
+        return accounts.require(account).then(Mono.defer(() -> access.actorFor(account.username())))
+            .flatMap(actor -> actor.superuser() ? Mono.just(new Sponsorship(true, true))
+                : approvedProfiles(account).hasElements().map(eligible -> new Sponsorship(eligible, false)));
+    }
+
+    public Mono<Boolean> canSponsorWithinGate(Account account) {
+        return sponsorshipWithinGate(account).map(Sponsorship::eligible);
+    }
+
+    /** Invitation signup checks the claim and contact record before creating a Halo account. */
+    public Mono<Void> requireInvitableWithinGate(String subject) {
+        return noActiveSubject(subject, null).then(noInvitationReservation(subject))
+            .then(client.listAll(ProfileClaim.class, ListOptions.builder().andQuery(equal("spec.subject", subject))
+                    .andQuery(equal("state", ProfileClaim.State.PENDING.name())).build(), Sort.unsorted())
+                .any(claim -> claim.getState() == ProfileClaim.State.PENDING && subject.equals(claim.getSpec().subject()))
+                .flatMap(pending -> pending ? Mono.error(ReferenceAudit.conflict("此呼号已有待审核认领，请联系管理员核实")) : Mono.empty()))
+            .then(profiles.bySubject(subject).doOnNext(profile -> {
+                if (profile.getSpec().deleted() || profile.getPendingAudit() != null) {
+                    throw ReferenceAudit.conflict("此呼号档案暂不能认领，请联系管理员核实");
+                }
+            }).then());
+    }
+
+    /** Caller holds ReferenceOperations. Repeating the same completed registration never creates a second claim. */
+    public Mono<Void> approveInvitedWithinGate(Account account, String subject, String registrationId) {
+        String id = "invited-claim-" + UUID.nameUUIDFromBytes(registrationId.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String digest = RequestIdentity.digest(registrationId, subject);
+        return accounts.require(account).then(client.fetch(ProfileClaim.class, id)).flatMap(existing -> {
+            if (!account.equals(existing.getSpec().account()) || !digest.equals(existing.getSpec().requestDigest())
+                || !subject.equals(existing.getSpec().subject())) {
+                throw ReferenceAudit.conflict("邀请注册与原认领记录不符，请联系管理员核实");
+            }
+            return finishDecision(existing);
+        }).switchIfEmpty(noActiveSubject(subject, null).then(Mono.defer(() -> {
+            Instant now = Instant.now();
+            var claim = new ProfileClaim();
+            claim.setMetadata(RequestIdentity.metadata(id));
+            claim.setSpec(new ProfileClaim.Spec(account, subject, digest, null, now));
+            claim.setState(ProfileClaim.State.APPROVED);
+            claim.setReviewedBy("system");
+            claim.setReviewedAt(now);
+            claim.setReviewReason(INVITED_APPROVAL);
+            claim.setBusinessRevision(UUID.randomUUID().toString());
+            claim.setPendingAudit(event(claim, "system", "APPROVE_INVITED", "approve-invited", null));
+            return ensureProfile(claim, account.username()).flatMap(profile -> {
+                claim.setProfileId(profile.getMetadata().getName());
+                return operations.write(client.create(claim)).flatMap(this::finish);
+            });
+        }))).then();
     }
     private Flux<SharedProfile> approvedProfiles(Account account) {
         return client.listAll(ProfileClaim.class, ListOptions.builder()
@@ -177,6 +255,11 @@ public class ProfileClaimService {
                 && !Objects.equals(exceptId, value.getMetadata().getName())).hasElements()
             .flatMap(exists -> exists ? Mono.error(ReferenceAudit.conflict("此呼号已有有效认领，请联系管理员核实")) : Mono.empty());
     }
+    private Mono<Void> noInvitationReservation(String subject) {
+        return client.countBy(InvitationRegistration.class, ListOptions.builder().andQuery(equal("reservedCallsign", subject)).build())
+            .flatMap(count -> count == 0 ? Mono.empty()
+                : Mono.error(ReferenceAudit.conflict("此呼号已有邀请注册在办理，请稍后核对")));
+    }
     private Mono<Void> noIncompleteRevocation(Account account) {
         return client.listAll(ProfileClaim.class, ListOptions.builder()
                 .andQuery(equal("spec.account.username", account.username()))
@@ -186,7 +269,7 @@ public class ProfileClaimService {
                 && value.getPendingAudit() != null).hasElements()
             .flatMap(pending -> pending ? Mono.error(ReferenceAudit.conflict("此账号有尚未完成的认领撤销，请先补完原撤销及审计后再批准新认领")) : Mono.empty());
     }
-    private Mono<SharedProfile> ensureProfile(ProfileClaim claim, Account reviewer) {
+    private Mono<SharedProfile> ensureProfile(ProfileClaim claim, String actor) {
         String id = "profile-" + UUID.nameUUIDFromBytes(("claim:" + claim.getMetadata().getName()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
         String command = "claim-create:" + claim.getMetadata().getName();
         return profiles.bySubject(claim.getSpec().subject()).flatMap(profile -> {
@@ -197,9 +280,9 @@ public class ProfileClaimService {
             }
             return profileAudit.finish(profile);
         }).switchIfEmpty(Mono.defer(() -> {
-            Instant now = Instant.now(); var profile = profiles.newProfile(claim.getSpec().subject(), id, reviewer.username(), now);
+            Instant now = Instant.now(); var profile = profiles.newProfile(claim.getSpec().subject(), id, actor, now);
             profile.setCreationDigest(RequestIdentity.digest("claim", claim.getMetadata().getName()));
-            return profiles.save(profile, null, reviewer.username(), now, "CREATE", command);
+            return profiles.save(profile, null, actor, now, "CREATE", command);
         }));
     }
     private Mono<SharedProfile> availableProfile(ProfileClaim claim) {

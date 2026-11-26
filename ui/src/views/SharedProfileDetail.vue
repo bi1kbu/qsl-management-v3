@@ -3,6 +3,7 @@ import { Dialog, IconBookRead, VAlert, VButton, VCard, VPageHeader } from '@halo
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { referenceApi } from '../reference-api'
+import { receivingMethods } from '../self-profile-api'
 import { useReferenceDetail } from '../use-reference-detail'
 import { useUnsavedForm } from '../use-unsaved-form'
 import AuditPendingNotice from '../components/AuditPendingNotice.vue'
@@ -56,7 +57,7 @@ function state() {
   if (!item || detail.busy.value || item.auditPending || (!item.deleted && !item.canDelete)) return
   Dialog.warning({
     title: item.deleted ? '恢复呼号档案？' : '软删除呼号档案？',
-    description: `${item.subject}：${item.deleted ? '恢复后重新进入正常共享档案。已单独删除的候选和地址仍须人工恢复；已解除的认领不会自动恢复，须重新申请。' : `退出正常档案及候选查询；保留原ID和资料，不修改历史QSO、卡片和寄送快照。${item.claimed ? '同时解除该呼号的认领绑定；若这是该账号最后一项有效认领，将永久撤销其全部未用邀请码。' : ''}`}`,
+    description: `${item.subject}：${item.deleted ? '恢复后重新进入正常共享档案。已单独删除的候选和地址仍须人工恢复；已解除的认领不会自动恢复，须重新申请。' : `该档案将从常用列表和候选中隐藏。已有通联、卡片和寄送记录保留原内容。${item.claimed ? '同时解除该呼号的认领绑定；若这是该账号最后一项有效认领，将永久撤销其全部未用邀请码。' : ''}`}`,
     confirmText: item.deleted ? '恢复档案' : '软删除',
     confirmType: item.deleted ? 'primary' : 'danger',
     cancelText: '取消',
@@ -129,6 +130,25 @@ function state() {
                 : '未记录'
             }}
           </p>
+          <div class="qsl-mb-3 qsl-space-y-1 qsl-text-sm">
+            <p v-if="detail.data.value.phone">联系电话：{{ detail.data.value.phone }}</p>
+            <p>
+              接收方式：{{
+                detail.data.value.receivingMethod
+                  ? receivingMethods[detail.data.value.receivingMethod]
+                  : '未选择'
+              }}
+              <RouterLink
+                v-if="detail.data.value.receivingBureauId"
+                class="qsl-underline"
+                :to="{
+                  name: 'QslBureauDetail',
+                  params: { bureauId: detail.data.value.receivingBureauId },
+                }"
+                >查看卡片局</RouterLink
+              >
+            </p>
+          </div>
           <form class="qsl-max-w-3xl qsl-space-y-4" @submit.prevent="save">
             <fieldset
               :disabled="

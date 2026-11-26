@@ -17,6 +17,7 @@ import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.List;
+import java.util.Set;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
@@ -173,11 +174,15 @@ public class QsoService {
     }
 
     public Mono<ApiModels.Qsos> list(Actor actor, String callsignId, QsoQuery query) {
-        return listing(actor, callsignId, query, false);
+        return listExcluding(actor, callsignId, query, Set.of());
+    }
+
+    public Mono<ApiModels.Qsos> listExcluding(Actor actor, String callsignId, QsoQuery query, Set<String> excludedIds) {
+        return listing(actor, callsignId, query, false, excludedIds);
     }
 
     public Mono<ApiModels.Qsos> deleted(Actor actor, String callsignId, QsoQuery query) {
-        return listing(actor, callsignId, query, true);
+        return listing(actor, callsignId, query, true, Set.of());
     }
 
     public Mono<ApiModels.QsoView> changeActivity(Actor actor, String callsignId, String qsoId,
@@ -270,11 +275,11 @@ public class QsoService {
         });
     }
 
-    private Mono<ApiModels.Qsos> listing(Actor actor, String callsignId, QsoQuery query, boolean deleted) {
+    private Mono<ApiModels.Qsos> listing(Actor actor, String callsignId, QsoQuery query, boolean deleted, Set<String> excludedIds) {
         return operations.run(() -> (deleted ? requireDeletedAccess(actor, callsignId)
             : callsigns.requireAccessible(actor, callsignId)).flatMap(instance ->
-            client.listBy(Qso.class, query.options(callsignId, deleted),
-                    PageRequestImpl.of(query.page(), query.size(), QsoQuery.sort()))
+            client.listBy(Qso.class, query.options(callsignId, deleted, excludedIds),
+                    PageRequestImpl.of(query.page(), query.size(), query.order()))
                 .map(result -> new ApiModels.Qsos(result.getItems().stream()
                     .map(ApiModels.QsoView::from).toList(), query.page(), query.size(), result.getTotal()))));
     }

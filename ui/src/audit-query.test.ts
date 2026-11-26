@@ -119,3 +119,17 @@ it('只忽略审计导航；业务分页、实例、详情路径及未知参数�
     expect(auditContextRouteKey({ ...route, query })).not.toBe(key)
   expect(auditContextRouteKey({ ...route, path: '/records/q-2' })).not.toBe(key)
 })
+
+it('通联表换页或排序可保留已挂载页面，换筛选或呼号仍刷新上下文', () => {
+  const route = { path: '/qsl-contacts/records', hash: '', query: { callsignId: 'a', page: '1' } }
+  const viewKeys = ['page', 'sortBy', 'order']
+  const key = auditContextRouteKey(route, viewKeys)
+  const nextPage = { ...route, query: { ...route.query, page: '2', sortBy: 'CALL', order: 'ASC' } }
+  expect(auditContextRouteKey(nextPage, viewKeys)).toBe(key)
+  expect(
+    auditContextRouteKey({ ...route, query: { ...route.query, qsoMode: 'SSB' } }, viewKeys),
+  ).not.toBe(key)
+  expect(
+    auditContextRouteKey({ ...route, query: { ...route.query, callsignId: 'b' } }, viewKeys),
+  ).not.toBe(key)
+})

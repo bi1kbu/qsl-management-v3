@@ -121,7 +121,7 @@ public class CardService {
                     var revisions = input.qsoBusinessRevisions();
                     if (revisions == null || !revisions.keySet().equals(new HashSet<>(qsoIds))
                         || revisions.values().stream().anyMatch(value -> value == null || value.isBlank())) {
-                        return Mono.error(conflict("建卡计划缺少通联业务修订标识，须重新预览"));
+                        return Mono.error(conflict("无法核对建卡计划中的通联内容，请重新预览"));
                     }
                     return qsoOperations.run(() -> draftQslCard(actor, callsignId, id, qsoIds,
                         Map.of(), revisions, stock.forNewCardRevisions(callsignId, designId,
@@ -206,7 +206,7 @@ public class CardService {
         var revisions = new LinkedHashMap<String, String>();
         for (var hint : allocation.qsos()) {
             if (hint.businessRevision() == null || hint.businessRevision().isBlank()) {
-                throw creationConflict(CardCreationConflict.Reason.QSO_CHANGED, "申请计划缺少冻结的通联业务修订标识");
+                throw creationConflict(CardCreationConflict.Reason.QSO_CHANGED, "无法核对申请中的通联内容，请重新查看待制卡资料");
             }
             revisions.put(hint.qsoId(), hint.businessRevision());
         }
@@ -651,13 +651,14 @@ public class CardService {
         }
         int batchSize = Math.min(limit, 1000);
         var options = query.options(callsignId, false, false);
+        var sort = query.sort(RECORD_ORDER);
         return operations.run(() -> callsigns.requireCardAccessible(actor, callsignId).then(Mono.defer(() ->
-            client.listBy(Card.class, options, PageRequestImpl.of(1, batchSize, RECORD_ORDER))
+            client.listBy(Card.class, options, PageRequestImpl.of(1, batchSize, sort))
                 .flatMap(first -> parcels.deliveries(callsignId).flatMap(deliveries -> {
                     int batches = (int) ((Math.min((long) limit, first.getTotal()) + batchSize - 1) / batchSize);
                     // Halo caps page size at 1000. Keep the same size on later pages so offsets remain correct.
                     return Flux.concat(Flux.fromIterable(first.getItems()), Flux.range(2, Math.max(0, batches - 1))
-                            .concatMap(page -> client.listBy(Card.class, options, PageRequestImpl.of(page, batchSize, RECORD_ORDER))
+                            .concatMap(page -> client.listBy(Card.class, options, PageRequestImpl.of(page, batchSize, sort))
                                 .flatMapMany(result -> Flux.fromIterable(result.getItems()))))
                         .take(limit).filter(card -> callsignId.equals(card.getSpec().callsignId()))
                         .map(card -> CardModels.CardListItem.from(card, cardDelivery(card, deliveries)))
@@ -717,7 +718,7 @@ public class CardService {
     private Mono<CardModels.Cards> listCards(String callsignId, CardQuery query, ListOptions options) {
         if (query.delivery() == null) {
             return client.listBy(Card.class, options,
-                    PageRequestImpl.of(query.page(), query.size(), CARD_ORDER))
+                    PageRequestImpl.of(query.page(), query.size(), query.sort(CARD_ORDER)))
                 .onErrorMap(error -> unavailableCardList(error))
                 .flatMap(result -> parcels.deliveries(callsignId).map(deliveries ->
                     new CardModels.Cards(result.getItems().stream()
@@ -725,7 +726,7 @@ public class CardService {
                             cardDelivery(card, deliveries)))
                         .toList(), query.page(), query.size(), result.getTotal())));
         }
-        return client.listAll(Card.class, options, CARD_ORDER)
+        return client.listAll(Card.class, options, query.sort(CARD_ORDER))
             .collectList().onErrorMap(error -> unavailableCardList(error))
             .flatMap(cards -> parcels.deliveries(callsignId).map(deliveries -> {
                 var matched = cards.stream().filter(card -> query.delivery() ==
@@ -1200,7 +1201,7 @@ public class CardService {
 
     private Mono<Card> completePending(Card card, String action) {
         if (card.getPendingAudit() != null && !card.getPendingAudit().action().equals(action)) {
-            return Mono.error(conflict("卡片尚有其他操作审计待补记，请先通过审计补记接口完成核对"));
+            return Mono.error(conflict("卡片还有其他操作待补记。请在卡片详情完成补记后再继续"));
         }
         return savePendingAudit(card);
     }
@@ -1213,7 +1214,7 @@ public class CardService {
 
     private static void requireNoPending(Card card) {
         if (card.getPendingAudit() != null) {
-            throw conflict("卡片尚有操作审计待补记，请先通过审计补记接口完成核对");
+            throw conflict("卡片还有操作待补记。请在卡片详情完成补记后再继续");
         }
     }
 
@@ -1241,7 +1242,7 @@ public class CardService {
         return audit.append(event(card, actor, Instant.now(), "READ_CONTENT",
                 "read:" + UUID.randomUUID(), List.of()))
             .onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                "读取审计保存失败，本次未返回制卡内容；可通过状态接口核对卡片", error))
+                "本次查看未能记入操作记录，暂时无法显示制卡内容。请稍后重新打开卡片", error))
             .thenReturn(card);
     }
 

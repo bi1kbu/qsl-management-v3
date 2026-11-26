@@ -1,3 +1,4 @@
+import type { OrderDirection } from './table-order'
 import { axiosInstance } from '@halo-dev/api-client'
 import type { CardDesign, Page } from './card-api'
 import type { CardBuildQsoHint } from './card-build-api'
@@ -212,10 +213,15 @@ export interface CorrectionLink {
 }
 
 export const applicationApi = {
-  async list(callsignId: string, page = 1, filters: ApplicationFilters = {}) {
+  async list(
+    callsignId: string,
+    page = 1,
+    filters: ApplicationFilters = {},
+    order?: OrderDirection,
+  ) {
     return (
       await axiosInstance.get<Page<ApplicationSummary>>(scope(callsignId), {
-        params: { page, size: 20, ...filters },
+        params: { page, size: 20, ...filters, order },
       })
     ).data
   },

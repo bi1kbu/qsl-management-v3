@@ -64,12 +64,12 @@ public class CardOperations {
             // An unknown write outcome must not allow a subsequent create to trust that index.
             indexUncertain = true;
             return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                "卡片或库存写入结果待核对，已暂停卡片及库存索引操作；请重启 Halo 重建索引后重试原请求", error);
+                "卡片或库存的保存结果待确认。请联系管理员重启 Halo，再核对原记录后继续", error);
         });
     }
 
     private static ResponseStatusException unavailable() {
         return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-            "卡片索引尚未就绪或状态待核对，操作已暂停；请等待初始化或重启 Halo 重建索引后重试");
+            "卡片或库存暂不可用，请稍后重试。如果持续失败，请联系管理员重启 Halo");
     }
 }

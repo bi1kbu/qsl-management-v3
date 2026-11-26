@@ -8,6 +8,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static run.halo.app.extension.index.query.Queries.contains;
 import static run.halo.app.extension.index.query.Queries.equal;
+import static run.halo.app.extension.index.query.Queries.in;
+import static run.halo.app.extension.index.query.Queries.not;
 import static run.halo.app.extension.index.query.Queries.or;
 
 import com.bi1kbu.qsl.api.ApiModels;
@@ -82,6 +84,24 @@ class CardRecordsQueryTest {
         assertThat(view.electronic().voided()).isTrue();
         assertThat(view.electronic().lastAttempt()).isEqualTo(EqslSendAttempt.State.FAILED);
         assertThat(view.electronic().acceptedAt()).isEqualTo(Instant.EPOCH.plusSeconds(1));
+    }
+
+    @Test void unsentPageExcludesOnlyAcceptedCardsFromItsOwnInstanceBeforePagination() {
+        when(client.listAll(eq(EqslSendAttempt.class), any(ListOptions.class), any(Sort.class)))
+            .thenReturn(Flux.just(attempt("accepted", "scope", EqslSendAttempt.State.ACCEPTED, 1),
+                attempt("later-failure", "scope", EqslSendAttempt.State.FAILED, 2),
+                attempt("foreign", "other", EqslSendAttempt.State.ACCEPTED, 3)));
+        when(client.listBy(eq(EqslCard.class), any(ListOptions.class), any(PageRequest.class))).thenAnswer(call -> {
+            PageRequest page = call.getArgument(2);
+            assertThat(page.getPageNumber()).isEqualTo(2);
+            assertThat(call.<ListOptions>getArgument(1).getFieldSelector().query()).isEqualTo(ListOptions.builder()
+                .andQuery(equal("spec.callsignId", "scope"))
+                .andQuery(not(in("metadata.name", List.<Object>of("electronic")))).build().getFieldSelector().query());
+            return Mono.just(new ListResult<>(2, 1, 2, List.of(timed("unsent", 1))));
+        });
+        var result = query.listUnsent(actor, "scope", CardQuery.page(2, 1)).block();
+        assertThat(result.total()).isEqualTo(2);
+        assertThat(result.items()).extracting(CardRecordsQueryTest::recordId).containsExactly("unsent");
     }
 
     @Test void keywordIsCaseInsensitiveAndPhysicalOnlyFiltersDoNotInventElectronicStates() {

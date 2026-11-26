@@ -5,6 +5,7 @@ import com.bi1kbu.qsl.card.CardImage;
 import com.bi1kbu.qsl.eqsl.card.EqslCard;
 import com.bi1kbu.qsl.eqsl.mailtemplate.EqslMailTemplate;
 import com.bi1kbu.qsl.eqsl.template.EqslTemplate;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.List;
 import run.halo.app.extension.AbstractExtension;
@@ -13,8 +14,12 @@ import run.halo.app.extension.GVK;
 @GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "EqslSendTask", plural = "eqslsendtasks", singular = "eqslsendtask")
 public class EqslSendTask extends AbstractExtension {
     public enum State { DRAFT, RUNNING, PAUSED, COMPLETED }
+    public enum Kind { BUILD, SEND, LEGACY }
     public record Plan(int number, EqslCard.QsoSnapshot qso, EqslTemplate.Snapshot imageTemplate,
-                       EqslMailTemplate.Snapshot mailTemplate, String recipientAddress, String subject, String body,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) EqslMailTemplate.Snapshot mailTemplate,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) String recipientAddress,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) String subject,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) String body,
                        List<String> missingFields, String existingCardId, EqslCard.Snapshot existingSnapshot,
                        boolean confirmDuplicateRisk) {
         public Plan { missingFields = List.copyOf(missingFields); }
@@ -23,6 +28,8 @@ public class EqslSendTask extends AbstractExtension {
         public Spec { plan = List.copyOf(plan); }
     }
     private Spec spec;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Kind taskType;
     private State state = State.DRAFT;
     private String businessRevision;
     private String runner;
@@ -34,6 +41,9 @@ public class EqslSendTask extends AbstractExtension {
 
     public Spec getSpec() { return spec; }
     public void setSpec(Spec value) { spec = value; }
+    public Kind getTaskType() { return taskType; }
+    public void setTaskType(Kind value) { taskType = value; }
+    public Kind kind() { return taskType == null ? Kind.LEGACY : taskType; }
     public State getState() { return state; }
     public void setState(State value) { state = value; }
     public String getBusinessRevision() { return businessRevision; }

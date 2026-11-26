@@ -41,7 +41,7 @@ async function load() {
     v-model="email"
     type="email"
     label="本组本次邮箱（选填）"
-    help="不同组分别保存。无邮箱不影响寄送或主动确认；本期不发送自动邮件。"
+    help="请填写本组收卡人的邮箱。可留空，收卡人仍可通过链接确认收件。"
     :disabled="disabled"
     maxlength="320"
     :delay="0"

@@ -36,7 +36,8 @@ public class ReceivedEndpoint implements CustomEndpoint {
                     scope(request), page(request, "page", 1), page(request, "size", 20),
                     deleted(request), kind(request), request.queryParam("number").orElse(null),
                     request.queryParam("call").orElse(null), request.queryParam("from").orElse(null),
-                    request.queryParam("to").orElse(null), request.queryParam("keyword").orElse(null)))
+                    request.queryParam("to").orElse(null), request.queryParam("keyword").orElse(null),
+                    request.queryParam("sortBy").orElse(null), request.queryParam("order").orElse(null)))
                 .flatMap(value -> json(200, value)))
             .POST(path, request -> access.currentActor().flatMap(actor -> body(request, ReceivedModels.Create.class)
                     .flatMap(input -> items.create(actor, scope(request), input)))

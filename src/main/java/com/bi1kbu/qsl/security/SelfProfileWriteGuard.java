@@ -44,7 +44,7 @@ public class SelfProfileWriteGuard {
         return Mono.defer(() -> {
             if (request.headers().contentType().filter(MediaType.APPLICATION_JSON::isCompatibleWith).isEmpty()) {
                 return Mono.error(new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
-                    "请使用页面表单提交 JSON 数据"));
+                    "提交未能处理，请刷新当前页面后重新填写并提交"));
             }
             var origins = request.headers().header("Origin");
             if (origins.size() > 1 || (!origins.isEmpty() && !sameOrigin(origins.getFirst(), request.uri()))

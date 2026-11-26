@@ -81,6 +81,24 @@ class EqslTemplateLayoutTest {
             .isInstanceOf(RuntimeException.class);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"noto-sans-mono-cjk-sc", "harmonyos-sans-sc"})
+    void addedFontSelectionSurvivesStoredLayoutAndRendersTheSamePng(String fontId) throws Exception {
+        var mapper = JsonMapper.builder().build();
+        var source = layout(new EqslTemplateModels.Element("a", "中文 {{call}} 14.250 MHz", 10L, 10L, 380L, 230L,
+            fontId, 22d, "#223344", true, false, Alignment.LEFT, VerticalAlignment.TOP));
+        var json = mapper.writeValueAsString(source);
+        var restored = layouts.validate(mapper.readValue(json, EqslTemplateModels.Layout.class));
+        assertThat(restored.elements().getFirst().fontId()).isEqualTo(fontId);
+        assertThat(mapper.writeValueAsString(restored)).isEqualTo(json);
+        var background = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);
+        background.setRGB(0, 0, Color.WHITE.getRGB());
+        var renderer = new EqslPngRenderer();
+        var values = Map.of("call", "BI1KBU");
+        assertThat(renderer.render(400, 250, background, BackgroundFit.COVER, layouts.resolve(restored, values)))
+            .containsExactly(renderer.render(400, 250, background, BackgroundFit.COVER, layouts.resolve(source, values)));
+    }
+
     @Test
     void legacyLayoutKeepsItsJsonAndRendersExactlyAsExplicitTop() throws Exception {
         var mapper = JsonMapper.builder().build();

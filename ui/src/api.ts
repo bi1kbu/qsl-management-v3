@@ -239,10 +239,10 @@ export const api = {
       )
     ).data
   },
-  async qsos(callsignId: string, page = 1) {
+  async qsos(callsignId: string, page = 1, order?: import('./qso-query').QsoOrder) {
     return (
       await axiosInstance.get<QsoPage>(`${base}/instances/${encodeURIComponent(callsignId)}/qsos`, {
-        params: { page, size: 20 },
+        params: { page, size: 20, ...order },
       })
     ).data
   },

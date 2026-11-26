@@ -16,6 +16,7 @@
   let selections = new Map()
   let qsos = []
   let qsoPage = 1
+  let qsoOrder = 'DESC'
   let qsoTotal = 0
   let qsoCall = ''
   let qsoLoading = false
@@ -96,6 +97,15 @@
       el('qso-search').disabled = qsoLoading
       el('qso-previous').disabled = qsoLoading || qsoPage <= 1
       el('qso-next').disabled = qsoLoading || qsoPage * 20 >= qsoTotal
+      el('qso-sort-date').disabled = qsoLoading
+      const available = qsos.filter(item => item.canApply)
+      const chosen = available.filter(item => selections.has(item.ref)).length
+      const selectPage = el('qso-select-page')
+      selectPage.checked = chosen > 0 && chosen === available.length
+      selectPage.indeterminate = chosen > 0 && chosen < available.length
+      selectPage.disabled = qsoLoading || available.length === 0
+      el('qso-date-header').setAttribute('aria-sort', qsoOrder === 'ASC' ? 'ascending' : 'descending')
+      el('qso-date-arrow').textContent = qsoOrder === 'ASC' ? '↑' : '↓'
     }
   }
   function resetIdentity(message = '') {
@@ -242,6 +252,7 @@
   function renderQsos() {
     el('qso-rows').replaceChildren()
     el('qso-table').hidden = !qsos.length
+    updateControls()
     for (const [index, item] of qsos.entries()) {
       const selected = selections.has(item.ref)
       const row = text('tr', '', item.canApply ? 'qso-row' : 'qso-row disabled')
@@ -301,7 +312,7 @@
     updateControls()
     height()
   }
-  async function loadQsos(page = 1, fresh = false) {
+  async function loadQsos(page = 1, fresh = false, order = qsoOrder) {
     if (!entry || busy || qsoLoading || pendingCommand) return
     const targetCall = call()
     if (!targetCall) { status('qso-status', words('请填写完整呼号。', 'Enter your full call sign.'), true); return }
@@ -310,12 +321,13 @@
     updateControls()
     status('qso-status', words('正在查询通联记录…', 'Searching QSO records...'))
     try {
-      const result = await request('qsos', { callsignId: entry.callsignId, call: targetCall, page, size: 20 })
+      const result = await request(order === 'ASC' ? 'qsos?order=ASC' : 'qsos', { callsignId: entry.callsignId, call: targetCall, page, size: 20 })
       if (current !== qsoRequest || targetCall !== call()) return
       if (!Array.isArray(result?.items) || result.page !== page || result.size !== 20 || !Number.isSafeInteger(result.total)) throw new Error('Invalid QSO page')
       if (fresh) selections.clear()
       qsoCall = targetCall
       qsoPage = result.page
+      qsoOrder = order
       qsoTotal = result.total
       qsos = result.items
       renderQsos()
@@ -387,13 +399,13 @@
     busy = true
     if (action === 'send') proof = undefined
     updateControls()
-    status('verification-status', action === 'send' ? words('正在提交验证码发送请求…', 'Requesting a verification code...') : words('正在验证…', 'Verifying...'))
+    status('verification-status', action === 'send' ? words('正在申请验证码…', 'Requesting a verification code...') : words('正在验证…', 'Verifying...'))
     try {
       const result = await request(`email/${action}`, { callsignId: entry.callsignId, kind, ...current, ...(action === 'verify' ? { code: textValue('email-code') } : {}) })
       if (typeof result?.expiresAt !== 'string' || (action === 'verify' && typeof result.proof !== 'string')) throw new Error('Invalid verification response')
       if (action === 'send') {
         proof = undefined
-        status('verification-status', words(`已提交验证码发送请求，请查看邮箱；有效期至 ${time(result.expiresAt)}。`, `Code requested. Check your email; expires ${time(result.expiresAt)}.`))
+        status('verification-status', words(`验证码申请已提交，请检查邮箱。有效期至 ${time(result.expiresAt)}。`, `Code requested. Check your email; expires ${time(result.expiresAt)}.`))
       } else {
         proof = { value: result.proof, expiresAt: result.expiresAt }
         status('verification-status', words(`邮箱已验证；有效期至 ${time(result.expiresAt)}。`, `Email verified; valid until ${time(result.expiresAt)}.`), false, true)
@@ -439,7 +451,7 @@
       const definitive = [400, 404, 409].includes(error?.status)
       if (definitive) pendingCommand = undefined
       const message = error?.status === 429
-        ? words('请求过于频繁，原申请内容仍已保留并锁定。请稍后点击“核对原申请结果”，不要另填一份重复申请。', 'Too many requests. The original submission remains preserved and locked. Wait before using “Check Original Submission”; do not create a duplicate.')
+        ? words('操作过于频繁，已保留原申请。请稍后点击“核对原申请结果”，以免重复提交。', 'Too many attempts. Your submission is saved for this check. Please wait before selecting “Check Original Submission” to avoid a duplicate.')
         : definitive ? error.message : words('提交结果暂未确认，已锁定原申请内容。请点击“核对原申请结果”，不要另填一份重复申请。', 'The result is not yet confirmed. The original submission is preserved. Use “Check Original Submission” rather than creating a duplicate.')
       status('submit-status', message, true)
     } finally { busy = false; updateControls() }
@@ -490,6 +502,24 @@
       status('qso-status', words('呼号已修改，请重新查询。', 'Call sign changed. Search again.'))
       onActualInput()
     })
+    el('qso-select-page').addEventListener('change', () => {
+      if (qsoLoading || busy || pendingCommand || done) { updateControls(); return }
+      const available = qsos.filter(item => item.canApply)
+      if (available.every(item => selections.has(item.ref))) {
+        for (const item of available) selections.delete(item.ref)
+      } else {
+        const additions = available.filter(item => !selections.has(item.ref))
+        if (selections.size + additions.length > 20) {
+          status('qso-status', words('最多选择 20 条，请先减少已选记录。', 'Select at most 20 QSOs. Deselect some QSOs first.'), true)
+          updateControls()
+          return
+        }
+        for (const item of additions) selections.set(item.ref, { qsoRef: item.ref, designRef: null, fields: item.fields })
+      }
+      onActualInput()
+      renderQsos()
+    })
+    el('qso-sort-date').addEventListener('click', () => void loadQsos(1, false, qsoOrder === 'ASC' ? 'DESC' : 'ASC'))
     el('qso-previous').addEventListener('click', () => void loadQsos(qsoPage - 1))
     el('qso-next').addEventListener('click', () => void loadQsos(qsoPage + 1))
   }

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import TableSortHeader from './TableSortHeader.vue'
+import { useTableSort } from '../table-order'
 import { onMounted, watch } from 'vue'
 import type { RequestFailure } from '../api'
 import { auditApi, type AuditEntrySummary, type AuditEvent } from '../audit-api'
@@ -9,6 +11,9 @@ import RequestState from './RequestState.vue'
 const props = defineProps<{ item: AuditEntrySummary; callsignId?: string }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const detail = useScopedRequest<AuditEvent>()
+const changes = useTableSort(() => detail.data.value?.changes ?? [], {
+  field: (change) => auditFieldText(detail.data.value?.resource ?? '', change.field),
+})
 const load = () => detail.run(() => auditApi.detail(props.item, props.callsignId))
 
 onMounted(load)
@@ -21,18 +26,22 @@ watch(detail.failure, (failure) => {
   <div>
     <RequestState :loading="detail.loading.value" :failure="detail.failure.value" @retry="load" />
     <template v-if="detail.data.value">
-      <p class="qsl-my-3 qsl-break-all qsl-text-gray-500">事件 ID：{{ detail.data.value.id }}</p>
-      <p v-if="!detail.data.value.changes.length">此事件未记录字段前后值。</p>
+      <p class="qsl-my-3 qsl-break-all qsl-text-gray-500">事件编号：{{ detail.data.value.id }}</p>
+      <p v-if="!detail.data.value.changes.length">这次操作没有记录具体变更。</p>
       <table v-else class="qsl-data-table qsl-data-table-compact">
         <thead>
           <tr>
-            <th scope="col">字段</th>
+            <TableSortHeader
+              label="变更项目"
+              :direction="changes.direction('field')"
+              @sort="changes.sort('field', $event)"
+            />
             <th scope="col">变更前</th>
             <th scope="col">变更后</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(change, index) in detail.data.value.changes" :key="index">
+          <tr v-for="(change, index) in changes.rows.value" :key="index">
             <td class="qsl-break-all">
               {{ auditFieldText(detail.data.value.resource, change.field) }}
             </td>

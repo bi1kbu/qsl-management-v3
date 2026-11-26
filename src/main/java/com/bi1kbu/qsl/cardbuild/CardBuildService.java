@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.cardbuild;
 
+import com.bi1kbu.qsl.api.TableOrder;
 import static run.halo.app.extension.index.query.Queries.equal;
 
 import com.bi1kbu.qsl.api.InputText;
@@ -38,7 +39,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
@@ -143,12 +143,15 @@ public class CardBuildService {
     }
 
     public Mono<CardBuildModels.Tasks> list(Actor actor, String callsignId, int page, int size) {
+        return list(actor, callsignId, page, size, null);
+    }
+
+    public Mono<CardBuildModels.Tasks> list(Actor actor, String callsignId, int page, int size, String direction) {
         page(page, size);
         return operations.run(() -> callsigns.requireAuditRecovery(actor, callsignId, PermissionNode.P03)
             .then(client.listBy(CardBuildTask.class, ListOptions.builder()
                     .andQuery(equal("spec.callsignId", callsignId)).build(),
-                PageRequestImpl.of(page, size, Sort.by(Sort.Order.desc("metadata.creationTimestamp"),
-                    Sort.Order.asc("metadata.name")))))
+                PageRequestImpl.of(page, size, TableOrder.by("metadata.creationTimestamp", TableOrder.direction(direction)))))
             .flatMap(result -> Flux.fromIterable(result.getItems())
                 .concatMap(task -> view(actor, task)).collectList()
                 .map(items -> new CardBuildModels.Tasks(items, page, size, result.getTotal()))));

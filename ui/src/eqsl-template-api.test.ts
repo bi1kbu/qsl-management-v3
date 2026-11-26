@@ -45,7 +45,7 @@ describe('电子卡预览的图片与错误响应边界', () => {
       try {
         await eqslTemplateApi.preview('instance', input, new AbortController().signal)
       } catch (cause) {
-        expect(requestFailure(cause).message).toContain('预览失败')
+        expect(requestFailure(cause).message).toContain('预览未能打开，请稍后重试')
         expect(requestFailure(cause).status).toBe(500)
         return
       }

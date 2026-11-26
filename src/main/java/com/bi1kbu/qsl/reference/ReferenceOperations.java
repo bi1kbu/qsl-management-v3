@@ -37,7 +37,7 @@ public class ReferenceOperations {
             }
             return previous.then(Mono.defer(() -> !ready || uncertain
                     ? Mono.error(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                        "共享资料索引尚未就绪或写入结果待核对；请重启 Halo 重建索引后继续"))
+                        "共享资料暂不可用，请稍后重试。如果持续失败，请联系管理员重启 Halo"))
                     : operation.get()))
                 .doFinally(signal -> finished.tryEmitEmpty()).cache();
         }));
@@ -50,7 +50,7 @@ public class ReferenceOperations {
             }
             uncertain = true;
             return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                "共享资料写入结果待核对，已暂停相关索引操作；请重启 Halo 重建索引后读取核对并继续", error);
+                "共享资料的保存结果待确认。请联系管理员重启 Halo，再打开原记录核对后继续", error);
         });
     }
 }

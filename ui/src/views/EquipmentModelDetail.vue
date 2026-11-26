@@ -70,7 +70,7 @@ function state() {
   if (!item) return
   Dialog.warning({
     title: item.deleted ? '恢复正式型号？' : '软删除正式型号？',
-    description: `${item.model}：${item.deleted ? '恢复后重新进入正式型号候选。' : '退出正常型号联想，保留原ID，不改变既有QSO、呼号曾用资料、卡片和寄送快照。'}`,
+    description: `${item.model}：${item.deleted ? '恢复后重新进入正式型号候选。' : '新记录填写时将不再推荐此型号。既有通联、档案、卡片和寄送资料保留原内容。'}`,
     confirmText: item.deleted ? '恢复型号' : '软删除',
     confirmType: item.deleted ? 'primary' : 'danger',
     cancelText: '取消',

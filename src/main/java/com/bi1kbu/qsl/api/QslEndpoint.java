@@ -339,7 +339,8 @@ public class QslEndpoint implements CustomEndpoint {
             request.queryParam("activityId").orElse(null), request.queryParam("band").orElse(null),
             request.queryParam("mode").orElse(null), request.queryParam("call").orElse(null),
             request.queryParam("keyword").orElse(null),
-            number(request, "page", 1), number(request, "size", 20));
+            number(request, "page", 1), number(request, "size", 20))
+            .ordered(request.queryParam("sortBy").orElse(null), request.queryParam("order").orElse(null));
     }
 
     private static Card.Type usage(ServerRequest request) {
@@ -352,7 +353,8 @@ public class QslEndpoint implements CustomEndpoint {
             request.queryParam("released").orElse(null), request.queryParam("delivery").orElse(null),
             number(request, "page", 1), number(request, "size", 20),
             request.queryParam("type").orElse(null), request.queryParam("exchangeId").orElse(null),
-            request.queryParam("keyword").orElse(null));
+            request.queryParam("keyword").orElse(null))
+            .orderedById(request.queryParam("idOrder").orElse(null));
     }
 
     private static <T> Mono<T> body(ServerRequest request, Class<T> type) {

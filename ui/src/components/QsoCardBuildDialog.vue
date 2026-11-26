@@ -166,7 +166,7 @@ async function createDraft() {
               />
               <span>
                 {{ design.name }} · 每卡 {{ design.qsoCapacity }} 条 ·
-                {{ cardUsageLabel(design.usages) }} · 当前版本 {{ design.version }}
+                {{ cardUsageLabel(design.usages) }}
               </span>
             </label>
           </fieldset>

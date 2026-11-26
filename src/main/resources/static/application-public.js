@@ -69,7 +69,7 @@
     if (value.state === 'WAITING_CORRECTION') {
       if (value.correctionInstructions) overview.append(notice('补正要求', value.correctionInstructions))
       if (value.correctionDeadline) overview.append(text('p', `补正截止：${time(value.correctionDeadline)}`))
-      overview.append(text('p', '请使用本轮独立补正链接提交资料；本页仅供查看进度。', 'hint'))
+      overview.append(text('p', '请打开审核人员提供的补正链接提交资料。', 'hint'))
     }
     container.append(overview)
     const choices = text('section', '', 'panel')
@@ -77,7 +77,7 @@
     for (const choice of value.choices) {
       const card = text('section', '', 'card')
       card.append(text('h3', choice.name))
-      if (choice.designVersion) card.append(text('p', `版本：${choice.designVersion}`))
+      if (choice.designVersion) card.append(text('p', `卡款版本：${choice.designVersion}`))
       card.append(text('p', value.kind === 'QSL' ? `${choice.qsoCount} 条通联` : `${choice.eyeballCardCount} 张眼球卡`))
       choices.append(card)
     }
@@ -88,7 +88,7 @@
     for (const item of value.cards) {
       const card = text('section', '', 'card')
       card.append(text('h3', `第 ${item.number} 项 · ${item.designName}`))
-      if (item.designVersion) card.append(text('p', `版本：${item.designVersion}`))
+      if (item.designVersion) card.append(text('p', `卡款版本：${item.designVersion}`))
       if (item.qsoCount) card.append(text('p', `${item.qsoCount} 条通联`))
       card.append(text('p', itemStates[item.state] || '办理状态待核对'))
       if (item.stage) card.append(text('p', stages[item.stage] || '制卡状态待核对'))

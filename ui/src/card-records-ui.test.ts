@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import * as tableOrder from './table-order'
 import * as vue from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { compileScript, parse } from 'vue/compiler-sfc'
@@ -31,6 +32,7 @@ function component(file: string, dependencies: Record<string, unknown>) {
     if (name === 'vue') return vue
     if (name in dependencies) return dependencies[name]
     if (name.endsWith('.vue')) return { default: vue.defineComponent(() => () => null) }
+    if (name === '../table-order') return tableOrder
     throw new Error(`Unexpected render dependency ${name}`)
   }, exports)
   return exports.default
@@ -236,7 +238,7 @@ it.each([false, true])('暂不发纸质卡提示与恢复操作不限制电子�
       },
     }),
   )
-  expect(buttons.find((button) => button.route?.name === 'QslEqslSend')?.disabled).toBe(false)
+  expect(buttons.find((button) => button.route?.name === 'QslEqslBuild')?.disabled).toBe(false)
   expect(buttons.find((button) => button.route?.name === 'QslCardCreate')?.disabled).toBe(true)
   expect(html).toContain('为此通联创建纸质 QSL 卡片')
   expect(html).toContain(pending ? '恢复纸质发卡资格尚待完成' : '此通联暂不发纸质卡')
@@ -435,9 +437,9 @@ it.each(['PAPER', 'ELECTRONIC'] as const)(
     if (physical) {
       expect(html).toContain('卡款编号')
       expect(html).toContain('创建纸质 QSL 卡')
-      expect(html).not.toContain('制作并发送电子卡')
+      expect(html).not.toContain('制作电子卡')
     } else {
-      expect(html).toContain('制作并发送电子卡')
+      expect(html).toContain('制作电子卡')
       expect(html).not.toContain('卡款编号')
       expect(html).not.toContain('已软删除')
       expect(html).not.toContain('创建纸质 QSL 卡')

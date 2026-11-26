@@ -1,6 +1,7 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router'
 import type { ReceivedFilters } from './received-api'
 import { receivedDateValid } from './received-form'
+import { orderDirection } from './table-order'
 const single = (value: LocationQuery[string]) => (typeof value === 'string' ? value.trim() : '')
 export function receivedFiltersFromQuery(query: LocationQuery): ReceivedFilters {
   const keyword = single(query.keyword)
@@ -41,6 +42,10 @@ export function receivedFiltersQuery(filters: ReceivedFilters): LocationQueryRaw
 export function receivedListQuery(query: LocationQuery): LocationQueryRaw {
   return {
     page: query.page,
+    ...(query.sortBy === 'NUMBER' || query.sortBy === 'CALL' || query.sortBy === 'DATE'
+      ? { sortBy: query.sortBy }
+      : {}),
+    ...(orderDirection(query.order) ? { order: orderDirection(query.order) } : {}),
     ...receivedFiltersQuery(receivedFiltersFromQuery(query)),
     ...(query.deleted === 'true' ? { deleted: 'true' } : {}),
   }

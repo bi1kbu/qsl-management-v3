@@ -23,13 +23,10 @@ defineProps<{ images: ReceivedImageView[]; history?: boolean }>()
           用途：{{ image.reference.purpose }}
         </p>
         <ImagePreview :image="image" :alt="image.reference.fileName" />
-        <p class="qsl-break-all qsl-text-xs qsl-text-gray-500">
-          保存的文件路径：{{ image.reference.path }}
-        </p>
       </div>
     </div>
     <p class="qsl-mt-3 qsl-text-xs qsl-text-gray-500">
-      显示选入时的Halo文件名快照，并非上传原名。曾被实物引用的文件受保护；移出当前图片或软删除实物均不会删除文件。
+      文件名为选入实物时的名称。移出图片或软删除实物后，原附件仍会保留。
     </p>
   </VCard>
 </template>

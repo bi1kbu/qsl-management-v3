@@ -45,7 +45,7 @@ function confirmChangeActivity() {
     return
   Dialog.warning({
     title: '调整这条通联的所属活动？',
-    description: `将通联关联到「${activityName.value || activityId.value}」，并更新活动名称；只更新关联与名称，保持 QSO 事实和卡片快照。`,
+    description: `将通联关联到「${activityName.value || activityId.value}」，并更新活动名称；已有卡片保留原活动名称。`,
     confirmText: '确认调整活动',
     cancelText: '继续核对',
     showCancel: true,
@@ -143,7 +143,7 @@ async function deleteQso() {
       :closable="false"
       type="warning"
       title="实例已封锁"
-      description="当前实例暂停业务写入；通联仍可查看。"
+      description="此呼号下的通联暂时只能查看。"
     />
     <VAlert
       v-if="!instance.permissions.p02Operate && !instance.permissions.p02Manage"
@@ -228,7 +228,7 @@ async function deleteQso() {
         >
       </div>
       <p v-if="canChangeActivity" class="qsl-text-xs qsl-text-gray-500">
-        只更新通联关联与活动名称，保持 QSO 事实和卡片快照。
+        更改活动只影响此通联的活动归属，已建卡片保留原内容。
       </p>
       <VButton
         v-if="canDelete"

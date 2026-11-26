@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { orderDirection, type OrderDirection } from '../table-order'
 import HeaderSearchField from '../components/HeaderSearchField.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
 import ListFilterBar from '../components/ListFilterBar.vue'
@@ -29,6 +30,10 @@ const page = computed(() => {
   const value = Number(route.query.page || 1)
   return Number.isSafeInteger(value) && value > 0 ? value : 1
 })
+const idOrder = computed(() => orderDirection(route.query.idOrder))
+function sortCards(direction: OrderDirection) {
+  void router.push({ query: { ...route.query, idOrder: direction, page: '1' } })
+}
 const deleted = computed(() => !electronic.value && route.query.deleted === 'true')
 const pending = computed(() => !deleted.value && route.query.pending === 'true')
 const filters = computed<CardFilters>(() => {
@@ -74,16 +79,25 @@ const load = () => {
     return Promise.resolve(undefined)
   }
   return run(() =>
-    cardRecordsApi.list(props.instance.callsignId, page.value, filters.value, {
-      deliveryForm: props.deliveryForm,
-      deleted: deleted.value,
-      pending: pending.value,
-    }),
+    cardRecordsApi.list(
+      props.instance.callsignId,
+      page.value,
+      { ...filters.value, idOrder: idOrder.value },
+      {
+        deliveryForm: props.deliveryForm,
+        deleted: deleted.value,
+        pending: pending.value,
+      },
+    ),
   )
 }
-watch([page, pending, deleted, deniedDeleted, filters, () => props.instance.callsignId], load, {
-  immediate: true,
-})
+watch(
+  [page, pending, deleted, deniedDeleted, filters, idOrder, () => props.instance.callsignId],
+  load,
+  {
+    immediate: true,
+  },
+)
 watch(failure, (value) => {
   if (value?.forbidden) emit('access-denied', value)
 })
@@ -92,6 +106,7 @@ const turnPage = (value: number) =>
     query: {
       callsignId: props.instance.callsignId,
       page: value,
+      idOrder: idOrder.value,
       ...(deleted.value ? { deleted: 'true' } : pending.value ? { pending: 'true' } : {}),
       ...cardFiltersQuery(filters.value),
     },
@@ -109,6 +124,7 @@ function submitFilters() {
   void router.push({
     query: {
       callsignId: props.instance.callsignId,
+      idOrder: idOrder.value,
       ...(deleted.value ? { deleted: 'true' } : pending.value ? { pending: 'true' } : {}),
       ...cardFiltersQuery(value),
     },
@@ -153,8 +169,8 @@ const clearFilters = () =>
               !instance.blocked
             "
             type="secondary"
-            :route="{ name: 'QslEqslSend', query: { callsignId: instance.callsignId } }"
-            >制作并发送电子卡</VButton
+            :route="{ name: 'QslEqslBuild', query: { callsignId: instance.callsignId } }"
+            >制作电子卡</VButton
           >
         </form>
       </ListCardHeader>
@@ -308,7 +324,16 @@ const clearFilters = () =>
           <VButton @click="clearFilters">清除查询条件</VButton>
         </template>
       </VEmpty>
-      <CardTable v-else :items="data.items" :page="page" :pending="pending" :deleted="deleted">
+      <CardTable
+        v-else
+        :items="data.items"
+        :page="page"
+        :pending="pending"
+        :deleted="deleted"
+        sortable
+        :id-order="idOrder"
+        @sort="sortCards"
+      >
         <template #expanded="{ card }">
           <div v-if="isElectronicCard(card)" class="qsl-space-y-1 qsl-text-sm">
             <p>创建人：{{ card.createdBy }}</p>

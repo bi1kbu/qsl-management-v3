@@ -1,3 +1,4 @@
+import type { OrderDirection } from './table-order'
 import { axiosInstance } from '@halo-dev/api-client'
 import type { CardDesign, DesignInventory, Page } from './card-api'
 import type { QsoFilters } from './qso-query'
@@ -88,9 +89,11 @@ export interface CardBuildContinueInput {
 }
 
 export const cardBuildApi = {
-  async list(callsignId: string, page = 1, size = 20) {
+  async list(callsignId: string, page = 1, size = 20, order?: OrderDirection) {
     return (
-      await axiosInstance.get<Page<CardBuildTask>>(scope(callsignId), { params: { page, size } })
+      await axiosInstance.get<Page<CardBuildTask>>(scope(callsignId), {
+        params: { page, size, order },
+      })
     ).data
   },
   async create(callsignId: string, input: CardBuildCreateInput) {

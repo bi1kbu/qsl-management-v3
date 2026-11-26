@@ -293,7 +293,7 @@ public class QslPlugin extends BasePlugin {
             indexes.add(IndexSpecs.<RegistrationInvitation, String>single("spec.tokenDigest", String.class)
                 .unique(true).indexFunc(invitation -> invitation.getSpec().tokenDigest()));
             indexes.add(IndexSpecs.<RegistrationInvitation, String>single("unused", String.class)
-                .indexFunc(invitation -> invitation.getUsedAt() == null && invitation.getRevokedAt() == null
+                .indexFunc(invitation -> invitation.hasRemainingUses() && invitation.getRevokedAt() == null
                     && invitation.getMetadata().getDeletionTimestamp() == null ? "true" : "false"));
             indexes.add(IndexSpecs.<RegistrationInvitation, Long>single("createdAtEpochMilli", Long.class)
                 .indexFunc(invitation -> invitation.getSpec().createdAt().toEpochMilli()));
@@ -314,7 +314,9 @@ public class QslPlugin extends BasePlugin {
             indexes.add(IndexSpecs.<InvitationRevocationCommand, Long>single("spec.cutoffEpochMilli", Long.class)
                 .indexFunc(command -> command.getSpec().cutoff().toEpochMilli()));
         });
-        schemes.register(InvitationRegistration.class);
+        schemes.register(InvitationRegistration.class, indexes -> indexes.add(
+            IndexSpecs.<InvitationRegistration, String>single("reservedCallsign", String.class)
+                .unique(true).indexFunc(InvitationRegistration::reservedCallsign)));
         schemes.register(CallsignGrant.class, indexes -> {
             indexes.add(IndexSpecs.<CallsignGrant, String>single("spec.callsignId", String.class)
                 .indexFunc(grant -> grant.getSpec().callsignId()));
@@ -358,6 +360,8 @@ public class QslPlugin extends BasePlugin {
             indexes.add(IndexSpecs.<Qso, String>single("qsoDate", String.class)
                 .indexFunc(qso -> Objects.toString(qso.getSpec().fields().qsoDate(), null)));
             indexes.add(IndexSpecs.<Qso, String>single("occurredAt", String.class).indexFunc(QsoQuery::occurredAt));
+            indexes.add(IndexSpecs.<Qso, String>single("stationCallsign", String.class)
+                .indexFunc(qso -> QsoQuery.key(qso.getSpec().fields().stationCallsign())));
             indexes.add(IndexSpecs.<Qso, String>single("band", String.class)
                 .indexFunc(qso -> QsoQuery.key(qso.getSpec().fields().band())));
             indexes.add(IndexSpecs.<Qso, String>single("mode", String.class)
@@ -403,6 +407,8 @@ public class QslPlugin extends BasePlugin {
                 .indexFunc(EqslCard::activeQsoKey).unique(true));
         });
         schemes.register(EqslSendTask.class, indexes -> {
+            indexes.add(IndexSpecs.<EqslSendTask, String>single("taskType", String.class)
+                .indexFunc(task -> task.kind().name()));
             indexes.add(IndexSpecs.<EqslSendTask, String>single("spec.callsignId", String.class)
                 .indexFunc(value -> value.getSpec().callsignId()));
             indexes.add(IndexSpecs.<EqslSendTask, String>multi("imageAttachmentNames", String.class)
@@ -417,6 +423,8 @@ public class QslPlugin extends BasePlugin {
                 .indexFunc(value -> value.getSpec().taskId()));
         });
         schemes.register(EqslSendAttempt.class, indexes -> {
+            indexes.add(IndexSpecs.<EqslSendAttempt, String>single("state", String.class)
+                .indexFunc(value -> value.getState().name()));
             indexes.add(IndexSpecs.<EqslSendAttempt, String>single("spec.callsignId", String.class)
                 .indexFunc(value -> value.getSpec().callsignId()));
             indexes.add(IndexSpecs.<EqslSendAttempt, String>multi("imageAttachmentNames", String.class)

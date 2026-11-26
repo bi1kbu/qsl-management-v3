@@ -3,7 +3,7 @@ package com.bi1kbu.qsl.api;
 import com.bi1kbu.qsl.application.ApplicationSettingsService;
 import com.bi1kbu.qsl.application.CardApplication;
 import com.bi1kbu.qsl.application.PublicApplicationEntryService;
-import com.bi1kbu.qsl.application.PublicBureauDirectory;
+import com.bi1kbu.qsl.reference.PublicBureauDirectory;
 import com.bi1kbu.qsl.application.PublicQsoQueryService;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -51,8 +51,12 @@ public class ApplicationPublicQueryEndpoint implements CustomEndpoint {
             .POST("/public-applications/entry", request -> json(body(request, Entry.class)
                 .flatMap(input -> entry.entry(input.callsignId(), input.kind()))))
             .POST("/public-applications/qsos", request -> json(body(request, Qsos.class)
-                .flatMap(input -> queries.query(input.callsignId(), input.call(), number(input.page(), 1, Integer.MAX_VALUE),
-                    number(input.size(), 20, 100)))))
+                .flatMap(input -> {
+                    int page = number(input.page(), 1, Integer.MAX_VALUE), size = number(input.size(), 20, 100);
+                    return request.queryParam("order")
+                        .map(order -> queries.query(input.callsignId(), input.call(), page, size, order))
+                        .orElseGet(() -> queries.query(input.callsignId(), input.call(), page, size));
+                })))
             .POST("/public-applications/designs", request -> json(body(request, Entry.class)
                 .flatMap(input -> queries.designs(input.callsignId(), input.kind()))))
             .POST("/public-applications/bureaus", request -> json(body(request, Bureaus.class)

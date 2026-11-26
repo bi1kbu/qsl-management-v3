@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import TableSortHeader from '../components/TableSortHeader.vue'
+import { useTableSort } from '../table-order'
 import { Dialog, Toast, VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -499,6 +501,12 @@ function plannedDesignName(designId: string): string {
     designId
   )
 }
+const selectionOrder = useTableSort(() => detail.value?.selections ?? [], {
+  design: (selection) => selection.designName,
+  call: (selection) => selection.qso?.call,
+  time: (selection) =>
+    selection.qso?.qsoDate ? selection.qso.qsoDate + 'T' + (selection.qso.timeOn ?? '') : null,
+})
 </script>
 
 <template>
@@ -823,14 +831,26 @@ function plannedDesignName(designId: string): string {
           <table class="qsl-data-table qsl-min-w-[640px]">
             <thead>
               <tr>
-                <th scope="col">卡款</th>
-                <th scope="col">我方 / 对方呼号</th>
-                <th scope="col">通联时间</th>
+                <TableSortHeader
+                  label="卡款"
+                  :direction="selectionOrder.direction('design')"
+                  @sort="selectionOrder.sort('design', $event)"
+                />
+                <TableSortHeader
+                  label="我方 / 对方呼号"
+                  :direction="selectionOrder.direction('call')"
+                  @sort="selectionOrder.sort('call', $event)"
+                />
+                <TableSortHeader
+                  label="通联时间"
+                  :direction="selectionOrder.direction('time')"
+                  @sort="selectionOrder.sort('time', $event)"
+                />
                 <th scope="col">模式 / 波段</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(selection, index) in detail.selections" :key="index">
+              <tr v-for="(selection, index) in selectionOrder.rows.value" :key="index">
                 <td>
                   {{ selection.designName }}
                   <p class="qsl-text-xs qsl-text-gray-500">

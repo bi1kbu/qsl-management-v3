@@ -17,6 +17,7 @@ h2.bilingual > .en { font-size: 12px; }
 .field-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: #334155; }
 .field-label > .en { font-size: 11px; }
 .table-label > .en { font-size: 10px; }
+.qso-sort-button { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 .required-mark { margin-left: 3px; color: #dc2626; font-style: normal; }
 input, select, textarea { width: 100%; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; color: #111827; font: inherit; }
 input, select { height: 40px; padding: 0 11px; }

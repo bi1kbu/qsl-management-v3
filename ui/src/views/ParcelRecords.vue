@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import TableSortHeader from '../components/TableSortHeader.vue'
+import { orderDirection, type OrderDirection } from '../table-order'
 import HeaderSearchField from '../components/HeaderSearchField.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
 import ListFilterBar from '../components/ListFilterBar.vue'
@@ -23,6 +25,10 @@ const props = defineProps<{
 }>()
 const route = useRoute()
 const router = useRouter()
+const order = computed(() => orderDirection(route.query.idOrder))
+function sortRows(next: OrderDirection) {
+  void router.push({ query: { ...route.query, idOrder: next, page: '1' } })
+}
 const scopeId = computed(() => (props.crossInstance ? undefined : props.instance?.callsignId))
 const filters = reactive({
   keyword: '',
@@ -67,6 +73,7 @@ const load = () =>
       page.value,
       pending.value,
       parcelFilters(route.query, props.crossInstance),
+      order.value,
     ),
   )
 watch(() => [scopeId.value, route.query], load, { immediate: true })
@@ -185,7 +192,7 @@ function turnPage(value: number) {
         <table class="qsl-data-table qsl-min-w-[680px]">
           <thead>
             <tr>
-              <th>包裹 / 接收主呼号</th>
+              <TableSortHeader label="包裹编号 / 接收主呼号" :direction="order" @sort="sortRows" />
               <th>投递</th>
               <th>收件确认</th>
               <th>操作</th>

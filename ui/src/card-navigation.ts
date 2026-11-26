@@ -1,5 +1,6 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router'
 import type { CardFilters } from './card-api'
+import { orderDirection } from './table-order'
 
 const stages = ['CREATION', 'MADE'] as const
 const deliveries = [
@@ -52,6 +53,7 @@ export function cardFiltersQuery(filters: CardFilters): LocationQueryRaw {
 export function cardListQuery(query: LocationQuery): LocationQueryRaw {
   return {
     page: query.page,
+    idOrder: orderDirection(query.idOrder),
     ...(query.deliveryForm === 'PAPER' || query.deliveryForm === 'ELECTRONIC'
       ? { deliveryForm: query.deliveryForm }
       : {}),

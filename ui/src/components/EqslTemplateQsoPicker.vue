@@ -3,7 +3,7 @@ import { VButton, VEmpty } from '@halo-dev/components'
 import { ref, watch } from 'vue'
 import type { Qso, QsoPage, RequestFailure } from '../api'
 import { qsoQueryApi } from '../qso-query-api'
-import { qsoFiltersFromQuery, qsoRequest } from '../qso-query'
+import { defaultQsoOrder, qsoFiltersFromQuery, qsoRequest, type QsoOrder } from '../qso-query'
 import { useScopedRequest } from '../use-scoped-request'
 import HeaderSearchField from './HeaderSearchField.vue'
 import ListPagination from './ListPagination.vue'
@@ -16,11 +16,16 @@ const qsos = useScopedRequest<QsoPage>()
 const keyword = ref('')
 const appliedKeyword = ref('')
 const page = ref(1)
+const order = ref<QsoOrder>(defaultQsoOrder)
 const load = () =>
   qsos.run(() =>
     qsoQueryApi.list(
       props.callsignId,
-      qsoRequest({ ...qsoFiltersFromQuery({}), keyword: appliedKeyword.value }, page.value),
+      qsoRequest(
+        { ...qsoFiltersFromQuery({}), keyword: appliedKeyword.value },
+        page.value,
+        order.value,
+      ),
     ),
   )
 watch([page, () => props.callsignId], load, { immediate: true })
@@ -35,6 +40,11 @@ function search() {
 function select(id: string, checked: boolean) {
   const qso = qsos.data.value?.items.find((item) => item.qsoId === id)
   if (checked && qso) emit('select', qso)
+}
+function sortRows(next: QsoOrder) {
+  order.value = next
+  if (page.value !== 1) page.value = 1
+  else void load()
 }
 </script>
 
@@ -60,7 +70,10 @@ function select(id: string, checked: boolean) {
         :items="qsos.data.value.items"
         :page="page"
         :selected-ids="selectedId ? [selectedId] : []"
+        :order="order"
+        :busy="qsos.loading.value"
         @select="select"
+        @sort="sortRows"
       />
       <ListPagination
         :page="page"

@@ -2,7 +2,7 @@ package com.bi1kbu.qsl.api;
 
 import com.bi1kbu.qsl.application.ApplicationCorrectionModels;
 import com.bi1kbu.qsl.application.ApplicationCorrectionService;
-import com.bi1kbu.qsl.application.PublicBureauDirectory;
+import com.bi1kbu.qsl.reference.PublicBureauDirectory;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.server.RouterFunction;

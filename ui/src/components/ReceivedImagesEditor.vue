@@ -91,7 +91,7 @@ function remove(index: number) {
   </VCard>
   <MyImageSelector
     v-if="selecting"
-    selection-help="仅列出当前账号上传的图片。选入实物后，本实例有权访问该实物的成员可查看图片。保存选入时的Halo文件名快照，不冒称上传原名。"
+    selection-help="仅显示你上传的图片。有权查看该实物的成员也能查看你选入的图片。"
     @select="selected"
     @close="selecting = false"
   />

@@ -10,9 +10,9 @@ describe('业务写入结果提示', () => {
   it('审计或持久化失败不能被表述为业务未保存', () => {
     const result = writeFailure(response(503, '审计尚未完成'))
     expect(result.status).toBe(503)
-    expect(result.message).toContain('数据可能已经写入')
-    expect(result.message).toContain('输入已保留')
-    expect(result.message).toContain('重新读取核对实际记录及待补审计')
+    expect(result.message).toContain('操作可能已经生效')
+    expect(result.message).toContain('填写的内容已保留')
+    expect(result.message).toContain('请刷新核对记录和审计状态')
   })
 
   it('网络中断同样不能确定提交是否生效', () => {

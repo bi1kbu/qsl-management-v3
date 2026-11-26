@@ -304,13 +304,13 @@ metadata:
     rbac.authorization.halo.run/display-name: "前台本人资料与邀请"
 rules:
   - apiGroups: ["uc.api.qsl.halo.run"]
-    resources: ["self-profile-session", "self-profile-settings", "profile-claims", "profiles", "registration-invitations"]
+    resources: ["self-profile-session", "self-profile-settings", "profile-claims", "profiles", "profiles/bureaus", "registration-invitations"]
     verbs: ["get", "list"]
   - apiGroups: ["uc.api.qsl.halo.run"]
     resources: ["profile-claims", "profile-claims/retry-audit", "profiles/candidates", "profiles/addresses", "profiles/retry-audit", "registration-invitations", "registration-invitations/revoke", "registration-invitations/retry-audit"]
     verbs: ["create"]
   - apiGroups: ["uc.api.qsl.halo.run"]
-    resources: ["profiles/email", "profiles/candidates", "profiles/addresses", "profiles/default-address"]
+    resources: ["profiles/email", "profiles/contact", "profiles/receiving", "profiles/candidates", "profiles/addresses", "profiles/default-address"]
     verbs: ["update"]
 ---
 apiVersion: v1alpha1
