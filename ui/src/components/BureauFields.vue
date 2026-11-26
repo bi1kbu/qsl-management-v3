@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { BureauInput } from '../bureau-api'
+import UtcDateTimePicker from './UtcDateTimePicker.vue'
 
 const form = defineModel<BureauInput>({ required: true })
 </script>
@@ -85,14 +86,7 @@ const form = defineModel<BureauInput>({ required: true })
     :maxlength="2000"
     :delay="0"
   />
-  <FormKit
-    outer-class="!qsl-py-0"
-    v-model="form.verifiedAt"
-    type="text"
-    label="最近核实时间（UTC）"
-    help="选填；格式YYYY-MM-DDTHH:mm，可附秒及最多9位小数或直接粘贴UTC ISO时间。未知时留空。"
-    :delay="0"
-  />
+  <UtcDateTimePicker v-model="form.verifiedAt" label="最近核实时间（UTC）" help="未知时留空。" />
   <label class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm">
     <input v-model="form.enabled" type="checkbox" />启用卡片局
   </label>

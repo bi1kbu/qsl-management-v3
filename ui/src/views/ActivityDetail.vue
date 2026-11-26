@@ -18,6 +18,7 @@ import { useTimeDisplay } from '../use-time-display'
 import { useUnsavedForm } from '../use-unsaved-form'
 import AuditPendingNotice from '../components/AuditPendingNotice.vue'
 import RequestState from '../components/RequestState.vue'
+import UtcDateTimePicker from '../components/UtcDateTimePicker.vue'
 
 const props = defineProps<{ instance: CallsignInstance }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
@@ -65,6 +66,28 @@ function empty(): ActivityForm {
   }
 }
 const form = ref(empty())
+const commonSuffixes = ['P', 'M', 'MM', 'AM', 'QRP']
+const suffixOptions = [
+  { label: '无后缀', value: '' },
+  ...commonSuffixes.map((value) => ({ label: `/${value}`, value })),
+  { label: '自定义', value: 'custom' },
+]
+// Keep the custom input open while the user is still entering a suffix.
+const customSuffixMode = ref(false)
+function suffixOption(value: string | null) {
+  if (!value) return ''
+  const suffix = value.replace(/^\//, '')
+  return commonSuffixes.includes(suffix) ? suffix : 'custom'
+}
+const suffixChoice = computed({
+  get: () => (customSuffixMode.value ? 'custom' : suffixOption(form.value.callsignSuffix)),
+  set: (value: string) => {
+    if (disabled.value) return
+    customSuffixMode.value = value === 'custom'
+    if (!customSuffixMode.value && value !== suffixOption(form.value.callsignSuffix))
+      form.value.callsignSuffix = value
+  },
+})
 const baseline = ref('')
 const dirty = computed(() => JSON.stringify(form.value) !== baseline.value)
 useUnsavedForm(dirty, busy)
@@ -93,6 +116,7 @@ function resetForm(item?: Activity) {
         },
       }
     : empty()
+  customSuffixMode.value = suffixOption(form.value.callsignSuffix) === 'custom'
   baseline.value = JSON.stringify(form.value)
 }
 
@@ -328,39 +352,47 @@ function state() {
               :delay="0"
             />
             <div class="qsl-grid qsl-gap-4 sm:qsl-grid-cols-2">
-              <FormKit
-                outer-class="!qsl-py-0"
+              <UtcDateTimePicker
                 v-model="form.startsAt"
-                type="text"
                 label="开始时间（UTC）"
-                help="选填：YYYY-MM-DDTHH:mm，可附秒及最多9位小数，或粘贴UTC ISO时间。"
-                :delay="0"
+                help="选填。"
+                :minute-precision="creating"
               />
-              <FormKit
-                outer-class="!qsl-py-0"
+              <UtcDateTimePicker
                 v-model="form.endsAt"
-                type="text"
                 label="结束时间（UTC）"
-                help="选填；未知时间留空，不会根据当前时间补造。"
+                help="未知时间留空。"
+                :minute-precision="creating"
+              />
+            </div>
+            <div class="qsl-space-y-2">
+              <p class="qsl-text-sm qsl-font-medium">我方呼号</p>
+              <div class="qsl-flex qsl-items-center qsl-gap-2">
+                <span class="qsl-min-w-0 qsl-break-all qsl-text-sm qsl-font-medium">{{
+                  instance.callsign
+                }}</span>
+                <FormKit
+                  outer-class="!qsl-w-40 qsl-shrink-0 !qsl-py-0"
+                  label-class="qsl-sr-only"
+                  v-model="suffixChoice"
+                  type="select"
+                  label="我方呼号后缀"
+                  :options="suffixOptions"
+                  :disabled="disabled"
+                  :delay="0"
+                />
+              </div>
+              <FormKit
+                v-if="suffixChoice === 'custom'"
+                outer-class="!qsl-py-0"
+                v-model="form.callsignSuffix"
+                type="text"
+                label="自定义后缀"
+                help="只填写后缀，例如 P/QRP，不含主呼号；留空表示无后缀。"
+                :disabled="disabled"
                 :delay="0"
               />
             </div>
-            <FormKit
-              outer-class="!qsl-py-0"
-              v-model="form.callsignSuffix"
-              type="text"
-              list="qsl-activity-suffix-options"
-              label="我方呼号后缀"
-              help="可选择P、M、MM、AM、QRP，也可填写其他或多段后缀，如P/QRP；不含主呼号，留空表示无后缀。"
-              :delay="0"
-            />
-            <datalist id="qsl-activity-suffix-options">
-              <option
-                v-for="suffix in ['P', 'M', 'MM', 'AM', 'QRP']"
-                :key="suffix"
-                :value="suffix"
-              />
-            </datalist>
             <div class="qsl-space-y-5">
               <section v-for="group in candidateGroups" :key="group.key" class="qsl-space-y-2">
                 <div class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-2">

@@ -447,35 +447,27 @@ it('审批响应未知冻结原双版本命令并按原内容重试', async () =
   expect(api.decide.mock.calls[1]).toEqual(['claim', 'approve', command.input])
 })
 
-it('普通操作员保留档案页但不能切到审核，失权后返回原档案页', async () => {
+it('独立审核页要求管理员资格，审核失权时清除可见资料', async () => {
   const { page } = setup<{
-    changeTab(value: string): Promise<void>
     reviewDenied(): void
-    tab: vue.Ref<string>
+    denied: vue.Ref<boolean>
+    canReview: vue.Ref<boolean>
     capabilities: ReturnType<typeof useScopedRequest<{ canCreate: boolean }>>
   }>(
-    './views/SharedProfiles.vue',
+    './views/ProfileClaimReviewPage.vue',
     {},
     {},
     {
-      'vue-router': { useRouter: () => ({ push: vi.fn() }) },
       '../api': { api: { instances: vi.fn() } },
-      '../reference-api': {
-        referenceApi: {
-          profiles: vi.fn().mockResolvedValue({ items: [], page: 1, size: 20, total: 0 }),
-        },
-      },
-      '../submission': { createSubmission },
     },
   )
   page.capabilities.data.value = { canCreate: false }
-  await page.changeTab('claims')
-  expect(page.tab.value).toBe('profiles')
+  expect(page.canReview.value).toBe(false)
   page.capabilities.data.value = { canCreate: true }
-  await page.changeTab('claims')
-  expect(page.tab.value).toBe('claims')
+  expect(page.canReview.value).toBe(true)
   page.reviewDenied()
-  expect(page.tab.value).toBe('profiles')
+  expect(page.denied.value).toBe(true)
+  expect(page.canReview.value).toBe(false)
   expect(page.capabilities.data.value).toBeUndefined()
 })
 

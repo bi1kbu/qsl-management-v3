@@ -11,6 +11,7 @@ import {
   nextDerivedBand,
   type QsoFieldOptions,
 } from '../qso-field-options'
+import ClockTimePicker from './ClockTimePicker.vue'
 
 const form = defineModel<QsoInput>({ required: true })
 const props = defineProps<{ disabled: boolean }>()
@@ -290,7 +291,15 @@ const frequencyConflict = computed(() => txConflict.value || rxConflict.value)
         class="qsl-mt-3 qsl-grid qsl-grid-cols-1 qsl-gap-x-6 qsl-gap-y-4 sm:qsl-grid-cols-2"
       >
         <div v-for="key in group.fields" :key="key" class="qsl-min-w-0">
+          <ClockTimePicker
+            v-if="inputType(key) === 'time'"
+            :model-value="detailValue(key)"
+            :label="fieldByKey.get(key)?.label ?? ''"
+            :disabled="disabled"
+            @update:model-value="setDetail(key, $event)"
+          />
           <FormKit
+            v-else
             outer-class="!qsl-py-0"
             :model-value="detailValue(key)"
             :type="inputType(key)"

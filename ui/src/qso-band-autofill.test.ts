@@ -28,6 +28,7 @@ function mountAutofill(initial: QsoInput) {
     '@halo-dev/components': {},
     '../api': {},
     '../qso-details': { qsoDetailFields },
+    './ClockTimePicker.vue': {},
     '../qso-field-options': {
       ...optionsApi,
       getQsoFieldOptions: async () => ({

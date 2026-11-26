@@ -3,6 +3,7 @@ import { VButton, VCard } from '@halo-dev/components'
 import { onScopeDispose, ref, watch } from 'vue'
 import { api, requestFailure, type QsoInput, type ReferenceSuggestions } from '../api'
 import type { ActivityCandidates } from '../activity-api'
+import ClockTimePicker from './ClockTimePicker.vue'
 import QsoReferenceField from './QsoReferenceField.vue'
 import QsoAdditionalFields from './QsoAdditionalFields.vue'
 
@@ -186,17 +187,11 @@ function selectActivityCandidate(field: ActivityCandidateField, value: unknown) 
         :delay="0"
         help="录入始终使用 UTC；页面时间显示开关只影响已保存时间的展示。"
       />
-      <FormKit
-        outer-class="!qsl-py-0"
+      <ClockTimePicker
         v-model="form.timeOn"
-        type="text"
         :label="`开始时间（UTC）${allowIncomplete ? '' : '*'}`"
         :required="!allowIncomplete"
-        maxlength="8"
-        inputmode="text"
-        :delay="0"
-        placeholder="HH:mm 或 HH:mm:ss"
-        help="只知道分钟时不要补写秒数。"
+        :disabled="disabled"
       />
       <FormKit
         outer-class="!qsl-py-0"

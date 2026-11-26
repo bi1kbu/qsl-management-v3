@@ -36,8 +36,11 @@ const scope = useInstanceRouteScope(
   computed(() => current.data.value?.callsignId),
   () => preferredInstanceId(instances.data.value?.items.map((item) => item.callsignId) ?? []),
 )
-const loadInstances = () =>
-  instances.run(route.meta.qslInstance === 'cards' ? cardApi.instances : api.instances)
+const loadInstances = () => {
+  const context = route.meta.qslInstance
+  if (!context) return instances.clear()
+  return instances.run(context === 'cards' ? cardApi.instances : api.instances)
+}
 const loadCurrent = () => {
   if (scope.normalizing.value) return
   const id = callsignId.value
@@ -57,13 +60,7 @@ const loadCurrent = () => {
 }
 const reloadScope = () => Promise.all([loadInstances(), loadCurrent()])
 onMounted(loadInstances)
-watch(
-  () => route.meta.qslInstance,
-  (context) => {
-    if (context) void loadInstances()
-  },
-  { flush: 'sync' },
-)
+watch(() => route.meta.qslInstance, loadInstances, { flush: 'sync' })
 watch(
   [
     () =>
@@ -146,7 +143,8 @@ function accessDenied(failure: RequestFailure) {
 </script>
 
 <template>
-  <section class="qsl-min-w-0">
+  <RouterView v-if="!route.meta.qslInstance" />
+  <section v-else class="qsl-min-w-0">
     <VPageHeader :title="String(route.meta.title || moduleTitle)">
       <template #icon><IconBookRead v-if="module === 'contacts'" /><IconTeam v-else /></template>
       <template #actions>

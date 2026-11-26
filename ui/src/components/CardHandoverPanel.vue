@@ -16,6 +16,7 @@ import { handoverStatusText, handoverTimeErrors } from '../handover-form'
 import { displayInstant, displayQsoTime, displayTimeText } from '../time-display'
 import { useTimeDisplay } from '../use-time-display'
 import { useLiveUtcFields } from '../use-live-utc-fields'
+import ClockTimePicker from './ClockTimePicker.vue'
 import LiveUtcFieldsSwitch from './LiveUtcFieldsSwitch.vue'
 const props = defineProps<{
   instance: CallsignInstance
@@ -229,13 +230,12 @@ async function save() {
           :disabled="saving || blocked"
           :delay="0"
         />
-        <FormKit
+        <ClockTimePicker
           v-model="time"
-          type="text"
           label="实际面交时间（UTC）*"
           help="请核对实际面交时刻。关闭实时填入时，打开表单默认带入卡面交换时间。"
           :disabled="saving || blocked"
-          :delay="0"
+          required
         />
       </template>
     </div>

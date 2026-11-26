@@ -900,6 +900,17 @@ export default definePlugin({
             component: () => import('./views/ApplicationSettings.vue'),
             meta: { title: '申请设置', permissions, menu: { name: '申请设置', priority: 20 } },
           },
+          {
+            path: 'claim-reviews',
+            name: 'QslProfileClaimReviews',
+            component: () => import('./views/ProfileClaimReviewPage.vue'),
+            meta: {
+              title: '呼号认领审核',
+              permissions: ['plugin:qsl-management:claim-review'],
+              qslInstance: false,
+              menu: { name: '呼号认领审核', priority: 40 },
+            },
+          },
         ],
       },
     },

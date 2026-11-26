@@ -21,7 +21,8 @@ class RoleTemplatesTest {
         assertThat(annotations.get("rbac.authorization.halo.run/dependencies"))
             .isEqualTo("[\"qsl-management-operator\"]");
         assertThat(annotations.get("rbac.authorization.halo.run/ui-permissions"))
-            .isEqualTo("[\"plugin:qsl-management:use\"]");
+            .isEqualTo("[\"plugin:qsl-management:use\", \"plugin:qsl-management:claim-review\"]");
+        assertThat(allows(admin, "profile-claims", "list")).isTrue();
         assertThat(allows(admin, "instances", "create")).isTrue();
         assertThat(allows(admin, "instances/complete", "create")).isTrue();
         assertThat(allows(admin, "instances/audit", "get")).isTrue();
@@ -38,6 +39,7 @@ class RoleTemplatesTest {
         var operator = templates().get(1);
         assertThat(((Map<?, ?>) operator.get("metadata")).get("name"))
             .isEqualTo(AccessControl.OPERATOR_ROLE);
+        assertThat(allows(operator, "profile-claims", "list")).isFalse();
         assertThat(allows(operator, "instances", "list")).isTrue();
         assertThat(allows(operator, "instances/audit/view", "get")).isFalse();
         assertThat(allows(operator, "instances/audit/detail", "get")).isFalse();

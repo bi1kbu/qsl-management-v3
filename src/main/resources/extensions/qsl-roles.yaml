@@ -8,7 +8,7 @@ metadata:
     rbac.authorization.halo.run/dependencies: '["qsl-management-operator"]'
     rbac.authorization.halo.run/module: "QSL 管理"
     rbac.authorization.halo.run/display-name: "呼号管理员"
-    rbac.authorization.halo.run/ui-permissions: '["plugin:qsl-management:use"]'
+    rbac.authorization.halo.run/ui-permissions: '["plugin:qsl-management:use", "plugin:qsl-management:claim-review"]'
 rules:
   - apiGroups: ["console.api.qsl.halo.run"]
     resources: ["instances", "instances/complete"]

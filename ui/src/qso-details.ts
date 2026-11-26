@@ -51,7 +51,7 @@ export const qsoDetailFields = [
   { key: 'operator', label: '操作员呼号', type: 'text' },
   { key: 'ownerCallsign', label: '台站所有者呼号', type: 'text' },
   { key: 'qsoDateOff', label: '结束日期（UTC）', type: 'date' },
-  { key: 'timeOff', label: '结束时间（UTC）', type: 'text' },
+  { key: 'timeOff', label: '结束时间（UTC）', type: 'time' },
   { key: 'submode', label: '子模式', type: 'text' },
   { key: 'freqRx', label: '接收频率（MHz）', type: 'text', inputmode: 'decimal' },
   { key: 'bandRx', label: '接收波段', type: 'text' },

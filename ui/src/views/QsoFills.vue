@@ -4,6 +4,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { requestFailure, type CallsignInstance, type RequestFailure } from '../api'
 import ActivityPicker from '../components/ActivityPicker.vue'
+import ClockTimePicker from '../components/ClockTimePicker.vue'
 import ListPagination from '../components/ListPagination.vue'
 import RequestState from '../components/RequestState.vue'
 import { fillApi, type FillFields, type FillItem, type FillScope, type FillTask } from '../fill-api'
@@ -54,7 +55,7 @@ const evidence = ref('')
 const confirmFrequencyConflict = ref(false)
 const mainFields = [
   { key: 'qsoDate', label: '通联日期（UTC）', type: 'date' },
-  { key: 'timeOn', label: '开始时间（UTC）', type: 'text' },
+  { key: 'timeOn', label: '开始时间（UTC）', type: 'time' },
   { key: 'stationCallsign', label: '我方完整呼号', type: 'text' },
   { key: 'call', label: '对方完整呼号', type: 'text' },
   { key: 'callSubject', label: '对方呼号主体', type: 'text' },
@@ -362,15 +363,22 @@ async function changeTask(action: 'confirm' | 'continue') {
           :disabled="busy"
           class="qsl-grid qsl-grid-cols-1 qsl-gap-x-6 qsl-gap-y-4 sm:qsl-grid-cols-2"
         >
-          <FormKit
-            v-for="field in mainFields"
-            :key="field.key"
-            v-model="values[field.key]"
-            :type="field.type"
-            :label="field.label"
-            :delay="0"
-            outer-class="!qsl-py-0"
-          />
+          <template v-for="field in mainFields" :key="field.key">
+            <ClockTimePicker
+              v-if="field.type === 'time'"
+              v-model="values[field.key]"
+              :label="field.label"
+              :disabled="busy"
+            />
+            <FormKit
+              v-else
+              v-model="values[field.key]"
+              :type="field.type"
+              :label="field.label"
+              :delay="0"
+              outer-class="!qsl-py-0"
+            />
+          </template>
         </fieldset>
         <details class="qsl-mt-4">
           <summary class="qsl-cursor-pointer qsl-font-medium">ADIF 补充与国际字段</summary>
@@ -378,16 +386,23 @@ async function changeTask(action: 'confirm' | 'continue') {
             :disabled="busy"
             class="qsl-mt-3 qsl-grid qsl-grid-cols-1 qsl-gap-x-6 qsl-gap-y-4 sm:qsl-grid-cols-2"
           >
-            <FormKit
-              v-for="field in qsoDetailFields"
-              :key="field.key"
-              v-model="detailValues[field.key]"
-              :type="field.type"
-              :label="field.label"
-              :inputmode="'inputmode' in field ? field.inputmode : undefined"
-              :delay="0"
-              outer-class="!qsl-py-0"
-            />
+            <template v-for="field in qsoDetailFields" :key="field.key">
+              <ClockTimePicker
+                v-if="field.type === 'time'"
+                v-model="detailValues[field.key]"
+                :label="field.label"
+                :disabled="busy"
+              />
+              <FormKit
+                v-else
+                v-model="detailValues[field.key]"
+                :type="field.type"
+                :label="field.label"
+                :inputmode="'inputmode' in field ? field.inputmode : undefined"
+                :delay="0"
+                outer-class="!qsl-py-0"
+              />
+            </template>
           </fieldset>
         </details>
       </VCard>

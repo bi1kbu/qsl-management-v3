@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { EyeballFields } from '../eyeball-api'
+import ClockTimePicker from './ClockTimePicker.vue'
 const fields = defineModel<EyeballFields>({ required: true })
 defineProps<{ disabled: boolean; readonlyCall?: boolean }>()
 </script>
@@ -29,13 +30,11 @@ defineProps<{ disabled: boolean; readonlyCall?: boolean }>()
       :disabled="disabled"
       :delay="0"
     />
-    <FormKit
+    <ClockTimePicker
       v-model="fields.exchangeTime"
-      type="text"
       label="交换时间（UTC）*"
-      help="HH:mm 或 HH:mm:ss，保留实际已知精度。"
       :disabled="disabled"
-      :delay="0"
+      required
     />
     <FormKit
       v-model="fields.location"

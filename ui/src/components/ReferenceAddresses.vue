@@ -11,6 +11,7 @@ import { displayInstant, displayTimeText } from '../time-display'
 import { useTimeDisplay } from '../use-time-display'
 import { useUnsavedForm } from '../use-unsaved-form'
 import { verifiedAtUtc } from '../reference-form'
+import UtcDateTimePicker from './UtcDateTimePicker.vue'
 
 const props = defineProps<{
   profile: SharedProfile
@@ -221,12 +222,10 @@ function state(item: ProfileAddress) {
             type="tel"
             label="电话"
             :delay="0"
-          /><FormKit v-model="form.email" type="email" label="邮箱" :delay="0" /><FormKit
+          /><FormKit v-model="form.email" type="email" label="邮箱" :delay="0" /><UtcDateTimePicker
             v-model="form.verifiedAt"
-            type="text"
             label="核实时间（UTC）"
-            help="格式：YYYY-MM-DDTHH:mm，可附:ss及小数秒；可直接粘贴UTC ISO时间。保留已有秒和小数精度。"
-            :delay="0"
+            help="未知时留空。"
           />
         </div>
         <FormKit v-model="form.instructions" type="textarea" label="邮寄说明" :delay="0" /><FormKit

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { ModuleKind, transpileModule } from 'typescript'
 import { expect, it } from 'vitest'
+import { createMemoryHistory, createRouter, type RouteRecordRaw } from 'vue-router'
 
 interface Route {
   name: string
@@ -89,5 +90,31 @@ it('控制台的呼号管理归入业余无线电管理系统，保留原有子�
     'grants',
     'profile',
     'applications',
+    'claim-reviews',
   ])
+})
+
+it('认领审核是呼号管理的全站子菜单，仅使用审核权限', () => {
+  const parent = exported.default.routes.find(({ route }) => route.name === 'QslCallsign')!.route
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [parent as RouteRecordRaw],
+  })
+  const route = router.resolve({ name: 'QslProfileClaimReviews' })
+  expect(route.fullPath).toBe('/qsl-callsign/claim-reviews')
+  expect(route.meta).toMatchObject({
+    qslInstance: false,
+    permissions: ['plugin:qsl-management:claim-review'],
+    menu: { name: '呼号认领审核' },
+  })
+  expect(router.resolve({ name: 'QslCallsignProfile' }).meta.qslInstance).toBe('station')
+  const roles = readFileSync(
+    new URL('../../src/main/resources/extensions/qsl-roles.yaml', import.meta.url),
+    'utf8',
+  )
+  const rolesWithReview = roles
+    .split(/^---$/m)
+    .filter((role) => role.includes('plugin:qsl-management:claim-review'))
+  expect(rolesWithReview).toHaveLength(1)
+  expect(rolesWithReview[0]).toContain('name: qsl-management-callsign-admin')
 })
