@@ -28,7 +28,8 @@ public class AccessControl {
     public static final String CALLSIGN_ADMIN_ROLE = "qsl-management-callsign-admin";
     public static final String OPERATOR_ROLE = "qsl-management-operator";
     private static final Set<String> PLUGIN_ROLE_TEMPLATES = Set.of(
-        CALLSIGN_ADMIN_ROLE, OPERATOR_ROLE, "qsl-management-public-receipt");
+        CALLSIGN_ADMIN_ROLE, OPERATOR_ROLE, "qsl-management-public-receipt",
+        "qsl-management-self-profile", "qsl-management-public-registration");
     private final RoleService roles;
     private final ReactiveExtensionClient client;
 

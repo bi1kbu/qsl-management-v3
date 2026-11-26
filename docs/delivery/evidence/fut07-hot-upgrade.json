@@ -1,0 +1,93 @@
+{
+  "date": "2026-11-15",
+  "version": "3.0.0-rc.41",
+  "haloVersion": "2.27.2",
+  "port": 8097,
+  "path": "2.3.35 -> rc.40 FAILED -> rc.41 STARTED without Halo restart",
+  "jarSha256": "c84f6b0c11bcbd6baa7179825e1a0f6a9ef650247724b6b46998116b35e94874",
+  "java": {
+    "tests": 3344,
+    "passed": 3340,
+    "skipped": 4,
+    "failed": 0
+  },
+  "ui": {
+    "files": 51,
+    "passed": 348
+  },
+  "registrationRegression": {
+    "beforeFailed": 3,
+    "total": 15,
+    "afterPassed": 15
+  },
+  "afterUpgrade": {
+    "runId": "20261115t143932z-0dc10344dd35",
+    "observedAt": "2026-11-15T15:06:28.017081+00:00",
+    "haloStartedAt": "2026-11-15T14:43:40.831054237Z",
+    "sourceCount": 3309,
+    "plugins": {
+      "qsl-management": {
+        "version": "3.0.0-rc.41",
+        "enabled": true,
+        "phase": "STARTED"
+      },
+      "qsl-grid-map": {
+        "version": "0.0.19",
+        "enabled": false,
+        "phase": "DISABLED"
+      }
+    },
+    "newObjects": 0,
+    "sameHaloProcess": true,
+    "sourceChanged": 0,
+    "sourceAdded": 0,
+    "sourceMissing": 0,
+    "passed": true
+  },
+  "afterPreview": {
+    "runId": "20261115t143932z-0dc10344dd35",
+    "observedAt": "2026-11-15T15:08:48.562754+00:00",
+    "haloStartedAt": "2026-11-15T14:43:40.831054237Z",
+    "sourceCount": 3309,
+    "plugins": {
+      "qsl-management": {
+        "version": "3.0.0-rc.41",
+        "enabled": true,
+        "phase": "STARTED"
+      },
+      "qsl-grid-map": {
+        "version": "0.0.19",
+        "enabled": false,
+        "phase": "DISABLED"
+      }
+    },
+    "newObjects": 1460,
+    "sameHaloProcess": true,
+    "sourceChanged": 0,
+    "sourceAdded": 0,
+    "sourceMissing": 0,
+    "passed": true,
+    "newKinds": {
+      "V2MigrationJob": 1,
+      "V2MigrationSourceRecord": 1459
+    },
+    "previewStates": [
+      "READY"
+    ],
+    "sourceArchives": 1459,
+    "businessObjects": 0,
+    "files": {
+      "expected": 351,
+      "matching": 351,
+      "missing": 0,
+      "changed": 0
+    }
+  },
+  "migrationExecuted": false,
+  "emailSentByTest": false,
+  "formalRelease": false,
+  "limits": [
+    "Current run verified hot-upgrade recovery and preview; full migration remains the prior rc.40 evidence.",
+    "GardMap stayed disabled; its compatibility was not tested."
+  ]
+}

@@ -309,7 +309,7 @@ class V2RealReferenceSampleTest {
         }
         var now = java.time.Instant.parse("2026-11-13T00:00:00Z");
         var choices = new V2MigrationTargets.Choices("offline-diagnostic-only", "BG0TEST", "diagnostic-owner", now,
-            now, null, designs, Map.of());
+            now, null, designs, Map.of(), true);
         boolean blocked = false;
         try { V2MigrationTargets.assemble(source, browser, server, choices, images); }
         catch (org.springframework.web.server.ResponseStatusException error) {
@@ -325,7 +325,7 @@ class V2RealReferenceSampleTest {
         }
         require(testOnlyLinks.size() == 30, "GRAPH_PENDING_RELATIONS_CHANGED");
         choices = new V2MigrationTargets.Choices("offline-diagnostic-only", "BG0TEST", "diagnostic-owner", now,
-            now, null, designs, testOnlyLinks);
+            now, null, designs, testOnlyLinks, true);
         var graph = V2MigrationTargets.assemble(source, browser, server, choices, images);
         var counts = new LinkedHashMap<String, Long>();
         for (var record : graph.records()) { counts.merge(record.getKind(), 1L, Long::sum); }

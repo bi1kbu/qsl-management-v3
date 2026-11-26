@@ -133,6 +133,12 @@ public final class AdifValues {
             .map(entry -> entry.getKey().toLowerCase(Locale.ROOT)).toList();
     }
 
+    /** A frequency can supply a missing band only when it identifies exactly one table entry. */
+    public static String uniqueBandForFrequency(BigDecimal mhz) {
+        var matches = bandsForFrequency(mhz);
+        return matches.size() == 1 ? matches.getFirst() : null;
+    }
+
     public static boolean isPropMode(String value) {
         return PROPAGATION_MODES.contains(normalize(value));
     }

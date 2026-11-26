@@ -450,6 +450,21 @@ class QsoServiceTest {
     }
 
     @Test
+    void frequencyOnlyEntrySavesTheDerivedBandAndCanReplayTheOriginalRequest() {
+        var input = new ApiModels.CreateQso(UUID.randomUUID().toString(), "2026-10-17", "12:34",
+            "BI1KBU", "BG4ABC", "FM", null, "145.500", "北京", "OM89", "上海", null, "PM01",
+            null, null, null, null, null, null, null, null, null, null);
+
+        var created = service.create(alice, "instance-a", input).block();
+        assertThat(created.freq()).isEqualTo("145.5");
+        assertThat(created.band()).isEqualTo("2m");
+        assertThat(service.create(alice, "instance-a", input).block()).isEqualTo(created);
+        assertThat(records).hasSize(1);
+        assertThat(events.values()).singleElement()
+            .satisfies(event -> assertThat(event.changes()).contains(new AuditEvent.Change("band", null, "2m")));
+    }
+
+    @Test
     void originalCreateReplayReturnsEditedCurrentRecordWithoutUndoingIt() {
         var request = request(UUID.randomUUID().toString(), "BG4ABC");
         var original = service.create(alice, "instance-a", request).block();

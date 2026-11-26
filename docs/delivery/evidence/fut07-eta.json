@@ -1,0 +1,58 @@
+{
+  "recordedOn": "2026-11-16",
+  "version": "3.0.0-rc.44",
+  "scope": "WRITING_STAGE_ETA_AND_PHASE_ONLY",
+  "jarSha256": "61b8516fed163db4f5544f9969fdde2ef62110373c85aec47281caea3425dbea",
+  "estimate": {
+    "pollSeconds": 3,
+    "minimumSampleSeconds": 15,
+    "windowSeconds": 60,
+    "maximumReadGapSeconds": 15,
+    "storage": "PAGE_MEMORY",
+    "coversVerification": false
+  },
+  "validation": {
+    "targetedJavaPassed": 52,
+    "targetedUiPassed": 43,
+    "javaTotal": 3374,
+    "javaPassed": 3370,
+    "javaSkippedWindowsSymlink": 4,
+    "javaFailures": 0,
+    "privateFixtureCasesExecuted": 4,
+    "uiFilesPassed": 52,
+    "uiPassed": 382,
+    "typeAndFormattingPassed": true,
+    "sharedTableCheckCount": 20
+  },
+  "deployment": {
+    "port": 8097,
+    "haloVersion": "2.27.2",
+    "method": "HALO_NATIVE_LOCAL_UPLOAD",
+    "phase": "STARTED",
+    "haloRestarted": false,
+    "observedCompletedBeforeUpgrade": true,
+    "completedWrites": 1248,
+    "sourceObjects": 3309,
+    "sourceUnchanged": true,
+    "wholeNewGroupUnchanged": true,
+    "migrationStartedByAgentThisTask": false
+  },
+  "browser": {
+    "observedPhase": "迁移完成",
+    "observedWriteCount": "1248 / 1248",
+    "completedHasNoEta": true,
+    "screenshotPrivatePath": ".dev/fut07-eta-20261116/completed-state.jpg"
+  },
+  "limits": [
+    "RUNNING_ETA_VALIDATED_BY_AUTOMATED_TESTS_NOT_NEW_LIVE_MIGRATION",
+    "ATTACHMENT_FILES_NOT_REHASHED_THIS_TASK",
+    "NO_EMAIL",
+    "NO_FORMAL_RELEASE"
+  ],
+  "environmentInterruption": {
+    "issue": "UDP_PORT_EXHAUSTION_BEFORE_GRADLE_START",
+    "ownerProcess": "MSI.CentralServer",
+    "handledBy": "USER",
+    "buildRetriedSuccessfully": true
+  }
+}

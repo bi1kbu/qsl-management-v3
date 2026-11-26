@@ -1,0 +1,72 @@
+{
+  "date": "2026-11-16",
+  "version": "3.0.0-rc.43",
+  "environment": {
+    "port": 8097,
+    "halo": "2.27.2",
+    "browser": "in-app",
+    "phase": "STARTED",
+    "haloStartedAt": "2026-11-16T13:09:31.690111668Z"
+  },
+  "artifact": {
+    "bytes": 5693103,
+    "sha256": "2ed5abc267a6d67d3c9ef0f1794cb82179626736472a75258a0fd9ea2ccb0f07",
+    "containerHashMatches": true
+  },
+  "checks": {
+    "partialDraftHttpFailureReproduced": 400,
+    "partialDraftHttpFixed": true,
+    "stepsSavedThrough": "LINKS",
+    "refreshRestoresFinal": true,
+    "stockChangeKeepsLinksConfirmed": true,
+    "orderChangeRequiresLinkReview": true,
+    "existingChoicesCompared": 30,
+    "existingChoicesUnchanged": true,
+    "temporaryChangesRestored": true,
+    "unsavedLeaveDialogVerified": true,
+    "desktopVisualChecked": true,
+    "finalExecutionTriggered": false
+  },
+  "state": {
+    "sourceObjects": 3309,
+    "sourceChanged": 0,
+    "sourceAdded": 0,
+    "sourceMissing": 0,
+    "jobs": [
+      {
+        "state": "READY",
+        "draftSteps": [
+          "SCOPE",
+          "TARGET",
+          "DESIGNS",
+          "LINKS"
+        ],
+        "nextStep": "FINAL",
+        "hasFinalPlan": false
+      },
+      {
+        "state": "READY",
+        "draftSteps": [],
+        "nextStep": null,
+        "hasFinalPlan": false
+      }
+    ],
+    "sourceArchives": 2918,
+    "businessObjects": 0
+  },
+  "tests": {
+    "javaPassed": 3370,
+    "javaSkipped": 4,
+    "javaFailed": 0,
+    "privateFixturesExecuted": 4,
+    "uiFiles": 51,
+    "uiTestsPassed": 362,
+    "sharedTableChecks": 20
+  },
+  "limits": [
+    "本轮停在第6步，未执行最终迁移。",
+    "未新建预览；时区变化新预览及并发冲突以自动测试为依据。",
+    "本轮未重新逐文件核对附件。",
+    "未实际发邮件，不发布正式版。"
+  ]
+}

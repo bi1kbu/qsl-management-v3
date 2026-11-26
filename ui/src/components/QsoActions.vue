@@ -81,10 +81,10 @@ function confirmAllowCard() {
   if (!canAllowCard.value || busy.value) return
   if (props.qso.cardSuppressionPending) return allowCard()
   Dialog.warning({
-    title: '取消这条通联的“暂不发卡”？',
+    title: '取消这条通联的“暂不发纸质卡”？',
     description:
-      '取消后，此通联可以按正常规则申请或创建QSL卡片。此操作不会自动创建卡片或扣除库存。',
-    confirmText: '恢复发卡资格',
+      '取消后，此通联可以按正常规则申请或创建纸质QSL卡片。此操作不会自动创建卡片或扣除库存。',
+    confirmText: '恢复纸质发卡资格',
     confirmType: 'secondary',
     cancelText: '取消',
     showCancel: true,
@@ -98,7 +98,7 @@ async function allowCard() {
   error.value = undefined
   try {
     emit('updated', await qsoQueryApi.allowCard(props.instance.callsignId, props.qso))
-    Toast.success('已恢复发卡资格。')
+    Toast.success('已恢复纸质发卡资格。')
   } catch (cause) {
     error.value = writeFailure(cause)
     if (error.value.forbidden) emit('access-denied', error.value)
@@ -156,8 +156,8 @@ async function deleteQso() {
       v-if="qso.cardSuppressed || qso.cardSuppressionPending"
       :closable="false"
       type="warning"
-      :title="qso.cardSuppressionPending ? '恢复发卡资格尚待完成' : '此通联暂不发卡'"
-      description="此通联暂不能申请或新建QSL卡片，不占用库存；由卡片业务管理人员明确恢复后才可办理。"
+      :title="qso.cardSuppressionPending ? '恢复纸质发卡资格尚待完成' : '此通联暂不发纸质卡'"
+      description="此通联暂不能申请或新建纸质QSL卡片，不占用纸质库存；由卡片业务管理人员明确恢复后才可办理。电子卡可照常办理。"
     >
       <template v-if="canAllowCard" #actions>
         <VButton
@@ -167,7 +167,7 @@ async function deleteQso() {
             busy || qso.referencePending || (qso.auditPending && !qso.cardSuppressionPending)
           "
           @click="confirmAllowCard"
-          >{{ qso.cardSuppressionPending ? '继续完成恢复' : '恢复发卡资格' }}</VButton
+          >{{ qso.cardSuppressionPending ? '继续完成恢复' : '恢复纸质发卡资格' }}</VButton
         >
       </template>
     </VAlert>

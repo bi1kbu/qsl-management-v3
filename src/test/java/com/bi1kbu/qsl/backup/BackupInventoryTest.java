@@ -7,7 +7,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.bi1kbu.qsl.api.RequestIdentity;
+import com.bi1kbu.qsl.callsign.CallsignInstance;
+import com.bi1kbu.qsl.card.CardImage;
 import com.bi1kbu.qsl.cardbuild.CardBuildTask;
+import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.Alignment;
+import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.BackgroundFit;
+import com.bi1kbu.qsl.eqsl.template.EqslTemplate;
+import com.bi1kbu.qsl.eqsl.template.EqslTemplateModels;
 import com.bi1kbu.qsl.importlog.ImportBatch;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -30,10 +36,18 @@ class BackupInventoryTest {
     @Test
     void validatesEveryBusinessKindAndRejectsAnUnlistedFile() throws Exception {
         var records = new ArrayList<BackupManifest.RecordFile>();
+        var eqsl = new EqslBackupFixtures("sample", "sample");
+        var profiles = new SelfProfileBackupFixtures();
         for (var type : BackupCatalog.types()) {
-            Extension object = type.getDeclaredConstructor().newInstance();
+            Extension object = eqsl.all().stream().filter(type::isInstance).findFirst().orElse(null);
+            if (object == null) { object = profiles.all().stream().filter(type::isInstance).findFirst().orElse(null); }
+            if (object == null) { object = type.getDeclaredConstructor().newInstance(); }
             String kind = BackupCatalog.kind(type);
-            object.setMetadata(RequestIdentity.metadata("sample"));
+            String name = object instanceof com.bi1kbu.qsl.reference.SelfProfileSettings ? com.bi1kbu.qsl.reference.SelfProfileSettings.NAME : "sample";
+            object.setMetadata(RequestIdentity.metadata(name));
+            if (object instanceof CallsignInstance instance) {
+                instance.setSpec(instance("sample", "BI1KBU").getSpec());
+            }
             if (object instanceof CardBuildTask task) {
                 task.setSpec(new CardBuildTask.Spec("instance", "design", CardBuildTask.Scope.SELECTED,
                     null, "digest", List.of(), null, "actor", Instant.EPOCH, Instant.EPOCH));
@@ -42,19 +56,23 @@ class BackupInventoryTest {
                 batch.setSpec(new ImportBatch.Spec("instance", "missing-original", "digest", "log.adi",
                     "actor", Instant.EPOCH));
             }
-            String path = "data/" + kind + "/sample.json";
+            if (object instanceof EqslTemplate template) {
+                template.setSpec(template("sample").getSpec());
+                template.setImage(new CardImage("missing-original", "/upload/original.png"));
+            }
+            String path = "data/" + kind + "/" + name + ".json";
             Path target = stage.resolve(path);
             Files.createDirectories(target.getParent());
             BackupJson.write(target, object);
-            records.add(new BackupManifest.RecordFile(kind, "sample", path, Files.size(target),
+            records.add(new BackupManifest.RecordFile(kind, name, path, Files.size(target),
                 BackupArchive.sha256(target)));
         }
         var missing = new BackupManifest.AttachmentFile("missing-original", null, null, null, null, null,
             0, null, "原件缺失");
-        var manifest = new BackupManifest(BackupManifest.FORMAT, Instant.EPOCH, "2.23.2", records, List.of(missing));
+        var manifest = new BackupManifest(BackupManifest.FORMAT, Instant.EPOCH, "2.23.2", records, List.of(missing, missing("generated")));
         BackupJson.write(stage.resolve("manifest.json"), manifest);
 
-        assertThat(inventory.validate(stage).records()).hasSize(28);
+        assertThat(inventory.validate(stage).records()).hasSize(40);
         Files.writeString(stage.resolve("unlisted.txt"), "unexpected");
         assertThatThrownBy(() -> inventory.validate(stage)).isInstanceOf(ResponseStatusException.class)
             .hasMessageContaining("未列入清单");
@@ -70,6 +88,74 @@ class BackupInventoryTest {
 
         assertThatThrownBy(() -> inventory.validate(stage))
             .isInstanceOf(ResponseStatusException.class).hasMessageContaining("备份格式版本或清单无效");
+    }
+
+    @Test
+    void rejectsDuplicateMainCallsignsBeforeRestoringAnyBusiness() throws Exception {
+        writeInstances(instance("first", "BI1KBU"), instance("second", " bi1kbu "));
+
+        assertThatThrownBy(() -> inventory.validate(stage))
+            .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
+                assertThat(error.getStatusCode().value()).isEqualTo(409);
+                assertThat(error.getReason()).contains("主呼号重复", "first", "second");
+            });
+    }
+
+    @Test
+    void acceptsDistinctMainCallsignsWithOriginalSpellingPreserved() throws Exception {
+        writeInstances(instance("first", "BI1KBU"), instance("second", " bg4abc "));
+
+        var manifest = inventory.validate(stage);
+
+        assertThat(manifest.records()).hasSize(2);
+        var restored = (CallsignInstance) inventory.read(stage, manifest.records().get(1));
+        assertThat(restored.getSpec().callsign()).isEqualTo(" bg4abc ");
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.NullAndEmptySource
+    @org.junit.jupiter.params.provider.ValueSource(strings = {" ", "all", " ALL "})
+    void refusesMissingOrReservedMainCallsignBeforeRestore(String callsign) throws Exception {
+        writeInstances(instance("invalid", callsign));
+
+        assertThatThrownBy(() -> inventory.validate(stage))
+            .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
+                assertThat(error.getStatusCode().value()).isEqualTo(409);
+                assertThat(error.getReason()).contains("主呼号", "invalid");
+            });
+    }
+
+    @Test
+    void refusesMissingInstanceSpecBeforeRestore() throws Exception {
+        var missing = instance("missing-spec", "BI1KBU");
+        missing.setSpec(null);
+        writeInstances(missing);
+
+        assertThatThrownBy(() -> inventory.validate(stage))
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("主呼号");
+    }
+
+    private void writeInstances(CallsignInstance... instances) throws Exception {
+        var records = new ArrayList<BackupManifest.RecordFile>();
+        for (var instance : instances) {
+            String name = instance.getMetadata().getName();
+            String path = "data/CallsignInstance/" + name + ".json";
+            Path target = stage.resolve(path);
+            Files.createDirectories(target.getParent());
+            BackupJson.write(target, instance);
+            records.add(new BackupManifest.RecordFile("CallsignInstance", name, path, Files.size(target),
+                BackupArchive.sha256(target)));
+        }
+        BackupJson.write(stage.resolve("manifest.json"), new BackupManifest(BackupManifest.FORMAT,
+            Instant.EPOCH, "2.23.2", records, List.of()));
+    }
+
+    private static CallsignInstance instance(String id, String callsign) {
+        var value = new CallsignInstance();
+        value.setMetadata(RequestIdentity.metadata(id));
+        value.setSpec(new CallsignInstance.Spec(callsign, "owner", "default-" + id, true, false,
+            "owner", Instant.EPOCH, "owner", Instant.EPOCH, Instant.EPOCH, 0));
+        return value;
     }
 
     @Test
@@ -89,5 +175,187 @@ class BackupInventoryTest {
             .thenReturn(Flux.just(new com.bi1kbu.qsl.qso.Qso()));
         assertThatThrownBy(inventory::requireEmpty).isInstanceOf(ResponseStatusException.class)
             .hasMessageContaining("目标已有QSL业务数据");
+    }
+
+    @Test
+    void formatThreeExportsAndReadsTemplateLayoutScopeAndAllHistoricalBackgrounds() throws Exception {
+        var template = template("station");
+        when(client.listAll(any(), any(), any())).thenReturn(Flux.empty());
+        when(client.listAll(org.mockito.ArgumentMatchers.eq(EqslTemplate.class), any(), any()))
+            .thenReturn(Flux.just(template));
+        when(client.listAll(org.mockito.ArgumentMatchers.eq(CallsignInstance.class), any(), any()))
+            .thenReturn(Flux.just(instance("station", "BI1ABC")));
+        for (String name : List.of("current", "history")) {
+            when(files.exportAttachment(org.mockito.ArgumentMatchers.eq(name), any())).thenReturn(missing(name));
+        }
+        Path exported = stage.resolve("exported");
+        var manifest = inventory.export(exported, () -> { });
+
+        assertThat(manifest.format()).isEqualTo(3);
+        assertThat(manifest.attachments()).extracting(BackupManifest.AttachmentFile::name)
+            .containsExactlyInAnyOrder("current", "history");
+        assertThat(inventory.validate(exported)).isEqualTo(manifest);
+        var record = manifest.records().stream().filter(value -> value.kind().equals("EqslTemplate")).findFirst().orElseThrow();
+        var restored = (EqslTemplate) inventory.read(exported, record);
+        assertThat(restored.getSpec()).isEqualTo(template.getSpec());
+        assertThat(restored.getImage()).isEqualTo(template.getImage());
+        assertThat(restored.getRetainedImages()).isEqualTo(template.getRetainedImages());
+        assertThat(restored.getBusinessRevision()).isEqualTo("template-revision");
+        assertThat(restored.getCreationDigest()).isEqualTo("original-command");
+        assertThat(restored.getPendingAudit()).isEqualTo(template.getPendingAudit());
+    }
+
+    @Test
+    void templateInstanceAssociationIsCheckedAfterAllRecordsRegardlessOfTheirOrder() throws Exception {
+        var template = template("station");
+        writeTemplateBackup(template, instance("station", "BI1ABC"), List.of(missing("current"), missing("history")));
+        assertThat(inventory.validate(stage).records()).extracting(BackupManifest.RecordFile::kind)
+            .containsExactly("EqslTemplate", "CallsignInstance");
+    }
+
+    @Test
+    void orphanTemplateIsRejectedBeforeRestore() throws Exception {
+        writeTemplateBackup(template("absent"), instance("station", "BI1ABC"),
+            List.of(missing("current"), missing("history")));
+        assertThatThrownBy(() -> inventory.validate(stage)).isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("所属呼号实例不在备份中");
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {
+        "missing-spec", "missing-scope", "missing-layout", "outside-layout", "unknown-font", "unknown-field",
+        "missing-image", "invalid-image-path", "conflicting-image-path", "null-history"
+    })
+    void rejectsInvalidTemplateContractBeforeRestore(String problem) throws Exception {
+        var template = template("station");
+        var spec = template.getSpec();
+        var element = spec.layout().elements().getFirst();
+        switch (problem) {
+            case "missing-spec" -> template.setSpec(null);
+            case "missing-scope" -> template.setSpec(new EqslTemplate.Spec(null, spec.name(), false, spec.layout(),
+                "actor", Instant.EPOCH, "actor", Instant.EPOCH));
+            case "missing-layout" -> template.setSpec(new EqslTemplate.Spec("station", spec.name(), false, null,
+                "actor", Instant.EPOCH, "actor", Instant.EPOCH));
+            case "outside-layout", "unknown-font", "unknown-field" -> {
+                var invalid = new EqslTemplateModels.Element(element.id(), problem.equals("unknown-field") ? "{{email}}" : element.content(),
+                    problem.equals("outside-layout") ? 500L : 5L, 5L, 250L, 60L,
+                    problem.equals("unknown-font") ? "system-font" : "noto-sans-sc", 20.0, "#123456", true, false, Alignment.LEFT);
+                template.setSpec(new EqslTemplate.Spec("station", spec.name(), false,
+                    new EqslTemplateModels.Layout(300L, 100L, BackgroundFit.COVER, List.of(invalid)),
+                    "actor", Instant.EPOCH, "actor", Instant.EPOCH));
+            }
+            case "missing-image" -> template.setImage(null);
+            case "invalid-image-path" -> template.setImage(new CardImage("current", "//remote.example/file.png"));
+            case "conflicting-image-path" -> template.setRetainedImages(List.of(new CardImage("current", "/upload/other.png")));
+            case "null-history" -> template.setRetainedImages(java.util.Arrays.asList((CardImage) null));
+            default -> throw new AssertionError(problem);
+        }
+        writeTemplateBackup(template, instance("station", "BI1ABC"), List.of(missing("current"), missing("history")));
+        assertThatThrownBy(() -> inventory.validate(stage)).isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("电子卡");
+    }
+
+    @Test
+    void omittedHistoricalBackgroundCannotBeSilentlyDropped() throws Exception {
+        writeTemplateBackup(template("station"), instance("station", "BI1ABC"), List.of(missing("current")));
+        assertThatThrownBy(() -> inventory.validate(stage)).isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("附件清单未完整对应");
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+        "width,fraction", "height,string", "x,fraction", "y,string", "box-width,fraction", "box-height,string"
+    })
+    void backupIntegerTokensAreNotSilentlyCoercedByJacksonTwo(String field, String representation) throws Exception {
+        writeTemplateBackup(template("station"), instance("station", "BI1ABC"),
+            List.of(missing("current"), missing("history")));
+        Path file = stage.resolve("data/EqslTemplate/template.json");
+        var original = BackupJson.read(file, com.fasterxml.jackson.databind.JsonNode.class);
+        var layout = original.path("spec").path("layout");
+        var target = (com.fasterxml.jackson.databind.node.ObjectNode) (field.equals("width") || field.equals("height")
+            ? layout : layout.path("elements").get(0));
+        String key = field.replace("box-", "");
+        long value = target.path(key).longValue();
+        if (representation.equals("fraction")) { target.put(key, value + 0.5); }
+        else { target.put(key, Long.toString(value)); }
+        Files.writeString(file, original.toString(), java.nio.charset.StandardCharsets.UTF_8);
+        var manifest = BackupJson.read(stage.resolve("manifest.json"), BackupManifest.class);
+        var records = new ArrayList<>(manifest.records());
+        records.set(0, new BackupManifest.RecordFile("EqslTemplate", "template", "data/EqslTemplate/template.json",
+            Files.size(file), BackupArchive.sha256(file)));
+        var updated = new BackupManifest(3, Instant.EPOCH, "2.23.2", records, manifest.attachments());
+        Files.writeString(stage.resolve("manifest.json"), run.halo.app.infra.utils.JsonUtils.mapper().writeValueAsString(updated),
+            java.nio.charset.StandardCharsets.UTF_8);
+        assertThatThrownBy(() -> inventory.validate(stage)).isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("必须使用 JSON 整数");
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"/upload/current.png", "/upload/changed.png"})
+    void templateBackgroundPathMustMatchSavedAttachmentMetadata(String permalink) throws Exception {
+        var attachment = new run.halo.app.core.extension.attachment.Attachment();
+        attachment.setMetadata(RequestIdentity.metadata("current"));
+        var status = new run.halo.app.core.extension.attachment.Attachment.AttachmentStatus();
+        status.setPermalink("https://old.example" + permalink);
+        attachment.setStatus(status);
+        Files.createDirectories(stage.resolve("attachments"));
+        BackupJson.write(stage.resolve("attachments/current.json"), attachment);
+        var presentMetadata = new BackupManifest.AttachmentFile("current", "attachments/current.json",
+            BackupArchive.sha256(stage.resolve("attachments/current.json")), "owner", "upload/current.png", null,
+            0, null, BackupFiles.FILE_MISSING);
+        writeTemplateBackup(template("station"), instance("station", "BI1ABC"), List.of(presentMetadata, missing("history")));
+        if (permalink.equals("/upload/current.png")) {
+            assertThat(inventory.validate(stage).records()).hasSize(2);
+        } else {
+            assertThatThrownBy(() -> inventory.validate(stage)).isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("底图保存路径与附件不一致");
+        }
+    }
+
+    @Test
+    void aTemplateAloneMakesBothMigrationAndRestoreTargetsNonempty() {
+        when(client.listAll(any(), any(), any())).thenReturn(Flux.empty());
+        when(client.listAll(org.mockito.ArgumentMatchers.eq(EqslTemplate.class), any(), any()))
+            .thenReturn(Flux.just(template("station")));
+        assertThatThrownBy(inventory::requireEmptyBusiness).isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("EqslTemplate");
+        assertThatThrownBy(inventory::requireEmpty).isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("EqslTemplate");
+    }
+
+    private void writeTemplateBackup(EqslTemplate template, CallsignInstance instance,
+                                     List<BackupManifest.AttachmentFile> attachments) throws Exception {
+        var records = new ArrayList<BackupManifest.RecordFile>();
+        for (Extension value : List.of(template, instance)) {
+            String kind = BackupCatalog.kind(value.getClass().asSubclass(Extension.class));
+            String name = value.getMetadata().getName();
+            String path = "data/" + kind + "/" + name + ".json";
+            Files.createDirectories(stage.resolve(path).getParent());
+            BackupJson.write(stage.resolve(path), value);
+            records.add(new BackupManifest.RecordFile(kind, name, path, Files.size(stage.resolve(path)),
+                BackupArchive.sha256(stage.resolve(path))));
+        }
+        BackupJson.write(stage.resolve("manifest.json"), new BackupManifest(3, Instant.EPOCH, "2.23.2", records, attachments));
+    }
+
+    private static BackupManifest.AttachmentFile missing(String name) {
+        return new BackupManifest.AttachmentFile(name, null, null, null, null, null, 0, null, BackupFiles.ATTACHMENT_MISSING);
+    }
+
+    static EqslTemplate template(String scope) {
+        var value = new EqslTemplate();
+        value.setMetadata(RequestIdentity.metadata("template"));
+        var element = new EqslTemplateModels.Element("greeting", "致 {{call}}", 5L, 5L, 250L, 60L,
+            "noto-sans-sc", 20.0, "#123456", true, false, Alignment.LEFT);
+        value.setSpec(new EqslTemplate.Spec(scope, "原电子卡模板", false,
+            new EqslTemplateModels.Layout(300L, 100L, BackgroundFit.COVER, List.of(element)),
+            "creator", Instant.EPOCH, "editor", Instant.EPOCH.plusSeconds(10)));
+        value.setImage(new CardImage("current", "/upload/current.png"));
+        value.setRetainedImages(List.of(new CardImage("history", "/upload/history.png")));
+        value.setBusinessRevision("template-revision");
+        value.setCreationDigest("original-command");
+        value.setPendingAudit(new com.bi1kbu.qsl.audit.AuditEvent("pending", Instant.EPOCH, "editor", scope,
+            "EqslTemplate", "template", "UPDATE", List.of(new com.bi1kbu.qsl.audit.AuditEvent.Change("name", "old", "new"))));
+        return value;
     }
 }

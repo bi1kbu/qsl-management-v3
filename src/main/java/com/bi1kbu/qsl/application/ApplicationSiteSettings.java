@@ -12,6 +12,7 @@ public class ApplicationSiteSettings extends AbstractExtension {
     public static final String NAME = "application-site-settings";
     private Spec spec;
     private AuditEvent pendingAudit;
+    private Boolean gridMapShowCallsigns;
 
     public record Spec(String defaultCallsignId, String updatedBy, Instant updatedAt) { }
 
@@ -19,4 +20,6 @@ public class ApplicationSiteSettings extends AbstractExtension {
     public void setSpec(Spec value) { spec = value; }
     public AuditEvent getPendingAudit() { return pendingAudit; }
     public void setPendingAudit(AuditEvent value) { pendingAudit = value; }
+    public Boolean getGridMapShowCallsigns() { return gridMapShowCallsigns; }
+    public void setGridMapShowCallsigns(Boolean value) { gridMapShowCallsigns = value; }
 }

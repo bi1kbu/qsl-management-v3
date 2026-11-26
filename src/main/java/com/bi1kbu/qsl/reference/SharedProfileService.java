@@ -37,14 +37,16 @@ public class SharedProfileService {
     private final ReferenceAudit audit;
     private final AccessControl access;
     private final EquipmentService equipment;
+    private final ProfileClaimLifecycle claims;
 
     public SharedProfileService(ReactiveExtensionClient client, ReferenceOperations operations,
-                                ReferenceAudit audit, AccessControl access, EquipmentService equipment) {
+                                ReferenceAudit audit, AccessControl access, EquipmentService equipment, ProfileClaimLifecycle claims) {
         this.client = client;
         this.operations = operations;
         this.audit = audit;
         this.access = access;
         this.equipment = equipment;
+        this.claims = claims;
     }
 
     public Mono<Page<ProfileView>> list(Actor actor, String query, boolean deleted, int page, int size) {
@@ -57,19 +59,20 @@ public class SharedProfileService {
             if (text != null) { options.andQuery(contains("search", ReferenceText.key(text))); }
             return client.listBy(SharedProfile.class, options.build(), PageRequestImpl.of(page, size,
                     Sort.by(Sort.Order.asc("subject"), Sort.Order.asc("metadata.name"))))
-                .map(result -> new Page<>(result.getItems().stream().map(ProfileView::from).toList(),
-                    page, size, result.getTotal()));
+                .flatMap(result -> claims.claimedProfiles(result.getItems().stream().map(value -> value.getMetadata().getName()).toList())
+                    .map(claimed -> new Page<>(result.getItems().stream().map(value -> view(value, current, claimed.contains(value.getMetadata().getName()))).toList(),
+                        page, size, result.getTotal())));
         });
     }
 
     public Mono<ProfileView> get(Actor actor, String id) {
-        return authorized(actor, current -> require(id).map(ProfileView::from));
+        return authorized(actor, current -> require(id).flatMap(value -> view(value, current)));
     }
 
     public Mono<ProfileView> lookup(Actor actor, String subject) {
         return authorized(actor, current -> bySubject(CallsignSubject.resolve(subject, subject))
             .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "尚无此主体的共享档案")))
-            .map(ProfileView::from));
+            .flatMap(value -> view(value, current)));
     }
 
     public Mono<ProfileView> create(Actor actor, ProfileInput input) {
@@ -97,7 +100,7 @@ public class SharedProfileService {
                         null, current, now));
                     profile.setCreationDigest(digest);
                     return save(profile, null, current, now, "CREATE", "create");
-                })))).map(ProfileView::from);
+                })))).flatMap(value -> view(value, current));
         });
     }
 
@@ -117,7 +120,7 @@ public class SharedProfileService {
             profile.setSpec(spec(before, note, email, before.deleted(), before.candidates(),
                 before.addresses(), before.defaultAddressId(), current, now));
             return save(profile, before, current, now, "MANUAL_UPDATE", "edit:" + UUID.randomUUID());
-        }).map(ProfileView::from));
+        }).flatMap(value -> view(value, current)));
     }
 
     public Mono<ProfileView> state(Actor actor, String id, State input) {
@@ -125,154 +128,252 @@ public class SharedProfileService {
             ReferenceAudit.editable(input.version(), profile.getMetadata().getVersion(), profile.getPendingAudit());
             var before = profile.getSpec();
             if (before.deleted() == input.deleted()) { return Mono.just(profile); }
-            Instant now = Instant.now();
-            profile.setSpec(spec(before, before.note(), before.email(), input.deleted(), before.candidates(),
-                before.addresses(), before.defaultAddressId(), current, now));
-            return save(profile, before, current, now, input.deleted() ? "SOFT_DELETE" : "RESTORE",
-                "state:" + UUID.randomUUID());
-        }).map(ProfileView::from));
+            return claims.claimedProfiles(List.of(id)).flatMap(claimed -> {
+                boolean releasing = input.deleted() && claimed.contains(id);
+                if (releasing && !current.superuser()) {
+                    return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "已认领档案仅超级管理员可软删除，并须同时解除认领"));
+                }
+                Instant now = Instant.now();
+                profile.setSpec(spec(before, before.note(), before.email(), input.deleted(), before.candidates(),
+                    before.addresses(), before.defaultAddressId(), current, now));
+                return save(profile, before, current, now, releasing ? ProfileClaimLifecycle.DELETE_CLAIMED
+                    : input.deleted() ? "SOFT_DELETE" : "RESTORE", "state:" + UUID.randomUUID());
+            });
+        }).flatMap(value -> view(value, current)));
     }
 
     public Mono<ProfileView> retryAudit(Actor actor, String id) {
-        return authorized(actor, current -> require(id).flatMap(audit::finish).map(ProfileView::from));
+        return authorized(actor, current -> require(id).flatMap(profile -> {
+            if (claimedDeletion(profile) && !current.superuser()) {
+                return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "已认领档案软删除的解除认领和审计须由超级管理员补办"));
+            }
+            return finish(profile);
+        }).flatMap(value -> view(value, current)));
+    }
+
+    private Mono<ProfileView> view(SharedProfile profile, Actor actor) {
+        return claims.claimedProfiles(List.of(profile.getMetadata().getName()))
+            .map(claimed -> view(profile, actor, claimed.contains(profile.getMetadata().getName())));
+    }
+    private static ProfileView view(SharedProfile profile, Actor actor, boolean claimed) {
+        return ProfileView.from(profile, claimed, !profile.getSpec().deleted() && profile.getPendingAudit() == null
+            && (!claimed || actor.superuser()), profile.getPendingAudit() != null && (!claimedDeletion(profile) || actor.superuser()));
+    }
+    private static boolean claimedDeletion(SharedProfile profile) {
+        return profile.getPendingAudit() != null && ProfileClaimLifecycle.DELETE_CLAIMED.equals(profile.getPendingAudit().action());
+    }
+    private Mono<SharedProfile> finish(SharedProfile profile) {
+        return (claimedDeletion(profile) ? claims.releaseProfile(profile) : Mono.<Void>empty()).then(Mono.defer(() -> audit.finish(profile)));
     }
 
     public Mono<ProfileView> candidate(Actor actor, String id, String candidateId, CandidateInput input) {
-        return authorized(actor, current -> require(id).flatMap(profile -> {
-            editable(profile, input.version());
-            var before = profile.getSpec();
-            SharedProfile.Candidate previous = candidateId == null ? null : candidate(before, candidateId);
-            var field = previous == null ? input.field() : previous.field();
-            if (field == null) { return Mono.error(InputText.invalid("须指定曾用资料字段")); }
-            if (previous != null && input.field() != null && input.field() != previous.field()) {
-                return Mono.error(InputText.invalid("不能修改曾用资料所属字段，请在目标字段新增"));
+        return authorized(actor, current -> require(id).flatMap(profile -> changeCandidate(current.username(), profile,
+            candidateId, input, InputText.optional(input.source(), "资料来源", 500))).flatMap(value -> view(value, current)));
+    }
+
+    private Mono<SharedProfile> changeCandidate(String username, SharedProfile profile, String candidateId,
+                                               CandidateInput input, String source) {
+        editable(profile, input.version());
+        var before = profile.getSpec();
+        SharedProfile.Candidate previous = candidateId == null ? null : candidate(before, candidateId);
+        var field = previous == null ? input.field() : previous.field();
+        if (field == null) { return Mono.error(InputText.invalid("须指定曾用资料字段")); }
+        if (previous != null && input.field() != null && input.field() != previous.field()) {
+            return Mono.error(InputText.invalid("不能修改曾用资料所属字段，请在目标字段新增"));
+        }
+        if (previous != null && previous.deleted()) {
+            return Mono.error(ReferenceAudit.conflict("此曾用资料已软删除，请先恢复原项"));
+        }
+        String value = ReferenceText.candidate(field, input.value());
+        return canonicalCandidate(field, value).flatMap(canonical -> {
+            var duplicate = before.candidates().stream().filter(item -> item.field() == field
+                && !item.id().equals(candidateId) && sameValue(item, canonical)).findFirst();
+            if (duplicate.isPresent()) {
+                if (previous == null && !duplicate.get().deleted()) { return Mono.just(profile); }
+                return Mono.error(ReferenceAudit.conflict(duplicate.get().deleted()
+                    ? "同值曾用资料已软删除，请人工恢复原项" : "同字段已有此曾用资料"));
             }
-            if (previous != null && previous.deleted()) {
-                return Mono.error(ReferenceAudit.conflict("此曾用资料已软删除，请先恢复原项"));
-            }
-            String value = ReferenceText.candidate(field, input.value());
-            String source = InputText.optional(input.source(), "资料来源", 500);
-            return canonicalCandidate(field, value).flatMap(canonical -> {
-                var duplicate = before.candidates().stream().filter(item -> item.field() == field
-                    && !item.id().equals(candidateId) && sameValue(item, canonical)).findFirst();
-                if (duplicate.isPresent()) {
-                    if (previous == null && !duplicate.get().deleted()) { return Mono.just(profile); }
-                    return Mono.error(ReferenceAudit.conflict(duplicate.get().deleted()
-                        ? "同值曾用资料已软删除，请人工恢复原项" : "同字段已有此曾用资料"));
-                }
-                if (previous != null && previous.value().equals(canonical.value())
-                    && Objects.equals(previous.modelId(), canonical.modelId())
-                    && Objects.equals(previous.source(), source)) { return Mono.just(profile); }
-                Instant now = Instant.now();
-                var next = new SharedProfile.Candidate(previous == null ? UUID.randomUUID().toString() : previous.id(),
-                    field, canonical.value(), canonical.modelId(), source, false,
-                    previous == null ? current.username() : previous.createdBy(),
-                    previous == null ? now : previous.createdAt(), current.username(), now);
-                var candidates = new ArrayList<>(before.candidates());
-                if (previous == null) { candidates.add(next); }
-                else { candidates.set(candidates.indexOf(previous), next); }
-                profile.setSpec(spec(before, before.note(), before.email(), before.deleted(), candidates,
-                    before.addresses(), before.defaultAddressId(), current, now));
-                return save(profile, before, current, now, previous == null ? "ADD_CANDIDATE" : "UPDATE_CANDIDATE",
-                    "candidate:" + UUID.randomUUID());
-            });
-        }).map(ProfileView::from));
+            if (previous != null && previous.value().equals(canonical.value())
+                && Objects.equals(previous.modelId(), canonical.modelId())
+                && Objects.equals(previous.source(), source)) { return Mono.just(profile); }
+            Instant now = Instant.now();
+            var next = new SharedProfile.Candidate(previous == null ? UUID.randomUUID().toString() : previous.id(),
+                field, canonical.value(), canonical.modelId(), source, false,
+                previous == null ? username : previous.createdBy(),
+                previous == null ? now : previous.createdAt(), username, now);
+            var candidates = new ArrayList<>(before.candidates());
+            if (previous == null) { candidates.add(next); }
+            else { candidates.set(candidates.indexOf(previous), next); }
+            profile.setSpec(spec(before, before.note(), before.email(), before.deleted(), candidates,
+                before.addresses(), before.defaultAddressId(), username, now));
+            return save(profile, before, username, now, previous == null ? "ADD_CANDIDATE" : "UPDATE_CANDIDATE",
+                "candidate:" + UUID.randomUUID());
+        });
     }
 
     public Mono<ProfileView> candidateState(Actor actor, String id, String candidateId, State input) {
-        return authorized(actor, current -> require(id).flatMap(profile -> {
-            editable(profile, input.version());
-            var before = profile.getSpec();
-            var previous = candidate(before, candidateId);
-            if (previous.deleted() == input.deleted()) { return Mono.just(profile); }
-            if (!input.deleted() && before.candidates().stream().anyMatch(item -> item.field() == previous.field()
-                && !item.id().equals(previous.id())
-                && sameValue(item, new CanonicalCandidate(previous.value(), previous.modelId())))) {
-                return Mono.error(ReferenceAudit.conflict("同字段已有此曾用资料，不能恢复重复条目"));
-            }
-            Mono<Void> ready = input.deleted() || category(previous.field()) == null ? Mono.empty()
-                : requireModel(previous).then();
-            return ready.then(Mono.defer(() -> {
-                Instant now = Instant.now();
-                var next = new SharedProfile.Candidate(previous.id(), previous.field(), previous.value(),
-                    previous.modelId(), previous.source(), input.deleted(), previous.createdBy(),
-                    previous.createdAt(), current.username(), now);
-                var candidates = new ArrayList<>(before.candidates());
-                candidates.set(candidates.indexOf(previous), next);
-                profile.setSpec(spec(before, before.note(), before.email(), before.deleted(), candidates,
-                    before.addresses(), before.defaultAddressId(), current, now));
-                return save(profile, before, current, now,
-                    input.deleted() ? "DELETE_CANDIDATE" : "RESTORE_CANDIDATE", "candidate-state:" + UUID.randomUUID());
-            }));
-        }).map(ProfileView::from));
+        return authorized(actor, current -> require(id).flatMap(profile ->
+            changeCandidateState(current.username(), profile, candidateId, input)).flatMap(value -> view(value, current)));
+    }
+
+    private Mono<SharedProfile> changeCandidateState(String username, SharedProfile profile, String candidateId, State input) {
+        editable(profile, input.version());
+        var before = profile.getSpec();
+        var previous = candidate(before, candidateId);
+        if (previous.deleted() == input.deleted()) { return Mono.just(profile); }
+        if (!input.deleted() && before.candidates().stream().anyMatch(item -> item.field() == previous.field()
+            && !item.id().equals(previous.id())
+            && sameValue(item, new CanonicalCandidate(previous.value(), previous.modelId())))) {
+            return Mono.error(ReferenceAudit.conflict("同字段已有此曾用资料，不能恢复重复条目"));
+        }
+        Mono<Void> ready = input.deleted() || category(previous.field()) == null ? Mono.empty()
+            : requireModel(previous).then();
+        return ready.then(Mono.defer(() -> {
+            Instant now = Instant.now();
+            var next = new SharedProfile.Candidate(previous.id(), previous.field(), previous.value(),
+                previous.modelId(), previous.source(), input.deleted(), previous.createdBy(),
+                previous.createdAt(), username, now);
+            var candidates = new ArrayList<>(before.candidates());
+            candidates.set(candidates.indexOf(previous), next);
+            profile.setSpec(spec(before, before.note(), before.email(), before.deleted(), candidates,
+                before.addresses(), before.defaultAddressId(), username, now));
+            return save(profile, before, username, now,
+                input.deleted() ? "DELETE_CANDIDATE" : "RESTORE_CANDIDATE", "candidate-state:" + UUID.randomUUID());
+        }));
     }
 
     public Mono<ProfileView> address(Actor actor, String id, String addressId, AddressInput input) {
         return authorized(actor, current -> require(id).flatMap(profile -> {
             editable(profile, input.version());
-            var before = profile.getSpec();
-            SharedProfile.Address previous = addressId == null ? null : address(before, addressId);
-            if (previous != null && previous.deleted()) {
-                return Mono.error(ReferenceAudit.conflict("此地址已软删除，请先恢复原项"));
-            }
+            var previous = editableAddress(profile, addressId);
             Instant now = Instant.now();
-            var next = new SharedProfile.Address(previous == null ? UUID.randomUUID().toString() : previous.id(),
-                InputText.required(input.recipient(), "收件人", 200),
-                InputText.optional(input.country(), "国家/地区", 200),
-                InputText.required(input.address(), "完整通信地址", 2000),
-                InputText.optional(input.postalCode(), "邮编", 32),
-                InputText.optional(input.phone(), "电话", 64), ReferenceText.email(input.email()),
-                InputText.optional(input.instructions(), "寄送说明", 2000),
-                InputText.optional(input.source(), "资料来源", 500), input.verifiedAt(), false,
-                previous == null ? current.username() : previous.createdBy(),
-                previous == null ? now : previous.createdAt(), current.username(), now);
-            if (previous != null && sameAddress(previous, next)) { return Mono.just(profile); }
-            var addresses = new ArrayList<>(before.addresses());
-            if (previous == null) { addresses.add(next); }
-            else { addresses.set(addresses.indexOf(previous), next); }
-            profile.setSpec(spec(before, before.note(), before.email(), before.deleted(), before.candidates(),
-                addresses, before.defaultAddressId(), current, now));
-            return save(profile, before, current, now, previous == null ? "ADD_ADDRESS" : "UPDATE_ADDRESS",
-                "address:" + UUID.randomUUID());
-        }).map(ProfileView::from));
+            var next = addressValue(current.username(), previous, input,
+                InputText.optional(input.source(), "资料来源", 500), input.verifiedAt(), now);
+            return saveAddress(current.username(), profile, previous, next, now);
+        }).flatMap(value -> view(value, current)));
     }
 
     public Mono<ProfileView> addressState(Actor actor, String id, String addressId, State input) {
-        return authorized(actor, current -> require(id).flatMap(profile -> {
-            editable(profile, input.version());
-            var before = profile.getSpec();
-            var previous = address(before, addressId);
-            if (previous.deleted() == input.deleted()) { return Mono.just(profile); }
-            Instant now = Instant.now();
-            var next = new SharedProfile.Address(previous.id(), previous.recipient(), previous.country(),
-                previous.address(), previous.postalCode(), previous.phone(), previous.email(), previous.instructions(),
-                previous.source(), previous.verifiedAt(), input.deleted(), previous.createdBy(), previous.createdAt(),
-                current.username(), now);
-            var addresses = new ArrayList<>(before.addresses());
-            addresses.set(addresses.indexOf(previous), next);
-            String defaultId = input.deleted() && addressId.equals(before.defaultAddressId())
-                ? null : before.defaultAddressId();
-            profile.setSpec(spec(before, before.note(), before.email(), before.deleted(), before.candidates(),
-                addresses, defaultId, current, now));
-            return save(profile, before, current, now,
-                input.deleted() ? "DELETE_ADDRESS" : "RESTORE_ADDRESS", "address-state:" + UUID.randomUUID());
-        }).map(ProfileView::from));
+        return authorized(actor, current -> require(id).flatMap(profile ->
+            changeAddressState(current.username(), profile, addressId, input)).flatMap(value -> view(value, current)));
+    }
+
+    private Mono<SharedProfile> changeAddressState(String username, SharedProfile profile, String addressId, State input) {
+        editable(profile, input.version());
+        var before = profile.getSpec();
+        var previous = address(before, addressId);
+        if (previous.deleted() == input.deleted()) { return Mono.just(profile); }
+        Instant now = Instant.now();
+        var next = new SharedProfile.Address(previous.id(), previous.recipient(), previous.country(),
+            previous.address(), previous.postalCode(), previous.phone(), previous.email(), previous.instructions(),
+            previous.source(), previous.verifiedAt(), input.deleted(), previous.createdBy(), previous.createdAt(),
+            username, now);
+        var addresses = new ArrayList<>(before.addresses());
+        addresses.set(addresses.indexOf(previous), next);
+        String defaultId = input.deleted() && addressId.equals(before.defaultAddressId())
+            ? null : before.defaultAddressId();
+        profile.setSpec(spec(before, before.note(), before.email(), before.deleted(), before.candidates(),
+            addresses, defaultId, username, now));
+        return save(profile, before, username, now,
+            input.deleted() ? "DELETE_ADDRESS" : "RESTORE_ADDRESS", "address-state:" + UUID.randomUUID());
     }
 
     public Mono<ProfileView> defaultAddress(Actor actor, String id, DefaultAddress input) {
-        return authorized(actor, current -> require(id).flatMap(profile -> {
-            editable(profile, input.version());
-            var before = profile.getSpec();
-            String addressId = InputText.optional(input.addressId(), "默认地址编号", 64);
-            if (addressId != null && address(before, addressId).deleted()) {
-                return Mono.error(InputText.invalid("默认地址须为本档案内未删除的完整地址组"));
-            }
-            if (Objects.equals(addressId, before.defaultAddressId())) { return Mono.just(profile); }
-            Instant now = Instant.now();
-            profile.setSpec(spec(before, before.note(), before.email(), before.deleted(), before.candidates(),
-                before.addresses(), addressId, current, now));
-            return save(profile, before, current, now, "SET_DEFAULT_ADDRESS", "default-address:" + UUID.randomUUID());
-        }).map(ProfileView::from));
+        return authorized(actor, current -> require(id).flatMap(profile ->
+            changeDefaultAddress(current.username(), profile, input)).flatMap(value -> view(value, current)));
+    }
+
+    private Mono<SharedProfile> changeDefaultAddress(String username, SharedProfile profile, DefaultAddress input) {
+        editable(profile, input.version());
+        var before = profile.getSpec();
+        String addressId = InputText.optional(input.addressId(), "默认地址编号", 64);
+        if (addressId != null && address(before, addressId).deleted()) {
+            return Mono.error(InputText.invalid("默认地址须为本档案内未删除的完整地址组"));
+        }
+        if (Objects.equals(addressId, before.defaultAddressId())) { return Mono.just(profile); }
+        Instant now = Instant.now();
+        profile.setSpec(spec(before, before.note(), before.email(), before.deleted(), before.candidates(),
+            before.addresses(), addressId, username, now));
+        return save(profile, before, username, now, "SET_DEFAULT_ADDRESS", "default-address:" + UUID.randomUUID());
+    }
+
+    /** Internal self-service mutations: caller owns ReferenceOperations and current approved-claim authorization. */
+    Mono<SharedProfile> selfEmail(String username, SharedProfile profile, Long version, String email) {
+        editable(profile, version);
+        var before = profile.getSpec(); String checked = ReferenceText.email(email);
+        if (Objects.equals(before.email(), checked)) { return Mono.just(profile); }
+        Instant now = Instant.now();
+        profile.setSpec(spec(before, before.note(), checked, before.deleted(), before.candidates(), before.addresses(),
+            before.defaultAddressId(), username, now));
+        return save(profile, before, username, now, "MANUAL_UPDATE", "edit:" + UUID.randomUUID());
+    }
+
+    Mono<SharedProfile> selfCandidate(String username, SharedProfile profile, String candidateId, CandidateInput input) {
+        var previous = candidateId == null ? null : candidate(profile.getSpec(), candidateId);
+        selfField(previous == null ? input.field() : previous.field());
+        if (input.field() != null) { selfField(input.field()); }
+        return changeCandidate(username, profile, candidateId, input, previous == null ? null : previous.source());
+    }
+
+    Mono<SharedProfile> selfCandidateState(String username, SharedProfile profile, String candidateId, State input) {
+        selfField(candidate(profile.getSpec(), candidateId).field());
+        return changeCandidateState(username, profile, candidateId, input);
+    }
+
+    Mono<SharedProfile> selfAddress(String username, SharedProfile profile, String addressId, AddressInput input) {
+        editable(profile, input.version());
+        var previous = editableAddress(profile, addressId);
+        Instant now = Instant.now();
+        var next = addressValue(username, previous, input, previous == null ? null : previous.source(),
+            previous == null ? null : previous.verifiedAt(), now);
+        if (previous != null && !sameAddress(previous, next)) {
+            // The old verification describes old business content; self-service never certifies the replacement.
+            next = new SharedProfile.Address(next.id(), next.recipient(), next.country(), next.address(), next.postalCode(),
+                next.phone(), next.email(), next.instructions(), next.source(), null, next.deleted(), next.createdBy(),
+                next.createdAt(), next.updatedBy(), next.updatedAt());
+        }
+        return saveAddress(username, profile, previous, next, now);
+    }
+
+    Mono<SharedProfile> selfAddressState(String username, SharedProfile profile, String addressId, State input) {
+        return changeAddressState(username, profile, addressId, input);
+    }
+
+    Mono<SharedProfile> selfDefaultAddress(String username, SharedProfile profile, DefaultAddress input) {
+        return changeDefaultAddress(username, profile, input);
+    }
+
+    private static void selfField(SharedProfile.Field field) {
+        if (field != SharedProfile.Field.QTH && field != SharedProfile.Field.GRID) {
+            throw InputText.invalid("本人仅可维护 QTH 和网格候选");
+        }
+    }
+
+    private static SharedProfile.Address editableAddress(SharedProfile profile, String addressId) {
+        var previous = addressId == null ? null : address(profile.getSpec(), addressId);
+        if (previous != null && previous.deleted()) { throw ReferenceAudit.conflict("此地址已软删除，请先恢复原项"); }
+        return previous;
+    }
+
+    private static SharedProfile.Address addressValue(String username, SharedProfile.Address previous, AddressInput input,
+                                                      String source, Instant verifiedAt, Instant now) {
+        return new SharedProfile.Address(previous == null ? UUID.randomUUID().toString() : previous.id(),
+            InputText.required(input.recipient(), "收件人", 200), InputText.optional(input.country(), "国家/地区", 200),
+            InputText.required(input.address(), "完整通信地址", 2000), InputText.optional(input.postalCode(), "邮编", 32),
+            InputText.optional(input.phone(), "电话", 64), ReferenceText.email(input.email()),
+            InputText.optional(input.instructions(), "寄送说明", 2000), source, verifiedAt, false,
+            previous == null ? username : previous.createdBy(), previous == null ? now : previous.createdAt(), username, now);
+    }
+
+    private Mono<SharedProfile> saveAddress(String username, SharedProfile profile, SharedProfile.Address previous,
+                                          SharedProfile.Address next, Instant now) {
+        if (previous != null && sameAddress(previous, next)) { return Mono.just(profile); }
+        var before = profile.getSpec(); var addresses = new ArrayList<>(before.addresses());
+        if (previous == null) { addresses.add(next); }
+        else { addresses.set(addresses.indexOf(previous), next); }
+        profile.setSpec(spec(before, before.note(), before.email(), before.deleted(), before.candidates(),
+            addresses, before.defaultAddressId(), username, now));
+        return save(profile, before, username, now, previous == null ? "ADD_ADDRESS" : "UPDATE_ADDRESS", "address:" + UUID.randomUUID());
     }
 
     Mono<SharedProfile> fetch(String id) { return client.fetch(SharedProfile.class, id); }
@@ -288,17 +389,26 @@ public class SharedProfileService {
 
     Mono<SharedProfile> save(SharedProfile profile, SharedProfile.Spec before, Actor actor, Instant at,
                              String action, String command) {
+        return save(profile, before, actor.username(), at, action, command);
+    }
+
+    Mono<SharedProfile> save(SharedProfile profile, SharedProfile.Spec before, String username, Instant at,
+                             String action, String command) {
         profile.setPendingAudit(audit.event("SharedProfile", profile.getMetadata().getName(), command,
-            actor.username(), at, action, before, profile.getSpec()));
+            username, at, action, before, profile.getSpec()));
         return operations.write(before == null ? client.create(profile) : client.update(profile))
-            .flatMap(audit::finish);
+            .flatMap(this::finish);
     }
 
     SharedProfile newProfile(String subject, String id, Actor actor, Instant at) {
+        return newProfile(subject, id, actor.username(), at);
+    }
+
+    SharedProfile newProfile(String subject, String id, String username, Instant at) {
         var profile = new SharedProfile();
         profile.setMetadata(RequestIdentity.metadata(id));
         profile.setSpec(new SharedProfile.Spec(subject, null, null, false, List.of(), List.of(), null,
-            actor.username(), at, actor.username(), at));
+            username, at, username, at));
         return profile;
     }
 
@@ -369,8 +479,14 @@ public class SharedProfileService {
     private static SharedProfile.Spec spec(SharedProfile.Spec before, String note, String email, boolean deleted,
                                            List<SharedProfile.Candidate> candidates, List<SharedProfile.Address> addresses,
                                            String defaultId, Actor actor, Instant at) {
+        return spec(before, note, email, deleted, candidates, addresses, defaultId, actor.username(), at);
+    }
+
+    private static SharedProfile.Spec spec(SharedProfile.Spec before, String note, String email, boolean deleted,
+                                           List<SharedProfile.Candidate> candidates, List<SharedProfile.Address> addresses,
+                                           String defaultId, String username, Instant at) {
         return new SharedProfile.Spec(before.subject(), note, email, deleted, candidates, addresses, defaultId,
-            before.createdBy(), before.createdAt(), actor.username(), at);
+            before.createdBy(), before.createdAt(), username, at);
     }
 
     private static ResponseStatusException notFound(String message) {

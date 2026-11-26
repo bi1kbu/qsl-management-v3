@@ -24,6 +24,15 @@ import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignGrant;
 import com.bi1kbu.qsl.callsign.CallsignOperations;
 import com.bi1kbu.qsl.card.Card;
+import com.bi1kbu.qsl.eqsl.EqslOperations;
+import com.bi1kbu.qsl.eqsl.template.EqslTemplate;
+import com.bi1kbu.qsl.eqsl.mailtemplate.EqslMailTemplate;
+import com.bi1kbu.qsl.eqsl.qrz.QrzSettings;
+import com.bi1kbu.qsl.eqsl.card.EqslCard;
+import com.bi1kbu.qsl.eqsl.send.EqslSendTask;
+import com.bi1kbu.qsl.eqsl.send.EqslSendService;
+import com.bi1kbu.qsl.eqsl.send.EqslSendItem;
+import com.bi1kbu.qsl.eqsl.send.EqslSendAttempt;
 import com.bi1kbu.qsl.eyeball.EyeballExchange;
 import com.bi1kbu.qsl.received.ReceivedItem;
 import com.bi1kbu.qsl.received.ReceivedImage;
@@ -53,6 +62,12 @@ import com.bi1kbu.qsl.reference.EquipmentService;
 import com.bi1kbu.qsl.reference.ReferenceOperations;
 import com.bi1kbu.qsl.reference.ReferenceText;
 import com.bi1kbu.qsl.reference.SharedProfile;
+import com.bi1kbu.qsl.reference.ProfileClaim;
+import com.bi1kbu.qsl.reference.SelfProfileSettings;
+import com.bi1kbu.qsl.invitation.RegistrationInvitation;
+import com.bi1kbu.qsl.invitation.InvitationRegistration;
+import com.bi1kbu.qsl.invitation.InvitationRevocationCommand;
+import com.bi1kbu.qsl.invitation.InvitationAccountLifecycle;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
 import java.util.Objects;
@@ -84,6 +99,8 @@ public class QslPlugin extends BasePlugin {
     private final ApplicationFulfilmentService applicationFulfilment;
     private final AuditRetentionService auditRetention;
     private final CardOperations cardOperations;
+    private final EqslOperations eqslOperations;
+    private final EqslSendService eqslSends;
     private final ReceivedOperations receivedOperations;
     private final CallsignOperations callsignOperations;
     private final QsoOperations qsoOperations;
@@ -93,6 +110,7 @@ public class QslPlugin extends BasePlugin {
     private final CardBuildService cardBuilds;
     private final BackupService backups;
     private final V2MigrationService migrations;
+    private final InvitationAccountLifecycle invitationAccounts;
 
     public QslPlugin(PluginContext context, SchemeManager schemes, CardOperations cardOperations,
                      CallsignOperations callsignOperations, QsoOperations qsoOperations,
@@ -100,7 +118,8 @@ public class QslPlugin extends BasePlugin {
                      CardBuildService cardBuilds, ReceivedOperations receivedOperations, AuditRetentionService auditRetention,
                      BackupService backups, V2MigrationService migrations, ApplicationOperations applicationOperations, ApplicationDeadlineService applicationDeadlines,
                      ApplicationFulfilmentService applicationFulfilment, ApplicationEmailVerification applicationEmailVerification,
-                     ApplicationPublicRateLimits applicationRateLimits) {
+                     ApplicationPublicRateLimits applicationRateLimits, EqslOperations eqslOperations,
+                     EqslSendService eqslSends, InvitationAccountLifecycle invitationAccounts) {
         super(context);
         this.schemes = schemes;
         this.applicationOperations = applicationOperations;
@@ -110,6 +129,8 @@ public class QslPlugin extends BasePlugin {
         this.applicationFulfilment = applicationFulfilment;
         this.auditRetention = auditRetention;
         this.cardOperations = cardOperations;
+        this.eqslOperations = eqslOperations;
+        this.eqslSends = eqslSends;
         this.receivedOperations = receivedOperations;
         this.callsignOperations = callsignOperations;
         this.qsoOperations = qsoOperations;
@@ -119,6 +140,7 @@ public class QslPlugin extends BasePlugin {
         this.cardBuilds = cardBuilds;
         this.backups = backups;
         this.migrations = migrations;
+        this.invitationAccounts = invitationAccounts;
     }
 
     @Override
@@ -244,6 +266,51 @@ public class QslPlugin extends BasePlugin {
                     + Objects.requireNonNullElse(profile.getSpec().note(), "") + " "
                     + Objects.requireNonNullElse(profile.getSpec().email(), ""))));
         });
+        schemes.register(ProfileClaim.class, indexes -> {
+            indexes.add(IndexSpecs.<ProfileClaim, String>single("spec.account.username", String.class)
+                .indexFunc(claim -> claim.getSpec().account().username()));
+            indexes.add(IndexSpecs.<ProfileClaim, String>single("spec.account.createdAt", String.class)
+                .indexFunc(claim -> claim.getSpec().account().createdAt().toString()));
+            indexes.add(IndexSpecs.<ProfileClaim, String>single("spec.subject", String.class)
+                .indexFunc(claim -> claim.getSpec().subject()));
+            indexes.add(IndexSpecs.<ProfileClaim, String>single("state", String.class)
+                .indexFunc(claim -> claim.getState().name()));
+            indexes.add(IndexSpecs.<ProfileClaim, String>single("profileId", String.class)
+                .indexFunc(ProfileClaim::getProfileId));
+            indexes.add(IndexSpecs.<ProfileClaim, String>single("activeSubject", String.class)
+                .unique(true).indexFunc(ProfileClaim::activeSubject));
+        });
+        schemes.register(SelfProfileSettings.class);
+        schemes.register(RegistrationInvitation.class, indexes -> {
+            indexes.add(IndexSpecs.<RegistrationInvitation, String>single("spec.sponsor.username", String.class)
+                .indexFunc(invitation -> invitation.getSpec().sponsor().username()));
+            indexes.add(IndexSpecs.<RegistrationInvitation, String>single("spec.sponsor.createdAt", String.class)
+                .indexFunc(invitation -> invitation.getSpec().sponsor().createdAt().toString()));
+            indexes.add(IndexSpecs.<RegistrationInvitation, String>single("spec.tokenDigest", String.class)
+                .unique(true).indexFunc(invitation -> invitation.getSpec().tokenDigest()));
+            indexes.add(IndexSpecs.<RegistrationInvitation, String>single("unused", String.class)
+                .indexFunc(invitation -> invitation.getUsedAt() == null && invitation.getRevokedAt() == null
+                    && invitation.getMetadata().getDeletionTimestamp() == null ? "true" : "false"));
+            indexes.add(IndexSpecs.<RegistrationInvitation, Long>single("createdAtEpochMilli", Long.class)
+                .indexFunc(invitation -> invitation.getSpec().createdAt().toEpochMilli()));
+            indexes.add(IndexSpecs.<RegistrationInvitation, Long>single("expiresAtEpochMilli", Long.class)
+                .indexFunc(invitation -> invitation.getSpec().expiresAt().toEpochMilli()));
+            indexes.add(IndexSpecs.<RegistrationInvitation, String>single("pendingAudit.action", String.class)
+                .indexFunc(invitation -> invitation.getPendingAudit() == null ? null : invitation.getPendingAudit().action()));
+        });
+        schemes.register(InvitationRevocationCommand.class, indexes -> {
+            indexes.add(IndexSpecs.<InvitationRevocationCommand, String>single("spec.account.username", String.class)
+                .indexFunc(command -> command.getSpec().account().username()));
+            indexes.add(IndexSpecs.<InvitationRevocationCommand, String>single("spec.account.createdAt", String.class)
+                .indexFunc(command -> command.getSpec().account().createdAt().toString()));
+            indexes.add(IndexSpecs.<InvitationRevocationCommand, String>single("state", String.class)
+                .indexFunc(command -> command.getState().name()));
+            indexes.add(IndexSpecs.<InvitationRevocationCommand, String>single("active", String.class)
+                .indexFunc(command -> Boolean.toString(command.active())));
+            indexes.add(IndexSpecs.<InvitationRevocationCommand, Long>single("spec.cutoffEpochMilli", Long.class)
+                .indexFunc(command -> command.getSpec().cutoff().toEpochMilli()));
+        });
+        schemes.register(InvitationRegistration.class);
         schemes.register(CallsignGrant.class, indexes -> {
             indexes.add(IndexSpecs.<CallsignGrant, String>single("spec.callsignId", String.class)
                 .indexFunc(grant -> grant.getSpec().callsignId()));
@@ -299,6 +366,64 @@ public class QslPlugin extends BasePlugin {
                 .indexFunc(qso -> Boolean.toString(qso.getPendingReference() != null)));
         });
         schemes.register(CardDesignOrder.class);
+        schemes.register(EqslTemplate.class, indexes -> {
+            indexes.add(IndexSpecs.<EqslTemplate, String>single("spec.callsignId", String.class)
+                .indexFunc(value -> value.getSpec().callsignId()));
+            indexes.add(IndexSpecs.<EqslTemplate, String>multi("imageAttachmentNames", String.class)
+                .indexFunc(value -> value.imagesForRetention().stream()
+                    .map(com.bi1kbu.qsl.card.CardImage::attachmentName)
+                    .collect(java.util.stream.Collectors.toSet())));
+        });
+        schemes.register(EqslMailTemplate.class, indexes -> {
+            indexes.add(IndexSpecs.<EqslMailTemplate, String>single("spec.callsignId", String.class)
+                .indexFunc(value -> value.getSpec().callsignId()));
+        });
+        schemes.register(QrzSettings.class, indexes -> {
+            indexes.add(IndexSpecs.<QrzSettings, String>single("spec.callsignId", String.class)
+                .indexFunc(value -> value.getSpec().callsignId()));
+        });
+        schemes.register(EqslCard.class, indexes -> {
+            indexes.add(IndexSpecs.<EqslCard, String>single("recordCreatedAt", String.class)
+                .indexFunc(value -> value.getSpec().createdAt() == null ? "" : APPLICATION_TIME_INDEX.format(value.getSpec().createdAt())));
+            indexes.add(IndexSpecs.<EqslCard, String>single("snapshotCallsigns", String.class)
+                .indexFunc(com.bi1kbu.qsl.card.CardRecordsQuery::snapshotCallsigns));
+            indexes.add(IndexSpecs.<EqslCard, String>single("spec.callsignId", String.class)
+                .indexFunc(value -> value.getSpec().callsignId()));
+            indexes.add(IndexSpecs.<EqslCard, String>multi("imageAttachmentNames", String.class)
+                .indexFunc(value -> value.imagesForRetention().stream()
+                    .map(com.bi1kbu.qsl.card.CardImage::attachmentName)
+                    .collect(java.util.stream.Collectors.toSet())));
+            indexes.add(IndexSpecs.<EqslCard, String>single("spec.qsoId", String.class)
+                .indexFunc(value -> value.getSpec().qsoId()));
+            indexes.add(IndexSpecs.<EqslCard, String>single("activeQsoKey", String.class)
+                .indexFunc(EqslCard::activeQsoKey).unique(true));
+        });
+        schemes.register(EqslSendTask.class, indexes -> {
+            indexes.add(IndexSpecs.<EqslSendTask, String>single("spec.callsignId", String.class)
+                .indexFunc(value -> value.getSpec().callsignId()));
+            indexes.add(IndexSpecs.<EqslSendTask, String>multi("imageAttachmentNames", String.class)
+                .indexFunc(value -> value.imagesForRetention().stream()
+                    .map(com.bi1kbu.qsl.card.CardImage::attachmentName)
+                    .collect(java.util.stream.Collectors.toSet())));
+        });
+        schemes.register(EqslSendItem.class, indexes -> {
+            indexes.add(IndexSpecs.<EqslSendItem, String>single("spec.callsignId", String.class)
+                .indexFunc(value -> value.getSpec().callsignId()));
+            indexes.add(IndexSpecs.<EqslSendItem, String>single("spec.taskId", String.class)
+                .indexFunc(value -> value.getSpec().taskId()));
+        });
+        schemes.register(EqslSendAttempt.class, indexes -> {
+            indexes.add(IndexSpecs.<EqslSendAttempt, String>single("spec.callsignId", String.class)
+                .indexFunc(value -> value.getSpec().callsignId()));
+            indexes.add(IndexSpecs.<EqslSendAttempt, String>multi("imageAttachmentNames", String.class)
+                .indexFunc(value -> value.imagesForRetention().stream()
+                    .map(com.bi1kbu.qsl.card.CardImage::attachmentName)
+                    .collect(java.util.stream.Collectors.toSet())));
+            indexes.add(IndexSpecs.<EqslSendAttempt, String>single("spec.taskId", String.class)
+                .indexFunc(value -> value.getSpec().taskId()));
+            indexes.add(IndexSpecs.<EqslSendAttempt, String>single("spec.cardId", String.class)
+                .indexFunc(value -> value.getSpec().cardId()));
+        });
         schemes.register(CardDesign.class, indexes -> {
             indexes.add(IndexSpecs.<CardDesign, String>single("deleted", String.class)
                 .indexFunc(value -> Boolean.toString(value.getSpec().isDeleted())));
@@ -344,6 +469,8 @@ public class QslPlugin extends BasePlugin {
                 .indexFunc(value -> value.getSpec().callsignId()));
         });
         schemes.register(Card.class, indexes -> {
+            indexes.add(IndexSpecs.<Card, String>single("recordCreatedAt", String.class)
+                .indexFunc(value -> value.getSpec().createdAt() == null ? "" : APPLICATION_TIME_INDEX.format(value.getSpec().createdAt())));
             indexes.add(IndexSpecs.<Card, String>single("applicationId", String.class)
                 .indexFunc(card -> card.getApplicationSource() == null ? null : card.getApplicationSource().applicationId()));
             indexes.add(IndexSpecs.<Card, String>single("snapshotCallsigns", String.class)
@@ -402,11 +529,14 @@ public class QslPlugin extends BasePlugin {
         backups.start();
         migrations.start();
         cardOperations.indexesReady();
+        eqslOperations.indexesReady();
         receivedOperations.indexesReady();
         callsignOperations.indexesReady();
         qsoOperations.indexesReady();
         referenceOperations.indexesReady();
         applicationOperations.indexesReady();
+        invitationAccounts.start();
+        eqslSends.start();
         applicationDeadlines.start();
         applicationFulfilment.start();
         imports.start();
@@ -417,6 +547,8 @@ public class QslPlugin extends BasePlugin {
 
     @Override
     public void stop() {
+        invitationAccounts.stop();
+        eqslSends.stop();
         applicationDeadlines.stop();
         applicationFulfilment.stop();
         migrations.stop();
@@ -426,6 +558,7 @@ public class QslPlugin extends BasePlugin {
         fills.stop();
         imports.stop();
         cardOperations.indexesStopped();
+        eqslOperations.indexesStopped();
         receivedOperations.indexesStopped();
         callsignOperations.indexesStopped();
         qsoOperations.indexesStopped();
@@ -444,9 +577,21 @@ public class QslPlugin extends BasePlugin {
         unregisterIfRegistered(DailyAudit.class);
         unregisterIfRegistered(AuditRetention.class);
         unregisterIfRegistered(CardDesign.class);
+        unregisterIfRegistered(EqslTemplate.class);
+        unregisterIfRegistered(EqslMailTemplate.class);
+        unregisterIfRegistered(QrzSettings.class);
+        unregisterIfRegistered(EqslCard.class);
+        unregisterIfRegistered(EqslSendTask.class);
+        unregisterIfRegistered(EqslSendItem.class);
+        unregisterIfRegistered(EqslSendAttempt.class);
         unregisterIfRegistered(CardDesignOrder.class);
         unregisterIfRegistered(Qso.class);
         unregisterIfRegistered(Bureau.class);
+        unregisterIfRegistered(InvitationRegistration.class);
+        unregisterIfRegistered(InvitationRevocationCommand.class);
+        unregisterIfRegistered(RegistrationInvitation.class);
+        unregisterIfRegistered(SelfProfileSettings.class);
+        unregisterIfRegistered(ProfileClaim.class);
         unregisterIfRegistered(SharedProfile.class);
         unregisterIfRegistered(EquipmentModel.class);
         unregisterIfRegistered(Activity.class);

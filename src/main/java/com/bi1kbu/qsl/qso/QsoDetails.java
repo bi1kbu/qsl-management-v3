@@ -61,6 +61,18 @@ public record QsoDetails(String operator,
         feedlineLength = feedlineLength == null ? null : feedlineLength.stripTrailingZeros();
     }
 
+    QsoDetails withDerivedBand() {
+        if (bandRx != null) { return this; }
+        String band = AdifValues.uniqueBandForFrequency(freqRx);
+        if (band == null) { return this; }
+        return new QsoDetails(operator, ownerCallsign, qsoDateOff, timeOff, submode, freqRx, band,
+            rstSent, rstRcvd, name, age, comment, notes, qslmsg, qslVia, propMode, satMode, satName,
+            contestId, srx, stx, arrlSect, cnty, cont, cqz, dxcc, iota, ituz, pfx, state, tenTen,
+            qthIntl, addressIntl, myCityIntl, myRigIntl, myAntennaIntl, rigIntl, nameIntl,
+            commentIntl, notesIntl, qslmsgIntl, myAntennaLength, myFeedlineLength, antennaLength,
+            feedlineLength);
+    }
+
     public Map<String, String> values() {
         var result = new LinkedHashMap<String, String>();
         result.put("operator", operator);

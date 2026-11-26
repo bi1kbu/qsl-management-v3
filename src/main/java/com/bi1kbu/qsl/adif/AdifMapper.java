@@ -42,16 +42,21 @@ public final class AdifMapper {
         if (document == null || record == null || format == null) {
             throw new IllegalArgumentException("document, record, and format are required");
         }
-        return mapRecord(document, record, format, context(document));
+        return mapRecord(document, record, format, context(document), true);
     }
 
     /** Maps all records using file-wide APP type declarations and one validated definition index. */
     public List<Mapping> mapAll(AdifDocument document, AdifParser.Format format) {
+        return mapAll(document, format, true);
+    }
+
+    /** An already confirmed batch retains the mapping rule it started with. */
+    public List<Mapping> mapAll(AdifDocument document, AdifParser.Format format, boolean deriveBands) {
         if (document == null || format == null) {
             throw new IllegalArgumentException("document and format are required");
         }
         var context = context(document);
-        return document.records().stream().map(record -> mapRecord(document, record, format, context)).toList();
+        return document.records().stream().map(record -> mapRecord(document, record, format, context, deriveBands)).toList();
     }
 
     /** Extracts valid source values that have no mapped QSO field, using the complete file context. */
@@ -124,7 +129,7 @@ public final class AdifMapper {
     }
 
     private Mapping mapRecord(AdifDocument document, AdifDocument.Record record, AdifParser.Format format,
-            Context context) {
+            Context context, boolean deriveBands) {
         boolean allowUnicode = format == AdifParser.Format.ADI_UTF8;
 
         var issues = new ArrayList<AdifDocument.Issue>();
@@ -167,6 +172,7 @@ public final class AdifMapper {
         if (issues.isEmpty()) {
             try {
                 fields = QsoInput.validateHistorical(input(values));
+                if (deriveBands) { fields = fields.withDerivedBands(); }
             } catch (ResponseStatusException | IllegalArgumentException invalid) {
                 issues.add(issue("INVALID_QSO_VALUE", invalid.getMessage(), null));
             }

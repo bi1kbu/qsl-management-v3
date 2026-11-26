@@ -31,10 +31,14 @@ public final class V2QsoConversion {
 
     private V2QsoConversion() { }
 
-    /** stationCallsign is optional and must come from an explicit migration review, never inference. */
+    /** stationCallsign is fixed by the confirmed plan from the old station profile or explicit review. */
     public record Target(String targetId, String callsignId, String defaultActivityId, String stationCallsign) { }
 
     public static Qso convert(Unstructured source, Target target) {
+        return convert(source, target, false);
+    }
+
+    static Qso convert(Unstructured source, Target target, boolean deriveBands) {
         var raw = JSON.valueToTree(source.getData());
         if (!(V2SourceCatalog.GROUP + "/" + V2SourceCatalog.VERSION).equals(text(raw, "/apiVersion", 128))
             || !"QsoRecord".equals(text(raw, "/kind", 64))) {
@@ -101,7 +105,7 @@ public final class V2QsoConversion {
         }
         var qso = new Qso();
         qso.setMetadata(RequestIdentity.metadata(target.targetId()));
-        qso.setSpec(new Qso.Spec(target.callsignId(), target.defaultActivityId(), fields,
+        qso.setSpec(new Qso.Spec(target.callsignId(), target.defaultActivityId(), deriveBands ? fields.withDerivedBands() : fields,
             null, creationTime(raw), null, null));
         qso.setBusinessRevision(RequestIdentity.digest("v2-qso", target.callsignId(), target.targetId(), sourceName));
         // autoCreated/source are old provenance, not evidence of an ImportOrigin or a physical card.

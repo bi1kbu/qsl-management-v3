@@ -4,9 +4,10 @@ metadata:
   name: qsl-management
 spec:
   enabled: true
-  version: 3.0.0-rc.40
+  version: 3.0.0-rc.48
   requires: ">=2.23.2"
   author:
     name: bi1kbu
-  displayName: QSL 管理
+  logo: logo.png
+  displayName: "业余无线电 QSL卡片管理系统 3.0"
   description: 按呼号实例管理通联日志、QSL 与眼球卡、库存、寄送、收到实物、审计及备份恢复。

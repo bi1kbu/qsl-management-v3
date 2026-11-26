@@ -272,7 +272,8 @@ public class ReferenceServiceTest {
         public final ReferenceOperations operations = new ReferenceOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         public final ReferenceAudit audit = new ReferenceAudit(client, operations, writer);
         public final EquipmentService equipment = new EquipmentService(client, operations, audit, access);
-        public final SharedProfileService profiles = new SharedProfileService(client, operations, audit, access, equipment);
+        public final ProfileClaimLifecycle lifecycle = mock(ProfileClaimLifecycle.class);
+        public final SharedProfileService profiles = new SharedProfileService(client, operations, audit, access, equipment, lifecycle);
         public final ReferenceService references = new ReferenceService(operations, equipment, profiles, audit);
         public final Actor alice = new Actor("alice", false, false, true);
         public final Actor bob = new Actor("bob", false, false, true);
@@ -283,6 +284,7 @@ public class ReferenceServiceTest {
 
         public Memory() {
             operations.indexesReady();
+            when(lifecycle.claimedProfiles(any())).thenReturn(Mono.just(java.util.Set.of()));
             when(access.actorFor("alice")).thenReturn(Mono.just(alice));
             when(access.actorFor("bob")).thenReturn(Mono.just(bob));
             when(writer.append(any(AuditEvent.class))).thenAnswer(call -> Mono.defer(() -> {

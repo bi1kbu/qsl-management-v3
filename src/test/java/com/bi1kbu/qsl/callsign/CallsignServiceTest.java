@@ -79,10 +79,10 @@ class CallsignServiceTest {
     }
 
     @Test
-    void sameTextAndRequestKeyRemainIsolatedBetweenOwners() {
+    void sameRequestKeyForDifferentCallsignsRemainsIsolatedBetweenOwners() {
         var input = request("BI1KBU");
         var one = service.create(alice, input).block();
-        var two = service.create(bob, input).block();
+        var two = service.create(bob, new ApiModels.CreateInstance(input.requestId(), "BG4ABC")).block();
         assertThat(one.callsignId()).isNotEqualTo(two.callsignId());
         assertThat(one.defaultActivity().activityId()).isNotEqualTo(two.defaultActivity().activityId());
         assertThat(instances).hasSize(2);
@@ -90,6 +90,141 @@ class CallsignServiceTest {
         assertThat(events).hasSize(4);
         assertThat(one.profile()).isEqualTo(CallsignProfile.empty());
         assertThat(one.auditPending()).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"BI1KBU", "bi1kbu", " Bi1kbu "})
+    void repeatedMainCallsignIsRejectedAcrossOwnersWithoutLeakingOwnership(String attempted) {
+        var existing = service.create(alice, request("bi1kbu")).block();
+
+        assertThatThrownBy(() -> service.create(bob, request(attempted)).block())
+            .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
+                assertThat(error.getStatusCode().value()).isEqualTo(409);
+                assertThat(error.getReason()).isEqualTo("主呼号已被其他实例使用，请使用不同的主呼号");
+                assertThat(error.getMessage()).doesNotContain(existing.callsignId(), "alice");
+            });
+
+        assertThat(instances).hasSize(1);
+        assertThat(activities).hasSize(1);
+        assertThat(events).hasSize(2);
+    }
+
+    @Test
+    void createStoresAndAuditsUppercaseAndAcceptsRetriesFromBeforeNormalization() {
+        var input = request(" Bi1kbu ");
+        var created = service.create(alice, input).block();
+        var stored = instances.get(created.callsignId());
+        assertThat(created.callsign()).isEqualTo("BI1KBU");
+        assertThat(stored.getSpec().callsign()).isEqualTo("BI1KBU");
+        assertThat(events.get(created.callsignId() + ":create").changes())
+            .contains(new AuditEvent.Change("callsign", null, "BI1KBU"));
+
+        assertThat(service.create(alice, new ApiModels.CreateInstance(input.requestId(), "bi1kbu")).block())
+            .isEqualTo(created);
+        stored.setCreationDigest(RequestIdentity.digest("Bi1kbu"));
+        assertThat(service.create(alice, input).block()).isEqualTo(created);
+        assertThat(instances).hasSize(1);
+        assertThat(events).hasSize(2);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"false,false", "true,true", "false,true"})
+    void incompleteAndBlockedInstancesStillReserveTheirMainCallsign(boolean ready, boolean blocked) {
+        var existing = service.create(alice, request("BI1KBU")).block();
+        var stored = instances.get(existing.callsignId());
+        var spec = stored.getSpec();
+        stored.setSpec(new CallsignInstance.Spec(spec.callsign(), spec.ownerUsername(), spec.defaultActivityId(),
+            ready, blocked, spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt(),
+            spec.ownerAccountCreatedAt(), spec.grantGeneration()));
+
+        assertStatus(409, () -> service.create(bob, request("bi1kbu")).block());
+
+        assertThat(instances).hasSize(1);
+        assertThat(activities).hasSize(1);
+        assertThat(events).hasSize(2);
+    }
+
+    @Test
+    void editingToAnotherInstancesCallsignLeavesProfileAndAuditUnchanged() {
+        service.create(alice, request("BI1KBU")).block();
+        var other = service.create(bob, request("BG4ABC")).block();
+        String before = JsonUtils.objectToJson(instances.get(other.callsignId()));
+
+        assertStatus(409, () -> service.editProfile(bob, other.callsignId(),
+            edit(other.version(), " bi1kbu ", contact())).block());
+
+        assertThat(JsonUtils.objectToJson(instances.get(other.callsignId()))).isEqualTo(before);
+        assertThat(events).hasSize(4);
+        var edited = service.editProfile(bob, other.callsignId(),
+            edit(other.version(), "bg4abc", contact())).block();
+        assertThat(edited.callsign()).isEqualTo("BG4ABC");
+        assertThat(edited.profile()).isEqualTo(contact());
+    }
+
+    @Test
+    void originalCreateReplayStillWorksAfterRenameAndReallocationOfOldCallsign() {
+        var input = request("BI1KBU");
+        var original = service.create(alice, input).block();
+        var renamed = service.editProfile(alice, original.callsignId(),
+            edit(original.version(), "BG4ABC", contact())).block();
+        service.create(bob, request("BI1KBU")).block();
+
+        assertThat(service.create(alice, input).block()).isEqualTo(renamed);
+        assertThat(instances).hasSize(2);
+        assertThat(events).hasSize(5);
+    }
+
+    @Test
+    void overlappingCreatesCannotBothClaimTheSameMainCallsign() {
+        var firstWrite = reactor.core.publisher.Sinks.<Void>one();
+        when(client.create(any(CallsignInstance.class))).thenAnswer(invocation -> {
+            CallsignInstance value = invocation.getArgument(0);
+            return firstWrite.asMono().then(Mono.fromSupplier(() -> persist(value, true)));
+        });
+        var first = service.create(alice, request("BI1KBU")).toFuture();
+        var second = service.create(bob, request("bi1kbu")).toFuture();
+        assertThat(first).isNotDone();
+        assertThat(second).isNotDone();
+
+        firstWrite.tryEmitEmpty();
+
+        assertThat(first.join().callsign()).isEqualTo("BI1KBU");
+        assertThatThrownBy(second::join).hasCauseInstanceOf(ResponseStatusException.class)
+            .satisfies(error -> assertThat(((ResponseStatusException) error.getCause()).getStatusCode().value())
+                .isEqualTo(409));
+        assertThat(instances).hasSize(1);
+        assertThat(activities).hasSize(1);
+        assertThat(events).hasSize(2);
+    }
+
+    @Test
+    void failedUniquenessLookupDoesNotCreateOrChangeAnInstance() {
+        var original = service.create(alice, request("BI1KBU")).block();
+        String before = JsonUtils.objectToJson(instances.get(original.callsignId()));
+        var failure = new IllegalStateException("instance lookup unavailable");
+        when(client.listAll(eq(CallsignInstance.class), any(ListOptions.class), any(Sort.class)))
+            .thenReturn(Flux.error(failure));
+
+        assertThatThrownBy(() -> service.create(bob, request("BG4ABC")).block()).isSameAs(failure);
+        assertThatThrownBy(() -> service.editProfile(alice, original.callsignId(),
+            edit(original.version(), "BG4ABC", contact())).block()).isSameAs(failure);
+
+        assertThat(JsonUtils.objectToJson(instances.get(original.callsignId()))).isEqualTo(before);
+        assertThat(instances).hasSize(1);
+        assertThat(activities).hasSize(1);
+        assertThat(events).hasSize(2);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"all", " ALL "})
+    void reservedAllPathCannotBeCreatedOrAssignedToAnExistingInstance(String callsign) {
+        assertStatus(400, () -> service.create(alice, request(callsign)).block());
+        assertThat(instances).isEmpty();
+        var original = service.create(alice, request("BI1KBU")).block();
+        assertStatus(400, () -> service.editProfile(alice, original.callsignId(),
+            edit(original.version(), callsign, contact())).block());
+        assertThat(service.get(alice, original.callsignId()).block()).isEqualTo(original);
+        assertThat(events).hasSize(2);
     }
 
     @ParameterizedTest
@@ -816,9 +951,9 @@ class CallsignServiceTest {
     void incompleteCreationIsDiscoverableWithoutExposingForeignOrBlockedInstances() {
         var ready = service.create(alice, request("BI1KBU")).block();
         when(audit.append(any())).thenReturn(Mono.error(new IllegalStateException("audit offline")));
-        var ownRequest = request("BI1KBU");
-        var foreignRequest = request("BI1KBU");
-        var blockedRequest = request("BI1KBU");
+        var ownRequest = request("BI1KBU1");
+        var foreignRequest = request("BI1KBU2");
+        var blockedRequest = request("BI1KBU3");
         assertStatus(503, () -> service.create(alice, ownRequest).block());
         assertStatus(503, () -> service.create(bob, foreignRequest).block());
         assertStatus(503, () -> service.create(alice, blockedRequest).block());

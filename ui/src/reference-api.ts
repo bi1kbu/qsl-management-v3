@@ -59,6 +59,9 @@ export interface SharedProfile extends ReferenceHistory {
   deleted: boolean
   version: number
   auditPending: boolean
+  claimed: boolean
+  canDelete: boolean
+  canRetryAudit: boolean
   candidates: ProfileCandidate[]
   addresses: ProfileAddress[]
   defaultAddressId: string | null

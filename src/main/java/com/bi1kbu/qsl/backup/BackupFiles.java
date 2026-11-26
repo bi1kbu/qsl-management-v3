@@ -182,7 +182,8 @@ public final class BackupFiles {
         Map<String, String> annotations = new HashMap<>();
         annotations.put(Constant.LOCAL_REL_PATH_ANNO_KEY, entry.relativePath());
         if (oldAnnotations != null) {
-            for (String key : new String[] {Constant.URI_ANNO_KEY, ImportOriginals.SOURCE_ATTACHMENT_ANNOTATION}) {
+            for (String key : new String[] {Constant.URI_ANNO_KEY, ImportOriginals.SOURCE_ATTACHMENT_ANNOTATION,
+                com.bi1kbu.qsl.eqsl.card.EqslImages.MARKER_KEY, com.bi1kbu.qsl.eqsl.card.EqslImages.HASH_KEY}) {
                 if (oldAnnotations.containsKey(key)) {
                     annotations.put(key, oldAnnotations.get(key));
                 }

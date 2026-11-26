@@ -10,13 +10,19 @@ import { useScopedRequest } from '../use-scoped-request'
 import { auditContextRouteKey } from '../audit-query'
 import { useInstanceRouteScope } from '../use-instance-route-scope'
 import { provideHeaderActivity } from '../use-header-activity'
+import { preferredInstanceId, rememberInstanceId } from '../instance-preference'
 
-const props = defineProps<{ module: 'contacts' | 'callsign' | 'cards' }>()
+const props = defineProps<{
+  module: 'contacts' | 'callsign' | 'cards' | 'eqsl' | 'eyeball' | 'received'
+}>()
 const route = useRoute()
 const modules = {
   contacts: { title: '通联业务' },
   callsign: { title: '呼号管理' },
-  cards: { title: '卡片管理' },
+  cards: { title: '实体卡片' },
+  eqsl: { title: '电子卡片' },
+  eyeball: { title: '眼球换卡' },
+  received: { title: '收卡管理' },
 }
 const moduleTitle = computed(() => modules[props.module].title)
 const headerActivity = provideHeaderActivity()
@@ -26,22 +32,38 @@ const callsignId = computed(() =>
 )
 const instances = useScopedRequest<Awaited<ReturnType<typeof api.instances>>>()
 const current = useScopedRequest<CallsignInstance>()
-const scope = useInstanceRouteScope(computed(() => current.data.value?.callsignId))
+const scope = useInstanceRouteScope(
+  computed(() => current.data.value?.callsignId),
+  () => preferredInstanceId(instances.data.value?.items.map((item) => item.callsignId) ?? []),
+)
 const loadInstances = () =>
-  instances.run(props.module === 'cards' ? cardApi.instances : api.instances)
+  instances.run(route.meta.qslInstance === 'cards' ? cardApi.instances : api.instances)
 const loadCurrent = () => {
   if (scope.normalizing.value) return
-  return callsignId.value
-    ? current.run(() =>
-        props.module === 'cards'
-          ? cardApi.context(callsignId.value)
-          : api.instance(callsignId.value),
-      )
-    : current.clear()
+  const id = callsignId.value
+  const context = route.meta.qslInstance
+  if (!id || !context) return current.clear()
+  return current
+    .run(() => (context === 'cards' ? cardApi.context(id) : api.instance(id)))
+    .then((instance) => {
+      if (
+        instance?.callsignId === id &&
+        instance === current.data.value &&
+        callsignId.value === id
+      ) {
+        rememberInstanceId(id)
+      }
+    })
 }
 const reloadScope = () => Promise.all([loadInstances(), loadCurrent()])
 onMounted(loadInstances)
-watch(() => props.module, reloadScope)
+watch(
+  () => route.meta.qslInstance,
+  (context) => {
+    if (context) void loadInstances()
+  },
+  { flush: 'sync' },
+)
 watch([() => auditContextRouteKey(route), scope.normalizing], loadCurrent, {
   immediate: true,
   flush: 'sync',
@@ -66,31 +88,40 @@ async function selectInstance(event: Event) {
   const select = event.target as HTMLSelectElement
   const nextId = select.value
   // Resource identifiers belong to their original instance; switching leaves their detail page.
-  const listRoute = route.params.applicationId
-    ? 'QslApplications'
-    : route.params.receivedId
-      ? 'QslReceivedItems'
-      : route.params.activityId
-        ? 'QslActivities'
-        : route.params.exchangeId
-          ? 'QslEyeballExchanges'
-          : route.params.qsoId
-            ? 'QslQsoRecords'
-            : route.name === 'QslQsoImports' ||
-                route.name === 'QslQsoImportDetail' ||
-                route.name === 'QslQsoImportEntryReview'
-              ? 'QslQsoImports'
-              : route.name === 'QslQsoFillDetail'
-                ? 'QslQsoFills'
-                : route.name === 'QslCardBuildDetail'
-                  ? 'QslCardBuilds'
-                  : route.params.cardId
-                    ? 'QslCardRecords'
-                    : route.params.parcelId
-                      ? 'QslParcels'
-                      : route.params.designId
-                        ? 'QslStock'
-                        : undefined
+  const listRoute =
+    route.name === 'QslEqslTask'
+      ? 'QslEqslSend'
+      : route.params.applicationId
+        ? 'QslApplications'
+        : route.params.receivedId
+          ? 'QslReceivedItems'
+          : route.params.activityId
+            ? 'QslActivities'
+            : route.params.exchangeId
+              ? 'QslEyeballExchanges'
+              : route.params.qsoId
+                ? 'QslQsoRecords'
+                : route.name === 'QslQsoImports' ||
+                    route.name === 'QslQsoImportDetail' ||
+                    route.name === 'QslQsoImportEntryReview'
+                  ? 'QslQsoImports'
+                  : route.name === 'QslQsoFillDetail'
+                    ? 'QslQsoFills'
+                    : route.name === 'QslCardBuildDetail'
+                      ? 'QslCardBuilds'
+                      : route.params.cardId
+                        ? route.name === 'QslEqslCardDetail'
+                          ? 'QslEqslRecords'
+                          : 'QslCardRecords'
+                        : route.params.parcelId
+                          ? 'QslParcels'
+                          : route.params.designId
+                            ? 'QslStock'
+                            : route.params.templateId
+                              ? String(route.name).startsWith('QslEqslMail')
+                                ? 'QslEqslMailTemplates'
+                                : 'QslEqslTemplates'
+                              : undefined
   await router.push(
     listRoute
       ? { name: listRoute, query: { callsignId: nextId } }
@@ -225,14 +256,18 @@ function accessDenied(failure: RequestFailure) {
             :closable="false"
             type="warning"
             :title="
-              module === 'cards'
-                ? '此实例已封锁，已有卡片按当前授权续办'
+              route.meta.qslInstance === 'cards'
+                ? '此实例已封锁，已有业务按当前授权续办'
                 : '此实例已封锁，当前仅可查看'
             "
             :description="
               module === 'cards'
                 ? '新建卡片、库存及新增来源业务仍暂停。已保存卡片的制卡、更正、退回、释放和寄送按服务端返回的当前续办权限办理。'
-                : '此模块业务写入已暂停。已有卡片可在卡片管理中按当前有效授权完整续办，原收件确认链接继续有效；已撤销或失效的共享授权不会恢复。可由超管在实例管理中解封。'
+                : module === 'eqsl'
+                  ? '新制电子卡已暂停。已有电子卡和发卡任务可按当前有效授权续办。'
+                  : module === 'eyeball' || module === 'received'
+                    ? '新增登记已暂停，已有记录可按当前有效授权办理。'
+                    : '此模块业务写入已暂停。已有卡片可在实体卡片或电子卡片中按当前有效授权续办，原收件确认链接继续有效；已撤销或失效的共享授权不会恢复。可由超管在实例管理中解封。'
             "
           />
           <p
@@ -241,7 +276,8 @@ function accessDenied(failure: RequestFailure) {
                 current.data.value.permissions.p01Operate ||
                 current.data.value.permissions.p02Operate ||
                 current.data.value.permissions.p03Operate ||
-                (module === 'cards' && current.data.value.permissions.canContinueCards)
+                (route.meta.qslInstance === 'cards' &&
+                  current.data.value.permissions.canContinueCards)
               )
             "
             class="qsl-text-xs qsl-text-gray-500"
@@ -262,7 +298,7 @@ function accessDenied(failure: RequestFailure) {
       <VEmpty
         v-else-if="instances.data.value?.items.length"
         title="先选择呼号实例"
-        message="请选择本次办理业务的实例。相同呼号的不同实例拥有各自独立的记录。"
+        message="请选择本次办理业务的呼号实例。"
       />
     </div>
   </section>

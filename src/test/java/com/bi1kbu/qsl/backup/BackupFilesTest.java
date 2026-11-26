@@ -194,6 +194,28 @@ class BackupFilesTest {
         assertThat(Files.exists(stage.resolveSibling("stage.claims").resolve("item.json"))).isFalse();
     }
 
+    @Test
+    void restorationPreservesGeneratedPngMarkerAndDigestEvenWhenTheOriginalFileWasMissing() throws Exception {
+        var marked = attachment("upload/generated.png");
+        marked.getSpec().setMediaType("image/png");
+        marked.getMetadata().setAnnotations(Map.of(Constant.LOCAL_REL_PATH_ANNO_KEY, "upload/generated.png",
+            com.bi1kbu.qsl.eqsl.card.EqslImages.MARKER_KEY, com.bi1kbu.qsl.eqsl.card.EqslImages.MARKER,
+            com.bi1kbu.qsl.eqsl.card.EqslImages.HASH_KEY, "a".repeat(64)));
+        when(client.fetch(Attachment.class, "item")).thenReturn(Mono.just(marked));
+        var entry = exporter.exportAttachment("item", stage);
+        when(client.fetch(Attachment.class, "item")).thenReturn(Mono.empty());
+        when(attachmentService.getPermalink(org.mockito.ArgumentMatchers.any(Attachment.class)))
+            .thenReturn(Mono.just(java.net.URI.create("https://new.example/upload/generated.png")));
+        when(client.create(org.mockito.ArgumentMatchers.any(Attachment.class)))
+            .thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
+        importer.restoreAttachment(entry, stage, "job-1", "admin", "policy");
+        var captured = org.mockito.ArgumentCaptor.forClass(Attachment.class);
+        org.mockito.Mockito.verify(client).create(captured.capture());
+        assertThat(captured.getValue().getMetadata().getAnnotations())
+            .containsEntry(com.bi1kbu.qsl.eqsl.card.EqslImages.MARKER_KEY, com.bi1kbu.qsl.eqsl.card.EqslImages.MARKER)
+            .containsEntry(com.bi1kbu.qsl.eqsl.card.EqslImages.HASH_KEY, "a".repeat(64));
+    }
+
     private static Attachment attachment(String relative) {
         var attachment = new Attachment();
         var metadata = new Metadata();

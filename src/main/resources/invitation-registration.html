@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <title>邀请注册</title>
+  <link rel="stylesheet" href="/styles/main.css">
+  <link rel="stylesheet" href="/plugins/qsl-management/assets/invitation-registration.css?v=@qslPluginVersion@">
+  <script src="/plugins/qsl-management/assets/invitation-registration.js?v=@qslPluginVersion@" defer></script>
+</head>
+<body>
+  <main class="qsl-invitation-page halo-form-wrapper">
+    <h1 class="form-title">邀请注册</h1>
+    <p>使用邀请链接创建 Halo 账号。呼号认领仍需另行提交材料审核。</p>
+    <p id="status" class="qsl-invitation-status" role="status" aria-live="polite">正在核对邀请链接…</p>
+    <p id="request-label" hidden>注册请求编号：<code id="request-id"></code></p>
+    <p id="expiry" hidden></p>
+    <form id="registration-form" class="halo-form" hidden>
+      <fieldset id="registration-fields" disabled>
+        <div class="form-item"><label for="username">用户名</label><input id="username" name="username" type="text" autocomplete="username" required><p id="username-hint" class="form-help"></p></div>
+        <div class="form-item"><label for="displayName">显示名称</label><input id="displayName" name="displayName" type="text" autocomplete="nickname" required></div>
+        <div class="form-item"><label for="email">邮箱</label><input id="email" name="email" type="email" autocomplete="email" required></div>
+        <div id="email-verification" class="form-item" hidden><label for="emailCode">邮箱验证码</label><div class="qsl-invitation-code"><input id="emailCode" name="emailCode" type="text" autocomplete="one-time-code"><button id="send-code" type="button" class="halo-button">发送验证码</button></div><p id="code-status" role="status" aria-live="polite"></p></div>
+        <div class="form-item"><label for="password">密码</label><input id="password" name="password" type="password" autocomplete="new-password" required><p id="password-hint" class="form-help"></p></div>
+        <div class="form-item"><label for="confirmPassword">确认密码</label><input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" required></div>
+        <div id="agreement-section" class="form-item-compact" hidden><input id="agreedToTerms" name="agreedToTerms" type="checkbox"><label for="agreedToTerms">我已阅读并同意<span id="agreements"></span></label></div>
+        <button id="submit" class="halo-button halo-button-primary" type="submit">注册</button>
+      </fieldset>
+    </form>
+    <div class="qsl-invitation-actions"><button id="check-result" class="halo-button" type="button" hidden>核对原请求结果</button><button id="reload" class="halo-button" type="button" hidden>重新读取页面信息</button></div>
+    <p><a href="/login" id="login">已有账号，前往登录</a> · <a href="/signup">普通注册</a></p>
+    <p class="form-help">邀请不代替逐呼号审核，也不额外授予 QSL 后台权限。</p>
+  </main>
+</body>
+</html>

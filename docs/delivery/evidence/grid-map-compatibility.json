@@ -1,0 +1,390 @@
+{
+  "observedDate": "2026-11-17",
+  "qslVersion": "3.0.0-rc.45",
+  "gridVersion": "0.0.25",
+  "build": {
+    "javaTotal": 3442,
+    "javaPassed": 3434,
+    "javaSkipped": 8,
+    "javaFailures": 0,
+    "uiTests": 388,
+    "gridJUnitTests": 56,
+    "gridNodeTestsWithinJUnit": 43
+  },
+  "halo3": {
+    "observedAt": "2026-11-17T14:56:44.749839+00:00",
+    "checks": [
+      {
+        "path": "/apis/api.qsl.halo.run/v1alpha1/public-grid-map",
+        "method": "GET",
+        "status": 200,
+        "bytes": 138,
+        "sha256": "7032461141f1922bcda9e27dff46df2be43331d4b44288d892d32a5005c37cca"
+      },
+      {
+        "path": "/apis/api.qsl.halo.run/v1alpha1/public-grid-map?callsign=bi1kbu",
+        "method": "GET",
+        "status": 200,
+        "bytes": 138,
+        "sha256": "7032461141f1922bcda9e27dff46df2be43331d4b44288d892d32a5005c37cca"
+      },
+      {
+        "path": "/apis/api.qsl.halo.run/v1alpha1/public-grid-map?callsign=BI1KBU",
+        "method": "GET",
+        "status": 200,
+        "bytes": 138,
+        "sha256": "7032461141f1922bcda9e27dff46df2be43331d4b44288d892d32a5005c37cca"
+      },
+      {
+        "path": "/apis/api.qsl.halo.run/v1alpha1/public-grid-map?callsign=all",
+        "method": "GET",
+        "status": 200,
+        "bytes": 130,
+        "sha256": "6f7a681d22160dd0b23b8e847e90a34ddda86165ce032182a56d7649e01d9c25"
+      },
+      {
+        "path": "/gridmap",
+        "method": "GET",
+        "status": 200,
+        "bytes": 23224,
+        "sha256": "8c827fe86e96860fbbe9b07f9f388732137b791c69ff482d834300b08e92c9a8"
+      },
+      {
+        "path": "/gridmap/bi1kbu",
+        "method": "GET",
+        "status": 200,
+        "bytes": 23240,
+        "sha256": "ef2746fe3b13cfbcb0e576050a2ace74c9911da0a946353e04bb3e24075b07c2"
+      },
+      {
+        "path": "/gridmap/BI1KBU",
+        "method": "GET",
+        "status": 200,
+        "bytes": 23240,
+        "sha256": "ef2746fe3b13cfbcb0e576050a2ace74c9911da0a946353e04bb3e24075b07c2"
+      },
+      {
+        "path": "/gridmap/all",
+        "method": "GET",
+        "status": 200,
+        "bytes": 23237,
+        "sha256": "d275a73bdff221c2389afe06cb8581efc88c096ef00c1e448eb01f951b908720"
+      },
+      {
+        "path": "/apis/api.qsl.halo.run/v1alpha1/public-grid-map?callsign=NOTEXIST",
+        "method": "GET",
+        "status": 404,
+        "bytes": 54,
+        "sha256": "7e8b055f91f69a277ddba36db64240b47727a08e9174e5938ebea07aaf6794e1"
+      },
+      {
+        "path": "/apis/api.qsl.halo.run/v1alpha1/public-grid-map",
+        "method": "POST",
+        "status": 302,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "/apis/qsl.halo.run/v1alpha1/qsos",
+        "method": "GET",
+        "status": 403,
+        "bytes": 101,
+        "sha256": "1022d51b85f0c6932308119597f3a0779e45be883dd899a6f9d6d9a202d2138d"
+      },
+      {
+        "path": "/apis/console.api.qsl.halo.run/v1alpha1/grid-map-site-settings",
+        "method": "GET",
+        "status": 302,
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "passed": true,
+    "realDataContainsGrid": false,
+    "limitations": [
+      "No nonempty real grids in migrated source",
+      "P01 and superuser write flow pending browser interaction",
+      "Visual map rendering pending browser capture",
+      "rc.45 expectation was incorrect; superseded by interpretationCorrection and rc46.live"
+    ]
+  },
+  "dataComparison": {
+    "observedAt": "2026-11-17T14:57:35.101734+00:00",
+    "plugins": [
+      {
+        "name": "qsl-grid-map",
+        "version": "0.0.25",
+        "phase": "STARTED"
+      },
+      {
+        "name": "qsl-management",
+        "version": "3.0.0-rc.45",
+        "phase": "STARTED"
+      }
+    ],
+    "sourceCount": 3309,
+    "sourceDigest": "6867a9c501b4a6b1937f2c2eae5e0321df85f34a73439046e5ec5c0a438b1135",
+    "targetGroupDigest": "833e892f11307582d2470d039cc5f9f96d03a1e97d3fc4d80992b64e5bb525ad",
+    "targetKinds": {
+      "Activity": 1,
+      "Bureau": 4,
+      "CallsignInstance": 1,
+      "CardApplication": 43,
+      "CardDesignOrder": 1,
+      "CardDesign": 8,
+      "Card": 374,
+      "DailyAudit": 1,
+      "EquipmentModel": 21,
+      "Qso": 315,
+      "ReceivedItem": 280,
+      "SharedProfile": 200,
+      "V2MigrationItem": 1248,
+      "V2MigrationJob": 2,
+      "V2MigrationSourceRecord": 2918
+    },
+    "mapExpected": [
+      {
+        "callsign": "BI1KBU",
+        "gridCount": 0,
+        "recordCount": 0
+      }
+    ],
+    "nonRouteCallsignCount": 0,
+    "sourceUnchanged": true,
+    "targetGroupUnchanged": true
+  },
+  "halo2": {
+    "environment": "Halo 2.25 / QSL 2.3.35 / grid 0.0.25",
+    "http": {
+      "health": {
+        "method": "GET",
+        "path": "/actuator/health",
+        "status": 200,
+        "location": null,
+        "contentType": "application/vnd.spring-boot.actuator.v3+json",
+        "cacheControl": "no-cache, no-store, max-age=0, must-revalidate",
+        "bytes": 49,
+        "sha256": "f5d81755935209a3ae596d4553d269cbbe8d08a27dd95b05fe0b7c544eb7ed71"
+      },
+      "short": {
+        "method": "GET",
+        "path": "/gridmap",
+        "status": 302,
+        "location": "/apis/qsl-grid-map.bi1kbu.com/v1alpha1/map/page",
+        "contentType": null,
+        "cacheControl": "no-store",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "short-query": {
+        "method": "GET",
+        "path": "/gridmap?callsign=other",
+        "status": 302,
+        "location": "/apis/qsl-grid-map.bi1kbu.com/v1alpha1/map/page",
+        "contentType": null,
+        "cacheControl": "no-store",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "page": {
+        "method": "GET",
+        "path": "/apis/qsl-grid-map.bi1kbu.com/v1alpha1/map/page",
+        "status": 200,
+        "location": null,
+        "contentType": "text/html;charset=UTF-8",
+        "cacheControl": "no-store",
+        "bytes": 23225,
+        "sha256": "ad65ff8c4000b1bbb8f04da8a0b9ffa3faa8a09e8d77a95f4ef15a614d5edff6"
+      },
+      "data": {
+        "method": "GET",
+        "path": "/apis/api.qsl-management.bi1kbu.com/v1alpha1/qso-public/grids?sceneType=QSO",
+        "status": 200,
+        "location": null,
+        "contentType": "application/json",
+        "cacheControl": "no-cache, no-store, max-age=0, must-revalidate",
+        "bytes": 84,
+        "sha256": "cb7c1722f3be935354687cb1562b31ba9295d7eebe94ae8bc0be564ad336eefe"
+      },
+      "all": {
+        "method": "GET",
+        "path": "/gridmap/all",
+        "status": 404,
+        "location": null,
+        "contentType": "text/plain;charset=UTF-8",
+        "cacheControl": "no-store",
+        "bytes": 18,
+        "sha256": "1963773c1960641b190e83bf9b7c5945401f6da257bdb303d2af1ffd6297e0f9"
+      },
+      "callsign": {
+        "method": "GET",
+        "path": "/gridmap/bi1kbu",
+        "status": 404,
+        "location": null,
+        "contentType": "text/plain;charset=UTF-8",
+        "cacheControl": "no-store",
+        "bytes": 18,
+        "sha256": "1963773c1960641b190e83bf9b7c5945401f6da257bdb303d2af1ffd6297e0f9"
+      },
+      "upper": {
+        "method": "GET",
+        "path": "/gridmap/BI1KBU",
+        "status": 404,
+        "location": null,
+        "contentType": "text/plain;charset=UTF-8",
+        "cacheControl": "no-store",
+        "bytes": 18,
+        "sha256": "1963773c1960641b190e83bf9b7c5945401f6da257bdb303d2af1ffd6297e0f9"
+      },
+      "page-scoped": {
+        "method": "GET",
+        "path": "/apis/qsl-grid-map.bi1kbu.com/v1alpha1/map/page?callsign=bi1kbu",
+        "status": 404,
+        "location": null,
+        "contentType": "text/plain;charset=UTF-8",
+        "cacheControl": "no-store",
+        "bytes": 18,
+        "sha256": "1963773c1960641b190e83bf9b7c5945401f6da257bdb303d2af1ffd6297e0f9"
+      },
+      "extra": {
+        "method": "GET",
+        "path": "/gridmap/bi1kbu/extra",
+        "status": 404,
+        "location": null,
+        "contentType": "application/problem+json",
+        "cacheControl": "no-cache, no-store, max-age=0, must-revalidate",
+        "bytes": 213,
+        "sha256": "225adcc54d68929325ebd500b960bc046bee5e0273fcd425ea621baea0adbc52"
+      },
+      "post": {
+        "method": "POST",
+        "path": "/gridmap",
+        "status": 403,
+        "location": null,
+        "contentType": "text/plain",
+        "cacheControl": "no-cache, no-store, max-age=0, must-revalidate",
+        "bytes": 13,
+        "sha256": "d134ca025a6c63b2555200885d71cb6e61f8097cdfd7ecf13675b3df0c721797"
+      }
+    },
+    "checks": {
+      "health": true,
+      "legacyRedirect": true,
+      "queryCannotRetarget": true,
+      "legacyPage": true,
+      "sameLegacyData": true,
+      "newScopes404": true,
+      "noExtraPath200": true,
+      "postNotAnonymousSuccess": true,
+      "legacyDataUrl": true,
+      "openFreeMapPresent": true,
+      "modernFalse": true
+    },
+    "dataCounts": {
+      "grids": 0,
+      "records": 0
+    },
+    "limitations": [
+      "Existing 2.x development dataset contains no QSO; no nonempty live mapping claim.",
+      "HTTP response verification only; no browser rendering claim."
+    ],
+    "artifactContentDifferences": [
+      "META-INF/MANIFEST.MF"
+    ]
+  },
+  "limitations": [
+    "3.0真实非空网格已按冻结2.x源逐格核对通过；2.x开发库为空，其非空场景仍只有自动测试证据",
+    "真实P01及超管设置写入、开关持久化、临时封锁／关闭实例场景待验",
+    "内置浏览器交互工具未提供；Chrome截图超时、点击无坐标几何；视觉待验"
+  ],
+  "mailSent": false,
+  "formalRelease": false,
+  "interpretationCorrection": {
+    "reason": "rc.45 probe checked only explicit gridsquare and incorrectly treated the empty output as absence of usable grid data. Old2.x reads a complete grid string from QTH.",
+    "actualQsoCount": 315,
+    "qthPresent": 268,
+    "legacyQthGridRecords": 250,
+    "legacyQthFourCharacterGrids": 130,
+    "otherQth": 18,
+    "emptyQth": 47,
+    "oldAndMigratedQthCellCountsEqual": true,
+    "sourceDataLoss": false
+  },
+  "rc46": {
+    "state": "DEPLOYED_AND_LIVE_VERIFIED",
+    "version": "3.0.0-rc.46",
+    "jarSha256": "f38c762ed99a5c95bd2024e3b894955053ccc0b2ac30bdddb6bc6c2b54717e67",
+    "displayName": "业余无线电 QSL卡片管理系统",
+    "logoSha256": "0183fa67a6ae7ef98beb722755cab4c959dfa75fe21afaa03a81e18e70602e6a",
+    "javaTotal": 3444,
+    "javaPassed": 3436,
+    "javaSkipped": 8,
+    "uiTests": 388,
+    "redTestReproduced": true,
+    "focusedGreenTests": 16,
+    "writesBusinessData": false,
+    "live": {
+      "observedAt": "2026-11-17T15:12:26.939778+00:00",
+      "version": "3.0.0-rc.46",
+      "checks": [
+        {
+          "path": "/apis/api.qsl.halo.run/v1alpha1/public-grid-map",
+          "status": 200,
+          "sha256": "c717780fc5e2077217ef20c20bb2b2ee87aec8c5ca70ed1cd7a6bbc0c11e26ba",
+          "bytes": 7302
+        },
+        {
+          "path": "/apis/api.qsl.halo.run/v1alpha1/public-grid-map?callsign=bi1kbu",
+          "status": 200,
+          "sha256": "c717780fc5e2077217ef20c20bb2b2ee87aec8c5ca70ed1cd7a6bbc0c11e26ba",
+          "bytes": 7302
+        },
+        {
+          "path": "/apis/api.qsl.halo.run/v1alpha1/public-grid-map?callsign=BI1KBU",
+          "status": 200,
+          "sha256": "c717780fc5e2077217ef20c20bb2b2ee87aec8c5ca70ed1cd7a6bbc0c11e26ba",
+          "bytes": 7302
+        },
+        {
+          "path": "/apis/api.qsl.halo.run/v1alpha1/public-grid-map?callsign=all",
+          "status": 200,
+          "sha256": "48d4003e4b442e9aace7373c739661add673d0f66940c473bc000522576a2896",
+          "bytes": 5465
+        },
+        {
+          "path": "/plugins/qsl-management/assets/logo.png",
+          "status": 200,
+          "sha256": "0183fa67a6ae7ef98beb722755cab4c959dfa75fe21afaa03a81e18e70602e6a",
+          "bytes": 93087
+        },
+        {
+          "path": "/gridmap",
+          "status": 200,
+          "sha256": "8c827fe86e96860fbbe9b07f9f388732137b791c69ff482d834300b08e92c9a8",
+          "bytes": 23224
+        },
+        {
+          "path": "/gridmap/bi1kbu",
+          "status": 200,
+          "sha256": "ef2746fe3b13cfbcb0e576050a2ace74c9911da0a946353e04bb3e24075b07c2",
+          "bytes": 23240
+        },
+        {
+          "path": "/gridmap/all",
+          "status": 200,
+          "sha256": "d275a73bdff221c2389afe06cb8581efc88c096ef00c1e448eb01f951b908720",
+          "bytes": 23237
+        }
+      ],
+      "expectedGridCount": 130,
+      "expectedRecordCount": 250,
+      "logoManifest": "logo.png",
+      "sourceUnchanged": true,
+      "targetGroupUnchanged": true,
+      "passed": true,
+      "limitations": [
+        "Browser visual capture and interactive settings still pending"
+      ]
+    }
+  }
+}

@@ -11,6 +11,7 @@ import {
 import { createMemoryHistory, createRouter, RouterView, useRoute } from 'vue-router'
 import { afterEach, expect, it, vi } from 'vitest'
 import { auditContextRouteKey } from './audit-query'
+import { preferredInstanceId, rememberInstanceId } from './instance-preference'
 import { useInstanceRouteScope } from './use-instance-route-scope'
 import { useUnsavedForm } from './use-unsaved-form'
 
@@ -63,8 +64,32 @@ afterEach(() => {
   confirm.mockReset()
 })
 
-async function setup(initial: string) {
+function browserCookie(initial = '') {
+  let lastWrite = ''
+  return {
+    get cookie() {
+      return 'another=unrelated; ' + (lastWrite ? lastWrite.split(';')[0] : initial)
+    },
+    set cookie(value: string) {
+      lastWrite = value
+    },
+    lastWrite: () => lastWrite,
+  }
+}
+
+async function setup(
+  initial: string,
+  options?: {
+    station: string[]
+    cards?: string[]
+    document?: ReturnType<typeof browserCookie>
+  },
+) {
   vi.stubGlobal('window', new EventTarget())
+  const cookie = options?.document ?? browserCookie()
+  if (options) vi.stubGlobal('document', cookie)
+  const station = ref(options?.station ?? [])
+  const cards = ref(options?.cards ?? [])
   const dirty = ref(false)
   const saving = ref(false)
   const validated = ref<string>()
@@ -75,7 +100,12 @@ async function setup(initial: string) {
   const layout = defineComponent({
     setup() {
       const route = useRoute()
-      scope = useInstanceRouteScope(validated)
+      scope = useInstanceRouteScope(
+        validated,
+        options &&
+          (() =>
+            preferredInstanceId(route.meta.qslInstance === 'cards' ? cards.value : station.value)),
+      )
       // 与 InstanceLayout 一样，URL 提交时同步清空上下文，读取完成后才挂载业务页。
       // 补参期间保留已验证身份，但不挂载无实例地址的业务组件。
       watch(
@@ -89,7 +119,10 @@ async function setup(initial: string) {
           let active = true
           onCleanup(() => (active = false))
           void Promise.resolve().then(() => {
-            if (active) validated.value = invalidInstances.has(id) ? undefined : id
+            if (active) {
+              validated.value = invalidInstances.has(id) ? undefined : id
+              if (options && validated.value) rememberInstanceId(validated.value)
+            }
           })
         },
         { immediate: true, flush: 'sync' },
@@ -132,7 +165,7 @@ async function setup(initial: string) {
       {
         path: '/qsl-contacts',
         component: layout,
-        meta: { qslInstance: true },
+        meta: { qslInstance: 'station' },
         children: [
           { path: '', component: { render: () => h('div') } },
           { path: 'new', component: editor },
@@ -143,7 +176,7 @@ async function setup(initial: string) {
       {
         path: '/qsl-cards',
         component: layout,
-        meta: { qslInstance: true },
+        meta: { qslInstance: options?.cards ? 'cards' : 'station' },
         children: [
           { path: '', component: { render: () => h('div') } },
           { path: 'create', component: editor },
@@ -155,7 +188,7 @@ async function setup(initial: string) {
       {
         path: '/qsl-callsign',
         component: layout,
-        meta: { qslInstance: true },
+        meta: { qslInstance: 'station' },
         children: [
           { path: '', component: { render: () => h('div') } },
           { path: 'profile', component: editor },
@@ -217,6 +250,9 @@ async function setup(initial: string) {
     validated,
     invalidInstances,
     contextLoads,
+    cookie,
+    station,
+    cards,
     progress,
     navigate,
     settleAt,
@@ -335,6 +371,46 @@ it('显式指定目标实例时不覆盖目标 query 和 hash', async () => {
 it('目标显式清空实例时保留空值，不重新继承当前实例', async () => {
   const { navigate } = await setup('/qsl-contacts?callsignId=A')
   await navigate('/qsl-cards?callsignId=')
+})
+
+it('无参页面等待候选读取后自动进入唯一实例并记住选择', async () => {
+  const { station, settleAt, contextLoads, cookie } = await setup(
+    '/qsl-contacts/records?page=2#latest',
+    {
+      station: [],
+    },
+  )
+  expect(contextLoads).toEqual([])
+  station.value = ['A']
+  await settleAt('/qsl-contacts/records?page=2&callsignId=A#latest')
+  expect(contextLoads).toEqual(['A'])
+  expect(cookie.lastWrite()).toBe(
+    'qsl-management-instance=A; Path=/console; Max-Age=31536000; SameSite=Lax',
+  )
+})
+
+it('离开业务区再进入和重新打开无参页面时，从可用候选恢复 Cookie 中的选择', async () => {
+  const document = browserCookie()
+  const first = await setup('/qsl-contacts?callsignId=B', { station: ['A', 'B'], document })
+  await first.navigate('/qsl-team')
+  await first.navigate('/qsl-callsign/profile', '/qsl-callsign/profile?callsignId=B')
+  const reopened = await setup('/qsl-contacts', { station: ['A', 'B'], document })
+  await reopened.settleAt('/qsl-contacts?callsignId=B')
+  expect(reopened.contextLoads).toEqual(['B'])
+})
+
+it('跳过无权或无效的 Cookie 值，保留显式查询；跨权限范围使用目标的唯一候选', async () => {
+  const { navigate, contextLoads, cookie } = await setup('/qsl-contacts', {
+    station: ['A', 'B'],
+    cards: ['C'],
+    document: browserCookie('qsl-management-instance=revoked'),
+  })
+  expect(contextLoads).toEqual([])
+  await navigate('/qsl-contacts/records?callsignId=')
+  await navigate('/qsl-contacts/records?callsignId=A')
+  expect(cookie.cookie).toContain('qsl-management-instance=A')
+  await navigate('/qsl-cards', '/qsl-cards?callsignId=C')
+  expect(contextLoads).toEqual(['A', 'C'])
 })
 
 it('上下文的验证身份与来源 URL 不一致时不传播实例', async () => {

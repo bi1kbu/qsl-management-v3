@@ -62,5 +62,15 @@ export function frequencyMatchesBand(
   bandName: string,
   bands: QsoBandOption[],
 ): boolean {
-  return bandsForFrequency(frequency, bands).includes(bandName)
+  return bandsForFrequency(frequency, bands).includes(bandName.trim().toLowerCase())
+}
+
+/** Undefined preserves a manually supplied band. An empty string clears an obsolete suggestion. */
+export function nextDerivedBand(
+  matches: readonly string[],
+  current: string,
+  previousSuggestion: string | undefined,
+): string | undefined {
+  if (current.trim() && current !== previousSuggestion) return undefined
+  return matches.length === 1 ? matches[0] : ''
 }

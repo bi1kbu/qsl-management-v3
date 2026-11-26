@@ -94,6 +94,58 @@ class ApplicationSiteSettingsServiceTest {
     }
 
     @Test
+    void gridMapDefaultsHideCallsignsWithoutPopulatingTheRestoreTarget() {
+        var expected = new ApplicationSiteSettingsService.GridMapView(0, false, false);
+        assertThat(service.getGridMap(admin).block()).isEqualTo(expected);
+        assertThat(service.retryGridMapAudit(admin).block()).isEqualTo(expected);
+        assertThat(operations.run(service::gridMapShowsCallsignsWithinOperation).block()).isFalse();
+        assertThat(stored).isNull();
+        verify(client, never()).create(any(ApplicationSiteSettings.class));
+    }
+
+    @Test
+    void gridDisclosureAndDefaultSelectionKeepEachOthersValuesAndShareVersionConflicts() {
+        instance("target", true, 1, true, false);
+        var visible = service.saveGridMap(admin, new ApplicationSiteSettingsService.GridMapEdit(0L, true)).block();
+        assertThat(visible.showCallsigns()).isTrue();
+        assertThat(events.values()).singleElement().satisfies(event -> {
+            assertThat(event.callsignId()).isNull();
+            assertThat(event.changes()).containsExactly(new AuditEvent.Change("gridMapShowCallsigns", "false", "true"));
+        });
+        status(409, () -> service.save(admin, new ApplicationSiteSettingsService.Edit(0L, "target")).block());
+        var selected = service.save(admin, new ApplicationSiteSettingsService.Edit(visible.version(), "target")).block();
+        assertThat(service.getGridMap(admin).block().showCallsigns()).isTrue();
+        var hidden = service.saveGridMap(admin,
+            new ApplicationSiteSettingsService.GridMapEdit(selected.version(), false)).block();
+        assertThat(hidden.showCallsigns()).isFalse();
+        assertThat(service.get(admin).block().defaultCallsignId()).isEqualTo("target");
+    }
+
+    @Test
+    void onlyCurrentSuperuserCanReadWriteOrRetryGlobalMapDisclosure() {
+        when(access.actorFor("admin")).thenReturn(Mono.just(new Actor("admin", false, true, true)));
+        status(403, () -> service.getGridMap(admin).block());
+        status(403, () -> service.saveGridMap(admin, new ApplicationSiteSettingsService.GridMapEdit(0L, true)).block());
+        status(403, () -> service.retryGridMapAudit(admin).block());
+        assertThat(stored).isNull();
+    }
+
+    @Test
+    void failedDisclosureAuditCannotPublishCallsignsUntilTheOriginalEventCompletes() {
+        when(audit.append(any())).thenReturn(Mono.error(new IllegalStateException("audit unavailable")));
+        status(503, () -> service.saveGridMap(admin, new ApplicationSiteSettingsService.GridMapEdit(0L, true)).block());
+        var event = stored.getPendingAudit();
+        assertThat(service.getGridMap(admin).block().auditPending()).isTrue();
+        status(503, () -> operations.run(service::gridMapShowsCallsignsWithinOperation).block());
+        status(409, () -> service.saveGridMap(admin,
+            new ApplicationSiteSettingsService.GridMapEdit(stored.getMetadata().getVersion(), false)).block());
+        when(audit.append(any())).thenReturn(Mono.empty());
+        assertThat(service.retryGridMapAudit(admin).block().auditPending()).isFalse();
+        assertThat(operations.run(service::gridMapShowsCallsignsWithinOperation).block()).isTrue();
+        verify(audit, times(2)).append(event);
+    }
+
+    @Test
     void automaticTargetUsesCreationFactsThenTimeAndIdRatherThanCurrentRolesOrReadiness() {
         instance("unknown-old", null, 0, true, false);
         instance("ordinary-old", false, 0, true, false);

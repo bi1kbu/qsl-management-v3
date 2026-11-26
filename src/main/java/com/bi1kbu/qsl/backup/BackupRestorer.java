@@ -2,6 +2,7 @@ package com.bi1kbu.qsl.backup;
 
 import com.bi1kbu.qsl.callsign.CallsignGrant;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
+import com.bi1kbu.qsl.reference.ProfileClaim;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -33,8 +34,9 @@ public final class BackupRestorer {
 
     public record AccountCheck(String username, java.time.Instant sourceCreatedAt,
         java.time.Instant currentCreatedAt, boolean matches) { }
+    public record ClaimAccountCheck(String claimId, String subject, AccountCheck account) { }
     public record Preview(int recordCount, int fileCount, List<String> missingAttachments,
-        List<AccountCheck> accounts, boolean detachAccounts) { }
+        List<AccountCheck> accounts, boolean detachAccounts, List<ClaimAccountCheck> profileClaims) { }
 
     public Preview preflight(BackupManifest manifest, Path stage, String policyName) throws IOException {
         inventory.requireEmpty();
@@ -45,7 +47,14 @@ public final class BackupRestorer {
 
     public Preview preview(BackupManifest manifest, Path stage) throws IOException {
         var accounts = new LinkedHashMap<String, AccountCheck>();
+        var profileClaims = new java.util.ArrayList<ClaimAccountCheck>();
         for (var record : manifest.records()) {
+            if (record.kind().equals("ProfileClaim")) {
+                var claim = (ProfileClaim) inventory.read(stage, record);
+                if (claim.getState() == ProfileClaim.State.APPROVED) {
+                    profileClaims.add(new ClaimAccountCheck(record.name(), claim.getSpec().subject(), claimAccount(claim)));
+                }
+            }
             if (!record.kind().equals("CallsignInstance") && !record.kind().equals("CallsignGrant")) { continue; }
             for (var binding : BackupCatalog.currentAccountBindings(inventory.read(stage, record))) {
                 var user = binding.username() == null ? null : client.fetch(User.class, binding.username()).block();
@@ -58,7 +67,7 @@ public final class BackupRestorer {
         }
         return new Preview(manifest.records().size(), manifest.attachments().size(), manifest.attachments().stream()
             .filter(file -> file.missingReason() != null).map(file -> file.name() + ": " + file.missingReason()).toList(),
-            List.copyOf(accounts.values()), accounts.values().stream().anyMatch(value -> !value.matches()));
+            List.copyOf(accounts.values()), accounts.values().stream().anyMatch(value -> !value.matches()), List.copyOf(profileClaims));
     }
 
     public void requirePolicy(String name) {
@@ -82,16 +91,32 @@ public final class BackupRestorer {
         for (var record : manifest.records()) {
             checkRunning.run();
             var original = inventory.read(stage, record);
+            if (original instanceof com.bi1kbu.qsl.eqsl.qrz.QrzSettings settings) {
+                settings.clearCredentialReferences();
+            }
+            if (original instanceof com.bi1kbu.qsl.eqsl.send.EqslSendTask task) {
+                com.bi1kbu.qsl.eqsl.send.EqslSendService.normalizeRestored(task);
+            }
+            InvitationRestore.normalize(original, job);
             if (Boolean.TRUE.equals(job.getDetachAccounts())) { detach(original, job); }
-            mark(original, job, record);
             var type = BackupCatalog.byKind(record.kind());
             var existing = client.fetch(type, record.name()).block();
+            if (original instanceof ProfileClaim claim && claim.getState() == ProfileClaim.State.APPROVED) {
+                ProfileClaimRestore.normalize(claim, job, !ProfileClaimRestore.detached(existing, job) && claimAccount(claim).matches());
+            }
+            mark(original, job, record);
             Extension saved;
             if (existing != null) {
                 if (!id.equals(annotation(existing, RESTORE_JOB))) {
                     throw conflict("续办发现不属于本任务或内容变化的业务记录: " + record.kind() + "/" + record.name());
                 }
-                if (!sameContent(existing, original) && Boolean.TRUE.equals(job.getDetachAccounts())
+                if (!sameContent(existing, original) && original instanceof ProfileClaim) {
+                    var source = inventory.read(stage, record); mark(source, job, record);
+                    if (!sameContent(existing, source)) { throw conflict("恢复期间认领内容已变化"); }
+                    original.getMetadata().setVersion(existing.getMetadata().getVersion());
+                    saved = client.update(original).block();
+                    if (saved == null || !sameContent(saved, original)) { throw conflict("认领解除写入后内容不一致"); }
+                } else if (!sameContent(existing, original) && Boolean.TRUE.equals(job.getDetachAccounts())
                     && (existing instanceof CallsignInstance || existing instanceof CallsignGrant)) {
                     // Account identity can change while Halo remains available. A later mismatch may
                     // only tighten the whole-package decision, never restore a removed grant.
@@ -110,6 +135,39 @@ public final class BackupRestorer {
                 }
             }
             progress.accept(++done);
+        }
+    }
+
+    private AccountCheck claimAccount(ProfileClaim claim) {
+        var account = claim.getSpec().account();
+        var user = client.fetch(User.class, account.username()).block();
+        var current = user == null || user.getMetadata().getDeletionTimestamp() != null ? null : user.getMetadata().getCreationTimestamp();
+        return new AccountCheck(account.username(), account.createdAt(), current, current != null && current.equals(account.createdAt()));
+    }
+
+    /** Recheck just the claim identities before finishing a resumed restore; never revive a release. */
+    public void recheckRestoredProfileClaims(BackupJob job, BackupManifest manifest, Path stage, Runnable checkRunning) throws IOException {
+        for (var record : manifest.records()) {
+            if (!record.kind().equals("ProfileClaim")) { continue; }
+            checkRunning.run();
+            var source = (ProfileClaim) inventory.read(stage, record);
+            if (source.getState() != ProfileClaim.State.APPROVED) { continue; }
+            var existing = client.fetch(ProfileClaim.class, record.name()).block();
+            if (existing == null || !job.getMetadata().getName().equals(annotation(existing, RESTORE_JOB))) {
+                throw conflict("认领复核发现记录缺失或不属于本恢复任务");
+            }
+            if (ProfileClaimRestore.detached(existing, job)) {
+                ProfileClaimRestore.normalize(source, job, false); mark(source, job, record);
+                if (!sameContent(existing, source)) { throw conflict("恢复期间已解除认领的内容已变化"); }
+                continue;
+            }
+            mark(source, job, record);
+            if (!sameContent(existing, source)) { throw conflict("恢复期间认领内容已变化"); }
+            if (!claimAccount(source).matches()) {
+                ProfileClaimRestore.normalize(existing, job, false);
+                var saved = client.update(existing).block();
+                if (saved == null || !sameContent(saved, existing)) { throw conflict("认领解除写入后内容不一致"); }
+            }
         }
     }
 

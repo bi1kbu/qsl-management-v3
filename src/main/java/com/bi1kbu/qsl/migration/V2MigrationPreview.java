@@ -3,6 +3,7 @@ package com.bi1kbu.qsl.migration;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.card.Card;
 import com.bi1kbu.qsl.card.CardDesign;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.DateTimeException;
@@ -66,6 +67,11 @@ public final class V2MigrationPreview {
             receivedLinks = List.copyOf(receivedLinks);
             applications = List.copyOf(applications);
             issues = List.copyOf(issues);
+        }
+
+        @JsonProperty("sourceQsoCallsign")
+        public String sourceQsoCallsign() {
+            return V2StationProfileConversion.mainCallsign(stationProfiles);
         }
     }
 

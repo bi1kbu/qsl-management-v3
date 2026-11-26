@@ -41,6 +41,55 @@ public class ApplicationSiteSettingsService {
     public record Edit(@JsonDeserialize(using = IntegerInput.class) Long version, String defaultCallsignId) { }
     public record View(long version, String defaultCallsignId, String effectiveCallsignId,
                        boolean automatic, boolean auditPending) { }
+    public record GridMapEdit(@JsonDeserialize(using = IntegerInput.class) Long version, Boolean showCallsigns) { }
+    public record GridMapView(long version, boolean showCallsigns, boolean auditPending) { }
+
+    public Mono<GridMapView> getGridMap(Actor actor) {
+        return operations.run(() -> superuser(actor).then(Mono.defer(this::current)).map(this::gridMapView));
+    }
+
+    public Mono<GridMapView> saveGridMap(Actor actor, GridMapEdit input) {
+        return operations.run(() -> superuser(actor).flatMap(currentActor -> Mono.defer(() -> {
+            if (input == null || input.version() == null || input.version() < 0 || input.showCallsigns() == null) {
+                throw InputText.invalid("须提供全站地图设置当前版本及是否显示对方呼号");
+            }
+            return current().flatMap(value -> {
+                if (input.version() != version(value)) { throw conflict("全站设置已变化，请重新读取"); }
+                if (value.getPendingAudit() != null) { throw conflict("全站设置审计待完成，请先完成补记"); }
+                boolean previous = Boolean.TRUE.equals(value.getGridMapShowCallsigns());
+                if (previous == input.showCallsigns()) { return Mono.just(value); }
+                Instant at = Instant.now();
+                value.setGridMapShowCallsigns(input.showCallsigns());
+                value.setSpec(new ApplicationSiteSettings.Spec(value.getSpec().defaultCallsignId(), currentActor.username(), at));
+                value.setPendingAudit(new AuditEvent(ApplicationSiteSettings.NAME + ":grid-map:" + UUID.randomUUID(),
+                    at, currentActor.username(), null, "ApplicationSiteSettings", ApplicationSiteSettings.NAME,
+                    "UPDATE", List.of(new AuditEvent.Change("gridMapShowCallsigns", Boolean.toString(previous),
+                        input.showCallsigns().toString()))));
+                return operations.write(value.getMetadata().getVersion() == null
+                    ? client.create(value) : client.update(value)).flatMap(this::finishAudit);
+            });
+        })).map(this::gridMapView));
+    }
+
+    public Mono<GridMapView> retryGridMapAudit(Actor actor) {
+        return operations.run(() -> superuser(actor).then(Mono.defer(this::current))
+            .flatMap(this::finishAudit).map(this::gridMapView));
+    }
+
+    /** 调用方持有 ApplicationOperations；全站地图不需要默认呼号存在。 */
+    public Mono<Boolean> gridMapShowsCallsignsWithinOperation() {
+        return current().map(value -> {
+            if (value.getPendingAudit() != null) {
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "全站设置审计待完成");
+            }
+            return Boolean.TRUE.equals(value.getGridMapShowCallsigns());
+        });
+    }
+
+    private GridMapView gridMapView(ApplicationSiteSettings value) {
+        return new GridMapView(version(value), Boolean.TRUE.equals(value.getGridMapShowCallsigns()),
+            value.getPendingAudit() != null);
+    }
 
     public Mono<View> get(Actor actor) {
         return operations.run(() -> superuser(actor).then(Mono.defer(this::current)).flatMap(this::view));
@@ -94,7 +143,7 @@ public class ApplicationSiteSettingsService {
 
     private Mono<Actor> superuser(Actor actor) {
         return access.actorFor(actor.username()).filter(Actor::superuser)
-            .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "仅超管可以管理全站默认申请实例")));
+            .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "仅超管可以管理全站设置")));
     }
 
     private Mono<ApplicationSiteSettings> current() {
@@ -135,7 +184,7 @@ public class ApplicationSiteSettingsService {
             value.setPendingAudit(null);
             return operations.write(client.update(value));
         })).onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-            "默认申请实例已保存但审计待完成；请重新读取并补记，完成前默认入口暂不可用", error));
+            "全站设置已保存但审计待完成；请重新读取并补记，完成前相关公开入口暂不可用", error));
     }
 
     private static long version(ApplicationSiteSettings value) {

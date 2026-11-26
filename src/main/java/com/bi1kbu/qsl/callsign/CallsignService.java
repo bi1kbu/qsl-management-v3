@@ -85,15 +85,15 @@ public class CallsignService {
     public Mono<ApiModels.Instance> create(Actor actor, ApiModels.CreateInstance input) {
         return operations.run(() -> actors.actorFor(actor.username()).flatMap(current -> {
             if (!current.superuser() && !current.callsignAdmin()) { return Mono.error(CallsignAccess.forbidden()); }
-            String callsign = InputText.required(input.callsign(), "主呼号", 64);
+            String submittedCallsign = InputText.required(input.callsign(), "主呼号", 64);
             String id = RequestIdentity.name("instance", actor.username(), input.requestId());
-            String digest = RequestIdentity.digest(callsign);
+            String digest = RequestIdentity.digest(CallsignProfile.mainCallsignKey(submittedCallsign));
             return client.fetch(CallsignInstance.class, id).switchIfEmpty(Mono.defer(() -> client.fetch(User.class, actor.username())
                 .switchIfEmpty(Mono.error(CallsignAccess.forbidden())).flatMap(user -> {
                 if (user.getMetadata().getCreationTimestamp() == null) {
                     return Mono.error(conflict("用户缺少账号创建标识，无法安全绑定所有者"));
                 }
-                CallsignProfile.mainCallsign(callsign);
+                String callsign = CallsignProfile.mainCallsign(submittedCallsign);
                 Instant now = Instant.now();
                 var instance = new CallsignInstance();
                 instance.setMetadata(RequestIdentity.metadata(id));
@@ -106,12 +106,16 @@ public class CallsignService {
                     new AuditEvent.Change("callsign", null, callsign),
                     new AuditEvent.Change("ownerUsername", null, actor.username()),
                     new AuditEvent.Change("defaultActivityId", null, "default-" + id))));
-                return operations.write(client.create(instance));
+                return requireAvailableMainCallsign(callsign, id)
+                    .then(Mono.defer(() -> operations.write(client.create(instance))));
             }))).flatMap(instance -> {
                 var spec = instance.getSpec();
                 String original = instance.getCreationDigest() == null
                     ? RequestIdentity.digest(spec.callsign()) : instance.getCreationDigest();
-                if (!original.equals(digest) || !spec.createdBy().equals(actor.username())) {
+                // Earlier versions fingerprinted the trimmed input before normalizing its case.
+                boolean sameRequest = original.equals(digest)
+                    || original.equals(RequestIdentity.digest(submittedCallsign));
+                if (!sameRequest || !spec.createdBy().equals(actor.username())) {
                     return Mono.error(conflict("此请求编号已用于其他实例创建内容，请重新发起"));
                 }
                 return permissions(actor, instance).flatMap(granted -> spec.ready()
@@ -180,18 +184,30 @@ public class CallsignService {
             if (changes.isEmpty()) {
                 return Mono.just(instance);
             }
-            // M0 had no profile edit. Capture the original command before its first correction.
-            if (instance.getCreationDigest() == null) {
-                instance.setCreationDigest(RequestIdentity.digest(spec.callsign()));
-            }
-            Instant now = Instant.now();
-            instance.setSpec(new CallsignInstance.Spec(callsign, spec.ownerUsername(), spec.defaultActivityId(),
-                spec.ready(), spec.blocked(), spec.createdBy(), spec.createdAt(), actor.username(), now,
-                spec.ownerAccountCreatedAt(), spec.grantGeneration()));
-            instance.setProfile(profile);
-            instance.setPendingAudit(event(instance, actor, now, "MANUAL_UPDATE", "edit:" + UUID.randomUUID(), changes));
-            return operations.write(client.update(instance)).flatMap(this::savePendingAudit);
+            return requireAvailableMainCallsign(callsign, callsignId).then(Mono.defer(() -> {
+                // M0 had no profile edit. Capture the original command before its first correction.
+                if (instance.getCreationDigest() == null) {
+                    instance.setCreationDigest(RequestIdentity.digest(spec.callsign()));
+                }
+                Instant now = Instant.now();
+                instance.setSpec(new CallsignInstance.Spec(callsign, spec.ownerUsername(), spec.defaultActivityId(),
+                    spec.ready(), spec.blocked(), spec.createdBy(), spec.createdAt(), actor.username(), now,
+                    spec.ownerAccountCreatedAt(), spec.grantGeneration()));
+                instance.setProfile(profile);
+                instance.setPendingAudit(event(instance, actor, now, "MANUAL_UPDATE", "edit:" + UUID.randomUUID(), changes));
+                return operations.write(client.update(instance)).flatMap(this::savePendingAudit);
+            }));
         }).flatMap(instance -> view(actor, instance)));
+    }
+
+    private Mono<Void> requireAvailableMainCallsign(String callsign, String currentId) {
+        String key = CallsignProfile.mainCallsignKey(callsign);
+        // 与实例写入共用串行队列；未完成、封锁及其他所有者的实例也保留呼号。
+        return client.listAll(CallsignInstance.class, ListOptions.builder().build(), Sort.unsorted())
+            .any(instance -> !currentId.equals(instance.getMetadata().getName())
+                && key.equals(CallsignProfile.mainCallsignKey(instance.getSpec().callsign())))
+            .flatMap(used -> used
+                ? Mono.error(conflict("主呼号已被其他实例使用，请使用不同的主呼号")) : Mono.empty());
     }
 
     public Mono<ApiModels.Instance> retryAudit(Actor actor, String callsignId) {
@@ -221,7 +237,7 @@ public class CallsignService {
         });
     }
 
-    private Mono<CallsignInstance> savePendingAudit(CallsignInstance instance) {
+    Mono<CallsignInstance> savePendingAudit(CallsignInstance instance) {
         if (instance.getPendingAudit() == null) {
             return Mono.just(instance);
         }

@@ -233,6 +233,7 @@ function selectActivityCandidate(field: ActivityCandidateField, value: unknown) 
         inputmode="decimal"
         :delay="0"
         placeholder="例如 14.250"
+        help="输入 MHz 频率，匹配唯一波段时自动填入。"
       />
     </fieldset>
   </VCard>

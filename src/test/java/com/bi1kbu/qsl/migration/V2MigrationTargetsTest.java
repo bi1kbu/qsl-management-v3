@@ -169,7 +169,7 @@ class V2MigrationTargetsTest {
             .isInstanceOf(ResponseStatusException.class).hasMessageContaining("来物不在本次迁移范围");
         var complete = choices(false, null, Map.of());
         var missingDesign = new V2MigrationTargets.Choices(complete.planId(), complete.callsign(), complete.owner(),
-            complete.ownerAccountCreatedAt(), complete.confirmedAt(), complete.confirmedQsoStationCallsign(), Map.of(), Map.of());
+            complete.ownerAccountCreatedAt(), complete.confirmedAt(), complete.confirmedQsoStationCallsign(), Map.of(), Map.of(), true);
         assertThatThrownBy(() -> assemble(sources, missingDesign, false))
             .isInstanceOf(ResponseStatusException.class).hasMessageContaining("卡款核对项与当前来源不一致");
     }
@@ -232,7 +232,7 @@ class V2MigrationTargetsTest {
         designs.put("design-a", new V2MigrationTargets.DesignChoice(USAGES, countedBlanks, 1));
         if (split) { designs.put("design-b", new V2MigrationTargets.DesignChoice(USAGES, null, 2)); }
         return new V2MigrationTargets.Choices("synthetic-plan", "bi1own", "synthetic-admin", ACCOUNT_CREATED,
-            CONFIRMED, "BI1OWN/P", designs, links);
+            CONFIRMED, "BI1OWN/P", designs, links, true);
     }
 
     private static List<Unstructured> sources() {

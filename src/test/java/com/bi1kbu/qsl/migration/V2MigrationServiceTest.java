@@ -57,8 +57,12 @@ class V2MigrationServiceTest {
     @Test
     void previewArchivesSourceAndSafeSummaryThenWritesOneOwnedGraphBeforeUnlocking() throws Exception {
         try (var f = new Fixture()) {
+            f.raw.set(0, source("StationProfile", "station", Map.of("myCallSign", " bi1old ")));
             String id = f.preview();
             var detail = f.service.detail(ADMIN, id).block();
+            assertThat(detail.job().stage()).isEqualTo(V2MigrationJob.Stage.REVIEW);
+            assertThat(detail.preview().sourceQsoCallsign()).isEqualTo("BI1OLD");
+            assertThat(JsonUtils.objectToJson(detail)).contains("\"sourceQsoCallsign\":\"BI1OLD\"");
             assertThat(f.business()).isEmpty();
             assertThat(f.rows("V2MigrationSourceRecord")).hasSize(f.raw.size());
             assertThat(detail.receivedInfo().get("R0002-20260102"))
@@ -67,15 +71,28 @@ class V2MigrationServiceTest {
             f.auditCheck = event -> {
                 assertThat(f.maintenance.isMaintaining()).isTrue();
                 assertThat(f.business()).hasSize(7);
-                assertThat(f.job(id).getState()).isEqualTo(V2MigrationJob.State.RUNNING);
+                var writingFinished = f.service.detail(ADMIN, id).block().job();
+                assertThat(writingFinished.state()).isEqualTo(V2MigrationJob.State.RUNNING);
+                assertThat(writingFinished.stage()).isEqualTo(V2MigrationJob.Stage.AUDIT);
+                assertThat(writingFinished.completed()).isEqualTo(writingFinished.total());
             };
 
-            f.service.confirm(ADMIN, id, f.input(id)).block();
+            var input = f.input(id);
+            assertThat(input.confirmedQsoStationCallsign()).isEqualTo("BI1OLD");
+            f.service.confirm(ADMIN, id, input).block();
             f.awaitState(id, V2MigrationJob.State.COMPLETED);
 
             assertThat(f.maintenance.isMaintaining()).isFalse();
-            assertThat(f.service.list(ADMIN).block().jobs().getFirst().completed()).isEqualTo(7);
+            var completed = f.service.list(ADMIN).block().jobs().getFirst();
+            assertThat(completed.completed()).isEqualTo(7);
+            assertThat(completed.stage()).isEqualTo(V2MigrationJob.Stage.COMPLETE);
             var instance = JsonUtils.mapper().convertValue(f.rows("CallsignInstance").getFirst(), CallsignInstance.class);
+            assertThat(instance.getSpec().callsign()).isEqualTo("BI1OWN");
+            assertThat(f.rows("Qso").getFirst().at("/spec/fields/stationCallsign").asText()).isEqualTo("BI1OLD");
+            assertThat(f.rows("Qso").getFirst().at("/spec/fields/band").asText()).isEqualTo("20m");
+            assertThat(f.rows("Card").getFirst().at("/spec/qsoSnapshots/0/fields/stationCallsign").asText()).isEqualTo("BI1OLD");
+            assertThat(f.rows("Card").getFirst().at("/spec/qsoSnapshots/0/fields/band").asText()).isEqualTo("20m");
+            assertThat(f.job(id).getChoices().confirmedQsoStationCallsign()).isEqualTo("BI1OLD");
             assertThat(instance.getSpec().ownerUsername()).isEqualTo("admin");
             assertThat(instance.getSpec().ownerAccountCreatedAt()).isEqualTo(ACCOUNT);
             assertThat(instance.getSpec().createdAt()).isEqualTo(f.job(id).getChoices().confirmedAt());
@@ -89,8 +106,26 @@ class V2MigrationServiceTest {
         }
     }
 
+    @Test
+    void acceptingAnOlderReadyDraftWithNoStationCallsignFreezesTheOldStationProfileValue() throws Exception {
+        try (var f = new Fixture()) {
+            String id = f.preview();
+            var input = f.input(id);
+            f.storage.get("V2MigrationJob/" + id).withObject("draft").withObject("values")
+                .remove("confirmedQsoStationCallsign");
+            var oldInput = new V2MigrationService.ConfirmInput(input.version(), input.callsign(),
+                null, input.designs(), input.receivedLinks(), true);
+
+            f.service.confirm(ADMIN, id, oldInput).block();
+            f.awaitState(id, V2MigrationJob.State.COMPLETED);
+
+            assertThat(f.job(id).getChoices().confirmedQsoStationCallsign()).isEqualTo("BI1OWN");
+            assertThat(f.rows("Qso").getFirst().at("/spec/fields/stationCallsign").asText()).isEqualTo("BI1OWN");
+        }
+    }
+
     @ParameterizedTest
-    @ValueSource(strings = {"list", "detail", "preview", "confirm", "resume"})
+    @ValueSource(strings = {"list", "detail", "preview", "draft", "confirm", "resume"})
     void everyPublicEntryRequiresSuperuser(String operation) {
         try (var f = new Fixture()) {
             var actor = new AccessControl.Actor("operator", false, false, true);
@@ -98,6 +133,7 @@ class V2MigrationServiceTest {
                 case "list" -> f.service.list(actor);
                 case "detail" -> f.service.detail(actor, "anything");
                 case "preview" -> f.service.preview(actor, new V2MigrationService.PreviewInput("UTC", "UTC"));
+                case "draft" -> f.service.saveDraft(actor, "anything", null);
                 case "confirm" -> f.service.confirm(actor, "anything", null);
                 default -> f.service.resume(actor, "anything", 1L);
             };
@@ -133,6 +169,121 @@ class V2MigrationServiceTest {
             assertThatThrownBy(() -> f.service.confirm(ADMIN, id, unconfirmed).block()).hasMessageContaining("卡面快照");
             assertThat(f.job(id).getState()).isEqualTo(V2MigrationJob.State.READY);
             assertThat(f.maintenance.isMaintaining()).isTrue();
+            assertThat(f.business()).isEmpty();
+        }
+    }
+
+    @Test
+    void savedReviewSurvivesRestartWithReconciledStockWithoutCreatingBusinessOrConfirmingThePlan() throws Exception {
+        try (var f = new Fixture()) {
+            String id = f.preview();
+            f.step(id, V2MigrationReview.Step.SCOPE, f.values());
+            f.step(id, V2MigrationReview.Step.TARGET, f.values());
+            var values = f.values();
+            var counted = new V2MigrationReview.Values(values.callsign(), values.confirmedQsoStationCallsign(),
+                Map.of("design", new V2MigrationTargets.DesignChoice(new CardDesign.Usages(true, true, true), 0L, 1)),
+                values.receivedLinks(), true, true);
+            var saved = f.step(id, V2MigrationReview.Step.DESIGNS, counted);
+            assertThat(saved.reviewedStock().get("design").targetTotal()).isEqualTo(1L);
+            assertThat(saved.reviewedStock().get("design").availableCards()).isZero();
+            assertThat(saved.draft().nextStep()).isEqualTo(V2MigrationReview.Step.LINKS);
+            assertThat(f.job(id).getChoices()).isNull();
+            assertThat(f.job(id).getTargets()).isNull();
+            assertThat(f.business()).isEmpty();
+            assertThat(f.auditEvents).isEmpty();
+
+            f.restart();
+
+            var restored = f.service.detail(ADMIN, id).block();
+            assertThat(restored.draft()).isEqualTo(saved.draft());
+            assertThat(restored.reviewedStock()).isEqualTo(saved.reviewedStock());
+            assertThat(restored.job().state()).isEqualTo(V2MigrationJob.State.READY);
+            assertThat(f.maintenance.isMaintaining()).isTrue();
+            assertThat(f.business()).isEmpty();
+        }
+    }
+
+    @Test
+    void draftsRequireOriginalAccountIdentityCurrentVersionAndOrderedReview() throws Exception {
+        try (var f = new Fixture()) {
+            String id = f.preview();
+            var input = new V2MigrationService.DraftInput(f.job(id).getMetadata().getVersion(),
+                V2MigrationReview.Step.SCOPE, f.values());
+            assertThatThrownBy(() -> f.service.saveDraft(OTHER, id, input).block()).hasMessageContaining("原超级管理员");
+            f.user.getMetadata().setCreationTimestamp(ACCOUNT.plusSeconds(1));
+            assertThatThrownBy(() -> f.service.saveDraft(ADMIN, id, input).block()).hasMessageContaining("原执行超管");
+            f.user.getMetadata().setCreationTimestamp(ACCOUNT);
+            assertThatThrownBy(() -> f.step(id, V2MigrationReview.Step.TARGET, f.values())).hasMessageContaining("前面的核对步骤");
+            assertThat(f.job(id).getDraft()).isNull();
+            f.step(id, V2MigrationReview.Step.SCOPE, f.values());
+            assertThatThrownBy(() -> f.service.saveDraft(ADMIN, id, input).block()).hasMessageContaining("已变化");
+            assertThat(f.job(id).getDraft().confirmedSteps()).containsExactly(V2MigrationReview.Step.SCOPE);
+            assertThat(f.business()).isEmpty();
+        }
+    }
+
+    @Test
+    void confirmationCannotBypassSavedStepsOrReplaceTheirValues() throws Exception {
+        try (var f = new Fixture()) {
+            String id = f.preview();
+            var values = f.values();
+            var unsaved = new V2MigrationService.ConfirmInput(f.job(id).getMetadata().getVersion(), values.callsign(),
+                values.confirmedQsoStationCallsign(), values.designs(), values.receivedLinks(), true);
+            assertThatThrownBy(() -> f.service.confirm(ADMIN, id, unsaved).block()).hasMessageContaining("逐步保存");
+            var saved = f.input(id);
+            var changed = new V2MigrationService.ConfirmInput(saved.version(), "BI2OTHER", saved.confirmedQsoStationCallsign(),
+                saved.designs(), saved.receivedLinks(), true);
+            assertThatThrownBy(() -> f.service.confirm(ADMIN, id, changed).block()).hasMessageContaining("已保存的核对草稿不同");
+            assertThat(f.job(id).getChoices()).isNull();
+            assertThat(f.business()).isEmpty();
+        }
+    }
+
+    @Test
+    void lostDraftAcknowledgementCanBeReadBackWithoutStartingOrRepeatingMigration() throws Exception {
+        try (var f = new Fixture()) {
+            String id = f.preview();
+            f.afterUpdate = value -> {
+                if (value instanceof V2MigrationJob job && job.getDraft() != null) {
+                    throw new IllegalStateException("acknowledgement lost");
+                }
+            };
+            assertThatThrownBy(() -> f.step(id, V2MigrationReview.Step.SCOPE, f.values())).hasMessageContaining("acknowledgement lost");
+            f.afterUpdate = ignored -> { };
+            var restored = f.service.detail(ADMIN, id).block();
+            assertThat(restored.draft().confirmedSteps()).containsExactly(V2MigrationReview.Step.SCOPE);
+            assertThat(restored.draft().nextStep()).isEqualTo(V2MigrationReview.Step.TARGET);
+            assertThat(f.job(id).getState()).isEqualTo(V2MigrationJob.State.READY);
+            assertThat(f.job(id).getChoices()).isNull();
+            assertThat(f.business()).isEmpty();
+            f.step(id, V2MigrationReview.Step.TARGET, f.values());
+        }
+    }
+
+    @Test
+    void freshPreviewHasNoReviewChoicesOrCompletedStepsFromAnEarlierPreview() throws Exception {
+        try (var f = new Fixture()) {
+            String first = f.preview();
+            f.input(first);
+            String second = f.service.preview(ADMIN, new V2MigrationService.PreviewInput("Asia/Tokyo", "UTC")).block().id();
+            f.awaitState(second, V2MigrationJob.State.READY);
+            assertThat(f.job(first).getDraft().confirmedSteps()).hasSize(5);
+            assertThat(f.job(second).getDraft()).isNull();
+            assertThat(f.job(second).getSpec().serverTimeZone()).isEqualTo("UTC");
+            assertThat(f.job(second).getSpec().browserTimeZone()).isEqualTo("Asia/Tokyo");
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"PREVIEWING", "RUNNING", "PAUSED", "COMPLETED", "FAILED"})
+    void onlyReadyTasksAcceptReviewDraftWrites(String state) throws Exception {
+        try (var f = new Fixture()) {
+            String id = f.preview();
+            var job = f.job(id);
+            job.setState(V2MigrationJob.State.valueOf(state));
+            f.storage.put("V2MigrationJob/" + id, JsonUtils.mapper().valueToTree(job));
+            assertThatThrownBy(() -> f.step(id, V2MigrationReview.Step.SCOPE, f.values())).hasMessageContaining("不可保存核对草稿");
+            assertThat(f.job(id).getDraft()).isNull();
             assertThat(f.business()).isEmpty();
         }
     }
@@ -264,6 +415,10 @@ class V2MigrationServiceTest {
             f.auditCheck = event -> { throw new IllegalStateException("audit storage unavailable"); };
             f.service.confirm(ADMIN, id, f.input(id)).block();
             f.awaitState(id, V2MigrationJob.State.PAUSED);
+            var paused = f.service.detail(ADMIN, id).block().job();
+            assertThat(paused.state()).isEqualTo(V2MigrationJob.State.PAUSED);
+            assertThat(paused.stage()).isEqualTo(V2MigrationJob.Stage.AUDIT);
+            assertThat(paused.completed()).isEqualTo(paused.total());
             assertThat(f.job(id).getReason()).contains("完成审计");
             assertThat(f.maintenance.isMaintaining()).isTrue();
             assertThat(f.business()).hasSize(7);
@@ -536,9 +691,23 @@ class V2MigrationServiceTest {
         }
 
         V2MigrationService.ConfirmInput input(String id) {
-            return new V2MigrationService.ConfirmInput(job(id).getMetadata().getVersion(), "BI1OWN", "BI1OWN/P",
+            for (var step : V2MigrationReview.Step.values()) {
+                var draft = job(id).getDraft();
+                if (draft == null || !draft.confirmedSteps().contains(step)) { step(id, step, values()); }
+            }
+            var values = job(id).getDraft().values();
+            return new V2MigrationService.ConfirmInput(job(id).getMetadata().getVersion(), values.callsign(),
+                values.confirmedQsoStationCallsign(), values.designs(), values.receivedLinks(), true);
+        }
+
+        V2MigrationReview.Values values() {
+            return new V2MigrationReview.Values("BI1OWN", "BI1OWN/P",
                 Map.of("design", new V2MigrationTargets.DesignChoice(new CardDesign.Usages(true, true, true), null, 1)),
-                Map.of(), true);
+                Map.of(), true, true);
+        }
+
+        V2MigrationService.Detail step(String id, V2MigrationReview.Step step, V2MigrationReview.Values values) {
+            return service.saveDraft(ADMIN, id, new V2MigrationService.DraftInput(job(id).getMetadata().getVersion(), step, values)).block();
         }
 
         V2MigrationJob job(String id) {

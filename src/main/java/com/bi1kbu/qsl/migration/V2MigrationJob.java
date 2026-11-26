@@ -18,6 +18,7 @@ public class V2MigrationJob extends AbstractExtension {
     private V2MigrationSources.Descriptor source;
     private V2MigrationAttachments.Snapshot attachments;
     private V2MigrationTargets.Choices choices;
+    private V2MigrationReview.Draft draft;
     private V2MigrationWriter.Descriptor targets;
     private boolean initialized;
     private int total;
@@ -41,6 +42,8 @@ public class V2MigrationJob extends AbstractExtension {
     public void setAttachments(V2MigrationAttachments.Snapshot value) { attachments = value; }
     public V2MigrationTargets.Choices getChoices() { return choices; }
     public void setChoices(V2MigrationTargets.Choices value) { choices = value; }
+    public V2MigrationReview.Draft getDraft() { return draft; }
+    public void setDraft(V2MigrationReview.Draft value) { draft = value; }
     public V2MigrationWriter.Descriptor getTargets() { return targets; }
     public void setTargets(V2MigrationWriter.Descriptor value) { targets = value; }
     public boolean isInitialized() { return initialized; }

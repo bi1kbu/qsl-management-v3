@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Dialog, VAlert, VButton, VCard, VEmpty, VPageHeader } from '@halo-dev/components'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import {
   migrationApi,
   type MigrationCard,
@@ -10,8 +10,16 @@ import {
   type MigrationJob,
   type MigrationLinkChoice,
   type MigrationOverview,
+  type MigrationReviewStep,
+  type MigrationDraftValues,
 } from '../migration-api'
 import { captureMigrationTimeContext } from '../migration-time'
+import {
+  estimateMigrationWrite,
+  migrationPhase,
+  sampleMigrationWrite,
+  type MigrationWriteSamples,
+} from '../migration-progress'
 import { chooseFirstMigrationCards, unresolvedMigrationLinks } from '../migration-selection'
 import { cardUsageOptions } from '../card-design-usages'
 import type { CardUsages } from '../card-api'
@@ -33,6 +41,22 @@ interface DesignReview {
 
 const overview = ref<MigrationOverview>()
 const detail = ref<MigrationDetail>()
+const writeSamples = ref<MigrationWriteSamples>()
+const progressNow = ref(performance.now())
+const phase = computed(() => (detail.value ? migrationPhase(detail.value.job) : ''))
+const showWriteCount = computed(
+  () => detail.value && ['WRITE', 'VERIFY', 'AUDIT', 'COMPLETE'].includes(detail.value.job.stage),
+)
+const writeEstimate = computed(() => {
+  const job = detail.value?.job
+  if (!job || job.state !== 'RUNNING' || job.stage !== 'WRITE' || job.completed >= job.total)
+    return ''
+  const estimate = estimateMigrationWrite(writeSamples.value, progressNow.value)
+  if (estimate.state === 'estimated')
+    return `写入预计还需约 ${Math.max(1, Math.ceil(estimate.remainingMs / 60_000))} 分钟`
+  if (estimate.state === 'stalled') return '暂未观察到新的写入进展，尚无法估计剩余时间。'
+  return '正在估算写入剩余时间…'
+})
 const loading = ref(false)
 const busy = ref(false)
 const reading = ref(false)
@@ -40,7 +64,20 @@ const forbidden = ref(false)
 const listError = ref('')
 const actionError = ref('')
 const uncertain = ref(false)
+const conflictLocked = ref(false)
 const serverTimeZone = ref('')
+const serverTimeZoneOptions = computed(() => {
+  const ids = overview.value?.timeZoneIds ?? []
+  const preferred = ['Asia/Shanghai', 'UTC']
+  return [
+    ...preferred.filter((id) => ids.includes(id)),
+    ...ids.filter((id) => !preferred.includes(id)),
+  ].map((id) => ({
+    value: id,
+    label:
+      id === 'Asia/Shanghai' ? '北京时间 · Asia/Shanghai' : id === 'UTC' ? '协调世界时 · UTC' : id,
+  }))
+})
 const browserTimeZone = ref('')
 const callsign = ref('')
 const fillQsoCallsign = ref(false)
@@ -51,23 +88,84 @@ const checkedIds = ref<string[]>([])
 const confirmSnapshots = ref(false)
 const confirmIgnored = ref(false)
 const shortcutMessage = ref('')
-const original = ref('')
+const reviewSteps: MigrationReviewStep[] = ['SCOPE', 'TARGET', 'DESIGNS', 'LINKS', 'FINAL']
+const steps = [
+  '迁移说明',
+  '准备与时区',
+  '数据范围及缺项',
+  '目标呼号',
+  '卡款与库存',
+  '来物关联',
+  '最终核对',
+  '进度与结果',
+]
+const stepIndex = ref(0)
+const stepHeading = ref<HTMLElement>()
+const savedSections = ref<Record<string, string>>({})
+const savedMessage = ref('')
+const completedSteps = computed(() => detail.value?.draft?.confirmedSteps ?? [])
+const reviewStep = computed(() => reviewSteps[stepIndex.value - 2])
+const currentInstructions = computed(
+  () =>
+    [
+      [
+        '建议先在 Halo 后台完成全站备份，并妥善保存备份文件。仅有旧插件 CSV 导出不能还原账号、附件及完整原数据。',
+        '本入口面向同一 Halo 站点升级，当前核验版本为 2.3.35。须使用超级管理员账号，3.0 业务库必须为空。',
+      ],
+      [
+        '选择旧生产服务器实际使用的时区。当前浏览器时区自动读取，用于旧浏览器录入及无法识别来源的眼球时间。',
+        '读取生成预览和核对草稿，不创建 3.0 业务记录。时区随预览固定，更改时区必须重新预览并重新核对，原任务仍保留。',
+      ],
+      [
+        '先核对迁入数量、排除记录和历史缺项。明确未制作的空白线下活动卡不迁入；已制作的仍保留实物及耗用。',
+        '除已核对的迁移补齐项外，缺少的历史资料保持为空。旧操作日志不迁移，预检错误须处理后重新预览。',
+      ],
+      [
+        '核对目标主呼号。新实例归本任务执行账号所有，不自动授予其他账号共享权限。',
+        '迁入的通联使用旧台站主呼号。旧台站未提供有效主呼号时，可人工核对后填写。',
+      ],
+      [
+        '逐款核对用途、先后顺序和库存。三个用途可分别选择，也可全部关闭。',
+        '可选盘点只填剩余空白卡数（含已预占部分），不是总量。保存后查看服务端计算结果；修改库存不要求重选来物，修改顺序则须再核对来物关联。',
+      ],
+      [
+        '唯一原关联直接保留。多卡候选逐件选择一张，或明确不关联。快捷操作只处理已勾选且尚未决定的项。',
+        '更改卡款顺序不会自动改绑已有选择；请核对现有关系后确认。这里只选择原数据中的候选，不按相同呼号猜测对应关系。',
+      ],
+      [
+        '逐项核对本次最终汇总；如需更正，可点击前面的步骤返回。只有点击“确认并开始迁移”并再次确认，才开始写入新业务。',
+        '开始后使用固定计划，无法返回修改。页面关闭不停止执行；出错或 Halo 重启后需手动继续，已完成项目不会重复创建。',
+      ],
+      [
+        '等待写入和完整核验完成，页面自动更新进度。暂停时先查看原因，再按原计划继续，不创建另一份任务。',
+        '只有显示“迁移完成”才可开始日常办理。旧数据冻结保留，新业务使用独立模型；公开申请入口需在迁移后自行启用。',
+      ],
+    ][stepIndex.value] ?? [],
+)
 const { timeZone } = useTimeDisplay()
 const preview = computed(() => detail.value?.preview)
+const sourceQsoCallsign = computed(() => preview.value?.sourceQsoCallsign ?? null)
+const confirmedQsoCallsign = computed(
+  () => sourceQsoCallsign.value ?? (fillQsoCallsign.value ? qsoCallsign.value.trim() : null),
+)
+const missingManualQsoCallsign = computed(() => confirmedQsoCallsign.value === '')
 const ready = computed(() => detail.value?.job.state === 'READY')
 const disabled = computed(() => busy.value || reading.value || forbidden.value || uncertain.value)
-const formSnapshot = computed(() =>
-  JSON.stringify({
-    callsign: callsign.value,
-    fillQsoCallsign: fillQsoCallsign.value,
-    qsoCallsign: qsoCallsign.value,
-    designs: designs.value,
-    choices: choices.value,
-    confirmSnapshots: confirmSnapshots.value,
-    confirmIgnored: confirmIgnored.value,
-  }),
-)
-const dirty = computed(() => ready.value && formSnapshot.value !== original.value)
+function sectionValue(step: MigrationReviewStep) {
+  if (step === 'SCOPE') return { confirmIgnored: confirmIgnored.value }
+  if (step === 'TARGET')
+    return { callsign: callsign.value, qsoCallsign: confirmedQsoCallsign.value }
+  if (step === 'DESIGNS') return designs.value
+  if (step === 'LINKS') return choices.value
+  return { confirmSnapshots: confirmSnapshots.value }
+}
+function sectionDirty(step: MigrationReviewStep) {
+  return JSON.stringify(sectionValue(step)) !== savedSections.value[step]
+}
+function rememberSection(step: MigrationReviewStep) {
+  savedSections.value[step] = JSON.stringify(sectionValue(step))
+}
+const dirty = computed(() => ready.value && reviewSteps.some(sectionDirty))
 useUnsavedForm(dirty, busy)
 const manualLinks = computed(
   () => preview.value?.receivedLinks.filter((row) => row.candidates.length > 1) ?? [],
@@ -97,8 +195,7 @@ const requirements = computed(() => {
   if (!preview.value.counts.classificationComplete)
     messages.push('卡片分类未完成，不能按未知数量迁移。')
   if (!callsign.value.trim()) messages.push('请核对并填写目标实例主呼号。')
-  if (fillQsoCallsign.value && !qsoCallsign.value.trim())
-    messages.push('勾选补齐 QSO 后须填写明确的我方完整呼号。')
+  if (missingManualQsoCallsign.value) messages.push('勾选补齐 QSO 后须填写明确的我方完整呼号。')
   if (designs.value.some((row) => parseOrder(row.order) === null))
     messages.push('请为每款卡填写有效整数顺序。')
   if (
@@ -111,10 +208,19 @@ const requirements = computed(() => {
     messages.push(`还有 ${unresolved.value.length} 件来物关联待选；可明确选择不关联。`)
   if (!confirmSnapshots.value) messages.push('请确认现存 QSO 与当前卡款图片将固化为独立卡片快照。')
   if (!confirmIgnored.value) messages.push('请确认未制空白活动卡的排除结果。')
+  if (reviewSteps.slice(0, 4).some((step) => !completedSteps.value.includes(step)))
+    messages.push('请先完成前面步骤的保存与确认。')
+  if (reviewSteps.slice(0, 4).some(sectionDirty))
+    messages.push('前面步骤还有未保存修改，请返回该步骤确认。')
   return messages
 })
 const canConfirm = computed(
-  () => ready.value && !!preview.value && !disabled.value && requirements.value.length === 0,
+  () =>
+    stepIndex.value === 6 &&
+    ready.value &&
+    !!preview.value &&
+    !disabled.value &&
+    requirements.value.length === 0,
 )
 let timer: ReturnType<typeof setInterval> | undefined
 let polling = false
@@ -144,8 +250,11 @@ function count(value: number | null | undefined) {
 function formatTime(value: string) {
   return displayTimeText(displayInstant(value, timeZone.value))
 }
+function stockResult(row: MigrationDesign) {
+  return detail.value?.reviewedStock?.[row.sourceId] ?? row.stock
+}
 function stockBasis(row: MigrationDesign) {
-  const basis = row.stock?.basis
+  const basis = stockResult(row)?.basis
   if (basis === 'SOURCE_TOTAL') return '沿用旧总量'
   if (basis === 'RAISED_TO_OCCUPIED') return '补至实体占量（非盘点）'
   if (basis === 'COUNTED_BLANK_CARDS') return '实际空白卡盘点'
@@ -158,6 +267,7 @@ function errorText(error: unknown) {
     forbidden.value = true
     overview.value = undefined
     detail.value = undefined
+    writeSamples.value = undefined
     designs.value = []
     choices.value = {}
     callsign.value = ''
@@ -172,15 +282,31 @@ function errorText(error: unknown) {
   return failure.message
 }
 
-function acceptDetail(value: MigrationDetail) {
-  const initialize = detail.value?.job.id !== value.job.id || !detail.value.preview
+function acceptDetail(value: MigrationDetail, restore = false) {
+  progressNow.value = performance.now()
+  writeSamples.value = sampleMigrationWrite(writeSamples.value, value.job, progressNow.value)
+  const initialize =
+    restore ||
+    detail.value?.job.id !== value.job.id ||
+    !detail.value.preview ||
+    (!dirty.value && detail.value.job.version !== value.job.version)
+  const changedWithEdits =
+    !initialize && dirty.value && detail.value?.job.version !== value.job.version
   detail.value = value
-  uncertain.value = false
+  if (restore || initialize || value.job.state !== 'READY') conflictLocked.value = false
+  uncertain.value = conflictLocked.value
+  if (['RUNNING', 'PAUSED', 'COMPLETED'].includes(value.job.state)) stepIndex.value = 7
+  else if (value.job.state === 'PREVIEWING' || value.job.state === 'FAILED') stepIndex.value = 1
+  if (changedWithEdits && value.job.state === 'READY') {
+    conflictLocked.value = true
+    uncertain.value = true
+  }
+  if (conflictLocked.value && value.job.state === 'READY') {
+    actionError.value =
+      '任务已在其他页面更新。当前输入暂时保留，请载入已保存草稿后重新核对，避免覆盖其他页面的修改。'
+  }
   if (!initialize || !value.preview) return
-  const sourceCalls = value.preview.stationProfiles
-    .map((item) => item.sourceCallsign)
-    .filter((item): item is string => !!item)
-  callsign.value = sourceCalls.length === 1 ? sourceCalls[0] : ''
+  callsign.value = value.preview.sourceQsoCallsign ?? ''
   qsoCallsign.value = callsign.value
   fillQsoCallsign.value = false
   designs.value = value.preview.designRows.map((row) => ({
@@ -194,7 +320,11 @@ function acceptDetail(value: MigrationDetail) {
   confirmSnapshots.value = false
   confirmIgnored.value = false
   shortcutMessage.value = ''
-  original.value = formSnapshot.value
+  for (const step of reviewSteps) restoreSection(step, value.draft?.values ?? {})
+  for (const step of reviewSteps) rememberSection(step)
+  if (value.job.state === 'READY')
+    stepIndex.value = 2 + Math.max(0, reviewSteps.indexOf(value.draft?.nextStep ?? 'SCOPE'))
+  savedMessage.value = value.draft ? '已恢复上次保存的核对内容。' : ''
 }
 
 async function load(quiet = false) {
@@ -221,7 +351,10 @@ async function readDetail(id: string) {
     if (disposed || request !== detailRequest) return
     acceptDetail(result)
   } catch (error) {
-    if (!disposed && request === detailRequest) actionError.value = errorText(error)
+    if (!disposed && request === detailRequest) {
+      writeSamples.value = undefined
+      actionError.value = errorText(error)
+    }
   } finally {
     if (!disposed && request === detailRequest) reading.value = false
   }
@@ -244,14 +377,20 @@ async function openJob(id: string) {
 }
 
 async function showJob(id: string) {
+  writeSamples.value = undefined
   actionError.value = ''
+  savedMessage.value = ''
   if (detail.value?.job.id !== id) detail.value = undefined
   await readDetail(id)
+  if (detail.value?.job.id === id && ready.value && !uncertain.value) {
+    await goToStep(2 + reviewSteps.indexOf(detail.value.draft?.nextStep ?? 'SCOPE'))
+  }
 }
 
 async function perform(operation: () => Promise<MigrationJob>) {
   if (busy.value || forbidden.value) return
   busy.value = true
+  writeSamples.value = undefined
   actionError.value = ''
   try {
     const job = await operation()
@@ -280,7 +419,7 @@ async function startPreview() {
   if (!overview.value || disabled.value || activeJob.value) return
   actionError.value = ''
   if (!serverTimeZone.value.trim()) {
-    actionError.value = '请明确填写旧服务器的 IANA 时区。'
+    actionError.value = '请选择旧服务器实际使用的时区。'
     return
   }
   try {
@@ -293,10 +432,11 @@ async function startPreview() {
     browserTimeZone: browserTimeZone.value,
     serverTimeZone: serverTimeZone.value.trim(),
   }
-  if (dirty.value) {
+  if (detail.value?.job.state === 'READY') {
     Dialog.warning({
-      title: '重新读取旧数据并放弃本页核对选择？',
-      description: '将创建新的预览，当前尚未提交的核对选择不会自动带入。原任务记录仍保留。',
+      title: '重新生成预览并重新核对全部步骤？',
+      description:
+        '将创建新的预览；已保存草稿保留在原任务中，不自动带入新预览。本页尚未保存的输入会被放弃。',
       confirmText: '重新读取旧数据',
       cancelText: '继续当前核对',
       showCancel: true,
@@ -351,34 +491,209 @@ function sortedCandidates(cards: MigrationCard[]) {
   })
 }
 
+function restoreSection(step: MigrationReviewStep, values: MigrationDraftValues) {
+  if (step === 'SCOPE') confirmIgnored.value = values.confirmIgnored ?? false
+  if (step === 'TARGET' && values.callsign != null) {
+    callsign.value = values.callsign
+    fillQsoCallsign.value = !sourceQsoCallsign.value && !!values.confirmedQsoStationCallsign
+    qsoCallsign.value =
+      sourceQsoCallsign.value ?? values.confirmedQsoStationCallsign ?? callsign.value
+  }
+  if (step === 'DESIGNS' && values.designs)
+    designs.value = designs.value.map((row) => {
+      const saved = values.designs?.[row.sourceId]
+      return saved
+        ? {
+            sourceId: row.sourceId,
+            usages: { ...saved.usages },
+            order: String(saved.order),
+            countedBlankCards:
+              saved.countedBlankCards == null ? '' : String(saved.countedBlankCards),
+          }
+        : row
+    })
+  if (step === 'LINKS') choices.value = { ...values.receivedLinks }
+  if (step === 'FINAL') confirmSnapshots.value = values.confirmSnapshots ?? false
+}
+
+function draftValues(step: MigrationReviewStep): MigrationDraftValues {
+  if (step === 'SCOPE') return { confirmIgnored: confirmIgnored.value }
+  if (step === 'TARGET')
+    return {
+      callsign: callsign.value.trim(),
+      confirmedQsoStationCallsign: confirmedQsoCallsign.value,
+    }
+  if (step === 'LINKS') return { receivedLinks: { ...choices.value } }
+  if (step === 'FINAL') return { confirmSnapshots: confirmSnapshots.value }
+  return {
+    designs: Object.fromEntries(
+      designs.value.map((row) => {
+        const order = parseOrder(row.order)
+        if (order === null) throw new Error('请填写有效的卡款顺序')
+        return [
+          row.sourceId,
+          {
+            usages: { ...row.usages },
+            order,
+            countedBlankCards: row.countedBlankCards.trim()
+              ? stockQuantity(row.countedBlankCards)
+              : null,
+          },
+        ]
+      }),
+    ),
+  }
+}
+
+const stepProblems = computed(() => {
+  const step = reviewStep.value
+  if (!ready.value || !preview.value || !step) return []
+  if (step === 'SCOPE')
+    return [
+      ...(preview.value.issues.length ? ['请先处理预检问题并重新预览。'] : []),
+      ...(!preview.value.counts.classificationComplete ? ['卡片分类尚未完成。'] : []),
+      ...(!confirmIgnored.value ? ['请确认本页迁入与排除范围。'] : []),
+    ]
+  if (step === 'TARGET')
+    return !callsign.value.trim() || missingManualQsoCallsign.value
+      ? ['请填写需要确认的呼号。']
+      : []
+  if (step === 'DESIGNS')
+    return designs.value.some(
+      (row) =>
+        parseOrder(row.order) === null ||
+        (row.countedBlankCards.trim() && stockQuantity(row.countedBlankCards) === null),
+    )
+      ? ['请检查卡款顺序与剩余空白卡数，须填写有效整数。']
+      : []
+  if (step === 'LINKS')
+    return unresolved.value.length ? [`还有 ${unresolved.value.length} 件来物待选择。`] : []
+  return requirements.value
+})
+
+async function goToStep(index: number) {
+  if (index === 1 && ready.value && preview.value)
+    serverTimeZone.value = preview.value.serverTimeZone
+  stepIndex.value = index
+  actionError.value = ''
+  await nextTick()
+  stepHeading.value?.focus()
+  stepHeading.value?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+}
+function canOpenStep(index: number) {
+  if (disabled.value) return false
+  if (detail.value && ['RUNNING', 'PAUSED', 'COMPLETED'].includes(detail.value.job.state))
+    return index === 7
+  if (detail.value?.job.state === 'PREVIEWING') return index === 1
+  if (index < 2) return true
+  if (!ready.value || index > 6) return false
+  const step = reviewSteps[index - 2]
+  return completedSteps.value.includes(step) || step === (detail.value?.draft?.nextStep ?? 'SCOPE')
+}
+
+async function saveStep(step: MigrationReviewStep) {
+  if (!detail.value || disabled.value || !ready.value) return false
+  busy.value = true
+  actionError.value = ''
+  try {
+    const result = await migrationApi.saveDraft(detail.value.job.id, {
+      version: detail.value.job.version,
+      step,
+      values: draftValues(step),
+    })
+    if (disposed) return false
+    detail.value = result
+    restoreSection(step, result.draft?.values ?? {})
+    rememberSection(step)
+    if (step !== 'FINAL' && !result.draft?.confirmedSteps.includes('FINAL')) {
+      confirmSnapshots.value = false
+      rememberSection('FINAL')
+    }
+    savedMessage.value = '本步已保存。关闭页面后，可从任务记录继续核对。'
+    return true
+  } catch (error) {
+    if (disposed) return false
+    const failure = requestFailure(error)
+    uncertain.value =
+      failure.status === undefined || failure.status === 409 || failure.status >= 500
+    const message = errorText(error)
+    actionError.value = forbidden.value
+      ? message
+      : `${message} 本步未完成保存确认，输入已保留；请重新读取任务核对状态。`
+    return false
+  } finally {
+    if (!disposed) busy.value = false
+  }
+}
+
+async function nextStep() {
+  if (disabled.value) return
+  if (stepIndex.value === 0) {
+    await goToStep(1)
+    return
+  }
+  if (stepIndex.value === 1) {
+    if (ready.value && serverTimeZone.value === preview.value?.serverTimeZone) await goToStep(2)
+    else await startPreview()
+    return
+  }
+  const step = reviewStep.value
+  if (!step || step === 'FINAL' || stepProblems.value.length) return
+  if (await saveStep(step)) {
+    const next = detail.value?.draft?.nextStep ?? 'SCOPE'
+    await goToStep(2 + reviewSteps.indexOf(next))
+  }
+}
+
+function reloadSavedDraft() {
+  if (!detail.value || (disabled.value && !uncertain.value)) return
+  Dialog.warning({
+    title: '载入已保存的核对草稿？',
+    description: '本页尚未保存的输入将被替换，已成功保存的步骤与选择保持。',
+    confirmText: '载入已保存草稿',
+    cancelText: '保留当前输入',
+    showCancel: true,
+    onConfirm: async () => {
+      if (!detail.value) return
+      reading.value = true
+      try {
+        const result = await migrationApi.get(detail.value.job.id)
+        if (!disposed) {
+          acceptDetail(result, true)
+          actionError.value = ''
+        }
+      } catch (error) {
+        if (!disposed) actionError.value = errorText(error)
+      } finally {
+        if (!disposed) reading.value = false
+      }
+    },
+  })
+}
+
 function confirmMigration() {
   if (!canConfirm.value || !detail.value) return
-  const input: MigrationConfirmation = {
-    version: detail.value.job.version,
-    callsign: callsign.value.trim(),
-    confirmedQsoStationCallsign: fillQsoCallsign.value ? qsoCallsign.value.trim() : null,
-    designs: {},
-    receivedLinks: { ...choices.value },
-    confirmSnapshots: true,
-  }
-  for (const row of designs.value) {
-    const order = parseOrder(row.order)
-    if (order === null) return
-    input.designs[row.sourceId] = {
-      usages: { ...row.usages },
-      order,
-      countedBlankCards: row.countedBlankCards.trim() ? stockQuantity(row.countedBlankCards) : null,
-    }
-  }
   const jobId = detail.value.job.id
   Dialog.warning({
     title: '确认将旧数据迁入 3.0？',
-    description: `目标主呼号 ${input.callsign}，归任务执行账号所有。将按本页核对选择写入数据并固化卡片快照；开始后不能清理半成品，暂停时须按原计划手动继续。库存及关系由服务端再次核验。`,
+    description: `目标主呼号 ${callsign.value.trim()}，归任务执行账号所有。将按已保存的核对结果写入数据并固化卡片快照；开始后不能修改计划，暂停时须手动继续。`,
     confirmText: '确认并开始迁移',
     confirmType: 'primary',
     cancelText: '返回核对',
     showCancel: true,
-    onConfirm: () => perform(() => migrationApi.confirm(jobId, input)),
+    onConfirm: async () => {
+      if (!canConfirm.value || !(await saveStep('FINAL')) || !detail.value?.draft) return
+      const values = detail.value.draft.values
+      const input: MigrationConfirmation = {
+        version: detail.value.job.version,
+        callsign: values.callsign ?? '',
+        confirmedQsoStationCallsign: values.confirmedQsoStationCallsign ?? null,
+        designs: values.designs ?? {},
+        receivedLinks: values.receivedLinks ?? {},
+        confirmSnapshots: values.confirmSnapshots === true,
+      }
+      await perform(() => migrationApi.confirm(jobId, input))
+    },
   })
 }
 
@@ -389,10 +704,11 @@ async function continueMigration() {
 }
 
 async function refresh() {
+  writeSamples.value = undefined
   actionError.value = ''
   await load()
   if (detail.value && !forbidden.value) await readDetail(detail.value.job.id)
-  else if (!forbidden.value) uncertain.value = false
+  else if (!forbidden.value && !conflictLocked.value) uncertain.value = false
 }
 
 onMounted(() => {
@@ -403,6 +719,7 @@ onMounted(() => {
   }
   void load()
   timer = setInterval(async () => {
+    progressNow.value = performance.now()
     if (
       polling ||
       busy.value ||
@@ -452,7 +769,10 @@ onUnmounted(() => {
         :description="actionError"
       >
         <template #actions
-          ><VButton :disabled="busy || reading" @click="refresh">重新读取任务</VButton></template
+          ><VButton :disabled="busy || reading" @click="refresh">重新读取任务</VButton
+          ><VButton v-if="ready && uncertain" :disabled="busy || reading" @click="reloadSavedDraft"
+            >载入已保存草稿</VButton
+          ></template
         >
       </VAlert>
       <VAlert
@@ -464,8 +784,99 @@ onUnmounted(() => {
       />
       <p v-if="loading && !overview" role="status">正在读取迁移任务…</p>
 
+      <template v-if="overview && !forbidden">
+        <nav aria-label="迁移步骤">
+          <ol class="qsl-grid qsl-grid-cols-2 qsl-gap-2 md:qsl-grid-cols-4 xl:qsl-grid-cols-8">
+            <li v-for="(title, index) in steps" :key="title">
+              <button
+                type="button"
+                class="qsl-flex qsl-w-full qsl-items-center qsl-gap-2 qsl-rounded qsl-border qsl-p-2 qsl-text-left qsl-text-sm disabled:qsl-cursor-default"
+                :class="
+                  index === stepIndex
+                    ? 'qsl-border-green-500 qsl-bg-green-50 qsl-font-semibold qsl-text-green-800'
+                    : 'qsl-border-gray-200 qsl-bg-white qsl-text-gray-600 disabled:qsl-text-gray-400'
+                "
+                :aria-current="index === stepIndex ? 'step' : undefined"
+                :disabled="!canOpenStep(index)"
+                @click="goToStep(index)"
+              >
+                <span aria-hidden="true" class="qsl-shrink-0">{{ index === 0 ? '·' : index }}</span
+                >{{ title }}
+              </button>
+            </li>
+          </ol>
+        </nav>
+        <h2
+          ref="stepHeading"
+          tabindex="-1"
+          class="qsl-text-lg qsl-font-semibold focus:qsl-outline-none"
+        >
+          {{ stepIndex === 0 ? '开始迁移之前' : `第 ${stepIndex} 步 · ${steps[stepIndex]}` }}
+        </h2>
+        <VCard title="本步操作与注意事项">
+          <ul class="qsl-list-disc qsl-space-y-2 qsl-pl-5 qsl-text-sm qsl-text-gray-600">
+            <li v-for="instruction in currentInstructions" :key="instruction">{{ instruction }}</li>
+          </ul>
+        </VCard>
+        <VCard v-if="stepIndex === 0" title="从 2.x 迁入 3.0">
+          <div class="qsl-space-y-4 qsl-text-sm">
+            <p>
+              先完成备份和资料核对，再开始迁移。前面的核对步骤可以返回修改；点击下一步成功保存后，可关闭页面并在任务记录中继续。
+            </p>
+            <div class="qsl-overflow-x-auto">
+              <table class="qsl-data-table">
+                <thead>
+                  <tr>
+                    <th>主要变化</th>
+                    <th>迁入后的处理</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>呼号与业务归属</td>
+                    <td>旧站业务进入一个新呼号实例，归本次迁移执行的超管账号所有。</td>
+                  </tr>
+                  <tr>
+                    <td>卡片与库存</td>
+                    <td>每种卡款拆成独立实物卡；只维护卡款总量，实际占用与申请预占分别核对。</td>
+                  </tr>
+                  <tr>
+                    <td>历史卡面与寄送</td>
+                    <td>用核对后的当前 QSO 和卡款图片生成独立快照；不虚构旧包裹，历史缺项留空。</td>
+                  </tr>
+                  <tr>
+                    <td>已收卡片与申请</td>
+                    <td>
+                      来物编号转为 R-000001
+                      格式并续号；拆卡后的多候选关联需要核对，旧申请仅在后台继续办理。
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>旧数据与通知</td>
+                    <td>
+                      原数据冻结保留，日常使用新数据；旧日志不迁移，不补发旧通知。公开申请需手动启用。
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="qsl-text-gray-600">
+              当前为候选版本。遇到不确定的缺项、关联或库存，应先核实，避免将猜测写成历史事实。
+            </p>
+          </div>
+        </VCard>
+        <p
+          v-if="savedMessage && ready && stepIndex > 1"
+          role="status"
+          class="qsl-text-sm qsl-text-gray-600"
+        >
+          {{ savedMessage }}
+        </p>
+      </template>
+
       <VCard
         v-if="
+          stepIndex === 1 &&
           overview &&
           !forbidden &&
           !activeJob &&
@@ -476,10 +887,14 @@ onUnmounted(() => {
         <div class="qsl-space-y-4">
           <FormKit
             v-model="serverTimeZone"
-            type="text"
-            label="旧服务器 IANA 时区 *"
-            placeholder="例如 Asia/Shanghai"
-            help="填写这次旧站实际使用的服务器时区；无时区的审核时间按此转换。不能由当前浏览器时区推定。"
+            type="select"
+            label="旧服务器时区 *"
+            placeholder="搜索或选择时区"
+            :options="serverTimeZoneOptions"
+            :searchable="true"
+            :clearable="true"
+            :auto-select="false"
+            help="请选择旧站实际使用的时区；无时区的审核时间按此转换。不能由当前电脑的时区推定。"
             :disabled="disabled"
             :delay="0"
           />
@@ -488,16 +903,20 @@ onUnmounted(() => {
               browserTimeZone || '无法读取'
             }}。眼球记录按来源规则使用此时区，开始预览时固定，不受页头显示时区影响。
           </p>
+          <p v-if="ready && preview" class="qsl-text-sm qsl-text-gray-600">
+            已有预览固定为：旧服务器 {{ preview.serverTimeZone }} · 浏览器
+            {{ preview.browserTimeZone }}。保持该值可继续原任务；修改后下一步将生成新预览。
+          </p>
           <VButton
-            type="primary"
+            v-if="ready"
             :disabled="disabled || !serverTimeZone.trim() || !browserTimeZone"
             @click="startPreview"
-            >读取旧数据并生成预览</VButton
+            >重新读取旧数据</VButton
           >
         </div>
       </VCard>
 
-      <VCard v-if="detail" title="当前迁移任务">
+      <VCard v-if="detail && (stepIndex === 7 || stepIndex === 1)" title="当前迁移任务">
         <div class="qsl-space-y-3 qsl-text-sm">
           <p class="qsl-break-all qsl-font-medium">
             {{ states[detail.job.state] }} · {{ detail.job.id }}
@@ -506,7 +925,16 @@ onUnmounted(() => {
           <p v-if="ready" class="qsl-text-gray-600">
             仅本任务执行账号可确认迁移；目标实例将归该账号所有。
           </p>
-          <p role="status">已完成 {{ detail.job.completed }} / {{ detail.job.total }} 项</p>
+          <div role="status" class="qsl-space-y-2">
+            <p>当前阶段：{{ phase }}</p>
+            <p v-if="showWriteCount">
+              已写入 {{ detail.job.completed }} / {{ detail.job.total }} 项
+            </p>
+            <p v-if="writeEstimate">{{ writeEstimate }}</p>
+          </div>
+          <p v-if="writeEstimate" class="qsl-text-gray-600">
+            预计时间仅覆盖写入阶段，按本页最近进度动态更新；写入结束后仍须完成核验。
+          </p>
           <p v-if="['PREVIEWING', 'RUNNING'].includes(detail.job.state)" class="qsl-text-gray-600">
             正在后台处理，页面会自动更新。关闭页面后可从任务记录重新打开。
           </p>
@@ -537,7 +965,7 @@ onUnmounted(() => {
       </VCard>
 
       <template v-if="ready && preview && !forbidden">
-        <VCard title="迁入范围与缺项核对">
+        <VCard v-if="stepIndex === 2" title="迁入范围与缺项核对">
           <div class="qsl-space-y-3 qsl-text-sm">
             <p>
               原 QSO {{ preview.counts.sourceQsoRecords }} 条 · 原卡记录
@@ -585,10 +1013,17 @@ onUnmounted(() => {
               </table>
             </div>
             <p v-else>本次预览未报告阻断问题；附件、库存及最终关系在提交时由服务端再次核验。</p>
+            <FormKit
+              v-model="confirmIgnored"
+              type="checkbox"
+              :label="`我已核对，确认排除 ${count(preview.counts.ignoredCardRecords)} 条明确未制作的空白活动卡，保留已制作实体及耗用`"
+              :disabled="disabled"
+              :delay="0"
+            />
           </div>
         </VCard>
 
-        <VCard title="目标实例与我方呼号">
+        <VCard v-if="stepIndex === 3" title="目标实例与我方呼号">
           <div class="qsl-space-y-3">
             <p class="qsl-text-sm qsl-text-gray-600">
               旧台站主呼号：{{
@@ -603,16 +1038,21 @@ onUnmounted(() => {
               :disabled="disabled"
               :delay="0"
             />
+            <p v-if="sourceQsoCallsign" class="qsl-text-sm qsl-text-gray-600">
+              迁入通联的我方呼号将使用旧台站主呼号 <strong>{{ sourceQsoCallsign }}</strong
+              >。
+            </p>
             <FormKit
+              v-else
               v-model="fillQsoCallsign"
               type="checkbox"
-              label="明确用以下我方完整呼号补齐旧 QSO 的我方呼号缺项"
-              help="默认不补齐；不勾选时缺项保持未知，不改已有呼号。"
+              label="人工补齐迁入通联的我方呼号"
+              help="旧台站缺少可用主呼号。能核实我方呼号时再勾选。"
               :disabled="disabled"
               :delay="0"
             />
             <FormKit
-              v-if="fillQsoCallsign"
+              v-if="!sourceQsoCallsign && fillQsoCallsign"
               v-model="qsoCallsign"
               type="text"
               label="用于补齐的我方完整呼号 *"
@@ -622,13 +1062,13 @@ onUnmounted(() => {
           </div>
         </VCard>
 
-        <VCard title="卡款用途、顺序与库存">
+        <VCard v-if="stepIndex === 4" title="卡款用途、顺序与库存">
           <div class="qsl-space-y-3 qsl-text-sm">
             <p>
               三个可用类型独立核对，可全部关闭；申请预占与用途是否兼容由服务端校验。顺序越小越靠前，将用于下方人工触发的关联快捷选择。
             </p>
             <p>
-              表中库存为当前服务端预览。填写盘点覆盖后，最终库存由服务端重新计算；这里的盘点数只填写剩余空白卡（含已预占空白卡），不是卡款总数，不再加上已用量。
+              表中库存为最近一次服务端核对结果。修改盘点数后，点击下一步保存并重新核算；最终核对页展示保存后的结果。盘点只填剩余空白卡（含已预占部分），不是总数。
             </p>
             <div class="qsl-overflow-x-auto">
               <table class="qsl-data-table">
@@ -649,12 +1089,12 @@ onUnmounted(() => {
                     <td>{{ count(row.sourceBase) }}</td>
                     <td>{{ count(row.occupiedCards) }}</td>
                     <td>{{ count(row.reservedCards) }}</td>
-                    <td>{{ count(row.stock?.targetTotal) }}</td>
-                    <td>{{ count(row.stock?.availableCards) }}</td>
+                    <td>{{ count(stockResult(row)?.targetTotal) }}</td>
+                    <td>{{ count(stockResult(row)?.availableCards) }}</td>
                     <td>
                       {{ stockBasis(row) }}
-                      <p v-if="row.stock?.problem" class="qsl-text-red-600">
-                        {{ row.stock.problem }}
+                      <p v-if="stockResult(row)?.problem" class="qsl-text-red-600">
+                        {{ stockResult(row)?.problem }}
                       </p>
                     </td>
                   </tr>
@@ -708,7 +1148,7 @@ onUnmounted(() => {
           </div>
         </VCard>
 
-        <VCard title="来物与我方卡片关联核对" :body-class="['!qsl-p-0']">
+        <VCard v-if="stepIndex === 5" title="来物与我方卡片关联核对" :body-class="['!qsl-p-0']">
           <div class="qsl-space-y-3 qsl-p-4 qsl-text-sm">
             <p>
               已保持 {{ fixedLinkCount }} 件唯一原关联；{{
@@ -799,8 +1239,73 @@ onUnmounted(() => {
           </div>
         </VCard>
 
-        <VCard title="确认迁移">
+        <VCard v-if="stepIndex === 6" title="最终迁移汇总">
           <div class="qsl-space-y-3 qsl-text-sm">
+            <dl class="qsl-grid qsl-gap-3 md:qsl-grid-cols-2">
+              <div>
+                <dt class="qsl-text-gray-500">目标呼号／所有者</dt>
+                <dd class="qsl-font-medium">{{ callsign }} · {{ detail?.job.actor }}</dd>
+              </div>
+              <div>
+                <dt class="qsl-text-gray-500">迁入通联的我方呼号</dt>
+                <dd>{{ confirmedQsoCallsign || '未能核实，保留为空' }}</dd>
+              </div>
+              <div>
+                <dt class="qsl-text-gray-500">固定转换时区</dt>
+                <dd>旧服务器 {{ preview.serverTimeZone }}；浏览器 {{ preview.browserTimeZone }}</dd>
+              </div>
+              <div>
+                <dt class="qsl-text-gray-500">迁入范围</dt>
+                <dd>
+                  {{ preview.counts.sourceQsoRecords }} 条 QSO ·
+                  {{ count(preview.counts.physicalCards) }} 张实物卡 · 排除
+                  {{ count(preview.counts.ignoredCardRecords) }} 条未制空白卡
+                </dd>
+              </div>
+              <div>
+                <dt class="qsl-text-gray-500">来物关联</dt>
+                <dd>
+                  保留 {{ fixedLinkCount }} 件唯一关联；{{ manualLinks.length }} 件多候选已核对；{{
+                    unresolved.length
+                  }}
+                  件待选
+                </dd>
+              </div>
+            </dl>
+            <div class="qsl-overflow-x-auto">
+              <table class="qsl-data-table">
+                <thead>
+                  <tr>
+                    <th>卡款</th>
+                    <th>可用类型</th>
+                    <th>顺序</th>
+                    <th>总量</th>
+                    <th>占用／预占</th>
+                    <th>可用</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="row in preview.designRows" :key="row.sourceId">
+                    <td>{{ row.cardVersion }}</td>
+                    <td>
+                      {{
+                        cardUsageOptions
+                          .filter(
+                            (usage) =>
+                              detail?.draft?.values.designs?.[row.sourceId]?.usages[usage.key],
+                          )
+                          .map((usage) => usage.label)
+                          .join('、') || '全部关闭'
+                      }}
+                    </td>
+                    <td>{{ detail?.draft?.values.designs?.[row.sourceId]?.order }}</td>
+                    <td>{{ count(stockResult(row)?.targetTotal) }}</td>
+                    <td>{{ count(row.occupiedCards) }} / {{ count(row.reservedCards) }}</td>
+                    <td>{{ count(stockResult(row)?.availableCards) }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
             <VAlert
               type="error"
               :closable="false"
@@ -814,34 +1319,74 @@ onUnmounted(() => {
               :disabled="disabled"
               :delay="0"
             />
-            <FormKit
-              v-model="confirmIgnored"
-              type="checkbox"
-              :label="`我已核对，确认排除 ${count(preview.counts.ignoredCardRecords)} 条明确未制作的空白活动卡，保留已制作实体及耗用`"
-              :disabled="disabled"
-              :delay="0"
-            />
             <ul
               v-if="requirements.length"
               class="qsl-list-disc qsl-space-y-1 qsl-pl-5 qsl-text-gray-600"
             >
               <li v-for="message in requirements" :key="message">{{ message }}</li>
             </ul>
-            <VButton type="primary" :disabled="!canConfirm" @click="confirmMigration"
-              >确认并开始迁移</VButton
-            >
           </div>
         </VCard>
       </template>
 
+      <VCard v-if="overview && !forbidden && stepIndex < 7">
+        <div class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-4">
+          <VButton
+            v-if="stepIndex > 0"
+            :disabled="disabled || detail?.job.state === 'PREVIEWING'"
+            @click="goToStep(stepIndex - 1)"
+            >上一步</VButton
+          >
+          <span v-else class="qsl-text-sm qsl-text-gray-600">请先阅读说明，再核对来源资料。</span>
+          <div class="qsl-flex qsl-flex-wrap qsl-items-center qsl-gap-3">
+            <p
+              v-if="stepProblems.length && stepIndex > 1 && stepIndex < 6"
+              role="status"
+              class="qsl-text-sm qsl-text-gray-600"
+            >
+              {{ stepProblems[0] }}
+            </p>
+            <VButton
+              v-if="stepIndex === 6"
+              type="primary"
+              :disabled="!canConfirm"
+              :loading="busy"
+              @click="confirmMigration"
+              >确认并开始迁移</VButton
+            >
+            <VButton
+              v-else-if="stepIndex < 2 || ready"
+              type="primary"
+              :loading="busy"
+              :disabled="
+                disabled ||
+                (stepIndex === 0 &&
+                  (activeJob || overview.jobs.some((job) => job.state === 'COMPLETED'))) ||
+                (stepIndex === 1 && (!serverTimeZone.trim() || !browserTimeZone || activeJob)) ||
+                stepProblems.length > 0
+              "
+              @click="nextStep"
+              >{{ stepIndex === 0 ? '已了解，开始核对' : '确认并下一步' }}</VButton
+            >
+          </div>
+        </div>
+        <p v-if="ready && dirty" class="qsl-mt-3 qsl-text-sm qsl-text-gray-500">
+          有尚未保存的修改，确认下一步后保存。返回查看不会清除当前输入。
+        </p>
+      </VCard>
+
       <MigrationSourceArchive
-        v-if="detail?.job.state === 'COMPLETED' && !forbidden"
+        v-if="stepIndex === 7 && detail?.job.state === 'COMPLETED' && !forbidden"
         :key="detail.job.id"
         :job-id="detail.job.id"
         @forbidden="actionError = errorText($event)"
       />
 
-      <VCard v-if="overview && !forbidden" title="任务记录" :body-class="['!qsl-p-0']">
+      <VCard
+        v-if="overview && !forbidden && (stepIndex === 0 || stepIndex === 7)"
+        title="任务记录"
+        :body-class="['!qsl-p-0']"
+      >
         <ListFilterBar
           ><template #actions
             ><VButton :disabled="loading || busy || reading" @click="refresh"
@@ -852,7 +1397,7 @@ onUnmounted(() => {
         <VEmpty
           v-if="!overview.jobs.length"
           title="暂无迁移任务"
-          message="填写旧服务器时区并读取旧数据后，在此恢复查看任务。"
+          message="选择旧服务器时区并读取旧数据后，在此恢复查看任务。"
         />
         <div v-else class="qsl-divide-y qsl-divide-gray-100">
           <div v-for="job in overview.jobs" :key="job.id" class="qsl-list-item qsl-space-y-2">
@@ -863,7 +1408,7 @@ onUnmounted(() => {
             </p>
             <p v-if="job.reason" class="qsl-break-all qsl-text-red-600">{{ job.reason }}</p>
             <VButton size="sm" :disabled="busy || reading" @click="openJob(job.id)">{{
-              job.state === 'READY' ? '打开核对' : '查看任务'
+              job.state === 'READY' ? '继续核对' : '查看任务'
             }}</VButton>
           </div>
         </div>

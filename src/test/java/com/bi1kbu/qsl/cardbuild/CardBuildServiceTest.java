@@ -151,7 +151,7 @@ class CardBuildServiceTest {
             assertThat(item.exclusionReason()).isNull();
         }).anySatisfy(item -> {
             assertThat(item.qsos()).extracting(CardBuildTask.QsoHint::qsoId).containsExactly("qso-suppressed");
-            assertThat(item.exclusionReason()).contains("暂不发卡");
+            assertThat(item.exclusionReason()).contains("暂不发纸质卡");
         });
         assertThat(receipts).isEmpty();
         assertThat(suppressed.getCardSuppressed()).isTrue();

@@ -1,0 +1,64 @@
+{
+  "date": "2026-11-26",
+  "environment": "Isolated localhost:8099, Halo 2.27.2, H2",
+  "before": {
+    "createStatus": 503,
+    "createError": "电子卡写入结果待核对，已暂停索引操作；请重启 Halo 重建索引后重试原请求",
+    "listStatus": 503,
+    "listError": "电子卡索引尚未就绪或写入结果待核对，请等待初始化或重启 Halo 后重试原请求",
+    "rootCause": "run.halo.app.extension.exception.SchemaViolationException",
+    "initialSchemaRegression": {
+      "tests": 3,
+      "failures": 3
+    }
+  },
+  "after": {
+    "createStatus": 200,
+    "state": "DRAFT",
+    "verifiedOrdinaryArtifact": true,
+    "listStatus": 200,
+    "itemsStatus": 200,
+    "sameRequestReplay": true,
+    "preview": {
+      "status": 200,
+      "bytes": 190,
+      "sha256": "0c6ae9279d3d8dd4cd9c3eb0184b800ea64417670af1d0877d27501af9463b0c"
+    },
+    "platformProbe": {
+      "startedAt": "2026-11-25T16:17:44.533986809Z",
+      "completedAt": "2026-11-25T16:17:45.121261261Z",
+      "taskId": "eqsl-probe-2c0006bc-5234-48a8-862b-5f8d479507e8",
+      "passed": true,
+      "causes": []
+    }
+  },
+  "scope": {
+    "confirmedSend": false,
+    "smtpConfigured": false,
+    "mailSent": false,
+    "qrzContacted": false,
+    "userSiteUpgraded": false
+  },
+  "verificationStatus": "complete",
+  "build": {
+    "command": ".\\gradlew.bat build haloTestJar --console=plain --offline --project-cache-dir .dev/eqsl-gradle-cache -I .dev/eqsl-build.gradle",
+    "result": "BUILD SUCCESSFUL",
+    "java": {
+      "tests": 4122,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 8
+    },
+    "uiTestsPassed": 472,
+    "ordinaryArtifactHasProbe": false,
+    "artifact": "build/eqsl-503/libs/qsl-management-3.0.0-rc.48.jar",
+    "bytes": 23530377,
+    "sha256": "9478c1f24bb9adba7dc8d32aa9f37a81e4ce9d602b4286e3abc820c550fc645c",
+    "newSchemaRegression": {
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  }
+}

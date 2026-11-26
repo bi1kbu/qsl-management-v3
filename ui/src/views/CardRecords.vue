@@ -6,7 +6,10 @@ import { VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { CallsignInstance, RequestFailure } from '../api'
-import { cardApi, type CardFilters, type CardListItem, type Page } from '../card-api'
+import { type CardFilters, type Page } from '../card-api'
+import { cardRecordsApi, isElectronicCard, type CardRecord } from '../card-records-api'
+import { displayInstant, displayTimeText } from '../time-display'
+import { useTimeDisplay } from '../use-time-display'
 import { cardFiltersFromQuery, cardFiltersQuery } from '../card-navigation'
 import CardFilterChoices from '../components/CardFilterChoices.vue'
 import CardTable from '../components/CardTable.vue'
@@ -15,17 +18,27 @@ import ListPagination from '../components/ListPagination.vue'
 import RequestState from '../components/RequestState.vue'
 import { useScopedRequest } from '../use-scoped-request'
 
-const props = defineProps<{ instance: CallsignInstance }>()
+const props = defineProps<{ instance: CallsignInstance; deliveryForm: 'PAPER' | 'ELECTRONIC' }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const route = useRoute()
+const { timeZone } = useTimeDisplay()
+const electronic = computed(() => props.deliveryForm === 'ELECTRONIC')
+const listRoute = computed(() => (electronic.value ? 'QslEqslRecords' : 'QslCardRecords'))
 const router = useRouter()
 const page = computed(() => {
   const value = Number(route.query.page || 1)
   return Number.isSafeInteger(value) && value > 0 ? value : 1
 })
-const deleted = computed(() => route.query.deleted === 'true')
+const deleted = computed(() => !electronic.value && route.query.deleted === 'true')
 const pending = computed(() => !deleted.value && route.query.pending === 'true')
-const filters = computed(() => cardFiltersFromQuery(route.query))
+const filters = computed<CardFilters>(() => {
+  const value = cardFiltersFromQuery(route.query)
+  if (!electronic.value) return value
+  return {
+    ...(value.keyword ? { keyword: value.keyword } : {}),
+    ...(value.delivery === 'VOIDED' ? { delivery: value.delivery } : {}),
+  }
+})
 const filtered = computed(() => Object.keys(filters.value).length > 0)
 const draft = ref({
   keyword: '',
@@ -53,7 +66,7 @@ watch(
   },
   { immediate: true },
 )
-const { data, loading, failure, run, clear } = useScopedRequest<Page<CardListItem>>()
+const { data, loading, failure, run, clear } = useScopedRequest<Page<CardRecord>>()
 const deniedDeleted = computed(() => deleted.value && !props.instance.permissions.viewDeletedCards)
 const load = () => {
   if (deniedDeleted.value) {
@@ -61,11 +74,11 @@ const load = () => {
     return Promise.resolve(undefined)
   }
   return run(() =>
-    deleted.value
-      ? cardApi.deletedCards(props.instance.callsignId, page.value, filters.value)
-      : pending.value
-        ? cardApi.pendingCards(props.instance.callsignId, page.value, filters.value)
-        : cardApi.cards(props.instance.callsignId, page.value, filters.value),
+    cardRecordsApi.list(props.instance.callsignId, page.value, filters.value, {
+      deliveryForm: props.deliveryForm,
+      deleted: deleted.value,
+      pending: pending.value,
+    }),
   )
 }
 watch([page, pending, deleted, deniedDeleted, filters, () => props.instance.callsignId], load, {
@@ -116,7 +129,7 @@ const clearFilters = () =>
   <VCard :body-class="['!qsl-p-0']">
     <template #header>
       <ListCardHeader
-        :title="`${instance.callsign} · ${deleted ? '已软删除卡片' : pending ? '待补审计卡片' : '卡片记录'}`"
+        :title="`${instance.callsign} · ${deleted ? '已软删除卡片' : pending ? '待补审计卡片' : electronic ? '电子卡记录' : '卡片记录'}`"
       >
         <form class="qsl-list-toolbar" @submit.prevent="submitFilters">
           <HeaderSearchField
@@ -128,10 +141,20 @@ const clearFilters = () =>
           />
           <VButton @click="submitFilters">查询卡片</VButton>
           <VButton
-            v-if="instance.permissions.p03Operate"
+            v-if="!electronic && instance.permissions.p03Operate"
             type="secondary"
             :route="{ name: 'QslCardCreate', query: { callsignId: instance.callsignId } }"
-            >创建 QSL 卡片</VButton
+            >创建纸质 QSL 卡</VButton
+          >
+          <VButton
+            v-if="
+              electronic &&
+              (instance.permissions.p03Operate || instance.permissions.p03Manage) &&
+              !instance.blocked
+            "
+            type="secondary"
+            :route="{ name: 'QslEqslSend', query: { callsignId: instance.callsignId } }"
+            >制作并发送电子卡</VButton
           >
         </form>
       </ListCardHeader>
@@ -139,76 +162,89 @@ const clearFilters = () =>
     <ListFilterBar>
       <form class="qsl-list-toolbar" @submit.prevent="submitFilters">
         <FormKit
-          v-model="draft.type"
-          type="select"
-          label="卡片类型"
-          :options="[
-            { label: '全部类型', value: '' },
-            { label: 'QSL 卡', value: 'QSL' },
-            { label: '线上眼球卡', value: 'EYEBALL_ONLINE' },
-            { label: '线下眼球卡', value: 'EYEBALL_OFFLINE' },
-          ]"
-          :delay="0"
-        />
-        <FormKit v-model="draft.exchangeId" type="text" label="来源眼球登记 ID" :delay="0" />
-        <FormKit v-model="draft.cardDesignId" type="text" label="卡款编号" :delay="0" />
-        <FormKit
-          v-model="draft.stage"
-          outer-class="qsl-filter-short"
-          type="select"
-          label="制作阶段"
-          :options="[
-            { label: '全部阶段', value: '' },
-            { label: '待制卡', value: 'CREATION' },
-            { label: '已制卡', value: 'MADE' },
-          ]"
-          :delay="0"
-        />
-        <FormKit
-          v-model="draft.released"
-          outer-class="qsl-filter-short"
-          type="select"
-          label="是否释放"
-          :options="[
-            { label: '全部', value: '' },
-            { label: '未释放', value: 'false' },
-            { label: '已释放', value: 'true' },
-          ]"
-          :delay="0"
-        />
-        <FormKit
+          v-if="electronic"
           v-model="draft.delivery"
           type="select"
           label="交付状态"
           :options="[
             { label: '全部状态', value: '' },
-            { label: '未打包', value: 'UNPACKED' },
-            { label: '待投递', value: 'AWAITING_DISPATCH' },
-            { label: '已投递未确认', value: 'DISPATCHED' },
-            { label: '已确认收到', value: 'RECEIVED' },
-            { label: '包裹操作待补审计', value: 'OPERATION_PENDING' },
-            { label: '已取回待重寄', value: 'WAITING_RESEND' },
             { label: '已作废', value: 'VOIDED' },
-            { label: '待面交', value: 'OFFLINE_PENDING' },
-            { label: '面交状态未知', value: 'OFFLINE_UNKNOWN' },
-            { label: '已面交', value: 'HANDED_OVER' },
           ]"
           :delay="0"
         />
+        <template v-else>
+          <FormKit
+            v-model="draft.type"
+            type="select"
+            label="卡片类型"
+            :options="[
+              { label: '全部类型', value: '' },
+              { label: 'QSL 卡', value: 'QSL' },
+              { label: '线上眼球卡', value: 'EYEBALL_ONLINE' },
+              { label: '线下眼球卡', value: 'EYEBALL_OFFLINE' },
+            ]"
+            :delay="0"
+          />
+          <FormKit v-model="draft.exchangeId" type="text" label="来源眼球登记 ID" :delay="0" />
+          <FormKit v-model="draft.cardDesignId" type="text" label="卡款编号" :delay="0" />
+          <FormKit
+            v-model="draft.stage"
+            outer-class="qsl-filter-short"
+            type="select"
+            label="制作阶段"
+            :options="[
+              { label: '全部阶段', value: '' },
+              { label: '待制卡', value: 'CREATION' },
+              { label: '已制卡', value: 'MADE' },
+            ]"
+            :delay="0"
+          />
+          <FormKit
+            v-model="draft.released"
+            outer-class="qsl-filter-short"
+            type="select"
+            label="是否释放"
+            :options="[
+              { label: '全部', value: '' },
+              { label: '未释放', value: 'false' },
+              { label: '已释放', value: 'true' },
+            ]"
+            :delay="0"
+          />
+          <FormKit
+            v-model="draft.delivery"
+            type="select"
+            label="交付状态"
+            :options="[
+              { label: '全部状态', value: '' },
+              { label: '未打包', value: 'UNPACKED' },
+              { label: '待投递', value: 'AWAITING_DISPATCH' },
+              { label: '已投递未确认', value: 'DISPATCHED' },
+              { label: '已确认收到', value: 'RECEIVED' },
+              { label: '包裹操作待补审计', value: 'OPERATION_PENDING' },
+              { label: '已取回待重寄', value: 'WAITING_RESEND' },
+              { label: '已作废', value: 'VOIDED' },
+              { label: '待面交', value: 'OFFLINE_PENDING' },
+              { label: '面交状态未知', value: 'OFFLINE_UNKNOWN' },
+              { label: '已面交', value: 'HANDED_OVER' },
+            ]"
+            :delay="0"
+          />
+        </template>
         <button type="submit" class="btn btn-md btn-default">应用筛选</button>
         <VButton @click="clearFilters">清空筛选</VButton>
-        <VButton @click="choosing = !choosing">{{
+        <VButton v-if="!electronic" @click="choosing = !choosing">{{
           choosing ? '收起卡款选择' : '选择卡款'
         }}</VButton>
         <VButton
           :route="{
-            name: 'QslCardRecords',
+            name: listRoute,
             query: modeQuery(pending ? 'all' : 'pending'),
           }"
           >{{ pending ? '全部记录' : '待补审计' }}</VButton
         >
         <VButton
-          v-if="instance.permissions.viewDeletedCards"
+          v-if="!electronic && instance.permissions.viewDeletedCards"
           :route="{
             name: 'QslCardRecords',
             query: modeQuery(deleted ? 'all' : 'deleted'),
@@ -217,7 +253,7 @@ const clearFilters = () =>
         >
       </form>
     </ListFilterBar>
-    <p class="qsl-px-4 qsl-py-2 qsl-text-xs qsl-text-gray-500">
+    <p v-if="!electronic" class="qsl-px-4 qsl-py-2 qsl-text-xs qsl-text-gray-500">
       从“选择卡款”入口选择；已删除卡款的历史卡片可输入编号查询。
     </p>
     <div v-if="choosing" class="qsl-border-b qsl-border-gray-100 qsl-p-4">
@@ -250,7 +286,9 @@ const clearFilters = () =>
               ? '没有已软删除的卡片'
               : pending
                 ? '没有待补审计的卡片'
-                : '尚无卡片记录'
+                : electronic
+                  ? '尚无电子卡记录'
+                  : '尚无卡片记录'
         "
         :message="
           filtered
@@ -259,9 +297,11 @@ const clearFilters = () =>
               ? '软删除会隐藏卡片，库存耗用和来源关联仍然保留。'
               : pending
                 ? '需要继续补记审计的卡片会列在这里。'
-                : instance.permissions.p03Operate
-                  ? '有通联记录时可点「创建 QSL 卡片」。眼球卡从「眼球换卡」登记中创建。'
-                  : '此呼号有卡片后，可在这里查看制作和交付状态。'
+                : electronic
+                  ? '此呼号制成电子卡后，可在这里查看卡片和发送状态。'
+                  : instance.permissions.p03Operate
+                    ? '有通联记录时可点「创建 QSL 卡片」。眼球卡从「眼球换卡」登记中创建。'
+                    : '此呼号有卡片后，可在这里查看制作和交付状态。'
         "
       >
         <template v-if="filtered" #actions>
@@ -270,7 +310,12 @@ const clearFilters = () =>
       </VEmpty>
       <CardTable v-else :items="data.items" :page="page" :pending="pending" :deleted="deleted">
         <template #expanded="{ card }">
-          <CardRowPreview :card="card" @access-denied="emit('access-denied', $event)" />
+          <div v-if="isElectronicCard(card)" class="qsl-space-y-1 qsl-text-sm">
+            <p>创建人：{{ card.createdBy }}</p>
+            <p>制卡时间：{{ displayTimeText(displayInstant(card.createdAt, timeZone)) }}</p>
+            <p>卡图模板：{{ card.electronic.templateName }}</p>
+          </div>
+          <CardRowPreview v-else :card="card" @access-denied="emit('access-denied', $event)" />
         </template>
       </CardTable>
     </template>

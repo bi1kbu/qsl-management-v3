@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { RouterLink, useRoute } from 'vue-router'
-import type { CardListItem } from '../card-api'
+import {
+  isElectronicCard,
+  electronicCardStatus,
+  electronicAttemptStatus,
+  type CardRecord,
+} from '../card-records-api'
 import { cardListQuery } from '../card-navigation'
 import {
   cardContactTime,
@@ -14,13 +19,13 @@ import { useListExpansion } from '../use-list-expansion'
 import ExpandButton from './ExpandButton.vue'
 
 const props = defineProps<{
-  items: CardListItem[]
+  items: CardRecord[]
   page?: number
   pending?: boolean
   deleted?: boolean
   detailRoute?: string
 }>()
-const slots = defineSlots<{ expanded?: (props: { card: CardListItem }) => unknown }>()
+const slots = defineSlots<{ expanded?: (props: { card: CardRecord }) => unknown }>()
 const { timeZone } = useTimeDisplay()
 const route = useRoute()
 const { expandedId: expandedCardId, toggle } = useListExpansion(() => props.items)
@@ -75,7 +80,9 @@ function clickRow(event: MouseEvent, cardId: string) {
                 class="qsl-inline-flex qsl-min-h-7 qsl-items-center qsl-whitespace-nowrap qsl-rounded qsl-px-1 qsl-underline qsl-underline-offset-2 focus-visible:qsl-outline focus-visible:qsl-outline-2"
                 :aria-describedby="`call-${card.cardId} ${card.cardId}`"
                 :to="{
-                  name: detailRoute || 'QslCardDetail',
+                  name: isElectronicCard(card)
+                    ? 'QslEqslCardDetail'
+                    : detailRoute || 'QslCardDetail',
                   params: { cardId: card.cardId },
                   query: {
                     callsignId: card.callsignId,
@@ -90,9 +97,11 @@ function clickRow(event: MouseEvent, cardId: string) {
             <td>
               <p>
                 {{
-                  card.type?.startsWith('EYEBALL_')
+                  !isElectronicCard(card) && card.type?.startsWith('EYEBALL_')
                     ? cardTypeText(card.type)
-                    : `QSL 卡 · ${card.qsoCount} 条 QSO`
+                    : isElectronicCard(card)
+                      ? '电子 QSL 卡 · 1 条 QSO'
+                      : `纸质 QSL 卡 · ${card.qsoCount} 条 QSO`
                 }}
               </p>
               <template v-if="card.identity.qso">
@@ -107,7 +116,12 @@ function clickRow(event: MouseEvent, cardId: string) {
                 </p>
               </template>
               <p v-else-if="card.identity.qsoDateRange" class="qsl-tabular-nums">
-                {{ cardQsoDateRange(card.identity.qsoDateRange, card.qsoCount) }}
+                {{
+                  cardQsoDateRange(
+                    card.identity.qsoDateRange,
+                    isElectronicCard(card) ? 1 : card.qsoCount,
+                  )
+                }}
               </p>
               <p v-else-if="card.identity.exchange" class="qsl-tabular-nums">
                 {{
@@ -118,7 +132,7 @@ function clickRow(event: MouseEvent, cardId: string) {
                   )
                 }}
               </p>
-              <template v-if="!card.type?.startsWith('EYEBALL_')">
+              <template v-if="isElectronicCard(card) || !card.type?.startsWith('EYEBALL_')">
                 <p v-if="!card.identity.activities.length" class="qsl-text-xs qsl-text-gray-600">
                   活动未记录
                 </p>
@@ -138,16 +152,28 @@ function clickRow(event: MouseEvent, cardId: string) {
               </p>
             </td>
             <td>
-              <p>{{ cardStageText(card) }}</p>
-              <p>{{ cardDeliveryText(card.delivery) }}</p>
-              <p v-if="card.deleted">已软删除</p>
+              <template v-if="isElectronicCard(card)">
+                <p>{{ electronicCardStatus(card) }}</p>
+                <p>{{ electronicAttemptStatus(card) }}</p>
+              </template>
+              <template v-else
+                ><p>{{ cardStageText(card) }}</p>
+                <p>{{ cardDeliveryText(card.delivery) }}</p>
+                <p v-if="card.deleted">已软删除</p></template
+              >
               <p v-if="card.auditPending" class="qsl-text-amber-700">审计待补记</p>
             </td>
             <td>
               <p :id="card.cardId" class="qsl-break-all">
                 <span class="qsl-sr-only">卡片编号 </span>{{ card.cardId }}
               </p>
-              <p class="qsl-mt-1 qsl-text-xs qsl-text-gray-600">卡款 {{ card.designName }}</p>
+              <p class="qsl-mt-1 qsl-text-xs qsl-text-gray-600">
+                {{
+                  isElectronicCard(card)
+                    ? `模板 ${card.electronic.templateName}`
+                    : `卡款 ${card.designName}`
+                }}
+              </p>
             </td>
           </tr>
           <tr

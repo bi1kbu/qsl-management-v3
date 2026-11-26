@@ -24,6 +24,7 @@ public class ImportBatch extends AbstractExtension {
     private String session;
     private String reason;
     private boolean prepared;
+    private boolean deriveBands;
     private int total;
     private List<AdifDocument.Field> headerFields = List.of();
     private List<AdifDocument.Definition> definitions = List.of();
@@ -58,6 +59,8 @@ public class ImportBatch extends AbstractExtension {
     public void setReason(String value) { reason = value; }
     public boolean getPrepared() { return prepared; }
     public void setPrepared(boolean value) { prepared = value; }
+    public boolean getDeriveBands() { return deriveBands; }
+    public void setDeriveBands(boolean value) { deriveBands = value; }
     public int getTotal() { return total; }
     public void setTotal(int value) { total = value; }
     public List<AdifDocument.Field> getHeaderFields() { return headerFields; }

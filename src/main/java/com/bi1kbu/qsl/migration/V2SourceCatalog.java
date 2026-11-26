@@ -2,10 +2,13 @@ package com.bi1kbu.qsl.migration;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import org.pf4j.PluginClassLoader;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 import run.halo.app.extension.GroupVersionKind;
+import run.halo.app.extension.Scheme;
 import run.halo.app.extension.SchemeManager;
 
 /** Explicit source identities for the 2.3.35 data format; registration is opt-in. */
@@ -42,22 +45,43 @@ public final class V2SourceCatalog {
     }
 
     /**
-     * Called only by an explicitly enabled migration lifecycle. A different class registered for
-     * an old GVK must be resolved there; replacing it here could hide an active old plugin.
+     * Halo retains the 2.3.35 registrar's Schemes after hot upgrade because its stop method does
+     * not unregister them. Only known old models whose defining plugin loader has closed may be
+     * replaced; preflight every identity before changing any registration.
      */
     public static void register(SchemeManager schemes) {
         var missing = new ArrayList<SourceType>();
+        var obsolete = new HashMap<SourceType, Scheme>();
         for (var entry : ENTRIES) {
             var existing = schemes.fetch(entry.gvk());
             if (existing.isEmpty()) {
                 missing.add(entry);
             } else if (existing.get().type() != entry.type()) {
-                throw new IllegalStateException("2.3.35 source Scheme already has another type: " + entry.kind());
+                var scheme = existing.get();
+                if (!isUnloadedV2Scheme(scheme, entry)) {
+                    throw new IllegalStateException("2.3.35 source Scheme already has another type: " + entry.kind());
+                }
+                obsolete.put(entry, scheme);
+                missing.add(entry);
             }
         }
         for (var entry : missing) {
+            var previous = obsolete.get(entry);
+            if (previous != null) {
+                // Scheme removal drops only runtime indices/routes; source Extension data stays intact.
+                schemes.unregister(previous);
+            }
             schemes.register(entry.type());
         }
+    }
+
+    private static boolean isUnloadedV2Scheme(Scheme scheme, SourceType entry) {
+        return scheme.type().getName().equals("com.bi1kbu.qslmanagement.extension.model." + entry.kind())
+            && scheme.groupVersionKind().equals(entry.gvk())
+            && scheme.plural().equals(entry.plural())
+            && scheme.singular().equals(entry.singular())
+            && scheme.type().getClassLoader() instanceof PluginClassLoader loader
+            && loader.isClosed();
     }
 
     public record SourceType(Class<? extends SourceExtension> type, String kind,

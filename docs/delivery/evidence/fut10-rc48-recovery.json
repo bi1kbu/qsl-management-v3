@@ -1,0 +1,47 @@
+{
+  "base": "http://127.0.0.1:8098",
+  "runId": "ac25b892-bddc-4e7a-bd17-262d2f308989",
+  "verifiedAt": "2026-11-25T15:57:01.216145+00:00",
+  "checks": [
+    "source QSL/native archives captured unchanged; account-only empty-QSL fixture prepared separately",
+    "new empty target keeps source account identities; source container and volume retained",
+    "unchanged QSL ZIP restored via public maintenance APIs with independent claim identity decisions",
+    "restored target normally restarted after QSL independent recovery",
+    "matching username and creation timestamp preserve approved claim",
+    "recreated same-name account cannot inherit source claim",
+    "restored unused invitation permanently invalid: invitation-f13f523c-7a2d-3dcb-b99c-1d7f4a06528c",
+    "used sponsorship history preserved: invitation-08eefa6d-38cf-370a-84a3-7fbcdf3b967b",
+    "used sponsorship history preserved: invitation-3d1cff9e-69ff-3068-8f02-8977a68429f1",
+    "matching claimant can maintain own profile after restore",
+    "recreated guest retains normal UC self-service access before old-claim denial check",
+    "recreated user is denied old profile through live UC API",
+    "old unused bearer link rejected after restore: invitation-f13f523c-7a2d-3dcb-b99c-1d7f4a06528c",
+    "matched sponsor sees retained used-code history through UC API",
+    "recovery creates no callsign business instances",
+    "both source archives remain byte-identical",
+    "source container remains stopped and retained"
+  ],
+  "sourceQslSha256": "b17c7f078b95d85cb822bde37e8620cccaba5d9ff0d7c6f956380202e89a0dc8",
+  "sourceNativeSha256": "c196c8520b736adbbbefeb7e2588e8c4795bf54d6d2314993f998255622160e8",
+  "fixturePurpose": "TEST FIXTURE ONLY: empty QSL target with original fictitious Halo account identities; not a native full-site restore acceptance result",
+  "targetQslSha256": "c1f2f0864b1925df31e9714b1ace6833814658334ba8797759724e8e0ddeb411",
+  "postRestoreRestart": {
+    "container": "qsl-fut10-20261125t155425z-bfd074a2",
+    "beforeStartedAt": "2026-11-25T15:54:58.787323105Z",
+    "afterStartedAt": "2026-11-25T15:56:31.339486948Z",
+    "checkedAt": "2026-11-25T15:56:42.846108+00:00"
+  },
+  "fixtureDeviceRequeue": null,
+  "priorTargetAttempt": {
+    "container": "qsl-fut10-20261125t154445z-c103ab2a",
+    "volume": "qsl-fut10-20261125t154445z-c103ab2a",
+    "retained": true,
+    "reason": "restored already-deleting Device did not reconcile after unchanged PUT; no forced finalizer removal"
+  },
+  "sourcePreserved": true,
+  "actualEmailSent": false,
+  "notVerified": [
+    "browser visual checks",
+    "general native full-site restore"
+  ]
+}

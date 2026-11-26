@@ -136,7 +136,7 @@ public class ImportService {
                 return Mono.error(conflict("已确认的批次请查看持久保存的逐条结果"));
             }
             return readDocument(batch, format).flatMap(document -> {
-                var rows = rows(document, format);
+                var rows = rows(document, format, true);
                 return readAudit(batch, actor, "PREVIEW_IMPORT").thenReturn(new ImportModels.Preview(
                     rows.stream().skip((long) (page - 1) * size).limit(size).map(row ->
                         new ImportModels.Row(row.number(), ImportModels.Mapping.from(row.mapping()), row.cannotCheckDuplicates()))
@@ -181,7 +181,7 @@ public class ImportService {
                         }
                         SourceIdConfig.Selection source = SourceIdConfig.validate(
                             input.sourceLibrary(), input.sourceIdField(), document);
-                        var rows = rows(document, input.format());
+                        var rows = rows(document, input.format(), true);
                         if (!input.acknowledgeMissingIdentity() && rows.stream().anyMatch(PreparedRow::cannotCheckDuplicates)) {
                             return Mono.error(InputText.invalid("存在缺少双方呼号、日期或开始时间的条目，须明确确认无法查重"));
                         }
@@ -192,6 +192,7 @@ public class ImportService {
                             batch.setSourceIdField(source == null ? null : source.field());
                             batch.setRunner(actor.username()); batch.setRunnerIdentity(identity);
                             batch.setConfirmedAt(Instant.now()); batch.setTotal(rows.size());
+                            batch.setDeriveBands(true);
                             batch.setHeaderFields(document.headerFields()); batch.setDefinitions(document.definitions());
                             batch.setState(ImportBatch.State.PREPARING); batch.setSession(session);
                             batch.setPendingAudit(event(batch, actor, "CONFIRM_IMPORT", "confirm",
@@ -250,7 +251,7 @@ public class ImportService {
             if (!document.issues().isEmpty() || document.records().size() != initial.getTotal()) {
                 throw conflict("原件解析结果与已确认预览不一致，请核对批次");
             }
-            var preparedRows = rows(document, initial.getFormat());
+            var preparedRows = rows(document, initial.getFormat(), initial.getDeriveBands());
             var retainedRows = mapper.retainedValuesAll(document, initial.getFormat());
             for (int index = 0; index < preparedRows.size(); index++) {
                 if (!started) { return; }
@@ -369,8 +370,8 @@ public class ImportService {
 
     private record PreparedRow(int number, AdifMapper.Mapping mapping, boolean cannotCheckDuplicates) { }
 
-    private List<PreparedRow> rows(AdifDocument document, AdifParser.Format format) {
-        var mappings = mapper.mapAll(document, format);
+    private List<PreparedRow> rows(AdifDocument document, AdifParser.Format format, boolean deriveBands) {
+        var mappings = mapper.mapAll(document, format, deriveBands);
         return java.util.stream.IntStream.range(0, document.records().size()).mapToObj(index -> {
             var mapping = mappings.get(index);
             return new PreparedRow(document.records().get(index).number(), mapping,

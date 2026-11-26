@@ -16,6 +16,13 @@ import com.bi1kbu.qsl.card.CardDesign;
 import com.bi1kbu.qsl.card.CardDesignOrder;
 import com.bi1kbu.qsl.cardbuild.CardBuildItem;
 import com.bi1kbu.qsl.cardbuild.CardBuildTask;
+import com.bi1kbu.qsl.eqsl.template.EqslTemplate;
+import com.bi1kbu.qsl.eqsl.mailtemplate.EqslMailTemplate;
+import com.bi1kbu.qsl.eqsl.qrz.QrzSettings;
+import com.bi1kbu.qsl.eqsl.card.EqslCard;
+import com.bi1kbu.qsl.eqsl.send.EqslSendTask;
+import com.bi1kbu.qsl.eqsl.send.EqslSendItem;
+import com.bi1kbu.qsl.eqsl.send.EqslSendAttempt;
 import com.bi1kbu.qsl.eyeball.EyeballExchange;
 import com.bi1kbu.qsl.importlog.ImportBatch;
 import com.bi1kbu.qsl.importlog.ImportEntry;
@@ -25,6 +32,11 @@ import com.bi1kbu.qsl.received.ReceivedItem;
 import com.bi1kbu.qsl.reference.Bureau;
 import com.bi1kbu.qsl.reference.EquipmentModel;
 import com.bi1kbu.qsl.reference.SharedProfile;
+import com.bi1kbu.qsl.reference.ProfileClaim;
+import com.bi1kbu.qsl.reference.SelfProfileSettings;
+import com.bi1kbu.qsl.invitation.RegistrationInvitation;
+import com.bi1kbu.qsl.invitation.InvitationRegistration;
+import com.bi1kbu.qsl.invitation.InvitationRevocationCommand;
 import com.bi1kbu.qsl.migration.V2MigrationItem;
 import com.bi1kbu.qsl.migration.V2MigrationJob;
 import com.bi1kbu.qsl.migration.V2MigrationSourceRecord;
@@ -42,8 +54,10 @@ public final class BackupCatalog {
         ApplicationSettings.class, ApplicationSiteSettings.class, BureauProposal.class, CardApplication.class,
         CardBuildTask.class, CardBuildItem.class, FillTask.class, FillItem.class,
         ImportBatch.class, ImportEntry.class, AuditRetention.class, DailyAudit.class,
-        Bureau.class, EquipmentModel.class, SharedProfile.class, CallsignGrant.class,
-        CallsignInstance.class, Activity.class, Qso.class, CardDesignOrder.class,
+        Bureau.class, EquipmentModel.class, SharedProfile.class, ProfileClaim.class, SelfProfileSettings.class,
+        RegistrationInvitation.class, InvitationRegistration.class, InvitationRevocationCommand.class, CallsignGrant.class,
+        CallsignInstance.class, Activity.class, Qso.class, EqslTemplate.class, EqslMailTemplate.class, QrzSettings.class,
+        EqslCard.class, EqslSendTask.class, EqslSendItem.class, EqslSendAttempt.class, CardDesignOrder.class,
         CardDesign.class, ReceivedItem.class, EyeballExchange.class,
         Card.class, Parcel.class);
     private static final List<Class<? extends Extension>> TYPES = java.util.stream.Stream.concat(
@@ -68,6 +82,17 @@ public final class BackupCatalog {
         return type.getAnnotation(GVK.class).kind();
     }
 
+    /** Credentials belong to the host, never to a portable QSL archive. */
+    public static Extension exportValue(Extension value) {
+        if (value instanceof QrzSettings settings) {
+            var copy = run.halo.app.infra.utils.JsonUtils.jsonToObject(
+                run.halo.app.infra.utils.JsonUtils.objectToJson(settings), QrzSettings.class);
+            copy.clearCredentialReferences();
+            return copy;
+        }
+        return value;
+    }
+
     public static Set<String> collectAttachmentNames(Extension extension) {
         Objects.requireNonNull(extension);
         Set<String> names = new LinkedHashSet<>();
@@ -76,6 +101,14 @@ public final class BackupCatalog {
             addStockImage(names, task.getAdoptedStock());
         } else if (extension instanceof CardDesign design) {
             design.imagesForRetention().forEach(image -> names.add(requiredName(image.attachmentName())));
+        } else if (extension instanceof EqslTemplate template) {
+            template.imagesForRetention().forEach(image -> names.add(requiredName(image.attachmentName())));
+        } else if (extension instanceof EqslCard card) {
+            card.imagesForRetention().forEach(image -> names.add(requiredName(image.attachmentName())));
+        } else if (extension instanceof EqslSendTask task) {
+            task.imagesForRetention().forEach(image -> names.add(requiredName(image.attachmentName())));
+        } else if (extension instanceof EqslSendAttempt attempt) {
+            attempt.imagesForRetention().forEach(image -> names.add(requiredName(image.attachmentName())));
         } else if (extension instanceof Card card && card.getImage() != null) {
             names.add(requiredName(card.getImage().attachmentName()));
         } else if (extension instanceof ReceivedItem received) {

@@ -96,7 +96,7 @@ async function clearFilters() {
 <template>
   <VCard :body-class="['!qsl-p-0']">
     <template #header>
-      <ListCardHeader :title="`${instance.callsign} · ${deleted ? '已软删除实物' : '已收卡片'}`">
+      <ListCardHeader :title="`${instance.callsign} · ${deleted ? '已软删除实物' : '收卡记录'}`">
         <form class="qsl-list-toolbar" @submit.prevent="applyFilters">
           <HeaderSearchField
             v-model="draft.keyword"

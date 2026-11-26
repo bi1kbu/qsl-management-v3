@@ -1,0 +1,49 @@
+package com.bi1kbu.qsl.eqsl.qrz;
+
+import com.bi1kbu.qsl.api.ApiModels;
+import com.bi1kbu.qsl.api.InputText;
+import com.bi1kbu.qsl.security.AccessControl;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.server.RouterFunction;
+import org.springframework.web.reactive.function.server.RouterFunctions;
+import org.springframework.web.reactive.function.server.ServerRequest;
+import org.springframework.web.reactive.function.server.ServerResponse;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.server.ServerWebInputException;
+import reactor.core.publisher.Mono;
+import run.halo.app.core.extension.endpoint.CustomEndpoint;
+import run.halo.app.extension.GroupVersion;
+
+@Component
+public class QrzSettingsEndpoint implements CustomEndpoint {
+    private final AccessControl access;
+    private final QrzSettingsService service;
+    public QrzSettingsEndpoint(AccessControl access, QrzSettingsService service) { this.access = access; this.service = service; }
+    @Override public GroupVersion groupVersion() { return new GroupVersion("console.api.qsl.halo.run", "v1alpha1"); }
+    @Override public RouterFunction<ServerResponse> endpoint() {
+        String path = "/instances/{callsignId}/eqsl-qrz-settings";
+        return RouterFunctions.route()
+            .GET(path, request -> access.currentActor().flatMap(actor -> service.get(actor, scope(request))).flatMap(QrzSettingsEndpoint::json))
+            .PUT(path, request -> access.currentActor().flatMap(actor -> body(request, QrzSettingsModels.Update.class)
+                .flatMap(input -> service.update(actor, scope(request), input))).flatMap(QrzSettingsEndpoint::json))
+            .POST(path + "/retry-audit", request -> access.currentActor().flatMap(actor -> service.retryAudit(actor, scope(request)))
+                .flatMap(QrzSettingsEndpoint::json))
+            .POST("/instances/{callsignId}/eqsl-email-candidates", request -> access.currentActor()
+                .flatMap(actor -> body(request, QrzSettingsModels.Query.class).flatMap(input -> service.lookup(actor, scope(request), input)))
+                .flatMap(QrzSettingsEndpoint::json))
+            .filter((request, next) -> Mono.defer(() -> next.handle(request)).onErrorResume(ResponseStatusException.class,
+                error -> ServerResponse.status(error.getStatusCode()).contentType(MediaType.APPLICATION_JSON)
+                    .header("Cache-Control", "no-store").bodyValue(new ApiModels.Error(error.getStatusCode().value(), error.getReason()))))
+            .build();
+    }
+    private static String scope(ServerRequest request) { return request.pathVariable("callsignId"); }
+    private static <T> Mono<T> body(ServerRequest request, Class<T> type) {
+        return request.bodyToMono(type).onErrorMap(ServerWebInputException.class,
+            error -> InputText.invalid("请求内容格式无效，请核对字段类型"))
+            .switchIfEmpty(Mono.error(InputText.invalid("请求内容不能为空")));
+    }
+    private static Mono<ServerResponse> json(Object value) {
+        return ServerResponse.ok().contentType(MediaType.APPLICATION_JSON).header("Cache-Control", "no-store").bodyValue(value);
+    }
+}

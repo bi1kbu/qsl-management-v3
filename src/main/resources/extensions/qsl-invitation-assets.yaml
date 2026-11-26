@@ -1,0 +1,23 @@
+apiVersion: plugin.halo.run/v1alpha1
+kind: ReverseProxy
+metadata:
+  name: qsl-management-invitation-assets
+rules:
+  - path: /invitation-registration.js
+    file:
+      directory: static
+      filename: invitation-registration.js
+  - path: /invitation-registration.css
+    file:
+      directory: static
+      filename: invitation-registration.css
+---
+apiVersion: plugin.halo.run/v1alpha1
+kind: ExtensionDefinition
+metadata:
+  name: qsl-management-invitation-short-path
+spec:
+  className: com.bi1kbu.qsl.invitation.InvitationShortPathFilter
+  extensionPointName: additional-webfilter
+  displayName: 邀请注册页面入口
+  description: 仅将邀请注册页面短路径映射到受控公开页面。

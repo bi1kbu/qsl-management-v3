@@ -2,11 +2,22 @@ import { axiosInstance } from '@halo-dev/api-client'
 import type { CardUsages } from './card-api'
 
 export type MigrationState = 'PREVIEWING' | 'READY' | 'RUNNING' | 'PAUSED' | 'COMPLETED' | 'FAILED'
+export type MigrationStage =
+  | 'SOURCE'
+  | 'ATTACHMENTS'
+  | 'REVIEW'
+  | 'PREFLIGHT'
+  | 'PREPARE'
+  | 'WRITE'
+  | 'VERIFY'
+  | 'AUDIT'
+  | 'COMPLETE'
 
 export interface MigrationJob {
   id: string
   version: number
   state: MigrationState
+  stage: MigrationStage
   actor: string
   createdAt: string
   reason: string | null
@@ -69,6 +80,7 @@ export interface MigrationPreview {
   serverTimeZone: string
   sourceCounts: Record<string, number>
   stationProfiles: { sourceId: string; sourceCallsign: string | null }[]
+  sourceQsoCallsign: string | null
   counts: {
     sourceQsoRecords: number
     sourceCardRecords: number
@@ -91,11 +103,31 @@ export interface MigrationDetail {
     { number: string | null; call: string | null; receivedDate: string | null }
   >
   cardInfo: Record<string, { call: string | null; date: string | null; time: string | null }>
+  draft?: MigrationDraft | null
+  reviewedStock?: Record<string, NonNullable<MigrationDesign['stock']>>
+}
+
+export type MigrationReviewStep = 'SCOPE' | 'TARGET' | 'DESIGNS' | 'LINKS' | 'FINAL'
+
+export interface MigrationDraftValues {
+  callsign?: string | null
+  confirmedQsoStationCallsign?: string | null
+  designs?: MigrationConfirmation['designs'] | null
+  receivedLinks?: Record<string, MigrationLinkChoice> | null
+  confirmIgnored?: boolean
+  confirmSnapshots?: boolean
+}
+
+export interface MigrationDraft {
+  values: MigrationDraftValues
+  confirmedSteps: MigrationReviewStep[]
+  nextStep: MigrationReviewStep
 }
 
 export interface MigrationOverview {
   maintaining: boolean
   jobs: MigrationJob[]
+  timeZoneIds: string[]
 }
 
 export interface MigrationConfirmation {
@@ -139,6 +171,12 @@ export const migrationApi = {
   },
   async confirm(id: string, input: MigrationConfirmation) {
     return (await axiosInstance.post<MigrationJob>(`${path(id)}/confirm`, input)).data
+  },
+  async saveDraft(
+    id: string,
+    input: { version: number; step: MigrationReviewStep; values: MigrationDraftValues },
+  ) {
+    return (await axiosInstance.post<MigrationDetail>(`${path(id)}/draft`, input)).data
   },
   async continue(id: string, version: number) {
     return (await axiosInstance.post<MigrationJob>(`${path(id)}/continue`, { version })).data

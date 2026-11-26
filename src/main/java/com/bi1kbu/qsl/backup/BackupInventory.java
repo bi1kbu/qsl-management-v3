@@ -1,18 +1,28 @@
 package com.bi1kbu.qsl.backup;
 
+import com.bi1kbu.qsl.callsign.CallsignInstance;
+import com.bi1kbu.qsl.callsign.CallsignProfile;
+import com.bi1kbu.qsl.eqsl.render.EqslFonts;
+import com.bi1kbu.qsl.eqsl.template.EqslTemplate;
+import com.bi1kbu.qsl.eqsl.template.EqslTemplateLayout;
+import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import run.halo.app.core.extension.attachment.Attachment;
 import run.halo.app.extension.Extension;
 import run.halo.app.extension.ListOptions;
 import run.halo.app.extension.ReactiveExtensionClient;
@@ -44,12 +54,21 @@ public final class BackupInventory {
                 String name = name(value.getMetadata().getName());
                 String relative = "data/" + kind + "/" + name + ".json";
                 Path target = stage.resolve(relative);
-                BackupJson.write(target, value);
+                BackupJson.write(target, BackupCatalog.exportValue(value));
                 long length = Files.size(target);
                 size = add(size, length);
                 records.add(new BackupManifest.RecordFile(kind, name, relative, length,
                     BackupArchive.sha256(target)));
                 names.addAll(BackupCatalog.collectAttachmentNames(value));
+            }
+        }
+        // Upload can succeed before its card reference is committed. Preserve those marked PNGs too.
+        for (var attachment : client.listAll(Attachment.class, ListOptions.builder().build(), Sort.by("metadata.name")).toIterable()) {
+            checkRunning.run();
+            var annotations = attachment.getMetadata().getAnnotations();
+            if (attachment.getMetadata().getDeletionTimestamp() == null && annotations != null
+                && com.bi1kbu.qsl.eqsl.card.EqslImages.MARKER.equals(annotations.get(com.bi1kbu.qsl.eqsl.card.EqslImages.MARKER_KEY))) {
+                names.add(name(attachment.getMetadata().getName()));
             }
         }
         var attachments = new ArrayList<BackupManifest.AttachmentFile>();
@@ -75,6 +94,14 @@ public final class BackupInventory {
         var paths = new HashSet<String>();
         paths.add("manifest.json");
         var references = new HashSet<String>();
+        var callsignOwners = new HashMap<String, String>();
+        var instanceIds = new HashSet<String>();
+        var templateInstances = new HashMap<String, String>();
+        var templateImages = new HashMap<String, String>();
+        var eqslInstances = new HashMap<String, String>();
+        var eqsl = new EqslBackupValidation(templateImages);
+        var selfProfiles = new SelfProfileBackupValidation();
+        EqslTemplateLayout templateLayouts = null;
         for (var record : manifest.records()) {
             BackupCatalog.byKind(record.kind());
             String expected = "data/" + record.kind() + "/" + name(record.name()) + ".json";
@@ -92,7 +119,57 @@ public final class BackupInventory {
                 || value.getMetadata().getDeletionTimestamp() != null) {
                 throw invalid("业务记录身份或删除状态无效");
             }
+            if (value instanceof CallsignInstance instance) {
+                instanceIds.add(record.name());
+                String callsign = instance.getSpec() == null ? null : instance.getSpec().callsign();
+                if (callsign == null || callsign.isBlank()) {
+                    throw invalid("呼号实例缺少主呼号: " + record.name());
+                }
+                String key = CallsignProfile.mainCallsignKey(callsign);
+                if (key.equals("ALL")) {
+                    throw invalid("呼号实例使用全站网格统计保留主呼号 all: " + record.name());
+                }
+                String previous = callsignOwners.putIfAbsent(key, record.name());
+                if (previous != null) {
+                    throw invalid("备份中主呼号重复: " + key + " (" + previous + ", " + record.name() + ")");
+                }
+            }
+            if (value instanceof EqslTemplate template) {
+                validateTemplateIntegers(path);
+                if (templateLayouts == null) { templateLayouts = new EqslTemplateLayout(new EqslFonts()); }
+                validateTemplate(template, templateLayouts, templateImages);
+                templateInstances.put(record.name(), template.getSpec().callsignId());
+            }
+            if (value instanceof com.bi1kbu.qsl.eqsl.mailtemplate.EqslMailTemplate mail) {
+                var spec = mail.getSpec();
+                if (spec == null || spec.callsignId() == null || spec.callsignId().isBlank()
+                    || spec.name() == null || spec.name().isBlank() || spec.name().length() > 128) {
+                    throw invalid("邮件模板缺少必需资料或所属实例: " + record.name());
+                }
+                try { com.bi1kbu.qsl.eqsl.mailtemplate.EqslMailTemplateText.validate(spec.subject(), spec.body()); }
+                catch (ResponseStatusException badText) { throw invalid("邮件模板文字无效: " + record.name()); }
+                eqslInstances.put(record.kind() + "/" + record.name(), spec.callsignId());
+            }
+            if (value instanceof com.bi1kbu.qsl.eqsl.qrz.QrzSettings settings) {
+                var spec = settings.getSpec();
+                if (spec == null || spec.callsignId() == null || spec.callsignId().isBlank() || spec.method() == null) {
+                    throw invalid("QRZ配置缺少所属实例或读取方式: " + record.name());
+                }
+                eqslInstances.put(record.kind() + "/" + record.name(), spec.callsignId());
+            }
+            eqsl.accept(value, path);
+            selfProfiles.accept(value);
             references.addAll(BackupCatalog.collectAttachmentNames(value));
+        }
+        eqsl.finish(instanceIds);
+        selfProfiles.finish();
+        for (var template : templateInstances.entrySet()) {
+            if (!instanceIds.contains(template.getValue())) {
+                throw invalid("电子卡模板所属呼号实例不在备份中: " + template.getKey());
+            }
+        }
+        for (var entry : eqslInstances.entrySet()) {
+            if (!instanceIds.contains(entry.getValue())) { throw invalid("电子卡资料所属实例不在备份中: " + entry.getKey()); }
         }
         var attachmentNames = new HashSet<String>();
         var physicalPaths = new HashSet<String>();
@@ -106,6 +183,23 @@ public final class BackupInventory {
                 throw invalid("多个附件占用同一本地文件路径，请先整理源站附件");
             }
             files.validateArchiveAttachment(attachment, stage);
+            if (attachment.metadataPath() != null) {
+                var source = BackupJson.read(stage.resolve(attachment.metadataPath()), Attachment.class);
+                if (eqsl.attachment(source, attachment)) { references.add(attachment.name()); }
+            }
+            String templateImagePath = templateImages.get(attachment.name());
+            if (templateImagePath != null && attachment.metadataPath() != null) {
+                var source = BackupJson.read(stage.resolve(attachment.metadataPath()), Attachment.class);
+                String permalink = source.getStatus() == null ? null : source.getStatus().getPermalink();
+                String savedPath = null;
+                try { if (permalink != null) { savedPath = URI.create(permalink).getRawPath(); } }
+                catch (IllegalArgumentException malformed) {
+                    throw invalid("电子卡底图附件访问地址无效: " + attachment.name());
+                }
+                if (!templateImagePath.equals(savedPath)) {
+                    throw invalid("电子卡底图保存路径与附件不一致: " + attachment.name());
+                }
+            }
         }
         if (!references.equals(attachmentNames)) { throw invalid("附件清单未完整对应业务的当前和历史引用"); }
         try (var actual = Files.walk(stage)) {
@@ -116,6 +210,65 @@ public final class BackupInventory {
             if (!paths.equals(present)) { throw invalid("备份包含未列入清单的文件或缺少必要文件"); }
         }
         return manifest;
+    }
+
+    private static void validateTemplate(EqslTemplate template, EqslTemplateLayout layouts,
+                                         Map<String, String> imagePaths) {
+        String id = template.getMetadata().getName();
+        var spec = template.getSpec();
+        if (spec == null || spec.callsignId() == null || spec.callsignId().isBlank()
+            || spec.name() == null || spec.name().isBlank()) {
+            throw invalid("电子卡模板缺少必需资料或所属呼号实例: " + id);
+        }
+        try { layouts.validate(spec.layout()); }
+        catch (ResponseStatusException invalidLayout) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "电子卡模板布局无效: " + id + " (" + invalidLayout.getReason() + ")", invalidLayout);
+        }
+        if (template.getImage() == null || template.getRetainedImages() == null
+            || template.getRetainedImages().stream().anyMatch(java.util.Objects::isNull)) {
+            throw invalid("电子卡模板缺少底图或历史图片引用无效: " + id);
+        }
+        for (var image : template.imagesForRetention()) {
+            String attachmentName = name(image.attachmentName());
+            String path = image.path();
+            try {
+                if (path == null || !path.startsWith("/") || path.startsWith("//") || path.length() < 2
+                    || !path.equals(URI.create(path).getRawPath())) {
+                    throw invalid("电子卡模板图片路径无效: " + id);
+                }
+            } catch (IllegalArgumentException malformed) {
+                throw invalid("电子卡模板图片路径无效: " + id);
+            }
+            String previous = imagePaths.putIfAbsent(attachmentName, path);
+            if (previous != null && !previous.equals(path)) {
+                throw invalid("同一电子卡底图附件存在不同保存路径: " + attachmentName);
+            }
+        }
+    }
+
+    private static void validateTemplateIntegers(Path path) throws IOException {
+        // Backup uses Jackson 2, which does not apply the API's Jackson 3 IntegerInput annotation.
+        // Inspect original tokens so fractional/string dimensions cannot be silently coerced.
+        JsonNode layout = BackupJson.read(path, JsonNode.class).path("spec").path("layout");
+        validateLayoutIntegers(layout);
+    }
+
+    static void validateLayoutIntegers(JsonNode layout) {
+        if (layout.isMissingNode() || layout.isNull()) { return; }
+        requireTemplateInteger(layout.path("width"));
+        requireTemplateInteger(layout.path("height"));
+        for (JsonNode element : layout.path("elements")) {
+            for (String field : List.of("x", "y", "width", "height")) {
+                requireTemplateInteger(element.path(field));
+            }
+        }
+    }
+
+    private static void requireTemplateInteger(JsonNode value) {
+        if (!value.isIntegralNumber() || !value.canConvertToLong()) {
+            throw invalid("电子卡模板画布尺寸、文本框位置和尺寸必须使用 JSON 整数");
+        }
     }
 
     public Extension read(Path stage, BackupManifest.RecordFile record) throws IOException {

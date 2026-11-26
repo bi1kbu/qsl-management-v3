@@ -98,7 +98,7 @@ class ReferenceEndpointTest {
     void exactLookupRoutePrecedesIdRouteAndPassesSubjectParameter() {
         var at = Instant.parse("2026-10-20T00:00:00Z");
         var view = new ReferenceModels.ProfileView("profile-id", 3L, "BI1ABC", null, null,
-            false, List.of(), List.of(), null, "operator", at, "operator", at, false);
+            false, List.of(), List.of(), null, "operator", at, "operator", at, false, false, true, false);
         when(profiles.lookup(actor, "bi1abc")).thenReturn(Mono.just(view));
         http.get().uri("/shared-profiles/lookup?subject=bi1abc").exchange()
             .expectStatus().isOk().expectHeader().valueEquals("Cache-Control", "no-store")

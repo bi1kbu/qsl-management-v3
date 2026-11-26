@@ -239,7 +239,7 @@ class CardServiceTest {
             else { service.create(alice, INSTANCE, request()).block(); }
         }).isInstanceOfSatisfying(CardCreationConflict.class, error -> {
             assertThat(error.reasonCode()).isEqualTo(CardCreationConflict.Reason.QSO_UNAVAILABLE);
-            assertThat(error.getReason()).contains("暂不发卡");
+            assertThat(error.getReason()).contains("暂不发纸质卡");
         });
 
         assertThat(cards).isEmpty();

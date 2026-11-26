@@ -9,8 +9,15 @@ const resources: Record<string, string> = {
   ReceivedItem: '收到实物',
   CardBuildTask: '批量建卡任务',
   CardDesign: '卡款',
+  EqslTemplate: '电子卡模板',
+  EqslMailTemplate: '邮件文字模板',
+  QrzSettings: 'QRZ邮箱查询设置',
+  EqslCard: '电子卡',
+  EqslSendTask: '电子卡发卡任务',
+  EqslSendAttempt: '电子卡发送记录',
   CardDesignOrder: '卡款顺序',
   CallsignInstance: '呼号实例',
+  ApplicationSiteSettings: '站点设置',
   CallsignGrant: '共享授权',
   Activity: '活动',
   Parcel: '包裹',
@@ -22,6 +29,10 @@ export function auditResourceText(value: string) {
 }
 
 export function auditFieldText(resource: string, field: string): string {
+  if (resource === 'CallsignInstance' && field === 'gridMapEnabled')
+    return '公开实例地图（gridMapEnabled）'
+  if (resource === 'ApplicationSiteSettings' && field === 'gridMapShowCallsigns')
+    return '全站地图显示对方呼号（gridMapShowCallsigns）'
   if (resource === 'ReceivedItem' && field === 'fields.source') return '收到来源（fields.source）'
   const usage =
     resource === 'CardDesign'
@@ -36,6 +47,8 @@ export function auditValueText(value: string | null) {
 }
 
 export function auditActionText(resource: string, action: string): string {
+  if (resource === 'SharedProfile' && action === 'SOFT_DELETE_CLAIMED')
+    return '软删除已认领档案（SOFT_DELETE_CLAIMED）'
   if (resource === 'Qso' && action === 'ALLOW_CARD') return '恢复发卡资格（ALLOW_CARD）'
   if (resource === 'Card' && action === 'RECORD_HANDOVER')
     return '记录或核实面交（RECORD_HANDOVER）'

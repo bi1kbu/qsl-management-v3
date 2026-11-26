@@ -13,6 +13,7 @@ import com.bi1kbu.qsl.card.Card;
 import com.bi1kbu.qsl.card.CardDesign;
 import com.bi1kbu.qsl.card.CardImage;
 import com.bi1kbu.qsl.cardbuild.CardBuildTask;
+import com.bi1kbu.qsl.eqsl.template.EqslTemplate;
 import com.bi1kbu.qsl.importlog.ImportBatch;
 import com.bi1kbu.qsl.received.ReceivedImage;
 import com.bi1kbu.qsl.received.ReceivedItem;
@@ -27,8 +28,8 @@ class BackupCatalogTest {
 
     @Test
     void kindsAreUniqueAndMatchHaloSchemes() {
-        assertThat(BackupCatalog.types()).hasSize(28).doesNotHaveDuplicates();
-        assertThat(BackupCatalog.businessTypes()).hasSize(25).doesNotContain(
+        assertThat(BackupCatalog.types()).hasSize(40).doesNotHaveDuplicates();
+        assertThat(BackupCatalog.businessTypes()).hasSize(37).contains(EqslTemplate.class).doesNotContain(
             com.bi1kbu.qsl.migration.V2MigrationJob.class, com.bi1kbu.qsl.migration.V2MigrationItem.class,
             com.bi1kbu.qsl.migration.V2MigrationSourceRecord.class);
         for (var type : BackupCatalog.types()) {
@@ -50,6 +51,10 @@ class BackupCatalogTest {
         design.setImage(new CardImage("current", "/a"));
         design.setRetainedImages(List.of(new CardImage("old", "/b"), new CardImage("current", "/a")));
         assertThat(BackupCatalog.collectAttachmentNames(design)).containsExactlyInAnyOrder("current", "old");
+        var template = new EqslTemplate();
+        template.setImage(new CardImage("current", "/a"));
+        template.setRetainedImages(List.of(new CardImage("old", "/b"), new CardImage("current", "/a")));
+        assertThat(BackupCatalog.collectAttachmentNames(template)).containsExactlyInAnyOrder("current", "old");
         var card = new Card();
         card.setImage(new CardImage("card", "/c"));
         assertThat(BackupCatalog.collectAttachmentNames(card)).containsExactly("card");

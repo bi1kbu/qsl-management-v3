@@ -45,6 +45,8 @@ import run.halo.app.extension.ReactiveExtensionClient;
 public class CardService {
     private static final Sort CARD_ORDER = Sort.by(Sort.Order.desc("metadata.creationTimestamp"),
         Sort.Order.asc("metadata.name"));
+    private static final Sort RECORD_ORDER = Sort.by(Sort.Order.desc("recordCreatedAt"),
+        Sort.Order.asc("metadata.name"));
     private final ReactiveExtensionClient client;
     private final CallsignService callsigns;
     private final StockService stock;
@@ -555,7 +557,7 @@ public class CardService {
                 }
                 if (qso.getCardSuppressed()) {
                     return Mono.error(creationConflict(CardCreationConflict.Reason.QSO_UNAVAILABLE,
-                        "此通联暂不发卡，须由P03管理人员明确恢复后才能建卡"));
+                        "此通联暂不发纸质卡，须由P03管理人员明确恢复后才能建纸质卡"));
                 }
                 if (qso.getDeleted() || qso.getPendingAudit() != null || qso.getPendingReference() != null) {
                     return Mono.error(creationConflict(CardCreationConflict.Reason.QSO_UNAVAILABLE,
@@ -640,6 +642,43 @@ public class CardService {
 
     public Mono<CardModels.Cards> list(Actor actor, String callsignId, CardQuery query) {
         return listing(actor, callsignId, query, false);
+    }
+
+    /** Leading business-time window for merging independent card sources; total is the full indexed count. */
+    public Mono<CardModels.Cards> recordWindow(Actor actor, String callsignId, CardQuery query, int limit) {
+        if (limit < 1 || query.delivery() != null) {
+            return Mono.error(new IllegalArgumentException("卡片窗口须有正数大小且不含动态寄送筛选"));
+        }
+        int batchSize = Math.min(limit, 1000);
+        var options = query.options(callsignId, false, false);
+        return operations.run(() -> callsigns.requireCardAccessible(actor, callsignId).then(Mono.defer(() ->
+            client.listBy(Card.class, options, PageRequestImpl.of(1, batchSize, RECORD_ORDER))
+                .flatMap(first -> parcels.deliveries(callsignId).flatMap(deliveries -> {
+                    int batches = (int) ((Math.min((long) limit, first.getTotal()) + batchSize - 1) / batchSize);
+                    // Halo caps page size at 1000. Keep the same size on later pages so offsets remain correct.
+                    return Flux.concat(Flux.fromIterable(first.getItems()), Flux.range(2, Math.max(0, batches - 1))
+                            .concatMap(page -> client.listBy(Card.class, options, PageRequestImpl.of(page, batchSize, RECORD_ORDER))
+                                .flatMapMany(result -> Flux.fromIterable(result.getItems()))))
+                        .take(limit).filter(card -> callsignId.equals(card.getSpec().callsignId()))
+                        .map(card -> CardModels.CardListItem.from(card, cardDelivery(card, deliveries)))
+                        .collectList().map(items -> new CardModels.Cards(items, 1, limit, first.getTotal()));
+                })).onErrorMap(CardService::unavailableCardList))));
+    }
+
+    /** Read projection used by the combined paper/electronic list; physical delivery rules stay here. */
+    public Mono<List<CardModels.CardListItem>> recordProjection(Actor actor, String callsignId, CardQuery query,
+                                                               boolean deleted, boolean pendingOnly) {
+        return operations.run(() -> (deleted ? requireDeletedCardAccess(actor, callsignId)
+            : callsigns.requireCardAccessible(actor, callsignId)).flatMap(instance ->
+            callsigns.cardPermissions(actor, instance).flatMap(permissions -> {
+                Boolean deletedFilter = pendingOnly && permissions.viewDeletedCards() ? null : deleted;
+                return parcels.deliveries(callsignId).flatMap(deliveries ->
+                    client.listAll(Card.class, query.options(callsignId, deletedFilter, pendingOnly), CARD_ORDER)
+                        .filter(card -> callsignId.equals(card.getSpec().callsignId()))
+                        .map(card -> CardModels.CardListItem.from(card, cardDelivery(card, deliveries)))
+                        .filter(card -> query.delivery() == null || card.delivery() == query.delivery())
+                        .collectList().onErrorMap(CardService::unavailableCardList));
+            })));
     }
 
     public Mono<CardModels.Cards> deleted(Actor actor, String callsignId, int page, int size) {

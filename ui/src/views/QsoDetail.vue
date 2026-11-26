@@ -8,6 +8,7 @@ import AuditObjectPanel from '../components/AuditObjectPanel.vue'
 import QsoIncompleteNotice from '../components/QsoIncompleteNotice.vue'
 import { qsoToForm } from '../qso-form'
 import QsoDetails from '../components/QsoDetails.vue'
+import QsoElectronicCards from '../components/QsoElectronicCards.vue'
 import QsoActions from '../components/QsoActions.vue'
 import QsoSources from '../components/QsoSources.vue'
 import ReferencePendingNotice from '../components/ReferencePendingNotice.vue'
@@ -120,12 +121,22 @@ async function resumeReference() {
           <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
             <VButton
               v-if="instance.permissions.p03Operate && !data.deleted"
+              type="secondary"
+              :disabled="retrying || data.auditPending || data.referencePending || instance.blocked"
+              :route="{
+                name: 'QslEqslSend',
+                query: { callsignId: instance.callsignId, qsoId: data.qsoId },
+              }"
+              >制作并发送电子卡</VButton
+            >
+            <VButton
+              v-if="instance.permissions.p03Operate && !data.deleted"
               :disabled="retrying || data.auditPending || data.cardSuppressed || instance.blocked"
               :route="{
                 name: 'QslCardCreate',
                 query: { ...route.query, callsignId: instance.callsignId, qsoId },
               }"
-              >为此通联创建 QSL 卡片</VButton
+              >为此通联创建纸质 QSL 卡片</VButton
             >
             <VButton
               v-if="instance.permissions.p02Operate && !data.deleted"
@@ -149,6 +160,11 @@ async function resumeReference() {
           @refresh="load"
         />
       </VCard>
+      <QsoElectronicCards
+        :instance="instance"
+        :qso-id="data.qsoId"
+        @access-denied="emit('access-denied', $event)"
+      />
       <QsoSources
         :callsign-id="instance.callsignId"
         :qso-id="qsoId"

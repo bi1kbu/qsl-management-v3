@@ -14,6 +14,8 @@ public class CallsignInstance extends AbstractExtension {
     private String creationDigest;
     @Schema(nullable = true)
     private Boolean createdBySuperuser;
+    @Schema(nullable = true)
+    private Boolean gridMapEnabled;
     private AuditEvent pendingAudit;
     @Schema(nullable = true)
     private Long receivedSequenceFloor;
@@ -28,6 +30,8 @@ public class CallsignInstance extends AbstractExtension {
     public void setCreationDigest(String creationDigest) { this.creationDigest = creationDigest; }
     public Boolean getCreatedBySuperuser() { return createdBySuperuser; }
     public void setCreatedBySuperuser(Boolean value) { createdBySuperuser = value; }
+    public Boolean getGridMapEnabled() { return gridMapEnabled; }
+    public void setGridMapEnabled(Boolean value) { gridMapEnabled = value; }
     public AuditEvent getPendingAudit() { return pendingAudit; }
     public void setPendingAudit(AuditEvent pendingAudit) { this.pendingAudit = pendingAudit; }
 

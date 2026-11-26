@@ -102,7 +102,7 @@ public class PublicQsoQueryService {
 
     private static String reason(Qso qso, String ref, boolean occupied, boolean reserved) {
         if (qso.getPendingAudit() != null || qso.getPendingReference() != null) { return "此通联资料正在核对，暂不可申请"; }
-        if (qso.getCardSuppressed()) { return "此通联暂不发卡，不接受申请"; }
+        if (qso.getCardSuppressed()) { return "此通联暂不发纸质卡，不接受纸质卡申请"; }
         if (ref == null) { return "此通联业务修订待核对，暂不可申请"; }
         String station = qso.getSpec().fields().stationCallsign();
         if (station == null || station.isBlank()) { return "此通联缺少我方完整呼号，暂不可申请"; }

@@ -1,0 +1,240 @@
+package com.bi1kbu.qsl.reference;
+
+import static run.halo.app.extension.index.query.Queries.equal;
+
+import com.bi1kbu.qsl.api.InputText;
+import com.bi1kbu.qsl.api.RequestIdentity;
+import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.qso.CallsignSubject;
+import com.bi1kbu.qsl.security.AccessControl;
+import com.bi1kbu.qsl.security.SelfProfileAccounts;
+import com.bi1kbu.qsl.security.SelfProfileAccounts.Account;
+import java.time.Instant;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+import run.halo.app.extension.ListOptions;
+import run.halo.app.extension.PageRequestImpl;
+import run.halo.app.extension.ReactiveExtensionClient;
+
+@Component
+public class ProfileClaimService {
+    private final ReactiveExtensionClient client;
+    private final ReferenceOperations operations;
+    private final SelfProfileAccounts accounts;
+    private final AccessControl access;
+    private final ReferenceAudit profileAudit;
+    private final SharedProfileService profiles;
+    private final SelfProfileSettingsService settings;
+    private final ProfileClaimLifecycle lifecycle;
+    public ProfileClaimService(ReactiveExtensionClient client, ReferenceOperations operations, SelfProfileAccounts accounts,
+                               AccessControl access, ReferenceAudit profileAudit,
+                               SharedProfileService profiles, SelfProfileSettingsService settings, ProfileClaimLifecycle lifecycle) {
+        this.client = client; this.operations = operations; this.accounts = accounts; this.access = access;
+        this.profileAudit = profileAudit; this.profiles = profiles; this.settings = settings;
+        this.lifecycle = lifecycle;
+    }
+
+    public Mono<SelfProfileModels.ClaimView> apply(Account account, SelfProfileModels.Apply input) {
+        return operations.run(() -> accounts.require(account).then(Mono.defer(() -> {
+            if (input == null) { throw InputText.invalid("须填写认领申请"); }
+            String subject = CallsignSubject.resolve(input.subject(), input.subject());
+            String reason = InputText.optional(input.reason(), "申请说明", 2000);
+            String id = RequestIdentity.name("profile-claim", account.username() + ":" + account.createdAt(), input.requestId());
+            String digest = RequestIdentity.digest(subject, reason);
+            return client.fetch(ProfileClaim.class, id).flatMap(existing -> {
+                if (!account.equals(existing.getSpec().account()) || !digest.equals(existing.getSpec().requestDigest())) {
+                    throw ReferenceAudit.conflict("此请求编号已用于其他认领申请");
+                }
+                return existing.getPendingAudit() == null || "APPLY".equals(existing.getPendingAudit().action())
+                    ? finish(existing) : Mono.just(existing);
+            }).switchIfEmpty(Mono.defer(() -> settings.requireReviewEmailWithinGate().then(noActiveSubject(subject, null))
+                .then(client.listAll(ProfileClaim.class, ListOptions.builder().andQuery(equal("spec.account.username", account.username()))
+                    .andQuery(equal("spec.subject", subject)).andQuery(equal("state", ProfileClaim.State.PENDING.name())).build(), Sort.unsorted())
+                    .filter(value -> account.equals(value.getSpec().account()) && subject.equals(value.getSpec().subject()) && value.getState() == ProfileClaim.State.PENDING)
+                    .hasElements().flatMap(pending -> pending ? Mono.error(ReferenceAudit.conflict("此呼号已有待审核申请，请查看原申请")) : Mono.empty()))
+                .then(Mono.defer(() -> {
+                    var claim = new ProfileClaim(); claim.setMetadata(RequestIdentity.metadata(id));
+                    claim.setSpec(new ProfileClaim.Spec(account, subject, digest, reason, Instant.now()));
+                    claim.setBusinessRevision(UUID.randomUUID().toString());
+                    claim.setPendingAudit(event(claim, account.username(), "APPLY", "apply", null));
+                    return operations.write(client.create(claim)).flatMap(this::finish);
+                })))).flatMap(this::ownView);
+        })));
+    }
+
+    public Mono<SelfProfileModels.Page<SelfProfileModels.ClaimView>> ownList(Account account, int page, int size) {
+        page(page, size);
+        return operations.run(() -> accounts.require(account).then(client.listBy(ProfileClaim.class,
+                ListOptions.builder().andQuery(equal("spec.account.username", account.username()))
+                    .andQuery(equal("spec.account.createdAt", account.createdAt().toString())).build(), PageRequestImpl.of(page, size, order())))
+            .flatMap(result -> Flux.fromIterable(result.getItems()).filter(value -> account.equals(value.getSpec().account()))
+                .concatMap(this::ownView).collectList().map(items -> new SelfProfileModels.Page<>(items, page, size, result.getTotal()))));
+    }
+    public Mono<SelfProfileModels.ClaimView> ownGet(Account account, String id) {
+        return operations.run(() -> ownWithinGate(account, id).flatMap(this::ownView));
+    }
+    public Mono<SelfProfileModels.ClaimView> ownRetryAudit(Account account, String id) {
+        return operations.run(() -> ownWithinGate(account, id).flatMap(claim -> {
+            if (claim.getPendingAudit() != null && !"APPLY".equals(claim.getPendingAudit().action())) {
+                throw ReferenceAudit.conflict("审核结果审计待补，请联系审核管理员");
+            }
+            return finish(claim);
+        }).flatMap(this::ownView));
+    }
+
+    public Mono<SelfProfileModels.Page<SelfProfileModels.ReviewView>> reviews(Account account, String state, int page, int size) {
+        page(page, size);
+        var options = ListOptions.builder();
+        if (state != null && !state.isBlank()) {
+            try { options.andQuery(equal("state", ProfileClaim.State.valueOf(state).name())); }
+            catch (IllegalArgumentException error) { throw InputText.invalid("认领状态无效"); }
+        }
+        return operations.run(() -> reviewer(account).then(client.listBy(ProfileClaim.class, options.build(), PageRequestImpl.of(page, size, order())))
+            .map(result -> new SelfProfileModels.Page<>(result.getItems().stream().map(ProfileClaimService::reviewView).toList(), page, size, result.getTotal())));
+    }
+    public Mono<SelfProfileModels.ReviewView> reviewGet(Account account, String id) {
+        return operations.run(() -> reviewer(account).then(require(id)).map(ProfileClaimService::reviewView));
+    }
+    public Mono<SelfProfileModels.ReviewView> approve(Account account, String id, SelfProfileModels.Decision input) {
+        return decide(account, id, ProfileClaim.State.APPROVED, input);
+    }
+    public Mono<SelfProfileModels.ReviewView> reject(Account account, String id, SelfProfileModels.Decision input) {
+        return decide(account, id, ProfileClaim.State.REJECTED, input);
+    }
+    public Mono<SelfProfileModels.ReviewView> revoke(Account account, String id, SelfProfileModels.Decision input) {
+        return decide(account, id, ProfileClaim.State.REVOKED, input);
+    }
+    private Mono<SelfProfileModels.ReviewView> decide(Account account, String id, ProfileClaim.State target, SelfProfileModels.Decision input) {
+        return operations.run(() -> reviewer(account).then(require(id)).flatMap(claim -> {
+            if (input == null || input.version() == null || input.version() < 0 || input.businessRevision() == null || input.businessRevision().isBlank()) {
+                throw InputText.invalid("须提供申请版本和业务修订标识");
+            }
+            String reason = target == ProfileClaim.State.APPROVED ? InputText.optional(input.reason(), "审核说明", 2000)
+                : InputText.required(input.reason(), "审核理由", 2000);
+            var command = new ProfileClaim.DecisionReceipt(input.version(), input.businessRevision(), target, reason, account);
+            if (command.equals(claim.getDecisionReceipt())) { return finishDecision(claim); }
+            ReferenceAudit.editable(input.version(), claim.getMetadata().getVersion(), claim.getPendingAudit());
+            if (!input.businessRevision().equals(claim.getBusinessRevision())) { throw ReferenceAudit.conflict("认领申请已改变，请重新读取"); }
+            var expected = target == ProfileClaim.State.REVOKED ? ProfileClaim.State.APPROVED : ProfileClaim.State.PENDING;
+            if (claim.getState() != expected) { throw ReferenceAudit.conflict("此认领状态不允许当前审核操作"); }
+            Mono<ProfileClaim> ready = target == ProfileClaim.State.APPROVED
+                ? accounts.require(claim.getSpec().account()).then(noIncompleteRevocation(claim.getSpec().account()))
+                    .then(noActiveSubject(claim.getSpec().subject(), id))
+                    .then(ensureProfile(claim, account)).map(profile -> { claim.setProfileId(profile.getMetadata().getName()); return claim; })
+                : Mono.just(claim);
+            return ready.flatMap(value -> {
+                String before = value.getState().name(); value.setState(target); value.setReviewedBy(account.username());
+                value.setReviewedAt(Instant.now()); value.setReviewReason(reason); value.setDecisionReceipt(command);
+                value.setBusinessRevision(UUID.randomUUID().toString());
+                value.setPendingAudit(event(value, account.username(), target == ProfileClaim.State.APPROVED ? "APPROVE"
+                    : target == ProfileClaim.State.REJECTED ? "REJECT" : "REVOKE", value.getBusinessRevision(), before));
+                return operations.write(client.update(value)).flatMap(this::finishDecision);
+            });
+        }).map(ProfileClaimService::reviewView));
+    }
+    public Mono<SelfProfileModels.ReviewView> retryReviewAudit(Account account, String id) {
+        return operations.run(() -> reviewer(account).then(require(id)).flatMap(this::finishDecision).map(ProfileClaimService::reviewView));
+    }
+
+    /** Used by invitation eligibility. Caller must not already hold ReferenceOperations. */
+    public Mono<Boolean> hasApproved(Account account) { return operations.run(() -> hasApprovedWithinGate(account)); }
+    /** Invitation and self-service callers that already hold ReferenceOperations use this boundary. */
+    public Mono<Boolean> hasApprovedWithinGate(Account account) {
+        return accounts.require(account).thenMany(approvedProfiles(account)).hasElements();
+    }
+    private Flux<SharedProfile> approvedProfiles(Account account) {
+        return client.listAll(ProfileClaim.class, ListOptions.builder()
+                .andQuery(equal("spec.account.username", account.username())).andQuery(equal("state", ProfileClaim.State.APPROVED.name())).build(), Sort.unsorted())
+            .filter(value -> account.equals(value.getSpec().account()) && approved(value))
+            .concatMap(this::availableProfile);
+    }
+    /** Caller holds the shared reference gate; the claim is the only grant for a normal account. */
+    Mono<SharedProfile> requireProfileWithinGate(Account account, String claimId) {
+        return ownWithinGate(account, claimId).filter(ProfileClaimService::approved)
+            .switchIfEmpty(Mono.error(forbidden())).flatMap(this::availableProfile).switchIfEmpty(Mono.error(forbidden()));
+    }
+    private Mono<ProfileClaim> ownWithinGate(Account account, String id) {
+        return accounts.require(account).then(require(id)).filter(value -> account.equals(value.getSpec().account()))
+            .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "不存在本人的认领申请")));
+    }
+    private Mono<ProfileClaim> require(String id) {
+        return client.fetch(ProfileClaim.class, id).switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "不存在此认领申请")));
+    }
+    private Mono<Void> reviewer(Account account) {
+        return accounts.require(account).then(access.actorFor(account.username())).flatMap(actor -> actor.callsignAdmin() || actor.superuser() ? Mono.empty()
+            : Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "只有呼号管理员或超级管理员可以审核认领")));
+    }
+    private Mono<Void> noActiveSubject(String subject, String exceptId) {
+        return client.listAll(ProfileClaim.class, ListOptions.builder().andQuery(equal("activeSubject", subject)).build(), Sort.unsorted())
+            .filter(value -> value.getState() == ProfileClaim.State.APPROVED && subject.equals(value.getSpec().subject())
+                && !Objects.equals(exceptId, value.getMetadata().getName())).hasElements()
+            .flatMap(exists -> exists ? Mono.error(ReferenceAudit.conflict("此呼号已有有效认领，请联系管理员核实")) : Mono.empty());
+    }
+    private Mono<Void> noIncompleteRevocation(Account account) {
+        return client.listAll(ProfileClaim.class, ListOptions.builder()
+                .andQuery(equal("spec.account.username", account.username()))
+                .andQuery(equal("spec.account.createdAt", account.createdAt().toString()))
+                .andQuery(equal("state", ProfileClaim.State.REVOKED.name())).build(), Sort.unsorted())
+            .filter(value -> account.equals(value.getSpec().account()) && value.getState() == ProfileClaim.State.REVOKED
+                && value.getPendingAudit() != null).hasElements()
+            .flatMap(pending -> pending ? Mono.error(ReferenceAudit.conflict("此账号有尚未完成的认领撤销，请先补完原撤销及审计后再批准新认领")) : Mono.empty());
+    }
+    private Mono<SharedProfile> ensureProfile(ProfileClaim claim, Account reviewer) {
+        String id = "profile-" + UUID.nameUUIDFromBytes(("claim:" + claim.getMetadata().getName()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String command = "claim-create:" + claim.getMetadata().getName();
+        return profiles.bySubject(claim.getSpec().subject()).flatMap(profile -> {
+            if (profile.getSpec().deleted()) { throw ReferenceAudit.conflict("同主体档案已软删除，请先由后台人工恢复原档案"); }
+            if (profile.getPendingAudit() != null && !(id.equals(profile.getMetadata().getName())
+                && (id + ":" + command).equals(profile.getPendingAudit().id()))) {
+                throw ReferenceAudit.conflict("共享档案审计待补，请先在后台补记原档案");
+            }
+            return profileAudit.finish(profile);
+        }).switchIfEmpty(Mono.defer(() -> {
+            Instant now = Instant.now(); var profile = profiles.newProfile(claim.getSpec().subject(), id, reviewer.username(), now);
+            profile.setCreationDigest(RequestIdentity.digest("claim", claim.getMetadata().getName()));
+            return profiles.save(profile, null, reviewer.username(), now, "CREATE", command);
+        }));
+    }
+    private Mono<SharedProfile> availableProfile(ProfileClaim claim) {
+        if (claim.getProfileId() == null) { return Mono.empty(); }
+        return client.fetch(SharedProfile.class, claim.getProfileId())
+            .filter(profile -> !profile.getSpec().deleted() && profile.getSpec().subject().equals(claim.getSpec().subject()));
+    }
+    private Mono<ProfileClaim> finish(ProfileClaim claim) { return lifecycle.finishAudit(claim); }
+    private Mono<ProfileClaim> finishDecision(ProfileClaim claim) {
+        if (claim.getState() == ProfileClaim.State.APPROVED && claim.getPendingAudit() != null) {
+            // Replaying an earlier approval must not restore invitation eligibility while a later
+            // revocation still has unprocessed invitations or pending audit.
+            return noIncompleteRevocation(claim.getSpec().account()).then(Mono.defer(() -> finish(claim)));
+        }
+        return claim.getState() == ProfileClaim.State.REVOKED ? lifecycle.finishRevoked(claim) : finish(claim);
+    }
+    private Mono<SelfProfileModels.ClaimView> ownView(ProfileClaim claim) {
+        return Mono.zip(settings.publicWithinGate(), approved(claim) ? availableProfile(claim).hasElement() : Mono.just(false))
+            .map(pair -> new SelfProfileModels.ClaimView(claim.getMetadata().getName(), claim.getSpec().subject(), claim.getState(),
+                claim.getMetadata().getVersion(), claim.getBusinessRevision(), claim.getSpec().reason(), claim.getSpec().createdAt(),
+                claim.getReviewedAt(), claim.getReviewReason(), claim.getPendingAudit() != null, pair.getT2(), pair.getT1().reviewEmail(),
+                "呼号认领 " + claim.getSpec().subject() + " [" + claim.getMetadata().getName() + "]"));
+    }
+    private static boolean approved(ProfileClaim claim) { return claim.getState() == ProfileClaim.State.APPROVED && claim.getPendingAudit() == null; }
+    private static SelfProfileModels.ReviewView reviewView(ProfileClaim claim) {
+        return new SelfProfileModels.ReviewView(claim.getMetadata().getName(), claim.getSpec().subject(), claim.getState(),
+            claim.getMetadata().getVersion(), claim.getBusinessRevision(), claim.getSpec().account().username(), claim.getSpec().account().createdAt(),
+            claim.getSpec().reason(), claim.getSpec().createdAt(), claim.getProfileId(), claim.getReviewedBy(), claim.getReviewedAt(), claim.getReviewReason(), claim.getPendingAudit() != null);
+    }
+    private static AuditEvent event(ProfileClaim claim, String actor, String action, String command, String before) {
+        return new AuditEvent(claim.getMetadata().getName() + ":" + command, Instant.now(), actor, null, "ProfileClaim", claim.getMetadata().getName(), action,
+            List.of(new AuditEvent.Change("state", before, claim.getState().name()), new AuditEvent.Change("subject", null, claim.getSpec().subject()),
+                new AuditEvent.Change("reviewReason", null, claim.getReviewReason())));
+    }
+    private static Sort order() { return Sort.by(Sort.Order.desc("metadata.creationTimestamp"), Sort.Order.asc("metadata.name")); }
+    private static void page(int page, int size) { if (page < 1 || size < 1 || size > 100) { throw InputText.invalid("页码须大于0，每页最多100项"); } }
+    private static ResponseStatusException forbidden() { return new ResponseStatusException(HttpStatus.FORBIDDEN, "此认领尚未生效或档案不可用，无权维护联系资料"); }
+}

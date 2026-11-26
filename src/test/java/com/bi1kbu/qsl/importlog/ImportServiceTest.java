@@ -372,9 +372,11 @@ class ImportServiceTest {
 
     @Test
     void firstConfirmationLocksConfirmingAccountIdentity() throws Exception {
-        ImportBatch batch = draftBatch(BATCH_ID, SAMPLE_ADI);
+        byte[] frequencyOnly = ("<CALL:3>ABC<QSO_DATE:8:D>20261023"
+            + "<TIME_ON:4:T>0917<MODE:3:E>FT8<FREQ:5>438.5<EOR>").getBytes(StandardCharsets.US_ASCII);
+        ImportBatch batch = draftBatch(BATCH_ID, frequencyOnly);
         batches.put(BATCH_ID, batch);
-        when(originals.read(batch.getSpec().attachmentName())).thenReturn(Mono.just(SAMPLE_ADI));
+        when(originals.read(batch.getSpec().attachmentName())).thenReturn(Mono.just(frequencyOnly));
         doAnswer(invocation -> {
             Function<Activity, Mono<ImportModels.Batch>> action = invocation.getArgument(3);
             return action.apply(null);
@@ -405,6 +407,12 @@ class ImportServiceTest {
         assertThat(batch.getRunnerIdentity()).isEqualTo(ACCOUNT_CREATED);
         assertThat(batch.getConfirmedAt()).isNotNull();
         assertThat(completed.await(3, TimeUnit.SECONDS)).isTrue();
+        assertThat(entries.values()).singleElement().satisfies(entry -> {
+            assertThat(entry.getSpec().mapping().valid()).isTrue();
+            assertThat(entry.getSpec().mapping().fields().band()).isEqualTo("70cm");
+            assertThat(entry.getSpec().mapping().sourceFields()).extracting(field -> field.name())
+                .doesNotContain("BAND");
+        });
     }
 
     private ImportBatch pausedBatch() {

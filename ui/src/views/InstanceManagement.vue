@@ -118,7 +118,7 @@ async function createInstance() {
   saveError.value = ''
   createdId.value = ''
   try {
-    const input = { callsign: callsign.value.trim() }
+    const input = { callsign: callsign.value.trim().toUpperCase() }
     const created = await api.createInstance({ ...input, requestId: submission.forBody(input) })
     callsign.value = ''
     submission.reset()
@@ -231,6 +231,7 @@ function createdAt(value: string) {
                 v-model="callsign"
                 type="text"
                 label="主呼号 *"
+                input-class="qsl-uppercase"
                 outer-class="!qsl-m-0 !qsl-py-0"
                 required
                 maxlength="64"
@@ -248,7 +249,7 @@ function createdAt(value: string) {
             >
           </form>
           <p class="qsl-mt-2 qsl-text-xs qsl-text-gray-500">
-            当前账号成为所有者。相同呼号可以创建独立实例；创建时同时建立唯一默认活动。
+            当前账号成为所有者。主呼号全站唯一，创建实例时同时建立默认活动。
           </p>
         </VCard>
         <VCard v-if="data.canManageSiteGovernance" title="全部实例" :body-class="['!qsl-p-0']">

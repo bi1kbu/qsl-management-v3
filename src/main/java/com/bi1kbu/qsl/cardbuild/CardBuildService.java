@@ -392,7 +392,7 @@ public class CardBuildService {
             return Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND,
                 "所选 QSO 不属于当前实例"));
         }
-        if (qso.getCardSuppressed()) { return Mono.just(new CardBuildPlanning.Candidate(hint, "此通联暂不发卡")); }
+        if (qso.getCardSuppressed()) { return Mono.just(new CardBuildPlanning.Candidate(hint, "此通联暂不发纸质卡")); }
         if (qso.getDeleted()) { return Mono.just(new CardBuildPlanning.Candidate(hint, "通联已软删除")); }
         if (qso.getPendingAudit() != null || qso.getPendingReference() != null) {
             return Mono.just(new CardBuildPlanning.Candidate(hint, "通联有待完成操作"));

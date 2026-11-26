@@ -173,7 +173,7 @@ class PublicQsoQueryServiceTest {
             assertThat(item.ref()).isEqualTo(PublicReferences.qso(SCOPE, "PRIVATE_QSO_1", "PRIVATE_REVISION"));
             assertThat(item.fields()).isEqualTo(PublicQsoFields.from(pageItems.getFirst().getSpec().fields()));
             assertThat(item.canApply()).isFalse();
-            assertThat(item.reason()).isEqualTo("此通联暂不发卡，不接受申请");
+            assertThat(item.reason()).isEqualTo("此通联暂不发纸质卡，不接受纸质卡申请");
         });
         assertThat(JSON.writeValueAsString(result)).doesNotContain("PRIVATE_", "cardSuppressed");
     }

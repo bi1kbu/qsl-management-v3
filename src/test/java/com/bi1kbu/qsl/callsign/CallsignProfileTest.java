@@ -41,7 +41,7 @@ class CallsignProfileTest {
 
     @ParameterizedTest
     @NullAndEmptySource
-    @ValueSource(strings = {" ", "BI1KBU/P", "BI1KBU/MM", "/BI1KBU"})
+    @ValueSource(strings = {" ", "BI1KBU/P", "BI1KBU/MM", "/BI1KBU", "all", " ALL "})
     void rejectsMissingMainCallsignOrActivitySuffix(String callsign) {
         invalid(() -> CallsignProfile.mainCallsign(callsign));
     }
@@ -50,6 +50,13 @@ class CallsignProfileTest {
     void boundsMainCallsignLengthWithoutAddingUnconfirmedCountryRules() {
         assertThat(CallsignProfile.mainCallsign("A".repeat(64))).hasSize(64);
         invalid(() -> CallsignProfile.mainCallsign("A".repeat(65)));
+    }
+
+    @Test
+    void comparisonKeyNormalizesOnlyWhitespaceAndCaseWithoutRevalidatingStoredData() {
+        assertThat(CallsignProfile.mainCallsignKey(" bi1kbu ")).isEqualTo("BI1KBU");
+        assertThat(CallsignProfile.mainCallsignKey(" all ")).isEqualTo("ALL");
+        assertThat(CallsignProfile.mainCallsign(" bi1kbu ")).isEqualTo("BI1KBU");
     }
 
     @ParameterizedTest

@@ -1,0 +1,36 @@
+{
+  "date": "2026-11-25",
+  "phase": "candidate",
+  "command": ".\\gradlew.bat build --console=plain --offline",
+  "log": "build/fut10-rc48-build-r8.log",
+  "result": "BUILD SUCCESSFUL",
+  "java": {
+    "tests": 4116,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 8,
+    "passed": 4108
+  },
+  "ui": {
+    "filesPassed": 65,
+    "testsPassed": 469
+  },
+  "artifact": {
+    "version": "3.0.0-rc.48",
+    "sha256": "1fdac2f186de7e69aabd2a468be06b238011ca86092fd21185bb1d96dc4c3074",
+    "installedSha256": "1fdac2f186de7e69aabd2a468be06b238011ca86092fd21185bb1d96dc4c3074",
+    "identicalEntryContents": true,
+    "entryCount": 1900,
+    "ordinaryPackageHasNoProbeEndpoints": true,
+    "invitationAssetVersionExpanded": true
+  },
+  "environment": {
+    "base": "http://127.0.0.1:8098",
+    "halo": "2.27.2",
+    "database": "H2",
+    "newVolume": true,
+    "actualEmailSent": false
+  },
+  "liveChecks": "71 real Halo HTTP checks and 17 independent QSL restore/restart checks passed; browser flow and native full-site invitation invalidation remain incomplete",
+  "browser": "UC entry and empty claim form observed; Computer Use stopped because it could not reliably determine the current URL."
+}

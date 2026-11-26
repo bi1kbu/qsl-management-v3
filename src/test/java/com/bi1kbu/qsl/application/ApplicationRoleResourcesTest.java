@@ -69,10 +69,17 @@ class ApplicationRoleResourcesTest {
     }
 
     @Test
-    void anonymousRolesPermitOnlyReceiptAndExplicitCredentialCheckedApplicationEndpoints() throws Exception {
+    void anonymousRolesPermitOnlyExplicitPublicEndpoints() throws Exception {
         var anonymous = roles().stream().filter(role -> "true".equals(map(map(role, "metadata"), "labels")
             .get("rbac.authorization.halo.run/aggregate-to-anonymous"))).toList();
-        assertThat(anonymous).hasSize(2);
+        assertThat(anonymous).extracting(role -> (String) map(role, "metadata").get("name"))
+            .containsExactlyInAnyOrder("qsl-management-public-receipt", "qsl-management-public-applications",
+                "qsl-management-public-grid-map", "qsl-management-public-registration");
+        var gridMap = role(anonymous, "qsl-management-public-grid-map");
+        assertThat(resourceGrants(gridMap)).containsExactlyInAnyOrder(
+            new Grant("api.qsl.halo.run", "public-grid-map", "get"),
+            new Grant("api.qsl.halo.run", "public-grid-map", "list"));
+        assertThat(rules(gridMap)).allSatisfy(rule -> assertThat(rule.containsKey("nonResourceURLs")).isFalse());
         assertThat(role(anonymous, "qsl-management-public-receipt")).satisfies(role -> {
             assertThat(map(role, "metadata").get("name")).isEqualTo("qsl-management-public-receipt");
             assertThat(resourceGrants(role)).containsExactlyInAnyOrder(

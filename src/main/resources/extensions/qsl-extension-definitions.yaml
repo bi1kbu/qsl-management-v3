@@ -7,3 +7,13 @@ spec:
   extensionPointName: additional-webfilter
   displayName: QSL 业务存储写入保护
   description: 业务对象只能通过受控接口写入，超级管理员也不能绕过业务约束。
+---
+apiVersion: plugin.halo.run/v1alpha1
+kind: ExtensionDefinition
+metadata:
+  name: qsl-management-invitation-user-creating
+spec:
+  className: com.bi1kbu.qsl.invitation.InvitationUserCreatingHandler
+  extensionPointName: user-pre-creating-handler
+  displayName: 邀请注册创建凭据
+  description: 仅为当前邀请注册命令标记新账号，保留原生普通注册。

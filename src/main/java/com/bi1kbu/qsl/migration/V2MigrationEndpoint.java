@@ -44,6 +44,10 @@ public class V2MigrationEndpoint implements CustomEndpoint {
                 archive.read(actor, request.pathVariable("id"), integer(request.pathVariable("ordinal")))).flatMap(this::json))
             .GET("/v2-migration/{id}", request -> access.currentActor().flatMap(actor ->
                 migrations.detail(actor, request.pathVariable("id"))).flatMap(this::json))
+            .POST("/v2-migration/{id}/draft", request -> access.currentActor().flatMap(actor ->
+                request.bodyToMono(V2MigrationService.DraftInput.class)
+                    .switchIfEmpty(Mono.error(new ServerWebInputException("请核对当前步骤")))
+                    .flatMap(input -> migrations.saveDraft(actor, request.pathVariable("id"), input))).flatMap(this::json))
             .POST("/v2-migration/{id}/confirm", request -> access.currentActor().flatMap(actor ->
                 request.bodyToMono(V2MigrationService.ConfirmInput.class)
                     .switchIfEmpty(Mono.error(new ServerWebInputException("请核对迁移内容")))

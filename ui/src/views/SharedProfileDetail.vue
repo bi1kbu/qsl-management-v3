@@ -53,16 +53,24 @@ async function save() {
 }
 function state() {
   const item = detail.data.value
-  if (!item) return
+  if (!item || detail.busy.value || item.auditPending || (!item.deleted && !item.canDelete)) return
   Dialog.warning({
     title: item.deleted ? '恢复呼号档案？' : '软删除呼号档案？',
-    description: `${item.subject}：${item.deleted ? '恢复后重新进入正常共享档案。已单独删除的候选和地址仍须人工恢复。' : '退出正常档案及候选查询；保留原ID和资料，不修改历史QSO、卡片和寄送快照。'}`,
+    description: `${item.subject}：${item.deleted ? '恢复后重新进入正常共享档案。已单独删除的候选和地址仍须人工恢复；已解除的认领不会自动恢复，须重新申请。' : `退出正常档案及候选查询；保留原ID和资料，不修改历史QSO、卡片和寄送快照。${item.claimed ? '同时解除该呼号的认领绑定；若这是该账号最后一项有效认领，将永久撤销其全部未用邀请码。' : ''}`}`,
     confirmText: item.deleted ? '恢复档案' : '软删除',
     confirmType: item.deleted ? 'primary' : 'danger',
     cancelText: '取消',
     showCancel: true,
-    onConfirm: () =>
-      detail.perform(() => referenceApi.profileState(item.id, item.version, !item.deleted)),
+    onConfirm: () => {
+      if (
+        detail.data.value !== item ||
+        detail.busy.value ||
+        item.auditPending ||
+        (!item.deleted && !item.canDelete)
+      )
+        return
+      return detail.perform(() => referenceApi.profileState(item.id, item.version, !item.deleted))
+    },
   })
 }
 </script>
@@ -87,10 +95,26 @@ function state() {
         ></VAlert
       >
       <template v-if="detail.data.value">
+        <VAlert
+          v-if="detail.data.value.deleted && detail.data.value.auditPending"
+          :closable="false"
+          type="warning"
+          title="软删除办理未完成"
+          description="请由有权管理员继续原操作，完成必要的认领解绑、未用邀请码撤销和审计。恢复档案不会恢复已解除的认领。"
+        >
+          <template v-if="detail.data.value.canRetryAudit" #actions
+            ><VButton
+              :disabled="detail.busy.value"
+              :loading="detail.busy.value"
+              @click="detail.perform(() => referenceApi.retryProfileAudit(id))"
+              >继续软删除办理</VButton
+            ></template
+          >
+        </VAlert>
         <AuditPendingNotice
-          :pending="detail.data.value.auditPending"
+          :pending="detail.data.value.auditPending && !detail.data.value.deleted"
           :retrying="detail.busy.value"
-          :can-retry="!detail.busy.value"
+          :can-retry="detail.data.value.canRetryAudit && !detail.busy.value"
           @retry="detail.perform(() => referenceApi.retryProfileAudit(id))"
         />
         <VCard :title="detail.data.value.subject">
@@ -128,12 +152,16 @@ function state() {
             </fieldset>
           </form>
           <VButton
+            v-if="detail.data.value.deleted || detail.data.value.canDelete"
             :type="detail.data.value.deleted ? 'default' : 'danger'"
             class="qsl-mt-4"
             :disabled="detail.busy.value || detail.data.value.auditPending || dirty"
             @click="state"
             >{{ detail.data.value.deleted ? '人工恢复档案' : '软删除档案' }}</VButton
           >
+          <p v-if="detail.data.value.claimed" class="qsl-mt-3 qsl-text-xs qsl-text-gray-500">
+            已认领档案仅可由超级管理员软删除，并同时解除认领绑定。
+          </p>
         </VCard>
         <ReferenceCandidates
           :profile="detail.data.value"

@@ -36,6 +36,16 @@ export interface BackupPreview {
     currentCreatedAt?: string
     matches: boolean
   }[]
+  profileClaims: {
+    claimId: string
+    subject: string
+    account: {
+      username: string
+      sourceCreatedAt?: string | null
+      currentCreatedAt?: string | null
+      matches: boolean
+    }
+  }[]
   detachAccounts: boolean
 }
 

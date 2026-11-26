@@ -360,6 +360,8 @@ public class BackupService {
             final var detached = job;
             restorer.detachRestoredAccounts(detached, manifest, store.stage(id), () -> requireRunner(detached));
         }
+        final var claimCheck = job;
+        restorer.recheckRestoredProfileClaims(claimCheck, manifest, store.stage(id), () -> requireRunner(claimCheck));
         final var completed = job;
         String action = Boolean.TRUE.equals(completed.getDetachAccounts())
             ? "RESTORE_BACKUP_DETACHED" : "RESTORE_BACKUP";

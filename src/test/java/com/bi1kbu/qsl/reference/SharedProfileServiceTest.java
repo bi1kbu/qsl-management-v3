@@ -44,7 +44,8 @@ class SharedProfileServiceTest {
     private final ReferenceAudit audit = new ReferenceAudit(client, operations, writer);
     private final AccessControl access = mock(AccessControl.class);
     private final EquipmentService equipment = mock(EquipmentService.class);
-    private final SharedProfileService service = new SharedProfileService(client, operations, audit, access, equipment);
+    private final ProfileClaimLifecycle lifecycle = mock(ProfileClaimLifecycle.class);
+    private final SharedProfileService service = new SharedProfileService(client, operations, audit, access, equipment, lifecycle);
     private final Actor alice = new Actor("alice", false, false, true);
     private final Actor bob = new Actor("bob", false, false, true);
     private final Map<String, SharedProfile> records = new HashMap<>();
@@ -53,6 +54,7 @@ class SharedProfileServiceTest {
     @BeforeEach
     void storage() {
         operations.indexesReady();
+        when(lifecycle.claimedProfiles(any())).thenReturn(Mono.just(java.util.Set.of()));
         when(access.actorFor(anyString())).thenAnswer(call -> Mono.just(
             new Actor(call.getArgument(0), false, false, true)));
         when(client.fetch(eq(SharedProfile.class), anyString())).thenAnswer(call ->

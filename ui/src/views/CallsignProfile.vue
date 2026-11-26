@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { Dialog, VAlert, VButton, VCard } from '@halo-dev/components'
 import { computed, nextTick, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { gridMapPath } from '../grid-map-api'
+import GridMapSettingsDialog from '../components/GridMapSettingsDialog.vue'
 import {
   api,
   requestFailure,
@@ -22,6 +25,9 @@ const form = ref(profileToForm(props.instance))
 const baseline = ref(JSON.stringify(form.value))
 const version = ref(props.instance.version)
 const dirty = computed(() => JSON.stringify(form.value) !== baseline.value)
+const mapEditing = ref(false)
+const router = useRouter()
+const mapLink = computed(() => gridMapPath(router.options.history.base, props.instance.callsign))
 const saving = ref(false)
 const reading = ref(false)
 const errors = ref<string[]>([])
@@ -29,8 +35,17 @@ const errorElement = ref<HTMLElement>()
 const success = ref('')
 useUnsavedForm(
   dirty,
-  computed(() => saving.value || reading.value),
+  computed(() => saving.value || reading.value || mapEditing.value),
 )
+
+async function closeMapSettings(refresh: boolean) {
+  mapEditing.value = false
+  if (refresh && !dirty.value) await readSaved()
+}
+
+function openMapSettings() {
+  if (!dirty.value && !saving.value && !reading.value) mapEditing.value = true
+}
 
 function accept(instance: CallsignInstance) {
   form.value = profileToForm(instance)
@@ -61,6 +76,7 @@ async function readSaved() {
 }
 
 function reload() {
+  if (mapEditing.value) return
   if (dirty.value) {
     Dialog.warning({
       title: '重新读取已保存资料？',
@@ -77,6 +93,7 @@ async function save() {
   if (
     saving.value ||
     reading.value ||
+    mapEditing.value ||
     !props.instance.permissions.p01Operate ||
     props.instance.auditPending
   )
@@ -105,7 +122,13 @@ async function save() {
 }
 
 async function retryAudit() {
-  if (saving.value || reading.value || !props.instance.permissions.p01AuditRecovery) return
+  if (
+    saving.value ||
+    reading.value ||
+    mapEditing.value ||
+    !props.instance.permissions.p01AuditRecovery
+  )
+    return
   saving.value = true
   success.value = ''
   try {
@@ -136,7 +159,7 @@ async function retryAudit() {
           </ul></template
         >
         <template #actions
-          ><VButton :loading="reading" :disabled="saving || reading" @click="reload"
+          ><VButton :loading="reading" :disabled="saving || reading || mapEditing" @click="reload"
             >重新读取并核对</VButton
           ></template
         >
@@ -155,13 +178,14 @@ async function retryAudit() {
     <form v-else class="qsl-space-y-4" novalidate @submit.prevent="save">
       <VCard title="呼号资料">
         <fieldset
-          :disabled="saving || reading || instance.auditPending"
+          :disabled="saving || reading || mapEditing || instance.auditPending"
           class="qsl-grid qsl-grid-cols-1 qsl-gap-x-6 qsl-gap-y-4 sm:qsl-grid-cols-2"
         >
           <FormKit
             v-model="form.callsign"
             type="text"
             label="主呼号 *"
+            input-class="qsl-uppercase"
             required
             maxlength="64"
             :delay="0"
@@ -181,7 +205,7 @@ async function retryAudit() {
       </VCard>
       <VCard v-for="section in profileAddressSections" :key="section.id" :title="section.title">
         <fieldset
-          :disabled="saving || reading || instance.auditPending"
+          :disabled="saving || reading || mapEditing || instance.auditPending"
           class="qsl-grid qsl-grid-cols-1 qsl-gap-x-6 qsl-gap-y-4 sm:qsl-grid-cols-2"
         >
           <FormKit
@@ -241,16 +265,46 @@ async function retryAudit() {
         <VButton
           type="secondary"
           :loading="saving"
-          :disabled="saving || reading || !dirty || instance.auditPending"
+          :disabled="saving || reading || mapEditing || !dirty || instance.auditPending"
           @click="save"
           >保存资料</VButton
         >
         <VButton
-          :disabled="saving || reading"
+          :disabled="saving || reading || mapEditing"
           :route="{ name: 'QslCallsignOverview', query: { callsignId: instance.callsignId } }"
           >返回呼号总览</VButton
         >
       </div>
     </form>
+    <VCard title="网格地图">
+      <div class="qsl-space-y-3">
+        <a
+          :href="mapLink"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="qsl-break-all qsl-text-sm qsl-text-blue-600"
+          >{{ mapLink }}</a
+        >
+        <p class="qsl-text-sm qsl-text-gray-600">
+          地图使用本呼号基本资料中的所在网格标记本站。通联统计仅展示四位网格，不公开通信地址及备注。
+        </p>
+        <VButton :disabled="dirty || saving || reading || mapEditing" @click="openMapSettings"
+          >地图设置</VButton
+        >
+        <VButton v-if="dirty" :disabled="saving || reading || mapEditing" @click="reload"
+          >重新读取已保存资料</VButton
+        >
+        <p v-if="dirty" class="qsl-text-sm qsl-text-gray-500">
+          请先保存或放弃基本资料修改，再编辑地图设置。
+        </p>
+      </div>
+    </VCard>
+    <GridMapSettingsDialog
+      v-if="mapEditing"
+      :key="instance.callsignId"
+      :callsign-id="instance.callsignId"
+      @close="closeMapSettings"
+      @access-denied="emit('access-denied', $event)"
+    />
   </div>
 </template>

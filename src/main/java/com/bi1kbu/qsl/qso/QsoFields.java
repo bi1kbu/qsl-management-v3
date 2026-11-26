@@ -20,4 +20,14 @@ public record QsoFields(LocalDate qsoDate, String timeOn, String stationCallsign
         txPwr = txPwr == null ? null : txPwr.stripTrailingZeros();
         rxPwr = rxPwr == null ? null : rxPwr.stripTrailingZeros();
     }
+
+    /** Applies only at new entry and import boundaries, after frequency validation. */
+    public QsoFields withDerivedBands() {
+        String transmit = band == null ? AdifValues.uniqueBandForFrequency(freq) : band;
+        var receive = details == null ? null : details.withDerivedBand();
+        if (java.util.Objects.equals(band, transmit) && receive == details) { return this; }
+        return new QsoFields(qsoDate, timeOn, stationCallsign, call, mode, transmit, freq, myCity,
+            myGridsquare, qth, address, gridsquare, callSubject, myRig, myAntenna, myFeedline, txPwr,
+            rig, antenna, feedline, rxPwr, receive);
+    }
 }

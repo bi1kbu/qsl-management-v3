@@ -1,4 +1,4 @@
-import { computed, nextTick, onScopeDispose, shallowRef, type Ref } from 'vue'
+import { computed, nextTick, onScopeDispose, shallowRef, watch, type Ref } from 'vue'
 import {
   onBeforeRouteLeave,
   onBeforeRouteUpdate,
@@ -12,13 +12,17 @@ interface ScopedDestination {
   fullPath: string
 }
 
-export function useInstanceRouteScope(validatedCallsignId: Ref<string | undefined>) {
+export function useInstanceRouteScope(
+  validatedCallsignId: Ref<string | undefined>,
+  fallbackId?: () => string | undefined,
+) {
   const router = useRouter()
   const candidate = shallowRef<ScopedDestination>()
   const active = shallowRef<ScopedDestination>()
   const failure = shallowRef<string>()
-  let latestNavigation: RouteLocationNormalized | undefined
+  const latestNavigation = shallowRef<RouteLocationNormalized>()
   let historyNavigation: { to: string; from: string } | undefined
+  let restoredHistory: RouteLocationNormalized | undefined
   let applying: ScopedDestination | undefined
   let disposed = false
 
@@ -31,8 +35,17 @@ export function useInstanceRouteScope(validatedCallsignId: Ref<string | undefine
   const stopHistory = router.options.history.listen((to, from) => {
     historyNavigation = { to, from }
   })
+  const destination = (to: RouteLocationNormalized, callsignId: string): ScopedDestination => ({
+    to,
+    callsignId,
+    fullPath: router.resolve({
+      path: to.path,
+      hash: to.hash,
+      query: { ...to.query, callsignId },
+    }).fullPath,
+  })
   const preserveScope = (to: RouteLocationNormalized, from: RouteLocationNormalized) => {
-    latestNavigation = to
+    latestNavigation.value = to
     const job = active.value
     if (job?.to === from && job.fullPath === to.fullPath) return
 
@@ -46,19 +59,12 @@ export function useInstanceRouteScope(validatedCallsignId: Ref<string | undefine
       historyNavigation?.to === to.fullPath && historyNavigation.from === from.fullPath
     candidate.value =
       !restoringHistory &&
-      to.meta.qslInstance === true &&
+      to.meta.qslInstance &&
+      to.meta.qslInstance === from.meta.qslInstance &&
       to.query.callsignId === undefined &&
       sourceId &&
       (job?.to === from || sourceId === validatedCallsignId.value)
-        ? {
-            to,
-            callsignId: sourceId,
-            fullPath: router.resolve({
-              path: to.path,
-              hash: to.hash,
-              query: { ...to.query, callsignId: sourceId },
-            }).fullPath,
-          }
+        ? destination(to, sourceId)
         : undefined
     if (candidate.value?.fullPath === from.fullPath) {
       candidate.value = undefined
@@ -78,7 +84,7 @@ export function useInstanceRouteScope(validatedCallsignId: Ref<string | undefine
         disposed ||
         active.value !== job ||
         router.currentRoute.value !== job.to ||
-        latestNavigation
+        latestNavigation.value
       ) {
         return
       }
@@ -99,9 +105,10 @@ export function useInstanceRouteScope(validatedCallsignId: Ref<string | undefine
 
   const stopAfter = router.afterEach((to, from, navigationFailure) => {
     if (historyNavigation?.to === to.fullPath && historyNavigation.from === from.fullPath) {
+      if (!navigationFailure) restoredHistory = to
       historyNavigation = undefined
     }
-    if (latestNavigation === to) latestNavigation = undefined
+    if (latestNavigation.value === to) latestNavigation.value = undefined
     if (candidate.value?.to === to) {
       if (!navigationFailure) {
         active.value = candidate.value
@@ -114,22 +121,45 @@ export function useInstanceRouteScope(validatedCallsignId: Ref<string | undefine
     if (router.currentRoute.value !== job.to) {
       active.value = undefined
       failure.value = undefined
-    } else if (!latestNavigation && !failure.value && to.fullPath !== job.fullPath) {
+    } else if (!latestNavigation.value && !failure.value && to.fullPath !== job.fullPath) {
       void applyScope(job)
     }
   })
   const stopError = router.onError((error, to) => {
-    if (latestNavigation === to) latestNavigation = undefined
+    if (latestNavigation.value === to) latestNavigation.value = undefined
     if (candidate.value?.to === to) candidate.value = undefined
     if (historyNavigation?.to === to.fullPath) historyNavigation = undefined
     if (
       active.value?.to === router.currentRoute.value &&
       to.fullPath !== active.value.fullPath &&
-      !latestNavigation
+      !latestNavigation.value
     ) {
       failure.value = `页面切换失败：${error.message}`
     }
   })
+
+  watch(
+    [router.currentRoute, () => fallbackId?.(), latestNavigation],
+    ([to, id, navigating]) => {
+      if (
+        !id ||
+        navigating ||
+        !to.meta.qslInstance ||
+        to.query.callsignId !== undefined ||
+        to === restoredHistory ||
+        candidate.value?.to === to ||
+        active.value?.to === to
+      ) {
+        return
+      }
+      // New layouts (including a different permission scope) first load their own candidate list.
+      const job = destination(to, id)
+      failure.value = undefined
+      active.value = job
+      void applyScope(job)
+    },
+    { immediate: true, flush: 'post' },
+  )
 
   async function retry() {
     const job = active.value

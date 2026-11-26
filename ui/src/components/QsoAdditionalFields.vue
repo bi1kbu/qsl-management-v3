@@ -8,6 +8,7 @@ import {
   bandsForFrequency,
   frequencyMatchesBand,
   getQsoFieldOptions,
+  nextDerivedBand,
   type QsoFieldOptions,
 } from '../qso-field-options'
 
@@ -80,6 +81,7 @@ const pendingFrequency = {
   tx: undefined as string | undefined,
   rx: undefined as string | undefined,
 }
+const inferredBand: Partial<Record<'tx' | 'rx', string>> = {}
 
 function chooseByFrequency(side: 'tx' | 'rx', frequency: string) {
   if (!options.value) {
@@ -89,10 +91,12 @@ function chooseByFrequency(side: 'tx' | 'rx', frequency: string) {
   pendingFrequency[side] = undefined
   const matches = bandsForFrequency(frequency, options.value.bands)
   candidates.value[side] = matches.length > 1 ? matches : []
-  if (matches.length === 1) {
-    if (side === 'tx') form.value.band = matches[0]
-    else setDetail('bandRx', matches[0])
-  }
+  const current = side === 'tx' ? form.value.band : detailValue('bandRx')
+  const next = nextDerivedBand(matches, current, inferredBand[side])
+  if (props.disabled || next === undefined || next === current) return
+  inferredBand[side] = next || undefined
+  if (side === 'tx') form.value.band = next
+  else setDetail('bandRx', next)
 }
 
 function applyPendingFrequencies() {
@@ -163,6 +167,7 @@ function selectOptions(key: FieldKey) {
 
 function setCandidate(side: 'tx' | 'rx', value: string) {
   if (props.disabled || !value) return
+  delete inferredBand[side]
   if (side === 'tx') form.value.band = value
   else setDetail('bandRx', value)
   candidates.value[side] = []
@@ -183,10 +188,14 @@ watch(
       candidates.value = { tx: [], rx: [] }
       pendingFrequency.tx = undefined
       pendingFrequency.rx = undefined
+      delete inferredBand.tx
+      delete inferredBand.rx
       return
     }
     const txFrequencyChanged = freq !== previous[1]
     const rxFrequencyChanged = freqRx !== previous[3]
+    if (band !== previous[2] && band !== inferredBand.tx) delete inferredBand.tx
+    if (bandRx !== previous[4] && bandRx !== inferredBand.rx) delete inferredBand.rx
     if (txFrequencyChanged) {
       chooseByFrequency('tx', freq)
     } else if (band !== previous[2]) candidates.value.tx = []

@@ -78,17 +78,21 @@ public class V2MigrationService {
     }
 
     public record PreviewInput(String browserTimeZone, String serverTimeZone) { }
+    public record DraftInput(Long version, V2MigrationReview.Step step, V2MigrationReview.Values values) { }
     public record ConfirmInput(Long version, String callsign, String confirmedQsoStationCallsign,
                                Map<String, V2MigrationTargets.DesignChoice> designs,
                                Map<String, V2ReceivedLinkPlanning.Choice> receivedLinks,
                                boolean confirmSnapshots) { }
-    public record JobView(String id, Long version, V2MigrationJob.State state, String actor,
-                          Instant createdAt, String reason, int completed, int total, String callsignId) { }
-    public record Overview(boolean maintaining, List<JobView> jobs) { }
+    public record JobView(String id, Long version, V2MigrationJob.State state, V2MigrationJob.Stage stage,
+                          String actor, Instant createdAt, String reason, int completed, int total,
+                          String callsignId) { }
+    public record Overview(boolean maintaining, List<JobView> jobs, List<String> timeZoneIds) { }
     public record ReceivedInfo(String number, String call, String receivedDate) { }
     public record CardInfo(String call, String date, String time) { }
     public record Detail(JobView job, V2MigrationPreview.Preview preview,
-                         Map<String, ReceivedInfo> receivedInfo, Map<String, CardInfo> cardInfo) { }
+                         Map<String, ReceivedInfo> receivedInfo, Map<String, CardInfo> cardInfo,
+                         V2MigrationReview.Draft draft,
+                         Map<String, V2StockReconciliation.Result> reviewedStock) { }
 
     /** Must run before normal business workers; an unfinished confirmed task never opens the gate. */
     public void start() {
@@ -136,33 +140,65 @@ public class V2MigrationService {
     public Mono<Overview> list(Actor actor) {
         return blocking(() -> {
             requireAdmin(actor);
-            return new Overview(maintenance.isMaintaining(), allJobs().stream().map(this::view).toList());
+            return new Overview(maintenance.isMaintaining(), allJobs().stream().map(this::view).toList(),
+                ZoneId.getAvailableZoneIds().stream().sorted().toList());
         });
     }
 
     public Mono<Detail> detail(Actor actor, String id) {
         return blocking(() -> {
             requireAdmin(actor);
-            var job = get(id);
-            if (job.getAttachments() == null) { return new Detail(view(job), null, Map.of(), Map.of()); }
-            var raw = archived(job);
-            var preview = V2MigrationPreview.plan(raw, job.getSpec().browserTimeZone(), job.getSpec().serverTimeZone());
-            var numbers = new LinkedHashMap<String, String>();
-            if (preview.numbering() != null) {
-                preview.numbering().entries().forEach(value -> numbers.put(value.sourceName(), value.number()));
-            }
-            var received = new LinkedHashMap<String, ReceivedInfo>();
-            var cards = new LinkedHashMap<String, CardInfo>();
-            for (var value : raw) {
-                String name = value.getMetadata().getName();
-                if ("ReceiveRecord".equals(value.getKind())) {
-                    received.put(name, new ReceivedInfo(numbers.get(name), text(value, "callSign"), text(value, "receivedDate")));
-                } else if ("CardRecord".equals(value.getKind())) {
-                    cards.put(name, new CardInfo(text(value, "callSign"), text(value, "cardDate"), text(value, "cardTime")));
-                }
-            }
-            return new Detail(view(job), preview, Map.copyOf(received), Map.copyOf(cards));
+            return detail(get(id));
         });
+    }
+
+    private Detail detail(V2MigrationJob job) {
+        if (job.getAttachments() == null) {
+            return new Detail(view(job), null, Map.of(), Map.of(), job.getDraft(), Map.of());
+        }
+        var raw = archived(job);
+        var preview = V2MigrationPreview.plan(raw, job.getSpec().browserTimeZone(), job.getSpec().serverTimeZone());
+        var numbers = new LinkedHashMap<String, String>();
+        if (preview.numbering() != null) {
+            preview.numbering().entries().forEach(value -> numbers.put(value.sourceName(), value.number()));
+        }
+        var received = new LinkedHashMap<String, ReceivedInfo>();
+        var cards = new LinkedHashMap<String, CardInfo>();
+        for (var value : raw) {
+            String name = value.getMetadata().getName();
+            if ("ReceiveRecord".equals(value.getKind())) {
+                received.put(name, new ReceivedInfo(numbers.get(name), text(value, "callSign"), text(value, "receivedDate")));
+            } else if ("CardRecord".equals(value.getKind())) {
+                cards.put(name, new CardInfo(text(value, "callSign"), text(value, "cardDate"), text(value, "cardTime")));
+            }
+        }
+        return new Detail(view(job), preview, Map.copyOf(received), Map.copyOf(cards), job.getDraft(),
+            V2MigrationReview.stocks(preview, job.getDraft()));
+    }
+
+    public Mono<Detail> saveDraft(Actor actor, String id, DraftInput input) {
+        return blocking(() -> {
+            requireAdmin(actor);
+            try (var ticket = reserve(id)) {
+                var job = get(id);
+                if (job.getState() != V2MigrationJob.State.READY || input == null) { throw conflict("该迁移尚不可保存核对草稿"); }
+                requireVersion(job, input.version());
+                if (!actor.username().equals(job.getSpec().actor())) { throw conflict("请由创建预览的原超级管理员保存核对草稿"); }
+                requireRunner(job);
+                var raw = archived(job);
+                var preview = V2MigrationPreview.plan(raw, job.getSpec().browserTimeZone(), job.getSpec().serverTimeZone());
+                var draft = V2MigrationReview.save(job.getDraft(), input.step(), input.values(), preview);
+                if (input.step() == V2MigrationReview.Step.FINAL) {
+                    var values = draft.values();
+                    // Pure assembly verifies the final review; no target or confirmed plan is written here.
+                    assemble(job, new V2MigrationTargets.Choices(id, values.callsign(), job.getSpec().actor(),
+                        job.getSpec().accountCreatedAt(), job.getSpec().createdAt(), values.confirmedQsoStationCallsign(),
+                        values.designs(), values.receivedLinks(), true), raw);
+                }
+                job.setDraft(draft);
+                return detail(save(job));
+            }
+        }).cache();
     }
 
     public Mono<JobView> preview(Actor actor, PreviewInput input) {
@@ -200,17 +236,24 @@ public class V2MigrationService {
                 requireVersion(job, input.version());
                 if (!actor.username().equals(job.getSpec().actor())) { throw conflict("请由创建预览的原超级管理员确认"); }
                 requireRunner(job);
-                verifyForConfirmation(job);
+                var raw = verifyForConfirmation(job);
                 if (!input.confirmSnapshots()) { throw conflict("请确认使用当前QSO生成独立卡面快照"); }
+                V2MigrationReview.requireConfirmed(job.getDraft(), new V2MigrationReview.Values(input.callsign(),
+                    input.confirmedQsoStationCallsign(), input.designs(), input.receivedLinks(), input.confirmSnapshots(), false));
                 if (input.designs() == null || input.receivedLinks() == null
                     || input.designs().values().stream().anyMatch(Objects::isNull)
                     || input.receivedLinks().values().stream().anyMatch(Objects::isNull)) {
                     throw conflict("请完成卡款及收到实物关联核对");
                 }
+                var stations = raw.stream().filter(source -> "StationProfile".equals(source.getKind()))
+                    .map(V2StationProfileConversion::convert).toList();
+                // Freeze the actual field before any target intent is saved, including for an old READY draft.
+                String qsoCall = V2MigrationReview.resolveQsoStationCallsign(
+                    V2StationProfileConversion.mainCallsign(stations), input.confirmedQsoStationCallsign());
                 var choices = new V2MigrationTargets.Choices(id, input.callsign(), job.getSpec().actor(),
-                    job.getSpec().accountCreatedAt(), Instant.now(), input.confirmedQsoStationCallsign(),
-                    Map.copyOf(input.designs()), Map.copyOf(input.receivedLinks()));
-                var plan = assemble(job, choices);
+                    job.getSpec().accountCreatedAt(), Instant.now(), qsoCall,
+                    Map.copyOf(input.designs()), Map.copyOf(input.receivedLinks()), true);
+                var plan = assemble(job, choices, raw);
                 job.setChoices(choices);
                 job.setTotal(plan.records().size());
                 job.setState(V2MigrationJob.State.RUNNING);
@@ -286,7 +329,8 @@ public class V2MigrationService {
         }
         if (job.getTargets() == null) {
             job = stage(job, V2MigrationJob.Stage.PREPARE);
-            var plan = assemble(job, job.getChoices());
+            // A previously confirmed run keeps its original choice, even if the preview now has a default.
+            var plan = assemble(job, job.getChoices(), snapshot.sources().stream().map(V2SourceSnapshot.Source::read).toList());
             requireRunner(job);
             job.setTargets(writer.prepare(id, plan));
             job = save(job);
@@ -310,28 +354,33 @@ public class V2MigrationService {
         maintenance.finish(MAINTENANCE_OWNER);
     }
 
-    private V2MigrationTargets.Plan assemble(V2MigrationJob job, V2MigrationTargets.Choices choices) {
+    private V2MigrationTargets.Plan assemble(V2MigrationJob job, V2MigrationTargets.Choices choices,
+                                             List<Unstructured> raw) {
         if (job.getAttachments() == null) { throw conflict("图片预检尚未完成"); }
-        return V2MigrationTargets.assemble(archived(job), job.getSpec().browserTimeZone(),
+        return V2MigrationTargets.assemble(raw, job.getSpec().browserTimeZone(),
             job.getSpec().serverTimeZone(), choices, job.getAttachments().imagesByDesign());
     }
 
-    private void verifyForConfirmation(V2MigrationJob job) {
+    private List<Unstructured> verifyForConfirmation(V2MigrationJob job) {
         try {
-            var snapshot = Objects.requireNonNull(sources.read(job.getSource()).block());
+            var snapshot = archivedSnapshot(job);
             V2SourceSnapshot.requireUnchanged(snapshot, reader.readAll().collectList().block());
             attachments.verify(job.getAttachments());
+            return snapshot.sources().stream().map(V2SourceSnapshot.Source::read).toList();
         } catch (RuntimeException error) {
             throw conflict("来源或图片预检已失效，请重新核对并预览（" + safeErrorCode(error) + "）");
         }
     }
 
     private List<Unstructured> archived(V2MigrationJob job) {
+        return archivedSnapshot(job).sources().stream().map(V2SourceSnapshot.Source::read).toList();
+    }
+
+    private V2SourceSnapshot.Snapshot archivedSnapshot(V2MigrationJob job) {
         if (job.getSource() == null || !job.getMetadata().getName().equals(job.getSource().taskId())) {
             throw conflict("迁移源清单不完整或归属不一致");
         }
-        return Objects.requireNonNull(sources.read(job.getSource()).block()).sources().stream()
-            .map(V2SourceSnapshot.Source::read).toList();
+        return Objects.requireNonNull(sources.read(job.getSource()).block());
     }
 
     private void launch(V2MigrationJob job, QslMaintenance.TaskLease ticket, Work work) {
@@ -455,7 +504,7 @@ public class V2MigrationService {
                     && item.getState() == V2MigrationItem.State.WRITTEN).count().block()));
         }
         return new JobView(job.getMetadata().getName(), job.getMetadata().getVersion(), job.getState(),
-            job.getSpec().actor(), job.getSpec().createdAt(), job.getReason(), completed, job.getTotal(),
+            job.getStage(), job.getSpec().actor(), job.getSpec().createdAt(), job.getReason(), completed, job.getTotal(),
             job.getTargets() == null ? null : job.getTargets().callsignId());
     }
 

@@ -52,6 +52,9 @@ export function cardFiltersQuery(filters: CardFilters): LocationQueryRaw {
 export function cardListQuery(query: LocationQuery): LocationQueryRaw {
   return {
     page: query.page,
+    ...(query.deliveryForm === 'PAPER' || query.deliveryForm === 'ELECTRONIC'
+      ? { deliveryForm: query.deliveryForm }
+      : {}),
     ...cardFiltersQuery(cardFiltersFromQuery(query)),
     ...(query.deleted === 'true'
       ? { deleted: 'true' }

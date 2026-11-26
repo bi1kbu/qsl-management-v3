@@ -1,13 +1,40 @@
 import { definePlugin } from '@halo-dev/ui-shared'
 import { IconBookRead, IconTeam } from '@halo-dev/components'
 import { markRaw } from 'vue'
-import { RouterView } from 'vue-router'
+import { RouterView, type RouteLocation } from 'vue-router'
 import './style.css'
 
 const permissions = ['plugin:qsl-management:use']
 const siteAuditPermissions = ['plugin:qsl-management:site-audit']
 
 export default definePlugin({
+  // UC Root supplies its login guard; hidden API roles do not expose UI permissions.
+  ucRoutes: [
+    {
+      parentName: 'Root',
+      route: {
+        path: '/qsl-profile',
+        name: 'QslSelfProfiles',
+        component: () => import('./views/SelfProfiles.vue'),
+        meta: {
+          title: '我的呼号',
+          menu: { name: '我的呼号', priority: 30, icon: markRaw(IconBookRead) },
+        },
+      },
+    },
+    {
+      parentName: 'Root',
+      route: {
+        path: '/qsl-invitations',
+        name: 'QslRegistrationInvitations',
+        component: () => import('./views/RegistrationInvitations.vue'),
+        meta: {
+          title: '邀请注册',
+          menu: { name: '邀请注册', priority: 31, icon: markRaw(IconTeam) },
+        },
+      },
+    },
+  ],
   routes: [
     {
       parentName: 'Root',
@@ -203,7 +230,7 @@ export default definePlugin({
         props: { module: 'contacts' },
         meta: {
           title: '通联业务',
-          qslInstance: true,
+          qslInstance: 'station',
           permissions,
           menu: { name: '通联业务', group: 'QSL管理', priority: 20, icon: markRaw(IconBookRead) },
         },
@@ -325,10 +352,10 @@ export default definePlugin({
         component: () => import('./views/InstanceLayout.vue'),
         props: { module: 'cards' },
         meta: {
-          title: '卡片管理',
-          qslInstance: true,
+          title: '实体卡片',
+          qslInstance: 'cards',
           permissions,
-          menu: { name: '卡片管理', group: 'QSL管理', priority: 30, icon: markRaw(IconBookRead) },
+          menu: { name: '实体卡片', group: 'QSL管理', priority: 30, icon: markRaw(IconBookRead) },
         },
         children: [
           {
@@ -346,6 +373,15 @@ export default definePlugin({
                 path: '',
                 name: 'QslCardRecords',
                 component: () => import('./views/CardRecords.vue'),
+                props: { deliveryForm: 'PAPER' },
+                beforeEnter: (to) =>
+                  to.query.deliveryForm === 'ELECTRONIC'
+                    ? {
+                        name: 'QslEqslRecords',
+                        query: { ...to.query, deliveryForm: undefined },
+                        hash: to.hash,
+                      }
+                    : undefined,
               },
               {
                 path: ':cardId',
@@ -408,31 +444,6 @@ export default definePlugin({
             meta: { title: 'QSL 制卡', permissions, menu: { name: 'QSL 制卡', priority: 30 } },
           },
           {
-            path: 'eyeball',
-            name: 'QslEyeballSection',
-            component: RouterView,
-            meta: { title: '眼球换卡', permissions, menu: { name: '眼球换卡', priority: 40 } },
-            children: [
-              {
-                path: '',
-                name: 'QslEyeballExchanges',
-                component: () => import('./views/EyeballExchanges.vue'),
-              },
-              {
-                path: 'new',
-                name: 'QslEyeballCreate',
-                component: () => import('./views/EyeballExchangeDetail.vue'),
-                meta: { title: '新增眼球登记' },
-              },
-              {
-                path: ':exchangeId',
-                name: 'QslEyeballDetail',
-                component: () => import('./views/EyeballExchangeDetail.vue'),
-                meta: { title: '眼球登记详情' },
-              },
-            ],
-          },
-          {
             path: 'builds',
             name: 'QslCardBuildsSection',
             component: RouterView,
@@ -476,30 +487,213 @@ export default definePlugin({
               },
             ],
           },
+          // Redirect saved links to the new sections without adding aliases with duplicate menu metadata.
+          ...[
+            ['eqsl-cards/:cardId', 'QslEqslCardDetail'],
+            ['eqsl-send', 'QslEqslSend'],
+            ['eqsl-send/:taskId', 'QslEqslTask'],
+            ['eqsl-templates', 'QslEqslTemplates'],
+            ['eqsl-templates/new', 'QslEqslTemplateCreate'],
+            ['eqsl-templates/:templateId', 'QslEqslTemplateEdit'],
+            ['eqsl-mail-templates', 'QslEqslMailTemplates'],
+            ['eqsl-mail-templates/new', 'QslEqslMailTemplateCreate'],
+            ['eqsl-mail-templates/:templateId', 'QslEqslMailTemplateEdit'],
+            ['eqsl-qrz-settings', 'QslEqslQrzSettings'],
+            ['eyeball', 'QslEyeballExchanges'],
+            ['eyeball/new', 'QslEyeballCreate'],
+            ['eyeball/:exchangeId', 'QslEyeballDetail'],
+            ['received', 'QslReceivedItems'],
+            ['received/new', 'QslReceivedCreate'],
+            ['received/:receivedId', 'QslReceivedDetail'],
+          ].map(([path, name]) => ({
+            path,
+            redirect: ({ params, query, hash }: RouteLocation) => ({ name, params, query, hash }),
+          })),
+        ],
+      },
+    },
+    {
+      parentName: 'Root',
+      route: {
+        path: '/qsl-eqsl',
+        name: 'QslEqsl',
+        component: () => import('./views/InstanceLayout.vue'),
+        props: { module: 'eqsl' },
+        meta: {
+          title: '电子卡片',
+          qslInstance: 'cards',
+          permissions,
+          menu: { name: '电子卡片', group: 'QSL管理', priority: 35, icon: markRaw(IconBookRead) },
+        },
+        children: [
           {
-            path: 'received',
-            name: 'QslReceivedSection',
+            path: '',
+            name: 'QslEqslOverview',
+            component: () => import('./views/EqslOverview.vue'),
+          },
+          {
+            path: 'records',
+            name: 'QslEqslRecordsSection',
             component: RouterView,
-            meta: { title: '已收卡片', permissions, menu: { name: '已收卡片', priority: 70 } },
+            meta: { title: '电子卡记录', permissions, menu: { name: '电子卡记录', priority: 10 } },
             children: [
               {
                 path: '',
-                name: 'QslReceivedItems',
-                component: () => import('./views/ReceivedItems.vue'),
+                name: 'QslEqslRecords',
+                component: () => import('./views/CardRecords.vue'),
+                props: { deliveryForm: 'ELECTRONIC' },
+              },
+              {
+                path: ':cardId',
+                name: 'QslEqslCardDetail',
+                component: () => import('./views/EqslCardDetail.vue'),
+                meta: { title: '电子卡详情' },
+              },
+            ],
+          },
+          {
+            path: 'send',
+            name: 'QslEqslSend',
+            component: () => import('./views/EqslSend.vue'),
+            meta: { title: '电子卡发卡', permissions, menu: { name: '电子卡发卡', priority: 20 } },
+          },
+          {
+            path: 'send/:taskId',
+            name: 'QslEqslTask',
+            component: () => import('./views/EqslTask.vue'),
+            meta: { title: '电子卡发卡任务', permissions },
+          },
+          {
+            path: 'templates',
+            name: 'QslEqslTemplatesSection',
+            component: RouterView,
+            meta: { title: '电子卡模板', permissions, menu: { name: '电子卡模板', priority: 30 } },
+            children: [
+              {
+                path: '',
+                name: 'QslEqslTemplates',
+                component: () => import('./views/EqslTemplates.vue'),
               },
               {
                 path: 'new',
-                name: 'QslReceivedCreate',
-                component: () => import('./views/ReceivedItemDetail.vue'),
-                meta: { title: '登记收到实物' },
+                name: 'QslEqslTemplateCreate',
+                component: () => import('./views/EqslTemplateEditor.vue'),
+                meta: { title: '设计电子卡模板' },
               },
               {
-                path: ':receivedId',
-                name: 'QslReceivedDetail',
-                component: () => import('./views/ReceivedItemDetail.vue'),
-                meta: { title: '收到实物详情' },
+                path: ':templateId',
+                name: 'QslEqslTemplateEdit',
+                component: () => import('./views/EqslTemplateEditor.vue'),
+                meta: { title: '电子卡模板详情' },
               },
             ],
+          },
+          {
+            path: 'mail-templates',
+            name: 'QslEqslMailTemplatesSection',
+            component: RouterView,
+            meta: {
+              title: '邮件文字模板',
+              permissions,
+              menu: { name: '邮件文字模板', priority: 40 },
+            },
+            children: [
+              {
+                path: '',
+                name: 'QslEqslMailTemplates',
+                component: () => import('./views/EqslMailTemplates.vue'),
+              },
+              {
+                path: 'new',
+                name: 'QslEqslMailTemplateCreate',
+                component: () => import('./views/EqslMailTemplateEditor.vue'),
+                meta: { title: '新建邮件模板' },
+              },
+              {
+                path: ':templateId',
+                name: 'QslEqslMailTemplateEdit',
+                component: () => import('./views/EqslMailTemplateEditor.vue'),
+                meta: { title: '邮件模板详情' },
+              },
+            ],
+          },
+          {
+            path: 'qrz-settings',
+            name: 'QslEqslQrzSettings',
+            component: () => import('./views/EqslQrzSettings.vue'),
+            meta: {
+              title: 'QRZ邮箱查询设置',
+              permissions,
+              menu: { name: 'QRZ邮箱查询设置', priority: 50 },
+            },
+          },
+        ],
+      },
+    },
+    {
+      parentName: 'Root',
+      route: {
+        path: '/qsl-eyeball',
+        name: 'QslEyeballSection',
+        component: () => import('./views/InstanceLayout.vue'),
+        props: { module: 'eyeball' },
+        meta: {
+          title: '眼球换卡',
+          qslInstance: 'cards',
+          permissions,
+          menu: { name: '眼球换卡', group: 'QSL管理', priority: 36, icon: markRaw(IconBookRead) },
+        },
+        children: [
+          {
+            path: '',
+            name: 'QslEyeballExchanges',
+            component: () => import('./views/EyeballExchanges.vue'),
+          },
+          {
+            path: 'new',
+            name: 'QslEyeballCreate',
+            component: () => import('./views/EyeballExchangeDetail.vue'),
+            meta: { title: '新增眼球登记' },
+          },
+          {
+            path: ':exchangeId',
+            name: 'QslEyeballDetail',
+            component: () => import('./views/EyeballExchangeDetail.vue'),
+            meta: { title: '眼球登记详情' },
+          },
+        ],
+      },
+    },
+    {
+      parentName: 'Root',
+      route: {
+        path: '/qsl-received',
+        name: 'QslReceivedSection',
+        component: () => import('./views/InstanceLayout.vue'),
+        props: { module: 'received' },
+        meta: {
+          title: '收卡管理',
+          qslInstance: 'cards',
+          permissions,
+          menu: { name: '收卡管理', group: 'QSL管理', priority: 37, icon: markRaw(IconBookRead) },
+        },
+        children: [
+          {
+            path: '',
+            name: 'QslReceivedItems',
+            component: () => import('./views/ReceivedItems.vue'),
+          },
+          {
+            path: 'new',
+            name: 'QslReceivedCreate',
+            component: () => import('./views/ReceivedItemDetail.vue'),
+            meta: { title: '登记收到实物' },
+          },
+          {
+            path: ':receivedId',
+            name: 'QslReceivedDetail',
+            component: () => import('./views/ReceivedItemDetail.vue'),
+            meta: { title: '收到实物详情' },
           },
         ],
       },
@@ -636,7 +830,7 @@ export default definePlugin({
         meta: {
           title: '呼号管理',
           permissions,
-          qslInstance: true,
+          qslInstance: 'station',
           menu: { name: '呼号管理', group: 'QSL管理', priority: 40, icon: markRaw(IconTeam) },
         },
         children: [

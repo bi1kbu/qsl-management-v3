@@ -21,6 +21,10 @@ import com.bi1kbu.qsl.migration.V2MigrationService;
 import com.bi1kbu.qsl.bulkfill.FillService;
 import com.bi1kbu.qsl.callsign.CallsignOperations;
 import com.bi1kbu.qsl.card.CardOperations;
+import com.bi1kbu.qsl.eqsl.EqslOperations;
+import com.bi1kbu.qsl.eqsl.send.EqslSendService;
+import com.bi1kbu.qsl.eqsl.send.EqslSendTask;
+import com.bi1kbu.qsl.eqsl.template.EqslTemplate;
 import com.bi1kbu.qsl.cardbuild.CardBuildService;
 import com.bi1kbu.qsl.importlog.ImportService;
 import com.bi1kbu.qsl.qso.QsoOperations;
@@ -28,6 +32,8 @@ import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.parcel.Parcel;
 import com.bi1kbu.qsl.received.ReceivedOperations;
 import com.bi1kbu.qsl.reference.ReferenceOperations;
+import com.bi1kbu.qsl.invitation.InvitationAccountLifecycle;
+import com.bi1kbu.qsl.invitation.InvitationRevocationCommand;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -42,6 +48,10 @@ import run.halo.app.plugin.PluginContext;
 class QslPluginLifecycleTest {
     private final SchemeManager schemes = mock(SchemeManager.class);
     private final CardOperations cards = mock(CardOperations.class);
+    private final EqslOperations eqsl = mock(EqslOperations.class);
+    private final EqslSendService eqslSends = mock(EqslSendService.class);
+    private final InvitationAccountLifecycle invitationAccounts = mock(InvitationAccountLifecycle.class);
+    private final ReferenceOperations referenceOperations = mock(ReferenceOperations.class);
     private final QsoOperations qsos = mock(QsoOperations.class);
     private final ApplicationOperations applications = mock(ApplicationOperations.class);
     private final ApplicationDeadlineService deadlines = mock(ApplicationDeadlineService.class);
@@ -52,10 +62,10 @@ class QslPluginLifecycleTest {
 
     private QslPlugin plugin(SchemeManager registry) {
         return new QslPlugin(mock(PluginContext.class), registry, cards,
-            mock(CallsignOperations.class), qsos, mock(ReferenceOperations.class), mock(ImportService.class),
+            mock(CallsignOperations.class), qsos, referenceOperations, mock(ImportService.class),
             mock(FillService.class), mock(CardBuildService.class), mock(ReceivedOperations.class),
             mock(AuditRetentionService.class), backups, migrations, applications, deadlines, fulfilment,
-            mock(ApplicationEmailVerification.class), mock(ApplicationPublicRateLimits.class));
+            mock(ApplicationEmailVerification.class), mock(ApplicationPublicRateLimits.class), eqsl, eqslSends, invitationAccounts);
     }
 
     @Test
@@ -74,6 +84,38 @@ class QslPluginLifecycleTest {
     }
 
     @Test
+    void electronicTemplatesAreRegisteredBeforeWritesAndStoppedWithoutDeletingData() {
+        plugin.start();
+        plugin.stop();
+
+        var order = inOrder(schemes, backups, migrations, eqsl);
+        order.verify(schemes).register(eq(EqslTemplate.class), any());
+        order.verify(backups).start();
+        order.verify(migrations).start();
+        order.verify(eqsl).indexesReady();
+        order.verify(eqsl).indexesStopped();
+        order.verify(schemes).fetch(GroupVersionKind.fromExtension(EqslTemplate.class));
+    }
+
+    @Test
+    void electronicSenderStartsAfterMaintenanceAndStopsBeforeItsStorageIsUnavailable() {
+        plugin.start();
+        plugin.stop();
+
+        var order = inOrder(schemes, backups, migrations, eqsl, qsos, eqslSends);
+        order.verify(schemes).register(eq(EqslSendTask.class), any());
+        order.verify(backups).start();
+        order.verify(migrations).start();
+        order.verify(eqsl).indexesReady();
+        order.verify(qsos).indexesReady();
+        order.verify(eqslSends).start();
+        order.verify(eqslSends).stop();
+        order.verify(backups).stop();
+        order.verify(eqsl).indexesStopped();
+        order.verify(schemes).fetch(GroupVersionKind.fromExtension(EqslSendTask.class));
+    }
+
+    @Test
     void applicationWorkersStopBeforeIndexesAndSchemesAreRemoved() {
         plugin.stop();
 
@@ -86,6 +128,23 @@ class QslPluginLifecycleTest {
         order.verify(qsos).indexesStopped();
         order.verify(applications).indexesStopped();
         order.verify(schemes).fetch(GroupVersionKind.fromExtension(CardApplication.class));
+    }
+
+    @Test
+    void accountRevocationStartsAfterReferenceIndexesAndStopsBeforeStorageGoesAway() {
+        plugin.start();
+        plugin.stop();
+
+        var order = inOrder(schemes, backups, migrations, referenceOperations, invitationAccounts);
+        order.verify(schemes).register(eq(InvitationRevocationCommand.class), any());
+        order.verify(backups).start();
+        order.verify(migrations).start();
+        order.verify(referenceOperations).indexesReady();
+        order.verify(invitationAccounts).start();
+        order.verify(invitationAccounts).stop();
+        order.verify(backups).stop();
+        order.verify(referenceOperations).indexesStopped();
+        order.verify(schemes).fetch(GroupVersionKind.fromExtension(InvitationRevocationCommand.class));
     }
 
     @Test

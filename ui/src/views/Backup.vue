@@ -247,11 +247,11 @@ onUnmounted(() => {
             {{ detail.preview.fileCount }} 个附件
           </p>
           <p v-if="detail.preview.detachAccounts">
-            至少一个账号身份不一致，整包账号绑定将解除，恢复后需要重新接续。
+            至少一个实例所有者或共享授权账号身份不一致，本包的实例所有者和共享授权绑定将解除，恢复后需要重新接续。
           </p>
-          <p v-else>所有账号身份匹配，将保留账号绑定；访问仍按当前角色校验。</p>
+          <p v-else>实例所有者和共享授权账号身份匹配，将保留这些绑定；访问仍按当前角色校验。</p>
           <div v-if="detail.preview.accounts.length">
-            <p class="qsl-font-medium">账号身份核对</p>
+            <p class="qsl-font-medium">实例所有者与共享授权账号核对</p>
             <ul class="qsl-list-disc qsl-pl-5">
               <li
                 v-for="account in detail.preview.accounts"
@@ -280,6 +280,36 @@ onUnmounted(() => {
               </li>
             </ul>
           </div>
+          <div v-if="detail.preview.profileClaims.length" class="qsl-space-y-2">
+            <p class="qsl-font-medium">本人呼号认领核对</p>
+            <p>
+              认领逐项处理：账号身份匹配时保留，不匹配时解除该项认领，用户须重新申请。此结果不改变上方实例所有者及共享授权的处理方式；账号停用时仍不能维护本人资料。
+            </p>
+            <ul class="qsl-list-disc qsl-pl-5">
+              <li
+                v-for="claim in detail.preview.profileClaims"
+                :key="claim.claimId"
+                class="qsl-break-all"
+              >
+                {{ claim.subject }} · {{ claim.account.username }}：{{
+                  claim.account.matches ? '匹配，保留认领' : '不匹配，解除认领并重新申请'
+                }}
+                <ListDisclosure
+                  :open="expandedId === `claim:${claim.claimId}`"
+                  label="查看账号创建身份"
+                  @toggle="toggle(`claim:${claim.claimId}`)"
+                >
+                  <p>申请编号：{{ claim.claimId }}</p>
+                  <p>
+                    备份身份：{{ claim.account.sourceCreatedAt || '未知' }}；当前身份：{{
+                      claim.account.currentCreatedAt || '不存在或未知'
+                    }}
+                  </p>
+                </ListDisclosure>
+              </li>
+            </ul>
+          </div>
+          <p>恢复后的未使用邀请码统一失效；已使用的邀请码担保历史保留。</p>
           <div v-if="detail.preview.missingAttachments.length">
             <p class="qsl-font-medium">以下原件缺失，不会随备份恢复：</p>
             <ul class="qsl-list-disc qsl-pl-5">

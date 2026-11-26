@@ -83,6 +83,31 @@ class RoleTemplatesTest {
     }
 
     @Test
+    void electronicTemplateEntriesDoNotExposeGenericExtensionWritesOrAnonymousAccess() throws IOException {
+        var roles = templates();
+        var operator = roles.get(1);
+        for (var verb : List.of("get", "list", "create", "update")) {
+            assertThat(allows(operator, "instances/eqsl-templates", verb)).isTrue();
+        }
+        assertThat(allows(operator, "instances/eqsl-templates", "delete")).isFalse();
+        assertThat(allows(operator, "instances/eqsl-templates/retry-audit", "create")).isTrue();
+        for (var resource : List.of("eqsl-template-options")) {
+            assertThat(allows(operator, resource, "get")).isTrue();
+            assertThat(allows(operator, resource, "create")).isFalse();
+        }
+        for (var role : roles) {
+            var metadata = (Map<?, ?>) role.get("metadata");
+            var labels = (Map<?, ?>) metadata.get("labels");
+            if (labels != null && "true".equals(labels.get("rbac.authorization.halo.run/aggregate-to-anonymous"))) {
+                for (var resource : List.of("instances/eqsl-templates", "eqsl-template-options")) {
+                    assertThat(allows(role, resource, "get")).as(resource).isFalse();
+                    assertThat(allows(role, resource, "create")).as(resource).isFalse();
+                }
+            }
+        }
+    }
+
+    @Test
     void receiptStaysAnonymousWithoutPrivateOrNativeUserAccess() throws IOException {
         var roles = templates();
         var receipt = roles.get(2);
@@ -134,6 +159,91 @@ class RoleTemplatesTest {
             new Yaml().loadAll(input).forEach(value -> roles.add((Map<?, ?>) value));
             return roles;
         }
+    }
+
+    @Test
+    void gridMapAnonymousRoleContainsOnlyThePublicAggregateReadContract() throws IOException {
+        var role = templates().stream().filter(value -> "qsl-management-public-grid-map"
+            .equals(((Map<?, ?>) value.get("metadata")).get("name"))).findFirst().orElseThrow();
+        var labels = (Map<?, ?>) ((Map<?, ?>) role.get("metadata")).get("labels");
+        assertThat(labels.get("rbac.authorization.halo.run/aggregate-to-anonymous")).isEqualTo("true");
+        assertThat((List<?>) role.get("rules")).hasSize(1);
+        var rule = (Map<?, ?>) ((List<?>) role.get("rules")).getFirst();
+        assertThat(rule.get("apiGroups")).isEqualTo(List.of("api.qsl.halo.run"));
+        assertThat(rule.get("resources")).isEqualTo(List.of("public-grid-map"));
+        assertThat(rule.get("verbs")).isEqualTo(List.of("get", "list"));
+        assertThat(allows(templates().get(1), "grid-map-site-settings", "update")).isFalse();
+        assertThat(allows(templates().get(1), "instances/grid-map-settings", "update")).isTrue();
+    }
+
+    @Test
+    void normalRegisteredUsersReceiveOnlySelfServiceGroupWithoutConsoleOrOperatorDependency() throws IOException {
+        var role = templates().stream().filter(value -> "qsl-management-self-profile"
+            .equals(((Map<?, ?>) value.get("metadata")).get("name"))).findFirst().orElseThrow();
+        var metadata = (Map<?, ?>) role.get("metadata");
+        var labels = (Map<?, ?>) metadata.get("labels");
+        var annotations = (Map<?, ?>) metadata.get("annotations");
+        assertThat(labels.get("rbac.authorization.halo.run/aggregate-to-authenticated")).isEqualTo("true");
+        assertThat(labels.get("rbac.authorization.halo.run/aggregate-to-anonymous")).isNull();
+        assertThat(annotations.get("rbac.authorization.halo.run/dependencies")).isNull();
+        // Hidden roles supply API permissions; Halo does not expose their UI permissions.
+        assertThat(annotations.get("rbac.authorization.halo.run/ui-permissions")).isNull();
+        for (var value : (List<?>) role.get("rules")) {
+            var rule = (Map<?, ?>) value;
+            assertThat(rule.get("apiGroups")).isEqualTo(List.of("uc.api.qsl.halo.run"));
+            assertThat(rule.get("nonResourceURLs")).isNull();
+            assertThat(((List<?>) rule.get("verbs")).stream().map(Object::toString).toList()).doesNotContain("delete", "*");
+        }
+        assertThat(allows(role, "profile-claims", "create")).isTrue();
+        assertThat(allows(role, "profiles/addresses", "update")).isTrue();
+        assertThat(allows(role, "profile-claims/approve", "create")).isFalse();
+        assertThat(allows(role, "instances", "create")).isFalse();
+    }
+
+    @Test
+    void claimReviewDoesNotExpandOrdinaryOperatorPermissions() throws IOException {
+        var roles = templates();
+        assertThat(allows(roles.getFirst(), "profile-claims", "get")).isTrue();
+        for (String operation : List.of("approve", "reject", "revoke", "retry-audit")) {
+            assertThat(allows(roles.getFirst(), "profile-claims/" + operation, "create")).isTrue();
+            assertThat(allows(roles.get(1), "profile-claims/" + operation, "create")).isFalse();
+        }
+        assertThat(allows(roles.get(1), "profile-claims", "get")).isFalse();
+        assertThat(allows(roles.getFirst(), "self-profile-settings", "update")).isFalse();
+        for (String verb : List.of("get", "list", "create")) {
+            assertThat(allows(roles.getFirst(), "profile-invitation-revocations", verb)).isTrue();
+            assertThat(allows(roles.get(1), "profile-invitation-revocations", verb)).isFalse();
+        }
+        assertThat(allows(roles.getFirst(), "profile-invitation-revocations/continue", "create")).isTrue();
+        assertThat(allows(roles.get(1), "profile-invitation-revocations/continue", "create")).isFalse();
+    }
+
+    @Test
+    void anonymousInvitationRegistrationUsesOnlyNamedPageAndExactCommandPaths() throws IOException {
+        var role = templates().stream().filter(value -> "qsl-management-public-registration"
+            .equals(((Map<?, ?>) value.get("metadata")).get("name"))).findFirst().orElseThrow();
+        var rules = ((List<?>) role.get("rules")).stream().map(value -> (Map<?, ?>) value).toList();
+        assertThat(rules).hasSize(3);
+        var pageRules = rules.subList(0, 2);
+        for (var rule : pageRules) {
+            assertThat(rule.get("apiGroups")).isEqualTo(List.of("api.qsl.halo.run"));
+            assertThat(rule.get("resources")).isEqualTo(List.of("registration-invitation"));
+            assertThat(rule.get("verbs")).isEqualTo(List.of("get"));
+            assertThat((List<?>) rule.get("resourceNames")).hasSize(1);
+        }
+        // Halo 2.27.2 returns from inside the first resourceNames iteration.
+        // Exercise that observed semantics rather than assuming names are ORed.
+        var allowedFirstNames = pageRules.stream()
+            .map(rule -> (String) ((List<?>) rule.get("resourceNames")).getFirst()).toList();
+        assertThat(allowedFirstNames).containsExactly("page", "session");
+        assertThat(allowedFirstNames).doesNotContain("context", "signup", "status", "*", "");
+        assertThat(rules.get(2).get("nonResourceURLs")).isEqualTo(List.of(
+            "/apis/api.qsl.halo.run/v1alpha1/registration-invitation/context",
+            "/apis/api.qsl.halo.run/v1alpha1/registration-invitation/signup",
+            "/apis/api.qsl.halo.run/v1alpha1/registration-invitation/status"));
+        assertThat(rules.get(2).get("verbs")).isEqualTo(List.of("create"));
+        assertThat(allows(role, "registration-invitation", "create")).isFalse();
+        assertThat(allows(role, "profile-claims", "get")).isFalse();
     }
 
     private static boolean allows(Map<?, ?> role, String resource, String verb) {

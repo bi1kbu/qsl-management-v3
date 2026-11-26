@@ -1,0 +1,59 @@
+package com.bi1kbu.qsl.card;
+
+import com.bi1kbu.qsl.api.ApiModels;
+import com.bi1kbu.qsl.api.InputText;
+import com.bi1kbu.qsl.security.AccessControl;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.server.RouterFunction;
+import org.springframework.web.reactive.function.server.RouterFunctions;
+import org.springframework.web.reactive.function.server.ServerRequest;
+import org.springframework.web.reactive.function.server.ServerResponse;
+import org.springframework.web.server.ResponseStatusException;
+import reactor.core.publisher.Mono;
+import run.halo.app.core.extension.endpoint.CustomEndpoint;
+import run.halo.app.extension.GroupVersion;
+
+@Component
+public class CardRecordsEndpoint implements CustomEndpoint {
+    private final AccessControl access;
+    private final CardRecordsQuery service;
+    public CardRecordsEndpoint(AccessControl access, CardRecordsQuery service) { this.access = access; this.service = service; }
+    @Override public GroupVersion groupVersion() { return new GroupVersion("console.api.qsl.halo.run", "v1alpha1"); }
+    @Override public RouterFunction<ServerResponse> endpoint() {
+        return RouterFunctions.route()
+            .GET("/instances/{callsignId}/card-records", request -> access.currentActor().flatMap(actor -> service.list(actor,
+                request.pathVariable("callsignId"), query(request), form(request), flag(request, "deleted"), flag(request, "pending")))
+                .flatMap(CardRecordsEndpoint::json))
+            .GET("/instances/{callsignId}/qsos/{qsoId}/electronic-cards", request -> access.currentActor().flatMap(actor ->
+                service.forQso(actor, request.pathVariable("callsignId"), request.pathVariable("qsoId"))).flatMap(CardRecordsEndpoint::json))
+            .filter((request, next) -> Mono.defer(() -> next.handle(request)).onErrorResume(ResponseStatusException.class,
+                error -> ServerResponse.status(error.getStatusCode()).contentType(MediaType.APPLICATION_JSON)
+                    .header("Cache-Control", "no-store").bodyValue(new ApiModels.Error(error.getStatusCode().value(), error.getReason()))))
+            .build();
+    }
+    private static CardQuery query(ServerRequest r) {
+        return CardQuery.of(r.queryParam("cardDesignId").orElse(null), r.queryParam("stage").orElse(null),
+            r.queryParam("released").orElse(null), r.queryParam("delivery").orElse(null),
+            page(r, "page", 1), page(r, "size", 20), r.queryParam("type").orElse(null),
+            r.queryParam("exchangeId").orElse(null), r.queryParam("keyword").orElse(null));
+    }
+    private static CardRecordsQuery.Form form(ServerRequest r) {
+        String value = r.queryParam("deliveryForm").orElse(null);
+        if (value == null) { return null; }
+        try { return CardRecordsQuery.Form.valueOf(value); }
+        catch (IllegalArgumentException bad) { throw InputText.invalid("卡片形式须为 PAPER 或 ELECTRONIC"); }
+    }
+    private static boolean flag(ServerRequest r, String key) {
+        String value = r.queryParam(key).orElse("false");
+        if (!value.equals("true") && !value.equals("false")) { throw InputText.invalid(key + "须为true或false"); }
+        return value.equals("true");
+    }
+    private static int page(ServerRequest r, String key, int fallback) {
+        try { return r.queryParam(key).map(Integer::parseInt).orElse(fallback); }
+        catch (NumberFormatException bad) { throw InputText.invalid("分页参数须为整数"); }
+    }
+    private static Mono<ServerResponse> json(Object value) {
+        return ServerResponse.ok().contentType(MediaType.APPLICATION_JSON).header("Cache-Control", "no-store").bodyValue(value);
+    }
+}

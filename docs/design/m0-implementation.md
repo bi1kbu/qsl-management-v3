@@ -39,7 +39,7 @@
 
 | Extension | ID 与事实来源 |
 | --- | --- |
-| `CallsignInstance` | `metadata.name` 是稳定 callsignId；呼号文本允许重复；ownerUsername 与原始 createdBy 分开；ready 标记创建链路完成 |
+| `CallsignInstance` | `metadata.name` 是稳定 callsignId；M0当时允许呼号文本重复，2026-11-17已改为全站主呼号唯一，见[网格兼容契约](grid-map-compatibility.md)；ownerUsername 与原始 createdBy 分开；ready 标记创建链路完成 |
 | `Activity` | 默认活动 ID 由实例 ID 确定，固定关联该实例；当前没有新增普通活动、复制或删除默认活动的入口 |
 | `Qso` | 固定 callsignId 和默认 activityId，保存通联事实、服务端操作者及时间；当前只提供创建和查询，没有迁移、编辑和删除入口 |
 

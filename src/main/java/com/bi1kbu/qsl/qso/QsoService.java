@@ -73,7 +73,7 @@ public class QsoService {
                 .switchIfEmpty(Mono.defer(() -> activities.useForQso(actor, callsignId, activityId, activity -> {
                     QsoInput.requireFrequencyConfirmation(fields, input.confirmFrequencyConflict());
                     Instant now = Instant.now();
-                    var resolved = references.withSubject(fields);
+                    var resolved = references.withSubject(fields.withDerivedBands());
                     return references.prepare(null, resolved, id + ":create", actor.username(), now).flatMap(plan -> {
                         var qso = new Qso();
                         qso.setMetadata(RequestIdentity.metadata(id));

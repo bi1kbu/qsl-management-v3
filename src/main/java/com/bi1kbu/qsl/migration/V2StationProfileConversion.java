@@ -3,6 +3,8 @@ package com.bi1kbu.qsl.migration;
 import com.bi1kbu.qsl.callsign.CallsignProfile;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
+import java.util.Locale;
 import run.halo.app.extension.Unstructured;
 
 /** Keeps each language as recorded; shared old contact fields seed two independent groups once. */
@@ -11,8 +13,15 @@ public final class V2StationProfileConversion {
 
     private V2StationProfileConversion() { }
 
-    /** The source callsign and remarks are review facts, not instructions to update an instance or QSO. */
+    /** Keeps the source text for review, including any spelling or format the new fields cannot accept. */
     public record Result(String sourceId, String sourceCallsign, CallsignProfile profile, String remarks) { }
+
+    static String mainCallsign(List<Result> profiles) {
+        if (profiles.size() != 1 || profiles.getFirst().sourceCallsign() == null) { return null; }
+        String callsign = profiles.getFirst().sourceCallsign().strip();
+        return callsign.matches("[A-Za-z0-9]{1,64}") && !callsign.equalsIgnoreCase("ALL")
+            ? callsign.toUpperCase(Locale.ROOT) : null;
+    }
 
     public static Result convert(Unstructured source) {
         if (source == null) { throw invalid("/", "SOURCE_REQUIRED"); }

@@ -1,0 +1,105 @@
+package com.bi1kbu.qsl.eqsl.send;
+
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import com.bi1kbu.qsl.eqsl.card.EqslCardModels;
+import com.bi1kbu.qsl.eqsl.card.EqslCardService;
+import com.bi1kbu.qsl.security.AccessControl;
+import com.bi1kbu.qsl.security.AccessControl.Actor;
+import java.time.Instant;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.reactive.server.WebTestClient;
+import org.springframework.web.server.ResponseStatusException;
+import reactor.core.publisher.Mono;
+
+class EqslSendEndpointTest {
+    final AccessControl access = mock(AccessControl.class);
+    final EqslSendService service = mock(EqslSendService.class);
+    final EqslCardService cards = mock(EqslCardService.class);
+    final Actor actor = new Actor("alice", false, true, true);
+    final WebTestClient http = WebTestClient.bindToRouterFunction(new EqslSendEndpoint(access, service, cards).endpoint()).build();
+    static final String TASKS = "/instances/one/eqsl-send-tasks";
+    static final String CARD = "/instances/one/eqsl-cards/card";
+    @BeforeEach void authenticate() { when(access.currentActor()).thenReturn(Mono.just(actor)); }
+
+    @ParameterizedTest
+    @CsvSource({"GET,/eqsl-send-tasks", "POST,/eqsl-send-tasks", "GET,/eqsl-send-tasks/task", "GET,/eqsl-send-tasks/task/items",
+        "GET,/eqsl-send-tasks/task/items/1/preview", "POST,/eqsl-send-tasks/task/confirm", "POST,/eqsl-send-tasks/task/continue",
+        "POST,/eqsl-send-tasks/task/pause", "POST,/eqsl-send-tasks/task/retry-audit", "GET,/eqsl-cards/card",
+        "POST,/eqsl-cards/card/void", "POST,/eqsl-cards/card/rebuild", "POST,/eqsl-cards/card/send", "POST,/eqsl-cards/card/retry-audit"})
+    void allRoutesAuthenticateBeforeParsingOrBusiness(String method, String path) {
+        when(access.currentActor()).thenReturn(Mono.error(new ResponseStatusException(HttpStatus.UNAUTHORIZED, "请先登录")));
+        http.method(HttpMethod.valueOf(method)).uri("/instances/one" + path).contentType(MediaType.APPLICATION_JSON).bodyValue("{")
+            .exchange().expectStatus().isUnauthorized().expectHeader().valueEquals("Cache-Control", "no-store");
+        verifyNoInteractions(service, cards);
+    }
+
+    @Test void prepareAndConfirmPreservePathScopeFrozenInputAndVersionContract() {
+        var input = new EqslSendModels.Create("request", "image", "mail", List.of(new EqslSendModels.Selection("qso", "a@example.com")));
+        var version = new EqslSendModels.Version(4L, "revision");
+        when(service.create(actor, "one", input)).thenReturn(Mono.just(task()));
+        when(service.confirm(actor, "one", "task", version)).thenReturn(Mono.just(task()));
+        http.post().uri(TASKS + "?callsignId=other").contentType(MediaType.APPLICATION_JSON).bodyValue(input).exchange()
+            .expectStatus().isOk().expectHeader().valueEquals("Cache-Control", "no-store").expectBody()
+            .jsonPath("taskId").isEqualTo("task").jsonPath("businessRevision").isEqualTo("revision")
+            .jsonPath("counts.waiting").isEqualTo(1).jsonPath("runner").isEmpty();
+        http.post().uri(TASKS + "/task/confirm").contentType(MediaType.APPLICATION_JSON).bodyValue(version).exchange()
+            .expectStatus().isOk().expectBody().jsonPath("version").isEqualTo(4);
+        verify(service).create(actor, "one", input); verify(service).confirm(actor, "one", "task", version);
+    }
+
+    @Test void cardResendCarriesExplicitDuplicateRiskAndVoidReturnsFullCard() {
+        var input = new EqslSendModels.Resend("request", 3L, "card-revision", "mail", "a@example.com", true);
+        when(service.resend(actor, "one", "card", input)).thenReturn(Mono.just(task()));
+        http.post().uri(CARD + "/send").contentType(MediaType.APPLICATION_JSON).bodyValue(input).exchange().expectStatus().isOk();
+        verify(service).resend(actor, "one", "card", input);
+        var command = new EqslCardModels.Void(3L, "card-revision", "更正已发卡");
+        var view = new EqslCardModels.CardView("card", "one", 5L, "new", "ELECTRONIC", null, null, true, "更正已发卡",
+            "alice", Instant.EPOCH, "alice", Instant.EPOCH, false, List.of(), false, false, false);
+        when(cards.voidCard(actor, "one", "card", command)).thenReturn(Mono.just(view));
+        http.post().uri(CARD + "/void").contentType(MediaType.APPLICATION_JSON).bodyValue(command).exchange().expectStatus().isOk()
+            .expectBody().jsonPath("cardId").isEqualTo("card").jsonPath("deliveryForm").isEqualTo("ELECTRONIC")
+            .jsonPath("voided").isEqualTo(true).jsonPath("version").isEqualTo(5);
+    }
+
+    @Test void pngPreviewIsPrivateUncachedAndPreservesServerDiagnostic() {
+        byte[] png = {(byte) 0x89, 80, 78, 71};
+        when(service.preview(actor, "one", "task", 1)).thenReturn(Mono.just(png));
+        http.get().uri(TASKS + "/task/items/1/preview?callsignId=other").exchange().expectStatus().isOk()
+            .expectHeader().contentType(MediaType.IMAGE_PNG).expectHeader().valueEquals("Cache-Control", "no-store")
+            .expectHeader().valueEquals("X-Content-Type-Options", "nosniff").expectBody(byte[].class).isEqualTo(png);
+        when(service.preview(actor, "one", "task", 2)).thenReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "当前账号无权读取任务")));
+        http.get().uri(TASKS + "/task/items/2/preview").exchange().expectStatus().isForbidden()
+            .expectHeader().contentType(MediaType.APPLICATION_JSON).expectBody().jsonPath("status").isEqualTo(403)
+            .jsonPath("message").isEqualTo("当前账号无权读取任务");
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"{", "", "null", "{\"version\":1.5}", "{\"version\":\"1\"}"})
+    void malformedVersionBodiesNeverReachTaskOrCardServices(String body) {
+        http.post().uri(TASKS + "/task/confirm").contentType(MediaType.APPLICATION_JSON).bodyValue(body).exchange().expectStatus().isBadRequest();
+        http.post().uri(CARD + "/void").contentType(MediaType.APPLICATION_JSON).bodyValue(body).exchange().expectStatus().isBadRequest();
+        verifyNoInteractions(service, cards);
+    }
+
+    @Test void nonIntegerPagingAndItemNumberHaveExplicitJsonErrors() {
+        http.get().uri(TASKS + "?page=1.5").exchange().expectStatus().isBadRequest();
+        http.get().uri(TASKS + "/task/items/NaN/preview").exchange().expectStatus().isBadRequest()
+            .expectBody().jsonPath("status").isEqualTo(400);
+        verifyNoInteractions(service, cards);
+    }
+    private static EqslSendModels.TaskView task() {
+        return new EqslSendModels.TaskView("task", "one", 4L, "revision", EqslSendTask.State.DRAFT, null, "alice", Instant.EPOCH,
+            null, null, new EqslSendModels.Counts(1, 1, 0, 0, 0, 0, 0, 0), false, true, false, false);
+    }
+}

@@ -3,6 +3,7 @@ package com.bi1kbu.qsl.backup;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -13,6 +14,7 @@ import com.bi1kbu.qsl.callsign.CallsignGrant;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.card.CardDesign;
 import com.bi1kbu.qsl.cardbuild.CardBuildTask;
+import com.bi1kbu.qsl.eqsl.template.EqslTemplate;
 import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.importlog.ImportEntry;
 import com.bi1kbu.qsl.importlog.ImportReviewModels;
@@ -192,6 +194,117 @@ class BackupRestorerTest {
         assertThat(savedQso.getBusinessRevision()).isEqualTo("later-edit");
         assertThat(savedQso.getMetadata().getVersion()).isEqualTo(2L);
         assertThat(savedEntry.getPendingAudit()).isNull();
+    }
+
+    @Test
+    void templateRestoreKeepsLayoutHistoryRevisionAndPendingAuditDespiteAccountDetachment() throws Exception {
+        var template = BackupInventoryTest.template("instance");
+        template.getMetadata().setVersion(19L);
+        var manifest = manifest(instance(), template);
+        var job = job("template-restore", true);
+        restorer.restore(job, manifest, stage, ignored -> { }, () -> { });
+        restorer.restore(job, manifest, stage, ignored -> { }, () -> { });
+        var restored = (EqslTemplate) stored.get("EqslTemplate/template");
+        assertThat(restored.getSpec()).isEqualTo(template.getSpec());
+        assertThat(restored.getImage()).isEqualTo(template.getImage());
+        assertThat(restored.getRetainedImages()).isEqualTo(template.getRetainedImages());
+        assertThat(restored.getBusinessRevision()).isEqualTo(template.getBusinessRevision());
+        assertThat(restored.getCreationDigest()).isEqualTo(template.getCreationDigest());
+        assertThat(restored.getPendingAudit()).isEqualTo(template.getPendingAudit());
+        assertThat(restored.getMetadata().getVersion()).isEqualTo(2L);
+        verify(client).create(any(EqslTemplate.class));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(com.bi1kbu.qsl.eqsl.send.EqslSendTask.State.class)
+    void restoresSendHistoryWithoutRunningDeliveryAndAlwaysDisconnectsQrzSecrets(
+        com.bi1kbu.qsl.eqsl.send.EqslSendTask.State state) throws Exception {
+        var fixture = new EqslBackupFixtures("instance", "history");
+        fixture.task.setState(state);
+        fixture.task.setSession("old-process-session");
+        fixture.qrz.setRetiredCredentialRefs(List.of("old-cleanup-secret"));
+        var snapshot = fixture.attempt.getSpec();
+        var plan = fixture.task.getSpec();
+        var manifest = manifest(fixture.task, fixture.attempt, fixture.qrz);
+        var job = job("eqsl-restore", false);
+        restorer.restore(job, manifest, stage, ignored -> { }, () -> { });
+        restorer.restore(job, manifest, stage, ignored -> { }, () -> { });
+        var task = (com.bi1kbu.qsl.eqsl.send.EqslSendTask) stored.get("EqslSendTask/history");
+        assertThat(task.getState()).isEqualTo(state == com.bi1kbu.qsl.eqsl.send.EqslSendTask.State.RUNNING
+            ? com.bi1kbu.qsl.eqsl.send.EqslSendTask.State.PAUSED : state);
+        assertThat(task.getSession()).isNull();
+        assertThat(task.getSpec()).isEqualTo(plan);
+        var attempt = (com.bi1kbu.qsl.eqsl.send.EqslSendAttempt) stored.get("EqslSendAttempt/history");
+        assertThat(attempt.getState()).isEqualTo(com.bi1kbu.qsl.eqsl.send.EqslSendAttempt.State.SENDING);
+        assertThat(attempt.getSpec()).isEqualTo(snapshot);
+        var qrz = (com.bi1kbu.qsl.eqsl.qrz.QrzSettings) stored.get("QrzSettings/history");
+        assertThat(qrz.getSpec().method()).isEqualTo(fixture.qrz.getSpec().method());
+        assertThat(qrz.getSpec().xmlCredentialRef()).isNull();
+        assertThat(qrz.getSpec().webCredentialRef()).isNull();
+        assertThat(qrz.getRetiredCredentialRefs()).isEmpty();
+        org.mockito.Mockito.verify(client, org.mockito.Mockito.never()).fetch(org.mockito.ArgumentMatchers.eq(run.halo.app.extension.Secret.class), anyString());
+    }
+
+    @Test
+    void claimIdentityMismatchReleasesOnlyThatClaimAndCannotReviveOnResume() throws Exception {
+        var fixture = new SelfProfileBackupFixtures();
+        var manifest = manifest(instance(), fixture.profile, fixture.claim, fixture.settings, fixture.invitation, fixture.registration);
+        when(client.fetch(User.class, "owner")).thenReturn(Mono.just(user("owner", AT)));
+        var preview = restorer.preview(manifest, stage);
+        assertThat(preview.detachAccounts()).isFalse(); // existing instance owner still matches
+        assertThat(preview.profileClaims()).singleElement().satisfies(check -> {
+            assertThat(check.subject()).isEqualTo("BI1KBU"); assertThat(check.account().matches()).isFalse();
+        });
+        var job = job("claims", false);
+        restorer.restore(job, manifest, stage, ignored -> { }, () -> { });
+        var claim = (com.bi1kbu.qsl.reference.ProfileClaim) stored.get("ProfileClaim/sample");
+        assertThat(claim.getState()).isEqualTo(com.bi1kbu.qsl.reference.ProfileClaim.State.REVOKED);
+        assertThat(claim.getSpec()).isEqualTo(fixture.claim.getSpec());
+        assertThat(claim.getProfileId()).isEqualTo("sample"); assertThat(claim.getReviewReason()).contains("重新申请");
+        assertThat(((CallsignInstance) stored.get("CallsignInstance/instance")).getSpec().ownerAccountCreatedAt()).isEqualTo(AT);
+        var invite = (com.bi1kbu.qsl.invitation.RegistrationInvitation) stored.get("RegistrationInvitation/sample");
+        assertThat(invite.getRevokedAt()).isEqualTo(job.getSpec().createdAt()); assertThat(invite.getRegistrationId()).isEqualTo("sample");
+        assertThat(((com.bi1kbu.qsl.invitation.InvitationRegistration) stored.get("InvitationRegistration/sample")).getState())
+            .isEqualTo(com.bi1kbu.qsl.invitation.InvitationRegistration.State.UNKNOWN);
+        // Reintroducing the original identity later does not undo this restore's earlier release.
+        when(client.fetch(User.class, "owner")).thenReturn(Mono.just(user("owner", SelfProfileBackupFixtures.AT)));
+        restorer.restore(job, manifest, stage, ignored -> { }, () -> { });
+        assertThat(((com.bi1kbu.qsl.reference.ProfileClaim) stored.get("ProfileClaim/sample")).getState()).isEqualTo(claim.getState());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"missing", "recreated", "deleted"})
+    void restoredMatchingClaimIsRecheckedBeforeCompletionAndOnlyTightened(String later) throws Exception {
+        var fixture = new SelfProfileBackupFixtures(); fixture.completed(true);
+        var manifest = manifest(fixture.profile, fixture.claim, fixture.invitation, fixture.registration);
+        when(client.fetch(User.class, "owner")).thenReturn(Mono.just(user("owner", SelfProfileBackupFixtures.AT)));
+        var job = job("recheck", false); restorer.restore(job, manifest, stage, ignored -> { }, () -> { });
+        assertThat(((com.bi1kbu.qsl.reference.ProfileClaim) stored.get("ProfileClaim/sample")).getState())
+            .isEqualTo(com.bi1kbu.qsl.reference.ProfileClaim.State.APPROVED);
+        when(client.update(any(Extension.class))).thenAnswer(call -> Mono.just(call.getArgument(0)));
+        var changed = user("owner", later.equals("recreated") ? SelfProfileBackupFixtures.AT.plusSeconds(1) : SelfProfileBackupFixtures.AT);
+        if (later.equals("deleted")) { changed.getMetadata().setDeletionTimestamp(AT); }
+        when(client.fetch(User.class, "owner")).thenReturn(later.equals("missing") ? Mono.empty() : Mono.just(changed));
+        restorer.recheckRestoredProfileClaims(job, manifest, stage, () -> { });
+        restorer.recheckRestoredProfileClaims(job, manifest, stage, () -> { });
+        assertThat(((com.bi1kbu.qsl.reference.ProfileClaim) stored.get("ProfileClaim/sample")).getState())
+            .isEqualTo(com.bi1kbu.qsl.reference.ProfileClaim.State.REVOKED);
+        var invite = (com.bi1kbu.qsl.invitation.RegistrationInvitation) stored.get("RegistrationInvitation/sample");
+        assertThat(invite.getUsedBy()).isEqualTo(fixture.invitation.getUsedBy()); assertThat(invite.getRevokedAt()).isNull();
+        assertThat(((com.bi1kbu.qsl.invitation.InvitationRegistration) stored.get("InvitationRegistration/sample")).getUserCreatedAt())
+            .isEqualTo(fixture.registration.getUserCreatedAt());
+    }
+
+    @Test
+    void matchingDisabledClaimKeepsBindingButDoesNotRestoreInvitationBearerUsability() throws Exception {
+        var fixture = new SelfProfileBackupFixtures();
+        var same = user("owner", SelfProfileBackupFixtures.AT); same.setSpec(new User.UserSpec()); same.getSpec().setDisabled(true);
+        when(client.fetch(User.class, "owner")).thenReturn(Mono.just(same));
+        var manifest = manifest(fixture.claim, fixture.profile, fixture.invitation, fixture.registration);
+        restorer.restore(job("disabled", false), manifest, stage, ignored -> { }, () -> { });
+        var claim = (com.bi1kbu.qsl.reference.ProfileClaim) stored.get("ProfileClaim/sample");
+        assertThat(claim.getState()).isEqualTo(fixture.claim.getState()); assertThat(claim.getBusinessRevision()).isEqualTo(fixture.claim.getBusinessRevision());
+        assertThat(((com.bi1kbu.qsl.invitation.RegistrationInvitation) stored.get("RegistrationInvitation/sample")).getRevokedAt()).isNotNull();
     }
 
     private BackupManifest manifest(Extension... values) throws Exception {

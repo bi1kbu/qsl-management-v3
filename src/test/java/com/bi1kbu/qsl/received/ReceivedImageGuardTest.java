@@ -16,6 +16,12 @@ import com.bi1kbu.qsl.card.Card;
 import com.bi1kbu.qsl.card.CardDesign;
 import com.bi1kbu.qsl.card.CardImageGuard;
 import com.bi1kbu.qsl.card.CardOperations;
+import com.bi1kbu.qsl.eqsl.EqslOperations;
+import com.bi1kbu.qsl.eqsl.template.EqslTemplate;
+import com.bi1kbu.qsl.eqsl.card.EqslCard;
+import com.bi1kbu.qsl.eqsl.card.EqslImages;
+import com.bi1kbu.qsl.eqsl.send.EqslSendTask;
+import com.bi1kbu.qsl.eqsl.send.EqslSendAttempt;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -59,6 +65,7 @@ class ReceivedImageGuardTest {
     private static final MediaType PATCH = MediaType.valueOf("application/json-patch+json");
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
     private final ReceivedOperations operations = new ReceivedOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
+    private final EqslOperations eqslOperations = new EqslOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final ReceivedImageGuard guard = new ReceivedImageGuard(client, operations);
     private final Attachment attachment = attachment();
     private final List<ReceivedItem> items = new ArrayList<>();
@@ -66,6 +73,15 @@ class ReceivedImageGuardTest {
     @BeforeEach
     void storage() {
         operations.indexesReady();
+        eqslOperations.indexesReady();
+        when(client.listBy(eq(EqslTemplate.class), any(ListOptions.class), any(PageRequest.class)))
+            .thenReturn(Mono.just(new ListResult<EqslTemplate>(1, 1, 0, List.of())));
+        when(client.listBy(eq(EqslCard.class), any(ListOptions.class), any(PageRequest.class)))
+            .thenReturn(Mono.just(new ListResult<>(1, 1, 0, List.of())));
+        when(client.listBy(eq(EqslSendTask.class), any(ListOptions.class), any(PageRequest.class)))
+            .thenReturn(Mono.just(new ListResult<>(1, 1, 0, List.of())));
+        when(client.listBy(eq(EqslSendAttempt.class), any(ListOptions.class), any(PageRequest.class)))
+            .thenReturn(Mono.just(new ListResult<>(1, 1, 0, List.of())));
         items.add(item(false, false));
         when(client.fetch(Attachment.class, NAME)).thenReturn(Mono.just(attachment));
         when(client.listBy(eq(ReceivedItem.class), any(ListOptions.class), any(PageRequest.class)))
@@ -198,7 +214,7 @@ class ReceivedImageGuardTest {
     void cardAndReceivedGuardsReplayTheSameMetadataRequestAndReleaseBothIndependentGates() throws Exception {
         var cardOperations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         cardOperations.indexesReady();
-        var cardGuard = new CardImageGuard(client, cardOperations);
+        var cardGuard = new CardImageGuard(client, cardOperations, eqslOperations);
         when(client.listBy(eq(CardDesign.class), any(ListOptions.class), any(PageRequest.class)))
             .thenReturn(Mono.just(new ListResult<CardDesign>(1, 1, 1, List.of())));
         when(client.listBy(eq(Card.class), any(ListOptions.class), any(PageRequest.class)))
@@ -233,7 +249,7 @@ class ReceivedImageGuardTest {
                 referenceOwner.equals("shared") ? 1 : 0, List.of())));
         when(client.listBy(eq(Card.class), any(ListOptions.class), any(PageRequest.class)))
             .thenReturn(Mono.just(new ListResult<Card>(1, 1, 0, List.of())));
-        var filters = new ArrayList<WebFilter>(List.of(guard, new CardImageGuard(client, cardOperations)));
+        var filters = new ArrayList<WebFilter>(List.of(guard, new CardImageGuard(client, cardOperations, eqslOperations)));
         // Halo sorts plugin filters this way; start in the opposite registration order.
         AnnotationAwareOrderComparator.sort(filters);
         var businessCompleted = new AtomicBoolean();

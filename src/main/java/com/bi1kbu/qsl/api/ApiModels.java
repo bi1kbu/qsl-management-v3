@@ -4,6 +4,7 @@ import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.qso.QsoDetails;
 import com.bi1kbu.qsl.callsign.CallsignProfile;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
 
@@ -103,18 +104,28 @@ public final class ApiModels {
         }
     }
 
+    // eQSL persists this view as a frozen QSO; explicit unknowns must also be legal in Halo's storage schema.
     @JsonInclude(JsonInclude.Include.ALWAYS)
-    public record QsoView(String qsoId, String callsignId, String activityId, String qsoDate,
-                          String timeOn, String stationCallsign, String call, String mode,
-                          String band, String freq, String myCity, String myGridsquare,
-                          String qth, String address, String gridsquare, String createdBy,
-                          Instant createdAt, long version, String updatedBy, Instant updatedAt,
-                          boolean auditPending, String callSubject, String myRig, String myAntenna,
-                          String myFeedline, String txPwr, String rig, String antenna,
-                          String feedline, String rxPwr, boolean referencePending,
-                          List<String> referenceWarnings, String contactProfileId, String activityName,
-                          boolean deleted, boolean cardSuppressed, boolean cardSuppressionPending, QsoDetails.Input details,
-                          com.bi1kbu.qsl.qso.ImportOrigin importOrigin) {
+    public record QsoView(String qsoId, String callsignId,
+                          @Schema(nullable = true) String activityId, @Schema(nullable = true) String qsoDate,
+                          @Schema(nullable = true) String timeOn, @Schema(nullable = true) String stationCallsign,
+                          @Schema(nullable = true) String call, @Schema(nullable = true) String mode,
+                          @Schema(nullable = true) String band, @Schema(nullable = true) String freq,
+                          @Schema(nullable = true) String myCity, @Schema(nullable = true) String myGridsquare,
+                          @Schema(nullable = true) String qth, @Schema(nullable = true) String address,
+                          @Schema(nullable = true) String gridsquare, @Schema(nullable = true) String createdBy,
+                          @Schema(nullable = true) Instant createdAt, long version,
+                          @Schema(nullable = true) String updatedBy, @Schema(nullable = true) Instant updatedAt,
+                          boolean auditPending, @Schema(nullable = true) String callSubject,
+                          @Schema(nullable = true) String myRig, @Schema(nullable = true) String myAntenna,
+                          @Schema(nullable = true) String myFeedline, @Schema(nullable = true) String txPwr,
+                          @Schema(nullable = true) String rig, @Schema(nullable = true) String antenna,
+                          @Schema(nullable = true) String feedline, @Schema(nullable = true) String rxPwr,
+                          boolean referencePending, List<String> referenceWarnings,
+                          @Schema(nullable = true) String contactProfileId, @Schema(nullable = true) String activityName,
+                          boolean deleted, boolean cardSuppressed, boolean cardSuppressionPending,
+                          @Schema(nullable = true) QsoDetails.Input details,
+                          @Schema(nullable = true) com.bi1kbu.qsl.qso.ImportOrigin importOrigin) {
         public static QsoView from(Qso qso) {
             var spec = qso.getSpec();
             var fields = spec.fields();

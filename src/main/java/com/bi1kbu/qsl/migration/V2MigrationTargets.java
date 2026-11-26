@@ -33,7 +33,8 @@ public final class V2MigrationTargets {
     public record Choices(String planId, String callsign, String owner, Instant ownerAccountCreatedAt,
                           Instant confirmedAt, String confirmedQsoStationCallsign,
                           Map<String, DesignChoice> designs,
-                          Map<String, V2ReceivedLinkPlanning.Choice> receivedLinks) { }
+                          Map<String, V2ReceivedLinkPlanning.Choice> receivedLinks,
+                          boolean deriveBands) { }
     /** Contains private business fields; never put this object in diagnostic logs. */
     public record Plan(String callsignId, List<Extension> records) {
         public Plan { records = List.copyOf(records); }
@@ -124,7 +125,7 @@ public final class V2MigrationTargets {
         for (var source : values(sourceIndex, "QsoRecord")) {
             String sourceId = source.getMetadata().getName();
             var qso = V2QsoConversion.convert(source, new V2QsoConversion.Target(id(scope, "qso", sourceId), instanceId,
-                activityId, choices.confirmedQsoStationCallsign()));
+                activityId, choices.confirmedQsoStationCallsign()), choices.deriveBands());
             qsos.put(sourceId, qso);
             targets.add(qso);
         }

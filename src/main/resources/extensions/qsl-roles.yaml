@@ -37,6 +37,18 @@ rules:
   - apiGroups: ["console.api.qsl.halo.run"]
     resources: ["instances/application-settings/retry-audit", "bureau-proposals/approve-new", "bureau-proposals/approve-existing", "bureau-proposals/reject", "bureau-proposals/continue", "bureau-proposals/retry-audit"]
     verbs: ["create"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["profile-claims"]
+    verbs: ["get", "list"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["profile-claims/approve", "profile-claims/reject", "profile-claims/revoke", "profile-claims/retry-audit"]
+    verbs: ["create"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["profile-invitation-revocations"]
+    verbs: ["get", "list", "create"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["profile-invitation-revocations/continue"]
+    verbs: ["create"]
 ---
 apiVersion: v1alpha1
 kind: Role
@@ -51,6 +63,33 @@ metadata:
 rules:
   - apiGroups: ["console.api.qsl.halo.run"]
     resources: ["instances", "card-instances"]
+    verbs: ["get", "list"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/grid-map-settings"]
+    verbs: ["get", "list", "update"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/grid-map-settings/retry-audit"]
+    verbs: ["create"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/eqsl-templates", "instances/eqsl-mail-templates"]
+    verbs: ["get", "list", "create", "update"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/eqsl-templates/retry-audit", "instances/eqsl-mail-templates/retry-audit"]
+    verbs: ["create"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/eqsl-qrz-settings"]
+    verbs: ["get", "update"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/eqsl-qrz-settings/retry-audit", "instances/eqsl-email-candidates"]
+    verbs: ["create"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/card-records", "instances/qsos/electronic-cards", "instances/eqsl-cards", "instances/eqsl-send-tasks", "instances/eqsl-send-tasks/items", "instances/eqsl-send-tasks/items/preview"]
+    verbs: ["get", "list"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/eqsl-send-tasks", "instances/eqsl-send-tasks/confirm", "instances/eqsl-send-tasks/continue", "instances/eqsl-send-tasks/pause", "instances/eqsl-send-tasks/retry-audit", "instances/eqsl-cards/void", "instances/eqsl-cards/rebuild", "instances/eqsl-cards/send", "instances/eqsl-cards/retry-audit"]
+    verbs: ["create"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["eqsl-template-options"]
     verbs: ["get", "list"]
   - apiGroups: ["console.api.qsl.halo.run"]
     resources: ["instances/stock-summary"]
@@ -233,4 +272,70 @@ rules:
       - "/apis/api.qsl.halo.run/v1alpha1/public-applications/designs"
       - "/apis/api.qsl.halo.run/v1alpha1/public-applications/bureaus"
       - "/apis/api.qsl.halo.run/v1alpha1/public-applications/submit"
+    verbs: ["create"]
+
+---
+apiVersion: v1alpha1
+kind: Role
+metadata:
+  name: qsl-management-public-grid-map
+  labels:
+    halo.run/hidden: "true"
+    halo.run/role-template: "true"
+    rbac.authorization.halo.run/aggregate-to-anonymous: "true"
+  annotations:
+    rbac.authorization.halo.run/module: "QSL 网格地图"
+    rbac.authorization.halo.run/display-name: "公开网格聚合查询"
+rules:
+  - apiGroups: ["api.qsl.halo.run"]
+    resources: ["public-grid-map"]
+    verbs: ["get", "list"]
+---
+apiVersion: v1alpha1
+kind: Role
+metadata:
+  name: qsl-management-self-profile
+  labels:
+    halo.run/hidden: "true"
+    halo.run/role-template: "true"
+    rbac.authorization.halo.run/aggregate-to-authenticated: "true"
+  annotations:
+    rbac.authorization.halo.run/module: "本人呼号资料"
+    rbac.authorization.halo.run/display-name: "前台本人资料与邀请"
+rules:
+  - apiGroups: ["uc.api.qsl.halo.run"]
+    resources: ["self-profile-session", "self-profile-settings", "profile-claims", "profiles", "registration-invitations"]
+    verbs: ["get", "list"]
+  - apiGroups: ["uc.api.qsl.halo.run"]
+    resources: ["profile-claims", "profile-claims/retry-audit", "profiles/candidates", "profiles/addresses", "profiles/retry-audit", "registration-invitations", "registration-invitations/revoke", "registration-invitations/retry-audit"]
+    verbs: ["create"]
+  - apiGroups: ["uc.api.qsl.halo.run"]
+    resources: ["profiles/email", "profiles/candidates", "profiles/addresses", "profiles/default-address"]
+    verbs: ["update"]
+---
+apiVersion: v1alpha1
+kind: Role
+metadata:
+  name: qsl-management-public-registration
+  labels:
+    halo.run/hidden: "true"
+    halo.run/role-template: "true"
+    rbac.authorization.halo.run/aggregate-to-anonymous: "true"
+  annotations:
+    rbac.authorization.halo.run/module: "邀请注册"
+    rbac.authorization.halo.run/display-name: "持邀请码注册"
+rules:
+  - apiGroups: ["api.qsl.halo.run"]
+    resources: ["registration-invitation"]
+    # Halo 2.27.2 RbacRequestEvaluation.resourceNameMatches checks only the first name.
+    resourceNames: ["page"]
+    verbs: ["get"]
+  - apiGroups: ["api.qsl.halo.run"]
+    resources: ["registration-invitation"]
+    resourceNames: ["session"]
+    verbs: ["get"]
+  - nonResourceURLs:
+      - "/apis/api.qsl.halo.run/v1alpha1/registration-invitation/context"
+      - "/apis/api.qsl.halo.run/v1alpha1/registration-invitation/signup"
+      - "/apis/api.qsl.halo.run/v1alpha1/registration-invitation/status"
     verbs: ["create"]
