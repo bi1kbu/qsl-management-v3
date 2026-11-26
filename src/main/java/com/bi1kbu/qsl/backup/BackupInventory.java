@@ -135,7 +135,7 @@ public final class BackupInventory {
                 }
             }
             if (value instanceof EqslTemplate template) {
-                validateTemplateIntegers(path);
+                validateTemplateInput(path);
                 if (templateLayouts == null) { templateLayouts = new EqslTemplateLayout(new EqslFonts()); }
                 validateTemplate(template, templateLayouts, templateImages);
                 templateInstances.put(record.name(), template.getSpec().callsignId());
@@ -247,20 +247,25 @@ public final class BackupInventory {
         }
     }
 
-    private static void validateTemplateIntegers(Path path) throws IOException {
-        // Backup uses Jackson 2, which does not apply the API's Jackson 3 IntegerInput annotation.
-        // Inspect original tokens so fractional/string dimensions cannot be silently coerced.
+    private static void validateTemplateInput(Path path) throws IOException {
+        // Backup uses Jackson 2, which does not apply the API's Jackson 3 input annotations.
+        // Inspect original tokens before accepting dimensions or vertical-alignment coercion.
         JsonNode layout = BackupJson.read(path, JsonNode.class).path("spec").path("layout");
-        validateLayoutIntegers(layout);
+        validateLayoutInput(layout);
     }
 
-    static void validateLayoutIntegers(JsonNode layout) {
+    static void validateLayoutInput(JsonNode layout) {
         if (layout.isMissingNode() || layout.isNull()) { return; }
         requireTemplateInteger(layout.path("width"));
         requireTemplateInteger(layout.path("height"));
         for (JsonNode element : layout.path("elements")) {
             for (String field : List.of("x", "y", "width", "height")) {
                 requireTemplateInteger(element.path(field));
+            }
+            JsonNode vertical = element.path("verticalAlignment");
+            if (!vertical.isMissingNode() && !vertical.isNull()
+                && (!vertical.isTextual() || !Set.of("TOP", "MIDDLE", "BOTTOM").contains(vertical.textValue()))) {
+                throw invalid("电子卡模板垂直对齐必须使用 TOP、MIDDLE 或 BOTTOM 字符串");
             }
         }
     }

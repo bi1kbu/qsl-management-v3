@@ -6,6 +6,7 @@ import { api, writeFailure, type CallsignInstance, type RequestFailure } from '.
 import { activityApi, type Activity } from '../activity-api'
 import { activityDefaultChanges, type ActivityDefaultChange } from '../activity-form-defaults'
 import ActivityPicker from '../components/ActivityPicker.vue'
+import LiveUtcFieldsSwitch from '../components/LiveUtcFieldsSwitch.vue'
 import QsoFieldsForm from '../components/QsoFieldsForm.vue'
 import ReferencePendingNotice from '../components/ReferencePendingNotice.vue'
 import RequestState from '../components/RequestState.vue'
@@ -14,16 +15,28 @@ import { createSubmission } from '../submission'
 import { useScopedRequest } from '../use-scoped-request'
 import { useUnsavedForm } from '../use-unsaved-form'
 import { useHeaderActivity } from '../use-header-activity'
+import { useLiveUtcFields } from '../use-live-utc-fields'
 
 const props = defineProps<{ instance: CallsignInstance }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const form = ref(emptyQso(''))
 const selectedActivity = ref<Activity>()
 const activityRequest = useScopedRequest<Activity>()
-const body = () => JSON.stringify({ form: form.value, activityId: selectedActivity.value?.id })
+const saving = ref(false)
+const liveTime = useLiveUtcFields(
+  () => ({ date: form.value.qsoDate, time: form.value.timeOn }),
+  (date, time) => Object.assign(form.value, { qsoDate: date, timeOn: time }),
+  () => !saving.value && props.instance.permissions.p02Operate && !props.instance.blocked,
+)
+const body = () => {
+  const { date, time } = liveTime.draftFields()
+  return JSON.stringify({
+    form: { ...form.value, qsoDate: date, timeOn: time },
+    activityId: selectedActivity.value?.id,
+  })
+}
 const initialBody = ref(body())
 const dirty = computed(() => body() !== initialBody.value)
-const saving = ref(false)
 const pendingDefaults = ref<ActivityDefaultChange[]>([])
 const busy = computed(
   () => saving.value || activityRequest.loading.value || pendingDefaults.value.length > 0,
@@ -91,12 +104,14 @@ async function save() {
     props.instance.blocked
   )
     return
+  liveTime.update()
   errors.value = qsoFormErrors(form.value)
   if (errors.value.length) {
     await nextTick()
     errorsElement.value?.focus()
     return
   }
+  liveTime.pause()
   saving.value = true
   savedId.value = ''
   const input = { ...form.value, activityId: selectedActivity.value?.id }
@@ -111,6 +126,7 @@ async function save() {
     savedReferenceWarnings.value = saved.referenceWarnings
     submission.reset()
     form.value = emptyQso('')
+    liveTime.reset()
     initialBody.value = body()
   } catch (error) {
     const failure = writeFailure(error)
@@ -211,6 +227,12 @@ async function save() {
           </template>
         </VAlert>
       </div>
+      <LiveUtcFieldsSwitch
+        :following="liveTime.following.value"
+        :paused="liveTime.paused.value"
+        :disabled="busy || activityUnavailable"
+        @change="liveTime.setFollowing"
+      />
       <QsoFieldsForm
         v-model="form"
         :activity-candidates="selectedActivity?.candidates"

@@ -52,7 +52,7 @@ public class EqslTemplateLayout {
             if (total > EqslPngRenderer.MAX_TOTAL_TEXT_LENGTH) { throw InputText.invalid("全部模板文字超过 20000 个 UTF-16 字符"); }
             elements.add(new EqslTemplateModels.Element(id, element.content(), element.x(), element.y(),
                 element.width(), element.height(), element.fontId(), element.fontSize(), element.color(),
-                element.bold(), element.italic(), element.alignment()));
+                element.bold(), element.italic(), element.alignment(), element.verticalAlignment()));
         }
         return new EqslTemplateModels.Layout(input.width(), input.height(), input.backgroundFit(), List.copyOf(elements));
     }
@@ -66,7 +66,8 @@ public class EqslTemplateLayout {
             if (total > EqslPngRenderer.MAX_TOTAL_TEXT_LENGTH) { throw InputText.invalid("替换后的全部文字超过 20000 个 UTF-16 字符"); }
             boxes.add(new EqslPngRenderer.TextBox(element.id(), text, element.x().intValue(), element.y().intValue(),
                 element.width().intValue(), element.height().intValue(), fonts.font(element.fontId()),
-                element.fontSize().floatValue(), Color.decode(element.color()), element.bold(), element.italic(), element.alignment()));
+                element.fontSize().floatValue(), Color.decode(element.color()), element.bold(), element.italic(), element.alignment(),
+                element.verticalAlignment() == null ? EqslPngRenderer.VerticalAlignment.TOP : element.verticalAlignment()));
         }
         return List.copyOf(boxes);
     }

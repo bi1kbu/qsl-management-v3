@@ -7,6 +7,34 @@ import './style.css'
 const permissions = ['plugin:qsl-management:use']
 const siteAuditPermissions = ['plugin:qsl-management:site-audit']
 
+const invitationRoute = {
+  path: '/qsl-invitations',
+  component: () => import('./views/RegistrationInvitations.vue'),
+  meta: {
+    title: '邀请注册',
+    menu: {
+      name: '邀请注册',
+      group: '业余无线电管理系统',
+      priority: 45,
+      icon: markRaw(IconTeam),
+    },
+  },
+}
+
+const manualRoute = {
+  path: '/qsl-manual',
+  component: () => import('./views/UserManual.vue'),
+  meta: {
+    title: '使用手册',
+    menu: {
+      name: '使用手册',
+      group: '业余无线电管理系统',
+      priority: 50,
+      icon: markRaw(IconBookRead),
+    },
+  },
+}
+
 export default definePlugin({
   // UC Root supplies its login guard; hidden API roles do not expose UI permissions.
   ucRoutes: [
@@ -24,34 +52,21 @@ export default definePlugin({
     },
     {
       parentName: 'Root',
-      route: {
-        path: '/qsl-invitations',
-        name: 'QslRegistrationInvitations',
-        component: () => import('./views/RegistrationInvitations.vue'),
-        meta: {
-          title: '邀请注册',
-          menu: { name: '邀请注册', priority: 31, icon: markRaw(IconTeam) },
-        },
-      },
+      route: { ...invitationRoute, name: 'QslRegistrationInvitations' },
+    },
+    {
+      parentName: 'Root',
+      route: { ...manualRoute, name: 'QslUcManual' },
     },
   ],
   routes: [
     {
       parentName: 'Root',
-      route: {
-        path: '/qsl-manual',
-        name: 'QslManual',
-        component: () => import('./views/UserManual.vue'),
-        meta: {
-          title: '使用手册',
-          menu: {
-            name: '使用手册',
-            group: '业余无线电管理系统',
-            priority: 50,
-            icon: markRaw(IconBookRead),
-          },
-        },
-      },
+      route: { ...invitationRoute, name: 'QslConsoleRegistrationInvitations' },
+    },
+    {
+      parentName: 'Root',
+      route: { ...manualRoute, name: 'QslManual' },
     },
     {
       parentName: 'Root',

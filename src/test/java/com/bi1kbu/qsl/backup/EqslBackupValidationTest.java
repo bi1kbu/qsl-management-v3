@@ -11,9 +11,14 @@ import com.bi1kbu.qsl.card.CardImage;
 import com.bi1kbu.qsl.eqsl.card.EqslCard;
 import com.bi1kbu.qsl.eqsl.card.EqslImages;
 import com.bi1kbu.qsl.eqsl.qrz.QrzSettings;
+import com.bi1kbu.qsl.eqsl.render.EqslFonts;
+import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.Alignment;
+import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.VerticalAlignment;
 import com.bi1kbu.qsl.eqsl.send.EqslSendAttempt;
 import com.bi1kbu.qsl.eqsl.send.EqslSendItem;
 import com.bi1kbu.qsl.eqsl.send.EqslSendTask;
+import com.bi1kbu.qsl.eqsl.template.EqslTemplate;
+import com.bi1kbu.qsl.eqsl.template.EqslTemplateLayout;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.nio.file.Files;
@@ -24,15 +29,19 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
 import run.halo.app.core.extension.attachment.Attachment;
 import run.halo.app.extension.Extension;
 import run.halo.app.extension.ReactiveExtensionClient;
+import run.halo.app.infra.utils.JsonUtils;
 
 class EqslBackupValidationTest {
     @TempDir Path stage;
@@ -173,6 +182,99 @@ class EqslBackupValidationTest {
         assertThat(exported.getRetiredCredentialRefs()).isEmpty();
         assertThat(original.getSpec().xmlCredentialRef()).isEqualTo("xml-secret-reference");
         assertThat(original.getRetiredCredentialRefs()).containsExactly("old-secret");
+    }
+
+    @ParameterizedTest
+    @MethodSource("textAlignments")
+    @SuppressWarnings({"removal", "deprecation"})
+    void backupRoundTripPreservesAlignmentInTemplatesAndFrozenHistory(Alignment horizontal, VerticalAlignment vertical) throws Exception {
+        var values = new EqslBackupFixtures("station", "record");
+        var restored = new ArrayList<Extension>();
+        int layouts = 0;
+        for (var value : values.all()) {
+            JsonNode stored = JsonUtils.mapper().valueToTree(value);
+            for (var element : stored.findParents("alignment")) {
+                ((ObjectNode) element).put("alignment", horizontal.name());
+                if (vertical == null) { ((ObjectNode) element).remove("verticalAlignment"); }
+                else { ((ObjectNode) element).put("verticalAlignment", vertical.name()); }
+                layouts++;
+            }
+            Path original = stage.resolve(value.getKind() + "-original.json");
+            Path exported = stage.resolve(value.getKind() + "-exported.json");
+            BackupJson.write(original, stored);
+            var decoded = BackupJson.read(original, value.getClass());
+            BackupJson.write(exported, decoded);
+            assertThat(BackupJson.read(exported, JsonNode.class)).as(value.getKind() + " frozen layout survives backup restore/export")
+                .isEqualTo(BackupJson.read(original, JsonNode.class));
+            restored.add(decoded);
+        }
+        assertThat(layouts).isEqualTo(4); // Mutable template, card snapshot, send plan and delivery history.
+        validate(restored);
+        var template = restored.stream().filter(EqslTemplate.class::isInstance).map(EqslTemplate.class::cast).findFirst().orElseThrow();
+        var layoutService = new EqslTemplateLayout(new EqslFonts());
+        var layout = layoutService.validate(template.getSpec().layout());
+        assertThat(layout.elements().getFirst().verticalAlignment()).isEqualTo(vertical);
+        var box = layoutService.resolve(layout, Map.of("call", "BG1TEST")).getFirst();
+        assertThat(box.alignment()).isEqualTo(horizontal);
+        assertThat(box.verticalAlignment()).isEqualTo(vertical == null ? VerticalAlignment.TOP : vertical);
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidBackupAlignments")
+    @SuppressWarnings({"removal", "deprecation"})
+    void backupRejectsInvalidVerticalAlignmentInsteadOfCoercingItOrTreatingItAsLegacyTop(String kind, String token) throws Exception {
+        var value = new EqslBackupFixtures("station", "record").all().stream()
+            .filter(candidate -> kind.equals(candidate.getKind())).findFirst().orElseThrow();
+        JsonNode stored = JsonUtils.mapper().valueToTree(value);
+        var elements = stored.findParents("alignment");
+        assertThat(elements).hasSize(1);
+        ((ObjectNode) elements.getFirst()).set("verticalAlignment", JsonUtils.mapper().readTree(token));
+        String relative = "data/" + kind + "/record.json";
+        Path file = stage.resolve(relative);
+        Files.createDirectories(file.getParent());
+        BackupJson.write(file, stored);
+        var record = new BackupManifest.RecordFile(kind, "record", relative, Files.size(file), BackupArchive.sha256(file));
+        BackupJson.write(stage.resolve("manifest.json"), new BackupManifest(3, Instant.EPOCH, "2.23.2", List.of(record), List.of()));
+        var inventory = new BackupInventory(mock(ReactiveExtensionClient.class), mock(BackupFiles.class));
+        assertThatThrownBy(() -> inventory.validate(stage)).satisfies(error -> {
+            if (error instanceof ResponseStatusException) { assertThat(error).hasMessageContaining("垂直对齐"); }
+            else { assertThat(error).isInstanceOf(java.io.IOException.class).hasMessageContaining("VerticalAlignment"); }
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"EqslTemplate", "EqslCard", "EqslSendTask", "EqslSendAttempt"})
+    @SuppressWarnings({"removal", "deprecation"})
+    void explicitNullVerticalAlignmentRetainsLegacyTopBehaviorAfterBackupRead(String kind) throws Exception {
+        var value = new EqslBackupFixtures("station", "record").all().stream()
+            .filter(candidate -> kind.equals(candidate.getKind())).findFirst().orElseThrow();
+        JsonNode stored = JsonUtils.mapper().valueToTree(value);
+        var elements = stored.findParents("alignment");
+        assertThat(elements).hasSize(1);
+        ((ObjectNode) elements.getFirst()).putNull("verticalAlignment");
+        Path file = stage.resolve(kind + "-null.json");
+        BackupJson.write(file, stored);
+        var restored = BackupJson.read(file, value.getClass());
+        new EqslBackupValidation(new HashMap<>()).accept(restored, file);
+        JsonNode restoredJson = JsonUtils.mapper().valueToTree(restored);
+        assertThat(restoredJson.findParents("alignment").getFirst().has("verticalAlignment")).isFalse();
+        var layout = JsonUtils.jsonToObject(restoredJson.findParents("elements").getFirst().toString(),
+            com.bi1kbu.qsl.eqsl.template.EqslTemplateModels.Layout.class);
+        var layouts = new EqslTemplateLayout(new EqslFonts());
+        assertThat(layouts.resolve(layouts.validate(layout), Map.of("call", "BG1TEST")).getFirst().verticalAlignment())
+            .isEqualTo(VerticalAlignment.TOP);
+    }
+
+    private static Stream<Arguments> textAlignments() {
+        return java.util.Arrays.stream(Alignment.values()).flatMap(horizontal ->
+            Stream.concat(Stream.<VerticalAlignment>of((VerticalAlignment) null), java.util.Arrays.stream(VerticalAlignment.values()))
+                .map(vertical -> Arguments.of(horizontal, vertical)));
+    }
+
+    private static Stream<Arguments> invalidBackupAlignments() {
+        return Stream.of("EqslTemplate", "EqslCard", "EqslSendTask", "EqslSendAttempt").flatMap(kind ->
+            Stream.of("0", "1", "2", "\"1\"", "\"\"", "true", "{}", "\"BASELINE\"")
+                .map(token -> Arguments.of(kind, token)));
     }
 
     private EqslBackupValidation validate(List<? extends Extension> values) throws Exception {

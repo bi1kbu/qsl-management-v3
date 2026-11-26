@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Dialog, IconTeam, VAlert, VButton, VCard, VEmpty, VPageHeader } from '@halo-dev/components'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import {
   invitationApi,
   invitationCommand,
@@ -24,6 +24,8 @@ const links = ref<Record<string, string>>({})
 const selectedId = ref<string>()
 const page = ref(1)
 const mustRead = ref(false)
+const now = ref(Date.now())
+let clockTimer: number | undefined
 const dirty = computed(() => !!pending.value)
 useUnsavedForm(dirty, busy)
 const states: Record<RegistrationInvitation['state'], string> = {
@@ -111,7 +113,32 @@ async function copy(id: string) {
 function time(value: string | null) {
   return value ? new Date(value).toLocaleString() : '未记录'
 }
-onMounted(load)
+function remainingTime(item: RegistrationInvitation) {
+  if (item.state !== 'AVAILABLE') return ''
+  const createdAt = Date.parse(item.createdAt)
+  const expiresAt = Date.parse(item.expiresAt)
+  if (!Number.isFinite(createdAt) || !Number.isFinite(expiresAt) || expiresAt <= createdAt)
+    return ''
+
+  const remainingMs = expiresAt - Math.max(createdAt, now.value)
+  if (remainingMs <= 0) return '按本地时间已到期'
+  const minutes = Math.floor(remainingMs / 60_000)
+  if (minutes === 0) return '剩余不足 1 分钟'
+  const units: [number, string][] = [
+    [Math.floor(minutes / 1440), '天'],
+    [Math.floor((minutes % 1440) / 60), '小时'],
+    [minutes % 60, '分钟'],
+  ]
+  const duration = units
+    .filter(([amount]) => amount !== 0)
+    .map(([amount, unit]) => `${amount} ${unit}`)
+  return `剩余 ${duration.join(' ')}`
+}
+onMounted(() => {
+  void load()
+  clockTimer = window.setInterval(() => (now.value = Date.now()), 30_000)
+})
+onUnmounted(() => window.clearInterval(clockTimer))
 </script>
 <template>
   <section class="qsl-min-w-0">
@@ -120,7 +147,7 @@ onMounted(load)
     ></VPageHeader>
     <div class="qsl-space-y-4 qsl-p-4">
       <p class="qsl-text-sm qsl-text-gray-500">
-        账号正常且至少有一个有效认领时可邀请。每码仅供一人注册，7天有效，同时最多保留5个未用且未过期的码。受邀人仍须单独申请呼号认领。
+        账号正常且至少有一个有效认领时可邀请。每码仅供一人注册，同时最多保留5个未用且未过期的码。受邀人仍须单独申请呼号认领。
       </p>
       <VAlert v-if="error" :closable="false" type="error" title="操作未完成" :description="error" />
       <VAlert
@@ -182,7 +209,9 @@ onMounted(load)
               <div>
                 <strong class="qsl-text-sm">{{ states[item.state] }}</strong>
                 <p class="qsl-text-xs qsl-text-gray-500">
-                  到期：{{ time(item.expiresAt) }}{{ item.auditPending ? ' · 审计待补记' : '' }}
+                  失效时间：{{ time(item.expiresAt) }}
+                  <span class="qsl-ml-2">{{ remainingTime(item) }}</span>
+                  <span v-if="item.auditPending"> · 审计待补记</span>
                 </p>
               </div>
               <VButton
@@ -192,7 +221,7 @@ onMounted(load)
               >
             </div>
             <div v-if="selectedId === item.id" class="qsl-p-4 qsl-space-y-3 qsl-text-sm">
-              <p>生成：{{ time(item.createdAt) }}</p>
+              <p>创建时间：{{ time(item.createdAt) }}</p>
               <p v-if="item.usedBy">注册账号：{{ item.usedBy }} · {{ time(item.usedAt) }}</p>
               <p v-if="item.reason">{{ item.reason }}</p>
               <template v-if="links[item.id] && item.state === 'AVAILABLE' && !item.auditPending">

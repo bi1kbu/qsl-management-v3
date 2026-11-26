@@ -252,7 +252,7 @@ final class EqslBackupValidation {
             var fields = node.fields();
             while (fields.hasNext()) {
                 var field = fields.next(); String key = field.getKey(); JsonNode value = field.getValue();
-                if (key.equals("layout") && !value.isNull()) { BackupInventory.validateLayoutIntegers(value); }
+                if (key.equals("layout") && !value.isNull()) { BackupInventory.validateLayoutInput(value); }
                 if (Set.of("number", "itemNumber", "bytes").contains(key)) {
                     require(value.isIntegralNumber() && value.canConvertToLong(), "电子卡发送序号和PNG大小必须使用JSON整数");
                 }

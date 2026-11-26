@@ -3,13 +3,28 @@ package com.bi1kbu.qsl.eqsl.send;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.bi1kbu.qsl.api.ApiModels;
+import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.eqsl.card.EqslCard;
+import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.Alignment;
+import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.VerticalAlignment;
+import com.bi1kbu.qsl.eqsl.template.EqslTemplate;
+import com.bi1kbu.qsl.eqsl.template.EqslTemplateModels;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.net.URL;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.openapi4j.core.model.v3.OAI3;
+import org.openapi4j.core.model.v3.OAI3Context;
+import org.openapi4j.schema.validator.ValidationContext;
+import org.openapi4j.schema.validator.ValidationData;
+import org.openapi4j.schema.validator.v3.SchemaValidator;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.Scheme;
+import run.halo.app.extension.Unstructured;
 import run.halo.app.infra.utils.JsonUtils;
 
 class EqslStorageSchemaTest extends EqslSendFixture {
@@ -64,6 +79,49 @@ class EqslStorageSchemaTest extends EqslSendFixture {
         var attempt = attempt(task, 1, EqslSendAttempt.State.FAILED);
         assertSchemaFields(attempt, "spec/cardSnapshot", "snapshotId", "qso", "template", "png");
         assertSchemaFields(attempt, "spec/mailTemplate", "templateId", "subject", "body");
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @EnumSource(VerticalAlignment.class)
+    void nativeStorageAcceptsLegacyAndNinePositionAlignmentInEveryTemplateSnapshot(VerticalAlignment vertical) throws Exception {
+        var task = task("alignment-schema", 1, true);
+        var card = cardObjects.get("card-1");
+        var attempt = attempt(task, 1, EqslSendAttempt.State.SENDING);
+        var image = new EqslTemplate();
+        image.setMetadata(RequestIdentity.metadata("image-template"));
+        image.setSpec(new EqslTemplate.Spec("scope", "中文卡图", true, template.layout(), "alice", NOW, "alice", NOW));
+        image.setImage(template.image()); image.setBusinessRevision("image-revision"); image.setCreationDigest("create-image");
+        for (var horizontal : Alignment.values()) {
+            var element = new EqslTemplateModels.Element("call", "{{call}}", 0L, 0L, 64L, 64L,
+                "noto-sans-sc", 20.0, "#123456", false, false, horizontal, vertical);
+            JsonNode elements = Unstructured.OBJECT_MAPPER.valueToTree(List.of(element));
+            for (var value : List.of(image, card, task, attempt)) {
+                JsonNode input = Unstructured.OBJECT_MAPPER.valueToTree(value);
+                var layouts = input.findParents("elements");
+                assertThat(layouts).as(value.getKind() + " carries a template layout").isNotEmpty();
+                for (var layout : layouts) { ((ObjectNode) layout).set("elements", elements.deepCopy()); }
+                JsonNode persisted = assertNativeStorageAccepts(value, input);
+                assertThat(persisted).as(value.getKind() + " keeps the stored alignment").isEqualTo(input);
+                for (var stored : persisted.findParents("alignment")) {
+                    assertThat(stored.path("alignment").asText()).isEqualTo(horizontal.name());
+                    if (vertical == null) { assertThat(stored.has("verticalAlignment")).isFalse(); }
+                    else { assertThat(stored.path("verticalAlignment").asText()).isEqualTo(vertical.name()); }
+                }
+            }
+        }
+    }
+
+    private static JsonNode assertNativeStorageAccepts(AbstractExtension original, JsonNode input) throws Exception {
+        var converted = Unstructured.OBJECT_MAPPER.treeToValue(input, original.getClass());
+        JsonNode persisted = Unstructured.OBJECT_MAPPER.valueToTree(converted);
+        JsonNode schema = Scheme.buildFromType(original.getClass()).openApiSchema();
+        var context = new ValidationContext<OAI3>(new OAI3Context(new URL("file:/"), schema));
+        context.setFastFail(false);
+        var validation = new ValidationData<>();
+        new SchemaValidator(context, null, schema).validate(persisted, validation);
+        assertThat(validation.isValid()).as("Halo native %s storage validation: %s", original.getKind(), validation.results()).isTrue();
+        return persisted;
     }
 
     private static void assertSchemaFields(AbstractExtension value, String path, String... fields) {

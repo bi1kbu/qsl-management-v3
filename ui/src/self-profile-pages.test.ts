@@ -14,6 +14,7 @@ import {
   type SelfProfile,
   type SelfAddressInput,
   type InvitationCommand,
+  type RegistrationInvitation,
   type ClaimReview,
   type InvitationRevocation,
   type InvitationRevocationInput,
@@ -182,6 +183,27 @@ it('邀请码未知写保持原token且无资格时不能再生成', async () =>
   page.records.data.value = { ...list, eligible: false }
   await page.create()
   expect(api.create).toHaveBeenCalledTimes(2)
+})
+
+it('邀请码以起止时间和本地时刻显示剩余时间，终止状态不倒计时', () => {
+  const { page } = setup<{
+    now: vue.Ref<number>
+    remainingTime(item: Pick<RegistrationInvitation, 'state' | 'createdAt' | 'expiresAt'>): string
+  }>('./views/RegistrationInvitations.vue', {})
+  const invitation = {
+    state: 'AVAILABLE',
+    createdAt: '2026-11-24T12:30:00Z',
+    expiresAt: '2026-12-01T12:30:00Z',
+  } as const
+  page.now.value = Date.parse('2026-11-24T12:00:00Z')
+  expect(page.remainingTime(invitation)).toBe('剩余 7 天')
+  page.now.value = Date.parse('2026-11-30T10:15:00Z')
+  expect(page.remainingTime(invitation)).toBe('剩余 1 天 2 小时 15 分钟')
+  expect(page.remainingTime({ ...invitation, state: 'USED' })).toBe('')
+  page.now.value = Date.parse('2026-12-01T12:29:59Z')
+  expect(page.remainingTime(invitation)).toBe('剩余不足 1 分钟')
+  page.now.value = Date.parse(invitation.expiresAt)
+  expect(page.remainingTime(invitation)).toBe('按本地时间已到期')
 })
 
 it.each(['USED', 'REVOKING'])('邀请码变为不可用状态%s后清除当前页面可复制链接', async (state) => {

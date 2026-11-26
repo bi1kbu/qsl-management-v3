@@ -110,8 +110,11 @@ public class InvitationService {
         return operations.run(() -> owned(account, id).flatMap(this::finish).flatMap(this::view));
     }
 
-    public Mono<Instant> inspect(String token) {
-        return operations.run(() -> requireToken(token).flatMap(value -> available(value).thenReturn(value.getSpec().expiresAt())));
+    public Mono<InvitationModels.Validity> inspect(String token) {
+        return operations.run(() -> requireToken(token).flatMap(value -> {
+            var spec = value.getSpec();
+            return available(value).thenReturn(new InvitationModels.Validity(spec.createdAt(), spec.expiresAt()));
+        }));
     }
 
     /** Caller holds ReferenceOperations, including the original sponsor identity check. */

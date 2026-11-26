@@ -4,13 +4,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.bi1kbu.qsl.eqsl.render.EqslFonts;
+import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.Alignment;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.BackgroundFit;
+import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.VerticalAlignment;
+import java.awt.Color;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.json.JsonMapper;
@@ -53,13 +58,13 @@ class EqslTemplateLayoutTest {
         invalid(() -> layouts.validate(new EqslTemplateModels.Layout(4097L, 1L, BackgroundFit.COVER, List.of())));
         invalid(() -> layouts.validate(new EqslTemplateModels.Layout(1L, 1L, BackgroundFit.COVER,
             List.of(new EqslTemplateModels.Element("a", "", Long.MAX_VALUE, 0L, 1L, 1L,
-                "noto-sans-sc", 12d, "#000000", false, false, Alignment.LEFT)))));
+                "noto-sans-sc", 12d, "#000000", false, false, Alignment.LEFT, null)))));
         invalid(() -> layouts.validate(layout(element("a", ""), element("a", ""))));
         invalid(() -> layouts.validate(layout(new EqslTemplateModels.Element("a", "", 0L, 0L, 50L, 50L,
-            "system-font", 12d, "#000000", false, false, Alignment.LEFT))));
+            "system-font", 12d, "#000000", false, false, Alignment.LEFT, null))));
         for (double size : new double[] {Double.NaN, Double.POSITIVE_INFINITY, 0, 513}) {
             invalid(() -> layouts.validate(layout(new EqslTemplateModels.Element("a", "", 0L, 0L, 50L, 50L,
-                "noto-sans-sc", size, "#000000", false, false, Alignment.LEFT))));
+                "noto-sans-sc", size, "#000000", false, false, Alignment.LEFT, null))));
         }
         assertThat(layouts.validate(new EqslTemplateModels.Layout(4096L, 4096L, BackgroundFit.CONTAIN, List.of())).width())
             .isEqualTo(4096L);
@@ -77,6 +82,53 @@ class EqslTemplateLayoutTest {
     }
 
     @Test
+    void legacyLayoutKeepsItsJsonAndRendersExactlyAsExplicitTop() throws Exception {
+        var mapper = JsonMapper.builder().build();
+        String legacyJson = "{\"width\":400,\"height\":250,\"backgroundFit\":\"COVER\",\"elements\":["
+            + "{\"id\":\"a\",\"content\":\"中文 QSL\\n第二行\",\"x\":10,\"y\":10,\"width\":380,\"height\":230,"
+            + "\"fontId\":\"noto-sans-sc\",\"fontSize\":22.0,\"color\":\"#223344\",\"bold\":false,\"italic\":false,"
+            + "\"alignment\":\"LEFT\"}]}";
+        var legacy = layouts.validate(mapper.readValue(legacyJson, EqslTemplateModels.Layout.class));
+        assertThat(mapper.writeValueAsString(legacy)).isEqualTo(legacyJson);
+        assertThat(legacy.elements().getFirst().verticalAlignment()).isNull();
+        var explicitTop = layouts.validate(mapper.readValue(
+            legacyJson.replace("\"alignment\":\"LEFT\"", "\"alignment\":\"LEFT\",\"verticalAlignment\":\"TOP\""),
+            EqslTemplateModels.Layout.class));
+        var background = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);
+        background.setRGB(0, 0, Color.WHITE.getRGB());
+        var renderer = new EqslPngRenderer();
+        assertThat(renderer.render(400, 250, background, BackgroundFit.COVER, layouts.resolve(legacy, Map.of())))
+            .containsExactly(renderer.render(400, 250, background, BackgroundFit.COVER, layouts.resolve(explicitTop, Map.of())));
+        assertThat(mapper.writeValueAsString(legacy)).isEqualTo(legacyJson);
+    }
+
+    @ParameterizedTest
+    @EnumSource(VerticalAlignment.class)
+    void verticalAlignmentSurvivesJsonValidationAndTextResolution(VerticalAlignment vertical) {
+        var mapper = JsonMapper.builder().build();
+        var box = new EqslTemplateModels.Element("a", "中文 {{call}}", 10L, 10L, 380L, 230L,
+            "noto-sans-sc", 22d, "#223344", false, false, Alignment.RIGHT, vertical);
+        var source = layout(box);
+        var json = mapper.writeValueAsString(source);
+        assertThat(json).contains("\"verticalAlignment\":\"" + vertical + "\"");
+        var accepted = layouts.validate(mapper.readValue(json, EqslTemplateModels.Layout.class));
+        assertThat(accepted).isEqualTo(source);
+        var resolved = layouts.resolve(accepted, Map.of("call", "BI1KBU")).getFirst();
+        assertThat(resolved.text()).isEqualTo("中文 BI1KBU");
+        assertThat(resolved.alignment()).isEqualTo(Alignment.RIGHT);
+        assertThat(resolved.verticalAlignment()).isEqualTo(vertical);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\"SIDEWAYS\"", "\"top\"", "\"\"", "\" TOP \"", "\"1\"", "0", "1", "2", "1.0", "true", "{}", "[]"})
+    void invalidVerticalAlignmentIsNotReinterpretedAsLegacyTop(String value) {
+        var mapper = JsonMapper.builder().build();
+        String json = mapper.writeValueAsString(layout(element("a", "文字")))
+            .replace("\"alignment\":\"LEFT\"", "\"alignment\":\"LEFT\",\"verticalAlignment\":" + value);
+        assertThatThrownBy(() -> mapper.readValue(json, EqslTemplateModels.Layout.class)).isInstanceOf(RuntimeException.class);
+    }
+
+    @Test
     void rejectsUnpairedUnicodeBeforePersistenceWithoutChangingValidSupplementaryCharacters() {
         invalid(() -> layouts.validate(layout(element("a", "\uD800"))));
         invalid(() -> layouts.validate(layout(element("a", "\uDC00"))));
@@ -90,7 +142,7 @@ class EqslTemplateLayoutTest {
 
     static EqslTemplateModels.Element element(String id, String text) {
         return new EqslTemplateModels.Element(id, text, 10L, 10L, 380L, 230L,
-            "noto-sans-sc", 22d, "#223344", false, false, Alignment.LEFT);
+            "noto-sans-sc", 22d, "#223344", false, false, Alignment.LEFT, null);
     }
 
     private static void invalid(org.assertj.core.api.ThrowableAssert.ThrowingCallable action) {

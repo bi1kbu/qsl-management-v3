@@ -1,0 +1,103 @@
+{
+  "before": {
+    "at": "2026-11-26T03:56:21.682869+00:00",
+    "base": "http://127.0.0.1:8099",
+    "phase": "before",
+    "passed": true,
+    "checks": [
+      "legacy template persisted without vertical field",
+      "legacy preview captured",
+      "legacy DRAFT snapshot captured"
+    ],
+    "confirmed": false,
+    "smtpInvoked": false,
+    "legacyPngSha256": "82a434868464640c155b29e1733a8087ac18d85e645b2c3e94ec85b42ad29677",
+    "ninePngSha256": null
+  },
+  "after": {
+    "at": "2026-11-26T04:03:42.323590+00:00",
+    "base": "http://127.0.0.1:8099",
+    "phase": "after",
+    "passed": true,
+    "checks": [
+      "legacy layout unchanged",
+      "legacy PNG bytes unchanged",
+      "legacy task view unchanged",
+      "legacy request replay returns same task",
+      "legacy task PNG unchanged",
+      "nine combinations persisted and previewed",
+      "task generated from nine combinations has identical PNG",
+      "six invalid vertical values rejected with HTTP 400"
+    ],
+    "confirmed": false,
+    "smtpInvoked": false,
+    "legacyPngSha256": "82a434868464640c155b29e1733a8087ac18d85e645b2c3e94ec85b42ad29677",
+    "ninePngSha256": "9b8dd8f109f99ffdad27f47e3c5e63d9c55f90137973c4157cd92be7ab341a24"
+  },
+  "restart": {
+    "at": "2026-11-26T04:09:28.961821+00:00",
+    "base": "http://127.0.0.1:8099",
+    "phase": "restart",
+    "passed": true,
+    "checks": [
+      "legacy layout unchanged",
+      "legacy PNG bytes unchanged",
+      "legacy task view unchanged",
+      "legacy request replay returns same task",
+      "legacy task PNG unchanged",
+      "nine combinations persisted and previewed",
+      "task generated from nine combinations has identical PNG"
+    ],
+    "confirmed": false,
+    "smtpInvoked": false,
+    "legacyPngSha256": "82a434868464640c155b29e1733a8087ac18d85e645b2c3e94ec85b42ad29677",
+    "ninePngSha256": "9b8dd8f109f99ffdad27f47e3c5e63d9c55f90137973c4157cd92be7ab341a24"
+  },
+  "storageProbe": [
+    200,
+    {
+      "startedAt": "2026-11-26T04:03:41.574155982Z",
+      "completedAt": "2026-11-26T04:03:41.746013977Z",
+      "taskId": "eqsl-probe-e41553db-32d4-440f-b980-e4a08921634b",
+      "passed": true,
+      "causes": []
+    }
+  ],
+  "java": {
+    "tests": 4205,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 8
+  },
+  "ui": {
+    "files": 70,
+    "tests": 504,
+    "failed": 0
+  },
+  "browser": {
+    "host": "Halo 2.27.2, existing P03 operator session, template read-only",
+    "hostLegacyTop": true,
+    "hostNineDisabled": true,
+    "componentUsesActualHaloButtonsAndTooltip": true,
+    "componentDefaultTopLeft": true,
+    "componentMouseSelection": true,
+    "componentArrowKeys": true,
+    "componentHoverTooltip": true,
+    "componentFocusTooltip": true,
+    "componentLegacyMissingFieldUnchanged": true,
+    "componentDisabled": true,
+    "hostAndComponentNarrow": {
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 390
+    },
+    "viewportAndCacheOverridesRestored": true,
+    "administratorSaveViaBrowser": false
+  },
+  "artifact": {
+    "path": "build/eqsl-alignment/libs/qsl-management-3.0.0-rc.48.jar",
+    "bytes": 23555767,
+    "sha256": "f8c6ed4cc8bb6df57c5dee034c6871f099cb29e9663e02cb0a25a9d4410602e9",
+    "probeIncluded": false
+  }
+}

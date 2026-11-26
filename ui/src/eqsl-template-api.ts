@@ -19,6 +19,7 @@ export interface EqslTextBox {
   bold: boolean
   italic: boolean
   alignment: 'LEFT' | 'CENTER' | 'RIGHT'
+  verticalAlignment?: 'TOP' | 'MIDDLE' | 'BOTTOM'
 }
 
 export interface EqslLayout {

@@ -40,6 +40,7 @@ const response = (value: unknown, status = 200) => ({
   text: async () => JSON.stringify(value),
 })
 const context = () => ({
+  createdAt: '2026-11-24T00:00:00Z',
   expiresAt: '2026-12-01T00:00:00Z',
   registration: {
     allowRegistration: true,
@@ -114,6 +115,20 @@ it('邀请码仅从fragment读取，错误链接不发送请求', async () => {
   await settle()
   expect(fetch).not.toHaveBeenCalled()
   expect(view.element('status').textContent).toContain('链接格式无效')
+})
+
+it('受邀人用返回的起止时间显示本地日期和实际时长', async () => {
+  const issued = { ...context(), createdAt: '2026-11-25T00:00:00Z' }
+  const fetch = vi.fn(async (url: string) =>
+    response(url === base + '/session' ? { token: 'self-token' } : issued),
+  )
+  const view = page(fetch)
+  await settle()
+  const expiry = view.element('expiry')
+  expect(expiry.hidden).toBe(false)
+  expect(expiry.textContent).toContain(new Date(issued.createdAt).toLocaleString())
+  expect(expiry.textContent).toContain(new Date(issued.expiresAt).toLocaleString())
+  expect(expiry.textContent).toContain('6 天')
 })
 
 it('验证码沿用原生端点及CSRF，协议原文作为文本呈现', async () => {

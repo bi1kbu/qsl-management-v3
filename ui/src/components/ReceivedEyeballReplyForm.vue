@@ -12,7 +12,9 @@ import {
   eyeballOccasionErrors,
 } from '../eyeball-form'
 import EyeballFieldsForm from './EyeballFieldsForm.vue'
+import LiveUtcFieldsSwitch from './LiveUtcFieldsSwitch.vue'
 import ReplyInventorySelector from './ReplyInventorySelector.vue'
+import { useLiveUtcFields } from '../use-live-utc-fields'
 
 const props = defineProps<{
   instance: CallsignInstance
@@ -33,6 +35,11 @@ const design = ref<CardDesign>()
 const inventory = ref<DesignInventory>()
 const error = ref('')
 const locked = computed(() => props.disabled || props.frozen || props.saving)
+const liveTime = useLiveUtcFields(
+  () => ({ date: fields.value.exchangeDate, time: fields.value.exchangeTime }),
+  (date, time) => Object.assign(fields.value, { exchangeDate: date, exchangeTime: time }),
+  () => !locked.value,
+)
 function submit() {
   if (props.frozen) return
   if (
@@ -43,6 +50,7 @@ function submit() {
     inventory.value.creatable < 1
   )
     return
+  liveTime.update()
   const errors = [
     ...eyeballFormErrors(fields.value),
     ...eyeballOccasionErrors(kind.value, occasion.value),
@@ -51,6 +59,7 @@ function submit() {
     error.value = errors.join(' ')
     return
   }
+  liveTime.pause()
   error.value = ''
   emit('submit', {
     kind: kind.value,
@@ -61,13 +70,15 @@ function submit() {
   })
 }
 watch(
-  () =>
-    JSON.stringify({
-      fields: fields.value,
+  () => {
+    const { date, time } = liveTime.draftFields()
+    return JSON.stringify({
+      fields: { ...fields.value, exchangeDate: date, exchangeTime: time },
       occasion: occasion.value,
       reason: reason.value,
       design: design.value,
-    }),
+    })
+  },
   () => emit('dirty', true),
 )
 </script>
@@ -102,6 +113,12 @@ watch(
       maxlength="200"
       :disabled="locked"
       :delay="0"
+    />
+    <LiveUtcFieldsSwitch
+      :following="liveTime.following.value"
+      :paused="liveTime.paused.value"
+      :disabled="locked"
+      @change="liveTime.setFollowing"
     />
     <EyeballFieldsForm v-model="fields" :disabled="locked" />
     <FormKit

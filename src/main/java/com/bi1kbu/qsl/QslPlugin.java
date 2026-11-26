@@ -68,6 +68,7 @@ import com.bi1kbu.qsl.invitation.RegistrationInvitation;
 import com.bi1kbu.qsl.invitation.InvitationRegistration;
 import com.bi1kbu.qsl.invitation.InvitationRevocationCommand;
 import com.bi1kbu.qsl.invitation.InvitationAccountLifecycle;
+import com.bi1kbu.qsl.security.QslDefaultRoles;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
 import java.util.Objects;
@@ -111,6 +112,7 @@ public class QslPlugin extends BasePlugin {
     private final BackupService backups;
     private final V2MigrationService migrations;
     private final InvitationAccountLifecycle invitationAccounts;
+    private final QslDefaultRoles defaultRoles;
 
     public QslPlugin(PluginContext context, SchemeManager schemes, CardOperations cardOperations,
                      CallsignOperations callsignOperations, QsoOperations qsoOperations,
@@ -119,7 +121,7 @@ public class QslPlugin extends BasePlugin {
                      BackupService backups, V2MigrationService migrations, ApplicationOperations applicationOperations, ApplicationDeadlineService applicationDeadlines,
                      ApplicationFulfilmentService applicationFulfilment, ApplicationEmailVerification applicationEmailVerification,
                      ApplicationPublicRateLimits applicationRateLimits, EqslOperations eqslOperations,
-                     EqslSendService eqslSends, InvitationAccountLifecycle invitationAccounts) {
+                     EqslSendService eqslSends, InvitationAccountLifecycle invitationAccounts, QslDefaultRoles defaultRoles) {
         super(context);
         this.schemes = schemes;
         this.applicationOperations = applicationOperations;
@@ -141,10 +143,12 @@ public class QslPlugin extends BasePlugin {
         this.backups = backups;
         this.migrations = migrations;
         this.invitationAccounts = invitationAccounts;
+        this.defaultRoles = defaultRoles;
     }
 
     @Override
     public void start() {
+        defaultRoles.ensureCreated();
         schemes.register(BackupJob.class);
         schemes.register(V2MigrationJob.class);
         schemes.register(V2MigrationSourceRecord.class);

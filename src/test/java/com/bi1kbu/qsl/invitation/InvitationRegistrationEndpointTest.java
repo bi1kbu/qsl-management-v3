@@ -35,7 +35,8 @@ class InvitationRegistrationEndpointTest {
             }
             return chain.filter(exchange);
         }).configureClient().baseUrl("http://localhost").build();
-        when(invitations.inspect(anyString())).thenReturn(Mono.just(Instant.parse("2026-12-01T00:00:00Z")));
+        when(invitations.inspect(anyString())).thenReturn(Mono.just(new InvitationModels.Validity(
+            Instant.parse("2026-11-24T12:30:00Z"), Instant.parse("2026-12-01T12:30:00Z"))));
         when(options.get()).thenReturn(Mono.just(new InvitationRegistrationOptions.Options(true, true,
             List.of(new InvitationRegistrationOptions.Agreement("站点协议", "/agreement")),
             new InvitationRegistrationOptions.Limits(4, 63, 5, 257))));
@@ -62,13 +63,15 @@ class InvitationRegistrationEndpointTest {
     }
 
     @Test
-    void contextSuppliesNativeCsrfForTheOriginalVerificationEndpoint() {
+    void contextSuppliesValidityTimestampsAndNativeCsrf() {
         var session = session();
         http.post().uri("/registration-invitation/context").cookie("SESSION", session.cookie())
             .header(SelfProfileWriteGuard.HEADER, session.token()).header("Test-Native-Csrf", "true")
             .contentType(MediaType.APPLICATION_JSON).bodyValue("{\"token\":\"opaque\"}").exchange().expectStatus().isOk()
             .expectHeader().valueEquals("Cache-Control", "no-store")
-            .expectBody().jsonPath("$.nativeCsrf.headerName").isEqualTo("X-CSRF-TOKEN")
+            .expectBody().jsonPath("$.createdAt").isEqualTo("2026-11-24T12:30:00Z")
+            .jsonPath("$.expiresAt").isEqualTo("2026-12-01T12:30:00Z")
+            .jsonPath("$.nativeCsrf.headerName").isEqualTo("X-CSRF-TOKEN")
             .jsonPath("$.nativeCsrf.token").isEqualTo("native-session-token")
             .jsonPath("$.registration.mustVerifyEmailOnRegistration").isEqualTo(true);
     }

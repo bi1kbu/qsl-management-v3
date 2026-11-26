@@ -5,7 +5,7 @@ import { expect, it } from 'vitest'
 interface Route {
   name: string
   path: string
-  meta?: { permissions?: string[] }
+  meta?: { permissions?: string[]; menu?: { name: string; group?: string } }
   children?: Route[]
 }
 const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8')
@@ -20,14 +20,17 @@ const modules: Record<string, unknown> = {
   './style.css': {},
 }
 const exported = {} as {
-  default: { ucRoutes: { parentName: string; route: Route }[]; routes: { route: Route }[] }
+  default: {
+    ucRoutes: { parentName: string; route: Route }[]
+    routes: { parentName: string; route: Route }[]
+  }
 }
 new Function('require', 'exports', script)((name: string) => {
   if (!(name in modules)) throw new Error(`Unexpected eager dependency: ${name}`)
   return modules[name]
 }, exported)
 
-it('本人资料和邀请页挂在受Halo登录保护的UC Root，不要求隐藏角色不提供的UI权限', () => {
+it('本人资料、邀请和手册挂在受Halo登录保护的UC Root，无需QSL后台权限', () => {
   expect(
     exported.default.ucRoutes.map((value) => ({
       parent: value.parentName,
@@ -37,9 +40,22 @@ it('本人资料和邀请页挂在受Halo登录保护的UC Root，不要求隐�
   ).toEqual([
     { parent: 'Root', name: 'QslSelfProfiles', path: '/qsl-profile' },
     { parent: 'Root', name: 'QslRegistrationInvitations', path: '/qsl-invitations' },
+    { parent: 'Root', name: 'QslUcManual', path: '/qsl-manual' },
   ])
   for (const value of exported.default.ucRoutes)
     expect(value.route.meta?.permissions).toBeUndefined()
+})
+
+it.each([
+  ['/qsl-invitations', '邀请注册'],
+  ['/qsl-manual', '使用手册'],
+])('%s 在控制台和用户中心均挂靠业余无线电管理系统分组', (path, name) => {
+  for (const routes of [exported.default.routes, exported.default.ucRoutes]) {
+    const entry = routes.find(({ route }) => route.path === path)
+    expect(entry?.parentName).toBe('Root')
+    expect(entry?.route.meta?.menu).toMatchObject({ name, group: '业余无线电管理系统' })
+    expect(entry?.route.meta?.permissions).toBeUndefined()
+  }
 })
 
 it('移除UC不可获取的权限标记不改变后台公共资料和站点治理门槛', () => {

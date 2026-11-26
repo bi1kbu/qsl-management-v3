@@ -35,11 +35,13 @@ import { displayInstant, displayTimeText } from '../time-display'
 import { useTimeDisplay } from '../use-time-display'
 import { useScopedRequest } from '../use-scoped-request'
 import { useUnsavedForm } from '../use-unsaved-form'
+import { useLiveUtcFields } from '../use-live-utc-fields'
 import { createSubmission } from '../submission'
 import AuditObjectPanel from '../components/AuditObjectPanel.vue'
 import AuditPendingNotice from '../components/AuditPendingNotice.vue'
 import ReceivedFacts from '../components/ReceivedFacts.vue'
 import ReceivedFieldsForm from '../components/ReceivedFieldsForm.vue'
+import LiveUtcFieldsSwitch from '../components/LiveUtcFieldsSwitch.vue'
 import ReceivedImageDetails from '../components/ReceivedImageDetails.vue'
 import ReceivedImagesEditor from '../components/ReceivedImagesEditor.vue'
 import RequestState from '../components/RequestState.vue'
@@ -66,10 +68,8 @@ const body = computed(() => ({
   fields: receivedFields(form.value),
   images: receivedImageInputs(images.value),
 }))
-const baseline = ref(JSON.stringify(body.value))
 const pendingCreate = ref<ReceivedCreate>()
 const uncertainCreate = ref(false)
-const dirty = computed(() => !!pendingCreate.value || JSON.stringify(body.value) !== baseline.value)
 const saving = ref(false)
 const deleting = ref(false)
 const retrying = ref(false)
@@ -106,6 +106,18 @@ const canWrite = computed(
     !eyeReplyVisible.value,
 )
 const fieldsDisabled = computed(() => !canWrite.value || !!pendingCreate.value)
+const liveTime = useLiveUtcFields(
+  () => ({ date: form.value.receivedDate }),
+  (date) => (form.value.receivedDate = date),
+  () => !id.value && editing.value && !fieldsDisabled.value && !props.instance.blocked,
+)
+const draftBody = () =>
+  JSON.stringify({
+    ...body.value,
+    fields: receivedFields({ ...form.value, receivedDate: liveTime.draftFields().date ?? '' }),
+  })
+const baseline = ref(draftBody())
+const dirty = computed(() => !!pendingCreate.value || draftBody() !== baseline.value)
 useUnsavedForm(
   computed(() => dirty.value || linkDirty.value || eyeReplyDirty.value || !!eyeReplyPending.value),
   busy,
@@ -120,7 +132,7 @@ function accept(value: ReceivedItem) {
   status.data.value = receivedSummary(value)
   form.value = receivedToForm(value.fields)
   images.value = receivedImageDrafts(value.images)
-  baseline.value = JSON.stringify(body.value)
+  baseline.value = draftBody()
   pendingCreate.value = undefined
   uncertainCreate.value = false
   needsReload.value = false
@@ -139,9 +151,10 @@ async function load() {
     images.value = []
     pendingCreate.value = undefined
     uncertainCreate.value = false
-    baseline.value = JSON.stringify(body.value)
     editing.value = true
     needsReload.value = false
+    liveTime.reset()
+    baseline.value = draftBody()
     return
   }
   editing.value = false
@@ -188,12 +201,14 @@ async function handleFailure(cause: unknown, creating = false) {
 async function save() {
   if (!canWrite.value) return
   if (!pendingCreate.value) {
+    liveTime.update()
     const errors = receivedFormErrors(form.value)
     if (errors.length) {
       error.value = errors.join(' ')
       return
     }
   }
+  liveTime.pause()
   saving.value = true
   error.value = ''
   const creating = !id.value
@@ -449,6 +464,14 @@ function cancelEyeReply() {
         <p class="qsl-mb-3 qsl-text-xs qsl-text-gray-500">
           逐件保存后由本实例分配固定编号。收到日期只保留UTC日期，不补出时间，也不随显示时区换算；登记不会创建我方卡片或占用库存。
         </p>
+        <LiveUtcFieldsSwitch
+          v-if="!id"
+          date-only
+          :following="liveTime.following.value"
+          :paused="liveTime.paused.value"
+          :disabled="fieldsDisabled"
+          @change="liveTime.setFollowing"
+        />
         <ReceivedFieldsForm v-model="form" :disabled="fieldsDisabled" />
       </VCard>
       <ReceivedImagesEditor

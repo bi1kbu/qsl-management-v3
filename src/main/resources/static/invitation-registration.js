@@ -79,8 +79,14 @@
     element("agreement-section").hidden = options.agreements.length === 0;
     element("agreedToTerms").required = options.agreements.length > 0;
     element("agreements").replaceChildren(...options.agreements.map(agreementLink));
-    element("expiry").textContent = "邀请链接有效期至 " + new Date(value.expiresAt).toLocaleString();
-    element("expiry").hidden = false;
+    const startsAt = new Date(value.createdAt);
+    const endsAt = new Date(value.expiresAt);
+    const days = (endsAt.getTime() - startsAt.getTime()) / 86_400_000;
+    element("expiry").textContent = days > 0
+      ? "邀请链接有效期（本地时间）：" + startsAt.toLocaleString() + " 至 " + endsAt.toLocaleString()
+        + (Number.isInteger(days) ? "（" + days + " 天）" : "")
+      : "邀请链接有效期至 " + endsAt.toLocaleString() + "（本地时间）";
+    element("expiry").hidden = !Number.isFinite(endsAt.getTime());
     form.hidden = false; fields.disabled = false;
     element("check-result").hidden = true;
     if (lastState !== "FAILED") message("请填写注册资料。");

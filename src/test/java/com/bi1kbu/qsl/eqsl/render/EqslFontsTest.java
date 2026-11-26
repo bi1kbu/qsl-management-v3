@@ -7,6 +7,7 @@ import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.Alignment;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.BackgroundFit;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.TextBox;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.TextBoxException;
+import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.VerticalAlignment;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.image.BufferedImage;
@@ -43,7 +44,7 @@ class EqslFontsTest {
         for (var option : FONTS.options()) {
             for (boolean styled : List.of(false, true)) {
                 var box = new TextBox("message", "电子通联卡片\nQSL 73 / 中文", 10, 10, 380, 110,
-                    FONTS.font(option.id()), 30, Color.BLACK, styled, styled, Alignment.LEFT);
+                    FONTS.font(option.id()), 30, Color.BLACK, styled, styled, Alignment.LEFT, VerticalAlignment.TOP);
                 byte[] png = renderer.render(400, 130, background, BackgroundFit.COVER, List.of(box));
                 var image = ImageIO.read(new ByteArrayInputStream(png));
                 assertThat(image.getWidth()).isEqualTo(400);
@@ -69,7 +70,7 @@ class EqslFontsTest {
         for (var option : FONTS.options()) {
             assertThat(FONTS.font(option.id()).canDisplay(0x1F600)).isFalse();
             var box = new TextBox("message", "\uD83D\uDE00", 0, 0, 100, 100,
-                FONTS.font(option.id()), 20, Color.BLACK, false, false, Alignment.LEFT);
+                FONTS.font(option.id()), 20, Color.BLACK, false, false, Alignment.LEFT, VerticalAlignment.TOP);
             assertThatThrownBy(() -> new EqslPngRenderer().render(100, 100, background, BackgroundFit.COVER, List.of(box)))
                 .isInstanceOf(TextBoxException.class).hasMessageContaining("U+1F600");
         }

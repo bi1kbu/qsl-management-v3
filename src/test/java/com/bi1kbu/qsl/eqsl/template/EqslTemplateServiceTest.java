@@ -240,7 +240,7 @@ class EqslTemplateServiceTest {
     @Test
     void previewRejectsMissingGlyphOverflowAndIllegalPlaceholderWithoutWriting() {
         var small = new EqslTemplateModels.Element("tight", "A", 0L, 0L, 1L, 1L,
-            "noto-sans-sc", 30d, "#000000", false, false, Alignment.LEFT);
+            "noto-sans-sc", 30d, "#000000", false, false, Alignment.LEFT, null);
         fails(400, () -> service.preview(alice, "instance-a", preview(null, "qso-a", layout(small))).block());
         fails(400, () -> service.preview(alice, "instance-a", preview(null, "qso-a", layout(element("missing", "\u0378")))).block());
         fails(400, () -> service.preview(alice, "instance-a", preview(null, "qso-a", layout(element("private", "{{address}}")))).block());

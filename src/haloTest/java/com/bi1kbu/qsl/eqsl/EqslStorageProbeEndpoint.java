@@ -9,7 +9,9 @@ import com.bi1kbu.qsl.audit.DailyAudit;
 import com.bi1kbu.qsl.card.CardImage;
 import com.bi1kbu.qsl.eqsl.card.EqslCard;
 import com.bi1kbu.qsl.eqsl.mailtemplate.EqslMailTemplate;
+import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.Alignment;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.BackgroundFit;
+import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.VerticalAlignment;
 import com.bi1kbu.qsl.eqsl.send.EqslSendAttempt;
 import com.bi1kbu.qsl.eqsl.send.EqslSendStore;
 import com.bi1kbu.qsl.eqsl.send.EqslSendTask;
@@ -164,8 +166,18 @@ public class EqslStorageProbeEndpoint implements CustomEndpoint {
              "updatedBy":"eqsl-probe","updatedAt":"2026-11-25T08:00:00Z","referenceWarnings":[]}
             """.formatted(id), ApiModels.QsoView.class);
         var qso = new EqslCard.QsoSnapshot("eqsl-probe-qso", "qso-revision", data);
+        var elements = new ArrayList<EqslTemplateModels.Element>();
+        for (var vertical : VerticalAlignment.values()) {
+            for (var horizontal : Alignment.values()) {
+                elements.add(new EqslTemplateModels.Element(vertical.name() + "-" + horizontal.name(), "QSL",
+                    horizontal.ordinal() * 120L, vertical.ordinal() * 90L, 100L, 70L,
+                    "noto-sans-sc", 20.0, "#123456", false, false, horizontal, vertical));
+            }
+        }
+        elements.add(new EqslTemplateModels.Element("legacy-top", "QSL", 0L, 300L, 100L, 70L,
+            "noto-sans-sc", 20.0, "#123456", false, false, Alignment.LEFT, null));
         var image = new EqslTemplate.Snapshot("eqsl-probe-image", "image-revision", "存储探针卡图",
-            new EqslTemplateModels.Layout(64L, 64L, BackgroundFit.COVER, List.of()),
+            new EqslTemplateModels.Layout(400L, 400L, BackgroundFit.COVER, List.copyOf(elements)),
             new CardImage("eqsl-probe-background", "/upload/eqsl-probe-background.png"));
         var mail = new EqslMailTemplate.Snapshot("eqsl-probe-mail", "mail-revision", "存储探针邮件", "QSL", "");
         var plan = new EqslSendTask.Plan(1, qso, image, mail, "recipient@example.test", "QSL", "",

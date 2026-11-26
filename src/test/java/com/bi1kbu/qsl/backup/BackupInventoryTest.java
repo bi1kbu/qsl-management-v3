@@ -239,7 +239,7 @@ class BackupInventoryTest {
             case "outside-layout", "unknown-font", "unknown-field" -> {
                 var invalid = new EqslTemplateModels.Element(element.id(), problem.equals("unknown-field") ? "{{email}}" : element.content(),
                     problem.equals("outside-layout") ? 500L : 5L, 5L, 250L, 60L,
-                    problem.equals("unknown-font") ? "system-font" : "noto-sans-sc", 20.0, "#123456", true, false, Alignment.LEFT);
+                    problem.equals("unknown-font") ? "system-font" : "noto-sans-sc", 20.0, "#123456", true, false, Alignment.LEFT, null);
                 template.setSpec(new EqslTemplate.Spec("station", spec.name(), false,
                     new EqslTemplateModels.Layout(300L, 100L, BackgroundFit.COVER, List.of(invalid)),
                     "actor", Instant.EPOCH, "actor", Instant.EPOCH));
@@ -346,7 +346,7 @@ class BackupInventoryTest {
         var value = new EqslTemplate();
         value.setMetadata(RequestIdentity.metadata("template"));
         var element = new EqslTemplateModels.Element("greeting", "致 {{call}}", 5L, 5L, 250L, 60L,
-            "noto-sans-sc", 20.0, "#123456", true, false, Alignment.LEFT);
+            "noto-sans-sc", 20.0, "#123456", true, false, Alignment.LEFT, null);
         value.setSpec(new EqslTemplate.Spec(scope, "原电子卡模板", false,
             new EqslTemplateModels.Layout(300L, 100L, BackgroundFit.COVER, List.of(element)),
             "creator", Instant.EPOCH, "editor", Instant.EPOCH.plusSeconds(10)));

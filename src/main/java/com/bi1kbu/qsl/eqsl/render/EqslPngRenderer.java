@@ -33,11 +33,12 @@ public final class EqslPngRenderer {
 
     public enum BackgroundFit { COVER, CONTAIN }
     public enum Alignment { LEFT, CENTER, RIGHT }
+    public enum VerticalAlignment { TOP, MIDDLE, BOTTOM }
 
-    /** Coordinates and sizes are canvas pixels; text starts at the top of the box. */
+    /** Coordinates and sizes are canvas pixels; alignment positions the whole text block within the box. */
     public record TextBox(String id, String text, int x, int y, int width, int height,
                           Font font, float fontSize, Color color, boolean bold, boolean italic,
-                          Alignment alignment) { }
+                          Alignment alignment, VerticalAlignment verticalAlignment) { }
 
     public record BackgroundPlacement(double x, double y, double width, double height) { }
 
@@ -124,7 +125,7 @@ public final class EqslPngRenderer {
             if (!Float.isFinite(box.fontSize()) || box.fontSize() < 1 || box.fontSize() > MAX_FONT_SIZE) {
                 throw invalid(box, "字号须为 1–" + (int) MAX_FONT_SIZE + " 像素");
             }
-            if (box.color() == null || box.alignment() == null) {
+            if (box.color() == null || box.alignment() == null || box.verticalAlignment() == null) {
                 throw invalid(box, "必须提供文字颜色和对齐方式");
             }
             totalLength += box.text().length();
@@ -141,7 +142,7 @@ public final class EqslPngRenderer {
         int style = (box.bold() ? Font.BOLD : Font.PLAIN) | (box.italic() ? Font.ITALIC : Font.PLAIN);
         Font font = box.font().deriveFont(style, box.fontSize());
         validateCharacters(box, text, font);
-        if (text.isEmpty()) { return new PreparedBox(box, List.of()); }
+        if (text.isEmpty()) { return new PreparedBox(box, List.of(), 0); }
         var lines = new ArrayList<Line>();
         int height = 0;
         for (String paragraph : text.split("\n", -1)) {
@@ -170,7 +171,7 @@ public final class EqslPngRenderer {
                 height = append(box, lines, line(layout), height);
             }
         }
-        return new PreparedBox(box, List.copyOf(lines));
+        return new PreparedBox(box, List.copyOf(lines), height);
     }
 
     private static void validateCharacters(TextBox box, String text, Font font) {
@@ -208,7 +209,12 @@ public final class EqslPngRenderer {
     private static void draw(Graphics2D graphics, PreparedBox prepared) {
         var box = prepared.box();
         graphics.setColor(box.color());
-        int top = box.y();
+        int remainingHeight = box.height() - prepared.height();
+        int top = box.y() + switch (box.verticalAlignment()) {
+            case TOP -> 0;
+            case MIDDLE -> remainingHeight / 2;
+            case BOTTOM -> remainingHeight;
+        };
         for (var line : prepared.lines()) {
             int remaining = box.width() - line.width();
             int alignment = switch (box.alignment()) {
@@ -226,5 +232,5 @@ public final class EqslPngRenderer {
     }
 
     private record Line(TextLayout layout, int width, int left, int ascent, int height) { }
-    private record PreparedBox(TextBox box, List<Line> lines) { }
+    private record PreparedBox(TextBox box, List<Line> lines, int height) { }
 }

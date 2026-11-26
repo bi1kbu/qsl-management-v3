@@ -34,6 +34,7 @@ import com.bi1kbu.qsl.received.ReceivedOperations;
 import com.bi1kbu.qsl.reference.ReferenceOperations;
 import com.bi1kbu.qsl.invitation.InvitationAccountLifecycle;
 import com.bi1kbu.qsl.invitation.InvitationRevocationCommand;
+import com.bi1kbu.qsl.security.QslDefaultRoles;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -65,7 +66,8 @@ class QslPluginLifecycleTest {
             mock(CallsignOperations.class), qsos, referenceOperations, mock(ImportService.class),
             mock(FillService.class), mock(CardBuildService.class), mock(ReceivedOperations.class),
             mock(AuditRetentionService.class), backups, migrations, applications, deadlines, fulfilment,
-            mock(ApplicationEmailVerification.class), mock(ApplicationPublicRateLimits.class), eqsl, eqslSends, invitationAccounts);
+            mock(ApplicationEmailVerification.class), mock(ApplicationPublicRateLimits.class), eqsl, eqslSends, invitationAccounts,
+            mock(QslDefaultRoles.class));
     }
 
     @Test

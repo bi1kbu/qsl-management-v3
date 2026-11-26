@@ -34,12 +34,14 @@ import AuditObjectPanel from '../components/AuditObjectPanel.vue'
 import AuditPendingNotice from '../components/AuditPendingNotice.vue'
 import EyeballFacts from '../components/EyeballFacts.vue'
 import EyeballFieldsForm from '../components/EyeballFieldsForm.vue'
+import LiveUtcFieldsSwitch from '../components/LiveUtcFieldsSwitch.vue'
 import ImagePreview from '../components/ImagePreview.vue'
 import ListPagination from '../components/ListPagination.vue'
 import RequestState from '../components/RequestState.vue'
 import { createSubmission } from '../submission'
 import { useScopedRequest } from '../use-scoped-request'
 import { useUnsavedForm } from '../use-unsaved-form'
+import { useLiveUtcFields } from '../use-live-utc-fields'
 const props = defineProps<{ instance: CallsignInstance }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const route = useRoute()
@@ -59,8 +61,6 @@ const formBody = computed(() => ({
   source: kind.value === 'ONLINE' ? source.value : '',
   offline: kind.value === 'OFFLINE' ? offline.value : null,
 }))
-const baseline = ref(JSON.stringify(formBody.value))
-const dirty = computed(() => JSON.stringify(formBody.value) !== baseline.value)
 const saving = ref(false)
 const creating = ref(false)
 const retrying = ref(false)
@@ -97,6 +97,20 @@ const canEdit = computed(
     !record.loading.value &&
     !busy.value,
 )
+const liveTime = useLiveUtcFields(
+  () => ({ date: fields.value.exchangeDate, time: fields.value.exchangeTime }),
+  (date, time) => Object.assign(fields.value, { exchangeDate: date, exchangeTime: time }),
+  () => !id.value && editing.value && canEdit.value && !props.instance.blocked,
+)
+const draftBody = () => {
+  const { date, time } = liveTime.draftFields()
+  return JSON.stringify({
+    ...formBody.value,
+    fields: { ...fields.value, exchangeDate: date, exchangeTime: time },
+  })
+}
+const baseline = ref(draftBody())
+const dirty = computed(() => draftBody() !== baseline.value)
 useUnsavedForm(
   computed(() => dirty.value || uncertainCard.value),
   busy,
@@ -126,7 +140,7 @@ function accept(value: EyeballExchange) {
   source.value = value.source || ''
   kind.value = value.kind
   offline.value = value.offline ? { ...value.offline } : emptyOfflineExchange()
-  baseline.value = JSON.stringify(formBody.value)
+  baseline.value = draftBody()
   needsReload.value = false
   editing.value = false
 }
@@ -154,8 +168,9 @@ async function load() {
     source.value = ''
     kind.value = 'ONLINE'
     offline.value = emptyOfflineExchange()
-    baseline.value = JSON.stringify(formBody.value)
     needsReload.value = false
+    liveTime.reset()
+    baseline.value = draftBody()
     return
   }
   const value = await record.run(() => eyeballApi.get(props.instance.callsignId, id.value))
@@ -186,6 +201,7 @@ function fail(cause: unknown) {
 }
 async function save() {
   if (!canEdit.value) return
+  liveTime.update()
   const errors = [
     ...eyeballFormErrors(fields.value),
     ...eyeballOccasionErrors(kind.value, offline.value.occasion),
@@ -194,6 +210,7 @@ async function save() {
     error.value = errors.join(' ')
     return
   }
+  liveTime.pause()
   saving.value = true
   error.value = ''
   try {
@@ -416,6 +433,13 @@ async function createCard() {
             交换类型：{{ eyeballKindText(kind) }}（创建后固定）
           </p>
           <OfflineExchangeForm v-if="kind === 'OFFLINE'" v-model="offline" :disabled="!canEdit" />
+          <LiveUtcFieldsSwitch
+            v-if="!id"
+            :following="liveTime.following.value"
+            :paused="liveTime.paused.value"
+            :disabled="!canEdit"
+            @change="liveTime.setFollowing"
+          />
           <EyeballFieldsForm v-model="fields" :disabled="!canEdit" />
           <FormKit
             v-if="kind === 'ONLINE'"

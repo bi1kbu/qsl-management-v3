@@ -15,6 +15,8 @@ import { cardActionVisible } from '../card-presentation'
 import { handoverStatusText, handoverTimeErrors } from '../handover-form'
 import { displayInstant, displayQsoTime, displayTimeText } from '../time-display'
 import { useTimeDisplay } from '../use-time-display'
+import { useLiveUtcFields } from '../use-live-utc-fields'
+import LiveUtcFieldsSwitch from './LiveUtcFieldsSwitch.vue'
 const props = defineProps<{
   instance: CallsignInstance
   card: Card
@@ -55,6 +57,15 @@ const time = ref('')
 const saving = ref(false)
 const error = ref('')
 const blocked = ref(false)
+const liveTime = useLiveUtcFields(
+  () => ({ date: date.value, time: time.value }),
+  (today, now) => {
+    date.value = today
+    time.value = now
+  },
+  () =>
+    selected.value?.status === 'HANDED_OVER' && !props.disabled && !saving.value && !blocked.value,
+)
 const { timeZone } = useTimeDisplay()
 const visibleChoices = computed(() =>
   props.card.handover
@@ -89,6 +100,7 @@ function open(choice: (typeof choices)[number]) {
   date.value = props.card.eyeball?.fields.exchangeDate || ''
   time.value = props.card.eyeball?.fields.exchangeTime || ''
   error.value = ''
+  liveTime.reset()
 }
 async function save() {
   const choice = selected.value
@@ -100,11 +112,13 @@ async function save() {
     !cardActionVisible(props.instance.permissions, props.actions, choice.action, props.card.version)
   )
     return
+  liveTime.update()
   const errors = handoverTimeErrors(choice.status, date.value, time.value)
   if (errors.length) {
     error.value = errors.join(' ')
     return
   }
+  liveTime.pause()
   saving.value = true
   emit('busy', true)
   error.value = ''
@@ -202,6 +216,12 @@ async function save() {
         :description="error"
       />
       <template v-if="selected.status === 'HANDED_OVER'">
+        <LiveUtcFieldsSwitch
+          :following="liveTime.following.value"
+          :paused="liveTime.paused.value"
+          :disabled="disabled || saving || blocked"
+          @change="liveTime.setFollowing"
+        />
         <FormKit
           v-model="date"
           type="date"
@@ -213,7 +233,7 @@ async function save() {
           v-model="time"
           type="text"
           label="实际面交时间（UTC）*"
-          help="已带入本卡快照的交换时间，请按实际情况修改；支持 HH:mm 或 HH:mm:ss。"
+          help="请核对实际面交时刻。关闭实时填入时，打开表单默认带入卡面交换时间。"
           :disabled="saving || blocked"
           :delay="0"
         />

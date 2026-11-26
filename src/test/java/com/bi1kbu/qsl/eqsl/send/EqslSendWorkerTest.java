@@ -7,10 +7,13 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
+import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.eqsl.card.EqslCard;
 import com.bi1kbu.qsl.eqsl.card.EqslCardService;
 import com.bi1kbu.qsl.eqsl.card.EqslQsoSource;
 import com.bi1kbu.qsl.eqsl.mail.EqslSmtpSender;
+import com.bi1kbu.qsl.eqsl.template.EqslTemplate;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -22,6 +25,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
 import run.halo.app.core.extension.User;
+import run.halo.app.infra.utils.JsonUtils;
+import tools.jackson.databind.json.JsonMapper;
 
 class EqslSendWorkerTest extends EqslSendFixture {
     @BeforeEach void startWorker() { worker.start(); }
@@ -175,5 +180,39 @@ class EqslSendWorkerTest extends EqslSendFixture {
     @Test void restoredRunningTaskDoesNotRunWithoutExplicitContinuation() {
         var task = task("restored", 1, true); EqslSendService.normalizeRestored(task); objects.put("restored", copy(task));
         assertThat(worker.step("restored").block()).isFalse(); assertThat(gateway.sent).isZero();
+    }
+
+    @Test void legacyTaskResumesAnAlreadyGeneratedCardWithoutChangingItsTemplateDigest() {
+        // This is the exact pre-vertical-alignment JSON shape used by snapshotDigest.
+        String legacyTemplate = """
+            {"templateId":"image-template","businessRevision":"image-revision","name":"中文卡图","layout":{"width":64,"height":64,"backgroundFit":"COVER","elements":[{"id":"call","content":"{{call}}","x":0,"y":0,"width":64,"height":64,"fontId":"noto-sans-sc","fontSize":20.0,"color":"#123456","bold":false,"italic":false,"alignment":"CENTER"}]},"image":{"attachmentName":"background","path":"/upload/background.png"}}
+            """.strip();
+        var frozenTemplate = JsonUtils.jsonToObject(legacyTemplate, EqslTemplate.Snapshot.class);
+        var json = JsonMapper.builder().build();
+        assertThat(json.writeValueAsString(frozenTemplate)).isEqualTo(legacyTemplate);
+
+        var task = task("legacy-generated", 1, false);
+        var plan = task.getSpec().plan().getFirst();
+        String legacyDigest = RequestIdentity.digest(json.writeValueAsString(plan.qso()), legacyTemplate);
+        task.setSpec(new EqslSendTask.Spec("scope", task.getSpec().requestDigest(), List.of(new EqslSendTask.Plan(
+            plan.number(), plan.qso(), frozenTemplate, plan.mailTemplate(), plan.recipientAddress(), plan.subject(),
+            plan.body(), plan.missingFields(), null, null, false)), "alice", NOW));
+        objects.put("legacy-generated", copy(task));
+        String cardId = EqslSendStore.cardId("legacy-generated", 1);
+        var generated = card(cardId, plan.qso().qsoId());
+        var original = generated.getCurrentSnapshot();
+        generated.setCurrentSnapshot(new EqslCard.Snapshot(EqslSendStore.snapshotId("legacy-generated", 1),
+            legacyDigest, plan.qso(), frozenTemplate, original.png(), "alice", NOW));
+        cardObjects.put(cardId, (EqslCard) copy(generated));
+
+        var restoredPlan = ((EqslSendTask) objects.get("legacy-generated")).getSpec().plan().getFirst();
+        assertThat(EqslCardService.snapshotDigest(restoredPlan.qso(), restoredPlan.imageTemplate())).isEqualTo(legacyDigest);
+        assertThat(worker.step("legacy-generated").block()).isTrue();
+        assertThat(store.item("legacy-generated", 1).block().getState()).isEqualTo(EqslSendItem.State.ACCEPTED);
+        var sent = store.attempt("legacy-generated", 1).block().getSpec().cardSnapshot();
+        assertThat(sent.requestDigest()).isEqualTo(legacyDigest);
+        assertThat(sent.png()).isEqualTo(original.png());
+        assertThat(json.writeValueAsString(sent.template())).isEqualTo(legacyTemplate);
+        assertThat(gateway.sent).isEqualTo(1);
     }
 }

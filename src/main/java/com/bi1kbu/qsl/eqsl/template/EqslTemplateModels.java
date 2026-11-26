@@ -5,6 +5,7 @@ import com.bi1kbu.qsl.card.CardImageService;
 import com.bi1kbu.qsl.eqsl.render.EqslFonts;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.Alignment;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.BackgroundFit;
+import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.VerticalAlignment;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.List;
@@ -23,7 +24,10 @@ public final class EqslTemplateModels {
                           @JsonDeserialize(using = IntegerInput.class) Long width,
                           @JsonDeserialize(using = IntegerInput.class) Long height,
                           String fontId, Double fontSize, String color, Boolean bold, Boolean italic,
-                          Alignment alignment) { }
+                          Alignment alignment,
+                          // Absence is the historical TOP layout. Keep old snapshot JSON and digests unchanged.
+                          @JsonInclude(JsonInclude.Include.NON_NULL)
+                          @JsonDeserialize(using = EqslVerticalAlignmentInput.class) VerticalAlignment verticalAlignment) { }
 
     public record Create(String requestId, String name, Boolean enabled, String imageAttachmentName, Layout layout) { }
     public record Update(@JsonDeserialize(using = IntegerInput.class) Long version, String businessRevision,

@@ -7,6 +7,7 @@ import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.Alignment;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.BackgroundFit;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.TextBox;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.TextBoxException;
+import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.VerticalAlignment;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Rectangle;
@@ -18,6 +19,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class EqslPngRendererTest {
     private static final Font FONT = new Font(Font.MONOSPACED, Font.PLAIN, 20);
@@ -109,9 +112,127 @@ class EqslPngRendererTest {
         assertThat(right.x + right.width).isLessThanOrEqualTo(110);
     }
 
+    @ParameterizedTest
+    @EnumSource(VerticalAlignment.class)
+    void ninePositionsAlignTheWholeMultilineBlockWithoutChangingItsPixels(VerticalAlignment vertical) throws Exception {
+        for (String text : List.of("MM", "MM\nM")) {
+            var left = ink(render(aligned(text, Alignment.LEFT, vertical)));
+            var center = ink(render(aligned(text, Alignment.CENTER, vertical)));
+            var right = ink(render(aligned(text, Alignment.RIGHT, vertical)));
+            assertThat(center.x - left.x).isBetween((right.x - left.x) / 2 - 1, (right.x - left.x) / 2 + 1);
+            assertThat(left.x).isLessThan(center.x);
+            assertThat(center.x).isLessThan(right.x);
+            assertThat(List.of(left.y, center.y, right.y)).containsOnly(left.y);
+            for (var horizontal : Alignment.values()) {
+                var top = render(aligned(text, horizontal, VerticalAlignment.TOP));
+                var bottom = render(aligned(text, horizontal, VerticalAlignment.BOTTOM));
+                var actual = render(aligned(text, horizontal, vertical));
+                var topBounds = ink(top);
+                var bottomBounds = ink(bottom);
+                var actualBounds = ink(actual);
+                assertThat(bottomBounds.y).isGreaterThan(topBounds.y);
+                if (vertical == VerticalAlignment.MIDDLE) {
+                    assertThat(actualBounds.y - topBounds.y)
+                        .isBetween((bottomBounds.y - topBounds.y) / 2 - 1, (bottomBounds.y - topBounds.y) / 2 + 1);
+                }
+                assertThat(actualBounds.x).isEqualTo(topBounds.x);
+                assertThat(actualBounds.width).isEqualTo(topBounds.width);
+                assertThat(actualBounds.height).isEqualTo(topBounds.height);
+                assertSamePixels(actual.getSubimage(actualBounds.x, actualBounds.y, actualBounds.width, actualBounds.height),
+                    top.getSubimage(topBounds.x, topBounds.y, topBounds.width, topBounds.height));
+                assertThat(actualBounds.y).isGreaterThanOrEqualTo(10);
+                assertThat(actualBounds.y + actualBounds.height).isLessThanOrEqualTo(80);
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(VerticalAlignment.class)
+    void verticalAlignmentUsesWrappedLinesAndPreservesBlankLines(VerticalAlignment vertical) throws Exception {
+        var wrapped = new TextBox("message", "MMMM", 5, 5, 27, 90, FONT, 20,
+            Color.BLACK, false, false, Alignment.CENTER, vertical);
+        var explicit = new TextBox("message", "MM\nMM", 5, 5, 27, 90, FONT, 20,
+            Color.BLACK, false, false, Alignment.CENTER, vertical);
+        assertSamePixels(render(wrapped), render(explicit));
+        var single = ink(render(aligned("MM", Alignment.LEFT, vertical)));
+        var leading = ink(render(aligned("\nMM", Alignment.LEFT, vertical)));
+        var trailing = ink(render(aligned("MM\n", Alignment.LEFT, vertical)));
+        switch (vertical) {
+            case TOP -> {
+                assertThat(leading.y).isGreaterThan(single.y);
+                assertThat(trailing.y).isEqualTo(single.y);
+            }
+            case MIDDLE -> {
+                assertThat(leading.y).isGreaterThan(single.y);
+                assertThat(trailing.y).isLessThan(single.y);
+            }
+            case BOTTOM -> {
+                assertThat(leading.y).isEqualTo(single.y);
+                assertThat(trailing.y).isLessThan(single.y);
+            }
+        }
+        assertThat(leading.height).isEqualTo(single.height);
+        assertThat(trailing.height).isEqualTo(single.height);
+    }
+
+    @Test
+    void bothBundledFontsKeepChineseEnglishAndStyledOverhangInsideAllNinePositions() throws Exception {
+        var fonts = new EqslFonts();
+        for (var option : fonts.options()) {
+            for (boolean styled : List.of(false, true)) {
+                for (var horizontal : Alignment.values()) {
+                    Rectangle previous = null;
+                    for (var vertical : VerticalAlignment.values()) {
+                        var box = new TextBox("message", "通联 QSL\njff 73", 10, 10, 100, 70,
+                            fonts.font(option.id()), 14, Color.BLACK, styled, styled, horizontal, vertical);
+                        var bounds = ink(render(box));
+                        assertThat(bounds.x).isGreaterThanOrEqualTo(10);
+                        assertThat(bounds.y).isGreaterThanOrEqualTo(10);
+                        assertThat(bounds.x + bounds.width).isLessThanOrEqualTo(110);
+                        assertThat(bounds.y + bounds.height).isLessThanOrEqualTo(80);
+                        if (previous != null) {
+                            assertThat(bounds.y).isGreaterThan(previous.y);
+                            assertThat(bounds.x).isEqualTo(previous.x);
+                            assertThat(bounds.width).isEqualTo(previous.width);
+                            assertThat(bounds.height).isEqualTo(previous.height);
+                        }
+                        previous = bounds;
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void exactFitHasTheSameResultForAllVerticalPositionsAndOnePixelLessRejects() throws Exception {
+        int fittingHeight = 0;
+        for (int height = 1; height <= 90; height++) {
+            try {
+                render(new TextBox("message", "MM\nM", 5, 5, 60, height, FONT, 20,
+                    Color.BLACK, false, false, Alignment.LEFT, VerticalAlignment.TOP));
+                fittingHeight = height;
+                break;
+            } catch (TextBoxException error) {
+                assertThat(error).hasMessageContaining("高度不足");
+            }
+        }
+        assertThat(fittingHeight).isBetween(2, 90);
+        int exactHeight = fittingHeight;
+        BufferedImage reference = null;
+        for (var vertical : VerticalAlignment.values()) {
+            var exact = render(new TextBox("message", "MM\nM", 5, 5, 60, exactHeight, FONT, 20,
+                Color.BLACK, false, false, Alignment.LEFT, vertical));
+            if (reference != null) { assertSamePixels(reference, exact); }
+            reference = exact;
+            assertThatThrownBy(() -> render(new TextBox("message", "MM\nM", 5, 5, 60, exactHeight - 1,
+                FONT, 20, Color.BLACK, false, false, Alignment.LEFT, vertical)))
+                .isInstanceOf(TextBoxException.class).hasMessageContaining("第 2 行溢出");
+        }
+    }
+
     @Test
     void drawsRequestedColorAndAccountsForBoldItalicOverhang() throws Exception {
-        var box = new TextBox("style", "jff", 10, 10, 100, 70, FONT, 30, Color.RED, true, true, Alignment.LEFT);
+        var box = new TextBox("style", "jff", 10, 10, 100, 70, FONT, 30, Color.RED, true, true, Alignment.LEFT, VerticalAlignment.TOP);
         var result = render(box);
         var bounds = ink(result);
         assertThat(bounds.x).isGreaterThanOrEqualTo(box.x());
@@ -122,12 +243,14 @@ class EqslPngRendererTest {
         assertThat(pixels(result)).isNotEqualTo(pixels(render(styled("jff", Alignment.LEFT, false, false))));
     }
 
-    @Test
-    void acceptsEmptyTextAndTransparentTextWithoutInventingContent() throws Exception {
-        var blank = render(box("empty", "", 0, 0, 1, 1));
+    @ParameterizedTest
+    @EnumSource(VerticalAlignment.class)
+    void acceptsEmptyTextAndTransparentTextWithoutInventingContent(VerticalAlignment vertical) throws Exception {
+        var blank = render(new TextBox("empty", "", 0, 0, 1, 1, FONT, 20,
+            Color.BLACK, false, false, Alignment.LEFT, vertical));
         assertThat(pixels(blank)).containsOnly(Color.WHITE.getRGB());
         var transparent = new TextBox("transparent", "MM", 0, 0, 100, 90, FONT, 20,
-            new Color(255, 0, 0, 0), false, false, Alignment.LEFT);
+            new Color(255, 0, 0, 0), false, false, Alignment.LEFT, vertical);
         assertThat(pixels(render(transparent))).containsOnly(Color.WHITE.getRGB());
     }
 
@@ -175,16 +298,17 @@ class EqslPngRendererTest {
             box("overflow", "M", Integer.MAX_VALUE, 0, Integer.MAX_VALUE, 90),
             box("empty-width", "M", 0, 0, 0, 90),
             box("long", "M".repeat(4001), 0, 0, 100, 90),
-            new TextBox("font", "M", 0, 0, 100, 90, null, 20, Color.BLACK, false, false, Alignment.LEFT),
-            new TextBox("text", null, 0, 0, 100, 90, FONT, 20, Color.BLACK, false, false, Alignment.LEFT),
-            new TextBox("color", "M", 0, 0, 100, 90, FONT, 20, null, false, false, Alignment.LEFT),
-            new TextBox("align", "M", 0, 0, 100, 90, FONT, 20, Color.BLACK, false, false, null));
+            new TextBox("font", "M", 0, 0, 100, 90, null, 20, Color.BLACK, false, false, Alignment.LEFT, VerticalAlignment.TOP),
+            new TextBox("text", null, 0, 0, 100, 90, FONT, 20, Color.BLACK, false, false, Alignment.LEFT, VerticalAlignment.TOP),
+            new TextBox("color", "M", 0, 0, 100, 90, FONT, 20, null, false, false, Alignment.LEFT, VerticalAlignment.TOP),
+            new TextBox("align", "M", 0, 0, 100, 90, FONT, 20, Color.BLACK, false, false, null, VerticalAlignment.TOP),
+            new TextBox("vertical", "M", 0, 0, 100, 90, FONT, 20, Color.BLACK, false, false, Alignment.LEFT, null));
         for (var box : invalid) {
             assertThatThrownBy(() -> render(box)).isInstanceOfSatisfying(TextBoxException.class,
                 error -> assertThat(error.boxId()).isEqualTo(box.id()));
         }
         for (float size : new float[] {0, -1, 513, Float.NaN, Float.POSITIVE_INFINITY}) {
-            var box = new TextBox("size", "M", 0, 0, 100, 90, FONT, size, Color.BLACK, false, false, Alignment.LEFT);
+            var box = new TextBox("size", "M", 0, 0, 100, 90, FONT, size, Color.BLACK, false, false, Alignment.LEFT, VerticalAlignment.TOP);
             assertThatThrownBy(() -> render(box)).isInstanceOf(TextBoxException.class).hasMessageContaining("字号");
         }
         assertInvalidBoxes(List.of(valid, valid), "编号");
@@ -204,12 +328,16 @@ class EqslPngRendererTest {
         return decode(renderer.render(120, 100, image(1, 1, Color.WHITE), BackgroundFit.COVER, List.of(box)));
     }
 
+    private static TextBox aligned(String text, Alignment alignment, VerticalAlignment vertical) {
+        return new TextBox("message", text, 10, 10, 100, 70, FONT, 20, Color.BLACK, false, false, alignment, vertical);
+    }
+
     private static TextBox styled(String text, Alignment alignment, boolean bold, boolean italic) {
-        return new TextBox("message", text, 10, 10, 100, 70, FONT, 20, Color.BLACK, bold, italic, alignment);
+        return new TextBox("message", text, 10, 10, 100, 70, FONT, 20, Color.BLACK, bold, italic, alignment, VerticalAlignment.TOP);
     }
 
     private static TextBox box(String id, String text, int x, int y, int width, int height) {
-        return new TextBox(id, text, x, y, width, height, FONT, 20, Color.BLACK, false, false, Alignment.LEFT);
+        return new TextBox(id, text, x, y, width, height, FONT, 20, Color.BLACK, false, false, Alignment.LEFT, VerticalAlignment.TOP);
     }
 
     private static BufferedImage image(int width, int height, Color color) {

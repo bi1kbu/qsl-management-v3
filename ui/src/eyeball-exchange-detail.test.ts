@@ -9,6 +9,7 @@ import * as eyeballForm from './eyeball-form'
 import { writeFailure } from './request-failure'
 import { createSubmission } from './submission'
 import { useScopedRequest } from './use-scoped-request'
+import { useLiveUtcFields } from './use-live-utc-fields'
 
 // Execute this page's real setup without adding a Vue test plugin or a browser DOM.
 const filename = 'EyeballExchangeDetail.vue'
@@ -130,6 +131,7 @@ async function openPage() {
     '../eyeball-presentation': {},
     '../submission': { createSubmission },
     '../use-scoped-request': { useScopedRequest },
+    '../use-live-utc-fields': { useLiveUtcFields },
     '../use-unsaved-form': { useUnsavedForm: unsaved },
   }
   const exports = {} as { default: { setup: (props: unknown, context: unknown) => PageSetup } }

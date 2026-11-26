@@ -16,7 +16,7 @@ const index = computed(() => {
   return found < 0 ? 0 : found
 })
 const current = computed(() => chapters[index.value])
-const target = (id: string) => ({ name: 'QslManual', hash: `#${id}` })
+const target = (id: string) => ({ path: route.path, query: route.query, hash: `#${id}` })
 
 function followChapter(event: MouseEvent) {
   if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return

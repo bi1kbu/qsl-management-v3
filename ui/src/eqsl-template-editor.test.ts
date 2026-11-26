@@ -24,6 +24,11 @@ const compiled = transpileModule(script.content, {
 }).outputText
 interface PageSetup {
   load(): Promise<void>
+  addBox(): void
+  changeAlignment(value: {
+    alignment: 'LEFT' | 'CENTER' | 'RIGHT'
+    verticalAlignment: 'TOP' | 'MIDDLE' | 'BOTTOM'
+  }): void
   chooseQso(qso: Qso): void
   save(): Promise<void>
   name: vue.Ref<string>
@@ -53,7 +58,11 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-async function openEditor(canPreview = true, creating = false) {
+async function openEditor(
+  canPreview = true,
+  creating = false,
+  elements: EqslLayout['elements'] = [],
+) {
   const template: EqslTemplate = {
     id: 'template-a',
     callsignId: 'radio-a',
@@ -61,7 +70,7 @@ async function openEditor(canPreview = true, creating = false) {
     businessRevision: 'business-a',
     name: '原模板',
     enabled: true,
-    layout: { width: 1200, height: 800, backgroundFit: 'COVER', elements: [] },
+    layout: { width: 1200, height: 800, backgroundFit: 'COVER', elements },
     image: {
       attachmentName: 'image-a',
       path: 'synthetic.png',
@@ -244,4 +253,57 @@ it('保存使用当前模板的双版本和独立排版副本，成功后未保�
   page.layout.value.width = 1800
   expect(api.update.mock.calls[0]?.[2].layout.width).toBe(1600)
   expect(page.dirty.value).toBe(true)
+})
+
+it('新文本框默认左上，九宫格变化同时进入实际预览和保存内容', async () => {
+  const { page, api } = await openEditor()
+  page.addBox()
+  const box = page.layout.value.elements[0]!
+  expect(box).toMatchObject({ alignment: 'LEFT', verticalAlignment: 'TOP' })
+  const geometry = { x: box.x, y: box.y, width: box.width, height: box.height }
+  page.chooseQso({ qsoId: 'qso-a' } as Qso)
+  page.changeAlignment({ alignment: 'RIGHT', verticalAlignment: 'BOTTOM' })
+  await settle()
+  vi.advanceTimersByTime(300)
+  await settle()
+  expect(api.preview.mock.calls.at(-1)?.[1].layout.elements[0]).toMatchObject({
+    ...geometry,
+    alignment: 'RIGHT',
+    verticalAlignment: 'BOTTOM',
+  })
+  await page.save()
+  expect(api.update.mock.calls[0]?.[2].layout.elements[0]).toMatchObject({
+    ...geometry,
+    alignment: 'RIGHT',
+    verticalAlignment: 'BOTTOM',
+  })
+  expect(page.dirty.value).toBe(false)
+})
+
+it('读取旧模板不补垂直字段或产生未保存状态，只读时不能变更对齐', async () => {
+  const legacyBox: EqslLayout['elements'][number] = {
+    id: 'legacy-box',
+    content: '旧模板',
+    x: 0,
+    y: 0,
+    width: 500,
+    height: 100,
+    fontId: 'noto-sans-sc',
+    fontSize: 32,
+    color: '#000000',
+    bold: false,
+    italic: false,
+    alignment: 'CENTER',
+  }
+  const { page, api, props } = await openEditor(true, false, [legacyBox])
+  expect(page.dirty.value).toBe(false)
+  expect(page.layout.value.elements[0]).toEqual(legacyBox)
+  props.instance.permissions.p03Manage = false
+  page.changeAlignment({ alignment: 'LEFT', verticalAlignment: 'MIDDLE' })
+  expect(page.layout.value.elements[0]).toEqual(legacyBox)
+  expect(page.dirty.value).toBe(false)
+  props.instance.permissions.p03Manage = true
+  page.name.value = '只改模板名称'
+  await page.save()
+  expect(api.update.mock.calls[0]?.[2].layout.elements[0]).toEqual(legacyBox)
 })

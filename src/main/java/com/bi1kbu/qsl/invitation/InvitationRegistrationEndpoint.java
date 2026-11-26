@@ -32,7 +32,7 @@ public class InvitationRegistrationEndpoint implements CustomEndpoint {
     }
     record Token(String token) { }
     record NativeCsrf(String headerName, String token) { }
-    record Context(Instant expiresAt, InvitationRegistrationOptions.Options registration, NativeCsrf nativeCsrf) { }
+    record Context(Instant createdAt, Instant expiresAt, InvitationRegistrationOptions.Options registration, NativeCsrf nativeCsrf) { }
     @Override public GroupVersion groupVersion() { return new GroupVersion("api.qsl.halo.run", "v1alpha1"); }
     @Override public RouterFunction<ServerResponse> endpoint() {
         String path = "/registration-invitation";
@@ -45,9 +45,9 @@ public class InvitationRegistrationEndpoint implements CustomEndpoint {
                 .bodyValue(page))
             .GET(path + "/session", guard::session)
             .POST(path + "/context", request -> guard.check(request).then(InvitationEndpoint.body(request, Token.class))
-                .flatMap(input -> invitations.inspect(input.token())).flatMap(expires -> options.get()
+                .flatMap(input -> invitations.inspect(input.token())).flatMap(validity -> options.get()
                     .flatMap(settings -> nativeCsrf(request, settings.mustVerifyEmailOnRegistration())
-                        .map(csrf -> new Context(expires, settings, csrf))))
+                        .map(csrf -> new Context(validity.createdAt(), validity.expiresAt(), settings, csrf))))
                 .flatMap(InvitationEndpoint::json))
             .POST(path + "/signup", request -> guard.check(request).then(InvitationEndpoint.body(request, InvitationModels.Register.class))
                 .flatMap(registrations::register).flatMap(InvitationEndpoint::json))

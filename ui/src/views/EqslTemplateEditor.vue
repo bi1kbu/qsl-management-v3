@@ -15,6 +15,7 @@ import {
 } from '../eqsl-template-api'
 import type { EqslBoxGeometry } from '../eqsl-template-geometry'
 import EqslTemplateCanvas from '../components/EqslTemplateCanvas.vue'
+import EqslTextAlignmentPicker from '../components/EqslTextAlignmentPicker.vue'
 import EqslTemplateQsoPicker from '../components/EqslTemplateQsoPicker.vue'
 import MyImageSelector from '../components/MyImageSelector.vue'
 import RequestState from '../components/RequestState.vue'
@@ -223,9 +224,18 @@ function addBox() {
     bold: false,
     italic: false,
     alignment: 'LEFT',
+    verticalAlignment: 'TOP',
   }
   layout.value.elements.push(box)
   selectedId.value = box.id
+}
+
+function changeAlignment(value: {
+  alignment: EqslTextBox['alignment']
+  verticalAlignment: NonNullable<EqslTextBox['verticalAlignment']>
+}) {
+  if (readOnly.value || !selectedBox.value) return
+  Object.assign(selectedBox.value, value)
 }
 
 function changeGeometry(id: string, geometry: EqslBoxGeometry) {
@@ -622,16 +632,11 @@ function reload() {
                       :delay="0"
                     />
                   </div>
-                  <FormKit
-                    v-model="selectedBox.alignment"
-                    type="select"
-                    label="对齐"
-                    :options="[
-                      { value: 'LEFT', label: '左对齐' },
-                      { value: 'CENTER', label: '居中' },
-                      { value: 'RIGHT', label: '右对齐' },
-                    ]"
-                    :delay="0"
+                  <EqslTextAlignmentPicker
+                    :alignment="selectedBox.alignment"
+                    :vertical-alignment="selectedBox.verticalAlignment"
+                    :disabled="readOnly"
+                    @change="changeAlignment"
                   />
                 </fieldset>
                 <p v-else class="qsl-text-xs qsl-text-gray-500">添加文本框后编辑内容和位置。</p>
