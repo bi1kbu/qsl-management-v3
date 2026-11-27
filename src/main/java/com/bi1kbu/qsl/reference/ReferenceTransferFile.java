@@ -73,12 +73,14 @@ final class ReferenceTransferFile {
         Catalog<T> catalog;
         try {
             String text = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
-            catalog = JSON.readValue(text, JSON.getTypeFactory().constructParametricType(Catalog.class, entryType));
+            var header = JSON.readTree(text);
+            if (header == null || !header.isObject() || !header.path("version").isInt()
+                || header.path("version").intValue() != VERSION || !kind.equals(header.path("kind").textValue())) {
+                throw InputText.invalid("文件类型或版本不匹配，请选择对应资料的导出文件");
+            }
+            catalog = JSON.treeToValue(header, JSON.getTypeFactory().constructParametricType(Catalog.class, entryType));
         } catch (CharacterCodingException | JacksonException failure) {
             throw InputText.invalid("请选择有效的 UTF-8 JSON 资料文件");
-        }
-        if (catalog == null || !Integer.valueOf(VERSION).equals(catalog.version()) || !kind.equals(catalog.kind())) {
-            throw InputText.invalid("文件类型或版本不匹配，请选择对应资料的导出文件");
         }
         if (catalog.entries() == null) { throw InputText.invalid("文件缺少资料清单"); }
         checkCount(catalog.entries());

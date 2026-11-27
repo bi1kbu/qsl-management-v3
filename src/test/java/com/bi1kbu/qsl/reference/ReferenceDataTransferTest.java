@@ -169,12 +169,18 @@ class ReferenceDataTransferTest {
 
     @Test
     void wrongCatalogTypeAndInvalidUtf8DoNotWriteReferenceData() {
-        byte[] wrongType = ReferenceTransferFile.write("qsl-bureaus", List.of());
-        for (byte[] bytes : List.of(wrongType, new byte[] {(byte) 0xC3, (byte) 0x28})) {
-            assertThatThrownBy(() -> service.importProfiles(admin, bytes).block())
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                    failure -> assertThat(failure.getStatusCode().value()).isEqualTo(400));
-        }
+        var bureau = ReferenceTransferFile.BureauEntry.from(bureau(null, FIRST_ADDRESS, false).getSpec());
+        byte[] wrongType = ReferenceTransferFile.write("qsl-bureaus", List.of(bureau));
+        assertThatThrownBy(() -> service.importProfiles(admin, wrongType).block())
+            .isInstanceOfSatisfying(ResponseStatusException.class, failure -> {
+                assertThat(failure.getStatusCode().value()).isEqualTo(400);
+                assertThat(failure.getReason()).contains("文件类型或版本不匹配");
+            });
+        assertThatThrownBy(() -> service.importProfiles(admin, new byte[] {(byte) 0xC3, (byte) 0x28}).block())
+            .isInstanceOfSatisfying(ResponseStatusException.class, failure -> {
+                assertThat(failure.getStatusCode().value()).isEqualTo(400);
+                assertThat(failure.getReason()).contains("有效的 UTF-8 JSON");
+            });
         assertThat(profileRecords).isEmpty();
         assertThat(events).isEmpty();
     }

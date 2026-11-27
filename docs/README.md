@@ -1,5 +1,7 @@
 # QSL Management System 3.0.0 文档导航
 
+2026-11-28 [完整候选包综合测试](delivery/2026-11-28-integration-verification.md)已核对资料跨站交换、活动与通联、站点设置和真实 Edge 操作。修订包修正错传资料类型提示，完整构建通过。
+
 2026-11-28 用户确认从「系统设置 → 导入与导出」由超管交换品牌型号库、卡片局名录和呼号档案。文件为 UTF-8 JSON，导入时只新增。见[公共资料导入与导出](design/reference-data-transfer.md)。
 
 品牌型号库支持独立维护品牌、按品牌追加型号及双语候选。通联录入分别检索品牌与型号，点选保存英文，未知名称仍可手填。文件导入和导出统一从「系统设置」办理。[下载九品牌、1,671 条型号的参考目录](references/qsl-equipment-catalog-2026-11-27.json)，数据源自[业余电台参考表](references/amateur-radio-brand-model-reference-2026-11-27.xlsx)。见[设备资料实施说明](design/m2-03-shared-reference-data.md)。
