@@ -7,6 +7,8 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.bi1kbu.qsl.eqsl.render.EqslFontFiles;
+import com.bi1kbu.qsl.eqsl.render.EqslTestFonts;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -51,6 +53,23 @@ class BackupFilesTest {
         policy.setSpec(spec);
         when(client.fetch(Policy.class, "policy")).thenReturn(Mono.just(policy));
         when(client.fetch(org.mockito.ArgumentMatchers.eq(Attachment.class), anyString())).thenReturn(Mono.empty());
+    }
+
+    @Test
+    void restoresPrivateFontBytesAndRejectsTampering() throws Exception {
+        var font = EqslTestFonts.record();
+        var original = new EqslFontFiles(new MockEnvironment().withProperty("halo.work-dir", source.toString()));
+        var restored = new EqslFontFiles(new MockEnvironment().withProperty("halo.work-dir", target.toString()));
+        original.save(font, EqslTestFonts.BYTES);
+        assertThat(exporter.exportFont(font, stage)).isEqualTo(EqslTestFonts.BYTES.length);
+        importer.restoreFont(font, stage);
+        importer.restoreFont(font, stage);
+        assertThat(restored.read(font)).isEqualTo(EqslTestFonts.BYTES);
+        byte[] changed = EqslTestFonts.BYTES.clone();
+        changed[changed.length - 1] ^= 1;
+        Files.write(BackupFiles.fontArchivePath(stage, font), changed);
+        assertThatThrownBy(() -> importer.restoreFont(font, stage)).isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("字体文件内容与记录不一致");
     }
 
     @Test

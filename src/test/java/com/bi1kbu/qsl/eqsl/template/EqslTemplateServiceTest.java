@@ -26,6 +26,7 @@ import com.bi1kbu.qsl.card.CardImage;
 import com.bi1kbu.qsl.card.CardImageService;
 import com.bi1kbu.qsl.eqsl.EqslOperations;
 import com.bi1kbu.qsl.eqsl.render.EqslFonts;
+import com.bi1kbu.qsl.eqsl.render.EqslTestFonts;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.Alignment;
 import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.qso.QsoFields;
@@ -56,7 +57,7 @@ import run.halo.app.extension.ReactiveExtensionClient;
 import run.halo.app.infra.utils.JsonUtils;
 
 class EqslTemplateServiceTest {
-    private static final EqslFonts FONTS = new EqslFonts();
+    private final EqslFonts fonts = mock(EqslFonts.class);
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
     private final CallsignService callsigns = mock(CallsignService.class);
     private final AuditWriter audit = mock(AuditWriter.class);
@@ -67,7 +68,7 @@ class EqslTemplateServiceTest {
     private final QsoService qsos = new QsoService(client, callsigns, audit, new QsoOperations(maintenance),
         mock(QsoReferences.class), mock(ActivityService.class));
     private final EqslTemplateService service = new EqslTemplateService(client, callsigns, operations, audit,
-        images, backgrounds, new EqslTemplateLayout(FONTS), FONTS, qsos);
+        images, backgrounds, new EqslTemplateLayout(), fonts, qsos);
     private final Actor alice = new Actor("alice", false, true, true);
     private final Actor bob = new Actor("bob", false, false, true);
     private final Map<String, EqslTemplate> stored = new HashMap<>();
@@ -79,6 +80,9 @@ class EqslTemplateServiceTest {
     @BeforeEach
     void setUp() {
         operations.indexesReady();
+        when(fonts.options()).thenReturn(Mono.just(java.util.List.of()));
+        when(fonts.requireSelectable(any())).thenReturn(Mono.empty());
+        when(fonts.load(any())).thenReturn(Mono.just(EqslTestFonts.RENDER_FONTS));
         when(callsigns.requireAccessible(any(Actor.class), anyString())).thenAnswer(call ->
             revoked ? denied() : Mono.just(instance(call.getArgument(1))));
         when(callsigns.requireOperation(any(Actor.class), anyString(), any(PermissionNode.class)))
@@ -192,6 +196,8 @@ class EqslTemplateServiceTest {
         assertThat(events).hasSize(1);
         fails(503, () -> service.get(alice, "instance-a", pending.getMetadata().getName()).block());
         successfulUpdates(); operations.indexesReady();
+        when(fonts.requireSelectable(any())).thenReturn(Mono.empty());
+        when(fonts.load(any())).thenReturn(Mono.just(EqslTestFonts.RENDER_FONTS));
         assertThat(service.retryAudit(alice, "instance-a", pending.getMetadata().getName()).block().auditPending()).isFalse();
         assertThat(events).hasSize(1);
     }
@@ -240,7 +246,7 @@ class EqslTemplateServiceTest {
     @Test
     void previewRejectsMissingGlyphOverflowAndIllegalPlaceholderWithoutWriting() {
         var small = new EqslTemplateModels.Element("tight", "A", 0L, 0L, 1L, 1L,
-            "noto-sans-sc", 30d, "#000000", false, false, Alignment.LEFT, null);
+            EqslTestFonts.ID, 30d, "#000000", false, false, Alignment.LEFT, null);
         fails(400, () -> service.preview(alice, "instance-a", preview(null, "qso-a", layout(small))).block());
         fails(400, () -> service.preview(alice, "instance-a", preview(null, "qso-a", layout(element("missing", "\u0378")))).block());
         fails(400, () -> service.preview(alice, "instance-a", preview(null, "qso-a", layout(element("private", "{{address}}")))).block());

@@ -15,7 +15,7 @@ const script = transpileModule(source, {
 }).outputText
 const modules: Record<string, unknown> = {
   '@halo-dev/ui-shared': { definePlugin: (value: unknown) => value },
-  '@halo-dev/components': { IconBookRead: {}, IconTeam: {} },
+  '@halo-dev/components': { IconBookRead: {}, IconSettings: {}, IconTeam: {} },
   vue: { markRaw: (value: unknown) => value },
   'vue-router': { RouterView: {} },
   './style.css': {},
@@ -73,13 +73,15 @@ it('移除UC不可获取的权限标记不改变后台公共资料和站点治�
     reference.children!.find((value) => value.name === 'QslSharedProfilesSection')!.meta
       ?.permissions,
   ).toEqual(['plugin:qsl-management:use'])
-  const team = exported.default.routes.find((value) => value.route.name === 'QslTeam')!.route
-  expect(team.children!.find((value) => value.name === 'QslBackup')!.meta?.permissions).toEqual([
-    'plugin:qsl-management:site-governance',
-  ])
+  const settings = exported.default.routes.find(
+    (value) => value.route.name === 'QslSystemSettings',
+  )!.route
+  expect(settings.children!.find((value) => value.name === 'QslBackup')!.meta?.permissions).toEqual(
+    ['plugin:qsl-management:site-governance'],
+  )
 })
 
-it('控制台的呼号管理归入业余无线电管理系统，保留原有子页和业务资格', () => {
+it('控制台的呼号管理归入业余无线电管理系统，展示卡片申请设置', () => {
   const entry = exported.default.routes.find(({ route }) => route.path === '/qsl-callsign')
   expect(entry?.parentName).toBe('Root')
   expect(entry?.route.meta).toMatchObject({
@@ -90,24 +92,38 @@ it('控制台的呼号管理归入业余无线电管理系统，保留原有子�
     'grants',
     'profile',
     'applications',
-    'claim-reviews',
   ])
+  expect(
+    entry?.route.children?.find(({ name }) => name === 'QslApplicationSettings')?.meta,
+  ).toMatchObject({
+    title: '卡片申请设置',
+    menu: { name: '卡片申请设置' },
+  })
 })
 
-it('认领审核是呼号管理的全站子菜单，仅使用审核权限', () => {
-  const parent = exported.default.routes.find(({ route }) => route.name === 'QslCallsign')!.route
+it('认领审核是团队管理的全站子菜单，旧链接保留并继续使用审核权限', async () => {
+  const team = exported.default.routes.find(({ route }) => route.name === 'QslTeam')!.route
+  const callsign = exported.default.routes.find(({ route }) => route.name === 'QslCallsign')!.route
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [parent as RouteRecordRaw],
+    routes: [team as RouteRecordRaw, callsign as RouteRecordRaw],
   })
   const route = router.resolve({ name: 'QslProfileClaimReviews' })
-  expect(route.fullPath).toBe('/qsl-callsign/claim-reviews')
+  expect(route.fullPath).toBe('/qsl-team/claim-reviews')
   expect(route.meta).toMatchObject({
     qslInstance: false,
     permissions: ['plugin:qsl-management:claim-review'],
     menu: { name: '呼号认领审核' },
   })
   expect(router.resolve({ name: 'QslCallsignProfile' }).meta.qslInstance).toBe('station')
+  const redirects: string[] = []
+  router.beforeEach((to) => {
+    redirects.push(to.fullPath)
+    return false
+  })
+  await router.push('/qsl-callsign/claim-reviews?from=manual#review')
+  expect(redirects).toEqual(['/qsl-team/claim-reviews?from=manual#review'])
+
   const roles = readFileSync(
     new URL('../../src/main/resources/extensions/qsl-roles.yaml', import.meta.url),
     'utf8',

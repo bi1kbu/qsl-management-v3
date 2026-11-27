@@ -118,6 +118,12 @@ useUnsavedForm(dirty, busy)
 const fontOptions = computed(
   () => options.data.value?.fonts.map((font) => ({ value: font.id, label: font.label })) || [],
 )
+const selectedFontOptions = computed(() => {
+  const id = selectedBox.value?.fontId
+  return id && !fontOptions.value.some((font) => font.value === id)
+    ? [...fontOptions.value, { value: id, label: '当前字体（不可新选）' }]
+    : fontOptions.value
+})
 const variableOptions = computed(() => [
   { value: '', label: '选择通联变量' },
   ...(options.data.value?.fields.map((field) => ({
@@ -535,6 +541,7 @@ function reload() {
                   <VButton
                     :disabled="
                       readOnly ||
+                      !fontOptions.length ||
                       layout.elements.length >= (options.data.value?.limits.maxTextBoxes || 0)
                     "
                     @click="addBox"
@@ -599,8 +606,8 @@ function reload() {
                   <FormKit
                     v-model="selectedBox.fontId"
                     type="select"
-                    label="内置字体"
-                    :options="fontOptions"
+                    label="字体"
+                    :options="selectedFontOptions"
                     :delay="0"
                   />
                   <div class="qsl-grid qsl-grid-cols-2 qsl-gap-3">

@@ -2,6 +2,7 @@ package com.bi1kbu.qsl.backup;
 
 import com.bi1kbu.qsl.callsign.CallsignGrant;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
+import com.bi1kbu.qsl.eqsl.render.EqslFont;
 import com.bi1kbu.qsl.reference.ProfileClaim;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
@@ -65,7 +66,8 @@ public final class BackupRestorer {
                     binding.username(), binding.accountCreatedAt(), current, matches));
             }
         }
-        return new Preview(manifest.records().size(), manifest.attachments().size(), manifest.attachments().stream()
+        int fonts = (int) manifest.records().stream().filter(record -> record.kind().equals("EqslFont")).count();
+        return new Preview(manifest.records().size(), manifest.attachments().size() + fonts, manifest.attachments().stream()
             .filter(file -> file.missingReason() != null).map(file -> file.name() + ": " + file.missingReason()).toList(),
             List.copyOf(accounts.values()), accounts.values().stream().anyMatch(value -> !value.matches()), List.copyOf(profileClaims));
     }
@@ -91,6 +93,7 @@ public final class BackupRestorer {
         for (var record : manifest.records()) {
             checkRunning.run();
             var original = inventory.read(stage, record);
+            if (original instanceof EqslFont font) { files.restoreFont(font, stage); }
             if (original instanceof com.bi1kbu.qsl.eqsl.qrz.QrzSettings settings) {
                 settings.clearCredentialReferences();
             }

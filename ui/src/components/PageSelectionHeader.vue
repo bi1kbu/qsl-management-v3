@@ -5,6 +5,7 @@ const props = defineProps<{
   ids: readonly string[]
   selected: readonly string[]
   disabled?: boolean
+  label?: string
 }>()
 const emit = defineEmits<{ change: [checked: boolean] }>()
 const count = computed(() => props.ids.filter((id) => props.selected.includes(id)).length)
@@ -30,7 +31,7 @@ function selectPage(event: Event) {
         :disabled="disabled || !ids.length"
         @change="selectPage"
       />
-      全选本页
+      {{ label ?? '全选本页' }}
     </label>
   </th>
 </template>

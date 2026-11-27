@@ -10,6 +10,9 @@ import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.card.CardImage;
 import com.bi1kbu.qsl.cardbuild.CardBuildTask;
+import com.bi1kbu.qsl.eqsl.render.EqslFont;
+import com.bi1kbu.qsl.eqsl.render.EqslFonts;
+import com.bi1kbu.qsl.eqsl.render.EqslTestFonts;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.Alignment;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.BackgroundFit;
 import com.bi1kbu.qsl.eqsl.template.EqslTemplate;
@@ -38,12 +41,17 @@ class BackupInventoryTest {
         var records = new ArrayList<BackupManifest.RecordFile>();
         var eqsl = new EqslBackupFixtures("sample", "sample");
         var profiles = new SelfProfileBackupFixtures();
+        EqslTestFonts.stage(stage);
         for (var type : BackupCatalog.types()) {
             Extension object = eqsl.all().stream().filter(type::isInstance).findFirst().orElse(null);
             if (object == null) { object = profiles.all().stream().filter(type::isInstance).findFirst().orElse(null); }
             if (object == null) { object = type.getDeclaredConstructor().newInstance(); }
             String kind = BackupCatalog.kind(type);
             String name = object instanceof com.bi1kbu.qsl.reference.SelfProfileSettings ? com.bi1kbu.qsl.reference.SelfProfileSettings.NAME : "sample";
+            if (object instanceof EqslFont) {
+                object = EqslTestFonts.record();
+                name = EqslTestFonts.ID;
+            }
             object.setMetadata(RequestIdentity.metadata(name));
             if (object instanceof CallsignInstance instance) {
                 instance.setSpec(instance("sample", "BI1KBU").getSpec());
@@ -72,7 +80,7 @@ class BackupInventoryTest {
         var manifest = new BackupManifest(BackupManifest.FORMAT, Instant.EPOCH, "2.23.2", records, List.of(missing, missing("generated")));
         BackupJson.write(stage.resolve("manifest.json"), manifest);
 
-        assertThat(inventory.validate(stage).records()).hasSize(40);
+        assertThat(inventory.validate(stage).records()).hasSize(41);
         Files.writeString(stage.resolve("unlisted.txt"), "unexpected");
         assertThatThrownBy(() -> inventory.validate(stage)).isInstanceOf(ResponseStatusException.class)
             .hasMessageContaining("未列入清单");
@@ -210,6 +218,12 @@ class BackupInventoryTest {
         for (String name : List.of("current", "history")) {
             when(files.exportAttachment(org.mockito.ArgumentMatchers.eq(name), any())).thenReturn(missing(name));
         }
+        when(client.listAll(org.mockito.ArgumentMatchers.eq(EqslFont.class), any(), any()))
+            .thenReturn(Flux.just(EqslTestFonts.record()));
+        when(files.exportFont(any(), any())).thenAnswer(call -> {
+            EqslTestFonts.stage(call.getArgument(1));
+            return EqslTestFonts.BYTES.length;
+        });
         Path exported = stage.resolve("exported");
         var manifest = inventory.export(exported, () -> { });
 
@@ -231,6 +245,14 @@ class BackupInventoryTest {
     void templateInstanceAssociationIsCheckedAfterAllRecordsRegardlessOfTheirOrder() throws Exception {
         var template = template("station");
         writeTemplateBackup(template, instance("station", "BI1ABC"), List.of(missing("current"), missing("history")));
+        assertThat(inventory.validate(stage).records()).extracting(BackupManifest.RecordFile::kind)
+            .containsExactly("EqslTemplate", "CallsignInstance", "EqslFont");
+    }
+
+    @Test
+    void bundledFontReferencesNeedNoFileInTheBackup() throws Exception {
+        var template = template("station", EqslFonts.DEFAULT_ID);
+        writeTemplateBackup(template, instance("station", "BI1ABC"), List.of(missing("current"), missing("history")), false);
         assertThat(inventory.validate(stage).records()).extracting(BackupManifest.RecordFile::kind)
             .containsExactly("EqslTemplate", "CallsignInstance");
     }
@@ -261,7 +283,7 @@ class BackupInventoryTest {
             case "outside-layout", "unknown-font", "unknown-field" -> {
                 var invalid = new EqslTemplateModels.Element(element.id(), problem.equals("unknown-field") ? "{{email}}" : element.content(),
                     problem.equals("outside-layout") ? 500L : 5L, 5L, 250L, 60L,
-                    problem.equals("unknown-font") ? "system-font" : "noto-sans-sc", 20.0, "#123456", true, false, Alignment.LEFT, null);
+                    problem.equals("unknown-font") ? "system-font" : EqslTestFonts.ID, 20.0, "#123456", true, false, Alignment.LEFT, null);
                 template.setSpec(new EqslTemplate.Spec("station", spec.name(), false,
                     new EqslTemplateModels.Layout(300L, 100L, BackgroundFit.COVER, List.of(invalid)),
                     "actor", Instant.EPOCH, "actor", Instant.EPOCH));
@@ -327,7 +349,7 @@ class BackupInventoryTest {
             0, null, BackupFiles.FILE_MISSING);
         writeTemplateBackup(template("station"), instance("station", "BI1ABC"), List.of(presentMetadata, missing("history")));
         if (permalink.equals("/upload/current.png")) {
-            assertThat(inventory.validate(stage).records()).hasSize(2);
+            assertThat(inventory.validate(stage).records()).hasSize(3);
         } else {
             assertThatThrownBy(() -> inventory.validate(stage)).isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("底图保存路径与附件不一致");
@@ -347,8 +369,18 @@ class BackupInventoryTest {
 
     private void writeTemplateBackup(EqslTemplate template, CallsignInstance instance,
                                      List<BackupManifest.AttachmentFile> attachments) throws Exception {
+        writeTemplateBackup(template, instance, attachments, true);
+    }
+
+    private void writeTemplateBackup(EqslTemplate template, CallsignInstance instance,
+                                     List<BackupManifest.AttachmentFile> attachments, boolean uploadedFont) throws Exception {
         var records = new ArrayList<BackupManifest.RecordFile>();
-        for (Extension value : List.of(template, instance)) {
+        var values = new ArrayList<Extension>(List.of(template, instance));
+        if (uploadedFont) {
+            EqslTestFonts.stage(stage);
+            values.add(EqslTestFonts.record());
+        }
+        for (Extension value : values) {
             String kind = BackupCatalog.kind(value.getClass().asSubclass(Extension.class));
             String name = value.getMetadata().getName();
             String path = "data/" + kind + "/" + name + ".json";
@@ -365,10 +397,14 @@ class BackupInventoryTest {
     }
 
     static EqslTemplate template(String scope) {
+        return template(scope, EqslTestFonts.ID);
+    }
+
+    private static EqslTemplate template(String scope, String fontId) {
         var value = new EqslTemplate();
         value.setMetadata(RequestIdentity.metadata("template"));
         var element = new EqslTemplateModels.Element("greeting", "致 {{call}}", 5L, 5L, 250L, 60L,
-            "noto-sans-sc", 20.0, "#123456", true, false, Alignment.LEFT, null);
+            fontId, 20.0, "#123456", true, false, Alignment.LEFT, null);
         value.setSpec(new EqslTemplate.Spec(scope, "原电子卡模板", false,
             new EqslTemplateModels.Layout(300L, 100L, BackgroundFit.COVER, List.of(element)),
             "creator", Instant.EPOCH, "editor", Instant.EPOCH.plusSeconds(10)));

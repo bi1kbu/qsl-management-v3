@@ -2,6 +2,8 @@ package com.bi1kbu.qsl.backup;
 
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignProfile;
+import com.bi1kbu.qsl.eqsl.render.EqslFont;
+import com.bi1kbu.qsl.eqsl.render.EqslFontFiles;
 import com.bi1kbu.qsl.eqsl.render.EqslFonts;
 import com.bi1kbu.qsl.eqsl.template.EqslTemplate;
 import com.bi1kbu.qsl.eqsl.template.EqslTemplateLayout;
@@ -60,6 +62,7 @@ public final class BackupInventory {
                 records.add(new BackupManifest.RecordFile(kind, name, relative, length,
                     BackupArchive.sha256(target)));
                 names.addAll(BackupCatalog.collectAttachmentNames(value));
+                if (value instanceof EqslFont font) { size = add(size, files.exportFont(font, stage)); }
             }
         }
         // Upload can succeed before its card reference is committed. Preserve those marked PNGs too.
@@ -101,7 +104,9 @@ public final class BackupInventory {
         var eqslInstances = new HashMap<String, String>();
         var eqsl = new EqslBackupValidation(templateImages);
         var selfProfiles = new SelfProfileBackupValidation();
-        EqslTemplateLayout templateLayouts = null;
+        var templateLayouts = new EqslTemplateLayout();
+        var fontIds = new HashSet<String>();
+        var fontReferences = new HashSet<String>();
         for (var record : manifest.records()) {
             BackupCatalog.byKind(record.kind());
             String expected = "data/" + record.kind() + "/" + name(record.name()) + ".json";
@@ -134,10 +139,20 @@ public final class BackupInventory {
                     throw invalid("备份中主呼号重复: " + key + " (" + previous + ", " + record.name() + ")");
                 }
             }
+            if (value instanceof EqslFont font) {
+                Path fontPath = BackupFiles.fontArchivePath(stage, font);
+                if (!fontIds.add(record.name()) || !paths.add("fonts/" + record.name())) {
+                    throw invalid("备份中的电子卡字体编号重复");
+                }
+                try { EqslFontFiles.parse(EqslFontFiles.readAt(fontPath, font)); }
+                catch (ResponseStatusException invalidFont) {
+                    throw invalid("备份中的电子卡字体文件无效: " + record.name());
+                }
+            }
             if (value instanceof EqslTemplate template) {
                 validateTemplateInput(path);
-                if (templateLayouts == null) { templateLayouts = new EqslTemplateLayout(new EqslFonts()); }
                 validateTemplate(template, templateLayouts, templateImages);
+                fontReferences.addAll(EqslTemplateLayout.fontIds(template.getSpec().layout()));
                 templateInstances.put(record.name(), template.getSpec().callsignId());
             }
             if (value instanceof com.bi1kbu.qsl.eqsl.mailtemplate.EqslMailTemplate mail) {
@@ -160,6 +175,9 @@ public final class BackupInventory {
             selfProfiles.accept(value);
             references.addAll(BackupCatalog.collectAttachmentNames(value));
         }
+        fontReferences.addAll(eqsl.fontReferences());
+        fontReferences.remove(EqslFonts.DEFAULT_ID);
+        if (!fontIds.containsAll(fontReferences)) { throw invalid("备份缺少电子卡模板或快照引用的字体"); }
         eqsl.finish(instanceIds);
         selfProfiles.finish();
         for (var template : templateInstances.entrySet()) {

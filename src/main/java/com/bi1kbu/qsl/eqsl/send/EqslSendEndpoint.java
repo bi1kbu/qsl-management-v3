@@ -2,9 +2,11 @@ package com.bi1kbu.qsl.eqsl.send;
 
 import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.api.InputText;
+import com.bi1kbu.qsl.card.CardQuery;
 import com.bi1kbu.qsl.eqsl.card.EqslBuildCandidates;
 import com.bi1kbu.qsl.eqsl.card.EqslCardModels;
 import com.bi1kbu.qsl.eqsl.card.EqslCardService;
+import com.bi1kbu.qsl.eqsl.card.EqslSendCandidates;
 import com.bi1kbu.qsl.qso.QsoQuery;
 import com.bi1kbu.qsl.security.AccessControl;
 import org.springframework.http.MediaType;
@@ -25,8 +27,11 @@ public class EqslSendEndpoint implements CustomEndpoint {
     private final EqslSendService service;
     private final EqslCardService cards;
     private final EqslBuildCandidates candidates;
-    public EqslSendEndpoint(AccessControl access, EqslSendService service, EqslCardService cards, EqslBuildCandidates candidates) {
+    private final EqslSendCandidates sendCandidates;
+    public EqslSendEndpoint(AccessControl access, EqslSendService service, EqslCardService cards,
+                            EqslBuildCandidates candidates, EqslSendCandidates sendCandidates) {
         this.access = access; this.service = service; this.cards = cards; this.candidates = candidates;
+        this.sendCandidates = sendCandidates;
     }
     @Override public GroupVersion groupVersion() { return new GroupVersion("console.api.qsl.halo.run", "v1alpha1"); }
 
@@ -45,7 +50,10 @@ public class EqslSendEndpoint implements CustomEndpoint {
                 QsoQuery.of(null, null, null, null, null, null, request.queryParam("keyword").orElse(null),
                     page(request, "page", 1), page(request, "size", 20))
                     .ordered(request.queryParam("sortBy").orElse(null), request.queryParam("order").orElse(null)),
-                includeBuilt(request))).flatMap(EqslSendEndpoint::json))
+                flag(request, "includeBuilt"))).flatMap(EqslSendEndpoint::json))
+            .GET(tasks + "/send-candidates", request -> access.currentActor().flatMap(actor -> sendCandidates.list(actor, scope(request),
+                CardQuery.of(null, null, null, null, page(request, "page", 1), page(request, "size", 20), null, null,
+                    request.queryParam("keyword").orElse(null)), flag(request, "includeSent"))).flatMap(EqslSendEndpoint::json))
             .GET(tasks + "/{id}", request -> access.currentActor().flatMap(actor -> service.get(actor, scope(request), id(request)))
                 .flatMap(EqslSendEndpoint::json))
             .GET(tasks + "/{id}/items", request -> access.currentActor().flatMap(actor -> service.items(actor, scope(request), id(request),
@@ -78,11 +86,11 @@ public class EqslSendEndpoint implements CustomEndpoint {
     }
     private static String scope(ServerRequest request) { return request.pathVariable("callsignId"); }
     private static String id(ServerRequest request) { return request.pathVariable("id"); }
-    private static boolean includeBuilt(ServerRequest request) {
-        return switch (request.queryParam("includeBuilt").orElse("false")) {
+    private static boolean flag(ServerRequest request, String key) {
+        return switch (request.queryParam(key).orElse("false")) {
             case "true" -> true;
             case "false" -> false;
-            default -> throw InputText.invalid("includeBuilt 须为 true 或 false");
+            default -> throw InputText.invalid(key + " 须为 true 或 false");
         };
     }
     private static EqslSendTask.Kind kind(ServerRequest request) {

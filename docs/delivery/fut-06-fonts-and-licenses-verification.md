@@ -9,7 +9,7 @@
 - 可选字体增加 `noto-sans-mono-cjk-sc`（Noto Sans Mono CJK SC Regular 2.004）及 `harmonyos-sans-sc`（HarmonyOS Sans SC Regular 1.0）。原两个字体、原默认选择与既有模板保持不变。
 - Noto Mono 可打印 ASCII 等宽，常用汉字为两倍宽；HarmonyOS 沿用默认比例英文字形。粗斜体使用既有渲染器样式，不新增 OpenType 特性开关。
 - 预览与制卡继续共用服务端 PNG；布局校验及备份校验仍查询同一字体注册表。未新增存储字段或字体上传入口。
-- 两份新增字体共 24,654,912 字节。Noto 从官方 `Sans2.004` 对应固定提交下载，校验 Git blob 与 SHA-256；HarmonyOS 从用户提供的目录逐字节复制。来源、版本、覆盖数及许可摘要见[字体来源](../../src/main/resources/eqsl/fonts/SOURCES.json)。
+- 两份新增字体共 24,654,912 字节。Noto 从官方 `Sans2.004` 对应固定提交下载，校验 Git blob 与 SHA-256；HarmonyOS 从用户提供的目录逐字节复制。历史来源、版本、覆盖数及许可摘要记录在 `56776b3` 的 `src/main/resources/eqsl/fonts/SOURCES.json`。
 - HarmonyOS 协议的正文保持原文，仅从随包文本中去除源文件末尾 NUL 填充、规范换行；源许可证摘要也已记录，源目录文件未修改。
 
 ## 许可集中展示

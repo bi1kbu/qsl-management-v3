@@ -6,27 +6,11 @@
 
 ## 开源项目与许可
 
-设计电子卡时，可以从下表了解各字体的样式和用途。需要查阅原始许可证时，展开本章下方的对应许可。
+### 电子卡字体
 
-**本插件使用 HarmonyOS Sans SC（鸿蒙黑体）。Copyright 2021 Huawei Device Co., Ltd. All Rights Reserved. 字体按 HarmonyOS Sans Fonts License Agreement 随插件分发。**
+插件内置 Noto Sans Mono CJK SC Regular 2.004，作为电子卡默认字体。英文字母和数字各占 1 格，常用汉字各占 2 格。字体版权为 © 2014–2021 Adobe，按 SIL Open Font License 1.1 分发。
 
-### 电子卡内置字体
-
-| 可选字体 | 实际字体与版本 | 许可 | 用途与来源 |
-| --- | --- | --- | --- |
-| Noto 中文黑体 | Noto Sans SC Regular 2.004 | SIL Open Font License 1.1 | [Noto CJK 官方项目](https://github.com/notofonts/noto-cjk)，常规中英混排。 |
-| Noto 中文宋体 | Noto Serif SC Regular 2.003 | SIL Open Font License 1.1 | [Noto CJK 官方项目](https://github.com/notofonts/noto-cjk)，宋体中英混排。 |
-| Noto 中文等宽黑体 | Noto Sans Mono CJK SC Regular 2.004 | SIL Open Font License 1.1 | [官方字体选择说明](https://github.com/notofonts/noto-cjk/blob/main/Sans/README.md)，英文与数字等宽，常用汉字宽度为英文的两倍。 |
-| HarmonyOS Sans SC（鸿蒙黑体） | HarmonyOS Sans SC Regular 1.0 | HarmonyOS Sans Fonts License Agreement | [华为官方字体说明](https://developer.huawei.com/consumer/cn/doc/design-guides-V1/font-0000001157868583-V1)，使用默认字形，英文字母为比例宽度。 |
-
-字体文件内的 Noto 版权声明：
-
-- Noto Sans SC／Noto Sans Mono CJK SC：© 2014-2021 Adobe (http://www.adobe.com/).
-- Noto Serif SC：© 2017-2024 Adobe (http://www.adobe.com/).
-
-卡图预览与制成的电子卡使用同一套内置字体。如果预览提示缺字，请更换字体或调整文字后再核对。
-
-Noto 字体采用 OFL 开源许可。HarmonyOS Sans 采用其专用字体许可，允许按协议用于作品及软件，不属于 OFL 字体；复制分发字体时须保留版权与协议，不得修改字体文件或单独分发、销售字体。使用字体制作的作品按各自协议办理。完整条文以下方原文为准。
+超管可在「系统设置 → 电子卡字体」上传有权使用的其他字体。卡图预览与制卡使用同一份字体。
 
 ### 随插件分发的第三方组件
 
@@ -61,6 +45,6 @@ Halo 以及控制台共享的 Vue、Vue Router、axios、Halo API 客户端、Ha
 
 ### 许可全文
 
-下方分别提供 Noto 字体的 OFL、HarmonyOS Sans 专用许可及随插件分发组件的版权和许可原文。字体文件和许可证也随插件安装包保留。
+下方提供 Noto 默认字体和随插件分发组件的版权与许可原文。
 
 <!-- manual:end -->

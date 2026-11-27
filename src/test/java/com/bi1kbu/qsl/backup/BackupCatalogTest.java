@@ -28,8 +28,8 @@ class BackupCatalogTest {
 
     @Test
     void kindsAreUniqueAndMatchHaloSchemes() {
-        assertThat(BackupCatalog.types()).hasSize(40).doesNotHaveDuplicates();
-        assertThat(BackupCatalog.businessTypes()).hasSize(37).contains(EqslTemplate.class).doesNotContain(
+        assertThat(BackupCatalog.types()).hasSize(41).doesNotHaveDuplicates();
+        assertThat(BackupCatalog.businessTypes()).hasSize(38).contains(EqslTemplate.class).doesNotContain(
             com.bi1kbu.qsl.migration.V2MigrationJob.class, com.bi1kbu.qsl.migration.V2MigrationItem.class,
             com.bi1kbu.qsl.migration.V2MigrationSourceRecord.class);
         for (var type : BackupCatalog.types()) {

@@ -1,11 +1,12 @@
 import { definePlugin } from '@halo-dev/ui-shared'
-import { IconBookRead, IconTeam } from '@halo-dev/components'
+import { IconBookRead, IconSettings, IconTeam } from '@halo-dev/components'
 import { markRaw } from 'vue'
 import { RouterView, type RouteLocation } from 'vue-router'
 import './style.css'
 
 const permissions = ['plugin:qsl-management:use']
 const siteAuditPermissions = ['plugin:qsl-management:site-audit']
+const siteGovernancePermissions = ['plugin:qsl-management:site-governance']
 
 const invitationRoute = {
   path: '/qsl-invitations',
@@ -97,23 +98,11 @@ export default definePlugin({
           },
           {
             path: 'backup',
-            name: 'QslBackup',
-            component: () => import('./views/Backup.vue'),
-            meta: {
-              title: '备份与恢复',
-              permissions: ['plugin:qsl-management:site-governance'],
-              menu: { name: '备份与恢复', priority: 30 },
-            },
+            redirect: { name: 'QslBackup' },
           },
           {
             path: 'v2-migration',
-            name: 'QslV2Migration',
-            component: () => import('./views/V2Migration.vue'),
-            meta: {
-              title: '2.x 数据迁移',
-              permissions: ['plugin:qsl-management:site-governance'],
-              menu: { name: '2.x 数据迁移', priority: 40 },
-            },
+            redirect: { name: 'QslV2Migration' },
           },
           {
             path: 'assignment',
@@ -135,14 +124,19 @@ export default definePlugin({
             },
           },
           {
-            path: 'qrz-settings',
-            name: 'QslQrzSettings',
-            component: () => import('./views/EqslQrzSettings.vue'),
+            path: 'claim-reviews',
+            name: 'QslProfileClaimReviews',
+            component: () => import('./views/ProfileClaimReviewPage.vue'),
             meta: {
-              title: 'QRZ邮箱查询设置',
-              permissions: ['plugin:qsl-management:site-governance'],
-              menu: { name: 'QRZ邮箱查询设置', priority: 50 },
+              title: '呼号认领审核',
+              permissions: ['plugin:qsl-management:claim-review'],
+              qslInstance: false,
+              menu: { name: '呼号认领审核', priority: 30 },
             },
+          },
+          {
+            path: 'qrz-settings',
+            redirect: { name: 'QslQrzSettings' },
           },
         ],
         meta: {
@@ -155,6 +149,71 @@ export default definePlugin({
             icon: markRaw(IconTeam),
           },
         },
+      },
+    },
+    {
+      parentName: 'Root',
+      route: {
+        path: '/qsl-system-settings',
+        name: 'QslSystemSettings',
+        component: RouterView,
+        meta: {
+          title: '系统设置',
+          permissions: siteGovernancePermissions,
+          menu: {
+            name: '系统设置',
+            group: '业余无线电管理系统',
+            priority: 42,
+            icon: markRaw(IconSettings),
+          },
+        },
+        children: [
+          {
+            path: '',
+            name: 'QslSystemSettingsOverview',
+            component: () => import('./views/SystemSettingsOverview.vue'),
+          },
+          {
+            path: 'backup',
+            name: 'QslBackup',
+            component: () => import('./views/Backup.vue'),
+            meta: {
+              title: '备份与恢复',
+              permissions: siteGovernancePermissions,
+              menu: { name: '备份与恢复', priority: 10 },
+            },
+          },
+          {
+            path: 'v2-migration',
+            name: 'QslV2Migration',
+            component: () => import('./views/V2Migration.vue'),
+            meta: {
+              title: '2.x 数据迁移',
+              permissions: siteGovernancePermissions,
+              menu: { name: '2.x 数据迁移', priority: 20 },
+            },
+          },
+          {
+            path: 'qrz-settings',
+            name: 'QslQrzSettings',
+            component: () => import('./views/EqslQrzSettings.vue'),
+            meta: {
+              title: 'QRZ邮箱查询设置',
+              permissions: siteGovernancePermissions,
+              menu: { name: 'QRZ邮箱查询设置', priority: 30 },
+            },
+          },
+          {
+            path: 'eqsl-fonts',
+            name: 'QslEqslFonts',
+            component: () => import('./views/EqslFonts.vue'),
+            meta: {
+              title: '电子卡字体',
+              permissions: siteGovernancePermissions,
+              menu: { name: '电子卡字体', priority: 40 },
+            },
+          },
+        ],
       },
     },
     {
@@ -902,18 +961,15 @@ export default definePlugin({
             path: 'applications',
             name: 'QslApplicationSettings',
             component: () => import('./views/ApplicationSettings.vue'),
-            meta: { title: '申请设置', permissions, menu: { name: '申请设置', priority: 20 } },
+            meta: {
+              title: '卡片申请设置',
+              permissions,
+              menu: { name: '卡片申请设置', priority: 20 },
+            },
           },
           {
             path: 'claim-reviews',
-            name: 'QslProfileClaimReviews',
-            component: () => import('./views/ProfileClaimReviewPage.vue'),
-            meta: {
-              title: '呼号认领审核',
-              permissions: ['plugin:qsl-management:claim-review'],
-              qslInstance: false,
-              menu: { name: '呼号认领审核', priority: 40 },
-            },
+            redirect: { name: 'QslProfileClaimReviews' },
           },
         ],
       },

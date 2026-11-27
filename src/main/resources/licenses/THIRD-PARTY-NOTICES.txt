@@ -1,7 +1,8 @@
 THIRD-PARTY COMPONENTS AND LICENSE NOTICES
 
 This file covers third-party code distributed with this plugin.
-Fonts have separate licenses in eqsl/fonts. Host-provided libraries are not bundled here.
+Noto Sans Mono CJK SC is bundled with its separate license in eqsl/fonts.
+Host-provided libraries and operator-uploaded fonts are not bundled here.
 
 pinyin 0.4.0 | Apache-2.0
 Project: https://github.com/houbb/pinyin

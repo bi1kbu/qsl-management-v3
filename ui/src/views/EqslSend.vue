@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, ref, shallowRef, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { writeFailure, type CallsignInstance, type RequestFailure } from '../api'
 import {
-  cardRecordsApi,
+  electronicAttemptStatus,
   electronicCardStatus,
-  isElectronicCard,
-  type CardRecord,
   type ElectronicCardRecord,
 } from '../card-records-api'
-import type { Page } from '../card-api'
-import { eqslDeliveryApi, type EqslCard, type EqslSendInput } from '../eqsl-delivery-api'
+import {
+  eqslDeliveryApi,
+  type EqslPage,
+  type EqslSendCandidate,
+  type EqslSendInput,
+} from '../eqsl-delivery-api'
 import { commandMustKeepOriginal } from '../received-card-api'
 import { createSubmission } from '../submission'
 import { displayQsoTime, displayTimeText } from '../time-display'
@@ -23,12 +25,13 @@ import EqslTaskList from '../components/EqslTaskList.vue'
 import HeaderSearchField from '../components/HeaderSearchField.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
 import ListPagination from '../components/ListPagination.vue'
+import PageSelectionHeader from '../components/PageSelectionHeader.vue'
 import RequestState from '../components/RequestState.vue'
 
 const props = defineProps<{ instance: CallsignInstance }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const router = useRouter()
-const { timeZone } = useTimeDisplay()
+const { timeZone, label: timeLabel } = useTimeDisplay()
 const canRead = computed(() => {
   const permissions = props.instance.permissions
   return (
@@ -38,15 +41,28 @@ const canRead = computed(() => {
     permissions.canManageExistingCards
   )
 })
-const cards = useScopedRequest<Page<CardRecord>>()
-const selection = useScopedRequest<EqslCard>()
+const cards = useScopedRequest<EqslPage<EqslSendCandidate>>()
 const page = ref(1)
 const keyword = ref('')
 const applied = ref('')
 const showSent = ref(false)
-const selected = ref<
-  { card: EqslCard; address: string; confirmed: boolean; duplicateRisk: boolean }[]
->([])
+type SelectableCandidate = EqslSendCandidate & {
+  selection: NonNullable<EqslSendCandidate['selection']>
+}
+type SelectedCard = SelectableCandidate & {
+  address: string
+  confirmed: boolean
+  duplicateRisk: boolean
+}
+const selected = ref<SelectedCard[]>([])
+const selectedById = computed(() => new Map(selected.value.map((item) => [item.card.cardId, item])))
+const selectedIds = computed(() => [...selectedById.value.keys()])
+const filledRecipients = computed(() => selected.value.filter(({ address }) => address.trim()))
+const filledRecipientIds = computed(() => filledRecipients.value.map(({ card }) => card.cardId))
+const confirmedRecipientIds = computed(() =>
+  filledRecipients.value.filter(({ confirmed }) => confirmed).map(({ card }) => card.cardId),
+)
+const maxBatch = 100
 const mailTemplate = ref<{ id: string; name: string }>()
 const showTemplate = ref(false)
 const error = ref('')
@@ -55,20 +71,17 @@ const finished = ref(false)
 const pending = shallowRef<EqslSendInput>()
 const uncertain = ref(false)
 const submission = createSubmission()
-const locked = computed(
-  () => !canRead.value || busy.value || selection.loading.value || Boolean(pending.value),
-)
+const locked = computed(() => !canRead.value || busy.value || Boolean(pending.value))
 const canPrepare = computed(
   () =>
     canRead.value &&
     !busy.value &&
-    !selection.loading.value &&
     (Boolean(pending.value) ||
       (Boolean(mailTemplate.value) &&
         selected.value.length > 0 &&
         selected.value.every(
-          ({ card, address, confirmed, duplicateRisk }) =>
-            confirmed && address.trim() && (!hadUnknown(card) || duplicateRisk),
+          ({ selection, address, confirmed, duplicateRisk }) =>
+            confirmed && address.trim() && (!selection.duplicateRiskRequired || duplicateRisk),
         ))),
 )
 useUnsavedForm(
@@ -80,20 +93,22 @@ useUnsavedForm(
 const loadCards = () =>
   canRead.value
     ? cards.run(() =>
-        cardRecordsApi.list(
-          props.instance.callsignId,
-          page.value,
-          { keyword: applied.value },
-          { deliveryForm: 'ELECTRONIC', unsentOnly: !showSent.value },
-        ),
+        eqslDeliveryApi.sendCandidates(props.instance.callsignId, {
+          page: page.value,
+          size: 20,
+          keyword: applied.value,
+          includeSent: showSent.value,
+        }),
       )
     : cards.clear()
 watch([page, canRead], loadCards, { immediate: true })
 watch(showSent, firstPage)
-watch([cards.failure, selection.failure], (failures) => {
-  for (const failure of failures) if (failure?.forbidden) emit('access-denied', failure)
+watch(cards.failure, (failure) => {
+  if (failure?.forbidden) emit('access-denied', failure)
 })
-const records = computed(() => cards.data.value?.items.filter(isElectronicCard) ?? [])
+const records = computed(() => cards.data.value?.items ?? [])
+const selectable = computed(() => records.value.filter(isSelectable))
+const pageIds = computed(() => selectable.value.map(({ card }) => card.cardId))
 function search() {
   applied.value = keyword.value
   firstPage()
@@ -102,57 +117,75 @@ function firstPage() {
   if (page.value !== 1) page.value = 1
   else void loadCards()
 }
-function hadUnknown(card: EqslCard) {
-  return card.attempts.some((attempt) => attempt.state === 'UNKNOWN')
+function isSelectable(candidate: EqslSendCandidate): candidate is SelectableCandidate {
+  return Boolean(candidate.selection && !candidate.selection.unavailableReason)
 }
-function isSelected(cardId: string) {
-  return selected.value.some((item) => item.card.cardId === cardId)
+function displayCall(card: ElectronicCardRecord) {
+  return card.identity.calls.join('、') || '未知'
+}
+function displayTime(card: ElectronicCardRecord) {
+  const qso = card.identity.qso
+  return displayTimeText(displayQsoTime(qso?.qsoDate, qso?.timeOn, timeZone.value))
 }
 function remove(cardId: string) {
   if (!locked.value) selected.value = selected.value.filter((item) => item.card.cardId !== cardId)
 }
-async function select(record: ElectronicCardRecord) {
+function addCards(candidates: SelectableCandidate[]) {
   if (locked.value) return
   error.value = ''
-  if (isSelected(record.cardId)) {
-    remove(record.cardId)
+  const additions = candidates.filter(({ card }) => !selectedById.value.has(card.cardId))
+  if (selected.value.length + additions.length > maxBatch) {
+    error.value = `每批最多发送 ${maxBatch} 张电子卡，请减少已选数量后再选择。`
     return
   }
-  if (selected.value.length >= 100) {
-    error.value = '每批最多发送 100 张电子卡。'
-    return
-  }
-  const card = await selection.run(() =>
-    eqslDeliveryApi.card(props.instance.callsignId, record.cardId),
+  selected.value.push(
+    ...additions.map((candidate) => ({
+      ...candidate,
+      address: candidate.selection.suggestedRecipientAddress ?? '',
+      confirmed: false,
+      duplicateRisk: false,
+    })),
   )
-  if (!card) {
-    error.value = selection.failure.value?.message ?? ''
-    return
-  }
-  if (!card.canSend || !card.currentSnapshot.image.url) {
-    error.value =
-      card.currentSnapshot.image.unavailableReason || '此卡目前无法发送，请查看卡片详情。'
-    return
-  }
-  selected.value.push({
-    card,
-    address: card.suggestedRecipientAddress ?? '',
-    confirmed: false,
-    duplicateRisk: false,
-  })
+}
+function selectPage(checked: boolean) {
+  if (locked.value) return
+  if (checked) addCards(selectable.value)
+  else selected.value = selected.value.filter(({ card }) => !pageIds.value.includes(card.cardId))
+}
+function selectCard(candidate: EqslSendCandidate, event: Event) {
+  const input = event.currentTarget
+  if (!(input instanceof HTMLInputElement)) return
+  const id = candidate.card.cardId
+  if (input.checked && isSelectable(candidate)) addCards([candidate])
+  else if (!input.checked) remove(id)
+  input.checked = selectedById.value.has(id)
 }
 function chooseTemplate(value: { id: string; name: string }) {
   if (locked.value) return
   mailTemplate.value = value
   showTemplate.value = false
 }
-function changeAddress(index: number, value: string) {
+function changeAddress(cardId: string, value: string) {
   if (locked.value) return
-  const item = selected.value[index]
-  if (item) {
+  const item = selectedById.value.get(cardId)
+  if (item && item.address !== value) {
     item.address = value
     item.confirmed = false
   }
+}
+function confirmRecipients(confirmed: boolean) {
+  if (locked.value) return
+  for (const item of filledRecipients.value) item.confirmed = confirmed
+}
+function openRecipientProfile(item: SelectedCard) {
+  const { recipientProfileId, recipientSubject } = item.selection
+  const route = recipientProfileId
+    ? { name: 'QslSharedProfileDetail', params: { profileId: recipientProfileId } }
+    : {
+        name: 'QslSharedProfiles',
+        query: { subject: recipientSubject || item.card.identity.calls[0] },
+      }
+  window.open(router.resolve(route).href, '_blank', 'noopener')
 }
 async function prepare() {
   if (!canPrepare.value) return
@@ -162,11 +195,11 @@ async function prepare() {
     if (!pending.value) {
       const body = {
         mailTemplateId: mailTemplate.value!.id,
-        items: selected.value.map(({ card, address, duplicateRisk }) => ({
+        items: selected.value.map(({ card, selection, address, duplicateRisk }) => ({
           cardId: card.cardId,
-          version: card.version,
-          businessRevision: card.businessRevision,
-          recipientAddress: address,
+          version: selection.version,
+          businessRevision: selection.businessRevision,
+          recipientAddress: address.trim(),
           confirmDuplicateRisk: duplicateRisk,
         })),
       }
@@ -246,36 +279,69 @@ async function prepare() {
               >
             </template>
           </VEmpty>
-          <ul v-else class="qsl-divide-y qsl-divide-gray-100">
-            <li v-for="card in records" :key="card.cardId" class="qsl-list-row">
-              <div class="qsl-min-w-0 qsl-flex-1 qsl-text-sm">
-                <strong>{{ card.identity.calls.join('、') || '对方呼号未知' }}</strong>
-                <p>
-                  {{
-                    displayTimeText(
-                      displayQsoTime(
-                        card.identity.qso?.qsoDate,
-                        card.identity.qso?.timeOn,
-                        timeZone,
-                      ),
-                    )
-                  }}
-                  · {{ card.electronic.templateName }} · {{ electronicCardStatus(card) }}
-                </p>
-              </div>
-              <VButton
-                size="sm"
-                :disabled="
-                  locked ||
-                  card.electronic.voided ||
-                  card.auditPending ||
-                  card.electronic.lastAttempt === 'SENDING'
-                "
-                @click="select(card)"
-                >{{ isSelected(card.cardId) ? '取消选择' : '选择此卡' }}</VButton
-              >
-            </li>
-          </ul>
+          <div v-else class="qsl-table-scroll">
+            <table class="qsl-data-table qsl-min-w-[760px]">
+              <thead>
+                <tr>
+                  <PageSelectionHeader
+                    :ids="pageIds"
+                    :selected="selectedIds"
+                    :disabled="locked"
+                    @change="selectPage"
+                  />
+                  <th scope="col">对方呼号</th>
+                  <th scope="col">收件邮箱</th>
+                  <th scope="col">通联时间（{{ timeLabel }}）</th>
+                  <th scope="col">卡图模板</th>
+                  <th scope="col">发卡状态</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="candidate in records" :key="candidate.card.cardId">
+                  <td>
+                    <input
+                      type="checkbox"
+                      :aria-label="`选择 ${displayCall(candidate.card)}`"
+                      :checked="selectedById.has(candidate.card.cardId)"
+                      :disabled="locked || !isSelectable(candidate)"
+                      @change="selectCard(candidate, $event)"
+                    />
+                  </td>
+                  <td>
+                    <RouterLink
+                      class="qsl-font-medium qsl-underline qsl-underline-offset-2"
+                      :to="{
+                        name: 'QslEqslCardDetail',
+                        params: { cardId: candidate.card.cardId },
+                        query: { callsignId: instance.callsignId },
+                      }"
+                      >{{ displayCall(candidate.card) }}</RouterLink
+                    >
+                  </td>
+                  <td class="qsl-max-w-xs qsl-break-words">
+                    {{
+                      (selectedById.get(candidate.card.cardId)?.address ??
+                        candidate.selection?.suggestedRecipientAddress) ||
+                      (isSelectable(candidate) ? '待填写' : '—')
+                    }}
+                  </td>
+                  <td class="qsl-whitespace-nowrap qsl-tabular-nums">
+                    {{ displayTime(candidate.card) }}
+                  </td>
+                  <td>{{ candidate.card.electronic.templateName }}</td>
+                  <td>
+                    <p>{{ electronicCardStatus(candidate.card) }}</p>
+                    <p class="qsl-text-gray-500">
+                      {{
+                        candidate.selection?.unavailableReason ||
+                        electronicAttemptStatus(candidate.card)
+                      }}
+                    </p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </template>
         <template v-if="cards.data.value" #footer>
           <ListPagination
@@ -300,50 +366,75 @@ async function prepare() {
             @access-denied="(failure) => emit('access-denied', failure)"
           />
           <p class="qsl-text-sm qsl-text-gray-600">
-            已选 {{ selected.length }} / 100 张。每封邮件附上对应的已制成卡图。
+            已选 {{ selected.length }} / {{ maxBatch }} 张。邮箱改动仅用于本次发送。
           </p>
-          <ol class="qsl-divide-y qsl-divide-gray-100">
-            <li
-              v-for="(item, index) in selected"
-              :key="item.card.cardId"
-              class="qsl-space-y-2 qsl-py-3"
-            >
-              <div class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-2">
-                <strong class="qsl-text-sm">
-                  {{ index + 1 }}. {{ item.card.qso.call || '对方呼号未知' }} ·
-                  {{
-                    displayTimeText(
-                      displayQsoTime(item.card.qso.qsoDate, item.card.qso.timeOn, timeZone),
-                    )
-                  }}
-                </strong>
-                <VButton size="sm" :disabled="locked" @click="remove(item.card.cardId)"
-                  >移除选择</VButton
-                >
-              </div>
-              <FormKit
-                :model-value="item.address"
-                type="email"
-                label="收件邮箱"
-                help="改动仅用于本次发送。"
-                :disabled="locked"
-                @update:model-value="(value: unknown) => changeAddress(index, String(value ?? ''))"
-              />
-              <FormKit
-                v-model="item.confirmed"
-                type="checkbox"
-                label="已核对本张卡片的收件邮箱"
-                :disabled="locked || !item.address.trim()"
-              />
-              <FormKit
-                v-if="hadUnknown(item.card)"
-                v-model="item.duplicateRisk"
-                type="checkbox"
-                label="历史发送结果未知，已确认可能重复投递"
-                :disabled="locked"
-              />
-            </li>
-          </ol>
+          <div class="qsl-table-scroll">
+            <table class="qsl-data-table qsl-min-w-[720px]">
+              <thead>
+                <tr>
+                  <th scope="col">对方呼号</th>
+                  <th scope="col">收件邮箱</th>
+                  <PageSelectionHeader
+                    label="批量确认收件邮箱"
+                    :ids="filledRecipientIds"
+                    :selected="confirmedRecipientIds"
+                    :disabled="locked"
+                    @change="confirmRecipients"
+                  />
+                  <th scope="col">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="item in selected" :key="item.card.cardId">
+                  <td>
+                    <strong>{{ displayCall(item.card) }}</strong>
+                    <p class="qsl-whitespace-nowrap qsl-text-gray-500">
+                      {{ displayTime(item.card) }}
+                    </p>
+                  </td>
+                  <td class="qsl-min-w-[16rem]">
+                    <FormKit
+                      :model-value="item.address"
+                      type="email"
+                      :aria-label="`${displayCall(item.card)}的收件邮箱`"
+                      :disabled="locked"
+                      @update:model-value="
+                        (value: unknown) => changeAddress(item.card.cardId, String(value ?? ''))
+                      "
+                    />
+                  </td>
+                  <td>
+                    <FormKit
+                      v-model="item.confirmed"
+                      type="checkbox"
+                      label="已核对收件邮箱"
+                      :disabled="locked || !item.address.trim()"
+                    />
+                    <FormKit
+                      v-if="item.selection.duplicateRiskRequired"
+                      v-model="item.duplicateRisk"
+                      type="checkbox"
+                      label="历史发送结果未知，已确认可能重复投递"
+                      :disabled="locked"
+                    />
+                  </td>
+                  <td>
+                    <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
+                      <VButton
+                        size="sm"
+                        title="在新标签页打开呼号档案"
+                        @click="openRecipientProfile(item)"
+                        >呼号档案</VButton
+                      >
+                      <VButton size="sm" :disabled="locked" @click="remove(item.card.cardId)"
+                        >移除选择</VButton
+                      >
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
           <VButton type="secondary" :disabled="!canPrepare" :loading="busy" @click="prepare">
             {{ pending ? '核对并重试原任务' : '生成待确认发卡任务' }}
           </VButton>

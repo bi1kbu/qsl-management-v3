@@ -16,7 +16,7 @@ import {
   VPageHeader,
 } from '@halo-dev/components'
 import { computed, nextTick, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { referenceApi, type ProfileContactFollowUp, type SharedProfile } from '../reference-api'
 import type { QrzWebSession } from '../eqsl-qrz-api'
 import { writeFailure } from '../request-failure'
@@ -27,12 +27,14 @@ import ListPagination from '../components/ListPagination.vue'
 import RequestState from '../components/RequestState.vue'
 
 const router = useRouter()
+const route = useRoute()
 const records = useScopedRequest<Awaited<ReturnType<typeof referenceApi.profiles>>>()
 const followUps =
   useScopedRequest<Awaited<ReturnType<typeof referenceApi.profileContactFollowUps>>>()
 const editing = useScopedRequest<SharedProfile>()
-const query = ref('')
-const appliedQuery = ref('')
+const initialSubject = route.query.subject
+const query = ref(typeof initialSubject === 'string' ? initialSubject : '')
+const appliedQuery = ref(query.value)
 const deleted = ref(false)
 const page = ref(1)
 const creating = ref(false)

@@ -11,7 +11,7 @@ import com.bi1kbu.qsl.card.CardImage;
 import com.bi1kbu.qsl.eqsl.card.EqslCard;
 import com.bi1kbu.qsl.eqsl.card.EqslImages;
 import com.bi1kbu.qsl.eqsl.qrz.QrzSettings;
-import com.bi1kbu.qsl.eqsl.render.EqslFonts;
+import com.bi1kbu.qsl.eqsl.render.EqslTestFonts;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.Alignment;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.VerticalAlignment;
 import com.bi1kbu.qsl.eqsl.send.EqslSendAttempt;
@@ -211,10 +211,10 @@ class EqslBackupValidationTest {
         assertThat(layouts).isEqualTo(4); // Mutable template, card snapshot, send plan and delivery history.
         validate(restored);
         var template = restored.stream().filter(EqslTemplate.class::isInstance).map(EqslTemplate.class::cast).findFirst().orElseThrow();
-        var layoutService = new EqslTemplateLayout(new EqslFonts());
+        var layoutService = new EqslTemplateLayout();
         var layout = layoutService.validate(template.getSpec().layout());
         assertThat(layout.elements().getFirst().verticalAlignment()).isEqualTo(vertical);
-        var box = layoutService.resolve(layout, Map.of("call", "BG1TEST")).getFirst();
+        var box = layoutService.resolve(layout, Map.of("call", "BG1TEST"), EqslTestFonts.RENDER_FONTS).getFirst();
         assertThat(box.alignment()).isEqualTo(horizontal);
         assertThat(box.verticalAlignment()).isEqualTo(vertical == null ? VerticalAlignment.TOP : vertical);
     }
@@ -260,8 +260,8 @@ class EqslBackupValidationTest {
         assertThat(restoredJson.findParents("alignment").getFirst().has("verticalAlignment")).isFalse();
         var layout = JsonUtils.jsonToObject(restoredJson.findParents("elements").getFirst().toString(),
             com.bi1kbu.qsl.eqsl.template.EqslTemplateModels.Layout.class);
-        var layouts = new EqslTemplateLayout(new EqslFonts());
-        assertThat(layouts.resolve(layouts.validate(layout), Map.of("call", "BG1TEST")).getFirst().verticalAlignment())
+        var layouts = new EqslTemplateLayout();
+        assertThat(layouts.resolve(layouts.validate(layout), Map.of("call", "BG1TEST"), EqslTestFonts.RENDER_FONTS).getFirst().verticalAlignment())
             .isEqualTo(VerticalAlignment.TOP);
     }
 
@@ -289,7 +289,10 @@ class EqslBackupValidationTest {
 
     private void archive(List<Extension> values) throws Exception {
         var records = new ArrayList<BackupManifest.RecordFile>();
-        for (var value : values) {
+        var withFont = new ArrayList<>(values);
+        withFont.add(EqslTestFonts.record());
+        EqslTestFonts.stage(stage);
+        for (var value : withFont) {
             String path = "data/" + value.getKind() + "/" + value.getMetadata().getName() + ".json";
             Files.createDirectories(stage.resolve(path).getParent()); BackupJson.write(stage.resolve(path), value);
             records.add(new BackupManifest.RecordFile(value.getKind(), value.getMetadata().getName(), path,

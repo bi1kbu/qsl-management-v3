@@ -1,5 +1,8 @@
 package com.bi1kbu.qsl.backup;
 
+import com.bi1kbu.qsl.eqsl.render.EqslFont;
+import com.bi1kbu.qsl.eqsl.render.EqslFontFiles;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -35,11 +38,32 @@ public final class BackupFiles {
     public static final String RESTORE_JOB_ANNOTATION = "qsl-management/restore-job-id";
     private final Environment environment;
     private final AttachmentService attachmentService;
+    private final EqslFontFiles fontFiles;
 
     public BackupFiles(ReactiveExtensionClient client, Environment environment, AttachmentService attachmentService) {
+        this.fontFiles = new EqslFontFiles(environment);
         this.client = client;
         this.environment = environment;
         this.attachmentService = attachmentService;
+    }
+
+    public int exportFont(EqslFont font, Path stage) throws IOException {
+        byte[] bytes = fontFiles.read(font);
+        Path target = fontArchivePath(stage, font);
+        Files.createDirectories(target.getParent());
+        Files.write(target, bytes, StandardOpenOption.CREATE_NEW);
+        return bytes.length;
+    }
+
+    public static Path fontArchivePath(Path stage, EqslFont font) {
+        String id = font.getMetadata().getName();
+        if (!EqslFontFiles.validId(id)) { throw invalid("备份中的电子卡字体编号无效"); }
+        return stage.resolve("fonts").resolve(id);
+    }
+
+    public void restoreFont(EqslFont font, Path stage) throws IOException {
+        byte[] bytes = EqslFontFiles.readAt(fontArchivePath(stage, font), font);
+        fontFiles.save(font, bytes);
     }
 
     public BackupManifest.AttachmentFile exportAttachment(String name, Path stageDir) throws IOException {

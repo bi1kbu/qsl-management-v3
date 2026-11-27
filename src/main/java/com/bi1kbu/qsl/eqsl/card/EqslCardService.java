@@ -189,6 +189,46 @@ public class EqslCardService {
             throw conflict("电子卡仍有发送在途或审计待补，请先查看并处理对应任务");
         }
     }
+
+    record SendSelection(Long version, String businessRevision, String suggestedRecipientAddress,
+                         boolean duplicateRiskRequired, String unavailableReason,
+                         String recipientSubject, String recipientProfileId) { }
+
+    /** Caller holds the Eqsl gate and has checked the current card continuation permission. */
+    Mono<SendSelection> sendSelection(Actor actor, EqslCard card) {
+        return history.forCard(card.getSpec().callsignId(), card.getMetadata().getName()).collectList()
+            .flatMap(attempts -> {
+                String unavailable = sendUnavailable(card, attempts);
+                if (unavailable != null) {
+                    return Mono.just(new SendSelection(card.getMetadata().getVersion(), card.getBusinessRevision(),
+                        null, false, unavailable, null, null));
+                }
+                var snapshot = card.getCurrentSnapshot();
+                String subject = recipientSubject(snapshot.qso());
+                return imageView(snapshot.png()).flatMap(image -> contact(actor, subject)
+                    .map(Optional::of).defaultIfEmpty(Optional.empty()).map(profile ->
+                        new SendSelection(card.getMetadata().getVersion(), card.getBusinessRevision(),
+                            profile.map(SharedProfileService.Contact::email).orElse(null),
+                            attempts.stream().anyMatch(attempt -> attempt.getState() == EqslSendAttempt.State.UNKNOWN),
+                            image.url() == null ? image.unavailableReason() : null, subject,
+                            profile.map(SharedProfileService.Contact::profileId).orElse(null))));
+            });
+    }
+
+    private static String sendUnavailable(EqslCard card, List<EqslSendAttempt> attempts) {
+        if (card.getVoided()) { return "电子卡已作废"; }
+        if (auditPending(card, attempts)) { return "审计待补记"; }
+        if (sending(attempts)) { return "电子卡正在发送"; }
+        return null;
+    }
+
+    private static boolean auditPending(EqslCard card, List<EqslSendAttempt> attempts) {
+        return card.getPendingAudit() != null || attempts.stream().anyMatch(attempt -> attempt.getPendingAudit() != null);
+    }
+
+    private static boolean sending(List<EqslSendAttempt> attempts) {
+        return attempts.stream().anyMatch(attempt -> attempt.getState() == EqslSendAttempt.State.SENDING);
+    }
     private static void editable(EqslCard card) { if (card.getPendingAudit() != null) { throw conflict("电子卡审计待补，请先补记"); } }
     public static void version(EqslCard card, Long version, String revision) {
         if (version == null || version < 0 || revision == null || revision.isBlank()) { throw InputText.invalid("须提供电子卡版本和业务修订标识"); }
@@ -202,12 +242,13 @@ public class EqslCardService {
             .flatMap(permissions -> history.forCard(scope, card.getMetadata().getName()).collectList().flatMap(attempts ->
                 Flux.fromIterable(permissions.canContinueCards() ? attempts : List.<EqslSendAttempt>of()).concatMap(this::attemptView).collectList().flatMap(views ->
                     imageView(card.getCurrentSnapshot().png()).flatMap(image -> {
-                        boolean pending = card.getPendingAudit() != null || attempts.stream().anyMatch(attempt -> attempt.getPendingAudit() != null);
-                        boolean sending = attempts.stream().anyMatch(attempt -> attempt.getState() == EqslSendAttempt.State.SENDING);
+                        boolean pending = auditPending(card, attempts);
+                        boolean sending = sending(attempts);
                         boolean protectedImage = attempts.stream().anyMatch(attempt -> attempt.getState() == EqslSendAttempt.State.ACCEPTED || attempt.getState() == EqslSendAttempt.State.UNKNOWN);
                         var snapshot = card.getCurrentSnapshot(); var template = snapshot.template();
                         boolean canSend = permissions.canContinueCards() && !card.getVoided() && !pending && !sending;
-                        var recipient = canSend ? contactEmail(actor, snapshot.qso()) : Mono.<String>empty();
+                        var recipient = canSend ? contact(actor, recipientSubject(snapshot.qso()))
+                            .mapNotNull(SharedProfileService.Contact::email) : Mono.<String>empty();
                         return recipient.map(Optional::of).defaultIfEmpty(Optional.empty()).map(email ->
                             new EqslCardModels.CardView(card.getMetadata().getName(), scope, card.getMetadata().getVersion(), card.getBusinessRevision(),
                             "ELECTRONIC", EqslSendModels.QsoSummary.from(snapshot.qso()), new EqslCardModels.SnapshotView(snapshot.snapshotId(),
@@ -218,10 +259,12 @@ public class EqslCardService {
                             email.orElse(null)));
                     }))));
     }
-    private Mono<String> contactEmail(Actor actor, EqslCard.QsoSnapshot snapshot) {
+    private static String recipientSubject(EqslCard.QsoSnapshot snapshot) {
         var qso = snapshot.data();
-        String subject = qso.callSubject() == null ? CallsignSubject.suggestion(qso.call()) : qso.callSubject();
-        return subject == null ? Mono.empty() : profiles.contactEmail(actor, subject);
+        return qso.callSubject() == null ? CallsignSubject.suggestion(qso.call()) : qso.callSubject();
+    }
+    private Mono<SharedProfileService.Contact> contact(Actor actor, String subject) {
+        return subject == null ? Mono.empty() : profiles.contact(actor, subject);
     }
     public Mono<EqslSendModels.AttemptView> attemptView(EqslSendAttempt attempt) {
         var spec = attempt.getSpec();

@@ -16,7 +16,7 @@ const compiled = transpileModule(script.content, {
   compilerOptions: { module: ModuleKind.CommonJS },
 }).outputText
 
-async function renderManual(hash: string, harmonyLicense?: string) {
+async function renderManual(hash: string, customNotices?: string) {
   const Container = vue.defineComponent({
     setup(_props, { slots }) {
       return () => vue.h('section', [slots.header?.(), slots.default?.(), slots.footer?.()])
@@ -53,8 +53,8 @@ async function renderManual(hash: string, harmonyLicense?: string) {
       )
       return {
         default:
-          harmonyLicense !== undefined && name.endsWith('LICENSE-HarmonyOS-Sans.txt?raw')
-            ? harmonyLicense
+          customNotices !== undefined && name.endsWith('THIRD-PARTY-NOTICES.txt?raw')
+            ? customNotices
             : text,
       }
     }
@@ -71,14 +71,13 @@ it('使用手册原有目录增加一个许可章节，普通操作章节不展�
   expect(html).not.toContain('<details')
 })
 
-it('通过手册章节链接查看集中说明及三组随包许可全文', async () => {
+it('通过手册章节链接查看默认字体和随包组件许可全文', async () => {
   const html = await renderManual('#开源项目与许可')
   expect(html).toContain('aria-label="开源项目与许可"')
+  expect(html).toContain('电子卡字体')
   expect(html).toContain('Noto Sans Mono CJK SC')
-  expect(html).toContain('HarmonyOS Sans SC')
-  expect(html.match(/<details\b/g)).toHaveLength(3)
   expect(html).toContain('SIL OPEN FONT LICENSE')
-  expect(html).toContain('HarmonyOS Sans Fonts License Agreement')
+  expect(html.match(/<details\b/g)).toHaveLength(2)
   expect(html).toContain('随插件分发的第三方组件许可')
 })
 

@@ -1,6 +1,7 @@
 import { axiosInstance } from '@halo-dev/api-client'
 import { isAxiosError } from 'axios'
 import type { QsoPage } from './api'
+import type { ElectronicCardRecord } from './card-records-api'
 import type { QsoOrder } from './qso-query'
 import type { EqslLayout } from './eqsl-template-api'
 
@@ -88,6 +89,18 @@ export interface EqslSendInput {
     confirmDuplicateRisk: boolean
   })[]
 }
+export interface EqslSendCandidate {
+  card: ElectronicCardRecord
+  selection?:
+    | (EqslVersion & {
+        suggestedRecipientAddress?: string | null
+        duplicateRiskRequired: boolean
+        unavailableReason?: string | null
+        recipientSubject?: string | null
+        recipientProfileId?: string | null
+      })
+    | null
+}
 export interface EqslAttempt {
   attemptId: string
   taskId: string
@@ -157,6 +170,17 @@ export const eqslDeliveryApi = {
       await axiosInstance.post<EqslTask>(`${base(callsignId)}/eqsl-send-tasks`, input, {
         params: { kind: 'BUILD' },
       })
+    ).data
+  },
+  async sendCandidates(
+    callsignId: string,
+    params: { page: number; size: number; keyword?: string; includeSent: boolean },
+  ) {
+    return (
+      await axiosInstance.get<EqslPage<EqslSendCandidate>>(
+        `${base(callsignId)}/eqsl-send-tasks/send-candidates`,
+        { params },
+      )
     ).data
   },
   async prepareSend(callsignId: string, input: EqslSendInput) {

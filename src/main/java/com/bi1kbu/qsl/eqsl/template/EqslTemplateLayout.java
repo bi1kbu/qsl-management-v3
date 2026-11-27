@@ -1,21 +1,19 @@
 package com.bi1kbu.qsl.eqsl.template;
 
 import com.bi1kbu.qsl.api.InputText;
-import com.bi1kbu.qsl.eqsl.render.EqslFonts;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer;
 import java.awt.Color;
+import java.awt.Font;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 @Component
 public class EqslTemplateLayout {
-    private final EqslFonts fonts;
-
-    public EqslTemplateLayout(EqslFonts fonts) { this.fonts = fonts; }
-
     public EqslTemplateModels.Layout validate(EqslTemplateModels.Layout input) {
         if (input == null || input.backgroundFit() == null || input.elements() == null) {
             throw InputText.invalid("须提供完整画布、底图适配方式和文本框列表");
@@ -45,27 +43,37 @@ public class EqslTemplateLayout {
             if (element.color() == null || !element.color().matches("#[0-9A-Fa-f]{6}")) {
                 throw InputText.invalid("文字颜色须为 #RRGGBB 格式");
             }
-            try { fonts.font(element.fontId()); }
-            catch (IllegalArgumentException error) { throw InputText.invalid("须选择电子卡内置字体"); }
+            String fontId = InputText.required(element.fontId(), "电子卡字体", 128);
             EqslTemplateText.validate(element.content());
             total += element.content().length();
             if (total > EqslPngRenderer.MAX_TOTAL_TEXT_LENGTH) { throw InputText.invalid("全部模板文字超过 20000 个 UTF-16 字符"); }
             elements.add(new EqslTemplateModels.Element(id, element.content(), element.x(), element.y(),
-                element.width(), element.height(), element.fontId(), element.fontSize(), element.color(),
+                element.width(), element.height(), fontId, element.fontSize(), element.color(),
                 element.bold(), element.italic(), element.alignment(), element.verticalAlignment()));
         }
         return new EqslTemplateModels.Layout(input.width(), input.height(), input.backgroundFit(), List.copyOf(elements));
     }
 
-    public List<EqslPngRenderer.TextBox> resolve(EqslTemplateModels.Layout layout, Map<String, String> values) {
+    public static Set<String> fontIds(EqslTemplateModels.Layout layout) { return newFontIds(layout, null); }
+
+    public static Set<String> newFontIds(EqslTemplateModels.Layout layout, EqslTemplateModels.Layout previous) {
+        var retained = previous == null ? Map.<String, String>of() : previous.elements().stream()
+            .collect(Collectors.toMap(EqslTemplateModels.Element::id, EqslTemplateModels.Element::fontId));
+        return layout.elements().stream().filter(element -> !element.fontId().equals(retained.get(element.id())))
+            .map(EqslTemplateModels.Element::fontId).collect(Collectors.toSet());
+    }
+
+    public List<EqslPngRenderer.TextBox> resolve(EqslTemplateModels.Layout layout, Map<String, String> values, Map<String, Font> fonts) {
         var boxes = new ArrayList<EqslPngRenderer.TextBox>();
         int total = 0;
         for (var element : layout.elements()) {
             String text = EqslTemplateText.replace(element.content(), values);
             total += text.length();
             if (total > EqslPngRenderer.MAX_TOTAL_TEXT_LENGTH) { throw InputText.invalid("替换后的全部文字超过 20000 个 UTF-16 字符"); }
+            Font font = fonts.get(element.fontId());
+            if (font == null) { throw InputText.invalid("模板引用的电子卡字体不可用"); }
             boxes.add(new EqslPngRenderer.TextBox(element.id(), text, element.x().intValue(), element.y().intValue(),
-                element.width().intValue(), element.height().intValue(), fonts.font(element.fontId()),
+                element.width().intValue(), element.height().intValue(), font,
                 element.fontSize().floatValue(), Color.decode(element.color()), element.bold(), element.italic(), element.alignment(),
                 element.verticalAlignment() == null ? EqslPngRenderer.VerticalAlignment.TOP : element.verticalAlignment()));
         }

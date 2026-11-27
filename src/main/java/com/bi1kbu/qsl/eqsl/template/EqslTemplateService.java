@@ -68,7 +68,8 @@ public class EqslTemplateService {
                 // A replay can finish its CREATE, but must not complete or overwrite a subsequent edit.
                 return existing.getPendingAudit() != null && "CREATE".equals(existing.getPendingAudit().action())
                     ? savePendingAudit(existing) : Mono.just(existing);
-            }).switchIfEmpty(Mono.defer(() -> backgrounds.select(actor, command.attachment()).flatMap(image -> {
+            }).switchIfEmpty(Mono.defer(() -> fonts.requireSelectable(EqslTemplateLayout.fontIds(command.layout()))
+                .then(Mono.defer(() -> backgrounds.select(actor, command.attachment()))).flatMap(image -> {
                 Instant now = Instant.now();
                 var template = new EqslTemplate();
                 template.setMetadata(RequestIdentity.metadata(id));
@@ -98,7 +99,8 @@ public class EqslTemplateService {
                 }
                 var command = command(input.name(), input.enabled(), input.imageAttachmentName(), input.layout());
                 CardImage previousImage = template.getImage();
-                return chooseImage(actor, command.attachment(), template).flatMap(image -> {
+                return fonts.requireSelectable(EqslTemplateLayout.newFontIds(command.layout(), template.getSpec().layout()))
+                    .then(Mono.defer(() -> chooseImage(actor, command.attachment(), template))).flatMap(image -> {
                     if (!Objects.equals(previousImage, image) && previousImage != null
                         && previousImage.path().equals(image.path())) {
                         throw conflict("更换底图须选择不同路径的文件");
@@ -149,12 +151,7 @@ public class EqslTemplateService {
     public Mono<byte[]> renderSnapshot(EqslTemplate.Snapshot snapshot, ApiModels.QsoView qso) {
         return Mono.defer(() -> {
             var layout = layouts.validate(snapshot.layout());
-            var boxes = layouts.resolve(layout, EqslTemplateText.values(qso));
-            return backgrounds.load(snapshot.image()).flatMap(background -> Mono.fromCallable(() ->
-                    new EqslPngRenderer().render(layout.width().intValue(), layout.height().intValue(),
-                        background, layout.backgroundFit(), boxes))
-                .subscribeOn(Schedulers.boundedElastic())
-                .onErrorMap(EqslPngRenderer.TextBoxException.class, error -> InputText.invalid(error.getMessage())));
+            return render(layout, qso, backgrounds.load(snapshot.image()));
         });
     }
 
@@ -179,8 +176,9 @@ public class EqslTemplateService {
     }
 
     public Mono<EqslTemplateModels.Options> options(Actor actor, String scope) {
-        return callsigns.requireOperation(actor, scope, PermissionNode.P03).map(instance -> new EqslTemplateModels.Options(
-            fonts.options(), EqslTemplateText.FIELDS, new EqslTemplateModels.Limits(EqslPngRenderer.MAX_DIMENSION,
+        return callsigns.requireOperation(actor, scope, PermissionNode.P03).then(Mono.defer(fonts::options))
+            .map(options -> new EqslTemplateModels.Options(
+            options, EqslTemplateText.FIELDS, new EqslTemplateModels.Limits(EqslPngRenderer.MAX_DIMENSION,
                 EqslPngRenderer.MAX_PIXELS, EqslPngRenderer.MAX_TEXT_BOXES, EqslPngRenderer.MAX_TEXT_LENGTH,
                 EqslPngRenderer.MAX_TOTAL_TEXT_LENGTH, EqslPngRenderer.MAX_FONT_SIZE), true));
     }
@@ -192,26 +190,32 @@ public class EqslTemplateService {
             String qsoId = InputText.required(input.qsoId(), "通联编号", 128);
             String attachment = InputText.required(input.imageAttachmentName(), "底图附件编号", 253);
             String templateId = InputText.optional(input.templateId(), "模板编号", 128);
-            Mono<java.awt.image.BufferedImage> image = templateId == null ? backgrounds.loadSelected(actor, attachment)
+            Mono<java.awt.image.BufferedImage> image = templateId == null
+                ? fonts.requireSelectable(EqslTemplateLayout.fontIds(layout)).then(Mono.defer(() -> backgrounds.loadSelected(actor, attachment)))
                 : requireTemplate(scope, templateId).flatMap(template -> {
                     if (template.getPendingAudit() != null) { throw conflict("模板有审计待补记，请先补记"); }
                     // Disabled templates may be inspected by maintainers while editing, but are not usable by operators.
                     return (template.getSpec().enabled() ? Mono.just(template)
                         : callsigns.requireManagement(actor, scope, PermissionNode.P03).thenReturn(template))
-                        .flatMap(current -> current.getImage() != null && current.getImage().attachmentName().equals(attachment)
-                            ? backgrounds.load(current.getImage()) : backgrounds.loadSelected(actor, attachment));
+                        .flatMap(current -> fonts.requireSelectable(EqslTemplateLayout.newFontIds(layout, current.getSpec().layout()))
+                            .then(Mono.defer(() -> current.getImage() != null && current.getImage().attachmentName().equals(attachment)
+                                ? backgrounds.load(current.getImage()) : backgrounds.loadSelected(actor, attachment))));
                 });
             // QsoService owns current instance-read access; no P02 operation permission is invented for a read.
             return qsos.get(actor, scope, qsoId).flatMap(qso -> {
                 if (qso.deleted()) { throw conflict("已软删除的通联不能用于电子卡预览"); }
-                var boxes = layouts.resolve(layout, EqslTemplateText.values(qso));
-                return image.flatMap(background -> Mono.fromCallable(() ->
-                        new EqslPngRenderer().render(layout.width().intValue(), layout.height().intValue(),
-                            background, layout.backgroundFit(), boxes))
-                    .subscribeOn(Schedulers.boundedElastic())
-                    .onErrorMap(EqslPngRenderer.TextBoxException.class, error -> InputText.invalid(error.getMessage())));
+                return render(layout, qso, image);
             });
         }));
+    }
+
+    private Mono<byte[]> render(EqslTemplateModels.Layout layout, ApiModels.QsoView qso,
+                                Mono<java.awt.image.BufferedImage> image) {
+        return image.flatMap(background -> fonts.load(EqslTemplateLayout.fontIds(layout)).flatMap(loaded ->
+                Mono.fromCallable(() -> new EqslPngRenderer().render(layout.width().intValue(), layout.height().intValue(),
+                    background, layout.backgroundFit(), layouts.resolve(layout, EqslTemplateText.values(qso), loaded)))
+                    .subscribeOn(Schedulers.boundedElastic())))
+            .onErrorMap(EqslPngRenderer.TextBoxException.class, error -> InputText.invalid(error.getMessage()));
     }
 
     private Mono<CardImage> chooseImage(Actor actor, String attachment, EqslTemplate template) {

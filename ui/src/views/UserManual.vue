@@ -6,14 +6,12 @@ import PageHeaderContext from '../components/PageHeaderContext.vue'
 import { readManual } from '../manual-content'
 import source from '../../../docs/operations/workflow-manual.md?raw'
 import licensesSource from '../../../docs/operations/open-source-licenses.md?raw'
-import notoLicense from '../../../src/main/resources/eqsl/fonts/OFL-NotoSansSC.txt?raw'
-import harmonyLicense from '../../../src/main/resources/eqsl/fonts/LICENSE-HarmonyOS-Sans.txt?raw'
+import notoMonoLicense from '../../../src/main/resources/eqsl/fonts/OFL-NotoSansMonoCJKsc.txt?raw'
 import thirdPartyNotices from '../../../src/main/resources/licenses/THIRD-PARTY-NOTICES.txt?raw'
 
 const chapters = [...readManual(source), ...readManual(licensesSource, '开源项目与许可')]
 const licenseNotices = [
-  { title: 'Noto 字体 — SIL Open Font License 1.1', text: notoLicense },
-  { title: 'HarmonyOS Sans Fonts License Agreement', text: harmonyLicense },
+  { title: 'Noto Sans Mono CJK SC — SIL Open Font License 1.1', text: notoMonoLicense },
   { title: '随插件分发的第三方组件许可', text: thirdPartyNotices },
 ]
 const route = useRoute()

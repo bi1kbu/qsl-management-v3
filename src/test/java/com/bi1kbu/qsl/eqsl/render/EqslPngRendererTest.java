@@ -176,28 +176,25 @@ class EqslPngRendererTest {
     }
 
     @Test
-    void allBundledFontsKeepChineseEnglishAndStyledOverhangInsideAllNinePositions() throws Exception {
-        var fonts = new EqslFonts();
-        for (var option : fonts.options()) {
-            for (boolean styled : List.of(false, true)) {
-                for (var horizontal : Alignment.values()) {
-                    Rectangle previous = null;
-                    for (var vertical : VerticalAlignment.values()) {
-                        var box = new TextBox("message", "通联 QSL\njff 73", 10, 10, 100, 70,
-                            fonts.font(option.id()), 14, Color.BLACK, styled, styled, horizontal, vertical);
-                        var bounds = ink(render(box));
-                        assertThat(bounds.x).isGreaterThanOrEqualTo(10);
-                        assertThat(bounds.y).isGreaterThanOrEqualTo(10);
-                        assertThat(bounds.x + bounds.width).isLessThanOrEqualTo(110);
-                        assertThat(bounds.y + bounds.height).isLessThanOrEqualTo(80);
-                        if (previous != null) {
-                            assertThat(bounds.y).isGreaterThan(previous.y);
-                            assertThat(bounds.x).isEqualTo(previous.x);
-                            assertThat(bounds.width).isEqualTo(previous.width);
-                            assertThat(bounds.height).isEqualTo(previous.height);
-                        }
-                        previous = bounds;
+    void uploadedFontKeepsChineseEnglishAndStyledOverhangInsideAllNinePositions() throws Exception {
+        for (boolean styled : List.of(false, true)) {
+            for (var horizontal : Alignment.values()) {
+                Rectangle previous = null;
+                for (var vertical : VerticalAlignment.values()) {
+                    var box = new TextBox("message", "通联 QSL\njff 73", 10, 10, 100, 70,
+                        EqslTestFonts.FONT, 14, Color.BLACK, styled, styled, horizontal, vertical);
+                    var bounds = ink(render(box));
+                    assertThat(bounds.x).isGreaterThanOrEqualTo(10);
+                    assertThat(bounds.y).isGreaterThanOrEqualTo(10);
+                    assertThat(bounds.x + bounds.width).isLessThanOrEqualTo(110);
+                    assertThat(bounds.y + bounds.height).isLessThanOrEqualTo(80);
+                    if (previous != null) {
+                        assertThat(bounds.y).isGreaterThan(previous.y);
+                        assertThat(bounds.x).isEqualTo(previous.x);
+                        assertThat(bounds.width).isEqualTo(previous.width);
+                        assertThat(bounds.height).isEqualTo(previous.height);
                     }
+                    previous = bounds;
                 }
             }
         }

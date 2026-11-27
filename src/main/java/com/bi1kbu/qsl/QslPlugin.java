@@ -28,6 +28,7 @@ import com.bi1kbu.qsl.eqsl.EqslOperations;
 import com.bi1kbu.qsl.eqsl.template.EqslTemplate;
 import com.bi1kbu.qsl.eqsl.mailtemplate.EqslMailTemplate;
 import com.bi1kbu.qsl.eqsl.qrz.QrzSettings;
+import com.bi1kbu.qsl.eqsl.render.EqslFont;
 import com.bi1kbu.qsl.eqsl.card.EqslCard;
 import com.bi1kbu.qsl.eqsl.send.EqslSendTask;
 import com.bi1kbu.qsl.eqsl.send.EqslSendService;
@@ -374,6 +375,7 @@ public class QslPlugin extends BasePlugin {
                 .indexFunc(qso -> Boolean.toString(qso.getPendingReference() != null)));
         });
         schemes.register(CardDesignOrder.class);
+        schemes.register(EqslFont.class);
         schemes.register(EqslTemplate.class, indexes -> {
             indexes.add(IndexSpecs.<EqslTemplate, String>single("spec.callsignId", String.class)
                 .indexFunc(value -> value.getSpec().callsignId()));
@@ -587,6 +589,7 @@ public class QslPlugin extends BasePlugin {
         unregisterIfRegistered(AuditRetention.class);
         unregisterIfRegistered(CardDesign.class);
         unregisterIfRegistered(EqslTemplate.class);
+        unregisterIfRegistered(EqslFont.class);
         unregisterIfRegistered(EqslMailTemplate.class);
         unregisterIfRegistered(QrzSettings.class);
         unregisterIfRegistered(EqslCard.class);

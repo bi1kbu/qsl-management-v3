@@ -6,7 +6,6 @@ import com.bi1kbu.qsl.eqsl.card.EqslImages;
 import com.bi1kbu.qsl.eqsl.mail.EqslMimeComposer;
 import com.bi1kbu.qsl.eqsl.mailtemplate.EqslMailTemplate;
 import com.bi1kbu.qsl.eqsl.mailtemplate.EqslMailTemplateText;
-import com.bi1kbu.qsl.eqsl.render.EqslFonts;
 import com.bi1kbu.qsl.eqsl.send.EqslSendAttempt;
 import com.bi1kbu.qsl.eqsl.send.EqslSendItem;
 import com.bi1kbu.qsl.eqsl.send.EqslSendService;
@@ -42,9 +41,12 @@ final class EqslBackupValidation {
     private final Map<String, EqslSendAttempt> attempts = new HashMap<>();
     private final Map<String, EqslCard.Png> pngs = new HashMap<>();
     private final List<Link> links = new ArrayList<>();
-    private EqslTemplateLayout layouts;
+    private final EqslTemplateLayout layouts = new EqslTemplateLayout();
+    private final Set<String> fontReferences = new HashSet<>();
 
     EqslBackupValidation(Map<String, String> imagePaths) { this.imagePaths = imagePaths; }
+
+    Set<String> fontReferences() { return fontReferences; }
 
     void accept(Extension value, Path source) throws IOException {
         String id = value.getMetadata().getName();
@@ -208,8 +210,7 @@ final class EqslBackupValidation {
     private void template(EqslTemplate.Snapshot snapshot, String scope) {
         require(snapshot != null, "电子卡图模板快照缺失");
         text(snapshot.templateId()); text(snapshot.businessRevision()); text(snapshot.name());
-        if (layouts == null) { layouts = new EqslTemplateLayout(new EqslFonts()); }
-        try { layouts.validate(snapshot.layout()); }
+        try { fontReferences.addAll(EqslTemplateLayout.fontIds(layouts.validate(snapshot.layout()))); }
         catch (IllegalArgumentException | ResponseStatusException error) { throw invalid("历史电子卡模板布局无效"); }
         image(snapshot.image()); links.add(new Link("EqslTemplate", snapshot.templateId(), scope));
     }

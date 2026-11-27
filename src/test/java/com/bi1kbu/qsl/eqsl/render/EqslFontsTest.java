@@ -2,110 +2,114 @@ package com.bi1kbu.qsl.eqsl.render;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.within;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
-import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.Alignment;
-import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.BackgroundFit;
-import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.TextBox;
-import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.TextBoxException;
-import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.VerticalAlignment;
-import java.awt.Color;
-import java.awt.Font;
-import java.awt.font.FontRenderContext;
-import java.awt.font.TextLayout;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Locale;
-import javax.imageio.ImageIO;
+import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.audit.AuditWriter;
+import com.bi1kbu.qsl.backup.QslMaintenance;
+import com.bi1kbu.qsl.eqsl.EqslOperations;
+import com.bi1kbu.qsl.security.AccessControl;
+import com.bi1kbu.qsl.security.AccessControl.Actor;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.mock.env.MockEnvironment;
+import org.springframework.web.server.ResponseStatusException;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+import run.halo.app.extension.ReactiveExtensionClient;
 
 class EqslFontsTest {
-    private static final EqslFonts FONTS = new EqslFonts();
+    @TempDir Path directory;
+    private final Map<String, EqslFont> stored = new LinkedHashMap<>();
+    private final Actor admin = new Actor("admin", true, true, true);
+    private final Actor operator = new Actor("operator", false, false, true);
+    private EqslFonts fonts;
 
-    @Test
-    void exposesStableBundledFamiliesWithChineseAndLatinCoverage() {
-        assertThat(FONTS.options()).containsExactly(
-            new EqslFonts.Option("noto-sans-sc", "Noto 中文黑体", "Noto Sans SC"),
-            new EqslFonts.Option("noto-serif-sc", "Noto 中文宋体", "Noto Serif SC"),
-            new EqslFonts.Option("noto-sans-mono-cjk-sc", "Noto 中文等宽黑体", "Noto Sans Mono CJK SC"),
-            new EqslFonts.Option("harmonyos-sans-sc", "HarmonyOS Sans SC（鸿蒙黑体）", "HarmonyOS Sans SC"));
-        for (var option : FONTS.options()) {
-            var font = FONTS.font(option.id());
-            assertThat(font.getFamily(Locale.ROOT)).isEqualTo(option.family());
-            assertThat(font.canDisplayUpTo("电子通联卡片 呼号 日期 时间 模式 波段 信号报告 中文 ABCDEFG xyz 0123456789 /+-.,"))
-                .isEqualTo(-1);
-            assertThat(FONTS.font(option.id())).isSameAs(font);
-        }
-        assertThatThrownBy(() -> FONTS.options().clear()).isInstanceOf(UnsupportedOperationException.class);
+    @BeforeEach
+    void setup() {
+        var client = mock(ReactiveExtensionClient.class);
+        var access = mock(AccessControl.class);
+        var audit = mock(AuditWriter.class);
+        var operations = new EqslOperations(new QslMaintenance());
+        operations.indexesReady();
+        var files = new EqslFontFiles(new MockEnvironment().withProperty("halo.work-dir", directory.toString()));
+        fonts = new EqslFonts(client, files, access, operations, audit);
+        when(access.actorFor(admin.username())).thenReturn(Mono.just(admin));
+        when(access.actorFor(operator.username())).thenReturn(Mono.just(operator));
+        when(client.listAll(eq(EqslFont.class), any(), any())).thenAnswer(call -> Flux.fromIterable(stored.values()));
+        when(client.fetch(eq(EqslFont.class), any())).thenAnswer(call -> Mono.justOrEmpty(stored.get(call.getArgument(1))));
+        when(client.create(any(EqslFont.class))).thenAnswer(call -> {
+            EqslFont font = call.getArgument(0);
+            stored.put(font.getMetadata().getName(), font);
+            return Mono.just(font);
+        });
+        when(client.update(any(EqslFont.class))).thenAnswer(call -> Mono.just(call.getArgument(0)));
+        when(audit.append(any(AuditEvent.class))).thenReturn(Mono.empty());
     }
 
     @Test
-    void rendersChineseAndEnglishWithEveryFontAndDerivedStyles() throws Exception {
-        var background = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);
-        background.setRGB(0, 0, Color.WHITE.getRGB());
-        var renderer = new EqslPngRenderer();
-        for (var option : FONTS.options()) {
-            for (boolean styled : List.of(false, true)) {
-                var box = new TextBox("message", "电子通联卡片\nQSL 73 / 中文", 10, 10, 380, 110,
-                    FONTS.font(option.id()), 30, Color.BLACK, styled, styled, Alignment.LEFT, VerticalAlignment.TOP);
-                byte[] png = renderer.render(400, 130, background, BackgroundFit.COVER, List.of(box));
-                var image = ImageIO.read(new ByteArrayInputStream(png));
-                assertThat(image.getWidth()).isEqualTo(400);
-                assertThat(image.getHeight()).isEqualTo(130);
-                assertThat(Arrays.stream(image.getRGB(10, 10, 380, 110, null, 0, 380))
-                    .anyMatch(pixel -> pixel != Color.WHITE.getRGB())).isTrue();
-                assertThat(FONTS.font(option.id()).getStyle()).isEqualTo(Font.PLAIN);
-                assertThat(FONTS.font(option.id()).getSize2D()).isEqualTo(1);
-            }
-        }
+    void uploadedFontsFollowTheDefaultAndDisablePreservesRendering() throws Exception {
+        assertThat(fonts.list(admin).block()).extracting(EqslFonts.View::id).containsExactly(EqslFonts.DEFAULT_ID);
+        var uploaded = fonts.upload(admin, Mono.just(EqslTestFonts.BYTES)).block();
+        assertThat(uploaded.id()).isEqualTo(EqslTestFonts.ID);
+        assertThat(uploaded.auditPending()).isFalse();
+        assertThat(fonts.options().block()).extracting(EqslFonts.Option::id)
+            .containsExactly(EqslFonts.DEFAULT_ID, uploaded.id());
+        assertThat(fonts.upload(admin, Mono.just(EqslTestFonts.BYTES)).block()).isEqualTo(uploaded);
+        fonts.requireSelectable(Set.of(uploaded.id())).block();
+        var disabled = fonts.disable(admin, uploaded.id()).block();
+        assertThat(disabled.enabled()).isFalse();
+        assertThat(fonts.upload(admin, Mono.just(EqslTestFonts.BYTES)).block()).isEqualTo(disabled);
+        assertThat(fonts.options().block()).extracting(EqslFonts.Option::id).containsExactly(EqslFonts.DEFAULT_ID);
+        status(409, () -> fonts.requireSelectable(Set.of(uploaded.id())).block());
+        assertThat(fonts.load(Set.of(uploaded.id())).block().get(uploaded.id()).canDisplay('联')).isTrue();
+
+        Path saved = directory.resolve("qsl/eqsl-fonts").resolve(uploaded.id());
+        assertThat(Files.readAllBytes(saved)).isEqualTo(EqslTestFonts.BYTES);
+        byte[] changed = EqslTestFonts.BYTES.clone();
+        changed[changed.length - 1] ^= 1;
+        Files.write(saved, changed);
+        status(409, () -> fonts.load(Set.of(uploaded.id())).block());
     }
 
     @Test
-    void monoFontAlignsAllPrintableAsciiAndUsesTwoCellsForChinese() {
-        var font = FONTS.font("noto-sans-mono-cjk-sc").deriveFont(32f);
-        var context = new FontRenderContext(null, true, true);
-        float cellWidth = new TextLayout("0", font, context).getAdvance();
-        for (char character = ' '; character <= '~'; character++) {
-            assertThat(new TextLayout(String.valueOf(character), font, context).getAdvance())
-                .as("ASCII U+%04X", (int) character).isCloseTo(cellWidth, within(0.01f));
+    void defaultFontNeedsNoUploadAndIdenticalUploadsReuseIt() throws Exception {
+        var defaultView = fonts.list(admin).block().getFirst();
+        assertThat(defaultView.builtIn()).isTrue();
+        fonts.requireSelectable(Set.of(EqslFonts.DEFAULT_ID)).block();
+        var physical = fonts.load(Set.of(EqslFonts.DEFAULT_ID)).block().get(EqslFonts.DEFAULT_ID);
+        assertThat(physical.canDisplayUpTo("通联 QSL 73")).isEqualTo(-1);
+        try (var original = EqslFonts.class.getResourceAsStream("/eqsl/fonts/NotoSansMonoCJKsc-Regular.otf")) {
+            byte[] bytes = original.readAllBytes();
+            assertThat(defaultView.size()).isEqualTo(bytes.length);
+            assertThat(fonts.upload(admin, Mono.just(bytes)).block()).isEqualTo(defaultView);
         }
-        for (char character : "中文通联".toCharArray()) {
-            assertThat(new TextLayout(String.valueOf(character), font, context).getAdvance())
-                .as("Chinese character %s", character).isCloseTo(cellWidth * 2, within(0.01f));
-        }
+        assertThat(stored).isEmpty();
+        status(409, () -> fonts.disable(admin, EqslFonts.DEFAULT_ID).block());
     }
 
     @Test
-    void harmonyOsUsesDefaultProportionalLettersAndAlignedDigits() {
-        var font = FONTS.font("harmonyos-sans-sc").deriveFont(32f);
-        var context = new FontRenderContext(null, true, true);
-        assertThat(new TextLayout("i", font, context).getAdvance())
-            .isLessThan(new TextLayout("W", font, context).getAdvance());
-        float digitWidth = new TextLayout("0", font, context).getAdvance();
-        for (char digit = '1'; digit <= '9'; digit++) {
-            assertThat(new TextLayout(String.valueOf(digit), font, context).getAdvance())
-                .as("Digit %s", digit).isCloseTo(digitWidth, within(0.01f));
-        }
+    void rejectsNonAdminBeforeReadingUploadAndRejectsMalformedFont() {
+        status(403, () -> fonts.list(operator).block());
+        status(403, () -> fonts.upload(operator, Mono.fromCallable(() -> {
+            throw new AssertionError("body was read before authorization");
+        })).block());
+        status(403, () -> fonts.disable(operator, EqslTestFonts.ID).block());
+        status(400, () -> fonts.upload(admin, Mono.just(new byte[30])).block());
+        assertThat(stored).isEmpty();
     }
 
-    @Test
-    void rejectsUnknownFontIdsWithoutUsingSystemFonts() {
-        for (String id : new String[] {null, "", " ", "Dialog", "Arial", "NOTO-SANS-SC", "../NotoSansSC-Regular.otf"}) {
-            assertThatThrownBy(() -> FONTS.font(id)).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("未知");
-        }
-    }
-
-    @Test
-    void missingGlyphFailsRatherThanBorrowingFromAnInstalledEmojiFont() {
-        var background = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);
-        for (var option : FONTS.options()) {
-            assertThat(FONTS.font(option.id()).canDisplay(0x1F600)).isFalse();
-            var box = new TextBox("message", "\uD83D\uDE00", 0, 0, 100, 100,
-                FONTS.font(option.id()), 20, Color.BLACK, false, false, Alignment.LEFT, VerticalAlignment.TOP);
-            assertThatThrownBy(() -> new EqslPngRenderer().render(100, 100, background, BackgroundFit.COVER, List.of(box)))
-                .isInstanceOf(TextBoxException.class).hasMessageContaining("U+1F600");
-        }
+    private static void status(int expected, org.assertj.core.api.ThrowableAssert.ThrowingCallable action) {
+        assertThatThrownBy(action).isInstanceOfSatisfying(ResponseStatusException.class,
+            error -> assertThat(error.getStatusCode().value()).isEqualTo(expected));
     }
 }

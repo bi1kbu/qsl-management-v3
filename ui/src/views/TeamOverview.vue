@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {
   IconArrowRight,
-  IconDatabase2Line,
   IconForbidLine,
   IconGrid,
   IconHistoryLine,
@@ -125,7 +124,7 @@ onMounted(load)
           <template #header>
             <div class="qsl-overview-heading">快捷访问</div>
           </template>
-          <div class="qsl-grid qsl-grid-cols-1 qsl-gap-2 sm:qsl-grid-cols-3">
+          <div class="qsl-grid qsl-grid-cols-1 qsl-gap-2 sm:qsl-grid-cols-2">
             <RouterLink :to="{ name: 'QslInstanceManagement' }" class="qsl-overview-shortcut">
               <span class="qsl-overview-shortcut-icon" aria-hidden="true">
                 <IconGrid class="qsl-h-4 qsl-w-4" />
@@ -142,17 +141,6 @@ onMounted(load)
                 <IconShieldUser class="qsl-h-4 qsl-w-4" />
               </span>
               <span class="qsl-overview-shortcut-title">授权管理</span>
-              <IconArrowRight class="qsl-overview-shortcut-arrow" aria-hidden="true" />
-            </RouterLink>
-            <RouterLink
-              v-if="data.canManageSiteGovernance"
-              :to="{ name: 'QslBackup' }"
-              class="qsl-overview-shortcut"
-            >
-              <span class="qsl-overview-shortcut-icon" aria-hidden="true">
-                <IconDatabase2Line class="qsl-h-4 qsl-w-4" />
-              </span>
-              <span class="qsl-overview-shortcut-title">备份与恢复</span>
               <IconArrowRight class="qsl-overview-shortcut-arrow" aria-hidden="true" />
             </RouterLink>
           </div>

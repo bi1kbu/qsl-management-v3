@@ -108,10 +108,12 @@ public class SharedProfileService {
             .flatMap(value -> view(value, current)));
     }
 
-    public Mono<String> contactEmail(Actor actor, String subject) {
+    public record Contact(String profileId, String email) { }
+
+    public Mono<Contact> contact(Actor actor, String subject) {
         return authorized(actor, current -> bySubject(subject)
-            .filter(profile -> !profile.getSpec().deleted() && hasEmail(profile.getSpec().email()))
-            .map(profile -> profile.getSpec().email()));
+            .map(profile -> new Contact(profile.getMetadata().getName(),
+                !profile.getSpec().deleted() && hasEmail(profile.getSpec().email()) ? profile.getSpec().email() : null)));
     }
 
     public Mono<ProfileView> create(Actor actor, ProfileInput input) {

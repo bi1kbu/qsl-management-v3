@@ -3,12 +3,13 @@ import { createMemoryHistory, createRouter, type RouteRecordRaw } from 'vue-rout
 import plugin from './index'
 
 vi.mock('@halo-dev/ui-shared', () => ({ definePlugin: (value: unknown) => value }))
-vi.mock('@halo-dev/components', () => ({ IconBookRead: {}, IconTeam: {} }))
+vi.mock('@halo-dev/components', () => ({ IconBookRead: {}, IconSettings: {}, IconTeam: {} }))
 
 const routes = plugin.routes!.flatMap((entry) => ('route' in entry ? [entry.route] : []))
 const paper = routes.find((route) => route.name === 'QslCards')!
 const electronic = routes.find((route) => route.name === 'QslEqsl')!
 const team = routes.find((route) => route.name === 'QslTeam')!
+const systemSettings = routes.find((route) => route.name === 'QslSystemSettings')!
 const eyeball = routes.find((route) => route.name === 'QslEyeballSection')!
 const received = routes.find((route) => route.name === 'QslReceivedSection')!
 const placeholder = { render: () => null }
@@ -107,18 +108,54 @@ it('电子卡旧书签解析到电子分组，保留实例、资源和列表页�
   expect(router.resolve('/qsl-cards/records?callsignId=radio-a').name).toBe('QslCardRecords')
 })
 
-it('QRZ 设置归团队管理，电子卡旧地址可跳转', async () => {
-  const route = team.children?.find((child) => child.name === 'QslQrzSettings')
-  expect(route?.meta).toMatchObject({
-    permissions: ['plugin:qsl-management:site-governance'],
-    menu: { name: 'QRZ邮箱查询设置' },
+it('全站设置集中在控制台的系统设置，并沿用站点治理权限', () => {
+  const permissions = ['plugin:qsl-management:site-governance']
+  expect(plugin.routes).toContainEqual({ parentName: 'Root', route: systemSettings })
+  expect(systemSettings.meta).toMatchObject({
+    permissions,
+    menu: { name: '系统设置', group: '业余无线电管理系统' },
   })
+  expect(systemSettings.children?.filter(({ meta }) => meta?.menu)).toMatchObject([
+    { name: 'QslBackup', meta: { permissions, menu: { name: '备份与恢复' } } },
+    { name: 'QslV2Migration', meta: { permissions, menu: { name: '2.x 数据迁移' } } },
+    { name: 'QslQrzSettings', meta: { permissions, menu: { name: 'QRZ邮箱查询设置' } } },
+    { name: 'QslEqslFonts', meta: { permissions, menu: { name: '电子卡字体' } } },
+  ])
+  expect(team.children?.filter(({ meta }) => meta?.menu).map(({ name }) => name)).toEqual([
+    'QslInstanceManagement',
+    'QslTeamGrants',
+    'QslProfileClaimReviews',
+  ])
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [paper, electronic, team].map(withoutViews),
+    routes: [team, systemSettings].map(withoutViews),
   })
-  for (const path of ['/qsl-cards/eqsl-qrz-settings', '/qsl-eqsl/qrz-settings']) {
-    await router.push(path)
-    expect(router.currentRoute.value.path).toBe('/qsl-team/qrz-settings')
+  const overview = router.resolve('/qsl-system-settings')
+  expect(overview.name).toBe('QslSystemSettingsOverview')
+  expect(overview.meta.permissions).toEqual(permissions)
+  const fonts = router.resolve('/qsl-system-settings/eqsl-fonts')
+  expect(fonts.name).toBe('QslEqslFonts')
+  expect(fonts.meta.permissions).toEqual(permissions)
+  expect(router.resolve('/qsl-team/assignment').name).toBe('QslCallsignAssignment')
+})
+
+it('团队与电子卡的旧设置链接跳转到系统设置，保留查询参数和锚点', async () => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [paper, electronic, team, systemSettings].map(withoutViews),
+  })
+  for (const [path, destination] of [
+    ['/qsl-team/backup', 'backup'],
+    ['/qsl-team/v2-migration', 'v2-migration'],
+    ['/qsl-team/qrz-settings', 'qrz-settings'],
+    ['/qsl-cards/eqsl-qrz-settings', 'qrz-settings'],
+    ['/qsl-eqsl/qrz-settings', 'qrz-settings'],
+  ]) {
+    const suffix = '?source=bookmark#form'
+    await router.push(`${path}${suffix}`)
+    expect(router.currentRoute.value.fullPath).toBe(`/qsl-system-settings/${destination}${suffix}`)
+    expect(router.currentRoute.value.meta.permissions).toEqual([
+      'plugin:qsl-management:site-governance',
+    ])
   }
 })

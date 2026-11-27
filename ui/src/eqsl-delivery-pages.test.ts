@@ -4,7 +4,7 @@ import { compileScript, parse } from 'vue/compiler-sfc'
 import { ModuleKind, transpileModule } from 'typescript'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Qso } from './api'
-import type { EqslCard, EqslSendInput, EqslTask } from './eqsl-delivery-api'
+import type { EqslCard, EqslSendCandidate, EqslSendInput, EqslTask } from './eqsl-delivery-api'
 import type { ElectronicCardRecord } from './card-records-api'
 import { requestFailure, writeFailure } from './request-failure'
 import { createSubmission } from './submission'
@@ -18,6 +18,7 @@ beforeEach(() => vi.useFakeTimers())
 afterEach(() => {
   scopes.splice(0).forEach((scope) => scope.stop())
   vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 const settle = async () => {
   await vue.nextTick()
@@ -43,7 +44,7 @@ function setup<T>(file: string, api: object, modules: Record<string, unknown> = 
     },
   })
   const emit = vi.fn()
-  const router = { push: vi.fn() }
+  const router = { push: vi.fn(), resolve: vi.fn() }
   const dependencies: Record<string, unknown> = {
     vue: { ...vue, onMounted: () => {} },
     'vue-router': {
@@ -52,7 +53,9 @@ function setup<T>(file: string, api: object, modules: Record<string, unknown> = 
     },
     '@halo-dev/components': { Dialog: {} },
     '../api': { requestFailure, writeFailure },
-    '../eqsl-delivery-api': { eqslDeliveryApi: api },
+    '../eqsl-delivery-api': {
+      eqslDeliveryApi: { sendCandidates: vi.fn().mockResolvedValue({ items: [] }), ...api },
+    },
     '../qso-query-api': { qsoQueryApi: {} },
     '../qso-query': {},
     '../card-records-api': { cardRecordsApi: { list: vi.fn().mockResolvedValue({ items: [] }) } },
@@ -108,14 +111,36 @@ const task: EqslTask = {
 interface SendPage {
   canRead: vue.Ref<boolean>
   selected: vue.Ref<
-    { card: EqslCard; address: string; confirmed: boolean; duplicateRisk: boolean }[]
+    (EqslSendCandidate & { address: string; confirmed: boolean; duplicateRisk: boolean })[]
   >
+  confirmedRecipientIds: vue.Ref<string[]>
+  page: vue.Ref<number>
+  keyword: vue.Ref<string>
+  showSent: vue.Ref<boolean>
   mailTemplate: vue.Ref<{ id: string; name: string } | undefined>
   locked: vue.Ref<boolean>
   pending: vue.Ref<EqslSendInput | undefined>
-  select(record: ElectronicCardRecord): Promise<void>
-  changeAddress(index: number, value: string): void
+  selectPage(checked: boolean): void
+  search(): void
+  changeAddress(cardId: string, value: string): void
+  confirmRecipients(confirmed: boolean): void
+  openRecipientProfile(item: SendPage['selected']['value'][number]): void
   prepare(): Promise<void>
+}
+
+function sendCandidate(
+  cardId: string,
+  selection: Partial<NonNullable<EqslSendCandidate['selection']>> = {},
+) {
+  return {
+    card: { cardId } as ElectronicCardRecord,
+    selection: {
+      version: 1,
+      businessRevision: `rev-${cardId}`,
+      duplicateRiskRequired: false,
+      ...selection,
+    },
+  }
 }
 it('封锁实例停止新通联与制卡请求', async () => {
   const api = { buildCandidates: vi.fn() }
@@ -159,24 +184,26 @@ it('制卡默认隐藏已制卡通联，显示开关回到第一页', async () =
   )
 })
 it('发卡默认只查询未发卡片，显示开关回到第一页', async () => {
-  const list = vi.fn().mockResolvedValue({ items: [], total: 0 })
-  const { page } = setup<{ page: vue.Ref<number>; showSent: vue.Ref<boolean> }>(
-    'views/EqslSend',
-    {},
-    { '../card-records-api': { cardRecordsApi: { list } } },
+  const api = { sendCandidates: vi.fn().mockResolvedValue({ items: [], total: 0 }) }
+  const { page } = setup<SendPage>('views/EqslSend', api)
+  expect(api.sendCandidates).toHaveBeenLastCalledWith(
+    'radio-a',
+    expect.objectContaining({
+      page: 1,
+      includeSent: false,
+    }),
   )
-  expect(list).toHaveBeenLastCalledWith('radio-a', 1, expect.anything(), {
-    deliveryForm: 'ELECTRONIC',
-    unsentOnly: true,
-  })
   page.page.value = 2
   await settle()
   page.showSent.value = true
   await settle()
-  expect(list).toHaveBeenLastCalledWith('radio-a', 1, expect.anything(), {
-    deliveryForm: 'ELECTRONIC',
-    unsentOnly: false,
-  })
+  expect(api.sendCandidates).toHaveBeenLastCalledWith(
+    'radio-a',
+    expect.objectContaining({
+      page: 1,
+      includeSent: true,
+    }),
+  )
 })
 it('制卡只提交所选通联及卡图模板', async () => {
   const api = { prepareBuild: vi.fn().mockResolvedValue({ ...task, kind: 'BUILD' }) }
@@ -200,7 +227,7 @@ it('发卡任务结果未知时冻结卡片快照与邮箱，再次403仍以原�
   const { page, router, emit } = setup<SendPage>('views/EqslSend', api)
   page.selected.value = [
     {
-      card: { ...card, attempts: [] },
+      ...sendCandidate('card-a'),
       address: 'first@example.invalid',
       confirmed: true,
       duplicateRisk: false,
@@ -226,43 +253,145 @@ it('变更收件地址立即撤销该条确认，未确认不能建立任务', a
   const { page } = setup<SendPage>('views/EqslSend', api)
   page.selected.value = [
     {
-      card: { ...card, attempts: [] },
+      ...sendCandidate('card-a'),
       address: 'first@example.invalid',
       confirmed: true,
       duplicateRisk: false,
     },
   ]
   page.mailTemplate.value = { id: 'mail-a', name: '邮件' }
-  page.changeAddress(0, 'second@example.invalid')
+  page.changeAddress('card-a', 'second@example.invalid')
   await page.prepare()
   expect(page.selected.value[0]!.confirmed).toBe(false)
   expect(api.prepareSend).not.toHaveBeenCalled()
 })
 
-it('发卡带入档案邮箱，手工覆盖仅进入本次发送请求', async () => {
+it('表头可批量确认和取消已填写邮箱，补填或修改地址后仍须核对', () => {
+  const { page } = setup<SendPage>('views/EqslSend', {})
+  page.selected.value = [
+    {
+      ...sendCandidate('card-a'),
+      address: 'first@example.invalid',
+      confirmed: false,
+      duplicateRisk: false,
+    },
+    {
+      ...sendCandidate('card-b', { duplicateRiskRequired: true }),
+      address: 'second@example.invalid',
+      confirmed: false,
+      duplicateRisk: false,
+    },
+    { ...sendCandidate('card-c'), address: ' ', confirmed: false, duplicateRisk: false },
+  ]
+  page.confirmRecipients(true)
+  expect(page.confirmedRecipientIds.value).toEqual(['card-a', 'card-b'])
+  expect(page.selected.value.map(({ confirmed }) => confirmed)).toEqual([true, true, false])
+  expect(page.selected.value[1]!.duplicateRisk).toBe(false)
+  page.changeAddress('card-a', 'updated@example.invalid')
+  page.changeAddress('card-c', 'third@example.invalid')
+  expect(page.confirmedRecipientIds.value).toEqual(['card-b'])
+  page.confirmRecipients(false)
+  expect(page.confirmedRecipientIds.value).toEqual([])
+})
+
+it('收件人档案在新标签页打开，缺少档案时带入主体查询并保留发卡选择', () => {
+  const open = vi.fn()
+  vi.stubGlobal('window', { open })
+  const { page, router } = setup<SendPage>('views/EqslSend', {})
+  router.resolve.mockReturnValueOnce({ href: '/console/qsl-reference/profiles/profile-b' })
+  router.resolve.mockReturnValueOnce({ href: '/console/qsl-reference/profiles?subject=BB2BB' })
+  const selected = {
+    ...sendCandidate('card-a', { recipientSubject: 'BB2BB', recipientProfileId: 'profile-b' }),
+    address: 'temporary@example.invalid',
+    confirmed: true,
+    duplicateRisk: false,
+  }
+  page.selected.value = [selected]
+  page.openRecipientProfile(page.selected.value[0]!)
+  expect(router.resolve).toHaveBeenCalledWith({
+    name: 'QslSharedProfileDetail',
+    params: { profileId: 'profile-b' },
+  })
+  expect(open).toHaveBeenCalledWith(
+    '/console/qsl-reference/profiles/profile-b',
+    '_blank',
+    'noopener',
+  )
+
+  page.openRecipientProfile({
+    ...selected,
+    selection: { ...selected.selection, recipientProfileId: null },
+  })
+  expect(router.resolve).toHaveBeenLastCalledWith({
+    name: 'QslSharedProfiles',
+    query: { subject: 'BB2BB' },
+  })
+  expect(open).toHaveBeenLastCalledWith(
+    '/console/qsl-reference/profiles?subject=BB2BB',
+    '_blank',
+    'noopener',
+  )
+  expect(page.selected.value).toEqual([selected])
+})
+
+it('发卡全选本页只选择可发卡片，翻页和筛选后可在同一任务使用原邮箱或临时地址', async () => {
+  const first = sendCandidate('card-a', { suggestedRecipientAddress: 'profile@example.invalid' })
+  const second = sendCandidate('card-b', {
+    suggestedRecipientAddress: 'second@example.invalid',
+    duplicateRiskRequired: true,
+  })
   const api = {
-    card: vi.fn().mockResolvedValue({
-      ...card,
-      attempts: [],
-      currentSnapshot: {
-        ...card.currentSnapshot,
-        image: { url: '/upload/card.png', unavailableReason: null },
-      },
-      suggestedRecipientAddress: 'profile@example.invalid',
-    }),
+    sendCandidates: vi
+      .fn()
+      .mockResolvedValueOnce({
+        items: [first, sendCandidate('blocked', { unavailableReason: '电子卡正在发送' })],
+      })
+      .mockResolvedValueOnce({ items: [second] })
+      .mockResolvedValue({ items: [] }),
     prepareSend: vi.fn().mockResolvedValue(task),
   }
   const { page } = setup<SendPage>('views/EqslSend', api)
-  await page.select({ cardId: card.cardId } as ElectronicCardRecord)
+  await settle()
+  page.selectPage(true)
+  expect(page.selected.value.map((item) => item.card.cardId)).toEqual(['card-a'])
   expect(page.selected.value[0]!.address).toBe('profile@example.invalid')
-  page.changeAddress(0, 'just-this-send@example.invalid')
-  expect(page.selected.value[0]!.card.suggestedRecipientAddress).toBe('profile@example.invalid')
-  page.selected.value[0]!.confirmed = true
+  page.changeAddress('card-a', 'just-this-send@example.invalid')
+  page.page.value = 2
+  await settle()
+  page.selectPage(true)
+  page.selectPage(false)
+  expect(page.selected.value.map((item) => item.card.cardId)).toEqual(['card-a'])
+  page.selectPage(true)
+  page.keyword.value = 'TEST2'
+  page.search()
+  await settle()
+  expect(api.sendCandidates).toHaveBeenLastCalledWith(
+    'radio-a',
+    expect.objectContaining({ page: 1, keyword: 'TEST2' }),
+  )
+  expect(first.selection.suggestedRecipientAddress).toBe('profile@example.invalid')
+  for (const item of page.selected.value) item.confirmed = true
   page.mailTemplate.value = { id: 'mail-a', name: '邮件' }
   await page.prepare()
-  expect(api.prepareSend.mock.calls[0]?.[1].items[0].recipientAddress).toBe(
-    'just-this-send@example.invalid',
-  )
+  expect(api.prepareSend).not.toHaveBeenCalled()
+  page.selected.value[1]!.duplicateRisk = true
+  await page.prepare()
+  expect(api.prepareSend.mock.calls[0]?.[1].items).toEqual([
+    {
+      cardId: 'card-a',
+      version: 1,
+      businessRevision: 'rev-card-a',
+      recipientAddress: 'just-this-send@example.invalid',
+      confirmDuplicateRisk: false,
+    },
+    {
+      cardId: 'card-b',
+      version: 1,
+      businessRevision: 'rev-card-b',
+      recipientAddress: 'second@example.invalid',
+      confirmDuplicateRisk: true,
+    },
+  ])
 })
 
 interface TaskPage {

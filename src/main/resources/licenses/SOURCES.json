@@ -1,6 +1,6 @@
 {
   "reviewedOn": "2026-11-26",
-  "scope": "Bundled Java runtime dependencies and browser code; fonts are recorded separately in eqsl/fonts/SOURCES.json. Build-only tools and host-provided libraries are excluded.",
+  "scope": "Bundled Java runtime dependencies and browser code. The bundled Noto font is recorded separately in eqsl/fonts/SOURCES.json. Build-only tools, host-provided libraries and operator-uploaded fonts are excluded.",
   "components": [
     {
       "name": "pinyin",

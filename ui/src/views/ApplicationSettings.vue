@@ -69,7 +69,7 @@ async function read() {
 function reload() {
   if (dirty.value)
     Dialog.warning({
-      title: '重新读取申请设置？',
+      title: '重新读取卡片申请设置？',
       description: '尚未保存的修改会被替换。',
       confirmText: '重新读取',
       cancelText: '保留输入',
@@ -105,7 +105,7 @@ async function write(retry: boolean) {
             version: current.version,
           })),
     )
-    success.value = retry ? '审计已补记。' : '申请设置已保存。'
+    success.value = retry ? '审计已补记。' : '卡片申请设置已保存。'
   } catch (cause) {
     const failure = writeFailure(cause)
     error.value = failure.message
@@ -130,7 +130,7 @@ watch(
     <VAlert
       v-if="!canManage"
       type="info"
-      title="仅当前所有者或超管可以管理申请设置"
+      title="仅当前所有者或超管可以管理卡片申请设置"
       :closable="false"
     />
     <template v-else>

@@ -21,6 +21,8 @@ import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.callsign.PermissionNode;
 import com.bi1kbu.qsl.card.CardImage;
 import com.bi1kbu.qsl.card.CardImageService;
+import com.bi1kbu.qsl.card.CardQuery;
+import com.bi1kbu.qsl.card.CardRecordsQuery;
 import com.bi1kbu.qsl.eqsl.EqslOperations;
 import com.bi1kbu.qsl.eqsl.mailtemplate.EqslMailTemplate;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.BackgroundFit;
@@ -32,6 +34,7 @@ import com.bi1kbu.qsl.eqsl.template.EqslTemplateService;
 import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.qso.QsoFields;
 import com.bi1kbu.qsl.qso.QsoOperations;
+import com.bi1kbu.qsl.reference.SharedProfileService;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -70,8 +73,7 @@ class EqslCardServiceTest {
     private final EqslOperations operations = new EqslOperations(maintenance);
     private final QsoOperations qsoOperations = new QsoOperations(maintenance);
     private final EqslQsoSource sources = new EqslQsoSource(client, callsigns, qsoOperations);
-    private final com.bi1kbu.qsl.reference.SharedProfileService profiles =
-        mock(com.bi1kbu.qsl.reference.SharedProfileService.class);
+    private final SharedProfileService profiles = mock(SharedProfileService.class);
     private final EqslCardService service = new EqslCardService(client, callsigns, operations, audit,
         history, pngs, images, templates, sources, profiles);
     private final Map<String, EqslCard> stored = new HashMap<>();
@@ -87,7 +89,7 @@ class EqslCardServiceTest {
 
     @BeforeEach
     void setUp() {
-        when(profiles.contactEmail(any(Actor.class), anyString())).thenReturn(Mono.empty());
+        when(profiles.contact(any(Actor.class), anyString())).thenReturn(Mono.empty());
         operations.indexesReady(); qsoOperations.indexesReady();
         qso = qso();
         var instance = new CallsignInstance(); instance.setMetadata(RequestIdentity.metadata(SCOPE));
@@ -282,7 +284,8 @@ class EqslCardServiceTest {
         var permissions = new ApiModels.InstancePermissions(false, false, false, false,
             operate, manage, false, false, false, false, false, false, false, operate, manage);
         when(callsigns.cardPermissions(eq(alice), any(CallsignInstance.class))).thenReturn(Mono.just(permissions));
-        when(profiles.contactEmail(alice, "BB2BB")).thenReturn(Mono.just("profile@example.test"));
+        when(profiles.contact(alice, "BB2BB"))
+            .thenReturn(Mono.just(new SharedProfileService.Contact("profile-b", "profile@example.test")));
 
         var view = service.get(alice, SCOPE, "card-a").block();
         assertThat(view.currentSnapshot().image().url()).isEqualTo("/upload/generated.png");
@@ -301,6 +304,51 @@ class EqslCardServiceTest {
             assertThat(JsonUtils.objectToJson(view)).doesNotContain("receiver@example.test", "sender@example.test",
                 "\"recipientAddress\"", "\"subject\"", "\"body\"");
         }
+    }
+
+    @Test
+    void sendCandidatesReturnCurrentMailboxAndVersionOnlyWithContinuationPermission() {
+        var card = createCard();
+        attempts.add(attempt(card, EqslSendAttempt.State.UNKNOWN));
+        var records = mock(CardRecordsQuery.class);
+        var listQuery = CardQuery.page(1, 20);
+        var summary = new CardRecordsQuery.ElectronicRecord("card-a", SCOPE, "qso-a", "alice", Instant.EPOCH,
+            false, new CardRecordsQuery.Electronic(false, EqslSendAttempt.State.UNKNOWN, null, false, "卡图"), null);
+        when(records.listUnsent(alice, SCOPE, listQuery))
+            .thenReturn(Mono.just(new CardRecordsQuery.Records(List.of(summary), 1, 20, 1)));
+        when(profiles.contact(alice, "BB2BB"))
+            .thenReturn(Mono.just(new SharedProfileService.Contact("profile-b", "profile@example.test")));
+        var candidates = new EqslSendCandidates(records, service, callsigns, operations);
+        var selection = candidates.list(alice, SCOPE, listQuery, false).block().items().getFirst().selection();
+        assertThat(selection.suggestedRecipientAddress()).isEqualTo("profile@example.test");
+        assertThat(selection.recipientSubject()).isEqualTo("BB2BB");
+        assertThat(selection.recipientProfileId()).isEqualTo("profile-b");
+        assertThat(selection.version()).isEqualTo(card.getMetadata().getVersion());
+        assertThat(selection.businessRevision()).isEqualTo(card.getBusinessRevision());
+        assertThat(selection.duplicateRiskRequired()).isTrue();
+        assertThat(selection.unavailableReason()).isNull();
+
+        when(profiles.contact(alice, "BB2BB")).thenReturn(Mono.just(new SharedProfileService.Contact("profile-b", null)));
+        var withoutEmail = candidates.list(alice, SCOPE, listQuery, false).block().items().getFirst().selection();
+        assertThat(withoutEmail.suggestedRecipientAddress()).isNull();
+        assertThat(withoutEmail.recipientProfileId()).isEqualTo("profile-b");
+
+        when(profiles.contact(alice, "BB2BB")).thenReturn(Mono.empty());
+        var withoutProfile = candidates.list(alice, SCOPE, listQuery, false).block().items().getFirst().selection();
+        assertThat(withoutProfile.recipientSubject()).isEqualTo("BB2BB");
+        assertThat(withoutProfile.recipientProfileId()).isNull();
+
+        when(images.view(any(CardImage.class))).thenReturn(Mono.just(
+            new CardImageService.ImageView("generated", "/upload/generated.png", null, "原图片附件不存在")));
+        assertThat(candidates.list(alice, SCOPE, listQuery, false).block().items().getFirst()
+            .selection().unavailableReason()).isEqualTo("原图片附件不存在");
+
+        when(callsigns.cardPermissions(eq(alice), any(CallsignInstance.class))).thenReturn(Mono.just(
+            new ApiModels.InstancePermissions(false, false, false, false, false, true, false, false, false,
+                false, false, false, false, false, true)));
+        var readOnly = candidates.list(alice, SCOPE, listQuery, false).block();
+        assertThat(readOnly.items().getFirst().selection()).isNull();
+        assertThat(JsonUtils.objectToJson(readOnly)).doesNotContain("profile@example.test");
     }
 
     @Test

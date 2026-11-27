@@ -3,7 +3,7 @@ package com.bi1kbu.qsl.eqsl.template;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.bi1kbu.qsl.eqsl.render.EqslFonts;
+import com.bi1kbu.qsl.eqsl.render.EqslTestFonts;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.Alignment;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.BackgroundFit;
@@ -21,8 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.json.JsonMapper;
 
 class EqslTemplateLayoutTest {
-    private static final EqslFonts FONTS = new EqslFonts();
-    private final EqslTemplateLayout layouts = new EqslTemplateLayout(FONTS);
+    private final EqslTemplateLayout layouts = new EqslTemplateLayout();
 
     @Test
     void replacementIsLiteralPreservesChineseAndDoesNotGuessMissingFields() {
@@ -48,7 +47,7 @@ class EqslTemplateLayoutTest {
         var source = new ArrayList<EqslTemplateModels.Element>();
         for (int i = 0; i < 6; i++) { source.add(element("box" + i, "{{name}}")); }
         var accepted = layouts.validate(new EqslTemplateModels.Layout(400L, 250L, BackgroundFit.COVER, source));
-        invalid(() -> layouts.resolve(accepted, Map.of("name", "中".repeat(3500))));
+        invalid(() -> layouts.resolve(accepted, Map.of("name", "中".repeat(3500)), EqslTestFonts.RENDER_FONTS));
         var oversized = source.stream().map(box -> element(box.id(), "x".repeat(3500))).toList();
         invalid(() -> layouts.validate(new EqslTemplateModels.Layout(400L, 250L, BackgroundFit.COVER, oversized)));
     }
@@ -60,8 +59,9 @@ class EqslTemplateLayoutTest {
             List.of(new EqslTemplateModels.Element("a", "", Long.MAX_VALUE, 0L, 1L, 1L,
                 "noto-sans-sc", 12d, "#000000", false, false, Alignment.LEFT, null)))));
         invalid(() -> layouts.validate(layout(element("a", ""), element("a", ""))));
-        invalid(() -> layouts.validate(layout(new EqslTemplateModels.Element("a", "", 0L, 0L, 50L, 50L,
-            "system-font", 12d, "#000000", false, false, Alignment.LEFT, null))));
+        var unknownFont = layouts.validate(layout(new EqslTemplateModels.Element("a", "", 0L, 0L, 50L, 50L,
+            "system-font", 12d, "#000000", false, false, Alignment.LEFT, null)));
+        invalid(() -> layouts.resolve(unknownFont, Map.of(), EqslTestFonts.RENDER_FONTS));
         for (double size : new double[] {Double.NaN, Double.POSITIVE_INFINITY, 0, 513}) {
             invalid(() -> layouts.validate(layout(new EqslTemplateModels.Element("a", "", 0L, 0L, 50L, 50L,
                 "noto-sans-sc", size, "#000000", false, false, Alignment.LEFT, null))));
@@ -95,8 +95,8 @@ class EqslTemplateLayoutTest {
         background.setRGB(0, 0, Color.WHITE.getRGB());
         var renderer = new EqslPngRenderer();
         var values = Map.of("call", "BI1KBU");
-        assertThat(renderer.render(400, 250, background, BackgroundFit.COVER, layouts.resolve(restored, values)))
-            .containsExactly(renderer.render(400, 250, background, BackgroundFit.COVER, layouts.resolve(source, values)));
+        assertThat(renderer.render(400, 250, background, BackgroundFit.COVER, layouts.resolve(restored, values, EqslTestFonts.RENDER_FONTS)))
+            .containsExactly(renderer.render(400, 250, background, BackgroundFit.COVER, layouts.resolve(source, values, EqslTestFonts.RENDER_FONTS)));
     }
 
     @Test
@@ -115,8 +115,8 @@ class EqslTemplateLayoutTest {
         var background = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);
         background.setRGB(0, 0, Color.WHITE.getRGB());
         var renderer = new EqslPngRenderer();
-        assertThat(renderer.render(400, 250, background, BackgroundFit.COVER, layouts.resolve(legacy, Map.of())))
-            .containsExactly(renderer.render(400, 250, background, BackgroundFit.COVER, layouts.resolve(explicitTop, Map.of())));
+        assertThat(renderer.render(400, 250, background, BackgroundFit.COVER, layouts.resolve(legacy, Map.of(), EqslTestFonts.RENDER_FONTS)))
+            .containsExactly(renderer.render(400, 250, background, BackgroundFit.COVER, layouts.resolve(explicitTop, Map.of(), EqslTestFonts.RENDER_FONTS)));
         assertThat(mapper.writeValueAsString(legacy)).isEqualTo(legacyJson);
     }
 
@@ -131,7 +131,7 @@ class EqslTemplateLayoutTest {
         assertThat(json).contains("\"verticalAlignment\":\"" + vertical + "\"");
         var accepted = layouts.validate(mapper.readValue(json, EqslTemplateModels.Layout.class));
         assertThat(accepted).isEqualTo(source);
-        var resolved = layouts.resolve(accepted, Map.of("call", "BI1KBU")).getFirst();
+        var resolved = layouts.resolve(accepted, Map.of("call", "BI1KBU"), EqslTestFonts.RENDER_FONTS).getFirst();
         assertThat(resolved.text()).isEqualTo("中文 BI1KBU");
         assertThat(resolved.alignment()).isEqualTo(Alignment.RIGHT);
         assertThat(resolved.verticalAlignment()).isEqualTo(vertical);
