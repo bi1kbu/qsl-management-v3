@@ -70,7 +70,8 @@ public class ActivityService {
             .flatMap(instance -> {
                 var data = data(input, null);
                 String id = RequestIdentity.name("activity", callsignId + ":" + actor.username(), input.requestId());
-                Mono<Void> access = data.mode() == Activity.Mode.CONTEST ? requireContestManager(actor, callsignId) : Mono.empty();
+                Mono<Void> access = data.mode() == Activity.Mode.CONTEST || data.regularPreset() != null
+                    ? requirePresetManager(actor, callsignId) : Mono.empty();
                 return access.then(Mono.defer(() -> client.fetch(Activity.class, id).flatMap(value -> {
                     if (!value.getSpec().callsignId().equals(callsignId)
                         || !value.getSpec().createdBy().equals(actor.username())
@@ -102,7 +103,8 @@ public class ActivityService {
                 var data = data(input, before);
                 if (data.equals(before)) { return Mono.just(value); }
                 Mono<Void> access = !Objects.equals(before.contestPreset(), data.contestPreset())
-                    ? requireContestManager(actor, callsignId) : Mono.empty();
+                    || !Objects.equals(before.regularPreset(), data.regularPreset())
+                    ? requirePresetManager(actor, callsignId) : Mono.empty();
                 return access.then(Mono.defer(() -> {
                     Instant now = Instant.now();
                     var s = value.getSpec();
@@ -130,7 +132,7 @@ public class ActivityService {
                 value.setDetails(new Activity.Details(details.description(), details.startsAt(), details.endsAt(),
                     details.callsignSuffix(), details.template(), input.deleted(),
                     value.getDetails() == null ? null : value.getDetails().candidates(), details.defaults(),
-                    details.mode(), details.regularDefaults(), details.contestPreset()));
+                    details.mode(), details.regularDefaults(), details.contestPreset(), details.regularPreset()));
                 value.setPendingAudit(event(value, actor, now, input.deleted() ? "SOFT_DELETE" : "RESTORE",
                     "state:" + UUID.randomUUID(), List.of(new AuditEvent.Change("deleted",
                         Boolean.toString(!input.deleted()), Boolean.toString(input.deleted())))));
@@ -197,9 +199,10 @@ public class ActivityService {
             .toLowerCase(Locale.ROOT);
     }
 
-    Mono<Void> requireContestManager(Actor actor, String callsignId) {
+    Mono<Void> requirePresetManager(Actor actor, String callsignId) {
         if (!actor.superuser() && !actor.callsignAdmin()) {
-            return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "只有呼号所有者或有权管理此实例的呼号管理员可配置竞赛预设"));
+            return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN,
+                "只有呼号所有者或有权管理此实例的呼号管理员可配置活动字段预设"));
         }
         return callsigns.requireManagement(actor, callsignId, PermissionNode.P02).then();
     }
@@ -232,12 +235,14 @@ public class ActivityService {
             : validateRegularDefaults(input.regularDefaults());
         var contest = input.contestPreset() == null ? before == null ? null : before.contestPreset()
             : ContestPreset.validated(input.contestPreset());
-        if (mode == Activity.Mode.CONTEST && (contest == null || regular != null)) {
-            throw InputText.invalid("竞赛活动需要竞赛预设，常规通联默认值仅供常规活动使用");
+        var regularPreset = input.regularPreset() == null ? before == null ? null : before.regularPreset()
+            : ContestPreset.validatedRegularPreset(input.regularPreset());
+        if (mode == Activity.Mode.CONTEST && (contest == null || regular != null || regularPreset != null)) {
+            throw InputText.invalid("竞赛活动需要竞赛预设，常规默认值和字段预设仅供常规活动使用");
         }
         if (mode == Activity.Mode.REGULAR && contest != null) throw InputText.invalid("竞赛预设仅供竞赛活动使用");
         return new Data(name, description, input.startsAt(), input.endsAt(), suffix, candidates,
-            validateDefaults(input.defaults(), candidates), mode, regular, contest);
+            validateDefaults(input.defaults(), candidates), mode, regular, contest, regularPreset);
     }
 
     private static Activity.RegularDefaults validateRegularDefaults(Activity.RegularDefaults input) {
@@ -367,6 +372,7 @@ public class ActivityService {
         }
         addJsonChange(changes, "regularDefaults", before == null ? null : before.regularDefaults(), after.regularDefaults());
         addJsonChange(changes, "contestPreset", before == null ? null : before.contestPreset(), after.contestPreset());
+        addJsonChange(changes, "regularPreset", before == null ? null : before.regularPreset(), after.regularPreset());
         return changes;
     }
 
@@ -404,17 +410,18 @@ public class ActivityService {
 
     private record Data(String name, String description, Instant startsAt, Instant endsAt,
                         String callsignSuffix, Activity.Candidates candidates, Activity.Defaults defaults,
-                        Activity.Mode mode, Activity.RegularDefaults regularDefaults, ContestPreset contestPreset) {
+                        Activity.Mode mode, Activity.RegularDefaults regularDefaults, ContestPreset contestPreset,
+                        ContestPreset regularPreset) {
         static Data from(Activity value) {
             var d = value.details();
             return new Data(value.getSpec().name(), d.description(), d.startsAt(), d.endsAt(), d.callsignSuffix(),
                 d.candidates() == null ? Activity.Candidates.fromTemplate(d.template()) : d.candidates(),
                 d.defaults() == null ? Activity.Defaults.empty() : d.defaults(), value.effectiveMode(),
-                d.regularDefaults(), d.contestPreset());
+                d.regularDefaults(), d.contestPreset(), d.regularPreset());
         }
         Activity.Details details(boolean deleted) {
             return new Activity.Details(description, startsAt, endsAt, callsignSuffix, null, deleted, candidates, defaults,
-                mode == Activity.Mode.REGULAR ? null : mode, regularDefaults, contestPreset);
+                mode == Activity.Mode.REGULAR ? null : mode, regularDefaults, contestPreset, regularPreset);
         }
         String[] values() {
             return new String[] {name, description, Objects.toString(startsAt, null), Objects.toString(endsAt, null),
@@ -423,6 +430,10 @@ public class ActivityService {
         }
         String digest() {
             String original = currentLegacyDigest();
+            if (regularPreset != null) {
+                return RequestIdentity.digest("activity-regular-preset-v1", original, json(regularDefaults),
+                    json(regularPreset));
+            }
             if (mode == Activity.Mode.REGULAR && regularDefaults == null) return original;
             return RequestIdentity.digest("activity-entry-mode-v1", original, mode.name(),
                 json(regularDefaults), json(contestPreset));

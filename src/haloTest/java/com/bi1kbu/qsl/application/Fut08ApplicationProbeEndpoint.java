@@ -332,7 +332,7 @@ public class Fut08ApplicationProbeEndpoint implements CustomEndpoint {
     }
 
     private static ApiModels.CreateQso qsoInput() {
-        return new ApiModels.CreateQso(key(), "2026-11-11", "01:02", STATION + "/P", CALL, "SSB", "20m", null,
+        return new ApiModels.CreateQso(key(), "2026-11-11", "01:02", STATION + "/P", CALL, "SSB", "20m", "14.25",
             "北京", null, null, "FUT08 合成测试地址", null, null, null, null, null, null, null, null, null, null, null);
     }
 

@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -144,49 +145,66 @@ public class ReferenceService {
 
     public Mono<Suggestions> suggest(Actor actor, String call, String suppliedSubject,
                                       SharedProfile.Field field, String query, boolean modelsOnly) {
+        return suggest(actor, call, suppliedSubject, field, query, modelsOnly, null);
+    }
+
+    public Mono<Suggestions> suggest(Actor actor, String call, String suppliedSubject,
+                                     SharedProfile.Field field, String query, boolean modelsOnly, String brand) {
         return operations.run(() -> equipment.allowed(actor).then(Mono.defer(() -> {
             String full = modelsOnly ? null : InputText.optional(call, "对方完整呼号", 64);
             String supplied = modelsOnly ? null : InputText.optional(suppliedSubject, "对方主体", 64);
             String subject = full == null ? null : supplied == null ? CallsignSubject.suggestion(full)
                 : CallsignSubject.resolve(full, supplied);
             String filter = Objects.requireNonNullElse(InputText.optional(query, "查询内容", 500), "");
-            if (field == null) { return Mono.just(new Suggestions(subject, full != null && subject == null, List.of())); }
-            var items = new LinkedHashMap<String, Suggestion>();
-            Mono<Void> used = modelsOnly || subject == null ? Mono.empty() : profiles.bySubject(subject)
-                .filter(profile -> !profile.getSpec().deleted())
-                .flatMapMany(profile -> Flux.fromIterable(profile.getSpec().candidates()))
-                .filter(candidate -> !candidate.deleted() && candidate.field() == field)
-                .concatMap(candidate -> {
-                    if (candidate.modelId() == null) {
-                        return Mono.just(new KnownValue(candidate.value(), null));
-                    }
-                    return equipment.approved(candidate.modelId()).filter(model -> !model.getSpec().deleted())
-                        .map(model -> new KnownValue(model.getSpec().name(), candidate.modelId()));
-                })
-                .filter(value -> ReferenceText.key(value.value()).contains(ReferenceText.key(filter)))
-                .take(20).doOnNext(value -> {
-                    String key = value.modelId() == null
-                        ? ReferenceText.key(value.value()) : "model:" + value.modelId();
-                    items.put(key, new Suggestion(value.modelId() == null ? key : value.modelId(),
-                        value.value(), "USED"));
-                }).then();
-            Category category = switch (field) {
-                case RIG -> Category.RIG;
-                case ANTENNA -> Category.ANTENNA;
-                case FEEDLINE -> Category.FEEDLINE;
-                default -> null;
-            };
-            Mono<Void> models = category == null ? Mono.empty() : equipment.suggestions(category, filter)
-                .doOnNext(list -> list.forEach(model -> {
-                    if (items.size() < 20) {
-                        items.putIfAbsent("model:" + model.getMetadata().getName(),
-                            new Suggestion(model.getMetadata().getName(), model.getSpec().name(), "MODEL"));
-                    }
-                })).then();
-            return used.then(models).then(Mono.fromSupplier(() ->
-                new Suggestions(subject, full != null && subject == null, List.copyOf(items.values()))));
+            boolean requiresSubject = full != null && subject == null;
+            if (field == null) { return Mono.just(new Suggestions(subject, requiresSubject, List.of())); }
+            String brandFilter = InputText.optional(brand, "品牌查询", 200);
+            return brandFilter == null ? suggestions(subject, field, filter, modelsOnly, requiresSubject, null)
+                : equipment.matchingBrands(brandFilter).flatMap(brands ->
+                    suggestions(subject, field, filter, modelsOnly, requiresSubject, brands));
         })));
     }
 
-    private record KnownValue(String value, String modelId) { }
+    private Mono<Suggestions> suggestions(String subject, SharedProfile.Field field, String filter,
+                                          boolean modelsOnly, boolean requiresSubject, Set<String> brands) {
+        var items = new LinkedHashMap<String, Suggestion>();
+        Mono<Void> used = modelsOnly || subject == null ? Mono.empty() : profiles.bySubject(subject)
+            .filter(profile -> !profile.getSpec().deleted())
+            .flatMapMany(profile -> Flux.fromIterable(profile.getSpec().candidates()))
+            .filter(candidate -> !candidate.deleted() && candidate.field() == field)
+            .concatMap(candidate -> {
+                if (candidate.modelId() == null) {
+                    return brands == null ? Mono.just(new KnownValue(candidate.value(), null)) : Mono.empty();
+                }
+                return equipment.approved(candidate.modelId()).filter(model -> !model.getSpec().deleted())
+                    .filter(model -> brands == null || brands.contains(EquipmentService.brandKey(model.getSpec().brand())))
+                    .flatMap(model -> equipment.label(model).map(label ->
+                        new KnownValue(model.getSpec().name(), candidate.modelId(), label)));
+            })
+            .filter(value -> ReferenceText.key(value.label()).contains(ReferenceText.key(filter)))
+            .take(20).doOnNext(value -> {
+                String key = value.modelId() == null
+                    ? ReferenceText.key(value.value()) : "model:" + value.modelId();
+                items.put(key, new Suggestion(value.modelId() == null ? key : value.modelId(),
+                    value.value(), "USED", value.label()));
+            }).then();
+        Category category = switch (field) {
+            case RIG -> Category.RIG;
+            case ANTENNA -> Category.ANTENNA;
+            case FEEDLINE -> Category.FEEDLINE;
+            default -> null;
+        };
+        Mono<Void> models = category == null ? Mono.empty() : Mono.defer(() -> equipment.suggestions(category, filter, brands)
+            .flatMapMany(Flux::fromIterable)
+            .filter(model -> !items.containsKey("model:" + model.getMetadata().getName()))
+            .take(20 - items.size()).flatMapSequential(model -> equipment.label(model).map(label ->
+                new Suggestion(model.getMetadata().getName(), model.getSpec().name(), "MODEL", label)), 8)
+            .doOnNext(item -> items.put("model:" + item.id(), item)).then());
+        return used.then(models).then(Mono.fromSupplier(() ->
+            new Suggestions(subject, requiresSubject, List.copyOf(items.values()))));
+    }
+
+    private record KnownValue(String value, String modelId, String label) {
+        KnownValue(String value, String modelId) { this(value, modelId, value); }
+    }
 }

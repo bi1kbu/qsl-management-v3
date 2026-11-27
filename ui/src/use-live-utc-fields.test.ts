@@ -42,6 +42,31 @@ it('tracks UTC across midnight without introducing a draft change, then freezes 
   expect(preference.enabled.value).toBe(false)
 })
 
+it('keeps the start date and time once a contact call is entered, even during an explicit update', async () => {
+  preference.setEnabled(true)
+  const fields = ref({ date: '', time: '' })
+  const contactCall = ref('')
+  const live = scope.run(() =>
+    useLiveUtcFields(
+      () => fields.value,
+      (date, time) => (fields.value = { date, time }),
+      () => !contactCall.value.trim(),
+    ),
+  )!
+  await nextTick()
+  expect(fields.value).toEqual({ date: '2026-11-26', time: '23:59:59' })
+
+  contactCall.value = 'BI1SZB'
+  await vi.advanceTimersByTimeAsync(3000)
+  live.update()
+  expect(fields.value).toEqual({ date: '2026-11-26', time: '23:59:59' })
+  expect(preference.enabled.value).toBe(true)
+
+  contactCall.value = ''
+  await nextTick()
+  expect(fields.value).toEqual({ date: '2026-11-27', time: '00:00:02' })
+})
+
 it('preserves a manual time and a failed submission until the user resumes or starts the next record', async () => {
   preference.setEnabled(true)
   const fields = ref({ date: '', time: '' })

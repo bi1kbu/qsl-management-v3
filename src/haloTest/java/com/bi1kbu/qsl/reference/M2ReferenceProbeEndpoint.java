@@ -194,15 +194,15 @@ public class M2ReferenceProbeEndpoint implements CustomEndpoint {
         var h = harness(client);
         String instance = instance(owner);
         var qso = await(h.qsos().create(owner, instance, input(subject(), null)));
-        var model = await(h.models().create(owner, model("权限型号" + token(), List.of())));
+        var model = await(h.models().create(owner, model("Permission model " + token(), List.of())));
         var edited = await(h.models().edit(operator, model.id(), new ModelInput(null, model.version(), Category.RIG,
             null, model.model(), List.of("操作员别名" + token()), null, "操作员独立维护")));
         ensure(edited.updatedBy().equals(operator.username()), "共享维护未记录真实操作员");
         await(h.profiles().get(operator, qso.contactProfileId()));
         expectStatus(403, () -> await(h.qsos().get(operator, instance, qso.qsoId())));
         var forged = new Actor(viewer.username(), true, true, true);
-        expectStatus(403, () -> await(h.models().list(forged, null, null, false, 1, 20)));
-        expectStatus(403, () -> await(h.models().create(forged, model("拒绝型号" + token(), List.of()))));
+        expectStatus(403, () -> await(h.models().list(forged, null, null, false, 1, 20, null)));
+        expectStatus(403, () -> await(h.models().create(forged, model("Unauthorized model " + token(), List.of()))));
         expectStatus(403, () -> await(h.profiles().get(forged, qso.contactProfileId())));
         expectStatus(403, () -> await(h.references().suggest(forged, qso.call(), null, Field.QTH, null, false)));
         return Map.of("callsignId", instance, "qsoId", qso.qsoId(), "profileId", qso.contactProfileId(),
@@ -213,7 +213,7 @@ public class M2ReferenceProbeEndpoint implements CustomEndpoint {
         var h = harness(client);
         String instance = instance(owner);
         String subject = subject();
-        var model = await(h.models().create(owner, model("并发型号" + token(), List.of("别名" + token()))));
+        var model = await(h.models().create(owner, model("Concurrent model " + token(), List.of("别名" + token()))));
         var commandA = input(subject, model.aliases().getFirst());
         var commandB = input(subject.toLowerCase(), model.model());
         var pair = await(Mono.zip(h.qsos().create(owner, instance, commandA),
@@ -250,7 +250,7 @@ public class M2ReferenceProbeEndpoint implements CustomEndpoint {
         ensure(!original.referenceWarnings().isEmpty(), "未知型号未提示待整理");
         ensure(rigCandidates(original.contactProfileId()) == 0, "未知型号进入曾用清单");
         var adopted = await(h.models().adopt(operator, proposal.id(), new ModelInput(null, proposal.version(), Category.RIG,
-            null, "正式型号" + token(), List.of(), "5.0", "真实探针人工采纳")));
+            null, "Formal model " + token(), List.of(), "5.0", "真实探针人工采纳")));
         ensure(adopted.id().equals(proposal.id()), "采纳没有保留原ID");
         ensure(rigCandidates(original.contactProfileId()) == 0, "采纳反向补入旧QSO曾用");
         ensure(await(client.get(Qso.class, original.qsoId())).getSpec().fields().equals(fields), "采纳改写旧QSO字段");
@@ -273,7 +273,7 @@ public class M2ReferenceProbeEndpoint implements CustomEndpoint {
         var h = harness(client);
         String instance = instance(owner);
         String subject = subject();
-        var model = await(h.models().create(operator, model("软删型号" + token(), List.of())));
+        var model = await(h.models().create(operator, model("Deleted model " + token(), List.of())));
         var original = await(h.qsos().create(owner, instance, input(subject, model.model())));
         var oldFields = await(client.get(Qso.class, original.qsoId())).getSpec().fields();
         var deleted = await(h.models().state(operator, model.id(), new ReferenceModels.State(model.version(), true)));
@@ -303,7 +303,7 @@ public class M2ReferenceProbeEndpoint implements CustomEndpoint {
     }
 
     private Map<String, Object> modelFailure(Actor actor, ModelStage stage, boolean after) {
-        var command = model("故障型号" + token(), List.of());
+        var command = model("Fault model " + token(), List.of());
         String id = RequestIdentity.name("model", actor.username(), command.requestId());
         var injection = new Injection(value -> switch (stage) {
             case BUSINESS -> value instanceof EquipmentModel model && model.getMetadata().getName().equals(id)

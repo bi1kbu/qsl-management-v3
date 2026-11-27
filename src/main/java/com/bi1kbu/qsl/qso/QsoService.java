@@ -21,6 +21,7 @@ import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -56,18 +57,18 @@ public class QsoService {
     public Mono<ApiModels.QsoView> create(Actor actor, String callsignId, ApiModels.CreateQso input) {
         return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P02)
             .flatMap(instance -> {
-            var contest = ContestQsoEntry.from(input);
-            var fields = contest == null ? QsoInput.validate(input) : QsoInput.validateContestEntry(input);
+            var preset = QsoEntryPreset.from(input);
+            var fields = QsoInput.parseNewEntry(input);
             String id = RequestIdentity.name("qso", callsignId + ":" + actor.username(), input.requestId());
             String selection = InputText.optional(input.activityId(), "活动ID", 100);
             String activityId = selection == null ? instance.getSpec().defaultActivityId() : selection;
-            String creationDigest = contest == null ? QsoChanges.creationDigest(fields, activityId)
-                : contest.creationDigest(fields, activityId);
+            String creationDigest = preset == null ? QsoChanges.creationDigest(fields, activityId)
+                : preset.creationDigest(fields, activityId);
             return client.fetch(Qso.class, id)
                 .flatMap(qso -> {
                     if (!qso.getSpec().callsignId().equals(callsignId)
                         || !qso.getSpec().createdBy().equals(actor.username())
-                        || !(contest == null ? QsoChanges.matchesCreation(qso, fields, activityId)
+                        || !(preset == null ? QsoChanges.matchesCreation(qso, fields, activityId)
                             : creationDigest.equals(qso.getCreationDigest()))) {
                         return Mono.error(conflict("此请求编号已用于其他通联内容，请重新发起"));
                     }
@@ -83,7 +84,10 @@ public class QsoService {
                         ? saveReference(current) : Mono.just(current));
                 })
                 .switchIfEmpty(Mono.defer(() -> activities.useForQso(actor, callsignId, activityId, activity -> {
-                    var prepared = prepareEntry(activity, fields, contest);
+                    if (fields.freq() == null) { throw InputText.invalid("通联录入须填写频率（MHz）"); }
+                    var base = fields.stationCallsign() == null
+                        ? fields.withStationCallsign(stationCallsign(instance, activity)) : fields;
+                    var prepared = prepareEntry(activity, base.withDerivedBands(), preset);
                     QsoInput.requireFrequencyConfirmation(prepared.fields(), input.confirmFrequencyConflict());
                     Instant now = Instant.now();
                     var resolved = references.withSubject(prepared.fields().withDerivedBands());
@@ -114,16 +118,28 @@ public class QsoService {
         }));
     }
 
-    private static ContestQsoEntry.Prepared prepareEntry(Activity activity, QsoFields fields, ContestQsoEntry contest) {
-        if (activity.effectiveMode() == Activity.Mode.REGULAR) {
-            if (contest != null) { throw InputText.invalid("常规活动不能提交竞赛字段"); }
-            QsoInput.requireRegularLocations(fields);
-            return new ContestQsoEntry.Prepared(fields, List.of());
+    private static String stationCallsign(CallsignInstance instance, Activity activity) {
+        String base = instance.getSpec().callsign();
+        String suffix = activity.details().callsignSuffix();
+        return suffix == null ? base : base + "/" + suffix.replaceFirst("^/+", "");
+    }
+
+    private static QsoEntryPreset.Prepared prepareEntry(Activity activity, QsoFields fields, QsoEntryPreset submitted) {
+        var mode = activity.effectiveMode();
+        if (submitted != null && submitted.mode() != mode) {
+            throw InputText.invalid("提交的活动预设字段与活动类型不一致");
         }
-        if (contest == null || !contest.activityVersion().equals(activity.getMetadata().getVersion())) {
-            throw conflict("竞赛活动配置已变更，请重新读取活动后再保存");
+        if ((submitted == null && mode == Activity.Mode.CONTEST)
+            || (submitted != null && !submitted.activityVersion().equals(activity.getMetadata().getVersion()))) {
+            throw conflict("活动配置已变更，请重新读取活动后再保存");
         }
-        return contest.prepare(fields, activity.details().contestPreset());
+        if (mode == Activity.Mode.CONTEST) {
+            return submitted.prepare(fields, activity.details().contestPreset());
+        }
+        if (submitted != null) { return submitted.prepare(fields, activity.effectiveRegularPreset()); }
+        if (activity.details().regularPreset() == null) { return new QsoEntryPreset.Prepared(fields, List.of()); }
+        // Older clients can still submit typed regular fields, but cannot bypass the saved field rules.
+        return new QsoEntryPreset(mode, null, Map.of()).prepare(fields, activity.effectiveRegularPreset());
     }
 
     /** Returns a stable duplicate key for complete call/date/minute facts, or null when unavailable. */

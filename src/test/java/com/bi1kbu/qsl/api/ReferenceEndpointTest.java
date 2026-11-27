@@ -9,6 +9,8 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import com.bi1kbu.qsl.reference.EquipmentService;
+import com.bi1kbu.qsl.reference.EquipmentCatalogFile;
+import com.bi1kbu.qsl.reference.EquipmentModel;
 import com.bi1kbu.qsl.reference.ProfileContactFollowUps;
 import com.bi1kbu.qsl.reference.ReferenceModels;
 import com.bi1kbu.qsl.reference.ReferenceService;
@@ -59,13 +61,26 @@ class ReferenceEndpointTest {
 
     @Test
     void acceptsBoundedListAndEmptyCategoryFilter() {
-        when(equipment.list(eq(actor), any(), eq(null), eq(false), eq(1), eq(100)))
+        when(equipment.list(eq(actor), any(), eq(null), eq(false), eq(1), eq(100), eq(null)))
             .thenReturn(Mono.just(new ReferenceModels.Page<>(List.of(), 1, 100, 0)));
         http.get().uri("/equipment-models?query=&category=&deleted=false&page=1&size=100")
             .exchange().expectStatus().isOk()
             .expectHeader().valueEquals("Cache-Control", "no-store")
             .expectBody().jsonPath("size").isEqualTo(100);
-        verify(equipment).list(actor, "", null, false, 1, 100);
+        verify(equipment).list(actor, "", null, false, 1, 100, null);
+    }
+
+    @Test
+    void operatorCanStillLoadEquipmentSuggestionsForLogEntry() {
+        when(equipment.entryOptions(actor)).thenReturn(Mono.just(new EquipmentService.EntryOptions(
+            List.of(new EquipmentCatalogFile.Brand("Icom", "艾可慕")),
+            List.of(new EquipmentService.EntryModel(EquipmentModel.Category.RIG, "Icom", "IC-705", "便携型", List.of("705"))))));
+
+        http.get().uri("/equipment-entry-options").exchange().expectStatus().isOk()
+            .expectHeader().valueEquals("Cache-Control", "no-store").expectBody()
+            .jsonPath("brands[0].chineseName").isEqualTo("艾可慕")
+            .jsonPath("models[0].model").isEqualTo("IC-705");
+        verify(equipment).entryOptions(actor);
     }
 
     @ParameterizedTest

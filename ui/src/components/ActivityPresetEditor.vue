@@ -3,21 +3,31 @@ import { VAlert, VButton, VModal } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
 import type { ContestPreset, ContestPresetField } from '../activity-api'
 import { contestPresetApi } from '../activity-api'
-import { isContestCoreField } from '../activity-form-defaults'
 import {
-  contestCoreRows,
+  isPresetFieldWidth,
+  movePresetField,
+  presetFieldRows,
+  presetFieldWidths,
+} from '../activity-field-layout'
+import { isCallOrFrequency, isContestCoreField } from '../activity-form-defaults'
+import { contestOptions } from '../contest-entry-fields'
+import {
+  configuredFieldCount,
   contestFieldChoices,
   contestFieldLimit,
   contestFieldTypes,
   copyContestPreset,
+  isSystemPresetKey,
+  missingSystemFields,
   parseContestPreset,
   replaceEditableContestFields,
+  requiredPresetRows,
 } from '../contest-preset-form'
 import { useScopedRequest } from '../use-scoped-request'
 import RequestState from './RequestState.vue'
 
 const preset = defineModel<ContestPreset>({ required: true })
-const props = defineProps<{ disabled?: boolean }>()
+const props = defineProps<{ disabled?: boolean; label: string }>()
 const json = ref('')
 const error = ref('')
 const importNotice = ref('')
@@ -27,18 +37,122 @@ let importRevision = 0
 const catalog = useScopedRequest<Record<string, string>>()
 const loadCatalog = () => catalog.run(() => contestPresetApi.fieldCatalog())
 const catalogChoices = computed(() => contestFieldChoices(catalog.data.value ?? {}))
-const editableFields = computed(() =>
-  preset.value.fields.filter((field) => !isContestCoreField(field.adifKey)),
+const fixedRows = new Map<string, (typeof requiredPresetRows)[number]>(
+  requiredPresetRows.map((row) => [row.key, row]),
 )
-const coreFields = computed(() =>
-  Object.entries(contestCoreRows).map(([key, row]) => ({
-    ...row,
-    key,
-    stored: preset.value.fields.find(({ adifKey }) => adifKey === key),
-  })),
+const fieldCount = computed(() => configuredFieldCount(preset.value.fields))
+const layoutFields = computed(() =>
+  presetFieldRows([
+    ...missingSystemFields(preset.value.fields),
+    ...preset.value.fields.filter(
+      ({ adifKey }) => !isContestCoreField(adifKey) || isSystemPresetKey(adifKey),
+    ),
+  ]).flatMap(({ fields }) =>
+    fields.map((field) => ({ field, fixed: fixedRows.get(field.adifKey) })),
+  ),
 )
 const typeLabel = (field: ContestPresetField) =>
   contestFieldTypes.find(({ value }) => value === field.type)?.label ?? field.type
+function defaultOptions(field: ContestPresetField) {
+  const options = contestOptions(field, field.defaultValue ?? '')
+  return options ? [{ value: '', label: '—' }, ...options.slice(1)] : undefined
+}
+
+function setDefault(field: ContestPresetField, value: unknown) {
+  if (!props.disabled) field.defaultValue = typeof value === 'string' && value ? value : null
+}
+
+const widthOptions = [
+  { value: '', label: '自动' },
+  ...presetFieldWidths.map((width) => ({ value: width, label: width })),
+]
+const dragging = ref<ContestPresetField>()
+const dragTarget = ref<string>()
+
+function saveSystemRows() {
+  preset.value.fields.unshift(...missingSystemFields(preset.value.fields))
+}
+
+function changeRow(field: ContestPresetField, event: Event) {
+  const input = event.currentTarget
+  if (props.disabled || !(input instanceof HTMLInputElement)) return
+  const row = input.value === '' ? null : input.valueAsNumber
+  if (input.validity.badInput || (row !== null && !Number.isSafeInteger(row))) {
+    error.value = '行权重须填写整数。'
+    input.value = String(field.row ?? '')
+    return
+  }
+  error.value = ''
+  if (row === (field.row ?? null)) return
+  if (isSystemPresetKey(field.adifKey)) saveSystemRows()
+  const index = preset.value.fields.findIndex(({ adifKey }) => adifKey === field.adifKey)
+  if (index < 0) return
+  const [stored] = preset.value.fields.splice(index, 1)
+  if (stored) {
+    stored.row = row
+    preset.value.fields.push(stored)
+  }
+}
+
+function changeWidth(field: ContestPresetField, value: unknown) {
+  const width = isPresetFieldWidth(value) ? value : null
+  if (props.disabled || width === (field.width ?? null)) return
+  if (isSystemPresetKey(field.adifKey)) saveSystemRows()
+  const stored = preset.value.fields.find(({ adifKey }) => adifKey === field.adifKey)
+  if (stored) stored.width = width
+}
+
+function startDrag(field: ContestPresetField, event: DragEvent) {
+  if (props.disabled) return
+  dragging.value = field
+  if (event.dataTransfer) {
+    event.dataTransfer.setData('text/plain', field.adifKey)
+    event.dataTransfer.effectAllowed = 'move'
+  }
+}
+
+function canMove(source: ContestPresetField, target: ContestPresetField) {
+  return (
+    !props.disabled &&
+    source.adifKey !== target.adifKey &&
+    (source.row ?? null) === (target.row ?? null)
+  )
+}
+
+function move(source: ContestPresetField, target: ContestPresetField) {
+  if (!canMove(source, target)) return
+  if (isSystemPresetKey(source.adifKey) || isSystemPresetKey(target.adifKey)) saveSystemRows()
+  movePresetField(preset.value.fields, source.adifKey, target.adifKey)
+}
+
+function hoverRow(field: ContestPresetField, event: DragEvent) {
+  if (!dragging.value || !canMove(dragging.value, field)) {
+    dragTarget.value = undefined
+    return
+  }
+  event.preventDefault()
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+  dragTarget.value = field.adifKey
+}
+
+function stopDrag() {
+  dragging.value = undefined
+  dragTarget.value = undefined
+}
+
+function dropOn(field: ContestPresetField, event: DragEvent) {
+  if (dragging.value && canMove(dragging.value, field)) {
+    event.preventDefault()
+    move(dragging.value, field)
+  }
+  stopDrag()
+}
+
+function moveBy(field: ContestPresetField, offset: number) {
+  const index = layoutFields.value.findIndex(({ field: item }) => item.adifKey === field.adifKey)
+  const target = layoutFields.value[index + offset]?.field
+  if (index >= 0 && target) move(field, target)
+}
 
 const draft = ref<ContestPresetField>()
 const original = ref<ContestPresetField>()
@@ -60,7 +174,7 @@ const usesCustom = computed(
 )
 const availableChoices = computed(() => {
   const inUse = new Set(
-    editableFields.value.filter((field) => field !== original.value).map(({ adifKey }) => adifKey),
+    preset.value.fields.filter((field) => field !== original.value).map(({ adifKey }) => adifKey),
   )
   return catalogChoices.value.filter(({ adifKey }) => !inUse.has(adifKey))
 })
@@ -91,7 +205,10 @@ function closeField() {
   original.value = undefined
 }
 
-watch(preset, closeField)
+watch(preset, () => {
+  closeField()
+  stopDrag()
+})
 
 function openSearch() {
   if (!draft.value || props.disabled) return
@@ -119,10 +236,10 @@ function selectField(value: unknown) {
   }
   const standard = catalogChoices.value.find(({ adifKey }) => adifKey === value)
   if (!standard && value !== 'custom') return
-  const { required } = draft.value
+  const { required, row, width } = draft.value
   draft.value = standard
-    ? { name: standard.name, adifKey: standard.adifKey, type: standard.type, required }
-    : { ...blankField(), required }
+    ? { name: standard.name, adifKey: standard.adifKey, type: standard.type, required, row, width }
+    : { ...blankField(), required, row, width }
   picked.value = value
   draftError.value = ''
 }
@@ -143,7 +260,7 @@ function applyField() {
     return
   }
   if (
-    editableFields.value.some((item) => item !== original.value && item.adifKey === field.adifKey)
+    preset.value.fields.some((item) => item !== original.value && item.adifKey === field.adifKey)
   ) {
     draftError.value = '此 ADIF 变量名已在列表中。'
     return
@@ -152,7 +269,7 @@ function applyField() {
     const index = preset.value.fields.indexOf(original.value)
     if (index < 0) return
     preset.value.fields.splice(index, 1, field)
-  } else if (preset.value.fields.length < contestFieldLimit) {
+  } else if (fieldCount.value < contestFieldLimit) {
     preset.value.fields.push(field)
   }
   closeField()
@@ -182,14 +299,14 @@ function importJson(text: string) {
   try {
     const imported = parseContestPreset(text)
     const next = replaceEditableContestFields(preset.value, imported)
-    if (next.fields.length > contestFieldLimit) {
+    if (configuredFieldCount(next.fields) > contestFieldLimit) {
       error.value = '预设最多可保存 48 项配置字段，请减少导入字段。'
       return
     }
     preset.value = next
     json.value = text
     if (imported.fields.some(({ adifKey }) => isContestCoreField(adifKey))) {
-      importNotice.value = '已载入可配置字段。系统基础字段保留当前设置。'
+      importNotice.value = '已载入字段和布局。系统固定字段的定义保留当前设置。'
     }
   } catch (cause) {
     error.value =
@@ -231,10 +348,7 @@ function exportJson() {
 <template>
   <div class="qsl-space-y-3">
     <div class="qsl-overflow-x-auto">
-      <table
-        class="qsl-data-table qsl-data-table-compact qsl-min-w-[580px]"
-        aria-label="竞赛预设字段"
-      >
+      <table class="qsl-data-table qsl-data-table-compact qsl-min-w-[760px]" :aria-label="label">
         <thead>
           <tr>
             <th scope="col">字段名称</th>
@@ -243,27 +357,66 @@ function exportJson() {
             <th scope="col">填写要求</th>
             <th scope="col">默认值</th>
             <th scope="col">操作</th>
+            <th scope="col">行</th>
+            <th scope="col">比例</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="{ key, name, type, stored } in coreFields" :key="key">
-            <th scope="row">{{ name }}</th>
-            <td>{{ key }}</td>
-            <td>{{ type }}</td>
-            <td>
-              {{ (key === 'FREQ' || key === 'BAND') && !stored?.required ? '二选一' : '必填' }}
-            </td>
-            <td>{{ stored?.defaultValue || '—' }}</td>
-            <td>系统固定</td>
-          </tr>
-          <tr v-for="field in editableFields" :key="field.adifKey">
-            <th scope="row">{{ field.name }}</th>
+          <tr
+            v-for="{ field, fixed } in layoutFields"
+            :key="field.adifKey"
+            :class="{ 'qsl-bg-gray-100': dragTarget === field.adifKey }"
+            @dragover="hoverRow(field, $event)"
+            @drop="dropOn(field, $event)"
+          >
+            <th scope="row">
+              <span
+                v-if="!disabled"
+                draggable="true"
+                tabindex="0"
+                class="qsl-inline-flex qsl-cursor-grab qsl-select-none qsl-items-baseline qsl-gap-1"
+                title="拖动或按上下方向键调整同行顺序"
+                @dragstart="startDrag(field, $event)"
+                @dragend="stopDrag"
+                @keydown.up.prevent="moveBy(field, -1)"
+                @keydown.down.prevent="moveBy(field, 1)"
+              >
+                <span aria-hidden="true" class="qsl-text-gray-400">☰</span>
+                {{ fixed?.name ?? field.name }}
+              </span>
+              <span v-else>{{ fixed?.name ?? field.name }}</span>
+            </th>
             <td>{{ field.adifKey }}</td>
-            <td>{{ typeLabel(field) }}</td>
-            <td>{{ field.required ? '必填' : '选填' }}</td>
-            <td class="qsl-max-w-[10rem] qsl-break-words">{{ field.defaultValue || '—' }}</td>
+            <td>{{ fixed?.type ?? typeLabel(field) }}</td>
+            <td>{{ fixed || field.required ? '必填' : '选填' }}</td>
+            <td class="qsl-w-44 qsl-min-w-[8rem] qsl-max-w-[12rem] qsl-break-words">
+              <template v-if="fixed">
+                <span v-if="isCallOrFrequency(fixed.key)">—</span>
+                <slot v-else name="fixed-default" :field-key="fixed.key" :field-name="fixed.name">
+                  {{ field.defaultValue || '—' }}
+                </slot>
+              </template>
+              <FormKit
+                v-else-if="!disabled"
+                :model-value="field.defaultValue ?? ''"
+                :type="field.type === 'BOOLEAN' || field.type === 'CHOICE' ? 'select' : 'text'"
+                :options="defaultOptions(field)"
+                :label="`${field.name}默认值`"
+                placeholder="—"
+                :maxlength="field.maxLength ?? 500"
+                :inputmode="
+                  field.type === 'NUMBER' || field.type === 'INTEGER' ? 'decimal' : undefined
+                "
+                label-class="qsl-sr-only"
+                outer-class="!qsl-py-0"
+                :delay="0"
+                @update:model-value="setDefault(field, $event)"
+              />
+              <span v-else>{{ field.defaultValue || '—' }}</span>
+            </td>
             <td>
-              <div v-if="!disabled" class="qsl-flex qsl-gap-2">
+              <span v-if="fixed">系统固定</span>
+              <div v-else-if="!disabled" class="qsl-flex qsl-gap-2">
                 <VButton size="sm" :aria-label="`编辑 ${field.name}`" @click="openField(field)">
                   编辑
                 </VButton>
@@ -278,14 +431,39 @@ function exportJson() {
               </div>
               <span v-else>—</span>
             </td>
+            <td>
+              <input
+                v-if="!disabled"
+                type="number"
+                step="1"
+                :value="field.row ?? ''"
+                :aria-label="`${fixed?.name ?? field.name}行`"
+                placeholder="自动"
+                class="qsl-h-8 qsl-w-20 qsl-rounded qsl-border qsl-border-gray-300 qsl-px-2"
+                @change="changeRow(field, $event)"
+              />
+              <span v-else>{{ field.row ?? '自动' }}</span>
+            </td>
+            <td class="qsl-min-w-[5.5rem]">
+              <FormKit
+                v-if="!disabled"
+                :model-value="field.width ?? ''"
+                type="select"
+                :label="`${fixed?.name ?? field.name}比例`"
+                :options="widthOptions"
+                label-class="qsl-sr-only"
+                outer-class="!qsl-py-0"
+                :delay="0"
+                @update:model-value="changeWidth(field, $event)"
+              />
+              <span v-else>{{ field.width ?? '自动' }}</span>
+            </td>
           </tr>
         </tbody>
       </table>
     </div>
     <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
-      <VButton
-        :disabled="disabled || preset.fields.length >= contestFieldLimit"
-        @click="openField()"
+      <VButton :disabled="disabled || fieldCount >= contestFieldLimit" @click="openField()"
         >添加字段</VButton
       >
       <VButton :disabled="disabled" @click="file?.click()">选择 JSON 文件</VButton>
@@ -300,7 +478,7 @@ function exportJson() {
     </p>
     <VModal
       v-if="draft && !searching"
-      :title="original ? '编辑竞赛字段' : '添加竞赛字段'"
+      :title="original ? '编辑活动字段' : '添加活动字段'"
       :width="620"
       :mount-to-body="true"
       :layer-closable="false"

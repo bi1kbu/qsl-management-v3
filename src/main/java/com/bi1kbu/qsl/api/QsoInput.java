@@ -51,29 +51,26 @@ public final class QsoInput {
     }
 
     public static QsoFields validate(Fields input) {
-        return validateEntry(input, true);
+        var fields = parseNewEntry(input);
+        var missing = missingRequiredFields(fields);
+        if (!missing.isEmpty()) {
+            throw invalid("以下资料不能为空：" + String.join("；", missing));
+        }
+        return fields;
     }
 
-    public static QsoFields validateContestEntry(Fields input) {
-        return validateEntry(input, false);
-    }
-
-    private static QsoFields validateEntry(Fields input, boolean requireLocations) {
+    /** Station and frequency completeness is checked after resolving the activity and any create replay. */
+    public static QsoFields parseNewEntry(Fields input) {
         String date = required(input.qsoDate(), "通联日期", 10);
         LocalDate qsoDate = date(date);
         String time = time(required(input.timeOn(), "开始时间", 8));
-        String station = required(input.stationCallsign(), "我方实际呼号", 64);
+        String station = optional(input.stationCallsign(), "我方实际呼号", 64);
         String call = required(input.call(), "对方呼号", 64);
         String mode = required(input.mode(), "模式", 32).toUpperCase(Locale.ROOT);
         if (!AdifValues.isMode(mode)) {
             throw invalid("模式须为 ADIF 3.1.8 正式 MODE 值");
         }
-        QsoFields fields = validateFilledFields(input, qsoDate, time, station, call, mode);
-        var missing = missingRequiredFields(fields, requireLocations);
-        if (!missing.isEmpty()) {
-            throw invalid("以下资料不能为空：" + String.join("；", missing));
-        }
-        return fields;
+        return validateFilledFields(input, qsoDate, time, station, call, mode);
     }
 
     /** Validates filled fields while preserving unknown facts and historical import-only modes. */
@@ -138,10 +135,6 @@ public final class QsoInput {
     }
 
     public static List<String> missingRequiredFields(QsoFields fields) {
-        return missingRequiredFields(fields, true);
-    }
-
-    private static List<String> missingRequiredFields(QsoFields fields, boolean requireLocations) {
         var missing = new ArrayList<String>();
         if (fields.qsoDate() == null) { missing.add("通联日期"); }
         if (fields.timeOn() == null) { missing.add("开始时间"); }
@@ -151,11 +144,11 @@ public final class QsoInput {
         if (fields.band() == null && fields.freq() == null) {
             missing.add("波段和频率（至少一项）");
         }
-        if (requireLocations && fields.myCity() == null && fields.myGridsquare() == null
+        if (fields.myCity() == null && fields.myGridsquare() == null
             && (fields.details() == null || fields.details().myCityIntl() == null)) {
             missing.add("我方地点和网格（至少一项）");
         }
-        if (requireLocations && fields.qth() == null && fields.address() == null && fields.gridsquare() == null
+        if (fields.qth() == null && fields.address() == null && fields.gridsquare() == null
             && (fields.details() == null
                 || fields.details().qthIntl() == null && fields.details().addressIntl() == null)) {
             missing.add("对方通联地点、通信地址和网格（至少一项）");
@@ -167,13 +160,6 @@ public final class QsoInput {
         var missing = missingRequiredFields(fields);
         if (!missing.isEmpty() && !Boolean.TRUE.equals(confirmed)) {
             throw invalid("以下资料缺项，保存前须再次确认：" + String.join("；", missing));
-        }
-    }
-
-    public static void requireRegularLocations(QsoFields fields) {
-        if (fields.qth() == null && fields.gridsquare() == null
-            && (fields.details() == null || fields.details().qthIntl() == null)) {
-            throw invalid("对方位置须填写通联地点或网格中的至少一项");
         }
     }
 

@@ -6,6 +6,16 @@ const profilePath = (id: string) => `${base}/shared-profiles/${encodeURIComponen
 const equipmentPath = (id: string) => `${base}/equipment-models/${encodeURIComponent(id)}`
 
 export type EquipmentCategory = 'RIG' | 'ANTENNA' | 'FEEDLINE'
+export interface EquipmentEntryOptions {
+  brands: { name: string; chineseName: string | null }[]
+  models: {
+    category: EquipmentCategory
+    brand: string | null
+    model: string
+    chineseName: string | null
+    aliases: string[]
+  }[]
+}
 export type CandidateField = EquipmentCategory | 'POWER' | 'QTH' | 'GRID'
 export const candidateLabels: Record<CandidateField, string> = {
   RIG: '设备',
@@ -74,11 +84,21 @@ export interface EquipmentInput {
   category: EquipmentCategory
   brand: string | null
   model: string
+  chineseName: string | null
   aliases: string[]
   ratedPower: string | null
   source: string | null
 }
+export interface EquipmentBrand {
+  id: string
+  version: number
+  name: string
+  chineseName?: string | null
+  label: string
+  auditPending: boolean
+}
 export interface EquipmentModel extends EquipmentInput, ReferenceHistory {
+  displayName: string
   id: string
   version: number
   deleted: boolean
@@ -230,6 +250,7 @@ export const referenceApi = {
   },
   async equipment(params: {
     query: string
+    brand?: string
     category: string
     deleted: boolean
     page: number
@@ -239,11 +260,22 @@ export const referenceApi = {
       await axiosInstance.get<ReferencePage<EquipmentModel>>(`${base}/equipment-models`, { params })
     ).data
   },
+  async brands(params: { query: string; page: number; size: number }) {
+    return (
+      await axiosInstance.get<ReferencePage<EquipmentBrand>>(`${base}/equipment-brands`, { params })
+    ).data
+  },
+  async saveBrand(input: { name: string; chineseName: string | null; version: number | null }) {
+    return (await axiosInstance.post<EquipmentBrand>(`${base}/equipment-brands`, input)).data
+  },
   async model(id: string) {
     return (await axiosInstance.get<EquipmentModel>(equipmentPath(id))).data
   },
   async createModel(input: EquipmentInput & { requestId: string }) {
     return (await axiosInstance.post<EquipmentModel>(`${base}/equipment-models`, input)).data
+  },
+  async equipmentEntryOptions() {
+    return (await axiosInstance.get<EquipmentEntryOptions>(`${base}/equipment-entry-options`)).data
   },
   async updateModel(id: string, input: EquipmentInput & { version: number }) {
     return (await axiosInstance.put<EquipmentModel>(equipmentPath(id), input)).data

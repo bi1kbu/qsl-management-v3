@@ -13,6 +13,7 @@ import PageHeaderContext from '../components/PageHeaderContext.vue'
       <VCard>
         <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
           <VButton :route="{ name: 'QslBackup' }">备份与恢复</VButton>
+          <VButton :route="{ name: 'QslReferenceDataTransfer' }">导入与导出</VButton>
           <VButton :route="{ name: 'QslV2Migration' }">2.x 数据迁移</VButton>
           <VButton :route="{ name: 'QslQrzSettings' }">QRZ邮箱查询设置</VButton>
           <VButton :route="{ name: 'QslEqslFonts' }">电子卡字体</VButton>

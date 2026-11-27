@@ -3,16 +3,17 @@ import { VButton, VCard } from '@halo-dev/components'
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { api, requestFailure, type QsoInput, type ReferenceSuggestions } from '../api'
 import type { ActivityCandidates, ContestPresetField } from '../activity-api'
+import { isContestCoreField, type ContestCoreKey } from '../activity-form-defaults'
+import { contestInputHint, contestOptions, isMappedEntryField } from '../contest-entry-fields'
 import {
-  contestCoreInput,
-  isContestCoreField,
-  type ContestCoreKey,
-} from '../activity-form-defaults'
-import { contestInputHint, contestOptions } from '../contest-entry-fields'
-import ClockTimePicker from './ClockTimePicker.vue'
+  hasSystemFieldLayout,
+  isSystemPresetKey,
+  missingSystemFields,
+} from '../contest-preset-form'
 import QsoReferenceField from './QsoReferenceField.vue'
 import QsoAdditionalFields from './QsoAdditionalFields.vue'
 import QsoContestFields from './QsoContestFields.vue'
+import QsoCoreField from './QsoCoreField.vue'
 
 const form = defineModel<QsoInput>({ required: true })
 const contestValues = defineModel<Record<string, string>>('contestValues', { default: () => ({}) })
@@ -23,6 +24,7 @@ const props = withDefaults(
     activityCandidates?: ActivityCandidates
     allowIncomplete?: boolean
     readonlyCall?: boolean
+    newEntry?: boolean
     edition?: 'standard' | 'full' | 'contest'
     contestFields?: readonly ContestPresetField[]
   }>(),
@@ -31,45 +33,46 @@ const props = withDefaults(
 const contestRules = computed(
   () =>
     new Map(
-      (props.edition === 'contest' ? (props.contestFields ?? []) : []).map((field) => [
-        field.adifKey,
-        field,
-      ]),
+      (props.edition === 'contest' ? (props.contestFields ?? []) : [])
+        .filter(({ type }) => type !== 'SYSTEM')
+        .map((field) => [field.adifKey, field]),
     ),
 )
 const contestDetails = computed(() =>
-  (props.contestFields ?? []).filter((field) => !isContestCoreField(field.adifKey)),
+  (props.contestFields ?? []).filter(
+    ({ adifKey }) =>
+      !isContestCoreField(adifKey) && (props.edition !== 'full' || !isMappedEntryField(adifKey)),
+  ),
 )
-const contestDateOptions = computed(() =>
-  contestOptions(contestRules.value.get('QSO_DATE'), form.value.qsoDate.replace(/-/g, '')),
+const usesPreset = computed(() => props.edition !== 'full' && props.newEntry)
+const usesSystemLayout = computed(
+  () => usesPreset.value && hasSystemFieldLayout(props.contestFields ?? []),
 )
-const contestTimeOptions = computed(() =>
-  contestOptions(contestRules.value.get('TIME_ON'), form.value.timeOn.replace(/:/g, '')),
-)
-
+const entryFields = computed(() => {
+  if (!usesSystemLayout.value) return contestDetails.value
+  const fields = props.contestFields ?? []
+  return [
+    ...missingSystemFields(fields),
+    ...fields.filter(({ adifKey }) => !isContestCoreField(adifKey) || isSystemPresetKey(adifKey)),
+  ]
+})
+const legacyMiddleFields = ['QSO_DATE', 'TIME_ON', 'MODE'] as const
 function contestFieldProps(key: ContestCoreKey, current: string, required = false) {
   const field = contestRules.value.get(key)
   if (!field) return {}
   const options = contestOptions(field, current)
   const help = contestInputHint(field)
+  const requiredHere =
+    !(props.newEntry && key === 'STATION_CALLSIGN') && (required || field.required)
   return {
-    label: `${field.name}${required || field.required ? ' *' : ''}`,
-    required: required || field.required,
+    label: `${field.name}${requiredHere ? ' *' : ''}`,
+    required: requiredHere,
     ...(options ? { type: 'select', options } : {}),
     ...(field.maxLength == null ? {} : { maxlength: field.maxLength }),
     ...(help ? { help } : {}),
   }
 }
 
-function utcLabel(key: 'QSO_DATE' | 'TIME_ON', label: string) {
-  return `${contestRules.value.get(key)?.name ?? label}（UTC）${props.allowIncomplete ? '' : '*'}`
-}
-
-function chooseUtc(key: 'QSO_DATE' | 'TIME_ON', value: unknown) {
-  const display = contestCoreInput(key, typeof value === 'string' ? value : '')
-  if (key === 'QSO_DATE') form.value.qsoDate = display
-  else form.value.timeOn = display
-}
 const subjectSuggestion = ref<ReferenceSuggestions>()
 const subjectLoading = ref(false)
 const subjectError = ref('')
@@ -169,12 +172,16 @@ function selectActivityCandidate(field: ActivityCandidateField, value: unknown) 
 </script>
 
 <template>
-  <VCard title="通联事实">
+  <VCard
+    v-if="!usesSystemLayout || form.call.includes('/')"
+    :title="!newEntry ? '通联事实' : usesSystemLayout ? '对方共享档案' : '日志录入字段'"
+  >
     <fieldset
       :disabled="disabled"
       class="qsl-grid qsl-grid-cols-1 qsl-gap-x-6 qsl-gap-y-4 sm:qsl-grid-cols-2"
     >
       <FormKit
+        v-if="!newEntry"
         outer-class="!qsl-py-0"
         v-model="form.stationCallsign"
         type="text"
@@ -185,17 +192,15 @@ function selectActivityCandidate(field: ActivityCandidateField, value: unknown) 
         help="填写本次实际使用的完整呼号，保留 /P、/MM 等实际后缀。"
         v-bind="contestFieldProps('STATION_CALLSIGN', form.stationCallsign, !allowIncomplete)"
       />
-      <FormKit
-        outer-class="!qsl-py-0"
-        v-model="form.call"
-        :readonly="readonlyCall"
-        type="text"
-        :label="`对方完整呼号${allowIncomplete ? '' : ' *'}`"
-        :required="!allowIncomplete"
-        maxlength="64"
-        :delay="0"
-        placeholder="例如 BA1ABC/P"
-        v-bind="contestFieldProps('CALL', form.call, !allowIncomplete)"
+      <QsoCoreField
+        v-if="!usesSystemLayout"
+        field-key="CALL"
+        v-model="form"
+        :rule="contestRules.get('CALL')"
+        :allow-incomplete="allowIncomplete"
+        :disabled="disabled"
+        :new-entry="newEntry"
+        :readonly-call="readonlyCall"
       />
       <div v-if="edition === 'full' || form.call.includes('/')" class="sm:qsl-col-span-2">
         <FormKit
@@ -237,62 +242,19 @@ function selectActivityCandidate(field: ActivityCandidateField, value: unknown) 
           </p>
         </template>
       </div>
-      <FormKit
-        v-if="contestDateOptions"
-        outer-class="!qsl-py-0"
-        :model-value="form.qsoDate.replace(/-/g, '')"
-        type="select"
-        :label="utcLabel('QSO_DATE', '通联日期')"
-        :options="contestDateOptions"
-        :required="!allowIncomplete"
-        :delay="0"
-        @update:model-value="chooseUtc('QSO_DATE', $event)"
-      />
-      <FormKit
-        v-else
-        outer-class="!qsl-py-0"
-        v-model="form.qsoDate"
-        type="date"
-        :label="utcLabel('QSO_DATE', '通联日期')"
-        :required="!allowIncomplete"
-        :delay="0"
-        :help="
-          contestInputHint(contestRules.get('QSO_DATE')) ||
-          '录入始终使用 UTC；页面时间显示开关只影响已保存时间的展示。'
-        "
-      />
-      <FormKit
-        v-if="contestTimeOptions"
-        outer-class="!qsl-py-0"
-        :model-value="form.timeOn.replace(/:/g, '')"
-        type="select"
-        :label="utcLabel('TIME_ON', '开始时间')"
-        :options="contestTimeOptions"
-        :required="!allowIncomplete"
-        :delay="0"
-        @update:model-value="chooseUtc('TIME_ON', $event)"
-      />
-      <ClockTimePicker
-        v-else
-        v-model="form.timeOn"
-        :label="utcLabel('TIME_ON', '开始时间')"
-        :help="contestInputHint(contestRules.get('TIME_ON'))"
-        :required="!allowIncomplete"
-        :disabled="disabled"
-      />
-      <FormKit
-        outer-class="!qsl-py-0"
-        v-model="form.mode"
-        type="text"
-        :label="`模式${allowIncomplete ? '' : ' *'}`"
-        :required="!allowIncomplete"
-        maxlength="32"
-        :delay="0"
-        placeholder="例如 SSB、CW、FT8"
-        :help="allowIncomplete ? '已有历史模式可保留；新填或更改请使用正式 MODE 值。' : undefined"
-        v-bind="contestFieldProps('MODE', form.mode, !allowIncomplete)"
-      />
-      <p class="qsl-self-center qsl-pb-4 qsl-text-xs qsl-text-gray-500">
+      <template v-if="!usesSystemLayout">
+        <QsoCoreField
+          v-for="coreKey in legacyMiddleFields"
+          :key="coreKey"
+          :field-key="coreKey"
+          v-model="form"
+          :rule="contestRules.get(coreKey)"
+          :allow-incomplete="allowIncomplete"
+          :disabled="disabled"
+          :new-entry="newEntry"
+        />
+      </template>
+      <p v-if="!newEntry" class="qsl-self-center qsl-pb-4 qsl-text-xs qsl-text-gray-500">
         {{
           allowIncomplete
             ? '缺项可保留未知，保存前需确认；已填资料仍须合法。'
@@ -300,6 +262,7 @@ function selectActivityCandidate(field: ActivityCandidateField, value: unknown) 
         }}
       </p>
       <FormKit
+        v-if="!newEntry"
         outer-class="!qsl-py-0"
         v-model="form.band"
         type="text"
@@ -309,25 +272,31 @@ function selectActivityCandidate(field: ActivityCandidateField, value: unknown) 
         placeholder="例如 20m"
         v-bind="contestFieldProps('BAND', form.band)"
       />
-      <FormKit
-        outer-class="!qsl-py-0"
-        v-model="form.freq"
-        type="text"
-        label="频率（MHz）"
-        inputmode="decimal"
-        :delay="0"
-        placeholder="例如 14.250"
-        help="输入 MHz 频率，匹配唯一波段时自动填入。"
-        v-bind="contestFieldProps('FREQ', form.freq)"
+      <QsoCoreField
+        v-if="!usesSystemLayout"
+        field-key="FREQ"
+        v-model="form"
+        :rule="contestRules.get('FREQ')"
+        :allow-incomplete="allowIncomplete"
+        :disabled="disabled"
+        :new-entry="newEntry"
       />
+      <p
+        v-if="newEntry && form.band && !usesSystemLayout"
+        class="qsl-self-center qsl-text-xs qsl-text-gray-500"
+      >
+        自动计算波段：{{ form.band }}
+      </p>
     </fieldset>
   </VCard>
-  <VCard v-if="edition !== 'contest'" title="双方位置资料">
+  <VCard v-if="edition !== 'contest' && !usesPreset" title="双方位置资料">
     <p class="qsl-mb-4 qsl-text-xs qsl-text-gray-500">
       {{
         allowIncomplete
           ? '位置缺项可保留未知，保存前需确认。'
-          : '双方各至少填写通联地点或网格中的一项。'
+          : newEntry
+            ? '按已知资料填写双方通联地点或网格。'
+            : '双方各至少填写通联地点或网格中的一项。'
       }}
       <template v-if="edition === 'full'">邮寄地址独立保存，不代表对方架台位置。</template>
     </p>
@@ -408,7 +377,7 @@ function selectActivityCandidate(field: ActivityCandidateField, value: unknown) 
     </fieldset>
   </VCard>
   <VCard
-    v-if="edition !== 'contest'"
+    v-if="edition !== 'contest' && !usesPreset"
     :title="edition === 'standard' ? '设备、天线与功率' : '双方设备与功率'"
   >
     <p class="qsl-mb-4 qsl-text-xs qsl-text-gray-500">
@@ -473,16 +442,37 @@ function selectActivityCandidate(field: ActivityCandidateField, value: unknown) 
     </fieldset>
   </VCard>
   <QsoContestFields
-    v-if="edition === 'contest' && contestDetails.length"
+    v-if="entryFields.length"
     v-model="contestValues"
     :disabled="disabled"
-    :fields="contestDetails"
-  />
+    :fields="entryFields"
+    :title="usesSystemLayout ? '日志录入字段' : edition === 'contest' ? '竞赛字段' : '活动补充字段'"
+    :call="form.call"
+    :subject="form.callSubject"
+    :reference-enabled="referenceEnabled"
+    :activity-candidates="activityCandidates"
+  >
+    <template #system-field="{ fieldKey }">
+      <QsoCoreField
+        v-model="form"
+        :field-key="fieldKey"
+        :rule="contestRules.get(fieldKey)"
+        :allow-incomplete="allowIncomplete"
+        :disabled="disabled"
+        :new-entry="newEntry"
+        :readonly-call="readonlyCall"
+      />
+      <p v-if="fieldKey === 'FREQ' && form.band" class="qsl-text-xs qsl-text-gray-500">
+        自动计算波段：{{ form.band }}
+      </p>
+    </template>
+  </QsoContestFields>
   <QsoAdditionalFields
     v-model="form"
     v-model:contest-values="contestValues"
     :disabled="disabled"
     :edition="edition"
-    :contest-rx-band="contestRules.has('BAND_RX')"
+    :contest-rx-band="contestDetails.some(({ adifKey }) => adifKey === 'BAND_RX')"
+    :automatic-tx-band="newEntry"
   />
 </template>

@@ -75,4 +75,16 @@ class ActivityEndpointTest {
             .exchange().expectStatus().isBadRequest();
         verifyNoInteractions(service);
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"1.5", "\"2\""})
+    void presetRowUsesExactJsonIntegers(String row) {
+        String json = """
+            {"regularPreset":{"version":1,"fields":[
+              {"name":"对方完整呼号","adifKey":"CALL","type":"SYSTEM","required":true,"row":%s}]}}
+            """.formatted(row);
+        http.post().uri(PATH).contentType(MediaType.APPLICATION_JSON).bodyValue(json)
+            .exchange().expectStatus().isBadRequest();
+        verifyNoInteractions(service);
+    }
 }

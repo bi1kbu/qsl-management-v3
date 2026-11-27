@@ -184,6 +184,16 @@ export default definePlugin({
             },
           },
           {
+            path: 'data-transfer',
+            name: 'QslReferenceDataTransfer',
+            component: () => import('./views/ReferenceDataTransfer.vue'),
+            meta: {
+              title: '导入与导出',
+              permissions: siteGovernancePermissions,
+              menu: { name: '导入与导出', priority: 15 },
+            },
+          },
+          {
             path: 'v2-migration',
             name: 'QslV2Migration',
             component: () => import('./views/V2Migration.vue'),

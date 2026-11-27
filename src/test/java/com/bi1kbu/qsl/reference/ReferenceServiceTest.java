@@ -46,10 +46,10 @@ public class ReferenceServiceTest {
 
     @Test
     void onlyCounterpartEquipmentBecomesUsedWhileMyEquipmentRemainsIndependent() {
-        var myRig = store.model(RIG, "我方设备");
-        var rig = store.model(RIG, "对方设备");
-        var antenna = store.model(ANTENNA, "对方天线");
-        var feedline = store.model(FEEDLINE, "对方馈线");
+        var myRig = store.model(RIG, "My radio");
+        var rig = store.model(RIG, "Contact radio");
+        var antenna = store.model(ANTENNA, "Contact antenna");
+        var feedline = store.model(FEEDLINE, "Contact feed line");
         var plan = store.references.prepare("qso-1:create", "BG4ABC", "alice", AT, List.of(
             new EquipmentInput(RIG, myRig.model(), false), new EquipmentInput(RIG, rig.model(), true),
             new EquipmentInput(ANTENNA, antenna.model(), true), new EquipmentInput(FEEDLINE, feedline.model(), true)),
@@ -59,7 +59,7 @@ public class ReferenceServiceTest {
         assertThat(profile.getSpec().candidates()).extracting(SharedProfile.Candidate::modelId)
             .contains(rig.id(), antenna.id(), feedline.id()).doesNotContain(myRig.id());
         assertThat(profile.getSpec().candidates()).extracting(SharedProfile.Candidate::value)
-            .containsExactlyInAnyOrder("对方设备", "对方天线", "对方馈线", "0", "中文通联地点", "PM01");
+            .containsExactlyInAnyOrder("Contact radio", "Contact antenna", "Contact feed line", "0", "中文通联地点", "PM01");
         assertThat(result.warnings()).isEmpty();
     }
 
@@ -71,7 +71,7 @@ public class ReferenceServiceTest {
         assertThat(store.profile(original.profileId()).getSpec().candidates()).isEmpty();
         var proposal = store.models.values().iterator().next();
         var adopted = store.equipment.adopt(store.bob, proposal.getMetadata().getName(),
-            new ModelInput(null, proposal.getMetadata().getVersion(), RIG, "自制", "便携机", List.of(), null, "人工查验")).block();
+            new ModelInput(null, proposal.getMetadata().getVersion(), RIG, null, "Portable rig", List.of(), null, "人工查验")).block();
         store.references.complete(unknown).block();
         assertThat(store.profile(original.profileId()).getSpec().candidates()).isEmpty();
         var edited = store.references.prepare("old:edit:3", "BG4ABC", "bob", AT.plusSeconds(10),
@@ -86,7 +86,7 @@ public class ReferenceServiceTest {
         store.references.complete(fresh).block();
         assertThat(store.profile(original.profileId()).getSpec().candidates()).filteredOn(item -> item.field() == Field.RIG)
             .singleElement().satisfies(item -> {
-                assertThat(item.value()).isEqualTo("自制 便携机");
+                assertThat(item.value()).isEqualTo("Portable rig");
                 assertThat(item.createdAt()).isEqualTo(fresh.occurredAt());
             });
         assertThat(unknown.equipment().getFirst().modelId()).isNull();
@@ -173,7 +173,7 @@ public class ReferenceServiceTest {
 
     @Test
     void softDeletedModelsMatchedBeforeOrAfterPreparationNeverReviveOrBecomeUsage() {
-        var model = store.model(RIG, "正式电台");
+        var model = store.model(RIG, "Formal radio");
         var frozen = store.references.prepare("first:create", "BG4ABC", "alice", AT,
             List.of(new EquipmentInput(RIG, model.model(), true)), Map.of(), List.of()).block();
         var deleted = store.equipment.state(store.bob, model.id(), new ReferenceModels.State(model.version(), true)).block();
@@ -208,23 +208,23 @@ public class ReferenceServiceTest {
 
     @Test
     void usedSuggestionWinsByModelIdentityEvenWhenTheFormalModelWasRenamed() {
-        var model = store.model(RIG, "旧型号名");
+        var model = store.model(RIG, "Former model");
         var plan = store.references.prepare("qso:create", "BG4ABC", "alice", AT,
             List.of(new EquipmentInput(RIG, model.model(), true)), Map.of(), List.of()).block();
         var completed = store.references.complete(plan).block();
         var candidate = store.profile(completed.profileId()).getSpec().candidates().getFirst();
         store.equipment.edit(store.bob, model.id(), new ModelInput(null, model.version(), RIG, null,
-            "新型号名", List.of("旧型号名"), null, null)).block();
-        var other = store.model(RIG, "其它型号");
+            "New model", List.of("Former model"), null, null)).block();
+        var other = store.model(RIG, "Another model");
         var result = store.references.suggest(store.alice, "BG4ABC/P", null, Field.RIG, "", false).block();
         assertThat(result.subject()).isEqualTo("BG4ABC");
         assertThat(result.items()).containsExactly(
-            new ReferenceModels.Suggestion(model.id(), "新型号名", "USED"),
+            new ReferenceModels.Suggestion(model.id(), "New model", "USED"),
             new ReferenceModels.Suggestion(other.id(), other.model(), "MODEL"));
         assertThat(store.profile(completed.profileId()).getSpec().candidates().getFirst()).isEqualTo(candidate);
-        store.expectModelLookup(RIG, "新型号");
-        var selected = store.references.suggest(store.alice, "BG4ABC/P", null, Field.RIG, "新型号", false).block();
-        assertThat(selected.items()).containsExactly(new ReferenceModels.Suggestion(model.id(), "新型号名", "USED"));
+        store.expectModelLookup(RIG, "New mod");
+        var selected = store.references.suggest(store.alice, "BG4ABC/P", null, Field.RIG, "New mod", false).block();
+        assertThat(selected.items()).containsExactly(new ReferenceModels.Suggestion(model.id(), "New model", "USED"));
         var next = store.references.prepare("new:create", "BG4ABC", "alice", AT.plusSeconds(1),
             List.of(new EquipmentInput(RIG, selected.items().getFirst().value(), true)), Map.of(), List.of()).block();
         assertThat(next.equipment().getFirst().modelId()).isEqualTo(model.id());
@@ -233,9 +233,31 @@ public class ReferenceServiceTest {
 
     @Test
     void modelsOnlyLookupIgnoresAnIncompleteOrStaleCounterpartSubject() {
-        var model = store.model(RIG, "正式型号");
+        var model = store.model(RIG, "Formal model");
         var result = store.references.suggest(store.alice, "F/BG4ABC/P", "WRONG", Field.RIG, "", true).block();
         assertThat(result.items()).containsExactly(new ReferenceModels.Suggestion(model.id(), model.model(), "MODEL"));
+    }
+
+    @Test
+    void searchingChineseBrandAndModelReturnsABilingualLabelWithAnEnglishSelectionValue() {
+        var brand = new EquipmentBrand();
+        brand.setMetadata(com.bi1kbu.qsl.api.RequestIdentity.metadata(EquipmentBrand.id("Icom")));
+        brand.setSpec(new EquipmentBrand.Spec("Icom", "艾可慕"));
+        when(store.client.fetch(eq(EquipmentBrand.class), eq(brand.getMetadata().getName()))).thenReturn(Mono.just(brand));
+        when(store.client.listAll(eq(EquipmentBrand.class), any(ListOptions.class), any(Sort.class)))
+            .thenAnswer(call -> {
+                assertThat((ListOptions) call.getArgument(1)).isEqualTo(ListOptions.builder()
+                    .andQuery(contains("search", "艾可慕")).build());
+                return Flux.just(brand);
+            });
+        var model = store.equipment.create(store.alice, new ModelInput(UUID.randomUUID().toString(), null, RIG, "Icom", "IC-705",
+            List.of("705"), null, null, "便携型")).block();
+        store.expectModelLookup(RIG, "便携", java.util.Set.of("ICOM"));
+
+        var suggestions = store.references.suggest(store.alice, null, null, Field.RIG, "便携", true, "艾可慕").block();
+
+        assertThat(suggestions.items()).containsExactly(new ReferenceModels.Suggestion(model.id(), "Icom IC-705",
+            "MODEL", "Icom IC-705（艾可慕 便携型）"));
     }
 
     @Test
@@ -326,16 +348,26 @@ public class ReferenceServiceTest {
         }
 
         public void expectModelLookup(Category category, String query) {
+            expectModelLookup(category, query, null);
+        }
+
+        public void expectModelLookup(Category category, String query, java.util.Set<String> brands) {
             when(client.listBy(eq(EquipmentModel.class), any(ListOptions.class), any(PageRequest.class)))
                 .thenAnswer(call -> Mono.fromSupplier(() -> {
                     var expected = ListOptions.builder().andQuery(equal("review", "APPROVED"));
                     if (!query.isEmpty()) { expected.andQuery(contains("search", ReferenceText.key(query))); }
                     expected.andQuery(equal("deleted", "false")).andQuery(equal("category", category.name()));
+                    if (brands != null) {
+                        expected.andQuery(run.halo.app.extension.index.query.Queries.in("brand", brands));
+                    }
                     assertThat((ListOptions) call.getArgument(1)).isEqualTo(expected.build());
                     var result = models.values().stream().filter(model -> {
                         var s = model.getSpec();
+                        String search = s.name() + java.util.Objects.requireNonNullElse(s.chineseName(), "")
+                            + String.join("", s.aliases());
                         return s.review() == EquipmentModel.Review.APPROVED && !s.deleted() && s.category() == category
-                            && ReferenceText.key(s.name() + String.join("", s.aliases())).contains(ReferenceText.key(query));
+                            && (brands == null || brands.contains(EquipmentService.brandKey(s.brand())))
+                            && ReferenceText.key(search).contains(ReferenceText.key(query));
                     }).limit(20).map(Memory::copy).toList();
                     return new ListResult<>(1, 20, result.size(), result);
                 }));

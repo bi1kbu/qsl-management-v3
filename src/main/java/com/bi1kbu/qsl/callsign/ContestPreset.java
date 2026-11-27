@@ -3,6 +3,9 @@ package com.bi1kbu.qsl.callsign;
 import com.bi1kbu.qsl.adif.AdifDocument;
 import com.bi1kbu.qsl.adif.AdifMapper;
 import com.bi1kbu.qsl.api.InputText;
+import com.bi1kbu.qsl.api.IntegerInput;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -11,24 +14,57 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 /** The ordered, versioned form copied into an activity. It contains no executable rules. */
 public record ContestPreset(int version, List<Field> fields) {
     public static final Set<String> CORE_KEYS = Set.of("QSO_DATE", "TIME_ON", "STATION_CALLSIGN", "CALL", "MODE", "FREQ", "BAND");
+    private static final Set<String> LAYOUT_CORE_KEYS = Set.of("CALL", "QSO_DATE", "TIME_ON", "FREQ", "MODE");
     private static final int MAX_FIELDS = 48;
     private static final int MAX_VALUE_LENGTH = 500;
     private static final int MAX_OPTIONS = 40;
+    private static final long MAX_ROW = 9_007_199_254_740_991L;
+    private static final Set<String> FIELD_WIDTHS = Set.of("1", "1/2", "1/3", "1/4");
+    private static final ContestPreset STANDARD_FIELDS = new ContestPreset(1, List.of(
+        optionalField("我方通联地点", "MY_CITY", Type.TEXT),
+        optionalField("我方网格", "MY_GRIDSQUARE", Type.TEXT),
+        optionalField("对方通联地点", "QTH", Type.TEXT),
+        optionalField("对方网格", "GRIDSQUARE", Type.TEXT),
+        optionalField("发出的信号报告", "RST_SENT", Type.TEXT),
+        optionalField("收到的信号报告", "RST_RCVD", Type.TEXT),
+        optionalField("我方发射功率（W）", "TX_PWR", Type.NUMBER),
+        optionalField("对方发射功率（W）", "RX_PWR", Type.NUMBER),
+        optionalField("我方设备", "MY_RIG", Type.TEXT),
+        optionalField("对方设备", "RIG", Type.TEXT),
+        optionalField("我方天线", "MY_ANTENNA", Type.TEXT),
+        optionalField("对方天线", "ANTENNA", Type.TEXT),
+        optionalField("通联备注", "COMMENT", Type.TEXT)
+    ));
 
     public ContestPreset {
         if (fields != null) fields = java.util.Collections.unmodifiableList(new ArrayList<>(fields));
     }
 
-    public enum Type { TEXT, INTEGER, NUMBER, CHOICE, BOOLEAN }
+    public enum Type { TEXT, INTEGER, NUMBER, CHOICE, BOOLEAN, SYSTEM }
+
+    public static ContestPreset standardFields() { return STANDARD_FIELDS; }
+
+    private static Field optionalField(String name, String key, Type type) {
+        return new Field(name, key, type, false, null, null, null, null, List.of());
+    }
 
     public record Field(String name, String adifKey, Type type, boolean required, String defaultValue,
-                        Integer maxLength, String min, String max, List<String> options) {
+                        Integer maxLength, String min, String max, List<String> options,
+                        @JsonInclude(JsonInclude.Include.NON_NULL) @Schema(nullable = true)
+                        @JsonDeserialize(using = IntegerInput.class) Long row,
+                        @JsonInclude(JsonInclude.Include.NON_NULL) @Schema(nullable = true) String width) {
         public Field {
             if (options != null) options = java.util.Collections.unmodifiableList(new ArrayList<>(options));
+        }
+
+        public Field(String name, String adifKey, Type type, boolean required, String defaultValue,
+                     Integer maxLength, String min, String max, List<String> options) {
+            this(name, adifKey, type, required, defaultValue, maxLength, min, max, options, null, null);
         }
 
         public String adifType() {
@@ -37,11 +73,12 @@ public record ContestPreset(int version, List<Field> fields) {
                 case INTEGER, NUMBER -> "N";
                 case CHOICE -> "E";
                 case BOOLEAN -> "B";
+                case SYSTEM -> throw new IllegalStateException("System layout has no ADIF definition");
             };
         }
 
         public AdifDocument.Definition definition(int index) {
-            if (AdifMapper.isStandardField(adifKey)) return null;
+            if (type == Type.SYSTEM || AdifMapper.isStandardField(adifKey)) return null;
             String enumeration = type == Type.CHOICE ? "{" + String.join(",", options) + "}" : null;
             String range = min == null || max == null ? null : "{" + min + ":" + max + "}";
             return new AdifDocument.Definition(Integer.toString(index), adifKey, adifType(),
@@ -50,17 +87,29 @@ public record ContestPreset(int version, List<Field> fields) {
     }
 
     public static ContestPreset validated(ContestPreset input) {
-        if (input == null || input.version != 1 || input.fields == null || input.fields.size() > MAX_FIELDS) {
-            throw InputText.invalid("竞赛预设须使用版本 1，最多可配置 " + MAX_FIELDS + " 项字段");
+        if (input == null || input.version != 1 || input.fields == null
+            || input.fields.size() > MAX_FIELDS + LAYOUT_CORE_KEYS.size()) {
+            throw InputText.invalid("活动字段预设须使用版本 1，最多可配置 " + MAX_FIELDS + " 项字段");
         }
         var fields = new ArrayList<Field>();
         var keys = new HashSet<String>();
         for (Field raw : input.fields) {
-            if (raw == null) throw InputText.invalid("竞赛字段不能是空对象");
-            String name = InputText.required(raw.name, "竞赛字段名称", 60);
+            if (raw == null) throw InputText.invalid("预设字段不能是空对象");
+            String name = InputText.required(raw.name, "预设字段名称", 60);
             String key = key(raw.adifKey);
-            if (!keys.add(key)) throw InputText.invalid("竞赛字段变量名重复：" + key);
+            if (!keys.add(key)) throw InputText.invalid("预设字段变量名重复：" + key);
             if (raw.type == null) throw InputText.invalid("须指定字段类型：" + key);
+            validateLayout(raw, key);
+            if (raw.type == Type.SYSTEM) {
+                if (!LAYOUT_CORE_KEYS.contains(key) || !raw.required || raw.defaultValue != null
+                    || raw.maxLength != null || raw.min != null || raw.max != null
+                    || raw.options != null && !raw.options.isEmpty()) {
+                    throw InputText.invalid("系统固定字段只能设置录入布局：" + key);
+                }
+                fields.add(new Field(name, key, Type.SYSTEM, true, null, null, null, null, List.of(),
+                    raw.row, raw.width));
+                continue;
+            }
             Integer length = raw.maxLength;
             if (length != null && (length < 1 || length > MAX_VALUE_LENGTH || raw.type != Type.TEXT)) {
                 throw InputText.invalid("仅文本字段可设置 1–" + MAX_VALUE_LENGTH + " 字的长度限制：" + key);
@@ -72,36 +121,69 @@ public record ContestPreset(int version, List<Field> fields) {
             }
             List<String> options = choices(raw.options, key, raw.type);
             var rule = new Field(name, key, raw.type, raw.required, null, length, min, max, options);
-            String defaultValue = validateValue(rule, raw.defaultValue, false);
-            fields.add(new Field(name, key, raw.type, raw.required, defaultValue, length, min, max, options));
+            String defaultValue = validateValue(rule, raw.defaultValue, false, false);
+            fields.add(new Field(name, key, raw.type, raw.required, defaultValue, length, min, max,
+                options, raw.row, raw.width));
+        }
+        if (fields.stream().filter(field -> field.type != Type.SYSTEM).count() > MAX_FIELDS) {
+            throw InputText.invalid("最多可配置 " + MAX_FIELDS + " 项字段");
         }
         return new ContestPreset(1, fields);
     }
 
-    /** Defaults prefill the form. A submission records only the operator's actual values. */
-    public Map<String, String> validateValues(Map<String, String> supplied) {
+    public static ContestPreset validatedRegularPreset(ContestPreset input) {
+        var preset = validated(input);
+        for (Field field : preset.fields) {
+            if (CORE_KEYS.contains(field.adifKey) && field.type != Type.SYSTEM) {
+                throw InputText.invalid("系统基础字段不能作为常规活动扩展字段提交：" + field.adifKey);
+            }
+        }
+        return preset;
+    }
+
+    private static void validateLayout(Field field, String key) {
+        if (field.row != null && (field.row < -MAX_ROW || field.row > MAX_ROW)) {
+            throw InputText.invalid("行权重必须为可精确表示的整数：" + key);
+        }
+        if (field.width != null && !FIELD_WIDTHS.contains(field.width)) {
+            throw InputText.invalid("比例只能选择 1、1/2、1/3 或 1/4：" + key);
+        }
+        if (CORE_KEYS.contains(key) && !LAYOUT_CORE_KEYS.contains(key)
+            && (field.row != null || field.width != null)) {
+            throw InputText.invalid("此基础字段不参与录入布局设置：" + key);
+        }
+    }
+
+    /** Reads configured facts from explicit preset values or already validated native QSO fields. */
+    public Map<String, String> validateValues(Map<String, String> supplied, Map<String, String> typed) {
         var provided = new LinkedHashMap<String, String>();
         if (supplied != null) {
-            if (supplied.size() > fields.size()) throw InputText.invalid("竞赛通联提交了预设之外的字段");
+            if (supplied.size() > fields.size()) throw InputText.invalid("通联提交了活动预设之外的字段");
             supplied.forEach((name, value) -> {
                 String normalized = key(name);
-                if (provided.containsKey(normalized)) throw InputText.invalid("竞赛字段重复：" + normalized);
+                if (provided.containsKey(normalized)) throw InputText.invalid("预设字段重复：" + normalized);
                 provided.put(normalized, value);
             });
         }
         var result = new LinkedHashMap<String, String>();
         for (Field field : fields) {
-            String value = validateValue(field, provided.remove(field.adifKey), field.required);
+            if (field.type == Type.SYSTEM) continue;
+            String raw = provided.remove(field.adifKey);
+            boolean nativeValue = (raw == null || raw.isEmpty()) && AdifMapper.isMappedField(field.adifKey);
+            String value = validateValue(field, nativeValue ? typed.get(field.adifKey) : raw,
+                field.required, nativeValue);
             if (value != null) result.put(field.adifKey, value);
         }
-        if (!provided.isEmpty()) throw InputText.invalid("竞赛通联提交了预设之外的字段：" + provided.keySet());
+        if (!provided.isEmpty()) throw InputText.invalid("通联提交了活动预设之外的字段：" + provided.keySet());
         return java.util.Collections.unmodifiableMap(result);
     }
 
-    private static String validateValue(Field field, String raw, boolean required) {
-        String value = InputText.optional(raw, field.name, field.maxLength == null ? MAX_VALUE_LENGTH : field.maxLength);
+    private static String validateValue(Field field, String raw, boolean required, boolean nativeValue) {
+        // The full form has field-specific length limits. Explicit preset limits still apply to those values.
+        String value = nativeValue && field.maxLength == null ? raw
+            : InputText.optional(raw, field.name, field.maxLength == null ? MAX_VALUE_LENGTH : field.maxLength);
         if (value == null) {
-            if (required) throw InputText.invalid("请填写竞赛字段：" + field.name);
+            if (required) throw InputText.invalid("请填写预设字段：" + field.name);
             return null;
         }
         switch (field.type) {
@@ -109,7 +191,7 @@ public record ContestPreset(int version, List<Field> fields) {
                 BigDecimal number = number(value, field.adifKey, field.type);
                 if (field.min != null && number.compareTo(new BigDecimal(field.min)) < 0
                     || field.max != null && number.compareTo(new BigDecimal(field.max)) > 0) {
-                    throw InputText.invalid("竞赛字段超出数值范围：" + field.name);
+                    throw InputText.invalid("预设字段超出数值范围：" + field.name);
                 }
             }
             case CHOICE -> {
@@ -122,6 +204,7 @@ public record ContestPreset(int version, List<Field> fields) {
                 if (!value.equals("Y") && !value.equals("N")) throw InputText.invalid("请选择是或否：" + field.name);
             }
             case TEXT -> { }
+            case SYSTEM -> throw new IllegalStateException("System layout does not validate QSO facts");
         }
         var definition = field.definition(1);
         AdifMapper.validateEntryField(new AdifDocument.Field(field.adifKey, value,
@@ -147,7 +230,7 @@ public record ContestPreset(int version, List<Field> fields) {
 
     private static BigDecimal number(String value, String key, Type type) {
         if (value.length() > 40 || !value.matches(type == Type.INTEGER ? "-?[0-9]+" : "-?[0-9]+(\\.[0-9]+)?")) {
-            throw InputText.invalid("竞赛字段须为" + (type == Type.INTEGER ? "整数" : "十进制数") + "：" + key);
+            throw InputText.invalid("预设字段须为" + (type == Type.INTEGER ? "整数" : "十进制数") + "：" + key);
         }
         return new BigDecimal(value);
     }

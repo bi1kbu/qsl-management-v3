@@ -21,6 +21,12 @@ public record QsoFields(LocalDate qsoDate, String timeOn, String stationCallsign
         rxPwr = rxPwr == null ? null : rxPwr.stripTrailingZeros();
     }
 
+    QsoFields withStationCallsign(String station) {
+        return new QsoFields(qsoDate, timeOn, station, call, mode, band, freq, myCity, myGridsquare,
+            qth, address, gridsquare, callSubject, myRig, myAntenna, myFeedline, txPwr, rig, antenna,
+            feedline, rxPwr, details);
+    }
+
     /** Applies only at new entry and import boundaries, after frequency validation. */
     public QsoFields withDerivedBands() {
         String transmit = band == null ? AdifValues.uniqueBandForFrequency(freq) : band;

@@ -13,9 +13,24 @@ public final class ReferenceModels {
     public record State(@JsonDeserialize(using = IntegerInput.class) Long version, boolean deleted) { }
     public record ProposalState(@JsonDeserialize(using = IntegerInput.class) Long version, boolean ignored) { }
     public record Link(@JsonDeserialize(using = IntegerInput.class) Long version, String modelId) { }
+    public record BrandInput(@JsonDeserialize(using = IntegerInput.class) Long version, String name,
+                             String chineseName) { }
+    public record BrandView(String id, long version, String name, String chineseName, String label,
+                            boolean auditPending) {
+        static BrandView from(EquipmentBrand value) {
+            var spec = value.getSpec();
+            return new BrandView(value.getMetadata().getName(), value.getMetadata().getVersion(),
+                spec.name(), spec.chineseName(), spec.label(), value.getPendingAudit() != null);
+        }
+    }
     public record ModelInput(String requestId, @JsonDeserialize(using = IntegerInput.class) Long version,
                              EquipmentModel.Category category, String brand, String model,
-                             List<String> aliases, String ratedPower, String source) { }
+                             List<String> aliases, String ratedPower, String source, String chineseName) {
+        public ModelInput(String requestId, Long version, EquipmentModel.Category category, String brand,
+                          String model, List<String> aliases, String ratedPower, String source) {
+            this(requestId, version, category, brand, model, aliases, ratedPower, source, null);
+        }
+    }
     public record ProfileInput(String requestId, @JsonDeserialize(using = IntegerInput.class) Long version,
                                String subject, String note, String email) { }
     public record CandidateInput(@JsonDeserialize(using = IntegerInput.class) Long version,
@@ -30,12 +45,14 @@ public final class ReferenceModels {
     public record EquipmentView(String id, long version, EquipmentModel.Category category,
                                  String brand, String model, List<String> aliases, String ratedPower,
                                  String source, boolean deleted, String createdBy, Instant createdAt,
-                                 String updatedBy, Instant updatedAt, boolean auditPending) {
-        public static EquipmentView from(EquipmentModel value) {
+                                 String updatedBy, Instant updatedAt, boolean auditPending,
+                                 String chineseName, String displayName) {
+        public static EquipmentView from(EquipmentModel value, String chineseBrand) {
             var s = value.getSpec();
             return new EquipmentView(value.getMetadata().getName(), value.getMetadata().getVersion(),
                 s.category(), s.brand(), s.model(), s.aliases(), s.ratedPower(), s.source(), s.deleted(),
-                s.createdBy(), s.createdAt(), s.updatedBy(), s.updatedAt(), value.getPendingAudit() != null);
+                s.createdBy(), s.createdAt(), s.updatedBy(), s.updatedAt(), value.getPendingAudit() != null,
+                s.chineseName(), s.displayName(chineseBrand));
         }
     }
 
@@ -70,7 +87,9 @@ public final class ReferenceModels {
 
     public record EquipmentInput(EquipmentModel.Category category, String value, boolean counterpart) { }
     public record Completion(String profileId, List<String> warnings) { }
-    public record Suggestion(String id, String value, String source) { }
+    public record Suggestion(String id, String value, String source, String label) {
+        public Suggestion(String id, String value, String source) { this(id, value, source, value); }
+    }
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record Suggestions(String subject, boolean requiresSubject, List<Suggestion> items) { }
 }

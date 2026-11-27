@@ -71,6 +71,8 @@ class ActivityServiceTest {
         var view = service.get(actor, "a", "default-a").block();
         assertThat(view.defaultActivity()).isTrue();
         assertThat(view.mode()).isEqualTo(Activity.Mode.REGULAR);
+        assertThat(view.regularPreset()).isEqualTo(ContestPreset.standardFields());
+        assertThat(view.regularPreset().fields()).noneMatch(ContestPreset.Field::required);
         assertThat(view.template()).isEqualTo(Activity.Template.empty());
         assertThat(view.startsAt()).isNull();
         assertThat(view.deleted()).isFalse();
@@ -93,6 +95,7 @@ class ActivityServiceTest {
         var created = service.create(actor, "a", request).block();
         assertThat(created.mode()).isEqualTo(Activity.Mode.CONTEST);
         assertThat(created.contestPreset()).isEqualTo(preset);
+        assertThat(created.regularPreset()).isNull();
         assertThat(service.create(actor, "a", request).block().id()).isEqualTo(created.id());
 
         var changed = new ActivityModels.Input(null, created.version(), "竞赛", null, null, null, null,
@@ -105,6 +108,78 @@ class ActivityServiceTest {
         assertThat(updated.contestPreset()).isEqualTo(preset);
         assertThat(service.state(actor, "a", updated.id(), new ActivityModels.State(updated.version(), true)).block()
             .contestPreset()).isEqualTo(preset);
+    }
+
+    @Test
+    void regularPresetAllowsRemovingEveryOptionalFieldAndPreservesTheResultOnLegacyEdits() {
+        var callLayout = new ContestPreset.Field("对方完整呼号", "CALL", ContestPreset.Type.SYSTEM,
+            true, null, null, null, null, List.of(), 7L, "1/2");
+        var custom = ContestPreset.validatedRegularPreset(new ContestPreset(1, List.of(callLayout, new ContestPreset.Field(
+            "收信机型号", "RECEIVER", ContestPreset.Type.TEXT, false, "RX1", null, null, null, List.of(),
+            7L, "1/3"))));
+        var empty = new ContestPreset(1, List.of());
+        var create = new ActivityModels.Input(UUID.randomUUID().toString(), null, "常规活动", null, null, null, null,
+            null, null, null, Activity.Mode.REGULAR, null, null, custom);
+        var operator = new Actor("bob", false, false, true);
+        var allowed = callsigns.requireOperation(actor, "a", PermissionNode.P02);
+        when(callsigns.requireOperation(operator, "a", PermissionNode.P02)).thenReturn(allowed);
+        assertStatus(403, () -> service.create(operator, "a", create).block());
+        var created = service.create(actor, "a", create).block();
+        assertThat(created.regularPreset()).isEqualTo(custom);
+        assertThat(service.create(actor, "a", create).block().id()).isEqualTo(created.id());
+
+        var differentCreate = new ActivityModels.Input(create.requestId(), null, create.name(), null, null, null, null,
+            null, null, null, Activity.Mode.REGULAR, null, null, empty);
+        assertStatus(409, () -> service.create(actor, "a", differentCreate).block());
+        var clear = new ActivityModels.Input(null, created.version(), create.name(), null, null, null, null,
+            null, null, null, Activity.Mode.REGULAR, null, null, empty);
+        assertStatus(403, () -> service.edit(operator, "a", created.id(), clear).block());
+        var cleared = service.edit(actor, "a", created.id(), clear).block();
+        assertThat(cleared.regularPreset().fields()).isEmpty();
+        var legacyEdit = new ActivityModels.Input(null, cleared.version(), "更正名称", null, null, null, null, null);
+        var updated = service.edit(operator, "a", created.id(), legacyEdit).block();
+        assertThat(updated.regularPreset().fields()).isEmpty();
+        assertThat(service.state(actor, "a", created.id(), new ActivityModels.State(updated.version(), true))
+            .block().regularPreset().fields()).isEmpty();
+    }
+
+    @Test
+    void invalidWidthAndInexactRowCannotBecomeActivityDefaults() {
+        var invalidWidth = new ContestPreset.Field("通联地点", "QTH", ContestPreset.Type.TEXT,
+            false, null, null, null, null, List.of(), 1L, "1/5");
+        var inexactRow = new ContestPreset.Field("通联地点", "QTH", ContestPreset.Type.TEXT,
+            false, null, null, null, null, List.of(), 9_007_199_254_740_992L, "1/2");
+        var withDefault = new ContestPreset.Field("频率", "FREQ", ContestPreset.Type.SYSTEM,
+            true, "14.250", null, null, null, List.of(), 1L, "1");
+        var nonSystem = new ContestPreset.Field("通联地点", "QTH", ContestPreset.Type.SYSTEM,
+            true, null, null, null, null, List.of(), 1L, "1");
+        for (var invalid : List.of(invalidWidth, inexactRow, withDefault, nonSystem)) {
+            assertStatus(400, () -> ContestPreset.validated(new ContestPreset(1, List.of(invalid))));
+        }
+    }
+
+    @Test
+    void fixedLayoutDoesNotAddAnotherInputRuleOrAdifDefinition() {
+        var frequency = new ContestPreset.Field("频率", "FREQ", ContestPreset.Type.SYSTEM,
+            true, null, null, null, null, List.of(), 0L, "1/4");
+        var preset = ContestPreset.validated(new ContestPreset(1, List.of(frequency)));
+        assertThat(preset.fields()).containsExactly(frequency);
+        assertThat(preset.validateValues(Map.of(), Map.of())).isEmpty();
+        assertThat(frequency.definition(1)).isNull();
+        assertStatus(400, () -> preset.validateValues(Map.of("FREQ", "14.250"), Map.of()));
+    }
+
+    @Test
+    void regularPresetRejectsFixedFieldsAndCannotBeWrittenToContestActivities() {
+        var fixed = new ContestPreset(1, List.of(new ContestPreset.Field(
+            "默认波段", "BAND", ContestPreset.Type.TEXT, false, null, null, null, null, List.of())));
+        var forbiddenField = new ActivityModels.Input(UUID.randomUUID().toString(), null, "常规活动", null, null, null,
+            null, null, null, null, Activity.Mode.REGULAR, null, null, fixed);
+        assertStatus(400, () -> service.create(actor, "a", forbiddenField).block());
+        var empty = new ContestPreset(1, List.of());
+        var forbiddenMode = new ActivityModels.Input(UUID.randomUUID().toString(), null, "竞赛活动", null, null, null,
+            null, null, null, null, Activity.Mode.CONTEST, null, empty, empty);
+        assertStatus(400, () -> service.create(actor, "a", forbiddenMode).block());
     }
 
     @Test

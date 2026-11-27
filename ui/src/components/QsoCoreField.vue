@@ -1,0 +1,139 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { ContestPresetField } from '../activity-api'
+import type { QsoInput } from '../api'
+import { contestCoreInput } from '../activity-form-defaults'
+import { contestInputHint, contestOptions } from '../contest-entry-fields'
+import type { SystemPresetKey } from '../contest-preset-form'
+import ClockTimePicker from './ClockTimePicker.vue'
+
+const form = defineModel<QsoInput>({ required: true })
+const props = defineProps<{
+  fieldKey: SystemPresetKey
+  rule?: ContestPresetField
+  allowIncomplete: boolean
+  disabled: boolean
+  newEntry?: boolean
+  readonlyCall?: boolean
+}>()
+const contestDateOptions = computed(() =>
+  contestOptions(props.rule, form.value.qsoDate.replace(/-/g, '')),
+)
+const contestTimeOptions = computed(() =>
+  contestOptions(props.rule, form.value.timeOn.replace(/:/g, '')),
+)
+
+function contestFieldProps(current: string, required = false) {
+  const field = props.rule
+  if (!field) return {}
+  const options = contestOptions(field, current)
+  const help = contestInputHint(field)
+  const requiredHere = required || field.required
+  return {
+    label: `${field.name}${requiredHere ? ' *' : ''}`,
+    required: requiredHere,
+    ...(options ? { type: 'select', options } : {}),
+    ...(field.maxLength == null ? {} : { maxlength: field.maxLength }),
+    ...(help ? { help } : {}),
+  }
+}
+
+function utcLabel(label: string) {
+  return `${props.rule?.name ?? label}（UTC）${props.allowIncomplete ? '' : '*'}`
+}
+
+function chooseUtc(key: 'QSO_DATE' | 'TIME_ON', value: unknown) {
+  const display = contestCoreInput(key, typeof value === 'string' ? value : '')
+  if (key === 'QSO_DATE') form.value.qsoDate = display
+  else form.value.timeOn = display
+}
+</script>
+
+<template>
+  <template v-if="fieldKey === 'CALL'">
+    <FormKit
+      outer-class="!qsl-py-0"
+      v-model="form.call"
+      :readonly="readonlyCall"
+      type="text"
+      :label="`对方完整呼号${allowIncomplete ? '' : ' *'}`"
+      :required="!allowIncomplete"
+      maxlength="64"
+      :delay="0"
+      placeholder="例如 BA1ABC/P"
+      v-bind="contestFieldProps(form.call, !allowIncomplete)"
+    />
+  </template>
+  <template v-else-if="fieldKey === 'QSO_DATE'">
+    <FormKit
+      v-if="contestDateOptions"
+      outer-class="!qsl-py-0"
+      :model-value="form.qsoDate.replace(/-/g, '')"
+      type="select"
+      :label="utcLabel('通联日期')"
+      :options="contestDateOptions"
+      :required="!allowIncomplete"
+      :delay="0"
+      @update:model-value="chooseUtc('QSO_DATE', $event)"
+    />
+    <FormKit
+      v-else
+      outer-class="!qsl-py-0"
+      v-model="form.qsoDate"
+      type="date"
+      :label="utcLabel('通联日期')"
+      :required="!allowIncomplete"
+      :delay="0"
+      :help="contestInputHint(rule) || '录入始终使用 UTC；页面时间显示开关只影响已保存时间的展示。'"
+    />
+  </template>
+  <template v-else-if="fieldKey === 'TIME_ON'">
+    <FormKit
+      v-if="contestTimeOptions"
+      outer-class="!qsl-py-0"
+      :model-value="form.timeOn.replace(/:/g, '')"
+      type="select"
+      :label="utcLabel('开始时间')"
+      :options="contestTimeOptions"
+      :required="!allowIncomplete"
+      :delay="0"
+      @update:model-value="chooseUtc('TIME_ON', $event)"
+    />
+    <ClockTimePicker
+      v-else
+      v-model="form.timeOn"
+      :label="utcLabel('开始时间')"
+      :help="contestInputHint(rule)"
+      :required="!allowIncomplete"
+      :disabled="disabled"
+    />
+  </template>
+  <template v-else-if="fieldKey === 'MODE'">
+    <FormKit
+      outer-class="!qsl-py-0"
+      v-model="form.mode"
+      type="text"
+      :label="`模式${allowIncomplete ? '' : ' *'}`"
+      :required="!allowIncomplete"
+      maxlength="32"
+      :delay="0"
+      placeholder="例如 SSB、CW、FT8"
+      :help="allowIncomplete ? '已有历史模式可保留；新填或更改请使用正式 MODE 值。' : undefined"
+      v-bind="contestFieldProps(form.mode, !allowIncomplete)"
+    />
+  </template>
+  <template v-else-if="fieldKey === 'FREQ'">
+    <FormKit
+      outer-class="!qsl-py-0"
+      v-model="form.freq"
+      type="text"
+      :label="newEntry ? '频率（MHz） *' : '频率（MHz）'"
+      :required="newEntry && !allowIncomplete"
+      inputmode="decimal"
+      :delay="0"
+      placeholder="例如 14.250"
+      help="输入 MHz 频率，匹配唯一波段时自动填入。"
+      v-bind="contestFieldProps(form.freq, newEntry && !allowIncomplete)"
+    />
+  </template>
+</template>

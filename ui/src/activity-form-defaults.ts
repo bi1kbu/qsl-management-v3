@@ -9,12 +9,7 @@ const fields = [
   { field: 'myCity', key: 'cities', adifKey: 'MY_CITY', label: '我方通联地点' },
   { field: 'myGridsquare', key: 'gridsquares', adifKey: 'MY_GRIDSQUARE', label: '我方网格' },
 ] as const
-export const regularActivityDefaultFields = [
-  { field: 'call', adifKey: 'CALL', label: '对方完整呼号', example: undefined },
-  { field: 'freq', adifKey: 'FREQ', label: '频率（MHz）', example: undefined },
-  { field: 'band', adifKey: 'BAND', label: '波段', example: '如 20m' },
-  { field: 'mode', adifKey: 'MODE', label: '模式', example: '如 SSB' },
-] as const
+const regularDefaultFields = [{ field: 'mode', adifKey: 'MODE', label: '模式' }] as const
 export const contestCoreFields = {
   QSO_DATE: 'qsoDate',
   TIME_ON: 'timeOn',
@@ -28,6 +23,10 @@ export type ContestCoreKey = keyof typeof contestCoreFields
 
 export function isContestCoreField(key: string): key is ContestCoreKey {
   return Object.prototype.hasOwnProperty.call(contestCoreFields, key)
+}
+
+export function isCallOrFrequency(key: string) {
+  return key === 'CALL' || key === 'FREQ'
 }
 
 function stationCallsign(callsign: string, suffix: string | null) {
@@ -70,7 +69,7 @@ export function activityDefaultChanges(
       value: stationCallsign(callsign, activity.callsignSuffix),
     },
     ...fields.map(({ field, key, label }) => ({ field, label, value: activity.defaults[key] })),
-    ...regularActivityDefaultFields.map(({ field, label }) => ({
+    ...regularDefaultFields.map(({ field, label }) => ({
       field,
       label,
       value: activity.regularDefaults?.[field],
@@ -114,8 +113,14 @@ export function contestDefaultChanges(
         ordinaryStation,
     },
   ]
-  for (const { adifKey, name, defaultValue } of presetFields) {
-    if (adifKey === 'STATION_CALLSIGN') continue
+  for (const { adifKey, name, defaultValue, type } of presetFields) {
+    if (
+      type === 'SYSTEM' ||
+      adifKey === 'STATION_CALLSIGN' ||
+      adifKey === 'BAND' ||
+      isCallOrFrequency(adifKey)
+    )
+      continue
     if (isContestCoreField(adifKey)) {
       const field = contestCoreFields[adifKey]
       changes.push({
@@ -136,4 +141,37 @@ export function contestDefaultChanges(
     }
   }
   return partitionDefaults(changes)
+}
+
+/** Apply a configured default in preference to an earlier regular activity default. */
+export function regularPresetDefaultChanges(
+  form: QsoInput,
+  details: Record<string, string>,
+  callsign: string,
+  activity: Pick<Activity, 'callsignSuffix' | 'defaults' | 'regularDefaults'>,
+  presetFields: readonly ContestPresetField[],
+) {
+  const ordinary = activityDefaultChanges(form, callsign, activity)
+  const configured = contestDefaultChanges(form, details, callsign, activity, presetFields)
+  const configuredKeys = new Set(
+    presetFields.filter(({ defaultValue }) => defaultValue?.trim()).map(({ adifKey }) => adifKey),
+  )
+  const hasConfiguredDefault = (change: ActivityDefaultChange) =>
+    [...fields, ...regularDefaultFields].some(
+      ({ field, adifKey }) => field === change.field && configuredKeys.has(adifKey),
+    )
+  const additional = (change: EntryDefaultChange) =>
+    'contestDetail' in change
+      ? configuredKeys.has(change.field)
+      : change.field !== 'stationCallsign'
+  return {
+    empty: [
+      ...ordinary.empty.filter((item) => !hasConfiguredDefault(item)),
+      ...configured.empty.filter(additional),
+    ],
+    conflicts: [
+      ...ordinary.conflicts.filter((item) => !hasConfiguredDefault(item)),
+      ...configured.conflicts.filter(additional),
+    ],
+  }
 }

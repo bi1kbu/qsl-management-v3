@@ -29,7 +29,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -53,6 +52,7 @@ class EquipmentServiceTest {
     private final EquipmentService service = new EquipmentService(client, operations, audit, access);
     private final Actor alice = new Actor("alice", false, false, true);
     private final Actor bob = new Actor("bob", false, false, true);
+    private final Actor admin = new Actor("admin", true, true, true);
     private final Map<String, EquipmentModel> records = new LinkedHashMap<>();
     private final Map<String, AuditEvent> events = new LinkedHashMap<>();
 
@@ -61,6 +61,11 @@ class EquipmentServiceTest {
         operations.indexesReady();
         when(access.actorFor("alice")).thenReturn(Mono.just(alice));
         when(access.actorFor("bob")).thenReturn(Mono.just(bob));
+        when(access.requireSuperuser(admin)).thenReturn(Mono.just(admin));
+        var icom = new EquipmentBrand();
+        icom.setMetadata(com.bi1kbu.qsl.api.RequestIdentity.metadata(EquipmentBrand.id("Icom")));
+        icom.setSpec(new EquipmentBrand.Spec("Icom", "艾可慕"));
+        when(client.fetch(eq(EquipmentBrand.class), eq(icom.getMetadata().getName()))).thenReturn(Mono.just(icom));
         when(client.fetch(eq(EquipmentModel.class), anyString())).thenAnswer(call ->
             Mono.fromSupplier(() -> copy(records.get(call.getArgument(1)))));
         when(client.create(any(EquipmentModel.class))).thenAnswer(call ->
@@ -71,15 +76,68 @@ class EquipmentServiceTest {
                 var query = ((ListOptions) call.getArgument(1)).getFieldSelector().query();
                 return Flux.fromStream(records.values().stream().filter(value -> {
                     var s = value.getSpec();
-                    var keys = s.review() != APPROVED ? Stream.<String>empty() : Stream.concat(
-                        Stream.of(s.name()), s.aliases().stream())
-                        .map(name -> s.category() + ":" + ReferenceText.key(name));
+                    var keys = EquipmentService.matchKeys(value).stream();
                     return keys.anyMatch(key -> query.equals(equal("matchKeys", key)))
                         || s.originalName() != null && query.equals(equal("proposalKey",
                             s.category() + ":" + ReferenceText.key(s.originalName())));
                 }).map(EquipmentServiceTest::copy));
             }));
         successfulAudit();
+    }
+
+    @Test
+    void aRegisteredBrandIsSharedAndChineseDisplayDoesNotChangeTheEnglishValue() {
+        var unknownBrand = input(RIG, "Yaesu", "FT-991A", List.of());
+        when(client.fetch(eq(EquipmentBrand.class), eq(EquipmentBrand.id("Yaesu")))).thenReturn(Mono.empty());
+        assertStatus(400, () -> service.create(alice, unknownBrand).block());
+        assertStatus(400, () -> service.create(alice, input(RIG, null, "便携机", List.of())).block());
+
+        var first = service.create(alice, new ModelInput(UUID.randomUUID().toString(), null, RIG, "Icom", "IC-705",
+            List.of("705"), null, null, "便携型")).block();
+        var second = service.create(alice, new ModelInput(UUID.randomUUID().toString(), null, RIG, "Icom", "IC-7300",
+            List.of(), null, null)).block();
+        assertThat(first.displayName()).isEqualTo("Icom IC-705（艾可慕 便携型）");
+        assertThat(second.displayName()).isEqualTo("Icom IC-7300（艾可慕 IC-7300）");
+        assertThat(service.find(RIG, "705").block().getSpec().name()).isEqualTo("Icom IC-705");
+
+        var retired = service.state(alice, first.id(), new ReferenceModels.State(first.version(), true)).block();
+        assertThat(retired.chineseName()).isEqualTo("便携型");
+    }
+
+    @Test
+    void catalogImportKeepsExistingModelsAndDoesNotReviveDeletedModelsOnReplay() {
+        var yaesu = new EquipmentBrand();
+        yaesu.setMetadata(com.bi1kbu.qsl.api.RequestIdentity.metadata(EquipmentBrand.id("YAESU")));
+        yaesu.setSpec(new EquipmentBrand.Spec("YAESU", "自定义品牌显示"));
+        when(client.fetch(eq(EquipmentBrand.class), eq(yaesu.getMetadata().getName()))).thenReturn(Mono.just(yaesu));
+        var custom = service.create(alice, input(RIG, "YAESU", "FT-410", List.of("My FT-410"))).block();
+
+        byte[] file = EquipmentCatalogFile.write(List.of(new EquipmentCatalogFile.Brand("Yaesu", "八重洲")), List.of(
+            new EquipmentCatalogFile.Model(RIG, "Yaesu", "FT-410", null, List.of(), null, null),
+            new EquipmentCatalogFile.Model(RIG, "Yaesu", "FT-450D", "短波机", List.of("450D"), null, "参考目录")));
+        var first = service.importCatalog(admin, file).block();
+
+        assertThat(first).isEqualTo(new EquipmentCatalogFile.ImportResult(0, 1, 1, 1));
+        assertThat(service.find(RIG, "Yaesu FT-410").block().getMetadata().getName()).isEqualTo(custom.id());
+        var model = service.find(RIG, "YAESU FT-450D").block();
+        assertThat(model.getSpec().brand()).isEqualTo("YAESU");
+        assertThat(model.getSpec().source()).isEqualTo("参考目录");
+        assertThat(model.getSpec().chineseName()).isEqualTo("短波机");
+        service.state(alice, model.getMetadata().getName(),
+            new ReferenceModels.State(model.getMetadata().getVersion(), true)).block();
+
+        var replay = service.importCatalog(admin, file).block();
+        assertThat(replay).isEqualTo(new EquipmentCatalogFile.ImportResult(0, 1, 0, 2));
+        assertThat(service.find(RIG, "YAESU FT-450D").block().getSpec().deleted()).isTrue();
+    }
+
+    @Test
+    void catalogValidatesLaterRowsBeforeSavingEarlierOnes() {
+        byte[] file = EquipmentCatalogFile.write(List.of(), List.of(
+            new EquipmentCatalogFile.Model(ANTENNA, null, "Wire", null, List.of(), null, null),
+            new EquipmentCatalogFile.Model(RIG, "undeclared", "Test", null, List.of(), null, null)));
+        assertStatus(400, () -> service.importCatalog(admin, file).block());
+        assertThat(records).isEmpty();
     }
 
     @Test
@@ -138,7 +196,7 @@ class EquipmentServiceTest {
         var frozen = unknown("小型 自制电台");
         var pending = service.propose(frozen, frozen.equipment().getFirst()).block();
         var adopted = service.adopt(bob, pending.getMetadata().getName(),
-            new ModelInput(null, pending.getMetadata().getVersion(), RIG, "自制", "便携机",
+            new ModelInput(null, pending.getMetadata().getVersion(), RIG, null, "Portable rig",
                 List.of(), "5.000", "人工查验")).block();
         assertThat(adopted.id()).isEqualTo(pending.getMetadata().getName());
         assertThat(adopted.aliases()).containsExactly("小型 自制电台");
@@ -168,7 +226,7 @@ class EquipmentServiceTest {
         var aliases = java.util.stream.IntStream.range(0, 50).mapToObj(i -> "alias" + i).toList();
         assertStatus(400, () -> service.adopt(alice, pending.getMetadata().getName(),
             new ModelInput(null, pending.getMetadata().getVersion(), RIG, null,
-                "正式型号", aliases, null, null)).block());
+                "Formal model", aliases, null, null)).block());
         assertThat(records.get(pending.getMetadata().getName()).getSpec().review()).isEqualTo(PENDING);
     }
 
@@ -196,9 +254,9 @@ class EquipmentServiceTest {
         var pending = service.propose(contribution, contribution.equipment().getFirst()).block();
         service.link(bob, pending.getMetadata().getName(),
             new ReferenceModels.Link(pending.getMetadata().getVersion(), formal.id())).block();
-        assertStatus(409, () -> service.create(bob, input(RIG, null, "我的 705", List.of())).block());
-        assertStatus(409, () -> service.create(bob, input(RIG, null, "另一型号", List.of("我的705"))).block());
-        var other = service.create(bob, input(RIG, null, "其他正式型号", List.of())).block();
+        assertStatus(409, () -> service.create(bob, input(RIG, null, "Third model", List.of("我的 705"))).block());
+        assertStatus(409, () -> service.create(bob, input(RIG, null, "Another model", List.of("我的705"))).block());
+        var other = service.create(bob, input(RIG, null, "Other formal model", List.of())).block();
         assertStatus(409, () -> service.edit(bob, other.id(), new ModelInput(null, other.version(), RIG,
             null, other.model(), List.of("我的705"), null, null)).block());
         var withAlias = service.edit(alice, formal.id(), new ModelInput(null, formal.version(), RIG,
@@ -206,7 +264,7 @@ class EquipmentServiceTest {
         assertThat(withAlias.aliases()).containsExactly("我的705");
         var deleted = service.state(alice, formal.id(), new ReferenceModels.State(withAlias.version(), true)).block();
         assertThat(service.find(RIG, "我的705").block().getSpec().deleted()).isTrue();
-        assertStatus(409, () -> service.create(bob, input(RIG, null, "我的705", List.of())).block());
+        assertStatus(409, () -> service.create(bob, input(RIG, null, "Third model", List.of("我的705"))).block());
         assertThat(service.get(alice, formal.id()).block()).isEqualTo(deleted);
     }
 
@@ -215,7 +273,7 @@ class EquipmentServiceTest {
         var contribution = unknown("705");
         var pending = service.propose(contribution, contribution.equipment().getFirst()).block();
         var current = service.create(alice, input(RIG, null, "705", List.of())).block();
-        var other = service.create(alice, input(RIG, null, "其他型号", List.of())).block();
+        var other = service.create(alice, input(RIG, null, "Other model", List.of())).block();
         assertStatus(409, () -> service.link(bob, pending.getMetadata().getName(),
             new ReferenceModels.Link(pending.getMetadata().getVersion(), other.id())).block());
         assertThat(records.get(pending.getMetadata().getName()).getSpec().review()).isEqualTo(PENDING);
@@ -227,8 +285,8 @@ class EquipmentServiceTest {
 
     @Test
     void linkingRejectsWrongCategoryAndDeletedTargets() {
-        var antenna = service.create(alice, input(ANTENNA, null, "天线甲", List.of())).block();
-        var rig = service.create(alice, input(RIG, null, "电台甲", List.of())).block();
+        var antenna = service.create(alice, input(ANTENNA, null, "Antenna A", List.of())).block();
+        var rig = service.create(alice, input(RIG, null, "Radio A", List.of())).block();
         var deleted = service.state(alice, rig.id(), new ReferenceModels.State(rig.version(), true)).block();
         var frozen = unknown("未知电台");
         var pending = service.propose(frozen, frozen.equipment().getFirst()).block();
@@ -249,7 +307,7 @@ class EquipmentServiceTest {
         assertThat(again.getSpec().review()).isEqualTo(IGNORED);
         assertThat(again.getMetadata().getVersion()).isEqualTo(ignored.version());
         assertStatus(409, () -> service.adopt(alice, ignored.id(),
-            new ModelInput(null, ignored.version(), RIG, null, "型号甲", List.of(), null, null)).block());
+            new ModelInput(null, ignored.version(), RIG, null, "Model A", List.of(), null, null)).block());
         var restored = service.proposalState(bob, ignored.id(),
             new ReferenceModels.ProposalState(ignored.version(), false)).block();
         assertThat(restored.status()).isEqualTo(PENDING);
@@ -260,14 +318,14 @@ class EquipmentServiceTest {
 
     @Test
     void anyCurrentOperatorCanEditButAStaleActorCannotBypassRoleRevocation() {
-        var created = service.create(alice, input(RIG, null, "型号甲", List.of())).block();
+        var created = service.create(alice, input(RIG, null, "Model A", List.of())).block();
         var edited = service.edit(bob, created.id(),
-            new ModelInput(null, created.version(), RIG, null, "型号乙", List.of(), null, null)).block();
+            new ModelInput(null, created.version(), RIG, null, "Model B", List.of(), null, null)).block();
         assertThat(edited.createdBy()).isEqualTo("alice");
         assertThat(edited.updatedBy()).isEqualTo("bob");
         when(access.actorFor("alice")).thenReturn(Mono.just(new Actor("alice", false, false, false)));
         assertStatus(403, () -> service.get(alice, created.id()).block());
-        assertStatus(403, () -> service.list(alice, null, null, false, 1, 20).block());
+        assertStatus(403, () -> service.list(alice, null, null, false, 1, 20, null).block());
         assertStatus(403, () -> service.create(alice, input(RIG, null, "其他", List.of())).block());
         assertStatus(403, () -> service.state(alice, created.id(), new ReferenceModels.State(edited.version(), true)).block());
     }
@@ -275,7 +333,7 @@ class EquipmentServiceTest {
     @ParameterizedTest
     @ValueSource(longs = {-1L, 0L, 99L})
     void staleOrInvalidVersionsCannotChangeSharedData(long supplied) {
-        var created = service.create(alice, input(RIG, null, "型号甲", List.of())).block();
+        var created = service.create(alice, input(RIG, null, "Model A", List.of())).block();
         assertStatus(supplied < 0 ? 400 : 409, () -> service.state(alice, created.id(),
             new ReferenceModels.State(supplied, true)).block());
         assertThat(records.get(created.id()).getSpec().deleted()).isFalse();
@@ -283,28 +341,28 @@ class EquipmentServiceTest {
 
     @Test
     void nullVersionAndCategoryChangesAreRejected() {
-        var created = service.create(alice, input(RIG, null, "型号甲", List.of())).block();
+        var created = service.create(alice, input(RIG, null, "Model A", List.of())).block();
         assertStatus(400, () -> service.state(alice, created.id(), new ReferenceModels.State(null, true)).block());
         assertStatus(400, () -> service.edit(alice, created.id(),
-            new ModelInput(null, created.version(), ANTENNA, null, "型号甲", List.of(), null, null)).block());
+            new ModelInput(null, created.version(), ANTENNA, null, "Model A", List.of(), null, null)).block());
     }
 
     @Test
     void createReplayReturnsCurrentEditedValueAndRejectsDifferentOriginalContents() {
-        var request = input(RIG, null, "型号甲", List.of());
+        var request = input(RIG, null, "Model A", List.of());
         var original = service.create(alice, request).block();
         var changed = service.edit(bob, original.id(), new ModelInput(null, original.version(), RIG,
-            null, "型号乙", List.of(), null, null)).block();
+            null, "Model B", List.of(), null, null)).block();
         assertThat(service.create(alice, request).block()).isEqualTo(changed);
         assertStatus(409, () -> service.create(alice, new ModelInput(request.requestId(), null, RIG,
-            null, "型号乙", List.of(), null, null)).block());
+            null, "Model B", List.of(), null, null)).block());
         assertThat(events).hasSize(2);
     }
 
     @Test
     void failedAuditLeavesDurablePendingStateBlocksEditingAndCanBeExplicitlyRecovered() {
         when(writer.append(any(AuditEvent.class))).thenReturn(Mono.error(new IllegalStateException("audit unavailable")));
-        var request = input(RIG, null, "型号甲", List.of());
+        var request = input(RIG, null, "Model A", List.of());
         assertStatus(503, () -> service.create(alice, request).block());
         var saved = records.values().iterator().next();
         assertThat(saved.getPendingAudit()).isNotNull();
@@ -322,7 +380,7 @@ class EquipmentServiceTest {
     @Test
     void failedAuditAcknowledgementKeepsPendingEventUntilIndexRecoveryAndRetry() {
         when(client.update(any(EquipmentModel.class))).thenReturn(Mono.error(new IllegalStateException("write unavailable")));
-        assertStatus(503, () -> service.create(alice, input(RIG, null, "型号甲", List.of())).block());
+        assertStatus(503, () -> service.create(alice, input(RIG, null, "Model A", List.of())).block());
         var saved = records.values().iterator().next();
         assertThat(saved.getPendingAudit()).isNotNull();
         assertThat(events).hasSize(1);
@@ -355,7 +413,7 @@ class EquipmentServiceTest {
     void queryFailuresRemainVisibleInsteadOfCreatingDuplicateModels() {
         when(client.listAll(eq(EquipmentModel.class), any(ListOptions.class), any(Sort.class)))
             .thenReturn(Flux.error(new IllegalStateException("query unavailable")));
-        assertThatThrownBy(() -> service.create(alice, input(RIG, null, "型号甲", List.of())).block())
+        assertThatThrownBy(() -> service.create(alice, input(RIG, null, "Model A", List.of())).block())
             .isInstanceOf(IllegalStateException.class).hasMessageContaining("query unavailable");
         assertThat(records).isEmpty();
     }

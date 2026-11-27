@@ -1,5 +1,6 @@
 import type { ContestFieldType, ContestPreset, ContestPresetField } from './activity-api'
-import { isContestCoreField, type ContestCoreKey } from './activity-form-defaults'
+import { isPresetFieldWidth } from './activity-field-layout'
+import { isContestCoreField } from './activity-form-defaults'
 
 export const contestFieldTypes: { label: string; value: ContestFieldType }[] = [
   { label: '文本', value: 'TEXT' },
@@ -12,14 +13,41 @@ export const contestFieldTypes: { label: string; value: ContestFieldType }[] = [
 export const emptyContestPreset = (): ContestPreset => ({ version: 1, fields: [] })
 export const contestFieldLimit = 48
 
-export const contestCoreRows: Record<ContestCoreKey, { name: string; type: string }> = {
-  QSO_DATE: { name: '通联日期（UTC）', type: '日期' },
-  TIME_ON: { name: '开始时间（UTC）', type: '时间' },
-  STATION_CALLSIGN: { name: '我方完整呼号', type: '文本' },
-  CALL: { name: '对方完整呼号', type: '文本' },
-  MODE: { name: '通联模式', type: '选择' },
-  FREQ: { name: '发射频率（MHz）', type: '十进制数' },
-  BAND: { name: '发射波段', type: '选择' },
+export const requiredPresetRows = [
+  { key: 'CALL', name: '对方完整呼号', type: '文本' },
+  { key: 'QSO_DATE', name: '通联日期（UTC）', type: '日期' },
+  { key: 'TIME_ON', name: '开始时间（UTC）', type: '时间' },
+  { key: 'FREQ', name: '发射频率（MHz）', type: '十进制数' },
+  { key: 'MODE', name: '通联模式', type: '选择' },
+] as const
+export type SystemPresetKey = (typeof requiredPresetRows)[number]['key']
+
+export function isSystemPresetKey(key: string): key is SystemPresetKey {
+  return requiredPresetRows.some((row) => row.key === key)
+}
+
+function systemField(key: SystemPresetKey): ContestPresetField {
+  const name = requiredPresetRows.find((row) => row.key === key)?.name ?? key
+  return { name, adifKey: key, type: 'SYSTEM', required: true, options: [] }
+}
+
+export function missingSystemFields(fields: readonly ContestPresetField[]) {
+  const keys = new Set(fields.map(({ adifKey }) => adifKey))
+  return requiredPresetRows.filter(({ key }) => !keys.has(key)).map(({ key }) => systemField(key))
+}
+
+export function hasSystemFieldLayout(fields: readonly ContestPresetField[]) {
+  return (
+    fields.some(
+      (field) =>
+        isSystemPresetKey(field.adifKey) &&
+        (field.type === 'SYSTEM' || field.row != null || field.width != null),
+    ) || requiredPresetRows.every(({ key }) => fields.some(({ adifKey }) => adifKey === key))
+  )
+}
+
+export function configuredFieldCount(fields: readonly ContestPresetField[]) {
+  return fields.filter(({ type }) => type !== 'SYSTEM').length
 }
 
 const fieldNames: Record<string, string> = {
@@ -94,12 +122,27 @@ export function contestFieldChoices(catalog: Record<string, string>) {
 }
 
 export function replaceEditableContestFields(current: ContestPreset, replacement: ContestPreset) {
+  const existingCore = new Map(
+    current.fields
+      .filter(({ adifKey }) => isContestCoreField(adifKey))
+      .map((field) => [field.adifKey, field]),
+  )
+  const importedFields = replacement.fields.flatMap((field) => {
+    if (!isContestCoreField(field.adifKey)) return [field]
+    const key = field.adifKey
+    if (
+      !isSystemPresetKey(key) ||
+      (field.type !== 'SYSTEM' && field.row == null && field.width == null)
+    ) {
+      return []
+    }
+    const previous = existingCore.get(key) ?? systemField(key)
+    existingCore.delete(key)
+    return [{ ...previous, row: field.row ?? null, width: field.width ?? null }]
+  })
   return copyContestPreset({
     version: current.version,
-    fields: [
-      ...current.fields.filter((field) => isContestCoreField(field.adifKey)),
-      ...replacement.fields.filter((field) => !isContestCoreField(field.adifKey)),
-    ],
+    fields: [...existingCore.values(), ...importedFields],
   })
 }
 
@@ -127,6 +170,8 @@ const fieldKeys = new Set([
   'min',
   'max',
   'options',
+  'row',
+  'width',
 ])
 
 function supportedField(value: unknown): value is ContestPresetField {
@@ -135,13 +180,15 @@ function supportedField(value: unknown): value is ContestPresetField {
     Object.keys(value).every((key) => fieldKeys.has(key)) &&
     typeof value.name === 'string' &&
     typeof value.adifKey === 'string' &&
-    contestFieldTypes.some(({ value: type }) => type === value.type) &&
+    (value.type === 'SYSTEM' || contestFieldTypes.some(({ value: type }) => type === value.type)) &&
     typeof value.required === 'boolean' &&
     [value.defaultValue, value.min, value.max].every(
       (item) => item == null || typeof item === 'string',
     ) &&
     (value.maxLength == null ||
       (typeof value.maxLength === 'number' && Number.isInteger(value.maxLength))) &&
+    (value.row == null || (typeof value.row === 'number' && Number.isSafeInteger(value.row))) &&
+    (value.width == null || isPresetFieldWidth(value.width)) &&
     (value.options == null ||
       (Array.isArray(value.options) && value.options.every((item) => typeof item === 'string')))
   )
@@ -156,8 +203,9 @@ export function parseContestPreset(text: string): ContestPreset {
     Object.keys(value).some((key) => key !== 'version' && key !== 'fields') ||
     value.version !== 1 ||
     !Array.isArray(value.fields) ||
-    value.fields.length > contestFieldLimit ||
-    !value.fields.every(supportedField)
+    value.fields.length > contestFieldLimit + requiredPresetRows.length ||
+    !value.fields.every(supportedField) ||
+    configuredFieldCount(value.fields) > contestFieldLimit
   ) {
     throw new Error('请使用版本 1 的预设 JSON，核对字段名称和参数类型。')
   }
@@ -167,6 +215,9 @@ export function parseContestPreset(text: string): ContestPreset {
   }))
   if (new Set(fields.map(({ adifKey }) => adifKey)).size !== fields.length) {
     throw new Error('ADIF 变量名不能重复。')
+  }
+  if (fields.some(({ adifKey, type }) => type === 'SYSTEM' && !isSystemPresetKey(adifKey))) {
+    throw new Error('系统固定字段的 ADIF 变量名无效。')
   }
   return { version: value.version, fields }
 }

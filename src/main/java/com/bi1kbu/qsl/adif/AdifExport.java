@@ -245,7 +245,8 @@ public final class AdifExport {
         preview.add(new ExportModels.OutputField(name, original, value, editable));
     }
 
-    private static LinkedHashMap<String, String> sourceFields(QsoFields fields) {
+    /** Formats typed QSO facts with the names and spelling used by ADIF and activity presets. */
+    public static LinkedHashMap<String, String> sourceFields(QsoFields fields) {
         var result = new LinkedHashMap<String, String>();
         put(result, "QSO_DATE", date(fields.qsoDate()));
         put(result, "TIME_ON", time(fields.timeOn()));

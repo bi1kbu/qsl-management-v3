@@ -32,6 +32,7 @@ import com.bi1kbu.qsl.parcel.Parcel;
 import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.received.ReceivedItem;
 import com.bi1kbu.qsl.reference.Bureau;
+import com.bi1kbu.qsl.reference.EquipmentBrand;
 import com.bi1kbu.qsl.reference.EquipmentModel;
 import com.bi1kbu.qsl.reference.SharedProfile;
 import com.bi1kbu.qsl.reference.ProfileClaim;
@@ -56,7 +57,7 @@ public final class BackupCatalog {
         ApplicationSettings.class, ApplicationSiteSettings.class, BureauProposal.class, CardApplication.class,
         CardBuildTask.class, CardBuildItem.class, FillTask.class, FillItem.class,
         ImportBatch.class, ImportEntry.class, AuditRetention.class, DailyAudit.class,
-        Bureau.class, EquipmentModel.class, SharedProfile.class, ProfileClaim.class, SelfProfileSettings.class,
+        Bureau.class, EquipmentBrand.class, EquipmentModel.class, SharedProfile.class, ProfileClaim.class, SelfProfileSettings.class,
         RegistrationInvitation.class, InvitationRegistration.class, InvitationRevocationCommand.class, CallsignGrant.class,
         CallsignInstance.class, Activity.class, SharedContestPreset.class, Qso.class, EqslFont.class,
         EqslTemplate.class, EqslMailTemplate.class, QrzSettings.class,

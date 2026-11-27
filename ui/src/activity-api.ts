@@ -26,17 +26,20 @@ export interface ActivityRegularDefaults {
 }
 
 export type ContestFieldType = 'TEXT' | 'INTEGER' | 'NUMBER' | 'CHOICE' | 'BOOLEAN'
+export type PresetFieldWidth = '1' | '1/2' | '1/3' | '1/4'
 
 export interface ContestPresetField {
   name: string
   adifKey: string
-  type: ContestFieldType
+  type: ContestFieldType | 'SYSTEM'
   required: boolean
   defaultValue?: string | null
   maxLength?: number | null
   min?: string | null
   max?: string | null
   options?: string[] | null
+  row?: number | null
+  width?: PresetFieldWidth | null
 }
 
 export interface ContestPreset {
@@ -54,6 +57,7 @@ export interface ActivityInput {
   defaults?: ActivityDefaults | null
   mode?: ActivityMode
   regularDefaults?: ActivityRegularDefaults | null
+  regularPreset?: ContestPreset | null
   contestPreset?: ContestPreset | null
 }
 
@@ -91,6 +95,13 @@ type SharedPresetInput = Pick<SharedContestPreset, 'name' | 'preset' | 'archived
 const sharedPath = '/apis/console.api.qsl.halo.run/v1alpha1/shared-contest-presets'
 
 export const contestPresetApi = {
+  async starter() {
+    return (
+      await axiosInstance.get<ContestPreset>(
+        '/apis/console.api.qsl.halo.run/v1alpha1/activity-preset-default',
+      )
+    ).data
+  },
   async fieldCatalog() {
     return (
       await axiosInstance.get<Record<string, string>>(

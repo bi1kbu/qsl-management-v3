@@ -298,7 +298,7 @@ public class M4RelationsProbeEndpoint implements CustomEndpoint {
 
     private Qso qso(Fixture fixture) {
         var created = await(qsos.create(fixture.actor(), fixture.callsignId(), new ApiModels.CreateQso(requestId(),
-            "2026-10-26", "12:00", "M4-REL", "BG4ABC/P", "SSB", "20m", null,
+            "2026-10-26", "12:00", "M4-REL", "BG4ABC/P", "SSB", "20m", "14.25",
             "北京", null, null, "探针地址", null, null, null, null, null, null, null, null, null, null, null)));
         return await(client.get(Qso.class, created.qsoId()));
     }

@@ -252,7 +252,7 @@ public class M1ProductionProbeEndpoint implements CustomEndpoint {
             QsoProbeSupport.createReferences(client, access),
             com.bi1kbu.qsl.qso.QsoProbeSupport.createActivities(client, callsigns));
         var qso = await(qsoService.create(actor, instanceId, new ApiModels.CreateQso(key(), "2026-10-19", "00:00",
-            "TEST-M103/P", "BG4ABC", "SSB", "20m", null, "北京", null, null, "制卡测试通信地址", null,
+            "TEST-M103/P", "BG4ABC", "SSB", "20m", "14.25", "北京", null, null, "制卡测试通信地址", null,
             null, null, null, null, null, null, null, null, null, null)));
         var stock = stock(client);
         var design = await(stock.createDesign(actor, instanceId, new StockModels.CreateDesign(key(), "制卡测试卡款", null, new com.bi1kbu.qsl.card.CardDesign.Usages(true, false, false), null, true, 1L, 18L)));

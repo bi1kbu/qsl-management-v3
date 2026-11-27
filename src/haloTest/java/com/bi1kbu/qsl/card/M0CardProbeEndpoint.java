@@ -509,7 +509,7 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
     private Qso qso(Fixture fixture) {
         var created = await(qsoService().create(fixture.actor(), fixture.callsignId(),
             new ApiModels.CreateQso(requestId(), "2026-10-18", "12:00", "M0-PROBE", "BG4ABC",
-                "SSB", "20m", null, "北京", null, null, "探针原始邮寄地址", null,
+                "SSB", "20m", "14.25", "北京", null, null, "探针原始邮寄地址", null,
             null, null, null, null, null, null, null, null, null, null)));
         return await(client.get(Qso.class, created.qsoId()));
     }

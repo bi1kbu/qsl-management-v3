@@ -4,7 +4,6 @@ import { compileScript, parse } from 'vue/compiler-sfc'
 import { ModuleKind, transpileModule } from 'typescript'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { Activity, ActivityInput } from './activity-api'
-import { regularActivityDefaultFields } from './activity-form-defaults'
 import { copyContestPreset, emptyContestPreset } from './contest-preset-form'
 import { verifiedAtUtc } from './reference-form'
 import { writeFailure } from './request-failure'
@@ -91,6 +90,10 @@ async function openActivity(
       version: 8,
     })),
   }
+  const starter = {
+    version: 1,
+    fields: [{ name: '我方通联地点', adifKey: 'MY_CITY', type: 'TEXT' as const, required: false }],
+  }
   const props = vue.reactive({
     instance: {
       callsignId: 'radio-a',
@@ -110,8 +113,10 @@ async function openActivity(
       useRouter: () => router,
     },
     '@halo-dev/components': { Dialog: {}, Toast: { success: vi.fn() } },
-    '../activity-api': { activityApi: api },
-    '../activity-form-defaults': { regularActivityDefaultFields },
+    '../activity-api': {
+      activityApi: api,
+      contestPresetApi: { starter: vi.fn().mockResolvedValue(starter) },
+    },
     '../contest-preset-form': { copyContestPreset, emptyContestPreset },
     '../reference-form': { verifiedAtUtc },
     '../request-failure': { writeFailure },
@@ -172,6 +177,24 @@ it('新建及保存后的活动表单都按分钟选择 UTC 起止时间', () =>
   for (const picker of pickers) {
     expect(picker).toMatch(/\sminute-precision\s/)
   }
+})
+
+it('两种新活动使用可独立修改的选填字段，移除后的空预设仍可保存', async () => {
+  const { page, api } = await openActivity({ creating: true })
+  expect(page.form.value.regularPreset?.fields).toMatchObject([
+    { adifKey: 'MY_CITY', required: false },
+  ])
+  expect(page.form.value.contestPreset?.fields).toMatchObject([
+    { adifKey: 'MY_CITY', required: false },
+  ])
+  page.form.value.regularPreset?.fields.splice(0)
+  expect(page.form.value.contestPreset?.fields).toHaveLength(1)
+  page.form.value.name = '最少字段'
+  await page.save()
+  expect(api.create).toHaveBeenCalledWith(
+    'radio-a',
+    expect.objectContaining({ regularPreset: { version: 1, fields: [] } }),
+  )
 })
 
 it('仅改活动名称时，保存仍带上原有的 UTC 秒和小数秒', async () => {

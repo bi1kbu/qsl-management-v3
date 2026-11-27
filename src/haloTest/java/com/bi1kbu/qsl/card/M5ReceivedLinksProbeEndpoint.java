@@ -493,7 +493,7 @@ public class M5ReceivedLinksProbeEndpoint implements CustomEndpoint {
 
     private Qso qso(Fixture fixture) {
         var value = await(qsos.create(fixture.actor(), fixture.callsignId(), new ApiModels.CreateQso(
-            UUID.randomUUID().toString(), "2026-10-28", "12:00", "BI1M504P", "BG4M504/P", "SSB", "20m", null,
+            UUID.randomUUID().toString(), "2026-10-28", "12:00", "BI1M504P", "BG4M504/P", "SSB", "20m", "14.25",
             "北京", null, null, "探针地址", null, null, null, null, null, null, null, null, null, null, null)));
         return await(client.get(Qso.class, value.qsoId()));
     }

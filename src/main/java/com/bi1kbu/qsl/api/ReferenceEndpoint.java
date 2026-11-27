@@ -107,10 +107,20 @@ public class ReferenceEndpoint implements CustomEndpoint {
                 .flatMap(actor -> body(request, ReferenceModels.DefaultAddress.class)
                     .flatMap(input -> profiles.defaultAddress(actor, id(request), input)))
                 .flatMap(value -> json(HttpStatus.OK, value)))
+            .GET("/equipment-brands", request -> access.currentActor()
+                .flatMap(actor -> equipment.brands(actor, query(request),
+                    number(request, "page", 1), number(request, "size", 20)))
+                .flatMap(value -> json(HttpStatus.OK, value)))
+            .POST("/equipment-brands", request -> access.currentActor()
+                .flatMap(actor -> body(request, ReferenceModels.BrandInput.class)
+                    .flatMap(input -> equipment.saveBrand(actor, input)))
+                .flatMap(value -> json(HttpStatus.OK, value)))
+            .GET("/equipment-entry-options", request -> access.currentActor().flatMap(equipment::entryOptions)
+                .flatMap(value -> json(HttpStatus.OK, value)))
             .GET("/equipment-models", request -> access.currentActor()
                 .flatMap(actor -> equipment.list(actor, query(request), enumeration(request,
                     "category", EquipmentModel.Category.class, null), deleted(request),
-                    number(request, "page", 1), number(request, "size", 20)))
+                    number(request, "page", 1), number(request, "size", 20), request.queryParam("brand").orElse(null)))
                 .flatMap(value -> json(HttpStatus.OK, value)))
             .POST("/equipment-models", request -> access.currentActor()
                 .flatMap(actor -> body(request, ReferenceModels.ModelInput.class)
@@ -152,7 +162,8 @@ public class ReferenceEndpoint implements CustomEndpoint {
             .GET("/reference-suggestions", request -> access.currentActor()
                 .flatMap(actor -> references.suggest(actor, request.queryParam("call").orElse(null),
                     request.queryParam("subject").orElse(null), enumeration(request,
-                        "field", SharedProfile.Field.class, null), query(request), modelsOnly(request)))
+                        "field", SharedProfile.Field.class, null), query(request), modelsOnly(request),
+                    request.queryParam("brand").orElse(null)))
                 .flatMap(value -> json(HttpStatus.OK, value)))
             .filter((request, next) -> Mono.defer(() -> next.handle(request))
                 .onErrorResume(ResponseStatusException.class, error -> ServerResponse.status(error.getStatusCode())

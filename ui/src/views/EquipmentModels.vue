@@ -6,12 +6,13 @@ import ListFilterBar from '../components/ListFilterBar.vue'
 import { IconBookRead, VAlert, VButton, VCard, VEmpty, VPageHeader } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { equipmentLabels, referenceApi } from '../reference-api'
+import { equipmentLabels, referenceApi, type EquipmentBrand } from '../reference-api'
 import { writeFailure } from '../request-failure'
 import { createSubmission } from '../submission'
 import { useScopedRequest } from '../use-scoped-request'
 import { useUnsavedForm } from '../use-unsaved-form'
 import EquipmentFields, { type EquipmentForm } from '../components/EquipmentFields.vue'
+import EquipmentBrandPicker from '../components/EquipmentBrandPicker.vue'
 import ListPagination from '../components/ListPagination.vue'
 import RequestState from '../components/RequestState.vue'
 const router = useRouter()
@@ -19,6 +20,11 @@ const records = useScopedRequest<Awaited<ReturnType<typeof referenceApi.equipmen
 const query = ref('')
 const appliedQuery = ref('')
 const category = ref('')
+const brandFilter = ref<string | null>(null)
+const selectedBrand = ref<EquipmentBrand | null>(null)
+const brandForm = ref<{ name: string; chineseName: string; version: number | null }>()
+const savingBrand = ref(false)
+const brandError = ref('')
 const deleted = ref(false)
 const page = ref(1)
 const creating = ref(false)
@@ -28,6 +34,7 @@ const form = ref<EquipmentForm>({
   category: 'RIG',
   brand: '',
   model: '',
+  chineseName: '',
   aliases: '',
   ratedPower: '',
   source: '',
@@ -40,13 +47,50 @@ const load = () =>
   records.run(() =>
     referenceApi.equipment({
       query: appliedQuery.value,
+      brand: brandFilter.value ?? undefined,
       category: category.value,
       deleted: deleted.value,
       page: page.value,
       size: 20,
     }),
   )
-watch([appliedQuery, category, deleted, page], load, { immediate: true })
+watch([appliedQuery, category, deleted, page, brandFilter], load, { immediate: true })
+function pickBrand(brand: EquipmentBrand | null) {
+  selectedBrand.value = brand
+  page.value = 1
+}
+function editBrand(brand?: EquipmentBrand) {
+  brandError.value = ''
+  brandForm.value = {
+    name: brand?.name ?? '',
+    chineseName: brand?.chineseName ?? '',
+    version: brand?.version ?? null,
+  }
+}
+async function saveBrand() {
+  if (!brandForm.value?.name.trim() || savingBrand.value) return
+  savingBrand.value = true
+  brandError.value = ''
+  try {
+    const brand = await referenceApi.saveBrand({
+      ...brandForm.value,
+      chineseName: brandForm.value.chineseName.trim() || null,
+    })
+    const repeat = brandFilter.value === brand.name
+    brandFilter.value = brand.name
+    pickBrand(brand)
+    brandForm.value = undefined
+    if (repeat) void load()
+  } catch (cause) {
+    brandError.value = writeFailure(cause).message
+  } finally {
+    savingBrand.value = false
+  }
+}
+function newModel() {
+  if (!creating.value) form.value.brand = brandFilter.value
+  creating.value = true
+}
 function search() {
   page.value = 1
   appliedQuery.value = query.value
@@ -60,6 +104,7 @@ async function save() {
     const input = {
       ...form.value,
       brand: form.value.brand || null,
+      chineseName: form.value.chineseName.trim() || null,
       aliases: form.value.aliases
         .split('\n')
         .map((value) => value.trim())
@@ -100,6 +145,44 @@ async function save() {
       </div>
 
       <VAlert v-if="error" :closable="false" type="error" title="保存未完成" :description="error" />
+      <VCard v-if="brandForm" :title="brandForm.version === null ? '新建品牌' : '维护品牌'">
+        <VAlert
+          v-if="brandError"
+          :closable="false"
+          type="error"
+          title="保存品牌未完成"
+          :description="brandError"
+        />
+        <form class="qsl-space-y-3" @submit.prevent="saveBrand">
+          <div class="qsl-grid qsl-gap-4 sm:qsl-grid-cols-2">
+            <FormKit
+              v-model="brandForm.name"
+              type="text"
+              label="英文品牌"
+              required
+              :disabled="savingBrand || brandForm.version !== null"
+              :delay="0"
+            />
+            <FormKit
+              v-model="brandForm.chineseName"
+              type="text"
+              label="中文品牌（选填）"
+              :disabled="savingBrand"
+              :delay="0"
+            />
+          </div>
+          <div class="qsl-flex qsl-gap-2">
+            <VButton
+              type="secondary"
+              :disabled="savingBrand || !brandForm.name.trim()"
+              :loading="savingBrand"
+              @click="saveBrand"
+              >保存品牌</VButton
+            >
+            <VButton :disabled="savingBrand" @click="brandForm = undefined">取消</VButton>
+          </div>
+        </form>
+      </VCard>
       <VCard v-if="creating && !records.failure.value?.forbidden" title="新建正式型号"
         ><form class="qsl-max-w-3xl qsl-space-y-4" @submit.prevent="save">
           <EquipmentFields v-model="form" :disabled="saving" /><VButton
@@ -116,18 +199,27 @@ async function save() {
         <template #header>
           <ListCardHeader title="正式型号">
             <form class="qsl-list-toolbar" @submit.prevent="search">
-              <HeaderSearchField class="qsl-filter-wide" v-model="query" label="品牌、型号或别名" />
+              <HeaderSearchField class="qsl-filter-wide" v-model="query" label="型号或别名" />
               <VButton type="secondary" @click="search">查询</VButton>
-              <VButton
-                v-if="!records.failure.value?.forbidden"
-                :disabled="saving"
-                @click="creating = true"
+              <VButton v-if="!records.failure.value?.forbidden" @click="editBrand()"
+                >新建品牌</VButton
+              >
+              <VButton v-if="!records.failure.value?.forbidden" :disabled="saving" @click="newModel"
                 >新建正式型号</VButton
               >
             </form>
           </ListCardHeader>
         </template>
         <ListFilterBar>
+          <EquipmentBrandPicker
+            v-model="brandFilter"
+            allow-all
+            :selected-label="selectedBrand?.label"
+            @pick="pickBrand"
+          />
+          <VButton v-if="selectedBrand" size="sm" @click="editBrand(selectedBrand)"
+            >维护所选品牌</VButton
+          >
           <FormKit
             v-model="category"
             type="select"
@@ -154,7 +246,7 @@ async function save() {
             <li v-for="item in records.data.value.items" :key="item.id" class="qsl-list-row">
               <div>
                 <p class="qsl-break-words qsl-text-sm">
-                  {{ equipmentLabels[item.category] }} · {{ item.brand }} {{ item.model }}
+                  {{ equipmentLabels[item.category] }} · {{ item.displayName }}
                 </p>
                 <p class="qsl-mt-1 qsl-text-xs qsl-text-gray-500">
                   {{ item.deleted ? '已软删除' : '正常'

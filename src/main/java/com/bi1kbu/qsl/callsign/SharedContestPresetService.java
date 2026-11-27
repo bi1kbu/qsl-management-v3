@@ -61,7 +61,7 @@ public class SharedContestPresetService {
     }
 
     public Mono<Page> listForActivity(Actor actor, String callsignId, int page, int size) {
-        return operations.run(() -> activities.requireContestManager(actor, callsignId)
+        return operations.run(() -> activities.requirePresetManager(actor, callsignId)
             .then(Mono.defer(() -> page(page, size, false))));
     }
 

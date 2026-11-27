@@ -9,7 +9,6 @@ import PageHeaderContext from '../components/PageHeaderContext.vue'
 import { useScopedRequest } from '../use-scoped-request'
 import { auditContextRouteKey } from '../audit-query'
 import { useInstanceRouteScope } from '../use-instance-route-scope'
-import { provideHeaderActivity } from '../use-header-activity'
 import { preferredInstanceId, rememberInstanceId } from '../instance-preference'
 
 const props = defineProps<{
@@ -25,7 +24,6 @@ const modules = {
   received: { title: '收卡管理' },
 }
 const moduleTitle = computed(() => modules[props.module].title)
-const headerActivity = provideHeaderActivity()
 const router = useRouter()
 const callsignId = computed(() =>
   typeof route.query.callsignId === 'string' ? route.query.callsignId : '',
@@ -149,17 +147,6 @@ function accessDenied(failure: RequestFailure) {
       <template #icon><IconBookRead v-if="module === 'contacts'" /><IconTeam v-else /></template>
       <template #actions>
         <PageHeaderContext>
-          <template #activity>
-            <VButton
-              v-if="route.name === 'QslQsoCreate' && headerActivity"
-              :title="headerActivity.label"
-              :disabled="headerActivity.disabled"
-              @click="headerActivity.onSelect"
-              ><span class="qsl-block qsl-max-w-48 qsl-truncate"
-                >活动模板：{{ headerActivity.label }}</span
-              ></VButton
-            >
-          </template>
           <template #callsign>
             <label
               v-if="instances.data.value?.items.length"

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { Activity } from './activity-api'
-import { activityDefaultChanges, contestDefaultChanges } from './activity-form-defaults'
+import {
+  activityDefaultChanges,
+  contestDefaultChanges,
+  regularPresetDefaultChanges,
+} from './activity-form-defaults'
+import { entryFieldValue, isMappedEntryField, writeEntryField } from './contest-entry-fields'
 import { emptyQso } from './qso-form'
 
 const activity: Pick<Activity, 'callsignSuffix' | 'defaults'> = {
@@ -69,19 +74,15 @@ describe('活动默认资料套用', () => {
     expect(form.call).toBe('BG1XYZ')
   })
 
-  it('常规默认值套用模式及频率，保留手填冲突供核对', () => {
+  it('常规只带入模式默认，旧对方呼号和频率不补空也不覆盖草稿', () => {
     const form = { ...emptyQso('BI1ABC/P'), mode: 'FT8' }
     const plan = activityDefaultChanges(form, 'BI1ABC', {
       ...activity,
       regularDefaults: { call: 'BA1ABC', mode: 'CW', freq: '14.060' },
     })
     expect(plan.conflicts).toEqual([{ field: 'mode', label: '模式', before: 'FT8', after: 'CW' }])
-    expect(plan.empty.map(({ field, after }) => [field, after])).toEqual(
-      expect.arrayContaining([
-        ['call', 'BA1ABC'],
-        ['freq', '14.060'],
-      ]),
-    )
+    expect([...plan.empty, ...plan.conflicts].map(({ field }) => field)).not.toContain('call')
+    expect([...plan.empty, ...plan.conflicts].map(({ field }) => field)).not.toContain('freq')
     expect(form.mode).toBe('FT8')
   })
 
@@ -91,6 +92,8 @@ describe('活动默认资料套用', () => {
     const plan = contestDefaultChanges(form, details, 'BI1ABC', activity, [
       { name: '日期', adifKey: 'QSO_DATE', type: 'TEXT', required: true, defaultValue: '20261127' },
       { name: '时间', adifKey: 'TIME_ON', type: 'TEXT', required: true, defaultValue: '055203' },
+      { name: '呼号', adifKey: 'CALL', type: 'TEXT', required: true, defaultValue: 'BA1ABC' },
+      { name: '频率', adifKey: 'FREQ', type: 'NUMBER', required: true, defaultValue: '14.06' },
       { name: '设备', adifKey: 'MY_RIG', type: 'TEXT', required: false },
       {
         name: '交换编号',
@@ -116,5 +119,55 @@ describe('活动默认资料套用', () => {
       },
     ])
     expect(details).toEqual({ CUSTOM_EXCHANGE: '99' })
+  })
+
+  it('常规预设默认值优先，频率和波段的旧默认均不带入录入', () => {
+    const form = { ...emptyQso('BI1ABC/P'), myRig: '当前设备' }
+    const plan = regularPresetDefaultChanges(
+      form,
+      { MY_RIG: form.myRig },
+      'BI1ABC',
+      { ...activity, regularDefaults: { freq: '14.250', band: '20m' } },
+      [
+        {
+          name: '设备',
+          adifKey: 'MY_RIG',
+          type: 'TEXT',
+          required: false,
+          defaultValue: '配置设备',
+        },
+      ],
+    )
+    expect(
+      [...plan.empty, ...plan.conflicts].some(({ field }) => field === 'freq' || field === 'band'),
+    ).toBe(false)
+    expect(plan.conflicts).toEqual([
+      {
+        field: 'MY_RIG',
+        label: '设备',
+        before: '当前设备',
+        after: '配置设备',
+        contestDetail: true,
+      },
+    ])
+  })
+})
+
+describe('活动预设和完整录入共用草稿', () => {
+  it('标准模式 修改的通联资料在完整模式可编辑，自定义值保持独立', () => {
+    const form = emptyQso('BI1ABC')
+    const extras = {}
+    writeEntryField(form, extras, 'MY_RIG', 'FT-891')
+    writeEntryField(form, extras, 'TIME_OFF', '102056')
+    writeEntryField(form, extras, 'CUSTOM_SERIAL', '0010')
+    expect(form.myRig).toBe('FT-891')
+    expect(form.details?.timeOff).toBe('10:20:56')
+    expect(extras).toEqual({ CUSTOM_SERIAL: '0010' })
+    form.myRig = 'IC-7300'
+    expect(entryFieldValue(form, extras, 'MY_RIG')).toBe('IC-7300')
+    expect(entryFieldValue(form, extras, 'TIME_OFF')).toBe('102056')
+    expect(entryFieldValue(form, extras, 'CUSTOM_SERIAL')).toBe('0010')
+    expect(isMappedEntryField('MY_RIG')).toBe(true)
+    expect(isMappedEntryField('CUSTOM_SERIAL')).toBe(false)
   })
 })

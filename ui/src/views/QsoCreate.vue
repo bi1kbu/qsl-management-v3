@@ -2,7 +2,7 @@
 import TableSortHeader from '../components/TableSortHeader.vue'
 import { useTableSort } from '../table-order'
 import { VAlert, VButton, VModal } from '@halo-dev/components'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, provide, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
   api,
@@ -13,15 +13,16 @@ import {
 } from '../api'
 import { activityApi, type Activity } from '../activity-api'
 import {
-  activityDefaultChanges,
   contestCoreFields,
   contestDefaultChanges,
   isContestCoreField,
+  regularPresetDefaultChanges,
   type EntryDefaultChange,
 } from '../activity-form-defaults'
-import ActivityPicker from '../components/ActivityPicker.vue'
-import LiveUtcFieldsSwitch from '../components/LiveUtcFieldsSwitch.vue'
+import { entryFieldValue, isMappedEntryField, writeEntryField } from '../contest-entry-fields'
+import { entryEquipmentSuggestions, useEntryEquipmentSuggestions } from '../entry-equipment-catalog'
 import QsoCallStack from '../components/QsoCallStack.vue'
+import QsoEntrySettings from '../components/QsoEntrySettings.vue'
 import QsoFieldsForm from '../components/QsoFieldsForm.vue'
 import ReferencePendingNotice from '../components/ReferencePendingNotice.vue'
 import RequestState from '../components/RequestState.vue'
@@ -29,13 +30,18 @@ import { emptyQso, qsoFormErrors } from '../qso-form'
 import { createSubmission } from '../submission'
 import { useScopedRequest } from '../use-scoped-request'
 import { useUnsavedForm } from '../use-unsaved-form'
-import { useHeaderActivity } from '../use-header-activity'
 import { useLiveUtcFields } from '../use-live-utc-fields'
 
 const props = defineProps<{ instance: CallsignInstance }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
+provide(
+  entryEquipmentSuggestions,
+  useEntryEquipmentSuggestions(
+    () => props.instance.permissions.p02Operate && !props.instance.blocked,
+  ),
+)
 const form = ref(emptyQso(''))
-const contestValues = ref<Record<string, string>>({})
+const extraValues = ref<Record<string, string>>({})
 const edition = ref<'standard' | 'full'>('standard')
 const stackEnabled = ref(false)
 const stackedCalls = ref(['', '', '', '', ''])
@@ -43,20 +49,49 @@ const adoptedCall = ref<{ index: number; call: string; draft: string }>()
 const selectedActivity = ref<Activity>()
 const activityMode = computed(() => selectedActivity.value?.mode ?? 'REGULAR')
 const contest = computed(() => activityMode.value === 'CONTEST')
-const contestPreset = computed(() => (contest.value ? selectedActivity.value?.contestPreset : null))
+const entryPreset = computed(() =>
+  contest.value ? selectedActivity.value?.contestPreset : selectedActivity.value?.regularPreset,
+)
+const entryFields = computed(
+  () => entryPreset.value?.fields.filter(({ adifKey }) => !isContestCoreField(adifKey)) ?? [],
+)
+const presetValues = computed<Record<string, string>>({
+  get: () =>
+    Object.fromEntries(
+      entryFields.value.map(({ adifKey }) => [
+        adifKey,
+        entryFieldValue(form.value, extraValues.value, adifKey),
+      ]),
+    ),
+  set: (values) => {
+    for (const { adifKey } of entryFields.value) {
+      const changed = values[adifKey]
+      if (
+        changed !== undefined &&
+        changed !== entryFieldValue(form.value, extraValues.value, adifKey)
+      )
+        writeEntryField(form.value, extraValues.value, adifKey, changed)
+    }
+  },
+})
 const presetRefreshRequired = ref(false)
 const activityRequest = useScopedRequest<Activity>()
 const saving = ref(false)
+const hasContactCall = computed(() => Boolean(form.value.call.trim()))
 const liveTime = useLiveUtcFields(
   () => ({ date: form.value.qsoDate, time: form.value.timeOn }),
   (date, time) => Object.assign(form.value, { qsoDate: date, timeOn: time }),
-  () => !saving.value && props.instance.permissions.p02Operate && !props.instance.blocked,
+  () =>
+    !hasContactCall.value &&
+    !saving.value &&
+    props.instance.permissions.p02Operate &&
+    !props.instance.blocked,
 )
 const body = () => {
   const { date, time } = liveTime.draftFields()
   return JSON.stringify({
-    form: { ...form.value, qsoDate: date, timeOn: time },
-    contestValues: contestValues.value,
+    form: { ...form.value, band: '', qsoDate: date, timeOn: time },
+    extraValues: extraValues.value,
     activityId: selectedActivity.value?.id,
   })
 }
@@ -67,22 +102,16 @@ const defaultsOrder = useTableSort(() => pendingDefaults.value, { field: (change
 const busy = computed(
   () => saving.value || activityRequest.loading.value || pendingDefaults.value.length > 0,
 )
-const activityPicker = ref<InstanceType<typeof ActivityPicker>>()
-useHeaderActivity(
-  computed(() => ({
-    label: selectedActivity.value?.name || props.instance.defaultActivity.name,
-    disabled: busy.value || !props.instance.permissions.p02Operate || props.instance.blocked,
-    onSelect: () => activityPicker.value?.open(),
-  })),
-)
 const activityUnavailable = computed(
   () =>
     Boolean(activityRequest.failure.value) ||
     !selectedActivity.value ||
     selectedActivity.value.deleted ||
     selectedActivity.value.auditPending ||
-    (contest.value && (!contestPreset.value || presetRefreshRequired.value)),
+    !entryPreset.value ||
+    presetRefreshRequired.value,
 )
+const entryDisabled = computed(() => busy.value || activityUnavailable.value)
 const errors = ref<string[]>([])
 const errorsElement = ref<HTMLElement>()
 const savedId = ref('')
@@ -115,18 +144,20 @@ async function chooseActivity(activityId: string, initial = false) {
   if (!item.deleted && !item.auditPending) {
     const time = liveTime.draftFields()
     const draft = { ...form.value, qsoDate: time.date ?? '', timeOn: time.time ?? '' }
-    const changes =
-      item.mode === 'CONTEST'
-        ? contestDefaultChanges(
-            draft,
-            contestValues.value,
-            props.instance.callsign,
-            item,
-            item.contestPreset?.fields ?? [],
-          )
-        : activityDefaultChanges(form.value, props.instance.callsign, item)
+    const planChanges =
+      item.mode === 'CONTEST' ? contestDefaultChanges : regularPresetDefaultChanges
+    const changes = planChanges(
+      draft,
+      presetValues.value,
+      props.instance.callsign,
+      item,
+      entryPreset.value?.fields ?? [],
+    )
     for (const change of changes.empty) applyDefault(change)
-    pendingDefaults.value = changes.conflicts
+    for (const change of changes.conflicts) {
+      if (change.field === 'stationCallsign') applyDefault(change)
+    }
+    pendingDefaults.value = changes.conflicts.filter(({ field }) => field !== 'stationCallsign')
   }
   if (initial) initialBody.value = body()
 }
@@ -140,25 +171,28 @@ function acceptDefaults() {
 }
 
 function applyDefault(change: EntryDefaultChange) {
-  if ('contestDetail' in change) contestValues.value[change.field] = change.after
+  if ('contestDetail' in change)
+    writeEntryField(form.value, extraValues.value, change.field, change.after)
   else form.value[change.field] = change.after
 }
 
+const completeRegularForm = computed(() => !contest.value && edition.value === 'full')
+
 function createInput(): QsoInput {
-  if (!contest.value) return form.value
+  if (completeRegularForm.value) return { ...form.value, band: '' }
   const input = emptyQso(form.value.stationCallsign)
   for (const field of Object.values(contestCoreFields)) input[field] = form.value[field]
+  input.band = ''
   input.callSubject = form.value.callSubject
   input.confirmFrequencyConflict = form.value.confirmFrequencyConflict
   return input
 }
 
-function submittedContestValues() {
-  const fields = contestPreset.value?.fields ?? []
+function submittedPresetValues() {
   return Object.fromEntries(
-    fields
-      .filter(({ adifKey }) => !isContestCoreField(adifKey))
-      .map(({ adifKey }) => [adifKey, contestValues.value[adifKey] ?? '']),
+    Object.entries(presetValues.value).filter(
+      ([key]) => !completeRegularForm.value || !isMappedEntryField(key),
+    ),
   )
 }
 
@@ -191,12 +225,8 @@ async function save() {
   const input = {
     ...draft,
     activityId: selectedActivity.value?.id,
-    ...(contest.value
-      ? {
-          activityVersion: selectedActivity.value?.version,
-          contestValues: submittedContestValues(),
-        }
-      : {}),
+    activityVersion: selectedActivity.value?.version,
+    [contest.value ? 'contestValues' : 'regularValues']: submittedPresetValues(),
   }
   try {
     const saved = await api.createQso(props.instance.callsignId, {
@@ -214,14 +244,14 @@ async function save() {
     adoptedCall.value = undefined
     submission.reset()
     form.value = emptyQso('')
-    contestValues.value = {}
+    extraValues.value = {}
     liveTime.reset()
     initialBody.value = body()
   } catch (error) {
     const failure = writeFailure(error)
     errors.value = [failure.message]
     if (failure.forbidden) emit('access-denied', failure)
-    if (contest.value && failure.status === 409) presetRefreshRequired.value = true
+    if (failure.status === 409) presetRefreshRequired.value = true
     await nextTick()
     errorsElement.value?.focus()
   } finally {
@@ -242,6 +272,22 @@ async function save() {
       description="当前账号可以查看通联记录，不能录入日志。"
     />
     <form v-else class="qsl-space-y-4" novalidate @submit.prevent="save">
+      <QsoEntrySettings
+        v-model:edition="edition"
+        v-model:stack-enabled="stackEnabled"
+        :callsign-id="instance.callsignId"
+        :station-callsign="form.stationCallsign"
+        :activity-id="selectedActivity?.id"
+        :activity-name="selectedActivity?.name || instance.defaultActivity.name"
+        :activity-disabled="busy"
+        :entry-disabled="entryDisabled"
+        :contest="contest"
+        :live-following="liveTime.following.value"
+        :live-paused="liveTime.paused.value || (liveTime.following.value && hasContactCall)"
+        @activity-select="chooseActivity"
+        @live-change="liveTime.setFollowing"
+        @access-denied="emit('access-denied', $event)"
+      />
       <RequestState
         :loading="activityRequest.loading.value"
         :failure="activityRequest.failure.value"
@@ -270,21 +316,11 @@ async function save() {
         >
       </VAlert>
       <VAlert
-        v-if="contest && !contestPreset"
+        v-if="selectedActivity && !entryPreset"
         :closable="false"
         type="warning"
-        title="当前竞赛活动缺少录入预设"
+        title="当前活动缺少录入预设"
         description="请前往活动详情设置录入预设，或选择其他活动。"
-      />
-      <ActivityPicker
-        ref="activityPicker"
-        header-trigger
-        :callsign-id="instance.callsignId"
-        :selected-id="selectedActivity?.id"
-        :selected-name="selectedActivity?.name"
-        :disabled="busy"
-        @select="chooseActivity"
-        @access-denied="emit('access-denied', $event)"
       />
       <VAlert
         :closable="false"
@@ -327,52 +363,28 @@ async function save() {
               class="qsl-mt-2"
               :disabled="busy"
               @click="chooseActivity(selectedActivity.id)"
-              >重新读取竞赛活动</VButton
+              >重新读取活动</VButton
             >
           </template>
         </VAlert>
       </div>
-      <fieldset
-        v-if="!contest"
-        :disabled="busy || activityUnavailable"
-        class="qsl-flex qsl-flex-wrap qsl-gap-4"
-      >
-        <legend class="qsl-sr-only">录入字段</legend>
-        <label class="qsl-inline-flex qsl-items-center qsl-gap-2 qsl-text-sm">
-          <input v-model="edition" type="radio" name="qso-edition" value="standard" />
-          标准字段
-        </label>
-        <label class="qsl-inline-flex qsl-items-center qsl-gap-2 qsl-text-sm">
-          <input v-model="edition" type="radio" name="qso-edition" value="full" />
-          完整字段
-        </label>
-      </fieldset>
-      <LiveUtcFieldsSwitch
-        :following="liveTime.following.value"
-        :paused="liveTime.paused.value"
-        :disabled="busy || activityUnavailable"
-        @change="liveTime.setFollowing"
-      />
-      <label class="qsl-inline-flex qsl-items-center qsl-gap-2 qsl-text-sm">
-        <input v-model="stackEnabled" type="checkbox" :disabled="busy || activityUnavailable" />
-        堆叠模式
-      </label>
       <QsoCallStack
         v-if="stackEnabled"
         v-model="stackedCalls"
         :callsign-id="instance.callsignId"
-        :disabled="busy || activityUnavailable"
+        :disabled="entryDisabled"
         @select="adoptStackedCall"
         @access-denied="emit('access-denied', $event)"
       />
       <QsoFieldsForm
         v-model="form"
-        v-model:contest-values="contestValues"
+        v-model:contest-values="presetValues"
         :edition="contest ? 'contest' : edition"
-        :contest-fields="contestPreset?.fields"
+        :contest-fields="entryPreset?.fields"
         :activity-candidates="selectedActivity?.candidates"
-        :disabled="busy || activityUnavailable"
+        :disabled="entryDisabled"
         reference-enabled
+        new-entry
       />
       <div class="qsl-flex qsl-flex-wrap qsl-items-center qsl-gap-3">
         <VButton

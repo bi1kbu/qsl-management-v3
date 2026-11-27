@@ -64,6 +64,14 @@ public class ReferenceAudit {
         })).onErrorMap(error -> incomplete(error));
     }
 
+    public Mono<EquipmentBrand> finish(EquipmentBrand value) {
+        if (value.getPendingAudit() == null) { return Mono.just(value); }
+        return audit.append(value.getPendingAudit()).then(Mono.defer(() -> {
+            value.setPendingAudit(null);
+            return operations.write(client.update(value));
+        })).onErrorMap(ReferenceAudit::incomplete);
+    }
+
     public Mono<Bureau> finish(Bureau value) {
         if (value.getPendingAudit() == null) { return Mono.just(value); }
         return audit.append(value.getPendingAudit()).then(Mono.defer(() -> {

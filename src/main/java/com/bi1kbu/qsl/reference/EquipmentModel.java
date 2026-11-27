@@ -1,6 +1,7 @@
 package com.bi1kbu.qsl.reference;
 
 import com.bi1kbu.qsl.audit.AuditEvent;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
 import run.halo.app.extension.AbstractExtension;
@@ -26,8 +27,25 @@ public class EquipmentModel extends AbstractExtension {
     public record Spec(Category category, String brand, String model, List<String> aliases,
                        String ratedPower, String source, boolean deleted, Review review,
                        String originalName, String linkedModelId,
-                       String createdBy, Instant createdAt, String updatedBy, Instant updatedAt) {
+                       String createdBy, Instant createdAt, String updatedBy, Instant updatedAt,
+                       @Schema(nullable = true) String chineseName) {
         public Spec { aliases = List.copyOf(aliases); }
+
+        public Spec(Category category, String brand, String model, List<String> aliases,
+                    String ratedPower, String source, boolean deleted, Review review,
+                    String originalName, String linkedModelId, String createdBy, Instant createdAt,
+                    String updatedBy, Instant updatedAt) {
+            this(category, brand, model, aliases, ratedPower, source, deleted, review,
+                originalName, linkedModelId, createdBy, createdAt, updatedBy, updatedAt, null);
+        }
+
         public String name() { return brand == null ? model : brand + " " + model; }
+
+        public String displayName(String chineseBrand) {
+            if (chineseBrand == null && chineseName == null) { return name(); }
+            String labelBrand = chineseBrand == null ? brand : chineseBrand;
+            String labelModel = chineseName == null ? model : chineseName;
+            return name() + "（" + (labelBrand == null ? labelModel : labelBrand + " " + labelModel) + "）";
+        }
     }
 }

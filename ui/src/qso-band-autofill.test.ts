@@ -22,6 +22,7 @@ function mountAutofill(initial: QsoInput) {
     disabled: false,
     edition: 'full' as 'standard' | 'full' | 'contest',
     contestRxBand: false,
+    automaticTxBand: false,
   })
   const scope = vue.effectScope()
   let mount!: () => Promise<void>
@@ -117,6 +118,21 @@ it('竞赛仅对预设包含的接收波段生成建议，手动修改会撤销�
     await vue.nextTick()
     expect(page.form.value.confirmFrequencyConflict).toBe(false)
     expect(page.form.value.details?.bandRx).toBeUndefined()
+  } finally {
+    page.stop()
+  }
+})
+
+it('新通联的发射波段只显示频率唯一推断值，历史手填值不参与推断', async () => {
+  const page = mountAutofill({ ...emptyQso('BI1ABC'), freq: '14.074', band: '70cm' })
+  try {
+    page.props.automaticTxBand = true
+    await page.mount()
+    await vue.nextTick()
+    expect(page.form.value.band).toBe('20m')
+    page.form.value.freq = '600'
+    await vue.nextTick()
+    expect(page.form.value.band).toBe('')
   } finally {
     page.stop()
   }

@@ -18,6 +18,7 @@ const form = ref<EquipmentForm>({
   category: 'RIG',
   brand: '',
   model: '',
+  chineseName: '',
   aliases: '',
   ratedPower: '',
   source: '',
@@ -33,6 +34,7 @@ function reset() {
     category: item.category,
     brand: item.brand || '',
     model: item.model,
+    chineseName: item.chineseName || '',
     aliases: item.aliases.join('\n'),
     ratedPower: item.ratedPower || '',
     source: item.source || '',
@@ -54,6 +56,7 @@ async function save() {
         ...form.value,
         version: item.version,
         brand: form.value.brand || null,
+        chineseName: form.value.chineseName.trim() || null,
         aliases: form.value.aliases
           .split('\n')
           .map((value) => value.trim())
@@ -70,7 +73,7 @@ function state() {
   if (!item) return
   Dialog.warning({
     title: item.deleted ? '恢复正式型号？' : '软删除正式型号？',
-    description: `${item.model}：${item.deleted ? '恢复后重新进入正式型号候选。' : '新记录填写时将不再推荐此型号。既有通联、档案、卡片和寄送资料保留原内容。'}`,
+    description: `${item.displayName}：${item.deleted ? '恢复后重新进入正式型号候选。' : '新记录填写时将不再推荐此型号。既有通联、档案、卡片和寄送资料保留原内容。'}`,
     confirmText: item.deleted ? '恢复型号' : '软删除',
     confirmType: item.deleted ? 'primary' : 'danger',
     cancelText: '取消',
@@ -109,7 +112,7 @@ function state() {
           :retrying="detail.busy.value"
           :can-retry="!detail.busy.value"
           @retry="detail.perform(() => referenceApi.retryModelAudit(id))"
-        /><VCard :title="detail.data.value.model"
+        /><VCard :title="detail.data.value.displayName"
           ><p class="qsl-mb-4 qsl-text-xs qsl-text-gray-500">
             {{ detail.data.value.deleted ? '已软删除' : '正常' }} · 更新人：{{
               detail.data.value.updatedBy || '未记录'

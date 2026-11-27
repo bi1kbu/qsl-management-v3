@@ -19,6 +19,7 @@ const props = defineProps<{
   disabled: boolean
   edition?: 'standard' | 'full' | 'contest'
   contestRxBand?: boolean
+  automaticTxBand?: boolean
 }>()
 type FieldKey = keyof QsoDetailsInput
 
@@ -89,27 +90,33 @@ const pendingFrequency = {
   rx: undefined as string | undefined,
 }
 const inferredBand: Partial<Record<'tx' | 'rx', string>> = {}
-const contest = computed(() => props.edition === 'contest')
+const usesPreset = computed(
+  () => props.edition === 'contest' || (props.edition === 'standard' && props.automaticTxBand),
+)
 const rxFrequency = computed(() =>
-  contest.value ? contestValues.value.FREQ_RX : form.value.details?.freqRx,
+  usesPreset.value ? contestValues.value.FREQ_RX : form.value.details?.freqRx,
 )
 const rxBand = computed(() =>
-  contest.value ? contestValues.value.BAND_RX : form.value.details?.bandRx,
+  usesPreset.value ? contestValues.value.BAND_RX : form.value.details?.bandRx,
 )
 
 function setRxBand(value: string) {
-  if (contest.value) contestValues.value = { ...contestValues.value, BAND_RX: value }
+  if (usesPreset.value) contestValues.value = { ...contestValues.value, BAND_RX: value }
   else setDetail('bandRx', value)
 }
 
 function chooseByFrequency(side: 'tx' | 'rx', frequency: string) {
-  if (side === 'rx' && contest.value && !props.contestRxBand) return
+  if (side === 'rx' && usesPreset.value && !props.contestRxBand) return
   if (!options.value) {
     pendingFrequency[side] = frequency
     return
   }
   pendingFrequency[side] = undefined
   const matches = bandsForFrequency(frequency, options.value.bands)
+  if (side === 'tx' && props.automaticTxBand) {
+    form.value.band = matches.length === 1 ? (matches[0] ?? '') : ''
+    return
+  }
   candidates.value[side] = matches.length > 1 ? matches : []
   const current = side === 'tx' ? form.value.band : (rxBand.value ?? '')
   const next = nextDerivedBand(matches, current, inferredBand[side])
@@ -120,7 +127,8 @@ function chooseByFrequency(side: 'tx' | 'rx', frequency: string) {
 }
 
 function applyPendingFrequencies() {
-  if (pendingFrequency.tx !== undefined) chooseByFrequency('tx', pendingFrequency.tx)
+  if (props.automaticTxBand) chooseByFrequency('tx', form.value.freq)
+  else if (pendingFrequency.tx !== undefined) chooseByFrequency('tx', pendingFrequency.tx)
   if (pendingFrequency.rx !== undefined) chooseByFrequency('rx', pendingFrequency.rx)
 }
 
@@ -202,16 +210,17 @@ watch(
       form.value.band,
       rxFrequency.value,
       rxBand.value,
-      contest.value,
+      usesPreset.value,
     ] as const,
   ([record, freq, band, freqRx, bandRx], previous) => {
-    if (!previous || record !== previous[0] || contest.value !== previous[5]) {
+    if (!previous || record !== previous[0] || usesPreset.value !== previous[5]) {
       candidates.value = { tx: [], rx: [] }
       pendingFrequency.tx = undefined
       pendingFrequency.rx = undefined
       delete inferredBand.tx
       delete inferredBand.rx
-      if (previous && contest.value !== previous[5]) record.confirmFrequencyConflict = false
+      if (previous && usesPreset.value !== previous[5]) record.confirmFrequencyConflict = false
+      if (props.automaticTxBand) chooseByFrequency('tx', freq)
       return
     }
     const txFrequencyChanged = freq !== previous[1]
@@ -237,6 +246,7 @@ watch(
 
 const txConflict = computed(() =>
   Boolean(
+    !props.automaticTxBand &&
     options.value &&
     form.value.freq.trim() &&
     form.value.band.trim() &&
@@ -255,20 +265,28 @@ const rxConflict = computed(() => {
 })
 const frequencyConflict = computed(() => txConflict.value || rxConflict.value)
 const visibleGroups = computed(() =>
-  contest.value ? [] : props.edition === 'standard' ? [standardGroup] : fieldGroups,
+  usesPreset.value ? [] : props.edition === 'standard' ? [standardGroup] : fieldGroups,
 )
 </script>
 
 <template>
   <VCard
     v-if="
-      !contest || optionsError || frequencyConflict || candidates.tx.length || candidates.rx.length
+      !usesPreset ||
+      optionsError ||
+      frequencyConflict ||
+      candidates.tx.length ||
+      candidates.rx.length
     "
     :title="
-      contest ? '频率与波段核对' : edition === 'standard' ? '信号报告与备注' : 'ADIF 通联补充字段'
+      usesPreset
+        ? '频率与波段核对'
+        : edition === 'standard'
+          ? '信号报告与备注'
+          : 'ADIF 通联补充字段'
     "
   >
-    <p v-if="edition !== 'standard' && !contest" class="qsl-mb-4 qsl-text-xs qsl-text-gray-500">
+    <p v-if="edition !== 'standard' && !usesPreset" class="qsl-mb-4 qsl-text-xs qsl-text-gray-500">
       扩展资料按原值保存。结束时间仍显示为 UTC；国际来源字段与普通资料分开填写。
     </p>
     <p v-if="optionsError" role="alert" class="qsl-mb-3 qsl-text-sm qsl-text-red-600">

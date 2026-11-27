@@ -134,8 +134,16 @@ public final class BackupInventory {
                 }
                 validateContestPreset(spec.preset(), record.name());
             }
-            if (value instanceof Activity activity && activity.effectiveMode() == Activity.Mode.CONTEST) {
-                validateContestPreset(activity.details().contestPreset(), record.name());
+            if (value instanceof Activity activity) {
+                var details = activity.details();
+                if (activity.effectiveMode() == Activity.Mode.CONTEST) {
+                    validateContestPreset(details.contestPreset(), record.name());
+                    if (details.regularPreset() != null) {
+                        throw invalid("备份中的竞赛活动含常规活动字段预设: " + record.name());
+                    }
+                } else if (details.regularPreset() != null) {
+                    validateRegularPreset(details.regularPreset(), record.name());
+                }
             }
             if (value instanceof CallsignInstance instance) {
                 instanceIds.add(record.name());
@@ -247,6 +255,13 @@ public final class BackupInventory {
         try { normalized = ContestPreset.validated(preset); }
         catch (ResponseStatusException failure) { throw invalid("备份中的竞赛预设无效: " + name); }
         if (!normalized.equals(preset)) throw invalid("备份中的竞赛预设格式尚未规范化: " + name);
+    }
+
+    private static void validateRegularPreset(ContestPreset preset, String name) {
+        final ContestPreset normalized;
+        try { normalized = ContestPreset.validatedRegularPreset(preset); }
+        catch (ResponseStatusException failure) { throw invalid("备份中的常规活动字段预设无效: " + name); }
+        if (!normalized.equals(preset)) throw invalid("备份中的常规活动字段预设格式尚未规范化: " + name);
     }
 
     private static void validateTemplate(EqslTemplate template, EqslTemplateLayout layouts,

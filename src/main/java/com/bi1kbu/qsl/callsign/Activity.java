@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
@@ -25,6 +26,11 @@ public class Activity extends AbstractExtension {
     public Details details() { return details == null ? Details.empty() : details; }
 
     public Mode effectiveMode() { return details().mode() == null ? Mode.REGULAR : details().mode(); }
+
+    /** Legacy regular activities inherit the standard optional fields. An empty preset is explicit. */
+    public ContestPreset effectiveRegularPreset() {
+        return Objects.requireNonNullElse(details().regularPreset(), ContestPreset.standardFields());
+    }
 
     public AuditEvent getPendingAudit() { return pendingAudit; }
     public void setPendingAudit(AuditEvent pendingAudit) { this.pendingAudit = pendingAudit; }
@@ -47,7 +53,14 @@ public class Activity extends AbstractExtension {
 
     public record Details(String description, Instant startsAt, Instant endsAt, String callsignSuffix,
                           Template template, boolean deleted, Candidates candidates, Defaults defaults,
-                          Mode mode, RegularDefaults regularDefaults, ContestPreset contestPreset) {
+                          Mode mode, RegularDefaults regularDefaults, ContestPreset contestPreset,
+                          ContestPreset regularPreset) {
+        public Details(String description, Instant startsAt, Instant endsAt, String callsignSuffix,
+                       Template template, boolean deleted, Candidates candidates, Defaults defaults,
+                       Mode mode, RegularDefaults regularDefaults, ContestPreset contestPreset) {
+            this(description, startsAt, endsAt, callsignSuffix, template, deleted, candidates, defaults,
+                mode, regularDefaults, contestPreset, null);
+        }
         public Details(String description, Instant startsAt, Instant endsAt, String callsignSuffix,
                        Template template, boolean deleted, Candidates candidates, Defaults defaults) {
             this(description, startsAt, endsAt, callsignSuffix, template, deleted, candidates, defaults, null, null, null);

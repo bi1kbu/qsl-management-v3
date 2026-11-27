@@ -5,6 +5,7 @@ import { ModuleKind, transpileModule } from 'typescript'
 import { expect, it, vi } from 'vitest'
 import type { ExportPreview, ExportScope } from './export-api'
 import { qsoFiltersFromQuery } from './qso-query'
+import { saveFile } from './save-download'
 
 const filename = 'QsoExportPanel.vue'
 const source = readFileSync(new URL(`./components/${filename}`, import.meta.url), 'utf8')
@@ -47,6 +48,7 @@ it.each([false, true])('独立按活动导出覆盖所有页，并保留通联�
     '../api': {},
     '../export-api': { exportApi },
     '../qso-query': { qsoFiltersFromQuery },
+    '../save-download': { saveFile },
     '../table-order': {},
   }
   const exports = {} as { default: { setup: (props: unknown, context: unknown) => Panel } }

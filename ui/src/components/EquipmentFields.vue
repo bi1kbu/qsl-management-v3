@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { equipmentLabels, type EquipmentCategory } from '../reference-api'
+import EquipmentBrandPicker from './EquipmentBrandPicker.vue'
 export interface EquipmentForm {
   category: EquipmentCategory
-  brand: string
+  brand: string | null
   model: string
+  chineseName: string
   aliases: string
   ratedPower: string
   source: string
@@ -21,9 +23,12 @@ const form = defineModel<EquipmentForm>({ required: true })
         :options="equipmentLabels"
         :disabled="categoryLocked"
         :delay="0"
-      /><FormKit v-model="form.brand" type="text" label="品牌" :delay="0" />
+      /><EquipmentBrandPicker v-model="form.brand" :disabled="disabled" />
     </div>
-    <FormKit v-model="form.model" type="text" label="型号名称 *" required :delay="0" />
+    <div class="qsl-grid qsl-gap-4 sm:qsl-grid-cols-2">
+      <FormKit v-model="form.model" type="text" label="英文型号 *" required :delay="0" />
+      <FormKit v-model="form.chineseName" type="text" label="中文型号（选填）" :delay="0" />
+    </div>
     <FormKit
       v-model="form.aliases"
       type="textarea"

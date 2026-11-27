@@ -54,11 +54,26 @@ class QsoFieldEndpointTest {
             .jsonPath("SRX_STRING").isEqualTo("String")
             .jsonPath("QSO_RANDOM").isEqualTo("Boolean")
             .jsonPath("PROP_MODE").isEqualTo("Enumeration")
+            .jsonPath("ANTENNA").isEqualTo("String")
             .jsonPath("USERDEF1").doesNotExist();
     }
 
+    @Test
+    void readsTheOptionalStarterLayoutFromTheFieldEndpoint() {
+        http.get().uri("/activity-preset-default").exchange()
+            .expectStatus().isOk()
+            .expectBody()
+            .jsonPath("version").isEqualTo(1)
+            .jsonPath("fields[?(@.required == true)]").isEmpty()
+            .jsonPath("fields[?(@.adifKey == 'MY_CITY')]").exists()
+            .jsonPath("fields[?(@.adifKey == 'GRIDSQUARE')]").exists()
+            .jsonPath("fields[?(@.adifKey == 'RST_RCVD')]").exists()
+            .jsonPath("fields[?(@.adifKey == 'ANTENNA')]").exists()
+            .jsonPath("fields[?(@.adifKey == 'CALL' || @.adifKey == 'BAND')]").isEmpty();
+    }
+
     @ParameterizedTest
-    @ValueSource(strings = {"/qso-field-options", "/contest-field-catalog"})
+    @ValueSource(strings = {"/qso-field-options", "/contest-field-catalog", "/activity-preset-default"})
     void preservesAuthorizationErrorProtocol(String path) {
         when(access.currentActor()).thenReturn(Mono.error(
             new ResponseStatusException(HttpStatus.FORBIDDEN, "需要操作员权限")));

@@ -60,6 +60,7 @@ import com.bi1kbu.qsl.qso.QsoImportMutations;
 import com.bi1kbu.qsl.parcel.Parcel;
 import com.bi1kbu.qsl.reference.Bureau;
 import com.bi1kbu.qsl.reference.BureauService;
+import com.bi1kbu.qsl.reference.EquipmentBrand;
 import com.bi1kbu.qsl.reference.EquipmentModel;
 import com.bi1kbu.qsl.reference.EquipmentService;
 import com.bi1kbu.qsl.reference.ReferenceOperations;
@@ -244,6 +245,9 @@ public class QslPlugin extends BasePlugin {
             indexes.add(IndexSpecs.<Bureau, String>single("auditPending", String.class)
                 .indexFunc(value -> Boolean.toString(value.getPendingAudit() != null)));
         });
+        schemes.register(EquipmentBrand.class, indexes -> indexes.add(
+            IndexSpecs.<EquipmentBrand, String>single("search", String.class)
+                .indexFunc(brand -> ReferenceText.key(brand.getSpec().label()))));
         schemes.register(EquipmentModel.class, indexes -> {
             indexes.add(IndexSpecs.<EquipmentModel, String>single("category", String.class)
                 .indexFunc(model -> model.getSpec().category().name()));
@@ -255,8 +259,11 @@ public class QslPlugin extends BasePlugin {
                 .indexFunc(model -> Boolean.toString(model.getSpec().originalName() != null)));
             indexes.add(IndexSpecs.<EquipmentModel, String>single("search", String.class)
                 .indexFunc(model -> ReferenceText.key(model.getSpec().name() + " "
+                    + Objects.requireNonNullElse(model.getSpec().chineseName(), "") + " "
                     + String.join(" ", model.getSpec().aliases()) + " "
                     + Objects.requireNonNullElse(model.getSpec().originalName(), ""))));
+            indexes.add(IndexSpecs.<EquipmentModel, String>single("brand", String.class)
+                .indexFunc(model -> EquipmentService.brandKey(model.getSpec().brand())));
             indexes.add(IndexSpecs.<EquipmentModel, String>multi("matchKeys", String.class)
                 .unique(true).indexFunc(EquipmentService::matchKeys));
             indexes.add(IndexSpecs.<EquipmentModel, String>single("proposalKey", String.class)
@@ -614,6 +621,7 @@ public class QslPlugin extends BasePlugin {
         unregisterIfRegistered(ProfileClaim.class);
         unregisterIfRegistered(SharedProfile.class);
         unregisterIfRegistered(EquipmentModel.class);
+        unregisterIfRegistered(EquipmentBrand.class);
         unregisterIfRegistered(Activity.class);
         unregisterIfRegistered(SharedContestPreset.class);
         unregisterIfRegistered(CallsignInstance.class);

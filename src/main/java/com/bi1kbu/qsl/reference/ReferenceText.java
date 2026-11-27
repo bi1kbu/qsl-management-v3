@@ -17,6 +17,12 @@ public final class ReferenceText {
         return prefix + "-" + UUID.nameUUIDFromBytes(key.getBytes(StandardCharsets.UTF_8));
     }
 
+    static String englishName(String value, String label, int maxLength) {
+        String name = InputText.required(value, label, maxLength);
+        if (!name.matches("[ -~]+")) { throw InputText.invalid(label + "须使用英文、数字或半角符号"); }
+        return name;
+    }
+
     public static String power(String value) {
         String text = InputText.optional(value, "功率（W）", 32);
         if (text == null) { return null; }

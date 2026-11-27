@@ -411,7 +411,7 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
             com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations());
         var ids = new ArrayList<String>();
         for (int i = 0; i < 2; i++) {
-            var qso = await(qsos.create(actor, id, new ApiModels.CreateQso(requestId(), "2026-10-28", "00:00", "BI1M601P", fullCall, "SSB", "20m", null, "北京", null, "东京", null, null, fullCall.startsWith("JA1/") ? "BI1M601" : null, null, null, null, null, null, null, null, null, null)));
+            var qso = await(qsos.create(actor, id, new ApiModels.CreateQso(requestId(), "2026-10-28", "00:00", "BI1M601P", fullCall, "SSB", "20m", "14.25", "北京", null, "东京", null, null, fullCall.startsWith("JA1/") ? "BI1M601" : null, null, null, null, null, null, null, null, null, null)));
             var created = await(cards.create(actor, id, new CardModels.CreateCard(requestId(), design.cardDesignId(), List.of(qso.qsoId()))));
             ids.add(await(cards.complete(actor, id, created.cardId(), new CardModels.CompleteCard(created.version(), Card.ProductionMethod.HANDWRITTEN))).cardId());
         }

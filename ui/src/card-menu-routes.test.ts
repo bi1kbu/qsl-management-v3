@@ -117,6 +117,7 @@ it('全站设置集中在控制台的系统设置，并沿用站点治理权限'
   })
   expect(systemSettings.children?.filter(({ meta }) => meta?.menu)).toMatchObject([
     { name: 'QslBackup', meta: { permissions, menu: { name: '备份与恢复' } } },
+    { name: 'QslReferenceDataTransfer', meta: { permissions, menu: { name: '导入与导出' } } },
     { name: 'QslV2Migration', meta: { permissions, menu: { name: '2.x 数据迁移' } } },
     { name: 'QslQrzSettings', meta: { permissions, menu: { name: 'QRZ邮箱查询设置' } } },
     { name: 'QslEqslFonts', meta: { permissions, menu: { name: '电子卡字体' } } },
@@ -134,6 +135,9 @@ it('全站设置集中在控制台的系统设置，并沿用站点治理权限'
   const overview = router.resolve('/qsl-system-settings')
   expect(overview.name).toBe('QslSystemSettingsOverview')
   expect(overview.meta.permissions).toEqual(permissions)
+  const transfer = router.resolve('/qsl-system-settings/data-transfer')
+  expect(transfer.name).toBe('QslReferenceDataTransfer')
+  expect(transfer.meta.permissions).toEqual(permissions)
   const fonts = router.resolve('/qsl-system-settings/eqsl-fonts')
   expect(fonts.name).toBe('QslEqslFonts')
   expect(fonts.meta.permissions).toEqual(permissions)

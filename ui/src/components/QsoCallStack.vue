@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { VCard } from '@halo-dev/components'
-import { watch } from 'vue'
+import { computed, watch } from 'vue'
 import { api, type RequestFailure } from '../api'
 import { useScopedRequest } from '../use-scoped-request'
 
@@ -11,6 +11,13 @@ const emit = defineEmits<{
   'access-denied': [failure: RequestFailure]
 }>()
 const lookups = drafts.value.map(() => useScopedRequest<string[]>())
+const history = computed(() =>
+  drafts.value.map((draft, index) => {
+    const exact = draft.trim().toUpperCase()
+    return lookups[index]?.data.value?.filter((call) => call.toUpperCase() !== exact) ?? []
+  }),
+)
+const historyRows = computed(() => Math.max(0, ...history.value.map((calls) => calls.length)))
 
 for (const [index, lookup] of lookups.entries()) {
   watch(
@@ -30,50 +37,88 @@ for (const [index, lookup] of lookups.entries()) {
   })
 }
 
-function select(index: number, call: string) {
-  if (!props.disabled && call.trim()) emit('select', index, call)
+function select(index: number, call?: string) {
+  if (!props.disabled && call?.trim()) emit('select', index, call)
 }
 </script>
 
 <template>
   <VCard title="呼号堆叠">
-    <fieldset
-      :disabled="disabled"
-      class="qsl-grid qsl-grid-cols-1 qsl-gap-3 sm:qsl-grid-cols-2 lg:qsl-grid-cols-5"
-    >
-      <div v-for="(draft, index) in drafts" :key="index" class="qsl-min-w-0 qsl-space-y-2">
-        <FormKit
-          v-model="drafts[index]"
-          type="text"
-          :label="`呼号 ${index + 1}`"
-          maxlength="64"
-          :delay="0"
-          @keydown.enter.prevent="select(index, draft)"
-        />
-        <ul v-if="draft.trim()" class="qsl-space-y-1 qsl-text-sm">
-          <li>
-            <button type="button" class="qsl-break-all qsl-underline" @click="select(index, draft)">
-              使用原样输入 {{ draft }}
-            </button>
-          </li>
-          <li
-            v-for="call in lookups[index]?.data.value?.filter(
-              (value) => value.toUpperCase() !== draft.trim().toUpperCase(),
-            )"
-            :key="call"
-          >
-            <button type="button" class="qsl-break-all qsl-underline" @click="select(index, call)">
-              {{ call }}
-            </button>
-          </li>
-        </ul>
-        <p v-if="lookups[index]?.loading.value" role="status" class="qsl-text-xs qsl-text-gray-500">
-          正在查找历史呼号
-        </p>
-        <p v-if="lookups[index]?.failure.value" role="alert" class="qsl-text-xs qsl-text-red-600">
-          {{ lookups[index]?.failure.value?.message }}
-        </p>
+    <fieldset :disabled="disabled" class="qsl-min-w-0">
+      <div class="qsl-table-scroll">
+        <table
+          aria-label="呼号堆叠候选"
+          class="qsl-data-table qsl-data-table-compact qsl-stack-table qsl-min-w-[32rem] qsl-table-fixed"
+        >
+          <thead>
+            <tr>
+              <th v-for="(draft, index) in drafts" :key="index" scope="col">
+                <FormKit
+                  v-model="drafts[index]"
+                  type="text"
+                  :label="`呼号 ${index + 1}`"
+                  maxlength="64"
+                  outer-class="!qsl-m-0"
+                  :delay="0"
+                  @keydown.enter.prevent="select(index, draft)"
+                />
+              </th>
+            </tr>
+          </thead>
+          <tbody v-if="drafts.some((draft) => draft.trim())">
+            <tr>
+              <td v-for="(draft, index) in drafts" :key="index" class="qsl-stack-candidate">
+                <button
+                  v-if="draft.trim()"
+                  type="button"
+                  class="qsl-stack-choice"
+                  @click="select(index, draft)"
+                >
+                  {{ draft }}
+                </button>
+              </td>
+            </tr>
+            <tr v-for="row in historyRows" :key="row">
+              <td v-for="(calls, index) in history" :key="index" class="qsl-stack-candidate">
+                <button
+                  v-if="calls[row - 1]"
+                  type="button"
+                  class="qsl-stack-choice"
+                  @click="select(index, calls[row - 1])"
+                >
+                  {{ calls[row - 1] }}
+                </button>
+              </td>
+            </tr>
+          </tbody>
+          <tfoot v-if="lookups.some((lookup) => lookup.loading.value || lookup.failure.value)">
+            <tr>
+              <td v-for="(lookup, index) in lookups" :key="index">
+                <p v-if="lookup.loading.value" role="status" class="qsl-text-xs qsl-text-gray-500">
+                  正在查找历史呼号
+                </p>
+                <p v-if="lookup.failure.value" role="alert" class="qsl-text-xs qsl-text-red-600">
+                  {{ lookup.failure.value.message }}
+                </p>
+              </td>
+            </tr>
+          </tfoot>
+        </table>
       </div>
     </fieldset>
   </VCard>
 </template>
+
+<style scoped>
+.qsl-stack-table :is(th, td) {
+  @apply qsl-border qsl-border-gray-200;
+}
+
+.qsl-stack-table .qsl-stack-candidate {
+  @apply qsl-p-0;
+}
+
+.qsl-stack-choice {
+  @apply qsl-block qsl-min-h-8 qsl-w-full qsl-whitespace-pre-wrap qsl-break-all qsl-px-2 qsl-py-1 qsl-text-left hover:qsl-bg-gray-100 focus-visible:qsl-outline focus-visible:qsl-outline-2 focus-visible:-qsl-outline-offset-2 disabled:qsl-opacity-50;
+}
+</style>

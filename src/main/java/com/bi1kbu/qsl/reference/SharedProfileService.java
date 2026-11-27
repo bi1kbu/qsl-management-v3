@@ -448,7 +448,7 @@ public class SharedProfileService {
         return previous;
     }
 
-    private static SharedProfile.Address addressValue(String username, SharedProfile.Address previous, AddressInput input,
+    static SharedProfile.Address addressValue(String username, SharedProfile.Address previous, AddressInput input,
                                                       String source, Instant verifiedAt, Instant now) {
         return new SharedProfile.Address(previous == null ? UUID.randomUUID().toString() : previous.id(),
             InputText.required(input.recipient(), "收件人", 200), InputText.optional(input.country(), "国家/地区", 200),
@@ -536,7 +536,7 @@ public class SharedProfileService {
             .switchIfEmpty(Mono.error(InputText.invalid("此曾用资料关联的正式型号不可用，请先恢复或维护型号")));
     }
 
-    private static EquipmentModel.Category category(SharedProfile.Field field) {
+    static EquipmentModel.Category category(SharedProfile.Field field) {
         return switch (field) {
             case RIG -> EquipmentModel.Category.RIG;
             case ANTENNA -> EquipmentModel.Category.ANTENNA;

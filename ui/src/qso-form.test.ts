@@ -14,18 +14,20 @@ const valid = () => ({
 })
 
 describe('正常新增通联的表单反馈', () => {
-  it('常规录入要求通联地点或网格，竞赛的额外必填由预设决定', () => {
-    const input = valid()
-    expect(qsoFormErrors(input, false, 'REGULAR')).toContain(
-      '对方位置至少填写通联地点或网格中的一项。',
-    )
-    expect(qsoFormErrors({ ...input, details: { qthIntl: 'Shanghai' } }, false, 'REGULAR')).toEqual(
-      [],
-    )
-    expect(qsoFormErrors({ ...input, myCity: '', address: '' }, false, 'CONTEST')).toEqual([])
-    expect(qsoFormErrors({ ...input, call: '' }, false, 'CONTEST')).toContain(
-      '请填写对方完整呼号。',
-    )
+  it.each(['REGULAR', 'CONTEST'] as const)('%s 只要求对方呼号、UTC日期时间、频率和模式', (mode) => {
+    const input = {
+      ...valid(),
+      myCity: '',
+      address: '',
+      stationCallsign: '',
+      band: '',
+      freq: '14.250',
+    }
+    expect(qsoFormErrors(input, false, mode)).toEqual([])
+    expect(qsoFormErrors({ ...input, freq: '', band: '20m' }, false, mode)).toEqual([
+      '请填写频率（MHz）。',
+    ])
+    expect(qsoFormErrors({ ...input, call: '' }, false, mode)).toContain('请填写对方完整呼号。')
   })
   it('仅波段、分钟精度及对方仅邮寄地址允许提交，原始内容不被补造', () => {
     const input = valid()

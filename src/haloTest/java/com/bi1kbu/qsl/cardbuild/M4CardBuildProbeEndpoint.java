@@ -214,7 +214,7 @@ public class M4CardBuildProbeEndpoint implements CustomEndpoint {
             if (design == null) { throw new IllegalStateException("卡款创建没有结果"); }
             var qso = qsos.create(actor, instanceId,
                 new ApiModels.CreateQso(UUID.randomUUID().toString(), "2026-10-18", "12:00",
-                    "M4-REC", "BG4ABC", "SSB", "20m", null, "北京", null, null,
+                    "M4-REC", "BG4ABC", "SSB", "20m", "14.25", "北京", null, null,
                     "探针原始邮寄地址", null, null, null, null, null, null, null, null, null,
                     null, null)).block(WAIT);
             if (qso == null) { throw new IllegalStateException("QSO 创建没有结果"); }
@@ -226,7 +226,7 @@ public class M4CardBuildProbeEndpoint implements CustomEndpoint {
                 for (int number = 2; number <= 3; number++) {
                     var extra = qsos.create(actor, instanceId,
                         new ApiModels.CreateQso(UUID.randomUUID().toString(), "2026-10-18", "12:0" + number,
-                            "M4-REC", "BG4ABC", "SSB", "20m", null, "北京", null, null,
+                            "M4-REC", "BG4ABC", "SSB", "20m", "14.25", "北京", null, null,
                             "探针原始邮寄地址", null, null, null, null, null, null, null, null, null,
                             null, null)).block(WAIT);
                     if (extra == null) { throw new IllegalStateException("额外QSO创建没有结果"); }

@@ -25,7 +25,7 @@ describe('bundled workflow manual', () => {
     const ids = allChapters.flatMap((chapter) => [chapter.id, ...chapter.sectionIds])
     expect(new Set(ids).size).toBe(ids.length)
     const scenarios = [...source.matchAll(/^### (\d+\.\d+ .+)$/gm)].map((match) => match[1])
-    expect(scenarios).toHaveLength(59)
+    expect(scenarios).toHaveLength(60)
     for (const scenario of scenarios) expect(html.split(`>${scenario}</h3>`)).toHaveLength(2)
     for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
       expect(ids, href).toContain(decodeURIComponent(href).slice(1))

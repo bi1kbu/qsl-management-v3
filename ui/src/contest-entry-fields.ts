@@ -1,4 +1,69 @@
 import type { ContestPresetField } from './activity-api'
+import type { QsoInput } from './api'
+import { qsoDetailFields, type QsoDetailsInput } from './qso-details'
+
+const formFields = {
+  MY_CITY: 'myCity',
+  MY_GRIDSQUARE: 'myGridsquare',
+  QTH: 'qth',
+  ADDRESS: 'address',
+  GRIDSQUARE: 'gridsquare',
+  MY_RIG: 'myRig',
+  MY_ANTENNA: 'myAntenna',
+  TX_PWR: 'txPwr',
+  RIG: 'rig',
+  ANTENNA: 'antenna',
+  RX_PWR: 'rxPwr',
+} as const
+const formFieldByAdif = new Map<string, (typeof formFields)[keyof typeof formFields]>(
+  Object.entries(formFields),
+)
+const detailFieldByAdif = new Map<string, keyof QsoDetailsInput>(
+  qsoDetailFields
+    .filter(({ key }) => !key.endsWith('Length'))
+    .map(({ key }) => [key.replace(/[A-Z]/g, (letter) => `_${letter}`).toUpperCase(), key]),
+)
+
+export function isMappedEntryField(adifKey: string) {
+  return formFieldByAdif.has(adifKey) || detailFieldByAdif.has(adifKey)
+}
+
+export function entryFieldValue(form: QsoInput, extras: Record<string, string>, adifKey: string) {
+  const field = formFieldByAdif.get(adifKey)
+  if (field) return form[field]
+  const detail = detailFieldByAdif.get(adifKey)
+  if (!detail) return extras[adifKey] ?? ''
+  const value = form.details?.[detail] ?? ''
+  if (detail === 'qsoDateOff' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value.replace(/-/g, '')
+  if (detail === 'timeOff' && /^\d{2}:\d{2}(?::\d{2})?$/.test(value)) return value.replace(/:/g, '')
+  return value
+}
+
+/** Preset and complete views use the same draft for mapped QSO facts. */
+export function writeEntryField(
+  form: QsoInput,
+  extras: Record<string, string>,
+  adifKey: string,
+  value: string,
+) {
+  const field = formFieldByAdif.get(adifKey)
+  if (field) {
+    form[field] = value
+    return
+  }
+  const detail = detailFieldByAdif.get(adifKey)
+  if (!detail) {
+    extras[adifKey] = value
+    return
+  }
+  let input = value
+  if (detail === 'qsoDateOff') input = value.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3')
+  if (detail === 'timeOff')
+    input = value.replace(/^(\d{2})(\d{2})(\d{2})?$/, (_, h, m, s) =>
+      [h, m, s].filter(Boolean).join(':'),
+    )
+  form.details = { ...form.details, [detail]: input }
+}
 
 export function contestOptions(field: ContestPresetField | undefined, current: string) {
   let values: { label: string; value: string }[]

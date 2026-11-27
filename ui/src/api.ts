@@ -180,7 +180,7 @@ export type ReferenceField = 'RIG' | 'ANTENNA' | 'FEEDLINE' | 'POWER' | 'QTH' | 
 export interface ReferenceSuggestions {
   subject: string | null
   requiresSubject: boolean
-  items: { id: string; value: string; source: 'USED' | 'MODEL' }[]
+  items: { id: string; value: string; source: 'USED' | 'MODEL'; label?: string }[]
 }
 
 export const api = {
@@ -189,6 +189,7 @@ export const api = {
     subject?: string
     field?: ReferenceField
     query?: string
+    brand?: string
     scope?: 'models'
   }) {
     return (
@@ -261,6 +262,7 @@ export const api = {
       activityId?: string
       activityVersion?: number
       contestValues?: Record<string, string>
+      regularValues?: Record<string, string>
     },
   ) {
     return (

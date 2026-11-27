@@ -9,14 +9,14 @@ import {
   VPageHeader,
 } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
-import { contestPresetApi, type SharedContestPreset } from '../activity-api'
+import { contestPresetApi, type ContestPreset, type SharedContestPreset } from '../activity-api'
 import { copyContestPreset, emptyContestPreset } from '../contest-preset-form'
 import { writeFailure } from '../request-failure'
 import { createSubmission } from '../submission'
 import { useScopedRequest } from '../use-scoped-request'
 import { useUnsavedForm } from '../use-unsaved-form'
 import AuditPendingNotice from '../components/AuditPendingNotice.vue'
-import ContestPresetEditor from '../components/ContestPresetEditor.vue'
+import ActivityPresetEditor from '../components/ActivityPresetEditor.vue'
 import ListPagination from '../components/ListPagination.vue'
 import PageHeaderContext from '../components/PageHeaderContext.vue'
 import RequestState from '../components/RequestState.vue'
@@ -28,6 +28,8 @@ watch(page, load, { immediate: true })
 
 const editing = ref(false)
 const selected = ref<SharedContestPreset>()
+const starter = useScopedRequest<ContestPreset>()
+const presetReady = computed(() => Boolean(selected.value || starter.data.value))
 const form = ref({ name: '', preset: emptyContestPreset(), archived: false })
 const baseline = ref('')
 const busy = ref(false)
@@ -36,9 +38,17 @@ const dirty = computed(() => editing.value && JSON.stringify(form.value) !== bas
 const submission = createSubmission()
 useUnsavedForm(dirty, busy)
 
+async function loadStarter() {
+  const preset = await starter.run(() => contestPresetApi.starter())
+  if (!preset || selected.value) return
+  form.value.preset = copyContestPreset(preset)
+  baseline.value = JSON.stringify({ name: '', preset: form.value.preset, archived: false })
+}
+
 function open(item?: SharedContestPreset) {
   if (busy.value) return
   const reset = () => {
+    starter.clear()
     selected.value = item
     form.value = item
       ? { name: item.name, preset: copyContestPreset(item.preset), archived: item.archived }
@@ -47,6 +57,7 @@ function open(item?: SharedContestPreset) {
     error.value = ''
     submission.reset()
     editing.value = true
+    if (!item) void loadStarter()
   }
   if (dirty.value) {
     Dialog.warning({ title: '放弃未保存的预设修改？', showCancel: true, onConfirm: reset })
@@ -54,7 +65,7 @@ function open(item?: SharedContestPreset) {
 }
 
 async function save() {
-  if (busy.value || selected.value?.auditPending) return
+  if (busy.value || !presetReady.value || selected.value?.auditPending) return
   busy.value = true
   error.value = ''
   try {
@@ -155,11 +166,22 @@ async function retryAudit() {
             type="checkbox"
             :disabled="busy || selected?.auditPending"
           />
-          <ContestPresetEditor v-model="form.preset" :disabled="busy || selected?.auditPending" />
+          <RequestState
+            v-if="!presetReady"
+            :loading="starter.loading.value"
+            :failure="starter.failure.value"
+            @retry="loadStarter"
+          />
+          <ActivityPresetEditor
+            v-else
+            v-model="form.preset"
+            label="共享竞赛预设字段"
+            :disabled="busy || selected?.auditPending"
+          />
           <VButton
             type="secondary"
             :loading="busy"
-            :disabled="busy || selected?.auditPending"
+            :disabled="busy || !presetReady || selected?.auditPending"
             @click="save"
             >保存预设</VButton
           >

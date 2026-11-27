@@ -32,10 +32,12 @@ const statusLabels = {
   LINKED: '已归入正式型号',
   APPROVED: '已采纳为正式型号',
 }
+const nameFitsEnglishField = /^[ -~]+$/.test(item.value.name)
 const form = ref<EquipmentForm>({
   category: item.value.category,
   brand: '',
-  model: item.value.name,
+  model: nameFitsEnglishField ? item.value.name : '',
+  chineseName: nameFitsEnglishField ? '' : item.value.name,
   aliases: '',
   ratedPower: '',
   source: '',
@@ -134,6 +136,7 @@ function adopt() {
             category: item.value.category,
             brand: form.value.brand || null,
             model: form.value.model,
+            chineseName: form.value.chineseName.trim() || null,
             aliases: form.value.aliases
               .split('\n')
               .map((value) => value.trim())
@@ -151,7 +154,7 @@ function link() {
   if (!target) return
   Dialog.warning({
     title: '归入已有正式型号？',
-    description: `将 ${item.value.name} 归入 ${target.brand || ''} ${target.model}。旧通联和呼号曾用资料不变。`,
+    description: `将 ${item.value.name} 归入 ${target.displayName}。旧通联和呼号曾用资料不变。`,
     confirmText: '确认归入',
     cancelText: '取消',
     showCancel: true,
@@ -261,7 +264,7 @@ function close() {
               name="formal-model"
               :value="model.id"
               :disabled="disabled"
-            />{{ model.brand }} {{ model.model }}</label
+            />{{ model.displayName }}</label
           ><ListPagination
             :page="page"
             :size="models.data.value.size"

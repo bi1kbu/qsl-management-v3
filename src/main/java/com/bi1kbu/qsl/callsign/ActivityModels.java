@@ -13,7 +13,14 @@ public final class ActivityModels {
                         String name, String description, Instant startsAt, Instant endsAt,
                         String callsignSuffix, Activity.Template template, Activity.Candidates candidates,
                         Activity.Defaults defaults, Activity.Mode mode, Activity.RegularDefaults regularDefaults,
-                        ContestPreset contestPreset) {
+                        ContestPreset contestPreset, ContestPreset regularPreset) {
+        public Input(String requestId, Long version, String name, String description, Instant startsAt, Instant endsAt,
+                     String callsignSuffix, Activity.Template template, Activity.Candidates candidates,
+                     Activity.Defaults defaults, Activity.Mode mode, Activity.RegularDefaults regularDefaults,
+                     ContestPreset contestPreset) {
+            this(requestId, version, name, description, startsAt, endsAt, callsignSuffix, template,
+                candidates, defaults, mode, regularDefaults, contestPreset, null);
+        }
         public Input(String requestId, Long version, String name, String description, Instant startsAt,
                      Instant endsAt, String callsignSuffix, Activity.Template template, Activity.Candidates candidates,
                      Activity.Defaults defaults) {
@@ -40,7 +47,8 @@ public final class ActivityModels {
                        Activity.Candidates candidates, Activity.Defaults defaults,
                        boolean defaultActivity, boolean deleted, String createdBy, Instant createdAt,
                        String updatedBy, Instant updatedAt, boolean auditPending, Activity.Mode mode,
-                       Activity.RegularDefaults regularDefaults, ContestPreset contestPreset) {
+                       Activity.RegularDefaults regularDefaults, ContestPreset contestPreset,
+                       ContestPreset regularPreset) {
         public View(String id, String callsignId, long version, String name, String description,
                     Instant startsAt, Instant endsAt, String callsignSuffix, Activity.Template template,
                     boolean defaultActivity, boolean deleted, String createdBy, Instant createdAt,
@@ -49,18 +57,20 @@ public final class ActivityModels {
                 Activity.Candidates.fromTemplate(template),
                 Activity.Defaults.effective(Activity.Candidates.fromTemplate(template), null),
                 defaultActivity, deleted, createdBy, createdAt, updatedBy, updatedAt, auditPending,
-                Activity.Mode.REGULAR, null, null);
+                Activity.Mode.REGULAR, null, null, ContestPreset.standardFields());
         }
         public static View from(Activity value) {
             var s = value.getSpec();
             var d = value.details();
+            var mode = value.effectiveMode();
             var candidates = d.candidates() == null
                 ? Activity.Candidates.fromTemplate(d.template()) : d.candidates();
             return new View(value.getMetadata().getName(), s.callsignId(), value.getMetadata().getVersion(),
                 s.name(), d.description(), d.startsAt(), d.endsAt(), d.callsignSuffix(), d.template(), candidates,
                 Activity.Defaults.effective(candidates, d.defaults()),
                 s.defaultActivity(), d.deleted(), s.createdBy(), s.createdAt(), s.updatedBy(), s.updatedAt(),
-                value.getPendingAudit() != null, value.effectiveMode(), d.regularDefaults(), d.contestPreset());
+                value.getPendingAudit() != null, mode, d.regularDefaults(), d.contestPreset(),
+                mode == Activity.Mode.REGULAR ? value.effectiveRegularPreset() : null);
         }
     }
 }

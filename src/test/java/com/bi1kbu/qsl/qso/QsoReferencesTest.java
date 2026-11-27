@@ -57,7 +57,7 @@ class QsoReferencesTest {
         references.complete(qso).block();
         var proposal = store.models.values().iterator().next();
         var adopted = store.equipment.adopt(store.bob, proposal.getMetadata().getName(),
-            new ModelInput(null, proposal.getMetadata().getVersion(), RIG, "自制", "正式机型",
+            new ModelInput(null, proposal.getMetadata().getVersion(), RIG, null, "Portable",
                 List.of(), null, null)).block();
         var editedFields = references.withSubject(fields("BG5XYZ", null, null, "原文自制电台"));
         var edited = references.prepare(qso, editedFields, "old:edit:3", "bob", AT.plusSeconds(10)).block();
@@ -81,7 +81,7 @@ class QsoReferencesTest {
 
     @Test
     void clearingAnEquipmentFieldDropsItsCurrentClassificationWithoutWithdrawingOldProfileUsage() {
-        var formal = store.model(RIG, "正式设备");
+        var formal = store.model(RIG, "Formal radio");
         var initial = references.withSubject(fields("BG4ABC", null, null, formal.model()));
         var qso = qso(initial);
         references.attach(qso, references.prepare(null, initial, "qso:create", "alice", AT).block());
@@ -99,7 +99,7 @@ class QsoReferencesTest {
 
     @Test
     void clearedCallAndSubjectKeepEquipmentProcessingWithoutCreatingOrChangingAnyProfile() {
-        var formal = store.model(RIG, "正式设备");
+        var formal = store.model(RIG, "Formal radio");
         var initial = references.withSubject(fields("BG4ABC", null, null, formal.model()));
         var qso = qso(initial);
         references.attach(qso, references.prepare(null, initial, "qso:create", "alice", AT).block());

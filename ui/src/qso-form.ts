@@ -60,13 +60,16 @@ export function qsoToForm(qso: Pick<Qso, keyof QsoInput>): QsoInput {
 /** 用于必填反馈与编辑确认；最终合法性和确认要求由服务端校验。 */
 export function qsoMissingFields(input: QsoInput, entryMode?: ActivityMode): string[] {
   const missing: string[] = []
-  if (!input.stationCallsign.trim()) missing.push('请填写本次我方完整呼号。')
+  if (!entryMode && !input.stationCallsign.trim()) missing.push('请填写本次我方完整呼号。')
   if (!input.call.trim()) missing.push('请填写对方完整呼号。')
   if (!input.qsoDate.trim()) missing.push('请填写通联日期（UTC）。')
   if (!input.timeOn.trim()) missing.push('开始时间请填写 HH:mm 或 HH:mm:ss（UTC），保留已知精度。')
   if (!input.mode.trim()) missing.push('请填写通联模式。')
+  if (entryMode) {
+    if (!input.freq.trim()) missing.push('请填写频率（MHz）。')
+    return missing
+  }
   if (!input.band.trim() && !input.freq.trim()) missing.push('波段与频率至少填写一项。')
-  if (entryMode === 'CONTEST') return missing
   if (!input.myCity.trim() && !input.myGridsquare.trim() && !input.details?.myCityIntl?.trim()) {
     missing.push('我方位置至少填写通联地点（城市）或网格中的一项。')
   }
@@ -74,13 +77,10 @@ export function qsoMissingFields(input: QsoInput, entryMode?: ActivityMode): str
     !input.qth.trim() &&
     !input.gridsquare.trim() &&
     !input.details?.qthIntl?.trim() &&
-    (entryMode === 'REGULAR' || (!input.address.trim() && !input.details?.addressIntl?.trim()))
+    !input.address.trim() &&
+    !input.details?.addressIntl?.trim()
   ) {
-    missing.push(
-      entryMode === 'REGULAR'
-        ? '对方位置至少填写通联地点或网格中的一项。'
-        : '对方位置至少填写通联地点、邮寄地址或网格中的一项。',
-    )
+    missing.push('对方位置至少填写通联地点、邮寄地址或网格中的一项。')
   }
   return missing
 }

@@ -339,7 +339,7 @@ public class M1ParcelProbeEndpoint implements CustomEndpoint {
             QsoProbeSupport.createReferences(client, access),
             com.bi1kbu.qsl.qso.QsoProbeSupport.createActivities(client, callsigns));
         var qso = await(qsoService.create(actor, instanceId, new ApiModels.CreateQso(key(), "2026-10-20", "00:00",
-            "TEST-M104/P", "BG4ABC/P", "SSB", "20m", null, "北京", null, null, "测试原卡通信地址", null,
+            "TEST-M104/P", "BG4ABC/P", "SSB", "20m", "14.25", "北京", null, null, "测试原卡通信地址", null,
             null, null, null, null, null, null, null, null, null, null)));
         var stock = stock(client);
         var design = await(stock.createDesign(actor, instanceId, new StockModels.CreateDesign(key(), "寄送测试卡款", null, new com.bi1kbu.qsl.card.CardDesign.Usages(true, false, false), null, true, 1L, 18L)));

@@ -89,15 +89,18 @@ public class BureauService {
                     return Mono.error(conflict("请求编号已用于其他卡片局内容，请重新发起"));
                 }
                 return audit.finish(existing);
-            }).switchIfEmpty(Mono.defer(() -> {
-                Instant now = Instant.now();
-                var value = new Bureau();
-                value.setMetadata(RequestIdentity.metadata(id));
-                value.setSpec(data.spec(false, current.username(), now, current.username(), now));
-                value.setCreationDigest(digest);
-                return save(value, null, current.username(), now, "CREATE", "create");
-            })).map(value -> View.from(value, current.callsignAdmin()));
+            }).switchIfEmpty(Mono.defer(() -> insert(data, id, current.username(), "CREATE")))
+                .map(value -> View.from(value, current.callsignAdmin()));
         }));
+    }
+
+    Mono<Bureau> insert(Data data, String id, String username, String action) {
+        Instant now = Instant.now();
+        var value = new Bureau();
+        value.setMetadata(RequestIdentity.metadata(id));
+        value.setSpec(data.spec(false, username, now, username, now));
+        value.setCreationDigest(data.digest());
+        return save(value, null, username, now, action, "create");
     }
 
     public Mono<View> edit(Actor actor, String id, Input input) {
@@ -156,7 +159,7 @@ public class BureauService {
             .filter(Objects::nonNull).reduce("", (left, right) -> left + " " + right));
     }
 
-    private static Data data(Input input) {
+    static Data data(Input input) {
         if (input.enabled() == null) { throw InputText.invalid("enabled 不能为空"); }
         return new Data(InputText.required(input.name(), "卡片局名称", 200),
             InputText.required(input.country(), "国家或地区", 200),
@@ -168,7 +171,7 @@ public class BureauService {
             InputText.optional(input.instructions(), "接收说明", 2000), input.verifiedAt(), input.enabled());
     }
 
-    private record Data(String name, String country, String recipient, String address,
+    record Data(String name, String country, String recipient, String address,
                         String postalCode, String serviceArea, String phone, String email,
                         String instructions, Instant verifiedAt, boolean enabled) {
         static Data from(Bureau.Spec s) {

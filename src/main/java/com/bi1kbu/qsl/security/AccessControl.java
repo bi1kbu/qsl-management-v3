@@ -52,6 +52,11 @@ public class AccessControl {
                     "需要操作员权限")));
     }
 
+    public Mono<Actor> requireSuperuser(Actor actor) {
+        return actorFor(actor.username()).filter(Actor::superuser)
+            .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "需要超级管理员权限")));
+    }
+
     /** Resolves current role membership without granting access to private business endpoints. */
     public Mono<Actor> actorFor(String username) {
         return client.fetch(User.class, username)

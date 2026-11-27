@@ -13,12 +13,12 @@ import {
   type ContestPreset,
   type SharedContestPreset,
 } from '../activity-api'
-import { regularActivityDefaultFields } from '../activity-form-defaults'
 import type { CallsignInstance, RequestFailure } from '../api'
 import { verifiedAtUtc } from '../reference-form'
 import { writeFailure } from '../request-failure'
 import { createSubmission } from '../submission'
 import {
+  configuredFieldCount,
   contestFieldLimit,
   copyContestPreset,
   emptyContestPreset,
@@ -30,7 +30,7 @@ import { useScopedRequest } from '../use-scoped-request'
 import { useTimeDisplay } from '../use-time-display'
 import { useUnsavedForm } from '../use-unsaved-form'
 import AuditPendingNotice from '../components/AuditPendingNotice.vue'
-import ContestPresetEditor from '../components/ContestPresetEditor.vue'
+import ActivityPresetEditor from '../components/ActivityPresetEditor.vue'
 import ListPagination from '../components/ListPagination.vue'
 import RequestState from '../components/RequestState.vue'
 import UtcDateTimePicker from '../components/UtcDateTimePicker.vue'
@@ -48,12 +48,14 @@ const busy = computed(() => saving.value || detail.busy.value)
 const error = ref('')
 const submission = createSubmission()
 const canEdit = computed(() => props.instance.permissions.p02Operate && !props.instance.blocked)
-const canConfigureContest = computed(() => canEdit.value && props.instance.permissions.p02Manage)
+const canConfigurePreset = computed(() => canEdit.value && props.instance.permissions.p02Manage)
 const activityModes = [
   { label: '常规通联', value: 'REGULAR' },
   { label: '竞赛', value: 'CONTEST' },
 ]
 const library = useScopedRequest<Awaited<ReturnType<typeof contestPresetApi.list>>>()
+const starter = useScopedRequest<ContestPreset>()
+const presetReady = computed(() => !creating.value || Boolean(starter.data.value))
 const showingLibrary = ref(false)
 const libraryPage = ref(1)
 const loadLibrary = () =>
@@ -87,15 +89,16 @@ const disabled = computed(
 
 type ActivityForm = Omit<
   ActivityInput,
-  'defaults' | 'mode' | 'regularDefaults' | 'contestPreset'
+  'defaults' | 'mode' | 'regularDefaults' | 'regularPreset' | 'contestPreset'
 > & {
   defaultRows: Record<CandidateKey, string>
   mode: ActivityMode
   regularDefaults: Record<keyof ActivityRegularDefaults, string>
+  regularPreset: ContestPreset
   contestPreset: ContestPreset
 }
 
-function empty(): ActivityForm {
+function empty(starter?: ContestPreset): ActivityForm {
   return {
     name: '',
     description: '',
@@ -104,7 +107,8 @@ function empty(): ActivityForm {
     callsignSuffix: '',
     mode: 'REGULAR',
     regularDefaults: { call: '', freq: '', band: '', mode: '' },
-    contestPreset: emptyContestPreset(),
+    regularPreset: starter ? copyContestPreset(starter) : emptyContestPreset(),
+    contestPreset: starter ? copyContestPreset(starter) : emptyContestPreset(),
     candidates: { rigs: [], antennas: [], feedlines: [], powers: [], cities: [], gridsquares: [] },
     defaultRows: { rigs: '', antennas: '', feedlines: '', powers: '', cities: '', gridsquares: '' },
   }
@@ -151,6 +155,9 @@ function resetForm(item?: Activity) {
           band: item.regularDefaults?.band ?? '',
           mode: item.regularDefaults?.mode ?? '',
         },
+        regularPreset: item.regularPreset
+          ? copyContestPreset(item.regularPreset)
+          : emptyContestPreset(),
         contestPreset: item.contestPreset
           ? copyContestPreset(item.contestPreset)
           : emptyContestPreset(),
@@ -177,10 +184,10 @@ function resetForm(item?: Activity) {
 }
 
 function applySharedPreset(item: SharedContestPreset) {
-  if (disabled.value || !canConfigureContest.value || item.archived || item.auditPending) return
+  if (disabled.value || !canConfigurePreset.value || item.archived || item.auditPending) return
   const apply = () => {
     const next = replaceEditableContestFields(form.value.contestPreset, item.preset)
-    if (next.fields.length > contestFieldLimit) {
+    if (configuredFieldCount(next.fields) > contestFieldLimit) {
       error.value = '预设最多可保存 48 项配置字段，请先减少字段。'
       return
     }
@@ -232,8 +239,20 @@ const candidateOptions = computed(
       ]),
     ) as Record<CandidateKey, { label: string; value: string }[]>,
 )
+async function loadStarter() {
+  const preset = await starter.run(() => contestPresetApi.starter())
+  if (!preset || !creating.value) return
+  const seeded = empty(preset)
+  form.value.regularPreset = seeded.regularPreset
+  form.value.contestPreset = seeded.contestPreset
+  baseline.value = JSON.stringify(seeded)
+}
+
 async function load() {
-  if (creating.value) return
+  if (creating.value) {
+    if (!starter.data.value && !starter.loading.value) await loadStarter()
+    return
+  }
   const item = await detail.load()
   if (item && !dirty.value) resetForm(item)
 }
@@ -241,6 +260,7 @@ watch(
   [creating, id],
   async () => {
     detail.clear()
+    starter.clear()
     detail.error.value = ''
     error.value = ''
     submission.reset()
@@ -263,7 +283,7 @@ function utcTime(value: string | null, label: string) {
   }
 }
 async function save() {
-  if (disabled.value) return
+  if (disabled.value || !presetReady.value) return
   error.value = ''
   if (!form.value.name.trim()) {
     error.value = '请填写活动名称。'
@@ -304,8 +324,12 @@ async function save() {
     candidates,
     mode: form.value.mode,
     regularDefaults: form.value.mode === 'REGULAR' ? form.value.regularDefaults : undefined,
+    regularPreset:
+      form.value.mode === 'REGULAR' && canConfigurePreset.value
+        ? copyContestPreset(form.value.regularPreset)
+        : undefined,
     contestPreset:
-      form.value.mode === 'CONTEST' && canConfigureContest.value
+      form.value.mode === 'CONTEST' && canConfigurePreset.value
         ? copyContestPreset(form.value.contestPreset)
         : undefined,
   }
@@ -440,7 +464,7 @@ function state() {
               type="select"
               label="活动类型"
               :options="activityModes"
-              :disabled="disabled || !creating || !canConfigureContest"
+              :disabled="disabled || !creating || !canConfigurePreset"
               :delay="0"
             />
             <FormKit
@@ -492,52 +516,13 @@ function state() {
                 :delay="0"
               />
             </div>
-            <section v-if="form.mode === 'REGULAR'" class="qsl-space-y-2">
-              <h3 id="regular-activity-defaults" class="qsl-text-sm qsl-font-medium">
-                常规通联默认值
-              </h3>
-              <div class="qsl-table-scroll">
-                <table
-                  class="qsl-data-table qsl-data-table-compact"
-                  aria-labelledby="regular-activity-defaults"
-                >
-                  <thead>
-                    <tr>
-                      <th scope="col">字段名称</th>
-                      <th scope="col">ADIF 变量名</th>
-                      <th scope="col" class="qsl-w-1/2">默认值</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr
-                      v-for="{ field, label, adifKey, example } in regularActivityDefaultFields"
-                      :key="field"
-                    >
-                      <th scope="row" class="qsl-p-2 qsl-align-middle qsl-font-medium">
-                        {{ label }}
-                      </th>
-                      <td class="qsl-align-middle">{{ adifKey }}</td>
-                      <td>
-                        <FormKit
-                          v-model="form.regularDefaults[field]"
-                          type="text"
-                          :label="`${label}默认值`"
-                          :placeholder="example"
-                          label-class="qsl-sr-only"
-                          outer-class="!qsl-py-0"
-                          :delay="0"
-                        />
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </section>
-            <section v-else class="qsl-space-y-3">
+            <section class="qsl-space-y-3">
               <div class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-2">
-                <h3 class="qsl-text-sm qsl-font-medium">活动竞赛预设</h3>
+                <h3 class="qsl-text-sm qsl-font-medium">
+                  {{ form.mode === 'REGULAR' ? '常规通联标准字段' : '活动竞赛预设' }}
+                </h3>
                 <VButton
-                  v-if="canConfigureContest"
+                  v-if="form.mode === 'CONTEST' && canConfigurePreset"
                   size="sm"
                   :disabled="disabled"
                   @click="showingLibrary = !showingLibrary"
@@ -545,7 +530,7 @@ function state() {
                 >
               </div>
               <div
-                v-if="showingLibrary"
+                v-if="form.mode === 'CONTEST' && showingLibrary"
                 class="qsl-space-y-2 qsl-rounded qsl-border qsl-border-gray-200 qsl-p-3"
               >
                 <RequestState
@@ -575,10 +560,32 @@ function state() {
                   />
                 </template>
               </div>
-              <ContestPresetEditor
-                v-model="form.contestPreset"
-                :disabled="disabled || !canConfigureContest"
+              <RequestState
+                v-if="!presetReady"
+                :loading="starter.loading.value"
+                :failure="starter.failure.value"
+                @retry="loadStarter"
               />
+              <ActivityPresetEditor
+                v-else
+                :key="form.mode"
+                v-model="form[form.mode === 'REGULAR' ? 'regularPreset' : 'contestPreset']"
+                :label="form.mode === 'REGULAR' ? '常规通联标准字段' : '竞赛预设字段'"
+                :disabled="disabled || !canConfigurePreset"
+              >
+                <template v-if="form.mode === 'REGULAR'" #fixed-default="{ fieldKey, fieldName }">
+                  <FormKit
+                    v-if="fieldKey === 'MODE'"
+                    v-model="form.regularDefaults.mode"
+                    type="text"
+                    :label="`${fieldName}默认值`"
+                    label-class="qsl-sr-only"
+                    outer-class="!qsl-py-0"
+                    :delay="0"
+                  />
+                  <span v-else>—</span>
+                </template>
+              </ActivityPresetEditor>
             </section>
             <div v-if="legacyCandidateGroups.length" class="qsl-space-y-5">
               <section
@@ -653,7 +660,7 @@ function state() {
             <VButton
               v-if="canEdit"
               type="secondary"
-              :disabled="disabled || !dirty"
+              :disabled="disabled || !presetReady || !dirty"
               :loading="busy"
               @click="save"
               >保存活动</VButton

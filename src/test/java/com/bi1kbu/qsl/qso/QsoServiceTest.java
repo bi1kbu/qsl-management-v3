@@ -112,6 +112,7 @@ class QsoServiceTest {
             var instance = mock(CallsignInstance.class);
             var spec = mock(CallsignInstance.Spec.class);
             when(instance.getSpec()).thenReturn(spec);
+            when(spec.callsign()).thenReturn(id.equals("instance-a") ? "BI1KBU" : "BI1BBB");
             when(spec.defaultActivityId()).thenReturn("default-" + id);
             when(callsigns.requireAccessible(alice, id)).thenReturn(Mono.just(instance));
             when(callsigns.requireAccessible(admin, id)).thenReturn(Mono.just(instance));
@@ -177,7 +178,109 @@ class QsoServiceTest {
     private static ApiModels.CreateQso contestRequest(String requestId, Map<String, String> fields) {
         var body = Map.of("requestId", requestId, "activityId", "contest-a", "activityVersion", 1,
             "qsoDate", "2026-11-27", "timeOn", "09:30", "stationCallsign", "BI1KBU", "call", "BG4ABC",
-            "mode", "SSB", "band", "20m", "contestValues", fields);
+            "mode", "SSB", "freq", "14.250", "contestValues", fields);
+        return JsonUtils.jsonToObject(JsonUtils.objectToJson(body), ApiModels.CreateQso.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void newEntryRequiresFrequencyAndDerivesOwnCallsignAndBandWithoutLocations(boolean contest) {
+        var activity = activity("event-a", "instance-a", "通联");
+        activity.getMetadata().setVersion(3L);
+        var mode = contest ? Activity.Mode.CONTEST : Activity.Mode.REGULAR;
+        var empty = new ContestPreset(1, List.of());
+        activity.setDetails(new Activity.Details(null, null, null, "/P", Activity.Template.empty(), false,
+            Activity.Candidates.empty(), null, mode, null, contest ? empty : null, contest ? null : empty));
+        String payloadKey = contest ? "contestValues" : "regularValues";
+        var request = Map.<String, Object>of("requestId", UUID.randomUUID().toString(),
+            "activityId", "event-a", "activityVersion", 3, "qsoDate", "2026-11-27", "timeOn", "09:30",
+            "call", "BG4ABC", "mode", "SSB", "freq", "14.250", payloadKey, Map.of());
+        var created = service.create(alice, "instance-a", createRequest(request)).block();
+        assertThat(created.stationCallsign()).isEqualTo("BI1KBU/P");
+        assertThat(created.band()).isEqualTo("20m");
+        assertThat(created.myCity()).isNull();
+        assertThat(created.qth()).isNull();
+        assertThat(service.create(alice, "instance-a", createRequest(request)).block()).isEqualTo(created);
+
+        var missingFrequency = new LinkedHashMap<>(request);
+        missingFrequency.put("requestId", UUID.randomUUID().toString());
+        missingFrequency.remove("freq");
+        missingFrequency.put("band", "20m");
+        assertThatThrownBy(() -> service.create(alice, "instance-a", createRequest(missingFrequency)).block())
+            .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
+                assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                assertThat(error.getReason()).contains("频率");
+            });
+    }
+
+    @Test
+    void regularPresetValidatesRequiredFieldsAndPreservesFullFormFactsAndUserFields() {
+        var activity = activity("regular-a", "instance-a", "常规");
+        activity.getMetadata().setVersion(3L);
+        var preset = ContestPreset.validated(new ContestPreset(1, List.of(
+            contestText("RST_RCVD", true), contestText("EXCHANGE_GROUP", true))));
+        activity.setDetails(new Activity.Details(null, null, null, null, Activity.Template.empty(), false,
+            Activity.Candidates.empty(), null, Activity.Mode.REGULAR, null, null, preset));
+        var body = new LinkedHashMap<String, Object>(Map.of(
+            "requestId", UUID.randomUUID().toString(), "activityId", "regular-a", "activityVersion", 3,
+            "qsoDate", "2026-11-27", "timeOn", "09:30", "call", "BG4ABC", "mode", "SSB", "freq", "14.25",
+            "regularValues", Map.of("RST_RCVD", "59", "EXCHANGE_GROUP", "B")));
+        body.put("details", Map.of("rstRcvd", "59", "myAntennaLength", "3.25"));
+        body.put("myFeedline", "RG-58");
+        var saved = service.create(alice, "instance-a", createRequest(body)).block();
+        assertThat(saved.details().rstRcvd()).isEqualTo("59");
+        assertThat(saved.details().myAntennaLength()).isEqualTo("3.25");
+        assertThat(saved.myFeedline()).isEqualTo("RG-58");
+        var persisted = records.get(saved.qsoId());
+        assertThat(persisted.getRetainedValues()).singleElement()
+            .satisfies(extra -> assertThat(extra.field().value()).isEqualTo("B"));
+        for (var format : AdifWriter.Format.values()) {
+            var exported = AdifExport.project(format, List.of(new AdifExport.Input(saved.qsoId(), saved.version(),
+                persisted.getSpec().fields(), persisted.getRetainedValues())), List.of());
+            assertThat(exported.document().definitions()).extracting(AdifDocument.Definition::name)
+                .containsExactly("EXCHANGE_GROUP");
+        }
+        body.put("requestId", UUID.randomUUID().toString());
+        body.put("regularValues", Map.of("RST_RCVD", "58", "EXCHANGE_GROUP", "B"));
+        assertStatus(400, () -> service.create(alice, "instance-a", createRequest(body)).block());
+        body.remove("activityVersion");
+        body.remove("regularValues");
+        assertStatus(400, () -> service.create(alice, "instance-a", createRequest(body)).block());
+    }
+
+    @Test
+    void regularFullFormPreservesNativeTextLimitsUnlessPresetSpecifiesOne() {
+        var activity = activity("regular-a", "instance-a", "常规");
+        activity.getMetadata().setVersion(3L);
+        activity.setDetails(new Activity.Details(null, null, null, null, Activity.Template.empty(), false,
+            Activity.Candidates.empty(), null, Activity.Mode.REGULAR, null, null, ContestPreset.standardFields()));
+        String comment = "R".repeat(750);
+        var body = new LinkedHashMap<String, Object>(Map.of(
+            "requestId", UUID.randomUUID().toString(), "activityId", "regular-a", "activityVersion", 3,
+            "qsoDate", "2026-11-27", "timeOn", "09:30", "call", "BG4ABC", "mode", "SSB", "freq", "14.25",
+            "regularValues", Map.of()));
+        body.put("details", Map.of("comment", comment));
+        assertThat(service.create(alice, "instance-a", createRequest(body)).block().details().comment())
+            .isEqualTo(comment);
+
+        body.put("requestId", UUID.randomUUID().toString());
+        body.put("regularValues", Map.of("COMMENT", comment));
+        body.remove("details");
+        assertStatus(400, () -> service.create(alice, "instance-a", createRequest(body)).block());
+
+        var limited = ContestPreset.validatedRegularPreset(new ContestPreset(1, List.of(
+            new ContestPreset.Field("通联备注", "COMMENT", ContestPreset.Type.TEXT, false, null,
+                500, null, null, List.of()))));
+        activity.getMetadata().setVersion(4L);
+        activity.setDetails(new Activity.Details(null, null, null, null, Activity.Template.empty(), false,
+            Activity.Candidates.empty(), null, Activity.Mode.REGULAR, null, null, limited));
+        body.put("activityVersion", 4);
+        body.put("regularValues", Map.of());
+        body.put("details", Map.of("comment", comment));
+        assertStatus(400, () -> service.create(alice, "instance-a", createRequest(body)).block());
+    }
+
+    private static ApiModels.CreateQso createRequest(Map<String, Object> body) {
         return JsonUtils.jsonToObject(JsonUtils.objectToJson(body), ApiModels.CreateQso.class);
     }
 
@@ -529,6 +632,25 @@ class QsoServiceTest {
     }
 
     @Test
+    void legacyBandOnlyCommandCanReplayButCannotCreateASecondRecord() {
+        var input = request(UUID.randomUUID().toString(), "BG4ABC", null);
+        String id = RequestIdentity.name("qso", "instance-a:alice", input.requestId());
+        String activityId = "default-instance-a";
+        var facts = QsoInput.validate(input);
+        var current = new Qso();
+        current.setMetadata(RequestIdentity.metadata(id));
+        current.getMetadata().setVersion(1L);
+        current.setSpec(new Qso.Spec("instance-a", activityId, facts,
+            "alice", Instant.EPOCH, "alice", Instant.EPOCH));
+        current.setCreationDigest(QsoChanges.creationDigest(facts, activityId));
+        records.put(id, current);
+        assertThat(service.create(alice, "instance-a", input).block().qsoId()).isEqualTo(id);
+        assertStatus(400, () -> service.create(alice, "instance-a",
+            request(UUID.randomUUID().toString(), "BG4ABC", null)).block());
+        assertThat(records).hasSize(1);
+    }
+
+    @Test
     void originalCreateReplayReturnsEditedCurrentRecordWithoutUndoingIt() {
         var request = request(UUID.randomUUID().toString(), "BG4ABC");
         var original = service.create(alice, "instance-a", request).block();
@@ -826,7 +948,7 @@ class QsoServiceTest {
     @Test
     void frozenContributionUsesSavedSubjectAndAllFinalNonEmptyFacts() {
         var input = new ApiModels.CreateQso(UUID.randomUUID().toString(), "2026-10-20", "12:34",
-            "BI1KBU/P", "BG4ABC/P", "SSB", "20m", null, "北京", "OM89", "上海", null, "PM01",
+            "BI1KBU/P", "BG4ABC/P", "SSB", "20m", "14.25", "北京", "OM89", "上海", null, "PM01",
             null, "我方自制设备", "我方天线", "我方馈线", "0.0", "对方设备", "对方天线", "对方馈线", "0.00", null);
         var saved = service.create(alice, "instance-a", input).block();
         var command = completed.get(saved.qsoId() + ":create");

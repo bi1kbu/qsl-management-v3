@@ -17,6 +17,7 @@ const props = withDefaults(
     buttonLabel?: string
     title?: string
     headerTrigger?: boolean
+    embedded?: boolean
     includeHistory?: boolean
     disabled: boolean
   }>(),
@@ -31,7 +32,7 @@ const emit = defineEmits<{
   'access-denied': [failure: RequestFailure]
 }>()
 const records = useScopedRequest<Awaited<ReturnType<typeof activityApi.list>>>()
-const open = ref(false)
+const open = ref(Boolean(props.embedded))
 const searchSlot = computed(() => (props.headerTrigger ? 'center' : 'actions'))
 defineExpose({
   open: () => {
@@ -51,9 +52,13 @@ const load = () =>
       size: 10,
     }),
   )
-watch(open, (value) => {
-  if (value && !records.data.value) void load()
-})
+watch(
+  open,
+  (value) => {
+    if (value && !records.data.value) void load()
+  },
+  { immediate: true },
+)
 watch(
   () => props.callsignId,
   () => {
@@ -62,7 +67,8 @@ watch(
     query.value = ''
     appliedQuery.value = ''
     deleted.value = false
-    open.value = false
+    if (props.embedded) void load()
+    else open.value = false
   },
 )
 watch([appliedQuery, deleted, page], () => {
@@ -78,7 +84,7 @@ function search() {
 }
 function select(id: string, name: string) {
   if (props.disabled) return
-  open.value = false
+  if (!props.embedded) open.value = false
   emit('select', id)
   emit('select-name', name)
 }
@@ -86,10 +92,10 @@ function select(id: string, name: string) {
 
 <template>
   <div class="qsl-space-y-3">
-    <VButton v-if="!headerTrigger" :disabled="disabled" @click="open = !open">{{
+    <VButton v-if="!headerTrigger && !embedded" :disabled="disabled" @click="open = !open">{{
       open ? '收起活动选择' : selectedName ? `${selectedName} · 更改` : buttonLabel
     }}</VButton>
-    <p v-if="selectedId && !headerTrigger" class="qsl-text-xs qsl-text-gray-500">
+    <p v-if="selectedId && !headerTrigger && !embedded" class="qsl-text-xs qsl-text-gray-500">
       当前活动：{{ selectedName || selectedId }}
     </p>
     <component

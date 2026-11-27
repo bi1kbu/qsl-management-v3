@@ -445,7 +445,7 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
 
     private static ApiModels.CreateQso input(String requestId, String call) {
         return new ApiModels.CreateQso(requestId, "2026-10-18", "00:00", "TEST-M101/P", call,
-            "SSB", "20m", null, "北京", null, null, "M1 测试通信地址", null,
+            "SSB", "20m", "14.25", "北京", null, null, "M1 测试通信地址", null,
             null, null, null, null, null, null, null, null, null, null);
     }
 
