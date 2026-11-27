@@ -213,6 +213,16 @@ export default definePlugin({
               menu: { name: '电子卡字体', priority: 40 },
             },
           },
+          {
+            path: 'shared-contest-presets',
+            name: 'QslSharedContestPresets',
+            component: () => import('./views/SharedContestPresets.vue'),
+            meta: {
+              title: '共享竞赛预设',
+              permissions: siteGovernancePermissions,
+              menu: { name: '共享竞赛预设', priority: 50 },
+            },
+          },
         ],
       },
     },

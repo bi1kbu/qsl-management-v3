@@ -16,6 +16,34 @@ export interface ActivityCandidates {
 
 export type ActivityDefaults = { [Key in keyof ActivityCandidates]: string | null }
 
+export type ActivityMode = 'REGULAR' | 'CONTEST'
+
+export interface ActivityRegularDefaults {
+  call?: string | null
+  freq?: string | null
+  band?: string | null
+  mode?: string | null
+}
+
+export type ContestFieldType = 'TEXT' | 'INTEGER' | 'NUMBER' | 'CHOICE' | 'BOOLEAN'
+
+export interface ContestPresetField {
+  name: string
+  adifKey: string
+  type: ContestFieldType
+  required: boolean
+  defaultValue?: string | null
+  maxLength?: number | null
+  min?: string | null
+  max?: string | null
+  options?: string[] | null
+}
+
+export interface ContestPreset {
+  version: number
+  fields: ContestPresetField[]
+}
+
 export interface ActivityInput {
   name: string
   description: string | null
@@ -24,6 +52,9 @@ export interface ActivityInput {
   callsignSuffix: string | null
   candidates: ActivityCandidates
   defaults?: ActivityDefaults | null
+  mode?: ActivityMode
+  regularDefaults?: ActivityRegularDefaults | null
+  contestPreset?: ContestPreset | null
 }
 
 export interface Activity extends ActivityInput {
@@ -45,6 +76,54 @@ export interface ActivityPage {
   page: number
   size: number
   total: number
+}
+
+export interface SharedContestPreset {
+  id: string
+  version: number
+  name: string
+  preset: ContestPreset
+  archived: boolean
+  auditPending: boolean
+}
+
+type SharedPresetInput = Pick<SharedContestPreset, 'name' | 'preset' | 'archived'>
+const sharedPath = '/apis/console.api.qsl.halo.run/v1alpha1/shared-contest-presets'
+
+export const contestPresetApi = {
+  async fieldCatalog() {
+    return (
+      await axiosInstance.get<Record<string, string>>(
+        '/apis/console.api.qsl.halo.run/v1alpha1/contest-field-catalog',
+      )
+    ).data
+  },
+  async list(page: number, callsignId?: string) {
+    const path = callsignId ? `${base(callsignId)}/contest-presets` : sharedPath
+    return (
+      await axiosInstance.get<{
+        items: SharedContestPreset[]
+        page: number
+        size: number
+        total: number
+      }>(path, { params: { page, size: 20 } })
+    ).data
+  },
+  async create(input: SharedPresetInput & { requestId: string }) {
+    return (await axiosInstance.post<SharedContestPreset>(sharedPath, input)).data
+  },
+  async update(id: string, input: SharedPresetInput & { version: number }) {
+    return (
+      await axiosInstance.put<SharedContestPreset>(`${sharedPath}/${encodeURIComponent(id)}`, input)
+    ).data
+  },
+  async retryAudit(id: string) {
+    return (
+      await axiosInstance.post<SharedContestPreset>(
+        `${sharedPath}/${encodeURIComponent(id)}/retry-audit`,
+      )
+    ).data
+  },
 }
 
 export const activityApi = {

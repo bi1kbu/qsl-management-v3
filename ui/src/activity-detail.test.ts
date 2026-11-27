@@ -4,10 +4,13 @@ import { compileScript, parse } from 'vue/compiler-sfc'
 import { ModuleKind, transpileModule } from 'typescript'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { Activity, ActivityInput } from './activity-api'
+import { regularActivityDefaultFields } from './activity-form-defaults'
+import { copyContestPreset, emptyContestPreset } from './contest-preset-form'
 import { verifiedAtUtc } from './reference-form'
 import { writeFailure } from './request-failure'
 import { createSubmission } from './submission'
 import { useReferenceDetail } from './use-reference-detail'
+import { useScopedRequest } from './use-scoped-request'
 
 vi.mock('@halo-dev/components', () => ({ Toast: { success: vi.fn() } }))
 
@@ -108,10 +111,13 @@ async function openActivity(
     },
     '@halo-dev/components': { Dialog: {}, Toast: { success: vi.fn() } },
     '../activity-api': { activityApi: api },
+    '../activity-form-defaults': { regularActivityDefaultFields },
+    '../contest-preset-form': { copyContestPreset, emptyContestPreset },
     '../reference-form': { verifiedAtUtc },
     '../request-failure': { writeFailure },
     '../submission': { createSubmission },
     '../use-reference-detail': { useReferenceDetail },
+    '../use-scoped-request': { useScopedRequest },
     '../use-unsaved-form': { useUnsavedForm: () => {} },
     '../time-display': {},
     '../use-time-display': { useTimeDisplay: () => ({ timeZone: vue.ref('UTC') }) },

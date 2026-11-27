@@ -25,6 +25,7 @@ import org.springframework.web.reactive.function.BodyInserters;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 /** A single password-login attempt with an isolated cookie jar and the fixed QRZ HTTPS origin. */
@@ -35,7 +36,7 @@ public class QrzWebLogin {
     private static final URI HANDSHAKE = ORIGIN.resolve("login-handshake");
     private static final Pattern TICKET = Pattern.compile("'loginTicket'\\s*:\\s*'([a-fA-F0-9]{32})'");
     private static final Set<String> SESSION_NAMES = Set.of("qz_userid", "xf_session");
-    private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final JsonMapper JSON = JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
     private static final int MAX_BYTES = 512 * 1024;
     private final Function<CookieManager, WebClient> connection;
 
@@ -106,11 +107,13 @@ public class QrzWebLogin {
         return read(client.post().uri(HANDSHAKE).accept(MediaType.APPLICATION_JSON)
             .header("X-Requested-With", "XMLHttpRequest").header("Referer", LOGIN.toString())
             .body(BodyInserters.fromFormData(data))).doOnNext(response -> {
-                if (response.status() != 200 || !response.type().isCompatibleWith(MediaType.APPLICATION_JSON)) {
+                // QRZ's web client expects JSON even when the handshake labels it text/html.
+                if (response.status() != 200 || !(response.type().isCompatibleWith(MediaType.APPLICATION_JSON)
+                    || response.type().isCompatibleWith(MediaType.TEXT_HTML))) {
                     throw unavailable();
                 }
                 var decision = JSON.readTree(response.body());
-                if (!decision.isObject()) { throw unavailable(); }
+                if (decision == null || !decision.isObject() || !decision.path("error").isBoolean()) { throw unavailable(); }
                 if (decision.path("twofactor").asBoolean(false)) { throw manualVerification(); }
                 if (decision.path("error").asBoolean(false)) {
                     throw QrzHttp.failure(HttpStatus.BAD_GATEWAY, "QRZ 登录未通过，请核对用户名和密码或手工填入 Cookie");

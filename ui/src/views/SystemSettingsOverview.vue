@@ -16,6 +16,7 @@ import PageHeaderContext from '../components/PageHeaderContext.vue'
           <VButton :route="{ name: 'QslV2Migration' }">2.x 数据迁移</VButton>
           <VButton :route="{ name: 'QslQrzSettings' }">QRZ邮箱查询设置</VButton>
           <VButton :route="{ name: 'QslEqslFonts' }">电子卡字体</VButton>
+          <VButton :route="{ name: 'QslSharedContestPresets' }">共享竞赛预设</VButton>
         </div>
       </VCard>
     </div>

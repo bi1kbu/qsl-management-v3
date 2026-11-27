@@ -11,6 +11,7 @@ import com.bi1kbu.qsl.bulkfill.FillTask;
 import com.bi1kbu.qsl.callsign.Activity;
 import com.bi1kbu.qsl.callsign.CallsignGrant;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
+import com.bi1kbu.qsl.callsign.SharedContestPreset;
 import com.bi1kbu.qsl.card.Card;
 import com.bi1kbu.qsl.card.CardDesign;
 import com.bi1kbu.qsl.card.CardDesignOrder;
@@ -57,7 +58,8 @@ public final class BackupCatalog {
         ImportBatch.class, ImportEntry.class, AuditRetention.class, DailyAudit.class,
         Bureau.class, EquipmentModel.class, SharedProfile.class, ProfileClaim.class, SelfProfileSettings.class,
         RegistrationInvitation.class, InvitationRegistration.class, InvitationRevocationCommand.class, CallsignGrant.class,
-        CallsignInstance.class, Activity.class, Qso.class, EqslFont.class, EqslTemplate.class, EqslMailTemplate.class, QrzSettings.class,
+        CallsignInstance.class, Activity.class, SharedContestPreset.class, Qso.class, EqslFont.class,
+        EqslTemplate.class, EqslMailTemplate.class, QrzSettings.class,
         EqslCard.class, EqslSendTask.class, EqslSendItem.class, EqslSendAttempt.class, CardDesignOrder.class,
         CardDesign.class, ReceivedItem.class, EyeballExchange.class,
         Card.class, Parcel.class);

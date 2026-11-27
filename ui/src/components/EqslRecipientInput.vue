@@ -15,6 +15,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   'update:modelValue': [value: string]
   'access-denied': [failure: RequestFailure]
+  'session-expired': []
 }>()
 const result = useScopedRequest<EqslEmailCandidates>()
 const evidenceLocationLabels = {
@@ -28,6 +29,7 @@ watch([() => props.method, () => props.callsign, () => props.disabled], result.c
 })
 watch(result.failure, (failure) => {
   if (failure?.forbidden) emit('access-denied', failure)
+  if (failure?.code === 'QRZ_WEB_SESSION_EXPIRED') emit('session-expired')
 })
 async function lookup() {
   const callsign = props.callsign?.trim()

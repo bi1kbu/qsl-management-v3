@@ -70,12 +70,52 @@ class ActivityServiceTest {
         records.put("default-a", value);
         var view = service.get(actor, "a", "default-a").block();
         assertThat(view.defaultActivity()).isTrue();
+        assertThat(view.mode()).isEqualTo(Activity.Mode.REGULAR);
         assertThat(view.template()).isEqualTo(Activity.Template.empty());
         assertThat(view.startsAt()).isNull();
         assertThat(view.deleted()).isFalse();
         assertThat(records.get("default-a").getDetails()).isNull();
         assertStatus(409, () -> service.state(actor, "a", "default-a", new ActivityModels.State(1L, true)).block());
         assertThat(events).isEmpty();
+    }
+
+    @Test
+    void contestPresetIsScopedAndLegacyUpdatesKeepTheSnapshot() {
+        var preset = new ContestPreset(1, List.of(new ContestPreset.Field("接收交换", "SRX_STRING",
+            ContestPreset.Type.TEXT, true, null, 35, null, null, List.of())));
+        var request = new ActivityModels.Input(UUID.randomUUID().toString(), null, "竞赛", null, null, null,
+            null, null, null, null, Activity.Mode.CONTEST, null, preset);
+        var operator = new Actor("bob", false, false, true);
+        var allowed = callsigns.requireOperation(actor, "a", PermissionNode.P02);
+        when(callsigns.requireOperation(operator, "a", PermissionNode.P02))
+            .thenReturn(allowed);
+        assertStatus(403, () -> service.create(operator, "a", request).block());
+        var created = service.create(actor, "a", request).block();
+        assertThat(created.mode()).isEqualTo(Activity.Mode.CONTEST);
+        assertThat(created.contestPreset()).isEqualTo(preset);
+        assertThat(service.create(actor, "a", request).block().id()).isEqualTo(created.id());
+
+        var changed = new ActivityModels.Input(null, created.version(), "竞赛", null, null, null, null,
+            null, null, null, Activity.Mode.CONTEST, null, new ContestPreset(1, List.of()));
+        assertStatus(403, () -> service.edit(operator, "a", created.id(), changed).block());
+        assertStatus(409, () -> service.create(actor, "a", new ActivityModels.Input(request.requestId(), null, "竞赛",
+            null, null, null, null, null, null, null, Activity.Mode.CONTEST, null, new ContestPreset(1, List.of()))).block());
+        var updated = service.edit(operator, "a", created.id(),
+            new ActivityModels.Input(null, created.version(), "竞赛新名称", null, null, null, null, null)).block();
+        assertThat(updated.contestPreset()).isEqualTo(preset);
+        assertThat(service.state(actor, "a", updated.id(), new ActivityModels.State(updated.version(), true)).block()
+            .contestPreset()).isEqualTo(preset);
+    }
+
+    @Test
+    void regularFixedDefaultsNormalizeAndRemainPartOfTheOriginalCreateCommand() {
+        var input = new ActivityModels.Input(UUID.randomUUID().toString(), null, "常规活动", null, null, null,
+            null, null, null, null, Activity.Mode.REGULAR, new Activity.RegularDefaults("bi1abc/p", "14.2500", "20M", "ssb"), null);
+        var created = service.create(actor, "a", input).block();
+        assertThat(created.regularDefaults()).isEqualTo(new Activity.RegularDefaults("BI1ABC/P", "14.25", "20m", "SSB"));
+        var different = new ActivityModels.Input(input.requestId(), null, input.name(), null, null, null,
+            null, null, null, null, Activity.Mode.REGULAR, new Activity.RegularDefaults(null, null, null, "CW"), null);
+        assertStatus(409, () -> service.create(actor, "a", different).block());
     }
 
     @Test

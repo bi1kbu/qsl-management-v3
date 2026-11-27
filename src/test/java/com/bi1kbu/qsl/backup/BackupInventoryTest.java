@@ -8,6 +8,8 @@ import static org.mockito.Mockito.when;
 
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
+import com.bi1kbu.qsl.callsign.ContestPreset;
+import com.bi1kbu.qsl.callsign.SharedContestPreset;
 import com.bi1kbu.qsl.card.CardImage;
 import com.bi1kbu.qsl.cardbuild.CardBuildTask;
 import com.bi1kbu.qsl.eqsl.render.EqslFont;
@@ -56,6 +58,10 @@ class BackupInventoryTest {
             if (object instanceof CallsignInstance instance) {
                 instance.setSpec(instance("sample", "BI1KBU").getSpec());
             }
+            if (object instanceof SharedContestPreset preset) {
+                preset.setSpec(new SharedContestPreset.Spec("竞赛预设", new ContestPreset(1, List.of()), false,
+                    "actor", Instant.EPOCH, "actor", Instant.EPOCH));
+            }
             if (object instanceof CardBuildTask task) {
                 task.setSpec(new CardBuildTask.Spec("instance", "design", CardBuildTask.Scope.SELECTED,
                     null, "digest", List.of(), null, "actor", Instant.EPOCH, Instant.EPOCH));
@@ -80,7 +86,7 @@ class BackupInventoryTest {
         var manifest = new BackupManifest(BackupManifest.FORMAT, Instant.EPOCH, "2.23.2", records, List.of(missing, missing("generated")));
         BackupJson.write(stage.resolve("manifest.json"), manifest);
 
-        assertThat(inventory.validate(stage).records()).hasSize(41);
+        assertThat(inventory.validate(stage).records()).hasSize(BackupCatalog.types().size());
         Files.writeString(stage.resolve("unlisted.txt"), "unexpected");
         assertThatThrownBy(() -> inventory.validate(stage)).isInstanceOf(ResponseStatusException.class)
             .hasMessageContaining("未列入清单");

@@ -4,11 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.bi1kbu.qsl.callsign.Activity;
+import com.bi1kbu.qsl.callsign.ContestPreset;
+import com.bi1kbu.qsl.callsign.SharedContestPreset;
 import com.bi1kbu.qsl.card.CardDesign;
 import com.bi1kbu.qsl.card.CardImage;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -48,6 +51,24 @@ class BackupJsonTest {
         Path old = temp.resolve("legacy-activity.json");
         Files.writeString(old, "{\"details\":{\"template\":{\"myRig\":\"Old rig\"},\"deleted\":false}}", StandardCharsets.UTF_8);
         assertThat(BackupJson.read(old, Activity.class).details().defaults()).isNull();
+    }
+
+    @Test
+    void contestLayoutsAndSharedPresetRoundTripThroughNativeBackupMapper() throws Exception {
+        var preset = ContestPreset.validated(new ContestPreset(1, List.of(new ContestPreset.Field(
+            "交换分区", "EXCHANGE_ZONE", ContestPreset.Type.CHOICE, true, "A", null, null, null, List.of("A", "B")))));
+        var activity = new Activity();
+        activity.setDetails(new Activity.Details(null, null, null, null, null, false, null, null,
+            Activity.Mode.CONTEST, null, preset));
+        Path local = temp.resolve("contest-activity.json");
+        BackupJson.write(local, activity);
+        assertThat(BackupJson.read(local, Activity.class).details().contestPreset()).isEqualTo(preset);
+
+        var library = new SharedContestPreset();
+        library.setSpec(new SharedContestPreset.Spec("共享预设", preset, false, "alice", Instant.EPOCH, "alice", Instant.EPOCH));
+        Path shared = temp.resolve("shared-preset.json");
+        BackupJson.write(shared, library);
+        assertThat(BackupJson.read(shared, SharedContestPreset.class).getSpec()).isEqualTo(library.getSpec());
     }
 
     @Test

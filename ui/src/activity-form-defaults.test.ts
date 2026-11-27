@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Activity } from './activity-api'
-import { activityDefaultChanges } from './activity-form-defaults'
+import { activityDefaultChanges, contestDefaultChanges } from './activity-form-defaults'
 import { emptyQso } from './qso-form'
 
 const activity: Pick<Activity, 'callsignSuffix' | 'defaults'> = {
@@ -67,5 +67,54 @@ describe('活动默认资料套用', () => {
     )
     expect(form.details.myCityIntl).toBe('原国际地点')
     expect(form.call).toBe('BG1XYZ')
+  })
+
+  it('常规默认值套用模式及频率，保留手填冲突供核对', () => {
+    const form = { ...emptyQso('BI1ABC/P'), mode: 'FT8' }
+    const plan = activityDefaultChanges(form, 'BI1ABC', {
+      ...activity,
+      regularDefaults: { call: 'BA1ABC', mode: 'CW', freq: '14.060' },
+    })
+    expect(plan.conflicts).toEqual([{ field: 'mode', label: '模式', before: 'FT8', after: 'CW' }])
+    expect(plan.empty.map(({ field, after }) => [field, after])).toEqual(
+      expect.arrayContaining([
+        ['call', 'BA1ABC'],
+        ['freq', '14.060'],
+      ]),
+    )
+    expect(form.mode).toBe('FT8')
+  })
+
+  it('竞赛默认值格式转换并保留扩展字段，已知活动候选只用于预设包含的字段', () => {
+    const form = emptyQso('')
+    const details = { CUSTOM_EXCHANGE: '99' }
+    const plan = contestDefaultChanges(form, details, 'BI1ABC', activity, [
+      { name: '日期', adifKey: 'QSO_DATE', type: 'TEXT', required: true, defaultValue: '20261127' },
+      { name: '时间', adifKey: 'TIME_ON', type: 'TEXT', required: true, defaultValue: '055203' },
+      { name: '设备', adifKey: 'MY_RIG', type: 'TEXT', required: false },
+      {
+        name: '交换编号',
+        adifKey: 'CUSTOM_EXCHANGE',
+        type: 'INTEGER',
+        required: true,
+        defaultValue: '100',
+      },
+    ])
+    expect(plan.empty.map(({ field, after }) => [field, after])).toEqual([
+      ['stationCallsign', 'BI1ABC/P'],
+      ['qsoDate', '2026-11-27'],
+      ['timeOn', '05:52:03'],
+      ['MY_RIG', 'IC-705'],
+    ])
+    expect(plan.conflicts).toEqual([
+      {
+        field: 'CUSTOM_EXCHANGE',
+        label: '交换编号',
+        contestDetail: true,
+        before: '99',
+        after: '100',
+      },
+    ])
+    expect(details).toEqual({ CUSTOM_EXCHANGE: '99' })
   })
 })

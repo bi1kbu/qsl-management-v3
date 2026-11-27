@@ -4,11 +4,24 @@ import { useTableSort } from '../table-order'
 import { VAlert, VButton, VModal } from '@halo-dev/components'
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { api, writeFailure, type CallsignInstance, type RequestFailure } from '../api'
+import {
+  api,
+  writeFailure,
+  type CallsignInstance,
+  type QsoInput,
+  type RequestFailure,
+} from '../api'
 import { activityApi, type Activity } from '../activity-api'
-import { activityDefaultChanges, type ActivityDefaultChange } from '../activity-form-defaults'
+import {
+  activityDefaultChanges,
+  contestCoreFields,
+  contestDefaultChanges,
+  isContestCoreField,
+  type EntryDefaultChange,
+} from '../activity-form-defaults'
 import ActivityPicker from '../components/ActivityPicker.vue'
 import LiveUtcFieldsSwitch from '../components/LiveUtcFieldsSwitch.vue'
+import QsoCallStack from '../components/QsoCallStack.vue'
 import QsoFieldsForm from '../components/QsoFieldsForm.vue'
 import ReferencePendingNotice from '../components/ReferencePendingNotice.vue'
 import RequestState from '../components/RequestState.vue'
@@ -22,7 +35,16 @@ import { useLiveUtcFields } from '../use-live-utc-fields'
 const props = defineProps<{ instance: CallsignInstance }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const form = ref(emptyQso(''))
+const contestValues = ref<Record<string, string>>({})
+const edition = ref<'standard' | 'full'>('standard')
+const stackEnabled = ref(false)
+const stackedCalls = ref(['', '', '', '', ''])
+const adoptedCall = ref<{ index: number; call: string; draft: string }>()
 const selectedActivity = ref<Activity>()
+const activityMode = computed(() => selectedActivity.value?.mode ?? 'REGULAR')
+const contest = computed(() => activityMode.value === 'CONTEST')
+const contestPreset = computed(() => (contest.value ? selectedActivity.value?.contestPreset : null))
+const presetRefreshRequired = ref(false)
 const activityRequest = useScopedRequest<Activity>()
 const saving = ref(false)
 const liveTime = useLiveUtcFields(
@@ -34,12 +56,13 @@ const body = () => {
   const { date, time } = liveTime.draftFields()
   return JSON.stringify({
     form: { ...form.value, qsoDate: date, timeOn: time },
+    contestValues: contestValues.value,
     activityId: selectedActivity.value?.id,
   })
 }
 const initialBody = ref(body())
 const dirty = computed(() => body() !== initialBody.value)
-const pendingDefaults = ref<ActivityDefaultChange[]>([])
+const pendingDefaults = ref<EntryDefaultChange[]>([])
 const defaultsOrder = useTableSort(() => pendingDefaults.value, { field: (change) => change.field })
 const busy = computed(
   () => saving.value || activityRequest.loading.value || pendingDefaults.value.length > 0,
@@ -57,7 +80,8 @@ const activityUnavailable = computed(
     Boolean(activityRequest.failure.value) ||
     !selectedActivity.value ||
     selectedActivity.value.deleted ||
-    selectedActivity.value.auditPending,
+    selectedActivity.value.auditPending ||
+    (contest.value && (!contestPreset.value || presetRefreshRequired.value)),
 )
 const errors = ref<string[]>([])
 const errorsElement = ref<HTMLElement>()
@@ -66,7 +90,10 @@ const savedAuditPending = ref(false)
 const savedReferencePending = ref(false)
 const savedReferenceWarnings = ref<string[]>([])
 const submission = createSubmission()
-useUnsavedForm(dirty, busy)
+useUnsavedForm(
+  computed(() => dirty.value || stackedCalls.value.some((call) => call.trim())),
+  busy,
+)
 let requestedActivityId = props.instance.defaultActivity.activityId
 let initialSelection = true
 
@@ -83,9 +110,22 @@ async function chooseActivity(activityId: string, initial = false) {
   )
   if (!item) return
   selectedActivity.value = item
+  if (presetRefreshRequired.value) errors.value = []
+  presetRefreshRequired.value = false
   if (!item.deleted && !item.auditPending) {
-    const changes = activityDefaultChanges(form.value, props.instance.callsign, item)
-    for (const change of changes.empty) form.value[change.field] = change.after
+    const time = liveTime.draftFields()
+    const draft = { ...form.value, qsoDate: time.date ?? '', timeOn: time.time ?? '' }
+    const changes =
+      item.mode === 'CONTEST'
+        ? contestDefaultChanges(
+            draft,
+            contestValues.value,
+            props.instance.callsign,
+            item,
+            item.contestPreset?.fields ?? [],
+          )
+        : activityDefaultChanges(form.value, props.instance.callsign, item)
+    for (const change of changes.empty) applyDefault(change)
     pendingDefaults.value = changes.conflicts
   }
   if (initial) initialBody.value = body()
@@ -95,8 +135,38 @@ if (props.instance.permissions.p02Operate && !props.instance.blocked)
   void chooseActivity(requestedActivityId, true)
 
 function acceptDefaults() {
-  for (const change of pendingDefaults.value) form.value[change.field] = change.after
+  for (const change of pendingDefaults.value) applyDefault(change)
   pendingDefaults.value = []
+}
+
+function applyDefault(change: EntryDefaultChange) {
+  if ('contestDetail' in change) contestValues.value[change.field] = change.after
+  else form.value[change.field] = change.after
+}
+
+function createInput(): QsoInput {
+  if (!contest.value) return form.value
+  const input = emptyQso(form.value.stationCallsign)
+  for (const field of Object.values(contestCoreFields)) input[field] = form.value[field]
+  input.callSubject = form.value.callSubject
+  input.confirmFrequencyConflict = form.value.confirmFrequencyConflict
+  return input
+}
+
+function submittedContestValues() {
+  const fields = contestPreset.value?.fields ?? []
+  return Object.fromEntries(
+    fields
+      .filter(({ adifKey }) => !isContestCoreField(adifKey))
+      .map(({ adifKey }) => [adifKey, contestValues.value[adifKey] ?? '']),
+  )
+}
+
+function adoptStackedCall(index: number, call: string) {
+  const draft = stackedCalls.value[index]
+  if (busy.value || activityUnavailable.value || draft === undefined) return
+  form.value.call = call
+  adoptedCall.value = { index, call, draft }
 }
 
 async function save() {
@@ -108,7 +178,8 @@ async function save() {
   )
     return
   liveTime.update()
-  errors.value = qsoFormErrors(form.value)
+  const draft = createInput()
+  errors.value = qsoFormErrors(draft, false, activityMode.value)
   if (errors.value.length) {
     await nextTick()
     errorsElement.value?.focus()
@@ -117,7 +188,16 @@ async function save() {
   liveTime.pause()
   saving.value = true
   savedId.value = ''
-  const input = { ...form.value, activityId: selectedActivity.value?.id }
+  const input = {
+    ...draft,
+    activityId: selectedActivity.value?.id,
+    ...(contest.value
+      ? {
+          activityVersion: selectedActivity.value?.version,
+          contestValues: submittedContestValues(),
+        }
+      : {}),
+  }
   try {
     const saved = await api.createQso(props.instance.callsignId, {
       ...input,
@@ -127,14 +207,21 @@ async function save() {
     savedAuditPending.value = saved.auditPending
     savedReferencePending.value = saved.referencePending
     savedReferenceWarnings.value = saved.referenceWarnings
+    const used = adoptedCall.value
+    if (used?.call === input.call && stackedCalls.value[used.index] === used.draft) {
+      stackedCalls.value[used.index] = ''
+    }
+    adoptedCall.value = undefined
     submission.reset()
     form.value = emptyQso('')
+    contestValues.value = {}
     liveTime.reset()
     initialBody.value = body()
   } catch (error) {
     const failure = writeFailure(error)
     errors.value = [failure.message]
     if (failure.forbidden) emit('access-denied', failure)
+    if (contest.value && failure.status === 409) presetRefreshRequired.value = true
     await nextTick()
     errorsElement.value?.focus()
   } finally {
@@ -182,6 +269,13 @@ async function save() {
           ></template
         >
       </VAlert>
+      <VAlert
+        v-if="contest && !contestPreset"
+        :closable="false"
+        type="warning"
+        title="当前竞赛活动缺少录入预设"
+        description="请前往活动详情设置录入预设，或选择其他活动。"
+      />
       <ActivityPicker
         ref="activityPicker"
         header-trigger
@@ -227,17 +321,55 @@ async function save() {
             <ul class="qsl-list-disc qsl-space-y-1 qsl-pl-4">
               <li v-for="error in errors" :key="error">{{ error }}</li>
             </ul>
+            <VButton
+              v-if="presetRefreshRequired && selectedActivity"
+              size="sm"
+              class="qsl-mt-2"
+              :disabled="busy"
+              @click="chooseActivity(selectedActivity.id)"
+              >重新读取竞赛活动</VButton
+            >
           </template>
         </VAlert>
       </div>
+      <fieldset
+        v-if="!contest"
+        :disabled="busy || activityUnavailable"
+        class="qsl-flex qsl-flex-wrap qsl-gap-4"
+      >
+        <legend class="qsl-sr-only">录入字段</legend>
+        <label class="qsl-inline-flex qsl-items-center qsl-gap-2 qsl-text-sm">
+          <input v-model="edition" type="radio" name="qso-edition" value="standard" />
+          标准字段
+        </label>
+        <label class="qsl-inline-flex qsl-items-center qsl-gap-2 qsl-text-sm">
+          <input v-model="edition" type="radio" name="qso-edition" value="full" />
+          完整字段
+        </label>
+      </fieldset>
       <LiveUtcFieldsSwitch
         :following="liveTime.following.value"
         :paused="liveTime.paused.value"
         :disabled="busy || activityUnavailable"
         @change="liveTime.setFollowing"
       />
+      <label class="qsl-inline-flex qsl-items-center qsl-gap-2 qsl-text-sm">
+        <input v-model="stackEnabled" type="checkbox" :disabled="busy || activityUnavailable" />
+        堆叠模式
+      </label>
+      <QsoCallStack
+        v-if="stackEnabled"
+        v-model="stackedCalls"
+        :callsign-id="instance.callsignId"
+        :disabled="busy || activityUnavailable"
+        @select="adoptStackedCall"
+        @access-denied="emit('access-denied', $event)"
+      />
       <QsoFieldsForm
         v-model="form"
+        v-model:contest-values="contestValues"
+        :edition="contest ? 'contest' : edition"
+        :contest-fields="contestPreset?.fields"
         :activity-candidates="selectedActivity?.candidates"
         :disabled="busy || activityUnavailable"
         reference-enabled
@@ -257,7 +389,7 @@ async function save() {
     </form>
     <VModal
       v-if="pendingDefaults.length"
-      title="是否覆盖已有的我方资料？"
+      title="是否覆盖已有的录入值？"
       :width="720"
       :mount-to-body="true"
       :layer-closable="false"

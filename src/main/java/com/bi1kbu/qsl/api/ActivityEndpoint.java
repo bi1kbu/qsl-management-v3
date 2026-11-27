@@ -2,6 +2,7 @@ package com.bi1kbu.qsl.api;
 
 import com.bi1kbu.qsl.callsign.ActivityModels;
 import com.bi1kbu.qsl.callsign.ActivityService;
+import com.bi1kbu.qsl.callsign.SharedContestPresetService;
 import com.bi1kbu.qsl.security.AccessControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -21,10 +22,12 @@ import tools.jackson.databind.annotation.JsonDeserialize;
 public class ActivityEndpoint implements CustomEndpoint {
     private final AccessControl access;
     private final ActivityService activities;
+    private final SharedContestPresetService presets;
 
-    public ActivityEndpoint(AccessControl access, ActivityService activities) {
+    public ActivityEndpoint(AccessControl access, ActivityService activities, SharedContestPresetService presets) {
         this.access = access;
         this.activities = activities;
+        this.presets = presets;
     }
 
     @Override
@@ -41,6 +44,9 @@ public class ActivityEndpoint implements CustomEndpoint {
             .POST(path, request -> access.currentActor().flatMap(actor -> body(request, ActivityModels.Input.class)
                     .flatMap(input -> activities.create(actor, scope(request), input)))
                 .flatMap(value -> json(HttpStatus.CREATED, value)))
+            .GET(path + "/contest-presets", request -> access.currentActor().flatMap(actor ->
+                    presets.listForActivity(actor, scope(request), number(request, "page", 1), number(request, "size", 20)))
+                .flatMap(value -> json(HttpStatus.OK, value)))
             .GET(path + "/{id}", request -> access.currentActor()
                 .flatMap(actor -> activities.get(actor, scope(request), request.pathVariable("id")))
                 .flatMap(value -> json(HttpStatus.OK, value)))

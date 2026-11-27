@@ -192,7 +192,7 @@ rules:
     resources: ["instances/profile", "instances/qsos", "instances/cards", "instances/cards/qsos", "instances/cards/eyeball", "instances/eyeball-exchanges", "instances/received-items", "instances/cards/note", "instances/parcels", "instances/activities", "instances/carddesigns", "instances/carddesign-order"]
     verbs: ["update"]
   - apiGroups: ["console.api.qsl.halo.run"]
-    resources: ["shared-profiles", "shared-profiles/lookup", "shared-profiles/contact-follow-ups", "equipment-models", "equipment-proposals", "reference-suggestions", "qso-field-options", "bureaus", "bureaus/choices"]
+    resources: ["shared-profiles", "shared-profiles/lookup", "shared-profiles/contact-follow-ups", "equipment-models", "equipment-proposals", "reference-suggestions", "qso-field-options", "contest-field-catalog", "bureaus", "bureaus/choices"]
     verbs: ["get", "list"]
   - apiGroups: ["console.api.qsl.halo.run"]
     resources:

@@ -24,6 +24,8 @@ public class Activity extends AbstractExtension {
     /** Published default activities predate editable station details. */
     public Details details() { return details == null ? Details.empty() : details; }
 
+    public Mode effectiveMode() { return details().mode() == null ? Mode.REGULAR : details().mode(); }
+
     public AuditEvent getPendingAudit() { return pendingAudit; }
     public void setPendingAudit(AuditEvent pendingAudit) { this.pendingAudit = pendingAudit; }
 
@@ -39,8 +41,17 @@ public class Activity extends AbstractExtension {
                        String createdBy, Instant createdAt, String updatedBy, Instant updatedAt) {
     }
 
+    public enum Mode { REGULAR, CONTEST }
+
+    public record RegularDefaults(String call, String freq, String band, String mode) { }
+
     public record Details(String description, Instant startsAt, Instant endsAt, String callsignSuffix,
-                          Template template, boolean deleted, Candidates candidates, Defaults defaults) {
+                          Template template, boolean deleted, Candidates candidates, Defaults defaults,
+                          Mode mode, RegularDefaults regularDefaults, ContestPreset contestPreset) {
+        public Details(String description, Instant startsAt, Instant endsAt, String callsignSuffix,
+                       Template template, boolean deleted, Candidates candidates, Defaults defaults) {
+            this(description, startsAt, endsAt, callsignSuffix, template, deleted, candidates, defaults, null, null, null);
+        }
         public Details(String description, Instant startsAt, Instant endsAt, String callsignSuffix,
                        Template template, boolean deleted, Candidates candidates) {
             this(description, startsAt, endsAt, callsignSuffix, template, deleted, candidates, null);

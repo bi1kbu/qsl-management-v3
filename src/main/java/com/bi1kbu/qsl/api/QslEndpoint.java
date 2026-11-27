@@ -119,6 +119,10 @@ public class QslEndpoint implements CustomEndpoint {
             .GET("/instances/{callsignId}/qsos/deleted", request -> access.currentActor()
                 .flatMap(actor -> qsos.deleted(actor, request.pathVariable("callsignId"), qsoQuery(request)))
                 .flatMap(result -> json(HttpStatus.OK, result)))
+            .GET("/instances/{callsignId}/qsos/callsign-suggestions", request -> access.currentActor()
+                .flatMap(actor -> qsos.callsignSuggestions(actor, request.pathVariable("callsignId"),
+                    request.queryParam("query").orElse(null)))
+                .flatMap(result -> json(HttpStatus.OK, java.util.Map.of("items", result))))
             .GET("/instances/{callsignId}/qsos/{qsoId}", request -> access.currentActor()
                 .flatMap(actor -> qsos.get(actor, request.pathVariable("callsignId"), request.pathVariable("qsoId")))
                 .flatMap(result -> json(HttpStatus.OK, result)))

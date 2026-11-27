@@ -6,7 +6,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /** QSO field names and data types transcribed from the cached official ADIF 3.1.8 field table. */
-final class AdifFieldCatalog {
+public final class AdifFieldCatalog {
     private static final String FIELDS = """
         ADDRESS|MultilineString
         ADDRESS_INTL|IntlMultilineString
@@ -194,11 +194,17 @@ final class AdifFieldCatalog {
     private static final Map<String, FieldType> BY_NAME = Arrays.stream(FIELDS.split("\\R"))
             .map(String::strip).filter(row -> !row.isEmpty()).map(row -> row.split("\\|", 2))
             .collect(Collectors.toUnmodifiableMap(parts -> parts[0], parts -> new FieldType(parts[1])));
+    private static final Map<String, String> DATA_TYPES = BY_NAME.entrySet().stream()
+            .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> entry.getValue().name()));
 
     private AdifFieldCatalog() {}
 
     static FieldType find(String name) {
         return BY_NAME.get(name);
+    }
+
+    public static Map<String, String> dataTypes() {
+        return DATA_TYPES;
     }
 
     record FieldType(String name) {

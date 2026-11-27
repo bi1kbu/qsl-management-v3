@@ -126,15 +126,16 @@ class QrzClientsTest {
         assertThat(result.candidates().getFirst().evidence().getFirst().context()).contains("QSL");
     }
 
-    @Test
-    void webRecognizesCurrentProfileWithoutH1AndReadsItsExplicitEmail() {
+    @ParameterizedTest
+    @ValueSource(strings = {"csignm", "csignmg", "csigns"})
+    void webRecognizesProfileCallsignAcrossQrzDisplayClasses(String callsignClass) {
         String body = """
             <html><head><title>AA1AA/P - Callsign Lookup</title></head><body>
-            <div id="csdata"><span class="csignm hamcall">AA1AA/P</span>
-                <div>Email: <a href="mailto:radio@example.test">radio@example.test</a></div></div>
+            <table><tr><td id="csdata"><span class="%s hamcall">AA1AA/P</span>
+                <div>Email: <a href="mailto:radio@example.test">radio@example.test</a></div></td></tr></table>
             <div id="t_bio">QSL via direct mail</div><footer>support@example.test</footer>
             </body></html>
-            """;
+            """.formatted(callsignClass);
         var client = new QrzWebClient(request -> Mono.just(html(body)));
 
         assertThat(client.lookup("AA1AA/P", WEB).block().candidates())
@@ -158,8 +159,11 @@ class QrzClientsTest {
     @ParameterizedTest
     @ValueSource(strings = {
         "<h1>AA1AA</h1><div id='csdata'><span class='csignm hamcall'>BB2BB</span></div>",
+        "<h1>AA1AA</h1><div id='csdata'><span class='csignmg hamcall'>BB2BB</span></div>",
+        "<h1>AA1AA</h1><div id='csdata'><span class='csigns hamcall'>BB2BB</span></div>",
         "<div id='csdata'><span class='csignm hamcall'>AA1AA/P</span></div>",
         "<div id='csdata'><span class='csignm hamcall'>AA1AA</span><span class='csignm hamcall'>BB2BB</span></div>",
+        "<div id='csdata'><span class='csignm hamcall'>AA1AA</span><span class='csignmg hamcall'>AA1AA</span></div>",
         "<div id='csdata'><span class='csignm hamcall' hidden>AA1AA</span></div>",
         "<div id='csdata'></div><footer><span class='csignm hamcall'>AA1AA</span></footer>",
         "<div id='csdata'><span class='csignm hamcall'>AA1AA</span></div><div id='csdata'>BB2BB</div>"})
@@ -170,6 +174,39 @@ class QrzClientsTest {
     }
 
     @Test
+    void webReportsNoSearchResultsForTheRequestedCallsign() {
+        String body = """
+            <html><head><title>QRZ Callsign Database Search by QRZ Ham Radio</title></head><body>
+            <table><tr><td id="qrzcenter"><div><div>
+              <p>The search for <b style="color:red">"BI1UO"</b> produced no results.</p>
+              <p>Please note that you must be <b>logged in</b> to access most search features.</p>
+            </div></div></td></tr></table>
+            </body></html>
+            """;
+        var client = new QrzWebClient(request -> Mono.just(html(body)));
+
+        assertThatThrownBy(() -> client.lookup("BI1UO", WEB).block())
+            .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
+                assertThat(error.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+                assertThat(error.getReason()).isEqualTo("QRZ 未找到呼号 BI1UO，请核对呼号。");
+            });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "<div id='qrzcenter'><p>The search for <b>\"BI1UO/P\"</b> produced no results.</p></div>",
+        "<div id='qrzcenter'><p>Page 1 of 1, of 1 match for: BI1UO</p></div>",
+        "<footer><p>The search for <b>\"BI1UO\"</b> produced no results.</p></footer>",
+        "<div id='qrzcenter'><p hidden>The search for <b>\"BI1UO\"</b> produced no results.</p><p>Search</p></div>"})
+    void webDoesNotReportNotFoundWithoutTheRequestedNoResultMessage(String body) {
+        var client = new QrzWebClient(request -> Mono.just(html(
+            "<html><head><title>QRZ Callsign Database Search by QRZ Ham Radio</title></head><body>"
+                + body + "</body></html>")));
+
+        failure(() -> client.lookup("BI1UO", WEB).block(), "页面主体呼号");
+    }
+
+    @Test
     void currentProfileWithRestrictedEmailRequiresLogin() {
         String body = """
             <html><body><div id="csdata"><span class="csignm hamcall">AA1AA</span>
@@ -177,7 +214,32 @@ class QrzClientsTest {
             </body></html>
             """;
         var client = new QrzWebClient(request -> Mono.just(html(body)));
-        failure(() -> client.lookup("AA1AA", WEB).block(), "要求登录");
+        assertThatThrownBy(() -> client.lookup("AA1AA", WEB).block())
+            .isInstanceOf(QrzHttp.WebSessionExpired.class);
+    }
+
+    @Test
+    void onlyLoginSignalsExpireTheCookieAndRedirectsAreNeverFollowed() {
+        var login = new QrzWebClient(request -> Mono.just(html("<html><body><h1>Login</h1><input type='password'></body></html>")));
+        assertThatThrownBy(() -> login.lookup("AA1AA", WEB).block()).isInstanceOf(QrzHttp.WebSessionExpired.class);
+
+        var count = new AtomicInteger();
+        var redirect = new QrzWebClient(request -> {
+            count.incrementAndGet();
+            return Mono.just(ClientResponse.create(HttpStatus.FOUND).header("Location", "/login?from=db").build());
+        });
+        assertThatThrownBy(() -> redirect.lookup("AA1AA", WEB).block()).isInstanceOf(QrzHttp.WebSessionExpired.class);
+        assertThat(count.get()).isEqualTo(1);
+
+        var empty = new QrzWebClient(request -> Mono.just(ClientResponse.create(HttpStatus.OK)
+            .header("Content-Type", "text/html").build()));
+        assertThatThrownBy(() -> empty.lookup("AA1AA", WEB).block()).hasMessageContaining("空响应")
+            .isNotInstanceOf(QrzHttp.WebSessionExpired.class);
+
+        var otherHost = new QrzWebClient(request -> Mono.just(ClientResponse.create(HttpStatus.FOUND)
+            .header("Location", "https://other.example.test/login").build()));
+        assertThatThrownBy(() -> otherHost.lookup("AA1AA", WEB).block()).hasMessageContaining("跳转")
+            .isNotInstanceOf(QrzHttp.WebSessionExpired.class);
     }
 
     @ParameterizedTest

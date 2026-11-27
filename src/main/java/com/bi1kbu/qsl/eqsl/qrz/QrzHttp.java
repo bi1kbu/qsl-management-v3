@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.eqsl.qrz;
 
+import java.net.URI;
 import java.net.http.HttpClient;
 import java.nio.ByteBuffer;
 import java.nio.charset.CodingErrorAction;
@@ -7,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.core.io.buffer.DataBufferUtils;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.reactive.JdkClientHttpConnector;
@@ -46,11 +48,15 @@ final class QrzHttp {
             .accept(xml ? MediaType.APPLICATION_XML : MediaType.TEXT_HTML)
             .exchangeToMono(response -> {
                 int status = response.statusCode().value();
-                if (status == 401) { return Mono.error(failure(HttpStatus.BAD_GATEWAY, "QRZ要求重新登录，请更新对应凭据")); }
+                if (status == 401) { return Mono.error(xml
+                    ? failure(HttpStatus.BAD_GATEWAY, "QRZ要求重新登录，请更新对应凭据") : new WebSessionExpired()); }
                 if (status == 403 || status == 429) {
                     return Mono.error(failure(HttpStatus.BAD_GATEWAY, "QRZ拒绝或限制访问，本次已停止查询"));
                 }
                 if (status >= 300 && status < 400) {
+                    if (!xml && redirectsToWebLogin(response.headers().asHttpHeaders().getFirst(HttpHeaders.LOCATION))) {
+                        return Mono.error(new WebSessionExpired());
+                    }
                     return Mono.error(failure(HttpStatus.BAD_GATEWAY, "QRZ返回跳转，无法确认登录或资料页面，本次已停止查询"));
                 }
                 if (status != 200) { return Mono.error(failure(HttpStatus.BAD_GATEWAY, "QRZ远程请求失败（HTTP " + status + "）")); }
@@ -79,6 +85,21 @@ final class QrzHttp {
             // Transport exceptions can include headers, request bodies or URIs. Do not retain them.
             .onErrorMap(error -> error instanceof ResponseStatusException ? error
                 : failure(HttpStatus.BAD_GATEWAY, "QRZ网络请求失败、超时或响应超过读取上限"));
+    }
+
+    private static boolean redirectsToWebLogin(String location) {
+        if (location == null) { return false; }
+        try {
+            var target = URI.create("https://www.qrz.com/db/").resolve(location).normalize();
+            String path = target.getPath();
+            return "https".equalsIgnoreCase(target.getScheme()) && "www.qrz.com".equalsIgnoreCase(target.getHost())
+                && target.getUserInfo() == null && (target.getPort() == -1 || target.getPort() == 443)
+                && path != null && (path.equals("/login") || path.startsWith("/login/"));
+        } catch (IllegalArgumentException malformed) { return false; }
+    }
+
+    static final class WebSessionExpired extends ResponseStatusException {
+        WebSessionExpired() { super(HttpStatus.BAD_GATEWAY, "QRZ 网页会话已过期，请重新登录或更新 Cookie。"); }
     }
 
     static ResponseStatusException failure(HttpStatus status, String message) {

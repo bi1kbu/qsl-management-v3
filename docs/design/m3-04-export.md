@@ -1,5 +1,7 @@
 # M3-04 日志导出与交换样本
 
+2026-11-27 用户确认新增“按活动”范围，在导出弹窗单选一个活动，导出该活动的跨页全部记录。现行范围见[活动导出规则](activity-and-log-entry-modes.md#已确认的业务规则)。
+
 日期：2026-10-23。状态：**导出与样本功能完成；N1MM实测及后台窄屏待验收**。依据：[ADIF 交换需求](../requirements/06-adif-exchange.md)、[D08](../decisions/13-decisions.md)、[开发计划](../delivery/phase-1-plan.md)。
 
 ## 本轮成功标准

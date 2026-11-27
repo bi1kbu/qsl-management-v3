@@ -246,9 +246,22 @@ export const api = {
       })
     ).data
   },
+  async callsignSuggestions(callsignId: string, query: string) {
+    return (
+      await axiosInstance.get<{ items: string[] }>(
+        `${base}/instances/${encodeURIComponent(callsignId)}/qsos/callsign-suggestions`,
+        { params: { query } },
+      )
+    ).data.items
+  },
   async createQso(
     callsignId: string,
-    input: QsoInput & { requestId: string; activityId?: string },
+    input: QsoInput & {
+      requestId: string
+      activityId?: string
+      activityVersion?: number
+      contestValues?: Record<string, string>
+    },
   ) {
     return (
       await axiosInstance.post<Qso>(

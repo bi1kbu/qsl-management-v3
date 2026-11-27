@@ -24,6 +24,9 @@ public class QrzWebClient {
             // Let the bounded parser reject login/challenge pages before considering identity.
             var document = QrzHtmlEmailExtractor.checkedDocument(html);
             if (!identifiesProfile(document, callsign)) {
+                if (reportsNoSearchResults(document, callsign)) {
+                    throw QrzHttp.failure(HttpStatus.NOT_FOUND, "QRZ 未找到呼号 " + callsign + "，请核对呼号。");
+                }
                 throw QrzHttp.failure(HttpStatus.BAD_GATEWAY, "无法确认QRZ页面主体呼号，请改用官方XML或人工核对");
             }
             // A profile's introduction, not navigation/footer links, is the evidence source.
@@ -48,7 +51,8 @@ public class QrzWebClient {
             var notices = new ArrayList<>(result.notices());
             notices.add("QRZ 档案的 Email 字段需在登录后的网页中悬停查看。");
             return new QrzEmailCandidates(result.source(), result.candidates(), notices);
-        }).onErrorMap(QrzEmailParseException.class, QrzHttp::parseFailure);
+        }).onErrorMap(QrzEmailParseException.class, error -> error.reason() == QrzEmailParseException.Reason.LOGIN_REQUIRED
+            ? new QrzHttp.WebSessionExpired() : QrzHttp.parseFailure(error));
     }
 
     private static QrzEmailCandidates withProfileEmail(QrzEmailCandidates result, String address) {
@@ -68,12 +72,20 @@ public class QrzWebClient {
         if (profiles.size() > 1) {
             return false;
         }
-        var markers = profiles.select("span.csignm.hamcall");
+        var markers = profiles.select("span.hamcall");
         if (!markers.isEmpty()) {
             return markers.size() == 1 && markers.first().text().strip().equalsIgnoreCase(callsign);
         }
         var headings = document.select("h1");
         return headings.size() == 1 && identifiesHeading(headings.first(), callsign);
+    }
+
+    private static boolean reportsNoSearchResults(Document document, String callsign) {
+        if (!document.title().equals("QRZ Callsign Database Search by QRZ Ham Radio")) {
+            return false;
+        }
+        String message = "The search for \"" + callsign + "\" produced no results.";
+        return document.select("#qrzcenter p").stream().anyMatch(paragraph -> paragraph.text().equalsIgnoreCase(message));
     }
 
     private static boolean identifiesHeading(Element heading, String callsign) {

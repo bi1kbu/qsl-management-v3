@@ -7,6 +7,8 @@ import static org.mockito.Mockito.when;
 import com.bi1kbu.qsl.security.AccessControl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.test.web.reactive.server.WebTestClient;
@@ -43,10 +45,24 @@ class QsoFieldEndpointTest {
     }
 
     @Test
-    void preservesAuthorizationErrorProtocol() {
+    void returnsOfficialAdifDataTypesForPresetChoices() {
+        http.get().uri("/contest-field-catalog").exchange()
+            .expectStatus().isOk()
+            .expectBody()
+            .jsonPath("SRX").isEqualTo("Integer")
+            .jsonPath("TX_PWR").isEqualTo("Number")
+            .jsonPath("SRX_STRING").isEqualTo("String")
+            .jsonPath("QSO_RANDOM").isEqualTo("Boolean")
+            .jsonPath("PROP_MODE").isEqualTo("Enumeration")
+            .jsonPath("USERDEF1").doesNotExist();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/qso-field-options", "/contest-field-catalog"})
+    void preservesAuthorizationErrorProtocol(String path) {
         when(access.currentActor()).thenReturn(Mono.error(
             new ResponseStatusException(HttpStatus.FORBIDDEN, "需要操作员权限")));
-        http.get().uri("/qso-field-options").exchange()
+        http.get().uri(path).exchange()
             .expectStatus().isForbidden()
             .expectHeader().valueEquals("Cache-Control", "no-store")
             .expectBody().jsonPath("status").isEqualTo(403)

@@ -20,6 +20,8 @@ import com.bi1kbu.qsl.migration.V2MigrationService;
 import com.bi1kbu.qsl.migration.V2MigrationSourceRecord;
 import com.bi1kbu.qsl.migration.V2SourceCatalog;
 import com.bi1kbu.qsl.callsign.Activity;
+import com.bi1kbu.qsl.callsign.SharedContestPreset;
+import com.bi1kbu.qsl.callsign.SharedContestPresetService;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignGrant;
 import com.bi1kbu.qsl.callsign.CallsignOperations;
@@ -345,6 +347,12 @@ public class QslPlugin extends BasePlugin {
             indexes.add(IndexSpecs.<Activity, String>single("auditPending", String.class)
                 .indexFunc(activity -> Boolean.toString(activity.getPendingAudit() != null)));
         });
+        schemes.register(SharedContestPreset.class, indexes -> {
+            indexes.add(IndexSpecs.<SharedContestPreset, String>single("spec.name", String.class)
+                .indexFunc(value -> value.getSpec().name()));
+            indexes.add(IndexSpecs.<SharedContestPreset, String>single("available", String.class)
+                .indexFunc(SharedContestPresetService::available));
+        });
         schemes.register(Qso.class, indexes -> {
             indexes.add(IndexSpecs.<Qso, String>multi("sourceKeys", String.class)
                 .unique(true).indexFunc(qso -> java.util.Set.copyOf(QsoImportMutations.sourceKeys(qso))));
@@ -607,6 +615,7 @@ public class QslPlugin extends BasePlugin {
         unregisterIfRegistered(SharedProfile.class);
         unregisterIfRegistered(EquipmentModel.class);
         unregisterIfRegistered(Activity.class);
+        unregisterIfRegistered(SharedContestPreset.class);
         unregisterIfRegistered(CallsignInstance.class);
         unregisterIfRegistered(CallsignGrant.class);
         unregisterIfRegistered(ImportEntry.class);

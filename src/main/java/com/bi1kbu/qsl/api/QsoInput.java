@@ -51,6 +51,14 @@ public final class QsoInput {
     }
 
     public static QsoFields validate(Fields input) {
+        return validateEntry(input, true);
+    }
+
+    public static QsoFields validateContestEntry(Fields input) {
+        return validateEntry(input, false);
+    }
+
+    private static QsoFields validateEntry(Fields input, boolean requireLocations) {
         String date = required(input.qsoDate(), "通联日期", 10);
         LocalDate qsoDate = date(date);
         String time = time(required(input.timeOn(), "开始时间", 8));
@@ -61,7 +69,10 @@ public final class QsoInput {
             throw invalid("模式须为 ADIF 3.1.8 正式 MODE 值");
         }
         QsoFields fields = validateFilledFields(input, qsoDate, time, station, call, mode);
-        requireCompleteEntry(fields);
+        var missing = missingRequiredFields(fields, requireLocations);
+        if (!missing.isEmpty()) {
+            throw invalid("以下资料不能为空：" + String.join("；", missing));
+        }
         return fields;
     }
 
@@ -127,6 +138,10 @@ public final class QsoInput {
     }
 
     public static List<String> missingRequiredFields(QsoFields fields) {
+        return missingRequiredFields(fields, true);
+    }
+
+    private static List<String> missingRequiredFields(QsoFields fields, boolean requireLocations) {
         var missing = new ArrayList<String>();
         if (fields.qsoDate() == null) { missing.add("通联日期"); }
         if (fields.timeOn() == null) { missing.add("开始时间"); }
@@ -136,11 +151,11 @@ public final class QsoInput {
         if (fields.band() == null && fields.freq() == null) {
             missing.add("波段和频率（至少一项）");
         }
-        if (fields.myCity() == null && fields.myGridsquare() == null
+        if (requireLocations && fields.myCity() == null && fields.myGridsquare() == null
             && (fields.details() == null || fields.details().myCityIntl() == null)) {
             missing.add("我方地点和网格（至少一项）");
         }
-        if (fields.qth() == null && fields.address() == null && fields.gridsquare() == null
+        if (requireLocations && fields.qth() == null && fields.address() == null && fields.gridsquare() == null
             && (fields.details() == null
                 || fields.details().qthIntl() == null && fields.details().addressIntl() == null)) {
             missing.add("对方通联地点、通信地址和网格（至少一项）");
@@ -155,10 +170,10 @@ public final class QsoInput {
         }
     }
 
-    private static void requireCompleteEntry(QsoFields fields) {
-        var missing = missingRequiredFields(fields);
-        if (!missing.isEmpty()) {
-            throw invalid("以下资料不能为空：" + String.join("；", missing));
+    public static void requireRegularLocations(QsoFields fields) {
+        if (fields.qth() == null && fields.gridsquare() == null
+            && (fields.details() == null || fields.details().qthIntl() == null)) {
+            throw invalid("对方位置须填写通联地点或网格中的至少一项");
         }
     }
 

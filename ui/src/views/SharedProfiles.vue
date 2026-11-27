@@ -42,11 +42,35 @@ const saving = ref(false)
 const error = ref('')
 const selected = ref<ProfileContactFollowUp>()
 const qrzSession = ref<QrzWebSession>()
+const expiryStorageKey = 'qsl-qrz-web-expired-revision'
+const expiredRevision = ref<string | null>(null)
+try {
+  expiredRevision.value = sessionStorage.getItem(expiryStorageKey)
+} catch {
+  // The current page still reports expiration when browser storage is unavailable.
+}
+const qrzSessionExpired = computed(() =>
+  Boolean(
+    qrzSession.value?.webConfigured &&
+    qrzSession.value.businessRevision === expiredRevision.value &&
+    expiredRevision.value,
+  ),
+)
 const canQueryQrz = computed(() =>
   qrzSession.value?.method === 'XML'
     ? qrzSession.value.xmlAvailable
-    : qrzSession.value?.webConfigured && !qrzSession.value.auditPending,
+    : qrzSession.value?.webConfigured && !qrzSession.value.auditPending && !qrzSessionExpired.value,
 )
+function markQrzSessionExpired() {
+  const revision = qrzSession.value?.businessRevision
+  if (!revision) return
+  expiredRevision.value = revision
+  try {
+    sessionStorage.setItem(expiryStorageKey, revision)
+  } catch {
+    // Keep the change in the currently open form.
+  }
+}
 const emptyForm = () => ({ subject: '', note: '', email: '' })
 const form = ref(emptyForm())
 const editorElement = ref<HTMLFormElement>()
@@ -187,6 +211,7 @@ async function save() {
       <VAlert v-if="error" :closable="false" type="error" title="保存未完成" :description="error" />
       <QrzWebSessionPanel
         v-if="creating && !followUps.failure.value?.forbidden"
+        :expired="qrzSessionExpired"
         @change="qrzSession = $event"
       />
       <VCard
@@ -226,6 +251,7 @@ async function save() {
               :callsign="form.subject || null"
               label="联系邮箱"
               :disabled="editorBusy || !canEdit"
+              @session-expired="markQrzSessionExpired"
             />
             <FormKit v-else v-model="form.email" type="email" label="联系邮箱" :delay="0" />
             <FormKit

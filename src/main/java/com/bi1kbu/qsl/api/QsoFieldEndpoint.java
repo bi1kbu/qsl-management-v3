@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.api;
 
+import com.bi1kbu.qsl.adif.AdifFieldCatalog;
 import com.bi1kbu.qsl.qso.AdifValues;
 import com.bi1kbu.qsl.security.AccessControl;
 import org.springframework.http.HttpStatus;
@@ -31,6 +32,8 @@ public class QsoFieldEndpoint implements CustomEndpoint {
         return RouterFunctions.route()
             .GET("/qso-field-options", request -> access.currentActor()
                 .then(json(AdifValues.options())))
+            .GET("/contest-field-catalog", request -> access.currentActor()
+                .then(json(AdifFieldCatalog.dataTypes())))
             .filter((request, next) -> Mono.defer(() -> next.handle(request))
                 .onErrorResume(ResponseStatusException.class, error -> json(error.getStatusCode().value(),
                     new ApiModels.Error(error.getStatusCode().value(),

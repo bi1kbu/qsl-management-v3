@@ -40,9 +40,13 @@ public class QrzSettingsEndpoint implements CustomEndpoint {
                 .flatMap(QrzSettingsEndpoint::json))
             .filter((request, next) -> Mono.defer(() -> next.handle(request)).onErrorResume(ResponseStatusException.class,
                 error -> ServerResponse.status(error.getStatusCode()).contentType(MediaType.APPLICATION_JSON)
-                    .header("Cache-Control", "no-store").bodyValue(new ApiModels.Error(error.getStatusCode().value(), error.getReason()))))
+                    .header("Cache-Control", "no-store").bodyValue(error instanceof QrzHttp.WebSessionExpired
+                        ? new WebSessionError(error.getStatusCode().value(), error.getReason(), "QRZ_WEB_SESSION_EXPIRED")
+                        : new ApiModels.Error(error.getStatusCode().value(), error.getReason()))))
             .build();
     }
+
+    private record WebSessionError(int status, String message, String code) { }
     private static <T> Mono<T> body(ServerRequest request, Class<T> type) {
         return request.bodyToMono(type).onErrorMap(ServerWebInputException.class,
             error -> InputText.invalid("请求内容格式无效，请核对字段类型"))

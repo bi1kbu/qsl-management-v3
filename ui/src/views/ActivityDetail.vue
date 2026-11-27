@@ -4,19 +4,34 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   activityApi,
+  contestPresetApi,
   type Activity,
   type ActivityDefaults,
   type ActivityInput,
+  type ActivityMode,
+  type ActivityRegularDefaults,
+  type ContestPreset,
+  type SharedContestPreset,
 } from '../activity-api'
+import { regularActivityDefaultFields } from '../activity-form-defaults'
 import type { CallsignInstance, RequestFailure } from '../api'
 import { verifiedAtUtc } from '../reference-form'
 import { writeFailure } from '../request-failure'
 import { createSubmission } from '../submission'
+import {
+  contestFieldLimit,
+  copyContestPreset,
+  emptyContestPreset,
+  replaceEditableContestFields,
+} from '../contest-preset-form'
 import { displayInstant, displayTimeText } from '../time-display'
 import { useReferenceDetail } from '../use-reference-detail'
+import { useScopedRequest } from '../use-scoped-request'
 import { useTimeDisplay } from '../use-time-display'
 import { useUnsavedForm } from '../use-unsaved-form'
 import AuditPendingNotice from '../components/AuditPendingNotice.vue'
+import ContestPresetEditor from '../components/ContestPresetEditor.vue'
+import ListPagination from '../components/ListPagination.vue'
 import RequestState from '../components/RequestState.vue'
 import UtcDateTimePicker from '../components/UtcDateTimePicker.vue'
 
@@ -33,6 +48,20 @@ const busy = computed(() => saving.value || detail.busy.value)
 const error = ref('')
 const submission = createSubmission()
 const canEdit = computed(() => props.instance.permissions.p02Operate && !props.instance.blocked)
+const canConfigureContest = computed(() => canEdit.value && props.instance.permissions.p02Manage)
+const activityModes = [
+  { label: '常规通联', value: 'REGULAR' },
+  { label: '竞赛', value: 'CONTEST' },
+]
+const library = useScopedRequest<Awaited<ReturnType<typeof contestPresetApi.list>>>()
+const showingLibrary = ref(false)
+const libraryPage = ref(1)
+const loadLibrary = () =>
+  library.run(() => contestPresetApi.list(libraryPage.value, props.instance.callsignId))
+watch([showingLibrary, libraryPage], ([visible]) => {
+  if (visible) void loadLibrary()
+  else library.clear()
+})
 const candidateGroups = [
   { key: 'rigs', label: '设备候选' },
   { key: 'antennas', label: '天线候选' },
@@ -42,6 +71,12 @@ const candidateGroups = [
   { key: 'gridsquares', label: '网格候选' },
 ] as const
 type CandidateKey = (typeof candidateGroups)[number]['key']
+const legacyCandidateGroups = computed(() => {
+  const existing = detail.data.value
+  return creating.value || !existing
+    ? []
+    : candidateGroups.filter(({ key }) => existing.candidates[key].length > 0)
+})
 const disabled = computed(
   () =>
     busy.value ||
@@ -50,8 +85,14 @@ const disabled = computed(
       (!detail.data.value || detail.data.value.deleted || detail.data.value.auditPending)),
 )
 
-type ActivityForm = Omit<ActivityInput, 'defaults'> & {
+type ActivityForm = Omit<
+  ActivityInput,
+  'defaults' | 'mode' | 'regularDefaults' | 'contestPreset'
+> & {
   defaultRows: Record<CandidateKey, string>
+  mode: ActivityMode
+  regularDefaults: Record<keyof ActivityRegularDefaults, string>
+  contestPreset: ContestPreset
 }
 
 function empty(): ActivityForm {
@@ -61,6 +102,9 @@ function empty(): ActivityForm {
     startsAt: '',
     endsAt: '',
     callsignSuffix: '',
+    mode: 'REGULAR',
+    regularDefaults: { call: '', freq: '', band: '', mode: '' },
+    contestPreset: emptyContestPreset(),
     candidates: { rigs: [], antennas: [], feedlines: [], powers: [], cities: [], gridsquares: [] },
     defaultRows: { rigs: '', antennas: '', feedlines: '', powers: '', cities: '', gridsquares: '' },
   }
@@ -100,6 +144,16 @@ function resetForm(item?: Activity) {
         startsAt: item.startsAt?.replace(/Z$/, '') || '',
         endsAt: item.endsAt?.replace(/Z$/, '') || '',
         callsignSuffix: item.callsignSuffix || '',
+        mode: item.mode ?? 'REGULAR',
+        regularDefaults: {
+          call: item.regularDefaults?.call ?? '',
+          freq: item.regularDefaults?.freq ?? '',
+          band: item.regularDefaults?.band ?? '',
+          mode: item.regularDefaults?.mode ?? '',
+        },
+        contestPreset: item.contestPreset
+          ? copyContestPreset(item.contestPreset)
+          : emptyContestPreset(),
         defaultRows: Object.fromEntries(
           candidateGroups.map(({ key }) => {
             const index = item.candidates[key].indexOf(item.defaults[key] || '')
@@ -117,7 +171,33 @@ function resetForm(item?: Activity) {
       }
     : empty()
   customSuffixMode.value = suffixOption(form.value.callsignSuffix) === 'custom'
+  showingLibrary.value = false
+  libraryPage.value = 1
   baseline.value = JSON.stringify(form.value)
+}
+
+function applySharedPreset(item: SharedContestPreset) {
+  if (disabled.value || !canConfigureContest.value || item.archived || item.auditPending) return
+  const apply = () => {
+    const next = replaceEditableContestFields(form.value.contestPreset, item.preset)
+    if (next.fields.length > contestFieldLimit) {
+      error.value = '预设最多可保存 48 项配置字段，请先减少字段。'
+      return
+    }
+    form.value.contestPreset = next
+    showingLibrary.value = false
+  }
+  if (form.value.contestPreset.fields.length === 0) apply()
+  else {
+    Dialog.warning({
+      title: '替换当前竞赛预设？',
+      description: '将共享预设复制到本活动。保存后用于后续录入。',
+      confirmText: '复制到活动',
+      cancelText: '取消',
+      showCancel: true,
+      onConfirm: apply,
+    })
+  }
 }
 
 function addCandidate(key: CandidateKey) {
@@ -222,6 +302,12 @@ async function save() {
     endsAt,
     callsignSuffix: form.value.callsignSuffix || null,
     candidates,
+    mode: form.value.mode,
+    regularDefaults: form.value.mode === 'REGULAR' ? form.value.regularDefaults : undefined,
+    contestPreset:
+      form.value.mode === 'CONTEST' && canConfigureContest.value
+        ? copyContestPreset(form.value.contestPreset)
+        : undefined,
   }
   if (!creating.value) {
     const item = detail.data.value
@@ -316,7 +402,12 @@ function state() {
       <VCard :title="creating ? '新建活动' : detail.data.value?.name">
         <div v-if="detail.data.value" class="qsl-mb-4 qsl-space-y-2 qsl-text-xs qsl-text-gray-500">
           <p>
-            {{ detail.data.value.defaultActivity ? '默认活动 · 不可软删除' : '普通活动'
+            {{
+              detail.data.value.defaultActivity
+                ? '默认活动 · 不可软删除'
+                : detail.data.value.mode === 'CONTEST'
+                  ? '竞赛活动'
+                  : '常规活动'
             }}{{ detail.data.value.deleted ? ' · 已软删除' : '' }}
           </p>
           <p>
@@ -342,6 +433,14 @@ function state() {
               type="text"
               label="活动名称 *"
               required
+              :delay="0"
+            />
+            <FormKit
+              v-model="form.mode"
+              type="select"
+              label="活动类型"
+              :options="activityModes"
+              :disabled="disabled || !creating || !canConfigureContest"
               :delay="0"
             />
             <FormKit
@@ -393,8 +492,100 @@ function state() {
                 :delay="0"
               />
             </div>
-            <div class="qsl-space-y-5">
-              <section v-for="group in candidateGroups" :key="group.key" class="qsl-space-y-2">
+            <section v-if="form.mode === 'REGULAR'" class="qsl-space-y-2">
+              <h3 id="regular-activity-defaults" class="qsl-text-sm qsl-font-medium">
+                常规通联默认值
+              </h3>
+              <div class="qsl-table-scroll">
+                <table
+                  class="qsl-data-table qsl-data-table-compact"
+                  aria-labelledby="regular-activity-defaults"
+                >
+                  <thead>
+                    <tr>
+                      <th scope="col">字段名称</th>
+                      <th scope="col">ADIF 变量名</th>
+                      <th scope="col" class="qsl-w-1/2">默认值</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr
+                      v-for="{ field, label, adifKey, example } in regularActivityDefaultFields"
+                      :key="field"
+                    >
+                      <th scope="row" class="qsl-p-2 qsl-align-middle qsl-font-medium">
+                        {{ label }}
+                      </th>
+                      <td class="qsl-align-middle">{{ adifKey }}</td>
+                      <td>
+                        <FormKit
+                          v-model="form.regularDefaults[field]"
+                          type="text"
+                          :label="`${label}默认值`"
+                          :placeholder="example"
+                          label-class="qsl-sr-only"
+                          outer-class="!qsl-py-0"
+                          :delay="0"
+                        />
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+            <section v-else class="qsl-space-y-3">
+              <div class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-2">
+                <h3 class="qsl-text-sm qsl-font-medium">活动竞赛预设</h3>
+                <VButton
+                  v-if="canConfigureContest"
+                  size="sm"
+                  :disabled="disabled"
+                  @click="showingLibrary = !showingLibrary"
+                  >{{ showingLibrary ? '关闭共享库' : '从共享库选择' }}</VButton
+                >
+              </div>
+              <div
+                v-if="showingLibrary"
+                class="qsl-space-y-2 qsl-rounded qsl-border qsl-border-gray-200 qsl-p-3"
+              >
+                <RequestState
+                  :loading="library.loading.value"
+                  :failure="library.failure.value"
+                  @retry="loadLibrary"
+                />
+                <template v-if="library.data.value">
+                  <p v-if="!library.data.value.items.length" class="qsl-text-sm qsl-text-gray-500">
+                    暂无可用的共享竞赛预设。
+                  </p>
+                  <ul v-else class="qsl-divide-y qsl-divide-gray-100">
+                    <li
+                      v-for="item in library.data.value.items"
+                      :key="item.id"
+                      class="qsl-list-row"
+                    >
+                      <span>{{ item.name }}</span>
+                      <VButton size="sm" @click="applySharedPreset(item)">复制到活动</VButton>
+                    </li>
+                  </ul>
+                  <ListPagination
+                    :page="libraryPage"
+                    :size="20"
+                    :total="library.data.value.total"
+                    @change="libraryPage = $event"
+                  />
+                </template>
+              </div>
+              <ContestPresetEditor
+                v-model="form.contestPreset"
+                :disabled="disabled || !canConfigureContest"
+              />
+            </section>
+            <div v-if="legacyCandidateGroups.length" class="qsl-space-y-5">
+              <section
+                v-for="group in legacyCandidateGroups"
+                :key="group.key"
+                class="qsl-space-y-2"
+              >
                 <div class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-2">
                   <h3 class="qsl-text-sm qsl-font-medium">{{ group.label }}</h3>
                   <VButton

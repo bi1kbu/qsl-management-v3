@@ -120,6 +120,7 @@ it('全站设置集中在控制台的系统设置，并沿用站点治理权限'
     { name: 'QslV2Migration', meta: { permissions, menu: { name: '2.x 数据迁移' } } },
     { name: 'QslQrzSettings', meta: { permissions, menu: { name: 'QRZ邮箱查询设置' } } },
     { name: 'QslEqslFonts', meta: { permissions, menu: { name: '电子卡字体' } } },
+    { name: 'QslSharedContestPresets', meta: { permissions, menu: { name: '共享竞赛预设' } } },
   ])
   expect(team.children?.filter(({ meta }) => meta?.menu).map(({ name }) => name)).toEqual([
     'QslInstanceManagement',

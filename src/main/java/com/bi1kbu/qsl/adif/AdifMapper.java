@@ -1,6 +1,7 @@
 package com.bi1kbu.qsl.adif;
 
 import com.bi1kbu.qsl.api.QsoInput;
+import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.qso.AdifValues;
 import com.bi1kbu.qsl.qso.QsoDetails;
 import com.bi1kbu.qsl.qso.QsoFields;
@@ -92,6 +93,22 @@ public final class AdifMapper {
 
     public static boolean isMappedField(String name) {
         return name != null && MAPPED_FIELDS.contains(name.toUpperCase(Locale.ROOT));
+    }
+
+    public static boolean isStandardField(String name) {
+        return name != null && AdifFieldCatalog.find(name.toUpperCase(Locale.ROOT)) != null;
+    }
+
+    /** Validates a manually entered value with the same ADIF rules as Unicode imports. */
+    public static void validateEntryField(AdifDocument.Field field, AdifDocument.Definition definition) {
+        var issues = new ArrayList<AdifDocument.Issue>();
+        if (definition != null) {
+            validateDefinitions(new AdifDocument(List.of(), List.of(definition), List.of(), List.of()), issues);
+        }
+        validateSourceField(field, field.name(), definition, null, true, issues);
+        if (!issues.isEmpty()) {
+            throw InputText.invalid("字段 " + field.name() + " 不符合 ADIF 约定：" + issues.getFirst().message());
+        }
     }
 
     private List<AdifRetainedValues.Value> retainedValues(List<AdifDocument.Field> fields, Context context,

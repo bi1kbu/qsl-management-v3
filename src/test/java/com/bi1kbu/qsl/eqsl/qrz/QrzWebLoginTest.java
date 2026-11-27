@@ -8,6 +8,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.http.client.reactive.MockClientHttpRequest;
@@ -31,10 +33,11 @@ class QrzWebLoginTest {
     private final List<String> requests = new ArrayList<>();
     private final List<String> forms = new ArrayList<>();
 
-    @Test
-    void passwordHandshakeReturnsOnlyAConfirmedQrZSiteCookie() {
+    @ParameterizedTest
+    @ValueSource(strings = {"application/json", "text/html; charset=UTF-8"})
+    void passwordHandshakeReturnsOnlyAConfirmedQrZSiteCookie(String handshakeType) {
         var login = new QrzWebLogin(cookies -> WebClient.builder()
-            .exchangeFunction(request -> exchange(cookies, request, false)).build());
+            .exchangeFunction(request -> exchange(cookies, request, false, handshakeType)).build());
         assertThat(login.cookie("AA1AA", "sample-password").block()).isEqualTo("qz_userid=issued");
         assertThat(requests).containsExactly("/login", "/login-handshake", "/login-handshake", "/login");
         assertThat(forms.get(0)).contains("username=AA1AA", "step=1").doesNotContain("password");
@@ -45,13 +48,27 @@ class QrzWebLoginTest {
     @Test
     void twoFactorStopsBeforeSubmittingTheFinalForm() {
         var login = new QrzWebLogin(cookies -> WebClient.builder()
-            .exchangeFunction(request -> exchange(cookies, request, true)).build());
+            .exchangeFunction(request -> exchange(cookies, request, true, "text/html; charset=UTF-8")).build());
         assertThatThrownBy(() -> login.cookie("AA1AA", "sample-password").block())
             .isInstanceOf(ResponseStatusException.class).hasMessageContaining("二次验证");
         assertThat(requests).containsExactly("/login", "/login-handshake", "/login-handshake");
     }
 
-    private Mono<ClientResponse> exchange(CookieManager cookies, ClientRequest request, boolean twoFactor) {
+    @ParameterizedTest
+    @ValueSource(strings = {"<html><body>Verification required</body></html>", "{}", "{\"error\":false} null"})
+    void rejectsInvalidHandshakeResponsesBeforeSendingThePassword(String response) {
+        var login = new QrzWebLogin(cookies -> WebClient.builder().exchangeFunction(request -> {
+            requests.add(request.url().getPath());
+            var body = request.method() == HttpMethod.GET ? LOGIN : response;
+            return Mono.just(ClientResponse.create(HttpStatus.OK).header("Content-Type", "text/html").body(body).build());
+        }).build());
+        assertThatThrownBy(() -> login.cookie("AA1AA", "sample-password").block())
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("无法完成 QRZ 网页登录");
+        assertThat(requests).containsExactly("/login", "/login-handshake");
+    }
+
+    private Mono<ClientResponse> exchange(CookieManager cookies, ClientRequest request, boolean twoFactor,
+                                          String handshakeType) {
         assertThat(request.url().getHost()).isEqualTo("www.qrz.com");
         assertThat(request.url().getScheme()).isEqualTo("https");
         String path = request.url().getPath();
@@ -64,7 +81,7 @@ class QrzWebLoginTest {
             .flatMap(form -> {
                 forms.add(form);
                 if (path.equals("/login-handshake")) {
-                    return Mono.just(ClientResponse.create(HttpStatus.OK).header("Content-Type", "application/json")
+                    return Mono.just(ClientResponse.create(HttpStatus.OK).header("Content-Type", handshakeType)
                         .body(form.contains("step=2") && twoFactor ? "{\"error\":false,\"twofactor\":true}" : "{\"error\":false}").build());
                 }
                 return Mono.fromCallable(() -> {

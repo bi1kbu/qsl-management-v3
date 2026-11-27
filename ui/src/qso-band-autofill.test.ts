@@ -17,12 +17,18 @@ const compiled = transpileModule(script.content, {
 
 function mountAutofill(initial: QsoInput) {
   const form = vue.ref(initial)
+  const contestValues = vue.ref<Record<string, string>>({})
+  const props = vue.reactive({
+    disabled: false,
+    edition: 'full' as 'standard' | 'full' | 'contest',
+    contestRxBand: false,
+  })
   const scope = vue.effectScope()
   let mount!: () => Promise<void>
   const modules: Record<string, unknown> = {
     vue: {
       ...vue,
-      useModel: () => form,
+      useModel: (_: object, name: string) => (name === 'contestValues' ? contestValues : form),
       onMounted: (fn: typeof mount) => (mount = fn),
     },
     '@halo-dev/components': {},
@@ -42,8 +48,8 @@ function mountAutofill(initial: QsoInput) {
   }
   const exports: { default?: { setup: (props: object, context: object) => void } } = {}
   new Function('require', 'exports', compiled)((name: string) => modules[name], exports)
-  scope.run(() => exports.default!.setup({ disabled: false }, { expose() {} }))
-  return { form, mount, stop: () => scope.stop() }
+  scope.run(() => exports.default!.setup(props, { expose() {} }))
+  return { form, props, contestValues, mount, stop: () => scope.stop() }
 }
 
 it('录入中的收发波段各自跟随频率，手填值和重新载入的历史内容保留', async () => {
@@ -71,6 +77,46 @@ it('录入中的收发波段各自跟随频率，手填值和重新载入的历�
     await vue.nextTick()
     expect(form.value.band).toBe('20m')
     expect(form.value.details?.bandRx).toBe('70cm')
+  } finally {
+    page.stop()
+  }
+})
+
+it('标准与完整字段共用未保存内容及波段推断', async () => {
+  const page = mountAutofill({ ...emptyQso('BI1ABC'), details: { comment: '已有补充资料' } })
+  try {
+    await page.mount()
+    page.props.edition = 'standard'
+    page.form.value.freq = '145.5'
+    await vue.nextTick()
+    expect(page.form.value.band).toBe('2m')
+    page.props.edition = 'full'
+    await vue.nextTick()
+    expect(page.form.value.details?.comment).toBe('已有补充资料')
+    expect(page.form.value.freq).toBe('145.5')
+  } finally {
+    page.stop()
+  }
+})
+
+it('竞赛仅对预设包含的接收波段生成建议，手动修改会撤销不一致确认', async () => {
+  const page = mountAutofill(emptyQso('BI1ABC'))
+  try {
+    await page.mount()
+    page.props.edition = 'contest'
+    await vue.nextTick()
+    page.contestValues.value.FREQ_RX = '438.5'
+    await vue.nextTick()
+    expect(page.contestValues.value.BAND_RX).toBeUndefined()
+    page.props.contestRxBand = true
+    page.contestValues.value.FREQ_RX = '145.5'
+    await vue.nextTick()
+    expect(page.contestValues.value.BAND_RX).toBe('2m')
+    page.form.value.confirmFrequencyConflict = true
+    page.contestValues.value.BAND_RX = '20m'
+    await vue.nextTick()
+    expect(page.form.value.confirmFrequencyConflict).toBe(false)
+    expect(page.form.value.details?.bandRx).toBeUndefined()
   } finally {
     page.stop()
   }

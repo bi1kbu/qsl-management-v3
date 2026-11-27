@@ -1,7 +1,10 @@
 package com.bi1kbu.qsl.backup;
 
+import com.bi1kbu.qsl.callsign.Activity;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignProfile;
+import com.bi1kbu.qsl.callsign.ContestPreset;
+import com.bi1kbu.qsl.callsign.SharedContestPreset;
 import com.bi1kbu.qsl.eqsl.render.EqslFont;
 import com.bi1kbu.qsl.eqsl.render.EqslFontFiles;
 import com.bi1kbu.qsl.eqsl.render.EqslFonts;
@@ -124,6 +127,16 @@ public final class BackupInventory {
                 || value.getMetadata().getDeletionTimestamp() != null) {
                 throw invalid("业务记录身份或删除状态无效");
             }
+            if (value instanceof SharedContestPreset shared) {
+                var spec = shared.getSpec();
+                if (spec == null || spec.name() == null || spec.name().isBlank()) {
+                    throw invalid("备份缺少共享竞赛预设名称: " + record.name());
+                }
+                validateContestPreset(spec.preset(), record.name());
+            }
+            if (value instanceof Activity activity && activity.effectiveMode() == Activity.Mode.CONTEST) {
+                validateContestPreset(activity.details().contestPreset(), record.name());
+            }
             if (value instanceof CallsignInstance instance) {
                 instanceIds.add(record.name());
                 String callsign = instance.getSpec() == null ? null : instance.getSpec().callsign();
@@ -227,6 +240,13 @@ public final class BackupInventory {
             if (!paths.equals(present)) { throw invalid("备份包含未列入清单的文件或缺少必要文件"); }
         }
         return manifest;
+    }
+
+    private static void validateContestPreset(ContestPreset preset, String name) {
+        final ContestPreset normalized;
+        try { normalized = ContestPreset.validated(preset); }
+        catch (ResponseStatusException failure) { throw invalid("备份中的竞赛预设无效: " + name); }
+        if (!normalized.equals(preset)) throw invalid("备份中的竞赛预设格式尚未规范化: " + name);
     }
 
     private static void validateTemplate(EqslTemplate template, EqslTemplateLayout layouts,

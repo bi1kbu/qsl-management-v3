@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActivityPicker from './ActivityPicker.vue'
 import TableSortHeader from './TableSortHeader.vue'
 import { sortRowsBy, type OrderDirection } from '../table-order'
 import { Toast, VAlert, VButton } from '@halo-dev/components'
@@ -13,7 +14,7 @@ import {
   type ExportRequest,
   type ExportScope,
 } from '../export-api'
-import type { QsoFilters } from '../qso-query'
+import { qsoFiltersFromQuery, type QsoFilters } from '../qso-query'
 
 const props = defineProps<{
   instance: CallsignInstance
@@ -22,7 +23,9 @@ const props = defineProps<{
   total: number
 }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
-const scope = ref<ExportScope>(props.selectedIds.length ? 'SELECTED' : 'FILTERED')
+const scope = ref<ExportScope | 'ACTIVITY'>(props.selectedIds.length ? 'SELECTED' : 'FILTERED')
+const activityId = ref('')
+const activityName = ref('')
 const format = ref<ExportFormat>('ADI')
 const preview = ref<ExportPreview | null>(null)
 const corrections = ref<ExportCorrection[]>([])
@@ -41,6 +44,7 @@ onUnmounted(() => {
 
 const count = computed(() => (scope.value === 'SELECTED' ? props.selectedIds.length : props.total))
 const scopeError = computed(() => {
+  if (scope.value === 'ACTIVITY') return activityId.value ? '' : '请先选择要导出的活动。'
   if (scope.value === 'SELECTED' && !props.selectedIds.length) return '请先勾选记录。'
   if (!count.value) return '当前范围没有通联。'
   if (count.value > 5000) return '最多导出 5000 条；请收窄筛选范围，不会截取前 5000 条。'
@@ -64,7 +68,7 @@ const canDownload = computed(
     (!omittedIssues.value.length || acknowledgeOmissions.value),
 )
 
-watch([scope, format], () => {
+watch([scope, format, activityId], () => {
   preview.value = null
   corrections.value = []
   draftValues.value = {}
@@ -92,9 +96,16 @@ function editField(qsoId: string, fieldName: string, value: unknown) {
 
 function request(versions: ExportRequest['versions'] = []): ExportRequest {
   return {
-    scope: scope.value,
+    scope: scope.value === 'SELECTED' ? 'SELECTED' : 'FILTERED',
     qsoIds: scope.value === 'SELECTED' ? [...props.selectedIds] : [],
-    filters: { ...props.filters },
+    filters:
+      scope.value === 'ACTIVITY'
+        ? {
+            ...qsoFiltersFromQuery({}),
+            activityId: activityId.value,
+            deleted: props.filters.deleted,
+          }
+        : { ...props.filters },
     format: format.value,
     corrections: [...corrections.value],
     versions,
@@ -166,11 +177,12 @@ async function download() {
 
 function downloadReport() {
   if (!preview.value) return
+  const { filters, qsoIds } = request()
   const report = {
     callsignId: props.instance.callsignId,
     scope: scope.value,
-    selectedQsoIds: scope.value === 'SELECTED' ? props.selectedIds : [],
-    filters: props.filters,
+    selectedQsoIds: qsoIds,
+    filters,
     format: preview.value.format,
     rowCount: preview.value.rows.length,
     issues: preview.value.issues,
@@ -198,6 +210,7 @@ defineExpose({ busy, canDownload, download })
         :options="[
           { label: `勾选记录（${selectedIds.length} 条）`, value: 'SELECTED' },
           { label: `当前全部筛选结果（${total} 条，不限当前页）`, value: 'FILTERED' },
+          { label: '按活动', value: 'ACTIVITY' },
         ]"
         :disabled="busy"
       />
@@ -212,6 +225,24 @@ defineExpose({ busy, canDownload, download })
         :disabled="busy"
       />
     </div>
+    <ActivityPicker
+      v-if="scope === 'ACTIVITY'"
+      :callsign-id="instance.callsignId"
+      :selected-id="activityId || undefined"
+      :selected-name="activityName || undefined"
+      :disabled="busy"
+      button-label="选择导出活动"
+      title="选择导出活动"
+      include-history
+      @select="activityId = $event"
+      @select-name="activityName = $event"
+      @access-denied="emit('access-denied', $event)"
+    />
+    <p v-if="scope === 'ACTIVITY'" class="qsl-text-gray-600">
+      导出该活动的全部{{
+        filters.deleted ? '已软删除' : '正常'
+      }}通联，不受日志列表的其他筛选和勾选影响。
+    </p>
     <VAlert v-if="scopeError" :closable="false" type="error" :description="scopeError" />
     <VAlert v-if="error" :closable="false" type="error" :description="error" role="alert" />
     <VButton :disabled="busy || !!scopeError" :loading="busy" @click="loadPreview">

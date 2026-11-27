@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 
 import com.bi1kbu.qsl.callsign.ActivityModels;
 import com.bi1kbu.qsl.callsign.ActivityService;
+import com.bi1kbu.qsl.callsign.SharedContestPresetService;
 import com.bi1kbu.qsl.security.AccessControl;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,6 +21,7 @@ import reactor.core.publisher.Mono;
 class ActivityEndpointTest {
     private final AccessControl access = mock(AccessControl.class);
     private final ActivityService service = mock(ActivityService.class);
+    private final SharedContestPresetService presets = mock(SharedContestPresetService.class);
     private final AccessControl.Actor actor = new AccessControl.Actor("alice", false, true, true);
     private WebTestClient http;
     private static final String PATH = "/instances/a/activities";
@@ -27,7 +29,17 @@ class ActivityEndpointTest {
     @BeforeEach
     void setup() {
         when(access.currentActor()).thenReturn(Mono.just(actor));
-        http = WebTestClient.bindToRouterFunction(new ActivityEndpoint(access, service).endpoint()).build();
+        http = WebTestClient.bindToRouterFunction(new ActivityEndpoint(access, service, presets).endpoint()).build();
+    }
+
+    @Test
+    void routesSharedPresetsBeforeActivityDetailsWithExplicitScope() {
+        when(presets.listForActivity(actor, "a", 2, 20))
+            .thenReturn(Mono.just(new SharedContestPresetService.Page(List.of(), 2, 20, 0)));
+        http.get().uri(PATH + "/contest-presets?page=2").exchange().expectStatus().isOk()
+            .expectHeader().valueEquals("Cache-Control", "no-store").expectBody().jsonPath("page").isEqualTo(2);
+        verify(presets).listForActivity(actor, "a", 2, 20);
+        verifyNoInteractions(service);
     }
 
     @ParameterizedTest

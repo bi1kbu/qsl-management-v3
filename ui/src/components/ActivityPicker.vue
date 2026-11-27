@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import HeaderSearchField from './HeaderSearchField.vue'
+import ListFilterBar from './ListFilterBar.vue'
 import { VButton, VCard, VEmpty, VModal } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
 import { activityApi } from '../activity-api'
@@ -16,6 +17,7 @@ const props = withDefaults(
     buttonLabel?: string
     title?: string
     headerTrigger?: boolean
+    includeHistory?: boolean
     disabled: boolean
   }>(),
   {
@@ -38,12 +40,13 @@ defineExpose({
 })
 const query = ref('')
 const appliedQuery = ref('')
+const deleted = ref(false)
 const page = ref(1)
 const load = () =>
   records.run(() =>
     activityApi.list(props.callsignId, {
       query: appliedQuery.value,
-      deleted: false,
+      deleted: deleted.value,
       page: page.value,
       size: 10,
     }),
@@ -58,10 +61,11 @@ watch(
     page.value = 1
     query.value = ''
     appliedQuery.value = ''
+    deleted.value = false
     open.value = false
   },
 )
-watch([appliedQuery, page], () => {
+watch([appliedQuery, deleted, page], () => {
   if (open.value) void load()
 })
 watch(records.failure, (value) => {
@@ -108,6 +112,12 @@ function select(id: string, name: string) {
         </div>
       </template>
       <div class="qsl-space-y-3">
+        <ListFilterBar v-if="includeHistory">
+          <label class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm">
+            <input v-model="deleted" type="checkbox" :disabled="disabled" @change="page = 1" />
+            已软删除活动
+          </label>
+        </ListFilterBar>
         <RequestState
           :loading="records.loading.value"
           :failure="records.failure.value"
@@ -117,7 +127,11 @@ function select(id: string, name: string) {
           <VEmpty
             v-if="!records.data.value.items.length"
             title="没有符合条件的活动"
-            message="可调整搜索条件；软删除的活动不可供新日志选择。"
+            :message="
+              includeHistory
+                ? '可调整搜索条件或已软删除活动选项。'
+                : '可调整搜索条件；软删除的活动不可供新日志选择。'
+            "
           />
           <ul v-else class="qsl-divide-y qsl-divide-gray-100">
             <li
@@ -127,11 +141,20 @@ function select(id: string, name: string) {
             >
               <p class="qsl-break-words qsl-text-sm">
                 {{ item.name }}{{ item.defaultActivity ? ' · 默认活动' : ''
-                }}{{ item.auditPending ? ' · 审计待补记，暂不可选择' : '' }}
+                }}{{ item.deleted ? ' · 已软删除' : ''
+                }}{{
+                  item.auditPending
+                    ? includeHistory
+                      ? ' · 审计待补记'
+                      : ' · 审计待补记，暂不可选择'
+                    : ''
+                }}
               </p>
               <VButton
                 size="sm"
-                :disabled="disabled || item.auditPending || item.id === selectedId"
+                :disabled="
+                  disabled || (!includeHistory && item.auditPending) || item.id === selectedId
+                "
                 @click="select(item.id, item.name)"
                 >{{ item.id === selectedId ? '当前活动' : '选择' }}</VButton
               >

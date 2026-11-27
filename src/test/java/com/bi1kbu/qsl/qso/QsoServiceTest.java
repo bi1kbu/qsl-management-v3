@@ -20,11 +20,14 @@ import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.adif.AdifDocument;
+import com.bi1kbu.qsl.adif.AdifExport;
+import com.bi1kbu.qsl.adif.AdifWriter;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.callsign.Activity;
 import com.bi1kbu.qsl.callsign.ActivityService;
 import com.bi1kbu.qsl.callsign.CallsignOperations;
+import com.bi1kbu.qsl.callsign.ContestPreset;
 import com.bi1kbu.qsl.callsign.PermissionNode;
 import com.bi1kbu.qsl.reference.ReferenceContribution;
 import com.bi1kbu.qsl.reference.ReferenceModels;
@@ -46,8 +49,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import run.halo.app.extension.ReactiveExtensionClient;
 import run.halo.app.infra.utils.JsonUtils;
@@ -115,6 +120,65 @@ class QsoServiceTest {
             activity.setSpec(new Activity.Spec(id, "默认活动", true, "alice", Instant.EPOCH, "alice", Instant.EPOCH));
             activityRecords.put("default-" + id, activity);
         }
+    }
+
+    @Test
+    void contestUsesPresetLocationsAndExportsMappedAndRetainedFields() {
+        var activity = activity("contest-a", "instance-a", "竞赛");
+        activity.getMetadata().setVersion(1L);
+        var preset = ContestPreset.validated(new ContestPreset(1, List.of(
+            contestText("RST_RCVD", true), contestText("SRX_STRING", false),
+            new ContestPreset.Field("交换组", "EXCHANGE_GROUP", ContestPreset.Type.CHOICE, true,
+                null, null, null, null, List.of("A", "B")))));
+        activity.setDetails(new Activity.Details(null, null, null, null, Activity.Template.empty(), false,
+            Activity.Candidates.empty(), null, Activity.Mode.CONTEST, null, preset));
+        var request = contestRequest(UUID.randomUUID().toString(),
+            Map.of("RST_RCVD", "59", "SRX_STRING", "101DX", "EXCHANGE_GROUP", "B"));
+        var created = service.create(alice, "instance-a", request).block();
+        assertThat(created.myCity()).isNull();
+        assertThat(created.qth()).isNull();
+        assertThat(created.details().rstRcvd()).isEqualTo("59");
+        var saved = records.get(created.qsoId());
+        assertThat(saved.getRetainedValues()).extracting(value -> value.name()).containsExactly("SRX_STRING", "EXCHANGE_GROUP");
+        for (var format : AdifWriter.Format.values()) {
+            var exported = AdifExport.project(format, List.of(new AdifExport.Input(created.qsoId(), created.version(),
+                saved.getSpec().fields(), saved.getRetainedValues())), List.of());
+            assertThat(exported.document().records().getFirst().fields()).extracting(AdifDocument.Field::name)
+                .contains("RST_RCVD", "SRX_STRING", "EXCHANGE_GROUP");
+            assertThat(exported.document().definitions()).extracting(AdifDocument.Definition::name)
+                .containsExactly("EXCHANGE_GROUP");
+        }
+        assertStatus(400, () -> service.create(alice, "instance-a", contestRequest(UUID.randomUUID().toString(), Map.of())).block());
+        assertStatus(409, () -> service.create(alice, "instance-a", contestRequest(request.requestId(),
+            Map.of("RST_RCVD", "57", "EXCHANGE_GROUP", "A"))).block());
+        activity.getMetadata().setVersion(2L);
+        assertThat(service.create(alice, "instance-a", request).block().qsoId()).isEqualTo(created.qsoId());
+        assertStatus(409, () -> service.create(alice, "instance-a",
+            contestRequest(UUID.randomUUID().toString(), request.contestValues())).block());
+    }
+
+    @Test
+    void callsignSuggestionsPrioritizeMatchesAndDeduplicateWithinInstance() {
+        Qso exact = records.get(service.create(alice, "instance-a", request(UUID.randomUUID().toString(), "BG4ABC")).block().qsoId());
+        Qso prefix = records.get(service.create(alice, "instance-a", request(UUID.randomUUID().toString(), "BG4ABC/P")).block().qsoId());
+        Qso partial = records.get(service.create(alice, "instance-a", request(UUID.randomUUID().toString(), "ABG4ABC")).block().qsoId());
+        when(client.listAll(eq(Qso.class), any(run.halo.app.extension.ListOptions.class), eq(QsoQuery.sort())))
+            .thenReturn(Flux.just(exact), Flux.just(prefix, prefix), Flux.just(partial));
+        assertThat(service.callsignSuggestions(alice, "instance-a", " bg4abc ").block())
+            .containsExactly("BG4ABC", "BG4ABC/P", "ABG4ABC");
+        assertThat(service.callsignSuggestions(alice, "instance-a", "").block()).isEmpty();
+        assertStatus(403, () -> service.callsignSuggestions(alice, "foreign", "BG4ABC").block());
+    }
+
+    private static ContestPreset.Field contestText(String key, boolean required) {
+        return new ContestPreset.Field(key, key, ContestPreset.Type.TEXT, required, null, null, null, null, List.of());
+    }
+
+    private static ApiModels.CreateQso contestRequest(String requestId, Map<String, String> fields) {
+        var body = Map.of("requestId", requestId, "activityId", "contest-a", "activityVersion", 1,
+            "qsoDate", "2026-11-27", "timeOn", "09:30", "stationCallsign", "BI1KBU", "call", "BG4ABC",
+            "mode", "SSB", "band", "20m", "contestValues", fields);
+        return JsonUtils.jsonToObject(JsonUtils.objectToJson(body), ApiModels.CreateQso.class);
     }
 
     @ParameterizedTest

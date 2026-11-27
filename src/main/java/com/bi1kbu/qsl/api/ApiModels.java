@@ -7,6 +7,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 public final class ApiModels {
     private ApiModels() {
@@ -67,7 +68,19 @@ public final class ApiModels {
                             String freq, String myCity, String myGridsquare, String qth,
                             String address, String gridsquare, String callSubject, String myRig,
                             String myAntenna, String myFeedline, String txPwr, String rig,
-                            String antenna, String feedline, String rxPwr, String activityId, QsoDetails.Input details, Boolean confirmFrequencyConflict) implements QsoInput.Fields {
+                            String antenna, String feedline, String rxPwr, String activityId, QsoDetails.Input details,
+                            Boolean confirmFrequencyConflict,
+                            @tools.jackson.databind.annotation.JsonDeserialize(using = IntegerInput.class) Long activityVersion,
+                            Map<String, String> contestValues) implements QsoInput.Fields {
+        public CreateQso(String requestId, String qsoDate, String timeOn, String stationCallsign, String call,
+                         String mode, String band, String freq, String myCity, String myGridsquare, String qth,
+                         String address, String gridsquare, String callSubject, String myRig, String myAntenna,
+                         String myFeedline, String txPwr, String rig, String antenna, String feedline, String rxPwr,
+                         String activityId, QsoDetails.Input details, Boolean confirmFrequencyConflict) {
+            this(requestId, qsoDate, timeOn, stationCallsign, call, mode, band, freq, myCity, myGridsquare, qth,
+                address, gridsquare, callSubject, myRig, myAntenna, myFeedline, txPwr, rig, antenna, feedline,
+                rxPwr, activityId, details, confirmFrequencyConflict, null, null);
+        }
         public CreateQso(String requestId, String qsoDate, String timeOn,
                             String stationCallsign, String call, String mode, String band,
                             String freq, String myCity, String myGridsquare, String qth,

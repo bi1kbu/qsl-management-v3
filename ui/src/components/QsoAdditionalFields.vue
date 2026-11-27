@@ -14,7 +14,12 @@ import {
 import ClockTimePicker from './ClockTimePicker.vue'
 
 const form = defineModel<QsoInput>({ required: true })
-const props = defineProps<{ disabled: boolean }>()
+const contestValues = defineModel<Record<string, string>>('contestValues', { default: () => ({}) })
+const props = defineProps<{
+  disabled: boolean
+  edition?: 'standard' | 'full' | 'contest'
+  contestRxBand?: boolean
+}>()
 type FieldKey = keyof QsoDetailsInput
 
 const fieldGroups: { title: string; key: string; fields: FieldKey[] }[] = [
@@ -71,6 +76,7 @@ const fieldGroups: { title: string; key: string; fields: FieldKey[] }[] = [
     ],
   },
 ]
+const standardGroup = { key: 'standard', fields: ['rstSent', 'rstRcvd', 'notes'] as FieldKey[] }
 const fieldByKey = new Map<FieldKey, (typeof qsoDetailFields)[number]>(
   qsoDetailFields.map((field) => [field.key, field]),
 )
@@ -83,8 +89,21 @@ const pendingFrequency = {
   rx: undefined as string | undefined,
 }
 const inferredBand: Partial<Record<'tx' | 'rx', string>> = {}
+const contest = computed(() => props.edition === 'contest')
+const rxFrequency = computed(() =>
+  contest.value ? contestValues.value.FREQ_RX : form.value.details?.freqRx,
+)
+const rxBand = computed(() =>
+  contest.value ? contestValues.value.BAND_RX : form.value.details?.bandRx,
+)
+
+function setRxBand(value: string) {
+  if (contest.value) contestValues.value = { ...contestValues.value, BAND_RX: value }
+  else setDetail('bandRx', value)
+}
 
 function chooseByFrequency(side: 'tx' | 'rx', frequency: string) {
+  if (side === 'rx' && contest.value && !props.contestRxBand) return
   if (!options.value) {
     pendingFrequency[side] = frequency
     return
@@ -92,12 +111,12 @@ function chooseByFrequency(side: 'tx' | 'rx', frequency: string) {
   pendingFrequency[side] = undefined
   const matches = bandsForFrequency(frequency, options.value.bands)
   candidates.value[side] = matches.length > 1 ? matches : []
-  const current = side === 'tx' ? form.value.band : detailValue('bandRx')
+  const current = side === 'tx' ? form.value.band : (rxBand.value ?? '')
   const next = nextDerivedBand(matches, current, inferredBand[side])
   if (props.disabled || next === undefined || next === current) return
   inferredBand[side] = next || undefined
   if (side === 'tx') form.value.band = next
-  else setDetail('bandRx', next)
+  else setRxBand(next)
 }
 
 function applyPendingFrequencies() {
@@ -170,7 +189,7 @@ function setCandidate(side: 'tx' | 'rx', value: string) {
   if (props.disabled || !value) return
   delete inferredBand[side]
   if (side === 'tx') form.value.band = value
-  else setDetail('bandRx', value)
+  else setRxBand(value)
   candidates.value[side] = []
   form.value.confirmFrequencyConflict = false
 }
@@ -181,16 +200,18 @@ watch(
       form.value,
       form.value.freq,
       form.value.band,
-      form.value.details?.freqRx,
-      form.value.details?.bandRx,
+      rxFrequency.value,
+      rxBand.value,
+      contest.value,
     ] as const,
   ([record, freq, band, freqRx, bandRx], previous) => {
-    if (!previous || record !== previous[0]) {
+    if (!previous || record !== previous[0] || contest.value !== previous[5]) {
       candidates.value = { tx: [], rx: [] }
       pendingFrequency.tx = undefined
       pendingFrequency.rx = undefined
       delete inferredBand.tx
       delete inferredBand.rx
+      if (previous && contest.value !== previous[5]) record.confirmFrequencyConflict = false
       return
     }
     const txFrequencyChanged = freq !== previous[1]
@@ -223,8 +244,8 @@ const txConflict = computed(() =>
   ),
 )
 const rxConflict = computed(() => {
-  const frequency = form.value.details?.freqRx?.trim() ?? ''
-  const band = form.value.details?.bandRx?.trim() ?? ''
+  const frequency = rxFrequency.value?.trim() ?? ''
+  const band = rxBand.value?.trim() ?? ''
   return Boolean(
     options.value &&
     frequency &&
@@ -233,11 +254,21 @@ const rxConflict = computed(() => {
   )
 })
 const frequencyConflict = computed(() => txConflict.value || rxConflict.value)
+const visibleGroups = computed(() =>
+  contest.value ? [] : props.edition === 'standard' ? [standardGroup] : fieldGroups,
+)
 </script>
 
 <template>
-  <VCard title="ADIF 通联补充字段">
-    <p class="qsl-mb-4 qsl-text-xs qsl-text-gray-500">
+  <VCard
+    v-if="
+      !contest || optionsError || frequencyConflict || candidates.tx.length || candidates.rx.length
+    "
+    :title="
+      contest ? '频率与波段核对' : edition === 'standard' ? '信号报告与备注' : 'ADIF 通联补充字段'
+    "
+  >
+    <p v-if="edition !== 'standard' && !contest" class="qsl-mb-4 qsl-text-xs qsl-text-gray-500">
       扩展资料按原值保存。结束时间仍显示为 UTC；国际来源字段与普通资料分开填写。
     </p>
     <p v-if="optionsError" role="alert" class="qsl-mb-3 qsl-text-sm qsl-text-red-600">
@@ -284,8 +315,15 @@ const frequencyConflict = computed(() => txConflict.value || rxConflict.value)
         {{ band }}
       </button>
     </p>
-    <details v-for="group in fieldGroups" :key="group.key" class="qsl-mt-4">
-      <summary class="qsl-cursor-pointer qsl-font-medium">{{ group.title }}</summary>
+    <component
+      :is="edition === 'standard' ? 'div' : 'details'"
+      v-for="group in visibleGroups"
+      :key="group.key"
+      class="qsl-mt-4"
+    >
+      <summary v-if="'title' in group" class="qsl-cursor-pointer qsl-font-medium">
+        {{ group.title }}
+      </summary>
       <fieldset
         :disabled="disabled"
         class="qsl-mt-3 qsl-grid qsl-grid-cols-1 qsl-gap-x-6 qsl-gap-y-4 sm:qsl-grid-cols-2"
@@ -311,6 +349,6 @@ const frequencyConflict = computed(() => txConflict.value || rxConflict.value)
           />
         </div>
       </fieldset>
-    </details>
+    </component>
   </VCard>
 </template>

@@ -67,4 +67,15 @@ class QrzSettingsEndpointTest {
             .expectBody().jsonPath("callsign").isEqualTo("AA1AA").jsonPath("candidates.candidates").isEmpty();
         verify(service).lookup(actor, input);
     }
+
+    @Test
+    void webExpirationHasAnExplicitCodeDistinctFromEmptyUpstreamResponse() {
+        var input = new QrzSettingsModels.Query("AA1AA");
+        when(service.lookup(actor, input)).thenReturn(Mono.error(new QrzHttp.WebSessionExpired()),
+            Mono.error(QrzHttp.failure(HttpStatus.BAD_GATEWAY, "QRZ返回空响应")));
+        http.post().uri("/qrz-email-candidates").contentType(MediaType.APPLICATION_JSON).bodyValue(input).exchange()
+            .expectStatus().isEqualTo(HttpStatus.BAD_GATEWAY).expectBody().jsonPath("code").isEqualTo("QRZ_WEB_SESSION_EXPIRED");
+        http.post().uri("/qrz-email-candidates").contentType(MediaType.APPLICATION_JSON).bodyValue(input).exchange()
+            .expectStatus().isEqualTo(HttpStatus.BAD_GATEWAY).expectBody().jsonPath("code").doesNotExist();
+    }
 }

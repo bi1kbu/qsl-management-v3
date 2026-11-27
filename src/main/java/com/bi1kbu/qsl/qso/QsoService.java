@@ -1,7 +1,10 @@
 package com.bi1kbu.qsl.qso;
 
+import static run.halo.app.extension.index.query.Queries.contains;
 import static run.halo.app.extension.index.query.Queries.equal;
+import static run.halo.app.extension.index.query.Queries.not;
 import static run.halo.app.extension.index.query.Queries.or;
+import static run.halo.app.extension.index.query.Queries.startsWith;
 
 import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.api.InputText;
@@ -9,6 +12,7 @@ import com.bi1kbu.qsl.api.QsoInput;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
+import com.bi1kbu.qsl.callsign.Activity;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.callsign.ActivityService;
@@ -22,10 +26,12 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import run.halo.app.extension.ListOptions;
 import run.halo.app.extension.PageRequestImpl;
 import run.halo.app.extension.ReactiveExtensionClient;
+import run.halo.app.extension.index.query.Condition;
 
 @Component
 public class QsoService {
@@ -50,15 +56,19 @@ public class QsoService {
     public Mono<ApiModels.QsoView> create(Actor actor, String callsignId, ApiModels.CreateQso input) {
         return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P02)
             .flatMap(instance -> {
-            var fields = QsoInput.validate(input);
+            var contest = ContestQsoEntry.from(input);
+            var fields = contest == null ? QsoInput.validate(input) : QsoInput.validateContestEntry(input);
             String id = RequestIdentity.name("qso", callsignId + ":" + actor.username(), input.requestId());
             String selection = InputText.optional(input.activityId(), "活动ID", 100);
             String activityId = selection == null ? instance.getSpec().defaultActivityId() : selection;
+            String creationDigest = contest == null ? QsoChanges.creationDigest(fields, activityId)
+                : contest.creationDigest(fields, activityId);
             return client.fetch(Qso.class, id)
                 .flatMap(qso -> {
                     if (!qso.getSpec().callsignId().equals(callsignId)
                         || !qso.getSpec().createdBy().equals(actor.username())
-                        || !QsoChanges.matchesCreation(qso, fields, activityId)) {
+                        || !(contest == null ? QsoChanges.matchesCreation(qso, fields, activityId)
+                            : creationDigest.equals(qso.getCreationDigest()))) {
                         return Mono.error(conflict("此请求编号已用于其他通联内容，请重新发起"));
                     }
                     if (qso.getDeleted()) {
@@ -73,9 +83,10 @@ public class QsoService {
                         ? saveReference(current) : Mono.just(current));
                 })
                 .switchIfEmpty(Mono.defer(() -> activities.useForQso(actor, callsignId, activityId, activity -> {
-                    QsoInput.requireFrequencyConfirmation(fields, input.confirmFrequencyConflict());
+                    var prepared = prepareEntry(activity, fields, contest);
+                    QsoInput.requireFrequencyConfirmation(prepared.fields(), input.confirmFrequencyConflict());
                     Instant now = Instant.now();
-                    var resolved = references.withSubject(fields.withDerivedBands());
+                    var resolved = references.withSubject(prepared.fields().withDerivedBands());
                     return references.prepare(null, resolved, id + ":create", actor.username(), now).flatMap(plan -> {
                         var qso = new Qso();
                         qso.setMetadata(RequestIdentity.metadata(id));
@@ -83,8 +94,13 @@ public class QsoService {
                             resolved, actor.username(), now, actor.username(), now));
                         qso.setActivityName(activity.getSpec().name());
                         QsoChanges.revise(qso);
-                        qso.setCreationDigest(QsoChanges.creationDigest(fields, activityId));
+                        qso.setCreationDigest(creationDigest);
                         var changes = new java.util.ArrayList<>(QsoChanges.between(null, resolved));
+                        if (!prepared.retained().isEmpty()) {
+                            qso.setRetainedValues(prepared.retained());
+                            prepared.retained().forEach(value -> changes.add(new AuditEvent.Change(
+                                "ADIF." + value.name(), null, value.field().value())));
+                        }
                         changes.add(new AuditEvent.Change("activityId", null, activityId));
                         changes.add(new AuditEvent.Change("activityName", null, activity.getSpec().name()));
                         qso.setPendingAudit(event(qso, actor, now, "CREATE", "create",
@@ -96,6 +112,18 @@ public class QsoService {
                 })))
                 .map(ApiModels.QsoView::from);
         }));
+    }
+
+    private static ContestQsoEntry.Prepared prepareEntry(Activity activity, QsoFields fields, ContestQsoEntry contest) {
+        if (activity.effectiveMode() == Activity.Mode.REGULAR) {
+            if (contest != null) { throw InputText.invalid("常规活动不能提交竞赛字段"); }
+            QsoInput.requireRegularLocations(fields);
+            return new ContestQsoEntry.Prepared(fields, List.of());
+        }
+        if (contest == null || !contest.activityVersion().equals(activity.getMetadata().getVersion())) {
+            throw conflict("竞赛活动配置已变更，请重新读取活动后再保存");
+        }
+        return contest.prepare(fields, activity.details().contestPreset());
     }
 
     /** Returns a stable duplicate key for complete call/date/minute facts, or null when unavailable. */
@@ -184,6 +212,29 @@ public class QsoService {
 
     public Mono<ApiModels.Qsos> deleted(Actor actor, String callsignId, QsoQuery query) {
         return listing(actor, callsignId, query, true, Set.of());
+    }
+
+    public Mono<List<String>> callsignSuggestions(Actor actor, String callsignId, String input) {
+        return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P02)
+            .flatMap(instance -> {
+                String key = QsoQuery.key(InputText.optional(input, "呼号片段", 64));
+                if (key == null) { return Mono.just(List.of()); }
+                Condition exact = equal("call", key);
+                Condition prefix = startsWith("call", key);
+                return Flux.concat(
+                        recentCalls(callsignId, exact).take(1),
+                        recentCalls(callsignId, prefix, not(exact)),
+                        recentCalls(callsignId, contains("call", key), not(prefix)))
+                    .distinct(QsoQuery::key).take(8).collectList();
+            }));
+    }
+
+    private Flux<String> recentCalls(String callsignId, Condition first, Condition... other) {
+        var options = QsoQuery.scopeOptions(callsignId, false).andQuery(first);
+        for (Condition condition : other) { options.andQuery(condition); }
+        return Flux.defer(() -> client.listAll(Qso.class, options.build(), QsoQuery.sort()))
+            .filter(qso -> callsignId.equals(qso.getSpec().callsignId()) && !qso.getDeleted())
+            .mapNotNull(qso -> qso.getSpec().fields().call());
     }
 
     /** Returns contact subjects only, without disclosing their source QSOs. */

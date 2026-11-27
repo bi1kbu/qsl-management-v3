@@ -4,18 +4,21 @@ export interface RequestFailure {
   forbidden: boolean
   message: string
   status?: number
+  code?: string
 }
 
 export function requestFailure(error: unknown): RequestFailure {
-  if (isAxiosError<{ message?: string }>(error)) {
+  if (isAxiosError<{ message?: string; code?: string }>(error)) {
     const status = error.response?.status
+    const data = error.response?.data
     if (status === 401 || status === 403) {
       return { forbidden: true, status, message: '当前账号无权访问此内容，请联系呼号管理员。' }
     }
     return {
       forbidden: false,
       status,
-      message: error.response?.data.message || '请求失败，请检查网络后重试。',
+      message: data?.message || '请求失败，请检查网络后重试。',
+      ...(typeof data?.code === 'string' ? { code: data.code } : {}),
     }
   }
   return {
