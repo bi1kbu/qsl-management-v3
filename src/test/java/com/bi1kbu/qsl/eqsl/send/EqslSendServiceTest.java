@@ -64,12 +64,96 @@ class EqslSendServiceTest extends EqslSendFixture {
             () -> service.list(actor, "scope", 1, 20).block(),
             () -> service.get(actor, "scope", draft.taskId()).block(),
             () -> service.items(actor, "scope", draft.taskId(), 1, 20).block(),
-            () -> service.preview(actor, "scope", draft.taskId(), 1).block());
+            () -> service.preview(actor, "scope", draft.taskId(), 1).block(),
+            () -> service.cancelBuild(actor, "scope", draft.taskId(), version(draft)).block());
         requests.forEach(request -> assertThatThrownBy(request::run)
             .isInstanceOfSatisfying(ResponseStatusException.class,
                 error -> assertThat(error.getStatusCode().value()).isEqualTo(403)));
         assertThat(((EqslSendTask) objects.get(draft.taskId())).getState()).isEqualTo(EqslSendTask.State.DRAFT);
         verify(lifecycle, never()).launch(anyString());
+    }
+
+    @Test void cancellingDraftKeepsPlanAndDoesNotStartWorker() {
+        var draft = service.prepareBuild(actor, "scope", build()).block();
+        assertThat(draft.canCancel()).isTrue();
+        var result = service.cancelBuild(actor, "scope", draft.taskId(), version(draft)).block();
+        assertThat(result.state()).isEqualTo(EqslSendTask.State.CANCELLED);
+        assertThat(result.canCancel() || result.canConfirm() || result.canContinue()).isFalse();
+        assertThat(result.counts().waiting()).isZero();
+        assertThat(result.counts().skipped()).isEqualTo(1);
+        assertThat(service.items(actor, "scope", draft.taskId(), 1, 100).block().items()).singleElement()
+            .satisfies(item -> {
+                assertThat(item.state()).isEqualTo(EqslSendItem.State.SKIPPED);
+                assertThat(item.reason()).contains("任务已取消");
+                assertThat(item.cardId()).isNull();
+            });
+        assertThatThrownBy(() -> service.resume(actor, "scope", draft.taskId(), version(result)).block())
+            .isInstanceOfSatisfying(ResponseStatusException.class, error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+        assertThat(events.get(draft.taskId() + ":cancel").actor()).isEqualTo(actor.username());
+        verify(lifecycle, never()).launch(anyString());
+    }
+
+    @Test void cancellingPausedBuildPreservesACommittedCardEvenWhenTheReceiptWasInterrupted() {
+        var saved = task("paused-build", 2, false);
+        saved.setState(EqslSendTask.State.PAUSED);
+        objects.put("paused-build", copy(saved));
+        String cardId = EqslSendStore.cardId("paused-build", 1);
+        card(cardId, "qso-1");
+        var paused = service.get(actor, "scope", "paused-build").block();
+        var result = service.cancelBuild(actor, "scope", "paused-build", version(paused)).block();
+        assertThat(result.counts().generated()).isEqualTo(1);
+        assertThat(result.counts().skipped()).isEqualTo(1);
+        var rows = service.items(actor, "scope", "paused-build", 1, 100).block().items();
+        assertThat(rows).extracting(EqslSendModels.ItemView::state)
+            .containsExactly(EqslSendItem.State.GENERATED, EqslSendItem.State.SKIPPED);
+        assertThat(rows.getFirst().cardId()).isEqualTo(cardId);
+        assertThat(cardObjects.get(cardId).getVoided()).isFalse();
+    }
+
+    @Test void cancellationRemainsTerminalIfOnlyItsAuditNeedsRecovery() {
+        var draft = service.prepareBuild(actor, "scope", build()).block();
+        auditFailAction = "CANCEL";
+        assertThatThrownBy(() -> service.cancelBuild(actor, "scope", draft.taskId(), version(draft)).block())
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+        var current = service.get(actor, "scope", draft.taskId()).block();
+        assertThat(current.state()).isEqualTo(EqslSendTask.State.CANCELLED);
+        assertThat(current.auditPending()).isTrue();
+        auditFailAction = null;
+        var recovered = service.retryAudit(actor, "scope", draft.taskId()).block();
+        assertThat(recovered.state()).isEqualTo(EqslSendTask.State.CANCELLED);
+        assertThat(recovered.auditPending()).isFalse();
+        verify(lifecycle, never()).launch(anyString());
+    }
+
+    @Test void activeFullyProcessedAndSendTasksCannotBeCancelled() {
+        var active = task("in-flight", 1, false);
+        active.setState(EqslSendTask.State.PAUSED);
+        objects.put("in-flight", copy(active));
+        when(lifecycle.active("in-flight")).thenReturn(true);
+        assertCancelConflict("in-flight");
+
+        var finished = task("done", 1, false);
+        finished.setState(EqslSendTask.State.COMPLETED);
+        objects.put("done", copy(finished));
+        assertCancelConflict("done");
+        finished.setState(EqslSendTask.State.PAUSED);
+        objects.put("done", copy(finished));
+        store.saveItem(finished, 1, EqslSendItem.State.SKIPPED, null, null, "通联已变更").block();
+        assertCancelConflict("done");
+
+        var send = task("send", 1, true);
+        send.setState(EqslSendTask.State.DRAFT);
+        objects.put("send", copy(send));
+        assertCancelConflict("send");
+    }
+
+    private void assertCancelConflict(String id) {
+        var view = service.get(actor, "scope", id).block();
+        assertThat(view.canCancel()).isFalse();
+        assertThatThrownBy(() -> service.cancelBuild(actor, "scope", id, version(view)).block())
+            .isInstanceOfSatisfying(ResponseStatusException.class, error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+        assertThat(service.get(actor, "scope", id).block().state()).isEqualTo(view.state());
     }
 
     @Test void prepareAuditFailureReplaysOriginalCommandAndDoesNotCreateSecondTask() {
@@ -86,7 +170,7 @@ class EqslSendServiceTest extends EqslSendFixture {
         when(sources.verifyAndCommit(any(), anyString(), any(EqslCard.QsoSnapshot.class), any(Supplier.class)))
             .thenReturn(Mono.error(new EqslQsoSource.SourceChanged("通联已改变")));
         var confirmer = new Actor("bob", false, false, true);
-        service.confirm(confirmer, "scope", draft.taskId(), version(draft)).block();
+        service.confirm(confirmer, "scope", draft.taskId(), confirmation(draft, null)).block();
         var task = (EqslSendTask) objects.get(draft.taskId());
         assertThat(task.getSpec().createdBy()).isEqualTo("alice"); assertThat(task.getRunner()).isEqualTo("bob");
         assertThat(task.getRunnerIdentity()).isEqualTo(NOW);
@@ -94,11 +178,39 @@ class EqslSendServiceTest extends EqslSendFixture {
         verify(lifecycle).launch(draft.taskId());
     }
 
+    @Test void confirmationFreezesExplicitSelectionAndSkipsUnselectedPlans() {
+        var draft = service.prepareBuild(actor, "scope", new EqslSendModels.Build(UUID.randomUUID().toString(),
+            template.templateId(), List.of("qso-1", "qso-2", "qso-3"))).block();
+        var result = service.confirm(actor, "scope", draft.taskId(), confirmation(draft, List.of(3L, 1L))).block();
+        var rows = service.items(actor, "scope", draft.taskId(), 1, 100).block().items();
+        assertThat(rows).extracting(EqslSendModels.ItemView::state)
+            .containsExactly(EqslSendItem.State.WAITING, EqslSendItem.State.SKIPPED, EqslSendItem.State.WAITING);
+        assertThat(rows.get(1).reason()).contains("未勾选");
+        assertThat(result.counts().waiting()).isEqualTo(2);
+        assertThat(result.counts().skipped()).isEqualTo(1);
+        verify(sources, never()).verifyAndCommit(any(), anyString(), eq(qso("qso-2")), any(Supplier.class));
+        assertThat(events.get(draft.taskId() + ":confirm").changes()).anySatisfy(change ->
+            assertThat(change).isEqualTo(new com.bi1kbu.qsl.audit.AuditEvent.Change("selectedItemNumbers", null, "[1, 3]")));
+    }
+
+    @Test void invalidSelectionsLeaveTheBuildDraftUnchanged() {
+        var draft = service.prepareBuild(actor, "scope", new EqslSendModels.Build(UUID.randomUUID().toString(),
+            template.templateId(), List.of("qso-1", "qso-2"))).block();
+        for (var numbers : List.<List<Long>>of(List.of(), List.of(1L, 1L), List.of(0L), List.of(3L),
+                java.util.Arrays.asList(1L, null))) {
+            assertThatThrownBy(() -> service.confirm(actor, "scope", draft.taskId(), confirmation(draft, numbers)).block())
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                    error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+        }
+        assertThat(service.get(actor, "scope", draft.taskId()).block()).isEqualTo(draft);
+        verify(lifecycle, never()).launch(anyString());
+    }
+
     @Test void finalConfirmRechecksNewCardPermissionAfterSourceValidation() {
         var draft = service.prepareBuild(actor, "scope", build()).block();
         when(sources.verifyAndCommit(any(), anyString(), any(EqslCard.QsoSnapshot.class), any(Supplier.class)))
             .thenAnswer(call -> { blocked = true; return Mono.just(true); });
-        assertThatThrownBy(() -> service.confirm(actor, "scope", draft.taskId(), version(draft)).block()).isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> service.confirm(actor, "scope", draft.taskId(), confirmation(draft, null)).block()).isInstanceOf(ResponseStatusException.class);
         assertThat(((EqslSendTask) objects.get(draft.taskId())).getState()).isEqualTo(EqslSendTask.State.DRAFT);
         verify(lifecycle, never()).launch(anyString());
     }
@@ -108,7 +220,7 @@ class EqslSendServiceTest extends EqslSendFixture {
         var second = service.prepareBuild(actor, "scope", build()).block();
         assertThat(first.taskId()).isNotEqualTo(second.taskId());
         when(cards.requireNoCurrent("scope", "qso-1")).thenReturn(Mono.error(new EqslCardService.CurrentCardExists()));
-        service.confirm(actor, "scope", second.taskId(), version(second)).block();
+        service.confirm(actor, "scope", second.taskId(), confirmation(second, null)).block();
         var receipt = store.item(second.taskId(), 1).block();
         assertThat(receipt.getState()).isEqualTo(EqslSendItem.State.SKIPPED);
         assertThat(receipt.getReason()).contains("已有有效电子卡"); assertThat(receipt.getCardId()).isNull();
@@ -118,9 +230,9 @@ class EqslSendServiceTest extends EqslSendFixture {
 
     @Test void staleVersionAndMissingRevisionCannotConfirmOrPause() {
         var draft = service.prepareBuild(actor, "scope", build()).block();
-        assertThatThrownBy(() -> service.confirm(actor, "scope", draft.taskId(), new EqslSendModels.Version(draft.version() - 1, draft.businessRevision())).block())
+        assertThatThrownBy(() -> service.confirm(actor, "scope", draft.taskId(), new EqslSendModels.Confirm(draft.version() - 1, draft.businessRevision(), null)).block())
             .isInstanceOf(ResponseStatusException.class);
-        assertThatThrownBy(() -> service.confirm(actor, "scope", draft.taskId(), new EqslSendModels.Version(draft.version(), null)).block())
+        assertThatThrownBy(() -> service.confirm(actor, "scope", draft.taskId(), new EqslSendModels.Confirm(draft.version(), null, null)).block())
             .isInstanceOf(ResponseStatusException.class);
         verify(lifecycle, never()).launch(anyString());
     }
@@ -180,7 +292,7 @@ class EqslSendServiceTest extends EqslSendFixture {
         var draft = service.resend(actor, "scope", "risk", new EqslSendModels.Resend(UUID.randomUUID().toString(), 1L,
             card.getBusinessRevision(), mailTemplate.templateId(), "recipient@example.com", false)).block();
         when(cards.requireDuplicateRisk(any(EqslCard.class), eq(false))).thenReturn(Mono.error(new ResponseStatusException(HttpStatus.CONFLICT, "须确认可能重复")));
-        assertThatThrownBy(() -> service.confirm(actor, "scope", draft.taskId(), version(draft)).block()).isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> service.confirm(actor, "scope", draft.taskId(), confirmation(draft, null)).block()).isInstanceOf(ResponseStatusException.class);
         verify(lifecycle, never()).launch(anyString());
     }
 
@@ -232,4 +344,7 @@ class EqslSendServiceTest extends EqslSendFixture {
         return new EqslSendModels.Build(UUID.randomUUID().toString(), template.templateId(), List.of("qso-1"));
     }
     private static EqslSendModels.Version version(EqslSendModels.TaskView value) { return new EqslSendModels.Version(value.version(), value.businessRevision()); }
+    private static EqslSendModels.Confirm confirmation(EqslSendModels.TaskView task, List<Long> selected) {
+        return new EqslSendModels.Confirm(task.version(), task.businessRevision(), selected);
+    }
 }

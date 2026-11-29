@@ -10,6 +10,17 @@ public final class ReferenceModels {
     private ReferenceModels() { }
     public record Page<T>(List<T> items, int page, int size, long total) { }
     public record ContactFollowUp(String subject, String profileId, boolean deleted) { }
+    public enum ContactFollowUpStatus { MISSING_PROFILE, MISSING_EMAIL, DELETED }
+    public record BasicContactInput(String subject) { }
+    public enum BasicContactStatus {
+        CREATED, UPDATED, ALREADY_HAS_EMAIL, DELETED, AUDIT_PENDING,
+        NOT_ELIGIBLE, QRZ_NOT_FOUND, NO_EMAIL, REVIEW_REQUIRED, WEB_SESSION_EXPIRED
+    }
+    public record BasicContactResult(BasicContactStatus status, String profileId, String email) {
+        static BasicContactResult skipped(BasicContactStatus status) {
+            return new BasicContactResult(status, null, null);
+        }
+    }
     public record State(@JsonDeserialize(using = IntegerInput.class) Long version, boolean deleted) { }
     public record ProposalState(@JsonDeserialize(using = IntegerInput.class) Long version, boolean ignored) { }
     public record Link(@JsonDeserialize(using = IntegerInput.class) Long version, String modelId) { }

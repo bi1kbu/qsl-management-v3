@@ -42,7 +42,7 @@ function pageTo(next: number) {
 }
 function pick(brand: EquipmentBrand | null, unbranded = false) {
   selected.value = brand || undefined
-  value.value = brand?.name ?? (unbranded ? '' : null)
+  value.value = brand?.name ?? (props.allowAll && unbranded ? '' : null)
   emit('pick', brand)
   open.value = false
 }

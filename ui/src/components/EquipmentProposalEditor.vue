@@ -35,7 +35,7 @@ const statusLabels = {
 const nameFitsEnglishField = /^[ -~]+$/.test(item.value.name)
 const form = ref<EquipmentForm>({
   category: item.value.category,
-  brand: '',
+  brand: null,
   model: nameFitsEnglishField ? item.value.name : '',
   chineseName: nameFitsEnglishField ? '' : item.value.name,
   aliases: '',

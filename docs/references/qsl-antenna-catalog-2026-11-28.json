@@ -1,0 +1,638 @@
+{
+  "version": 1,
+  "brands": [
+    {
+      "name": "Diamond",
+      "chineseName": "钻石"
+    },
+    {
+      "name": "Comet",
+      "chineseName": "彗星"
+    },
+    {
+      "name": "Buddipole",
+      "chineseName": null
+    },
+    {
+      "name": "Alpha Antenna",
+      "chineseName": null
+    },
+    {
+      "name": "Chameleon Antenna",
+      "chineseName": null
+    }
+  ],
+  "models": [
+    {
+      "category": "ANTENNA",
+      "brand": "Diamond",
+      "model": "X30",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Diamond",
+      "model": "X50",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Diamond",
+      "model": "X200",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Diamond",
+      "model": "X300",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Diamond",
+      "model": "X520M",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Diamond",
+      "model": "X700H",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Diamond",
+      "model": "X5000",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Diamond",
+      "model": "X6000",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Diamond",
+      "model": "X7000",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Diamond",
+      "model": "X30A",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Diamond",
+      "model": "X50A",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Diamond",
+      "model": "X50NA",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Diamond",
+      "model": "X200A",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Diamond",
+      "model": "X300A",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Diamond",
+      "model": "X300NA",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Diamond",
+      "model": "X700HNA",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Diamond",
+      "model": "NR770HRKS",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Diamond",
+      "model": "NR2000NA",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Diamond",
+      "model": "CP-6",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Diamond",
+      "model": "CP5HS2",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Comet",
+      "model": "GP-1",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Comet",
+      "model": "GP-3",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Comet",
+      "model": "GP-6",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Comet",
+      "model": "GP-9M",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Comet",
+      "model": "GP-9N",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Comet",
+      "model": "GP-2x4",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Comet",
+      "model": "SBB1",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Comet",
+      "model": "SBB1NMO",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Comet",
+      "model": "SBB2",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Comet",
+      "model": "SBB2NMO",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Comet",
+      "model": "SBB15",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Comet",
+      "model": "SBB224",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Comet",
+      "model": "SBB224NMO",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Comet",
+      "model": "SBB25",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Comet",
+      "model": "SBB25NMO",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Comet",
+      "model": "SBB5",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Comet",
+      "model": "SBB5NMO",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Comet",
+      "model": "SBB7",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Comet",
+      "model": "SBB7NMO",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Comet",
+      "model": "SF-245R",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Comet",
+      "model": "SF-245SPR-R",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Comet",
+      "model": "SS460SB",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Comet",
+      "model": "CA-2X4SR",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Comet",
+      "model": "SMA-503",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Comet",
+      "model": "UHV-6",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Buddipole",
+      "model": "Buddipole",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Buddipole",
+      "model": "Mini-Buddipole",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Buddipole",
+      "model": "Buddistick PRO",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Buddipole",
+      "model": "BuddiHEX",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Buddipole",
+      "model": "Mini-BuddiHEX",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Alpha Antenna",
+      "model": "UV6",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Alpha Antenna",
+      "model": "DuoPole",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Alpha Antenna",
+      "model": "ProMaster LT",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Alpha Antenna",
+      "model": "ProMaster HD",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Alpha Antenna",
+      "model": "ProMaster DX",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Alpha Antenna",
+      "model": "JPole Jr",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Alpha Antenna",
+      "model": "JPole Sr",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Alpha Antenna",
+      "model": "HOA Buster",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Alpha Antenna",
+      "model": "Titan 160",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Alpha Antenna",
+      "model": "Base Loop",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Alpha Antenna",
+      "model": "HexTenna",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Alpha Antenna",
+      "model": "HF-DLX",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Alpha Antenna",
+      "model": "EmComm Loop",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Alpha Antenna",
+      "model": "Stealth Loop",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Alpha Antenna",
+      "model": "HF Moto",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Alpha Antenna",
+      "model": "UV4X Mobile",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Chameleon Antenna",
+      "model": "CHA LEFS 8010",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Chameleon Antenna",
+      "model": "MPAS 2.0",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": "Chameleon Antenna",
+      "model": "MPAS Lite",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": null,
+      "model": "Dipole",
+      "chineseName": "偶极天线",
+      "aliases": [
+        "DP"
+      ]
+    },
+    {
+      "category": "ANTENNA",
+      "brand": null,
+      "model": "Inverted V Dipole",
+      "chineseName": "倒 V 偶极天线",
+      "aliases": [
+        "Inverted V",
+        "倒V天线"
+      ]
+    },
+    {
+      "category": "ANTENNA",
+      "brand": null,
+      "model": "Folded Dipole",
+      "chineseName": "折合偶极天线",
+      "aliases": [
+        "折叠偶极天线"
+      ]
+    },
+    {
+      "category": "ANTENNA",
+      "brand": null,
+      "model": "Fan Dipole",
+      "chineseName": "扇形偶极天线",
+      "aliases": [
+        "扇形振子"
+      ]
+    },
+    {
+      "category": "ANTENNA",
+      "brand": null,
+      "model": "Sloping Dipole",
+      "chineseName": "斜拉偶极天线",
+      "aliases": [
+        "Sloper"
+      ]
+    },
+    {
+      "category": "ANTENNA",
+      "brand": null,
+      "model": "Vertical Dipole",
+      "chineseName": "垂直偶极天线",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": null,
+      "model": "Trap Dipole",
+      "chineseName": "陷波偶极天线",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": null,
+      "model": "Off-Center-Fed Dipole",
+      "chineseName": "偏馈偶极天线",
+      "aliases": [
+        "OCF Dipole",
+        "OCFD"
+      ]
+    },
+    {
+      "category": "ANTENNA",
+      "brand": null,
+      "model": "G5RV",
+      "chineseName": "G5RV 天线",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": null,
+      "model": "End-Fed Wire",
+      "chineseName": "端馈线天线",
+      "aliases": [
+        "End Fed",
+        "端馈天线"
+      ]
+    },
+    {
+      "category": "ANTENNA",
+      "brand": null,
+      "model": "Vertical",
+      "chineseName": "垂直天线",
+      "aliases": []
+    },
+    {
+      "category": "ANTENNA",
+      "brand": null,
+      "model": "Ground Plane",
+      "chineseName": "地网垂直天线",
+      "aliases": [
+        "GP",
+        "GP天线"
+      ]
+    },
+    {
+      "category": "ANTENNA",
+      "brand": null,
+      "model": "Loop",
+      "chineseName": "环形天线",
+      "aliases": [
+        "环天线"
+      ]
+    },
+    {
+      "category": "ANTENNA",
+      "brand": null,
+      "model": "Magnetic Loop",
+      "chineseName": "磁环天线",
+      "aliases": [
+        "小环天线"
+      ]
+    },
+    {
+      "category": "ANTENNA",
+      "brand": null,
+      "model": "Yagi",
+      "chineseName": "八木天线",
+      "aliases": [
+        "Yagi-Uda",
+        "八木"
+      ]
+    },
+    {
+      "category": "ANTENNA",
+      "brand": null,
+      "model": "Quad",
+      "chineseName": "四边形环天线",
+      "aliases": [
+        "Cubical Quad"
+      ]
+    },
+    {
+      "category": "ANTENNA",
+      "brand": null,
+      "model": "Moxon",
+      "chineseName": "莫克森天线",
+      "aliases": [
+        "Moxon Rectangle"
+      ]
+    },
+    {
+      "category": "ANTENNA",
+      "brand": null,
+      "model": "J-Pole",
+      "chineseName": "J 型天线",
+      "aliases": [
+        "J Pole",
+        "J型杆"
+      ]
+    },
+    {
+      "category": "ANTENNA",
+      "brand": null,
+      "model": "Rubber Duck",
+      "chineseName": "手台胶棒天线",
+      "aliases": [
+        "Rubber Ducky"
+      ]
+    },
+    {
+      "category": "ANTENNA",
+      "brand": null,
+      "model": "Homebrew Antenna",
+      "chineseName": "自制天线（类型未注明）",
+      "aliases": [
+        "自制天线",
+        "DIY Antenna"
+      ]
+    },
+    {
+      "category": "ANTENNA",
+      "brand": null,
+      "model": "Homebrew Dipole",
+      "chineseName": "自制偶极天线",
+      "aliases": [
+        "DIY Dipole"
+      ]
+    },
+    {
+      "category": "ANTENNA",
+      "brand": null,
+      "model": "Homebrew Yagi",
+      "chineseName": "自制八木天线",
+      "aliases": [
+        "DIY Yagi"
+      ]
+    }
+  ]
+}

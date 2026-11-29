@@ -86,7 +86,7 @@ rules:
     resources: ["instances/card-records", "instances/qsos/electronic-cards", "instances/eqsl-cards", "instances/eqsl-send-tasks", "instances/eqsl-send-tasks/send-candidates", "instances/eqsl-send-tasks/items", "instances/eqsl-send-tasks/items/preview"]
     verbs: ["get", "list"]
   - apiGroups: ["console.api.qsl.halo.run"]
-    resources: ["instances/eqsl-send-tasks", "instances/eqsl-send-tasks/confirm", "instances/eqsl-send-tasks/continue", "instances/eqsl-send-tasks/pause", "instances/eqsl-send-tasks/retry-audit", "instances/eqsl-cards/void", "instances/eqsl-cards/rebuild", "instances/eqsl-cards/send", "instances/eqsl-cards/retry-audit"]
+    resources: ["instances/eqsl-send-tasks", "instances/eqsl-send-tasks/confirm", "instances/eqsl-send-tasks/continue", "instances/eqsl-send-tasks/pause", "instances/eqsl-send-tasks/cancel", "instances/eqsl-send-tasks/retry-audit", "instances/eqsl-cards/void", "instances/eqsl-cards/rebuild", "instances/eqsl-cards/send", "instances/eqsl-cards/retry-audit"]
     verbs: ["create"]
   - apiGroups: ["console.api.qsl.halo.run"]
     resources: ["eqsl-template-options"]
@@ -197,6 +197,7 @@ rules:
   - apiGroups: ["console.api.qsl.halo.run"]
     resources:
       - "shared-profiles"
+      - "shared-profile-basic-contacts"
       - "shared-profiles/state"
       - "shared-profiles/retry-audit"
       - "shared-profiles/candidates"

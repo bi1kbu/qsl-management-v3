@@ -5,6 +5,7 @@ import ListCardHeader from '../components/ListCardHeader.vue'
 import ListFilterBar from '../components/ListFilterBar.vue'
 import { IconBookRead, VButton, VCard, VEmpty, VPageHeader } from '@halo-dev/components'
 import { ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import {
   equipmentLabels,
   referenceApi,
@@ -15,6 +16,7 @@ import { useScopedRequest } from '../use-scoped-request'
 import EquipmentProposalEditor from '../components/EquipmentProposalEditor.vue'
 import ListPagination from '../components/ListPagination.vue'
 import RequestState from '../components/RequestState.vue'
+const route = useRoute()
 const records = useScopedRequest<Awaited<ReturnType<typeof referenceApi.proposals>>>()
 const query = ref('')
 const appliedQuery = ref('')
@@ -68,7 +70,7 @@ async function readCurrent() {
     </VPageHeader>
     <div class="qsl-space-y-4 qsl-p-4">
       <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
-        <VButton :route="{ name: 'QslEquipmentModels' }">正式型号</VButton
+        <VButton :route="{ name: 'QslEquipmentModels', query: route.query }">正式型号</VButton
         ><VButton type="secondary">待整理型号</VButton>
       </div>
       <template v-if="!selected">

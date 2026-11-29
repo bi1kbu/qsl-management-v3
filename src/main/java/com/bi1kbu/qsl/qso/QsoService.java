@@ -257,12 +257,22 @@ public class QsoService {
     public Mono<Set<String>> counterpartSubjects(Actor actor, String callsignId, String query) {
         return operations.run(() -> callsigns.requireAccessible(actor, callsignId).flatMap(instance ->
             client.listAll(Qso.class, QsoQuery.scopeOptions(callsignId, false).build(), Sort.by("metadata.name"))
-                .mapNotNull(qso -> {
-                    var fields = qso.getSpec().fields();
-                    return fields.callSubject() != null ? fields.callSubject() : CallsignSubject.suggestion(fields.call());
-                })
+                .mapNotNull(QsoService::counterpartSubject)
                 .filter(subject -> query == null || subject.contains(query))
                 .collect(java.util.stream.Collectors.toSet())));
+    }
+
+    public Mono<Boolean> hasCounterpartSubject(Actor actor, String callsignId, String subject) {
+        return operations.run(() -> callsigns.requireAccessible(actor, callsignId).flatMap(instance ->
+            client.listAll(Qso.class, QsoQuery.scopeOptions(callsignId, false)
+                    .andQuery(contains("call", subject)).build(), Sort.by("metadata.name"))
+                .any(qso -> callsignId.equals(qso.getSpec().callsignId()) && !qso.getDeleted()
+                    && subject.equals(counterpartSubject(qso)))));
+    }
+
+    private static String counterpartSubject(Qso qso) {
+        var fields = qso.getSpec().fields();
+        return fields.callSubject() != null ? fields.callSubject() : CallsignSubject.suggestion(fields.call());
     }
 
     public Mono<ApiModels.QsoView> changeActivity(Actor actor, String callsignId, String qsoId,

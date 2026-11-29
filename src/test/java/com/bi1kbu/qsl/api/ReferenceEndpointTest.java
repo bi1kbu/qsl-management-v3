@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -48,8 +49,9 @@ class ReferenceEndpointTest {
     @ValueSource(strings = {
         "/shared-profiles?page=0", "/shared-profiles?page=1.5", "/shared-profiles?size=101",
         "/shared-profiles?size=0", "/shared-profiles?deleted=wrong", "/shared-profiles/contact-follow-ups?size=101",
+        "/shared-profiles?order=wrong",
         "/equipment-models?category=UNKNOWN", "/equipment-models?deleted=1",
-        "/equipment-proposals?status=UNKNOWN", "/reference-suggestions?field=UNKNOWN",
+        "/equipment-proposals?status=UNKNOWN", "/shared-profiles/contact-follow-ups?status=UNKNOWN", "/reference-suggestions?field=UNKNOWN",
         "/reference-suggestions?scope=private"
     })
     void rejectsInvalidQueryAtHttpBoundary(String path) {
@@ -68,6 +70,24 @@ class ReferenceEndpointTest {
             .expectHeader().valueEquals("Cache-Control", "no-store")
             .expectBody().jsonPath("size").isEqualTo(100);
         verify(equipment).list(actor, "", null, false, 1, 100, null);
+    }
+
+    @Test
+    void sharedProfilesCanRequestDescendingOrderOnFilteredPages() {
+        when(profiles.list(actor, "BI1", true, 2, 20, Sort.Direction.DESC))
+            .thenReturn(Mono.just(new ReferenceModels.Page<>(List.of(), 2, 20, 0)));
+        http.get().uri("/shared-profiles?query=BI1&deleted=true&page=2&order=DESC")
+            .exchange().expectStatus().isOk().expectBody().jsonPath("page").isEqualTo(2);
+    }
+
+    @Test
+    void basicContactPostsTheSubjectToTheFollowUpWorkflow() {
+        when(followUps.basicContact(actor, "BI1ABC")).thenReturn(Mono.just(new ReferenceModels.BasicContactResult(
+            ReferenceModels.BasicContactStatus.CREATED, "profile-id", "ham@example.test")));
+        http.post().uri("/shared-profile-basic-contacts").contentType(MediaType.APPLICATION_JSON)
+            .bodyValue("{\"subject\":\"BI1ABC\"}").exchange().expectStatus().isOk().expectBody()
+            .jsonPath("status").isEqualTo("CREATED").jsonPath("email").isEqualTo("ham@example.test");
+        verifyNoInteractions(profiles);
     }
 
     @Test

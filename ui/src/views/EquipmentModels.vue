@@ -3,10 +3,24 @@ import HeaderSearchField from '../components/HeaderSearchField.vue'
 import PageHeaderContext from '../components/PageHeaderContext.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
 import ListFilterBar from '../components/ListFilterBar.vue'
-import { IconBookRead, VAlert, VButton, VCard, VEmpty, VPageHeader } from '@halo-dev/components'
-import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
-import { equipmentLabels, referenceApi, type EquipmentBrand } from '../reference-api'
+import {
+  IconBookRead,
+  VAlert,
+  VButton,
+  VCard,
+  VEmpty,
+  VPageHeader,
+  VTabbar,
+} from '@halo-dev/components'
+import { computed, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
+import {
+  equipmentCategoryOptions,
+  equipmentLabels,
+  referenceApi,
+  type CatalogEquipmentCategory,
+  type EquipmentBrand,
+} from '../reference-api'
 import { writeFailure } from '../request-failure'
 import { createSubmission } from '../submission'
 import { useScopedRequest } from '../use-scoped-request'
@@ -15,34 +29,61 @@ import EquipmentFields, { type EquipmentForm } from '../components/EquipmentFiel
 import EquipmentBrandPicker from '../components/EquipmentBrandPicker.vue'
 import ListPagination from '../components/ListPagination.vue'
 import RequestState from '../components/RequestState.vue'
+const route = useRoute()
 const router = useRouter()
 const records = useScopedRequest<Awaited<ReturnType<typeof referenceApi.equipment>>>()
-const query = ref('')
-const appliedQuery = ref('')
-const category = ref('')
-const brandFilter = ref<string | null>(null)
-const selectedBrand = ref<EquipmentBrand | null>(null)
+const tabs = equipmentCategoryOptions.map(({ value, label }) => ({ id: value, label }))
+const category = computed<CatalogEquipmentCategory>(() =>
+  route.query.category === 'ANTENNA' ? 'ANTENNA' : 'RIG',
+)
+const appliedQuery = computed(() => (typeof route.query.q === 'string' ? route.query.q : ''))
+const query = ref(appliedQuery.value)
+const brandFilter = computed(() =>
+  typeof route.query.brand === 'string' ? route.query.brand : null,
+)
+const deleted = computed(() => route.query.deleted === 'true')
+const page = computed(() => {
+  const value = typeof route.query.page === 'string' ? Number(route.query.page) : 1
+  return Number.isInteger(value) && value > 0 && value <= 2147483647 ? value : 1
+})
+const listQuery = computed(() => ({
+  category: category.value,
+  q: appliedQuery.value || undefined,
+  brand: brandFilter.value ?? undefined,
+  deleted: deleted.value ? 'true' : undefined,
+  page: page.value === 1 ? undefined : String(page.value),
+}))
+const tabQueries: Partial<Record<CatalogEquipmentCategory, LocationQueryRaw>> = {}
+const selectedBrands = reactive(new Map<string, EquipmentBrand>())
+const selectedBrand = computed(() => selectedBrands.get(brandFilter.value ?? ''))
 const brandForm = ref<{ name: string; chineseName: string; version: number | null }>()
+const brandBaseline = ref('')
 const savingBrand = ref(false)
 const brandError = ref('')
-const deleted = ref(false)
-const page = ref(1)
 const creating = ref(false)
 const saving = ref(false)
 const error = ref('')
 const form = ref<EquipmentForm>({
   category: 'RIG',
-  brand: '',
+  brand: null,
   model: '',
   chineseName: '',
   aliases: '',
   ratedPower: '',
   source: '',
 })
-const baseline = JSON.stringify(form.value)
-const dirty = computed(() => creating.value && JSON.stringify(form.value) !== baseline)
+const baseline = ref(JSON.stringify(form.value))
+const dirty = computed(
+  () =>
+    (creating.value && JSON.stringify(form.value) !== baseline.value) ||
+    (!!brandForm.value && JSON.stringify(brandForm.value) !== brandBaseline.value),
+)
+const editing = computed(() => creating.value || !!brandForm.value)
 const submission = createSubmission()
-useUnsavedForm(dirty, saving)
+useUnsavedForm(
+  dirty,
+  computed(() => saving.value || savingBrand.value),
+)
 const load = () =>
   records.run(() =>
     referenceApi.equipment({
@@ -55,9 +96,22 @@ const load = () =>
     }),
   )
 watch([appliedQuery, category, deleted, page, brandFilter], load, { immediate: true })
+watch(listQuery, (value) => (tabQueries[value.category] = value), { immediate: true })
+watch([appliedQuery, category], () => (query.value = appliedQuery.value))
+watch(category, () => {
+  closeModel()
+  brandForm.value = undefined
+})
+function changeTab(value: string | number) {
+  if ((value === 'RIG' || value === 'ANTENNA') && value !== category.value) {
+    void router.push({ query: tabQueries[value] ?? { category: value } })
+  }
+}
+function filter(changes: LocationQueryRaw) {
+  void router.push({ query: { ...listQuery.value, page: undefined, ...changes } })
+}
 function pickBrand(brand: EquipmentBrand | null) {
-  selectedBrand.value = brand
-  page.value = 1
+  if (brand) selectedBrands.set(brand.name, brand)
 }
 function editBrand(brand?: EquipmentBrand) {
   brandError.value = ''
@@ -66,6 +120,7 @@ function editBrand(brand?: EquipmentBrand) {
     chineseName: brand?.chineseName ?? '',
     version: brand?.version ?? null,
   }
+  brandBaseline.value = JSON.stringify(brandForm.value)
 }
 async function saveBrand() {
   if (!brandForm.value?.name.trim() || savingBrand.value) return
@@ -76,11 +131,11 @@ async function saveBrand() {
       ...brandForm.value,
       chineseName: brandForm.value.chineseName.trim() || null,
     })
-    const repeat = brandFilter.value === brand.name
-    brandFilter.value = brand.name
     pickBrand(brand)
     brandForm.value = undefined
-    if (repeat) void load()
+    savingBrand.value = false
+    if (brandFilter.value === brand.name && page.value === 1) void load()
+    else filter({ brand: brand.name })
   } catch (cause) {
     brandError.value = writeFailure(cause).message
   } finally {
@@ -88,13 +143,31 @@ async function saveBrand() {
   }
 }
 function newModel() {
-  if (!creating.value) form.value.brand = brandFilter.value
+  form.value = {
+    category: category.value,
+    brand: brandFilter.value || null,
+    model: '',
+    chineseName: '',
+    aliases: '',
+    ratedPower: '',
+    source: '',
+  }
+  baseline.value = JSON.stringify(form.value)
   creating.value = true
 }
+function closeModel() {
+  creating.value = false
+  error.value = ''
+  submission.reset()
+}
 function search() {
-  page.value = 1
-  appliedQuery.value = query.value
-  void load()
+  const keyword = query.value.trim()
+  if (keyword === appliedQuery.value && page.value === 1) void load()
+  else filter({ q: keyword || undefined })
+}
+function clearFilters() {
+  query.value = ''
+  filter({ q: undefined, brand: undefined, deleted: undefined })
 }
 async function save() {
   if (saving.value || !form.value.model.trim()) return
@@ -116,10 +189,13 @@ async function save() {
       ...input,
       requestId: submission.forBody(input),
     })
-    creating.value = false
-    submission.reset()
+    closeModel()
     saving.value = false
-    await router.push({ name: 'QslEquipmentModelDetail', params: { modelId: result.id } })
+    await router.push({
+      name: 'QslEquipmentModelDetail',
+      params: { modelId: result.id },
+      query: listQuery.value,
+    })
   } catch (cause) {
     const failure = writeFailure(cause)
     error.value = failure.message
@@ -139,9 +215,9 @@ async function save() {
       <template #actions><PageHeaderContext scope="公共资料" /></template>
     </VPageHeader>
     <div class="qsl-space-y-4 qsl-p-4">
-      <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
-        <VButton type="secondary">正式型号</VButton
-        ><VButton :route="{ name: 'QslEquipmentProposals' }">待整理型号</VButton>
+      <div class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-2">
+        <VTabbar :active-id="category" :items="tabs" @change="changeTab" />
+        <VButton :route="{ name: 'QslEquipmentProposals', query: listQuery }">待整理型号</VButton>
       </div>
 
       <VAlert v-if="error" :closable="false" type="error" title="保存未完成" :description="error" />
@@ -185,26 +261,42 @@ async function save() {
       </VCard>
       <VCard v-if="creating && !records.failure.value?.forbidden" title="新建正式型号"
         ><form class="qsl-max-w-3xl qsl-space-y-4" @submit.prevent="save">
-          <EquipmentFields v-model="form" :disabled="saving" /><VButton
-            type="secondary"
-            :disabled="saving || !form.model.trim()"
-            :loading="saving"
-            @click="save"
-            >保存型号</VButton
-          >
+          <EquipmentFields v-model="form" category-locked :disabled="saving" />
+          <div class="qsl-flex qsl-gap-2">
+            <VButton
+              type="secondary"
+              :disabled="saving || !form.model.trim()"
+              :loading="saving"
+              @click="save"
+              >保存型号</VButton
+            >
+            <VButton :disabled="saving" @click="closeModel">取消</VButton>
+          </div>
         </form></VCard
       >
 
       <VCard :body-class="['!qsl-p-0']">
         <template #header>
-          <ListCardHeader title="正式型号">
+          <ListCardHeader :title="`${equipmentLabels[category]}列表`">
             <form class="qsl-list-toolbar" @submit.prevent="search">
-              <HeaderSearchField class="qsl-filter-wide" v-model="query" label="型号或别名" />
-              <VButton type="secondary" @click="search">查询</VButton>
-              <VButton v-if="!records.failure.value?.forbidden" @click="editBrand()"
+              <HeaderSearchField
+                v-model="query"
+                class="qsl-filter-wide"
+                label="型号或别名"
+                maxlength="500"
+                :disabled="editing"
+              />
+              <VButton type="secondary" :disabled="editing" @click="search">查询</VButton>
+              <VButton
+                v-if="!records.failure.value?.forbidden"
+                :disabled="editing"
+                @click="editBrand()"
                 >新建品牌</VButton
               >
-              <VButton v-if="!records.failure.value?.forbidden" :disabled="saving" @click="newModel"
+              <VButton
+                v-if="!records.failure.value?.forbidden"
+                :disabled="editing"
+                @click="newModel"
                 >新建正式型号</VButton
               >
             </form>
@@ -212,24 +304,35 @@ async function save() {
         </template>
         <ListFilterBar>
           <EquipmentBrandPicker
-            v-model="brandFilter"
+            :key="category"
+            :model-value="brandFilter"
             allow-all
             :selected-label="selectedBrand?.label"
+            :disabled="editing"
+            @update:model-value="(brand) => filter({ brand: brand ?? undefined })"
             @pick="pickBrand"
           />
-          <VButton v-if="selectedBrand" size="sm" @click="editBrand(selectedBrand)"
+          <VButton
+            v-if="selectedBrand"
+            size="sm"
+            :disabled="editing"
+            @click="editBrand(selectedBrand)"
             >维护所选品牌</VButton
           >
-          <FormKit
-            v-model="category"
-            type="select"
-            label="类别"
-            :options="{ '': '全部类别', ...equipmentLabels }"
-            :delay="0"
-            @input="page = 1"
-          />
-          <label class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm"
-            ><input v-model="deleted" type="checkbox" @change="page = 1" />已软删除</label
+          <label class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm">
+            <input
+              :checked="deleted"
+              :disabled="editing"
+              type="checkbox"
+              @change="filter({ deleted: deleted ? undefined : 'true' })"
+            />
+            已软删除
+          </label>
+          <VButton
+            v-if="appliedQuery || brandFilter !== null || deleted"
+            :disabled="editing"
+            @click="clearFilters"
+            >清空筛选</VButton
           >
         </ListFilterBar>
         <RequestState
@@ -239,34 +342,61 @@ async function save() {
         <template v-if="records.data.value"
           ><VEmpty
             v-if="!records.data.value.items.length"
-            title="没有符合条件的型号"
+            :title="records.data.value.total ? '当前页没有型号' : '没有符合条件的型号'"
             message="可调整搜索和筛选，或独立登记已核对的正式型号。"
-          />
-          <ul v-else class="qsl-divide-y qsl-divide-gray-100">
-            <li v-for="item in records.data.value.items" :key="item.id" class="qsl-list-row">
-              <div>
-                <p class="qsl-break-words qsl-text-sm">
-                  {{ equipmentLabels[item.category] }} · {{ item.displayName }}
-                </p>
-                <p class="qsl-mt-1 qsl-text-xs qsl-text-gray-500">
-                  {{ item.deleted ? '已软删除' : '正常'
-                  }}{{ item.auditPending ? ' · 审计待补记' : '' }}
-                </p>
-              </div>
-              <VButton
-                size="sm"
-                :route="{ name: 'QslEquipmentModelDetail', params: { modelId: item.id } }"
-                >查看与维护</VButton
-              >
-            </li>
-          </ul>
+          >
+            <template v-if="records.data.value.total" #actions>
+              <VButton :disabled="editing" @click="filter({})">返回第一页</VButton>
+            </template>
+          </VEmpty>
+          <div v-else class="qsl-table-scroll">
+            <table class="qsl-data-table qsl-data-table-compact">
+              <thead>
+                <tr>
+                  <th scope="col">品牌 / 型号</th>
+                  <th scope="col" class="qsl-whitespace-nowrap">额定功率</th>
+                  <th scope="col" class="qsl-whitespace-nowrap">状态</th>
+                  <th scope="col">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="item in records.data.value.items" :key="item.id">
+                  <td class="qsl-break-words qsl-min-w-32">
+                    <strong>{{ item.displayName }}</strong>
+                  </td>
+                  <td class="qsl-whitespace-nowrap">
+                    {{ item.ratedPower ? `${item.ratedPower} W` : '—' }}
+                  </td>
+                  <td class="qsl-whitespace-nowrap">
+                    {{ item.deleted ? '已软删除' : '正常' }}
+                    <p v-if="item.auditPending" class="qsl-text-xs qsl-text-amber-700">
+                      审计待补记
+                    </p>
+                  </td>
+                  <td>
+                    <VButton
+                      size="xs"
+                      class="qsl-whitespace-nowrap"
+                      :route="{
+                        name: 'QslEquipmentModelDetail',
+                        params: { modelId: item.id },
+                        query: listQuery,
+                      }"
+                      >查看与维护</VButton
+                    >
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </template>
         <template v-if="records.data.value" #footer
           ><ListPagination
             :page="page"
             :size="records.data.value.size"
             :total="records.data.value.total"
-            @change="(value) => (page = value)" /></template
+            :disabled="editing"
+            @change="(value) => filter({ page: value === 1 ? undefined : value })" /></template
       ></VCard>
     </div>
   </section>

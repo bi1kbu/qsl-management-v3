@@ -49,18 +49,37 @@ public class ReferenceServiceTest {
         var myRig = store.model(RIG, "My radio");
         var rig = store.model(RIG, "Contact radio");
         var antenna = store.model(ANTENNA, "Contact antenna");
-        var feedline = store.model(FEEDLINE, "Contact feed line");
         var plan = store.references.prepare("qso-1:create", "BG4ABC", "alice", AT, List.of(
             new EquipmentInput(RIG, myRig.model(), false), new EquipmentInput(RIG, rig.model(), true),
-            new EquipmentInput(ANTENNA, antenna.model(), true), new EquipmentInput(FEEDLINE, feedline.model(), true)),
+            new EquipmentInput(ANTENNA, antenna.model(), true), new EquipmentInput(FEEDLINE, "Contact feed line", true)),
             Map.of(Field.POWER, "0", Field.QTH, "中文通联地点", Field.GRID, "PM01"), List.of()).block();
         var result = store.references.complete(plan).block();
         var profile = store.profile(result.profileId());
         assertThat(profile.getSpec().candidates()).extracting(SharedProfile.Candidate::modelId)
-            .contains(rig.id(), antenna.id(), feedline.id()).doesNotContain(myRig.id());
+            .contains(rig.id(), antenna.id()).doesNotContain(myRig.id());
         assertThat(profile.getSpec().candidates()).extracting(SharedProfile.Candidate::value)
-            .containsExactlyInAnyOrder("Contact radio", "Contact antenna", "Contact feed line", "0", "中文通联地点", "PM01");
+            .containsExactlyInAnyOrder("Contact radio", "Contact antenna", "0", "中文通联地点", "PM01");
+        assertThat(store.models).hasSize(3);
         assertThat(result.warnings()).isEmpty();
+    }
+
+    @Test
+    void completingAnOlderPendingContributionSkipsFeedlinesAndProcessesTheOtherFacts() {
+        var plan = new ReferenceContribution("old:create", "BG4ABC", "alice", AT,
+            List.of(new ReferenceContribution.Equipment(FEEDLINE, "RG-58", null, true, false),
+                new ReferenceContribution.Equipment(FEEDLINE, "RG-213", "old-feedline-id", true, false),
+                new ReferenceContribution.Equipment(ANTENNA, "自制偶极天线", null, true, false)),
+            Map.of(Field.QTH, "上海"));
+
+        var result = store.references.complete(plan).block();
+
+        assertThat(store.models.values()).singleElement().satisfies(model -> {
+            assertThat(model.getSpec().originalName()).isEqualTo("自制偶极天线");
+            assertThat(model.getSpec().category()).isEqualTo(ANTENNA);
+        });
+        assertThat(store.profile(result.profileId()).getSpec().candidates())
+            .extracting(SharedProfile.Candidate::value).containsExactly("上海");
+        assertThat(result.warnings()).singleElement().asString().contains("自制偶极天线");
     }
 
     @Test

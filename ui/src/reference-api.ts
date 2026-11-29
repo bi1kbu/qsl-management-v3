@@ -1,15 +1,27 @@
 import { axiosInstance } from '@halo-dev/api-client'
 import type { ReceivingMethod } from './self-profile-api'
+import type { OrderDirection } from './table-order'
 
 const base = '/apis/console.api.qsl.halo.run/v1alpha1'
 const profilePath = (id: string) => `${base}/shared-profiles/${encodeURIComponent(id)}`
 const equipmentPath = (id: string) => `${base}/equipment-models/${encodeURIComponent(id)}`
 
-export type EquipmentCategory = 'RIG' | 'ANTENNA' | 'FEEDLINE'
+const equipmentCatalogLabels = {
+  RIG: '设备',
+  ANTENNA: '天线',
+} as const
+export const equipmentCategoryOptions = Object.entries(equipmentCatalogLabels).map(
+  ([value, label]) => ({
+    value,
+    label,
+  }),
+)
+export type CatalogEquipmentCategory = keyof typeof equipmentCatalogLabels
+export type EquipmentCategory = CatalogEquipmentCategory | 'FEEDLINE'
 export interface EquipmentEntryOptions {
   brands: { name: string; chineseName: string | null }[]
   models: {
-    category: EquipmentCategory
+    category: CatalogEquipmentCategory
     brand: string | null
     model: string
     chineseName: string | null
@@ -26,8 +38,7 @@ export const candidateLabels: Record<CandidateField, string> = {
   GRID: '网格',
 }
 export const equipmentLabels: Record<EquipmentCategory, string> = {
-  RIG: '设备',
-  ANTENNA: '天线',
+  ...equipmentCatalogLabels,
   FEEDLINE: '馈线',
 }
 export interface ReferenceHistory {
@@ -116,6 +127,22 @@ export interface ProfileContactFollowUp {
   deleted: boolean
 }
 export type ProfileContactFollowUps = ReferencePage<ProfileContactFollowUp>
+export type ProfileContactFollowUpStatus = 'MISSING_PROFILE' | 'MISSING_EMAIL' | 'DELETED'
+export interface BasicProfileContact {
+  status:
+    | 'CREATED'
+    | 'UPDATED'
+    | 'ALREADY_HAS_EMAIL'
+    | 'DELETED'
+    | 'AUDIT_PENDING'
+    | 'NOT_ELIGIBLE'
+    | 'QRZ_NOT_FOUND'
+    | 'NO_EMAIL'
+    | 'REVIEW_REQUIRED'
+    | 'WEB_SESSION_EXPIRED'
+  profileId: string | null
+  email: string | null
+}
 export type ProposalStatus = 'PENDING' | 'IGNORED' | 'LINKED' | 'APPROVED'
 export interface EquipmentProposal extends ReferenceHistory {
   id: string
@@ -158,12 +185,23 @@ export const referenceApi = {
   async retryProposalAudit(id: string) {
     return (await axiosInstance.post<EquipmentProposal>(`${proposalPath(id)}/retry-audit`)).data
   },
-  async profiles(params: { query: string; deleted: boolean; page: number; size: number }) {
+  async profiles(params: {
+    query: string
+    deleted: boolean
+    page: number
+    size: number
+    order: OrderDirection
+  }) {
     return (
       await axiosInstance.get<ReferencePage<SharedProfile>>(`${base}/shared-profiles`, { params })
     ).data
   },
-  async profileContactFollowUps(params: { query: string; page: number; size: number }) {
+  async profileContactFollowUps(params: {
+    query: string
+    status?: ProfileContactFollowUpStatus
+    page: number
+    size: number
+  }) {
     return (
       await axiosInstance.get<ProfileContactFollowUps>(
         `${base}/shared-profiles/contact-follow-ups`,
@@ -171,6 +209,13 @@ export const referenceApi = {
           params,
         },
       )
+    ).data
+  },
+  async saveBasicProfileContact(subject: string) {
+    return (
+      await axiosInstance.post<BasicProfileContact>(`${base}/shared-profile-basic-contacts`, {
+        subject,
+      })
     ).data
   },
   async createProfile(input: {

@@ -186,6 +186,7 @@ interface QrzPage {
   }>
   uncertain: vue.Ref<boolean>
   disabled: vue.Ref<boolean>
+  editingXml: vue.ComputedRef<boolean>
 }
 async function qrzPage() {
   const current: EqslQrzSettings = {
@@ -221,6 +222,7 @@ it('QRZ保留与清除不附秘密字段，替换密码保留原始空格且成�
     xml: { action: 'KEEP' },
   })
   expect(Object.keys(api.update.mock.calls[0]![0].xml)).toEqual(['action'])
+  page.form.value.method = 'XML'
   page.form.value.xmlAction = 'REPLACE'
   await settle()
   page.form.value.username = 'synthetic-user'
@@ -235,6 +237,29 @@ it('QRZ保留与清除不附秘密字段，替换密码保留原始空格且成�
   page.form.value.xmlAction = 'CLEAR'
   await page.write()
   expect(api.update.mock.calls[2]![0].xml).toEqual({ action: 'CLEAR' })
+})
+
+it('切到网页读取时放弃 XML 凭据草稿，保存时保留已配置的凭据', async () => {
+  const { page, api } = await qrzPage()
+  page.form.value.xmlAction = 'REPLACE'
+  page.form.value.username = 'synthetic-user'
+  page.form.value.password = 'synthetic-password'
+  page.form.value.method = 'WEB'
+
+  expect(page.editingXml.value).toBe(false)
+  expect(page.form.value).toEqual({ method: 'WEB', xmlAction: 'KEEP', username: '', password: '' })
+  await page.write()
+  expect(api.update).toHaveBeenCalledWith({
+    version: 3,
+    businessRevision: 'rev-a',
+    method: 'WEB',
+    xml: { action: 'KEEP' },
+  })
+
+  page.form.value.method = 'XML'
+  expect(page.editingXml.value).toBe(true)
+  expect(page.form.value.xmlAction).toBe('KEEP')
+  expect(page.form.value.password).toBe('')
 })
 
 it('全站 QRZ 设置被拒绝时清除当前密码', async () => {

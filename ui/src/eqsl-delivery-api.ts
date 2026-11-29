@@ -38,7 +38,7 @@ export interface EqslQsoSummary {
 export interface EqslTask extends EqslVersion {
   taskId: string
   callsignId: string
-  state: 'DRAFT' | 'RUNNING' | 'PAUSED' | 'COMPLETED'
+  state: 'DRAFT' | 'RUNNING' | 'PAUSED' | 'COMPLETED' | 'CANCELLED'
   kind: 'BUILD' | 'SEND' | 'LEGACY'
   reason: string | null
   createdBy: string
@@ -59,6 +59,7 @@ export interface EqslTask extends EqslVersion {
   canConfirm: boolean
   canContinue: boolean
   canPause: boolean
+  canCancel: boolean
 }
 export interface EqslTaskItem {
   number: number
@@ -206,8 +207,8 @@ export const eqslDeliveryApi = {
   async taskAction(
     callsignId: string,
     id: string,
-    action: 'confirm' | 'continue' | 'pause' | 'retry-audit',
-    input: EqslVersion,
+    action: 'confirm' | 'continue' | 'pause' | 'cancel' | 'retry-audit',
+    input: EqslVersion & { selectedItemNumbers?: readonly number[] },
   ) {
     return (await axiosInstance.post<EqslTask>(`${taskPath(callsignId, id)}/${action}`, input)).data
   },
@@ -272,6 +273,7 @@ export const eqslTaskLabels: Record<EqslTask['state'], string> = {
   RUNNING: '执行中',
   PAUSED: '已暂停',
   COMPLETED: '处理完成',
+  CANCELLED: '已取消',
 }
 export const eqslItemLabels: Record<EqslTaskItem['state'], string> = {
   WAITING: '待制卡',

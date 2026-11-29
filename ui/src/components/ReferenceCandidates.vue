@@ -139,7 +139,7 @@ function state(item: ProfileCandidate) {
           required
           :delay="0"
           :help="
-            ['RIG', 'ANTENNA', 'FEEDLINE'].includes(form.field)
+            form.field === 'RIG' || form.field === 'ANTENNA'
               ? '填写正式型号的准确名称或别名；未知名称须先在电台设备库维护。'
               : undefined
           "

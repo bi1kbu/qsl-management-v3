@@ -137,6 +137,10 @@ public class QrzSettingsService {
         });
     }
 
+    public static boolean webSessionExpired(Throwable error) {
+        return error instanceof QrzHttp.WebSessionExpired;
+    }
+
     private Mono<Lookup> lookupScope(Actor actor, QrzSettingsModels.Query input) {
         return operator(actor).then(Mono.defer(this::site)).flatMap(site -> {
             if (input == null) { throw InputText.invalid("须提供查询呼号"); }

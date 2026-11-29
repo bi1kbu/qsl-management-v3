@@ -63,6 +63,35 @@ class EqslBackupValidationTest {
     }
 
     @Test
+    void cancelledBuildPreservesTheConfirmedSelectionInBackup() throws Exception {
+        var values = new EqslBackupFixtures("station", "record");
+        var spec = values.task.getSpec();
+        var original = spec.plan().getFirst();
+        var plan = new EqslSendTask.Plan(1, original.qso(), original.imageTemplate(), null,
+            null, null, null, List.of(), null, null, false);
+        values.task.setSpec(new EqslSendTask.Spec(spec.callsignId(), spec.requestDigest(), List.of(plan),
+            spec.createdBy(), spec.createdAt()));
+        values.task.setTaskType(EqslSendTask.Kind.BUILD);
+        values.task.setState(EqslSendTask.State.CANCELLED);
+        values.task.setSelectedItemNumbers(List.of(1));
+        var records = List.of(values.qso, values.image, values.card, values.task);
+        validate(records);
+
+        Path file = stage.resolve("task-selection.json");
+        BackupJson.write(file, values.task);
+        var raw = (ObjectNode) BackupJson.read(file, JsonNode.class);
+        raw.putArray("selectedItemNumbers").add("1");
+        Files.delete(file);
+        BackupJson.write(file, raw);
+        assertThatThrownBy(() -> new EqslBackupValidation(new HashMap<>()).accept(values.task, file))
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("整数序号");
+
+        values.task.setSelectedItemNumbers(List.of(2));
+        assertThatThrownBy(() -> validate(records)).isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("项目序号无效");
+    }
+
+    @Test
     void acceptedAttemptCanRetainEarlierCardSnapshotAfterLaterCardChanges() throws Exception {
         var values = new EqslBackupFixtures("station", "record");
         var old = values.card.getCurrentSnapshot();

@@ -25,6 +25,8 @@ const uncertain = ref(false)
 const verified = ref(false)
 const error = ref('')
 const success = ref('')
+const editingXml = computed(() => form.value.method === 'XML')
+const xmlAction = computed(() => (editingXml.value ? form.value.xmlAction : 'KEEP'))
 const dirty = computed(() => uncertain.value || baseline.value !== JSON.stringify(form.value))
 const disabled = computed(
   () =>
@@ -40,13 +42,15 @@ const actionOptions = [
   { value: 'CLEAR', label: '清除凭据' },
 ]
 watch(
-  () => form.value.xmlAction,
-  (action) => {
+  [editingXml, xmlAction],
+  ([isXml, action]) => {
+    if (!isXml) form.value.xmlAction = 'KEEP'
     if (action !== 'REPLACE') {
       form.value.password = ''
       form.value.username = ''
     }
   },
+  { flush: 'sync' },
 )
 watch(dirty, (value) => {
   if (value) success.value = ''
@@ -81,7 +85,7 @@ function reload() {
   }
   Dialog.warning({
     title: '重新读取 QRZ 设置？',
-    description: '将清除尚未保存的修改和刚填写的密码。',
+    description: '将放弃尚未保存的修改。',
     confirmText: '重新读取',
     cancelText: '保留输入',
     showCancel: true,
@@ -92,8 +96,9 @@ function resumeEditing() {
   if (!uncertain.value || !verified.value || !saved.data.value || busy.value) return
   Dialog.warning({
     title: '已核对当前配置，重新编辑？',
-    description:
-      '仍无法确认上次是否换好了密码。重新编辑将清除刚填写的内容。如需确认更新，请选择替换并重新输入。',
+    description: editingXml.value
+      ? '仍无法确认上次是否换好了密码。重新编辑将清除刚填写的内容。如需确认更新，请选择替换并重新输入。'
+      : '重新编辑会以当前已保存的读取方式为准。',
     confirmText: '重新编辑',
     cancelText: '继续核对',
     showCancel: true,
@@ -108,7 +113,7 @@ function resumeEditing() {
 }
 function save() {
   if (disabled.value || !dirty.value || !saved.data.value) return
-  if (form.value.xmlAction === 'CLEAR') {
+  if (xmlAction.value === 'CLEAR') {
     Dialog.warning({
       title: '清除所选 QRZ 凭据？',
       description: '清除后需重新配置账号才可使用官方 XML 查询。全站读取方式仍会保存。',
@@ -123,14 +128,15 @@ function save() {
 async function write() {
   const current = saved.data.value
   if (!current || disabled.value || !dirty.value) return
+  const action = xmlAction.value
   const input: EqslQrzInput = {
     version: current.version,
     businessRevision: current.businessRevision,
     method: form.value.method,
     xml:
-      form.value.xmlAction === 'REPLACE'
+      action === 'REPLACE'
         ? { action: 'REPLACE', username: form.value.username, password: form.value.password }
-        : { action: form.value.xmlAction },
+        : { action },
   }
   busy.value = true
   error.value = ''
@@ -192,7 +198,11 @@ async function retryAudit() {
         :closable="false"
         type="warning"
         title="保存结果尚未确认"
-        description="上次保存结果尚未确认。请先重新读取设置，核对当前读取方式和 XML 配置状态。"
+        :description="
+          editingXml
+            ? '请先重新读取设置，核对当前读取方式和 XML 配置状态。'
+            : '请先重新读取设置，核对当前读取方式。'
+        "
       >
         <template #actions>
           <VButton :disabled="busy || saved.loading.value" @click="read">读取当前配置</VButton>
@@ -215,16 +225,17 @@ async function retryAudit() {
         </VAlert>
         <VCard title="QRZ 查询设置">
           <div class="qsl-space-y-4">
-            <p class="qsl-text-sm qsl-text-gray-600">
-              此读取方式适用于全站。网页查询使用操作员在呼号档案中配置的个人会话。
-            </p>
+            <p class="qsl-text-sm qsl-text-gray-600">此读取方式适用于全站。</p>
             <p class="qsl-text-sm">
-              当前保存：{{ saved.data.value.method === 'XML' ? '官方 XML' : '网页' }} · XML
-              {{
-                saved.data.value.xmlConfigured
-                  ? `已配置（${saved.data.value.xmlUsername || '账号不可用'}）`
-                  : '未配置'
-              }}
+              当前保存：{{ saved.data.value.method === 'XML' ? '官方 XML' : '网页内容' }}
+              <template v-if="editingXml">
+                · XML
+                {{
+                  saved.data.value.xmlConfigured
+                    ? `已配置（${saved.data.value.xmlUsername || '账号不可用'}）`
+                    : '未配置'
+                }}
+              </template>
             </p>
             <p v-if="saved.data.value.updatedAt" class="qsl-text-xs qsl-text-gray-500">
               {{ saved.data.value.updatedBy }} ·
@@ -239,35 +250,43 @@ async function retryAudit() {
                 { value: 'WEB', label: '网页内容' },
               ]"
               :disabled="disabled"
+              :delay="0"
             />
-            <FormKit
-              v-model="form.xmlAction"
-              type="select"
-              label="XML 账号凭据"
-              :options="actionOptions"
-              :disabled="disabled"
-            />
-            <template v-if="form.xmlAction === 'REPLACE'">
+            <template v-if="editingXml">
               <FormKit
-                v-model="form.username"
-                type="text"
-                label="QRZ 用户名"
-                :maxlength="128"
-                autocomplete="off"
+                v-model="form.xmlAction"
+                type="select"
+                label="XML 账号凭据"
+                :options="actionOptions"
                 :disabled="disabled"
+                :delay="0"
               />
-              <FormKit
-                v-model="form.password"
-                type="password"
-                label="QRZ 密码"
-                :maxlength="1024"
-                autocomplete="new-password"
-                :disabled="disabled"
-              />
+              <template v-if="xmlAction === 'REPLACE'">
+                <FormKit
+                  v-model="form.username"
+                  type="text"
+                  label="QRZ 用户名"
+                  :maxlength="128"
+                  autocomplete="off"
+                  :disabled="disabled"
+                />
+                <FormKit
+                  v-model="form.password"
+                  type="password"
+                  label="QRZ 密码"
+                  :maxlength="1024"
+                  autocomplete="new-password"
+                  :disabled="disabled"
+                />
+              </template>
             </template>
+            <p v-else class="qsl-text-sm qsl-text-gray-600">
+              请在「公共资料 → 呼号档案 → 新建档案」的「我的 QRZ 网页会话」中登录 QRZ 或填入
+              Cookie。
+            </p>
             <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
               <VButton
-                :type="form.xmlAction === 'CLEAR' ? 'danger' : 'secondary'"
+                :type="xmlAction === 'CLEAR' ? 'danger' : 'secondary'"
                 :disabled="disabled || !dirty"
                 :loading="busy"
                 @click="save"

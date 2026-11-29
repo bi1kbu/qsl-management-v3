@@ -8,8 +8,11 @@ import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.qso.CallsignSubject;
 import com.bi1kbu.qsl.reference.ReferenceModels.AddressInput;
+import com.bi1kbu.qsl.reference.ReferenceModels.BasicContactResult;
+import com.bi1kbu.qsl.reference.ReferenceModels.BasicContactStatus;
 import com.bi1kbu.qsl.reference.ReferenceModels.CandidateInput;
 import com.bi1kbu.qsl.reference.ReferenceModels.ContactFollowUp;
+import com.bi1kbu.qsl.reference.ReferenceModels.ContactFollowUpStatus;
 import com.bi1kbu.qsl.reference.ReferenceModels.DefaultAddress;
 import com.bi1kbu.qsl.reference.ReferenceModels.Page;
 import com.bi1kbu.qsl.reference.ReferenceModels.ProfileInput;
@@ -53,7 +56,8 @@ public class SharedProfileService {
         this.claims = claims;
     }
 
-    public Mono<Page<ProfileView>> list(Actor actor, String query, boolean deleted, int page, int size) {
+    public Mono<Page<ProfileView>> list(Actor actor, String query, boolean deleted, int page, int size,
+                                       Sort.Direction order) {
         return authorized(actor, current -> {
             if (page < 1 || size < 1 || size > 100) {
                 return Mono.error(InputText.invalid("页码须大于 0，每页条数须为 1–100"));
@@ -62,7 +66,7 @@ public class SharedProfileService {
             var options = ListOptions.builder().andQuery(equal("deleted", Boolean.toString(deleted)));
             if (text != null) { options.andQuery(contains("search", ReferenceText.key(text))); }
             return client.listBy(SharedProfile.class, options.build(), PageRequestImpl.of(page, size,
-                    Sort.by(Sort.Order.asc("subject"), Sort.Order.asc("metadata.name"))))
+                    Sort.by(new Sort.Order(order, "subject"), Sort.Order.asc("metadata.name"))))
                 .flatMap(result -> claims.claimedProfiles(result.getItems().stream().map(value -> value.getMetadata().getName()).toList())
                     .map(claimed -> new Page<>(result.getItems().stream().map(value -> view(value, current, claimed.contains(value.getMetadata().getName()))).toList(),
                         page, size, result.getTotal())));
@@ -73,7 +77,8 @@ public class SharedProfileService {
         return authorized(actor, current -> require(id).flatMap(value -> view(value, current)));
     }
 
-    Mono<Page<ContactFollowUp>> contactFollowUps(Actor actor, Set<String> subjects, int page, int size) {
+    Mono<Page<ContactFollowUp>> contactFollowUps(Actor actor, Set<String> subjects,
+                                                  ContactFollowUpStatus status, int page, int size) {
         return authorized(actor, current -> Flux.fromIterable(subjects).sort().buffer(100)
             .concatMap(batch -> client.listAll(SharedProfile.class,
                     ListOptions.builder().andQuery(in("subject", Set.copyOf(batch))).build(), Sort.by("subject"))
@@ -86,11 +91,49 @@ public class SharedProfileService {
                         sink.next(new ContactFollowUp(subject, profile.getMetadata().getName(), profile.getSpec().deleted()));
                     }
                 })))
+            .filter(item -> status == null || status == (item.deleted() ? ContactFollowUpStatus.DELETED
+                : item.profileId() == null ? ContactFollowUpStatus.MISSING_PROFILE : ContactFollowUpStatus.MISSING_EMAIL))
             .collectList().map(items -> {
                 int start = (int) Math.min((long) (page - 1) * size, items.size());
                 int end = start + Math.min(size, items.size() - start);
                 return new Page<>(List.copyOf(items.subList(start, end)), page, size, items.size());
             }));
+    }
+
+    Mono<BasicContactResult> basicContactBlock(Actor actor, String subject) {
+        return authorized(actor, current -> bySubject(subject).mapNotNull(SharedProfileService::basicContactBlock));
+    }
+
+    private static BasicContactResult basicContactBlock(SharedProfile profile) {
+        var spec = profile.getSpec();
+        BasicContactStatus status = spec.deleted() ? BasicContactStatus.DELETED
+            : profile.getPendingAudit() != null ? BasicContactStatus.AUDIT_PENDING
+            : hasContactEmail(spec) ? BasicContactStatus.ALREADY_HAS_EMAIL : null;
+        return status == null ? null : new BasicContactResult(status, profile.getMetadata().getName(), null);
+    }
+
+    Mono<BasicContactResult> saveBasicContact(Actor actor, String subject, String address) {
+        return authorized(actor, current -> {
+            String email = ReferenceText.email(address);
+            if (email == null) { return Mono.error(InputText.invalid("须提供 QRZ 联系邮箱")); }
+            return bySubject(subject).flatMap(profile -> {
+                // Recheck the latest profile under the write lock after the external lookup.
+                var blocked = basicContactBlock(profile);
+                if (blocked != null) { return Mono.just(blocked); }
+                var before = profile.getSpec();
+                Instant now = Instant.now();
+                profile.setSpec(spec(before, before.note(), email, false, before.candidates(),
+                    before.addresses(), before.defaultAddressId(), current, now));
+                return save(profile, before, current, now, "QRZ_BASIC_UPDATE", "qrz-basic:" + UUID.randomUUID())
+                    .map(saved -> new BasicContactResult(BasicContactStatus.UPDATED, saved.getMetadata().getName(), email));
+            }).switchIfEmpty(Mono.defer(() -> {
+                Instant now = Instant.now();
+                var profile = newProfile(subject, "profile-" + UUID.randomUUID(), current, now);
+                profile.setSpec(spec(profile.getSpec(), null, email, false, List.of(), List.of(), null, current, now));
+                return save(profile, null, current, now, "QRZ_BASIC_CREATE", "create")
+                    .map(saved -> new BasicContactResult(BasicContactStatus.CREATED, saved.getMetadata().getName(), email));
+            }));
+        });
     }
 
     private static boolean hasContactEmail(SharedProfile.Spec profile) {
@@ -525,7 +568,7 @@ public class SharedProfileService {
         return equipment.find(category, value).filter(model -> !model.getSpec().deleted()
                 && model.getSpec().review() == EquipmentModel.Review.APPROVED)
             .map(model -> new CanonicalCandidate(model.getSpec().name(), model.getMetadata().getName()))
-            .switchIfEmpty(Mono.error(InputText.invalid("设备、天线和馈线须选用有效正式型号，请先维护型号或采纳待整理候选")));
+            .switchIfEmpty(Mono.error(InputText.invalid("设备和天线须选用有效正式型号，请先维护型号或采纳待整理候选")));
     }
 
     private Mono<EquipmentModel> requireModel(SharedProfile.Candidate candidate) {
@@ -540,7 +583,6 @@ public class SharedProfileService {
         return switch (field) {
             case RIG -> EquipmentModel.Category.RIG;
             case ANTENNA -> EquipmentModel.Category.ANTENNA;
-            case FEEDLINE -> EquipmentModel.Category.FEEDLINE;
             default -> null;
         };
     }

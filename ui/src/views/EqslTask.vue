@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { VAlert, VButton, VCard } from '@halo-dev/components'
+import { Dialog, VAlert, VButton, VCard } from '@halo-dev/components'
 import { computed, onMounted, onScopeDispose, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { requestFailure, writeFailure, type CallsignInstance, type RequestFailure } from '../api'
@@ -15,7 +15,8 @@ import { useScopedRequest } from '../use-scoped-request'
 import { useEqslPreview } from '../use-eqsl-preview'
 import { displayInstant, displayQsoTime, displayTimeText } from '../time-display'
 import { useTimeDisplay } from '../use-time-display'
-import ImagePreview from '../components/ImagePreview.vue'
+import EqslTaskItemPreview from '../components/EqslTaskItemPreview.vue'
+import PageSelectionHeader from '../components/PageSelectionHeader.vue'
 import RequestState from '../components/RequestState.vue'
 
 const props = defineProps<{ instance: CallsignInstance }>()
@@ -35,6 +36,18 @@ const { timeZone } = useTimeDisplay()
 const selectedNumber = ref<number>()
 const selected = computed(() =>
   items.data.value?.items.find((item) => item.number === selectedNumber.value),
+)
+const canSelectBuildItems = computed(() => isBuild.value && task.data.value?.canConfirm)
+const buildChoices = computed(() =>
+  canSelectBuildItems.value
+    ? (items.data.value?.items ?? [])
+        .filter(({ state }) => state === 'WAITING')
+        .map(({ number }) => number)
+    : [],
+)
+const checkedNumbers = ref<number[]>([])
+const checkedForBuild = computed(() =>
+  buildChoices.value.filter((number) => checkedNumbers.value.includes(number)),
 )
 const reviewed = ref(false)
 const busy = ref(false)
@@ -67,7 +80,21 @@ function cancelPoll() {
   timer = undefined
 }
 function schedulePoll() {
-  if (disposed || task.data.value?.state !== 'RUNNING' || !canRead.value || busy.value) return
+  const currentTask = task.data.value
+  if (
+    disposed ||
+    !currentTask ||
+    !canRead.value ||
+    busy.value ||
+    (currentTask.state !== 'RUNNING' &&
+      !(
+        currentTask.kind === 'BUILD' &&
+        currentTask.state === 'PAUSED' &&
+        !currentTask.canContinue &&
+        !currentTask.auditPending
+      ))
+  )
+    return
   const current = revision
   timer = setTimeout(() => {
     void poll(current)
@@ -128,11 +155,30 @@ watch(
     task.clear()
     items.clear()
     selectedNumber.value = undefined
+    checkedNumbers.value = []
+    reviewed.value = false
   },
   { flush: 'sync' },
 )
+function checkAllBuildItems(checked: boolean) {
+  if (blockedAction.value || !canSelectBuildItems.value) return
+  checkedNumbers.value = checked ? buildChoices.value : []
+  reviewed.value = false
+}
+function checkBuildItem(number: number, checked: boolean) {
+  if (blockedAction.value || !buildChoices.value.includes(number)) return
+  checkedNumbers.value = checked
+    ? [...new Set([...checkedNumbers.value, number])]
+    : checkedNumbers.value.filter((value) => value !== number)
+  reviewed.value = false
+}
+
 function select(item: EqslTaskItem) {
   preview.clear()
+  if (isBuild.value && selectedNumber.value === item.number) {
+    selectedNumber.value = undefined
+    return
+  }
   selectedNumber.value = item.number
   if (!item.image) renderPreview()
 }
@@ -143,14 +189,33 @@ function renderPreview() {
     eqslDeliveryApi.preview(props.instance.callsignId, taskId.value, number, signal),
   )
 }
-async function act(action: 'confirm' | 'continue' | 'pause' | 'retry-audit') {
+function requestCancel() {
+  const current = task.data.value
+  if (!current?.canCancel || blockedAction.value) return
+  Dialog.warning({
+    title: '取消制卡任务？',
+    description: '剩余项目将停止制卡，已生成的电子卡和任务结果会保留。',
+    confirmText: '取消制卡任务',
+    confirmType: 'danger',
+    cancelText: '返回',
+    onConfirm: () => {
+      if (task.data.value === current) void act('cancel')
+    },
+  })
+}
+
+async function act(action: 'confirm' | 'continue' | 'pause' | 'cancel' | 'retry-audit') {
   const current = task.data.value
   if (!current || blockedAction.value) return
   if (action === 'retry-audit' && !props.instance.permissions.p03AuditRecovery) return
   if (
-    (action === 'confirm' && (!current.canConfirm || !reviewed.value)) ||
+    (action === 'confirm' &&
+      (!current.canConfirm ||
+        !reviewed.value ||
+        (isBuild.value && !checkedForBuild.value.length))) ||
     (action === 'continue' && !current.canContinue) ||
-    (action === 'pause' && !current.canPause)
+    (action === 'pause' && !current.canPause) ||
+    (action === 'cancel' && !current.canCancel)
   )
     return
   cancelPoll()
@@ -162,11 +227,18 @@ async function act(action: 'confirm' | 'continue' | 'pause' | 'retry-audit') {
       props.instance.callsignId,
       current.taskId,
       action,
-      { version: current.version, businessRevision: current.businessRevision },
+      {
+        version: current.version,
+        businessRevision: current.businessRevision,
+        ...(action === 'confirm' && isBuild.value
+          ? { selectedItemNumbers: checkedForBuild.value }
+          : {}),
+      },
     )
     if (currentRevision !== revision || disposed) return
     task.data.value = result
     reviewed.value = false
+    checkedNumbers.value = []
     await items.run(() => eqslDeliveryApi.items(props.instance.callsignId, taskId.value))
   } catch (cause) {
     const failure = writeFailure(cause)
@@ -196,7 +268,11 @@ async function act(action: 'confirm' | 'continue' | 'pause' | 'retry-audit') {
       :closable="false"
       type="warning"
       title="请重新读取任务核对当前状态"
-      description="当前页面可能不是最新状态；不会自动重复发送。"
+      :description="
+        isBuild
+          ? '当前页面可能不是最新状态，请先重新读取。'
+          : '当前页面可能不是最新状态；不会自动重复发送。'
+      "
     />
     <template v-if="task.data.value && canRead">
       <VCard :title="`${isBuild ? '制卡' : '发卡'}任务 · ${eqslTaskLabels[task.data.value.state]}`">
@@ -241,16 +317,22 @@ async function act(action: 'confirm' | 'continue' | 'pause' | 'retry-audit') {
             v-model="reviewed"
             type="checkbox"
             :label="isBuild ? '已核对通联与卡图，确认生成公开附件' : '已核对收件人、邮件文字与卡图'"
-            :disabled="blockedAction"
+            :disabled="blockedAction || (isBuild && !checkedForBuild.length)"
           />
           <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
             <VButton
               v-if="task.data.value.canConfirm"
               type="secondary"
-              :disabled="blockedAction || !reviewed || !items.data.value"
+              :disabled="
+                blockedAction ||
+                !reviewed ||
+                !items.data.value ||
+                (isBuild && !checkedForBuild.length)
+              "
               :loading="busy"
               @click="act('confirm')"
-              >{{ isBuild ? '确认并开始制卡' : '确认并发送' }} {{ task.data.value.counts.total }}
+              >{{ isBuild ? '确认并制卡所选' : '确认并发送' }}
+              {{ isBuild ? checkedForBuild.length : task.data.value.counts.total }}
               {{ isBuild ? '张' : '封' }}</VButton
             >
             <VButton
@@ -263,6 +345,13 @@ async function act(action: 'confirm' | 'continue' | 'pause' | 'retry-audit') {
             >
             <VButton v-if="task.data.value.canPause" :disabled="blockedAction" @click="act('pause')"
               >暂停任务</VButton
+            >
+            <VButton
+              v-if="task.data.value.canCancel"
+              type="danger"
+              :disabled="blockedAction"
+              @click="requestCancel"
+              >取消任务</VButton
             >
             <VButton
               v-if="task.data.value.auditPending && instance.permissions.p03AuditRecovery"
@@ -286,8 +375,99 @@ async function act(action: 'confirm' | 'continue' | 'pause' | 'retry-audit') {
           </div>
         </div>
       </VCard>
-      <VCard title="逐项核对与处理结果">
-        <ul v-if="items.data.value" class="qsl-divide-y qsl-divide-gray-100">
+      <VCard title="逐项核对与处理结果" :body-class="isBuild ? ['!qsl-p-0'] : undefined">
+        <div v-if="isBuild && items.data.value" class="qsl-table-scroll">
+          <p v-if="canSelectBuildItems" class="qsl-px-4 qsl-py-2 qsl-text-sm qsl-text-gray-600">
+            已勾选 {{ checkedForBuild.length }} 项，仅给勾选的通联制卡。
+          </p>
+          <table class="qsl-data-table qsl-min-w-[720px]">
+            <thead>
+              <tr>
+                <PageSelectionHeader
+                  v-if="canSelectBuildItems"
+                  :ids="buildChoices.map(String)"
+                  :selected="checkedForBuild.map(String)"
+                  :disabled="blockedAction"
+                  label="全选"
+                  @change="checkAllBuildItems"
+                />
+                <th scope="col">序号</th>
+                <th scope="col">我方呼号</th>
+                <th scope="col">对方呼号</th>
+                <th scope="col">通联时间</th>
+                <th scope="col">卡图模板</th>
+                <th scope="col">处理结果</th>
+                <th scope="col">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <template v-for="item in items.data.value.items" :key="item.number">
+                <tr>
+                  <td v-if="canSelectBuildItems">
+                    <input
+                      type="checkbox"
+                      :aria-label="`勾选第 ${item.number} 项 ${item.qso.call || ''}`"
+                      :checked="checkedForBuild.includes(item.number)"
+                      :disabled="blockedAction || !buildChoices.includes(item.number)"
+                      @change="
+                        checkBuildItem(item.number, ($event.target as HTMLInputElement).checked)
+                      "
+                    />
+                  </td>
+                  <td>{{ item.number }}</td>
+                  <td>{{ item.qso.stationCallsign || '未知' }}</td>
+                  <td>{{ item.qso.call || '未知' }}</td>
+                  <td class="qsl-whitespace-nowrap qsl-tabular-nums">
+                    {{
+                      displayTimeText(displayQsoTime(item.qso.qsoDate, item.qso.timeOn, timeZone))
+                    }}
+                  </td>
+                  <td>{{ item.imageTemplateName }}</td>
+                  <td>
+                    {{ itemLabel(item) }}
+                    <p v-if="item.reason" class="qsl-text-xs qsl-text-gray-500">
+                      {{ item.reason }}
+                    </p>
+                  </td>
+                  <td>
+                    <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
+                      <VButton
+                        size="sm"
+                        :aria-expanded="selectedNumber === item.number"
+                        @click="select(item)"
+                      >
+                        {{ selectedNumber === item.number ? '收起核对' : '核对内容' }}
+                      </VButton>
+                      <VButton
+                        v-if="item.cardId"
+                        size="sm"
+                        :route="{
+                          name: 'QslEqslCardDetail',
+                          params: { cardId: item.cardId },
+                          query: { callsignId: instance.callsignId },
+                        }"
+                        >查看卡片</VButton
+                      >
+                    </div>
+                  </td>
+                </tr>
+                <tr v-if="selectedNumber === item.number">
+                  <td :colspan="canSelectBuildItems ? 8 : 7">
+                    <EqslTaskItemPreview
+                      :item="item"
+                      is-build
+                      :loading="preview.loading.value || preview.updating.value"
+                      :failure="preview.failure.value"
+                      :preview-url="preview.url.value"
+                      @retry="renderPreview"
+                    />
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+        <ul v-else-if="items.data.value" class="qsl-divide-y qsl-divide-gray-100">
           <li
             v-for="item in items.data.value.items"
             :key="item.number"
@@ -324,38 +504,15 @@ async function act(action: 'confirm' | 'continue' | 'pause' | 'retry-audit') {
             <p v-if="item.reason" class="qsl-break-words qsl-text-sm qsl-text-amber-700">
               {{ item.reason }}
             </p>
-            <div
+            <EqslTaskItemPreview
               v-if="selectedNumber === item.number"
-              class="qsl-space-y-3 qsl-rounded qsl-border qsl-border-gray-100 qsl-p-3"
-            >
-              <p class="qsl-text-xs qsl-text-gray-500">
-                卡图：{{ item.imageTemplateName
-                }}<span v-if="item.mailTemplateName"> · 邮件：{{ item.mailTemplateName }}</span>
-              </p>
-              <VAlert
-                v-if="item.missingFields.length"
-                :closable="false"
-                type="warning"
-                title="通联变量缺项"
-                :description="item.missingFields.join('、')"
-              />
-              <template v-if="!isBuild">
-                <p class="qsl-break-words qsl-font-medium">{{ item.subject }}</p>
-                <p class="qsl-whitespace-pre-wrap qsl-break-words qsl-text-sm">
-                  {{ item.body || '（正文为空）' }}
-                </p>
-              </template>
-              <ImagePreview v-if="item.image" :image="item.image" alt="本次电子卡图片" />
-              <template v-else
-                ><RequestState
-                  :loading="preview.loading.value || preview.updating.value"
-                  :failure="preview.failure.value"
-                  @retry="renderPreview" /><ImagePreview
-                  v-if="preview.url.value"
-                  :image="{ url: preview.url.value, unavailableReason: null }"
-                  alt="待确认电子卡预览"
-              /></template>
-            </div>
+              :item="item"
+              :is-build="false"
+              :loading="preview.loading.value || preview.updating.value"
+              :failure="preview.failure.value"
+              :preview-url="preview.url.value"
+              @retry="renderPreview"
+            />
           </li>
         </ul>
       </VCard>

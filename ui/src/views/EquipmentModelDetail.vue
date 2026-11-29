@@ -14,9 +14,15 @@ import PageHeaderContext from '../components/PageHeaderContext.vue'
 const route = useRoute()
 const id = computed(() => String(route.params.modelId))
 const detail = useReferenceDetail(() => referenceApi.model(id.value))
+const historicalFeedline = computed(() => detail.data.value?.category === 'FEEDLINE')
+const listQuery = computed(() => ({
+  ...route.query,
+  category:
+    route.query.category ?? (detail.data.value?.category === 'ANTENNA' ? 'ANTENNA' : undefined),
+}))
 const form = ref<EquipmentForm>({
   category: 'RIG',
-  brand: '',
+  brand: null,
   model: '',
   chineseName: '',
   aliases: '',
@@ -32,7 +38,7 @@ function reset() {
   if (!item) return
   form.value = {
     category: item.category,
-    brand: item.brand || '',
+    brand: item.brand,
     model: item.model,
     chineseName: item.chineseName || '',
     aliases: item.aliases.join('\n'),
@@ -49,7 +55,14 @@ async function load() {
 watch(id, load, { immediate: true })
 async function save() {
   const item = detail.data.value
-  if (!item || item.auditPending || item.deleted || !form.value.model.trim()) return
+  if (
+    !item ||
+    historicalFeedline.value ||
+    item.auditPending ||
+    item.deleted ||
+    !form.value.model.trim()
+  )
+    return
   if (
     await detail.perform(() =>
       referenceApi.updateModel(item.id, {
@@ -70,7 +83,7 @@ async function save() {
 }
 function state() {
   const item = detail.data.value
-  if (!item) return
+  if (!item || historicalFeedline.value) return
   Dialog.warning({
     title: item.deleted ? '恢复正式型号？' : '软删除正式型号？',
     description: `${item.displayName}：${item.deleted ? '恢复后重新进入正式型号候选。' : '新记录填写时将不再推荐此型号。既有通联、档案、卡片和寄送资料保留原内容。'}`,
@@ -124,14 +137,21 @@ function state() {
                 : '未记录'
             }}
           </p>
+          <p v-if="historicalFeedline" class="qsl-mb-4 qsl-text-sm qsl-text-gray-500">
+            历史馈线型号仅供查看。录入通联时可直接填写馈线。
+          </p>
           <form class="qsl-max-w-3xl qsl-space-y-4" @submit.prevent="save">
             <EquipmentFields
               v-model="form"
+              category-locked
               :disabled="
-                detail.busy.value || detail.data.value.deleted || detail.data.value.auditPending
+                historicalFeedline ||
+                detail.busy.value ||
+                detail.data.value.deleted ||
+                detail.data.value.auditPending
               "
             />
-            <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
+            <div v-if="!historicalFeedline" class="qsl-flex qsl-flex-wrap qsl-gap-2">
               <VButton
                 type="secondary"
                 :disabled="
@@ -153,7 +173,9 @@ function state() {
           </form></VCard
         ></template
       >
-      <VButton :disabled="detail.busy.value" :route="{ name: 'QslEquipmentModels' }"
+      <VButton
+        :disabled="detail.busy.value"
+        :route="{ name: 'QslEquipmentModels', query: listQuery }"
         >返回电台设备库</VButton
       >
     </div>

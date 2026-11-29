@@ -148,6 +148,19 @@ class EqslSendWorkerTest extends EqslSendFixture {
         assertThat(gateway.sent).isZero();
     }
 
+    @Test void workerDoesNotProcessUnselectedPlansAfterContinuation() {
+        var task = task("selected", 3, false);
+        task.setSelectedItemNumbers(List.of(2));
+        objects.put("selected", copy(task));
+        when(sources.verifyAndCommit(any(), anyString(), any(EqslCard.QsoSnapshot.class), any(Supplier.class)))
+            .thenReturn(Mono.error(new EqslQsoSource.SourceChanged("通联已更正")));
+        assertThat(worker.step("selected").block()).isTrue();
+        assertThat(worker.step("selected").block()).isFalse();
+        assertThat(store.item("selected", 1).block()).isNull();
+        assertThat(store.item("selected", 2).block()).isNotNull();
+        assertThat(store.item("selected", 3).block()).isNull();
+    }
+
     @Test void unknownAppearingAfterConfirmationStillRequiresRiskAcknowledgement() {
         task("risk", 1, true);
         when(cards.requireDuplicateRisk(any(EqslCard.class), eq(false))).thenReturn(Mono.error(new ResponseStatusException(HttpStatus.CONFLICT, "须确认可能重复")));

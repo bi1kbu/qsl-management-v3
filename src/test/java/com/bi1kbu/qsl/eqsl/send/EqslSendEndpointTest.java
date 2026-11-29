@@ -43,7 +43,7 @@ class EqslSendEndpointTest {
     @ParameterizedTest
     @CsvSource({"GET,/eqsl-send-tasks", "POST,/eqsl-send-tasks", "GET,/eqsl-send-tasks/build-candidates", "GET,/eqsl-send-tasks/send-candidates", "GET,/eqsl-send-tasks/task", "GET,/eqsl-send-tasks/task/items",
         "GET,/eqsl-send-tasks/task/items/1/preview", "POST,/eqsl-send-tasks/task/confirm", "POST,/eqsl-send-tasks/task/continue",
-        "POST,/eqsl-send-tasks/task/pause", "POST,/eqsl-send-tasks/task/retry-audit", "GET,/eqsl-cards/card",
+        "POST,/eqsl-send-tasks/task/pause", "POST,/eqsl-send-tasks/task/cancel", "POST,/eqsl-send-tasks/task/retry-audit", "GET,/eqsl-cards/card",
         "POST,/eqsl-cards/card/void", "POST,/eqsl-cards/card/rebuild", "POST,/eqsl-cards/card/send", "POST,/eqsl-cards/card/retry-audit"})
     void allRoutesAuthenticateBeforeParsingOrBusiness(String method, String path) {
         when(access.currentActor()).thenReturn(Mono.error(new ResponseStatusException(HttpStatus.UNAUTHORIZED, "请先登录")));
@@ -80,15 +80,27 @@ class EqslSendEndpointTest {
     @Test void prepareAndConfirmPreservePathScopeFrozenInputAndVersionContract() {
         var input = new EqslSendModels.Build("request", "image", List.of("qso"));
         var version = new EqslSendModels.Version(4L, "revision");
+        var confirmation = new EqslSendModels.Confirm(4L, "revision", null);
         when(service.prepareBuild(actor, "one", input)).thenReturn(Mono.just(task()));
-        when(service.confirm(actor, "one", "task", version)).thenReturn(Mono.just(task()));
+        when(service.confirm(actor, "one", "task", confirmation)).thenReturn(Mono.just(task()));
         http.post().uri(TASKS + "?kind=BUILD&callsignId=other").contentType(MediaType.APPLICATION_JSON).bodyValue(input).exchange()
             .expectStatus().isOk().expectHeader().valueEquals("Cache-Control", "no-store").expectBody()
             .jsonPath("taskId").isEqualTo("task").jsonPath("businessRevision").isEqualTo("revision")
             .jsonPath("counts.waiting").isEqualTo(1).jsonPath("runner").isEmpty();
         http.post().uri(TASKS + "/task/confirm").contentType(MediaType.APPLICATION_JSON).bodyValue(version).exchange()
             .expectStatus().isOk().expectBody().jsonPath("version").isEqualTo(4);
-        verify(service).prepareBuild(actor, "one", input); verify(service).confirm(actor, "one", "task", version);
+        verify(service).prepareBuild(actor, "one", input); verify(service).confirm(actor, "one", "task", confirmation);
+    }
+
+    @Test void confirmAcceptsOnlyIntegerItemNumbers() {
+        var confirmation = new EqslSendModels.Confirm(4L, "revision", List.of(2L, 3L));
+        when(service.confirm(actor, "one", "task", confirmation)).thenReturn(Mono.just(task()));
+        http.post().uri(TASKS + "/task/confirm").contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(confirmation).exchange().expectStatus().isOk();
+        http.post().uri(TASKS + "/task/confirm").contentType(MediaType.APPLICATION_JSON)
+            .bodyValue("{\"version\":4,\"businessRevision\":\"revision\",\"selectedItemNumbers\":[\"2\"]}")
+            .exchange().expectStatus().isBadRequest();
+        verify(service).confirm(actor, "one", "task", confirmation);
     }
 
     @Test void cardResendCarriesExplicitDuplicateRiskAndVoidReturnsFullCard() {
@@ -120,6 +132,7 @@ class EqslSendEndpointTest {
     @ParameterizedTest @ValueSource(strings = {"{", "", "null", "{\"version\":1.5}", "{\"version\":\"1\"}"})
     void malformedVersionBodiesNeverReachTaskOrCardServices(String body) {
         http.post().uri(TASKS + "/task/confirm").contentType(MediaType.APPLICATION_JSON).bodyValue(body).exchange().expectStatus().isBadRequest();
+        http.post().uri(TASKS + "/task/cancel").contentType(MediaType.APPLICATION_JSON).bodyValue(body).exchange().expectStatus().isBadRequest();
         http.post().uri(CARD + "/void").contentType(MediaType.APPLICATION_JSON).bodyValue(body).exchange().expectStatus().isBadRequest();
         verifyNoInteractions(service, cards);
     }
@@ -132,6 +145,6 @@ class EqslSendEndpointTest {
     }
     private static EqslSendModels.TaskView task() {
         return new EqslSendModels.TaskView("task", "one", 4L, "revision", EqslSendTask.State.DRAFT, null, "alice", Instant.EPOCH,
-            null, null, new EqslSendModels.Counts(1, 1, 0, 0, 0, 0, 0, 0), false, true, false, false, EqslSendTask.Kind.BUILD);
+            null, null, new EqslSendModels.Counts(1, 1, 0, 0, 0, 0, 0, 0), false, true, false, false, true, EqslSendTask.Kind.BUILD);
     }
 }

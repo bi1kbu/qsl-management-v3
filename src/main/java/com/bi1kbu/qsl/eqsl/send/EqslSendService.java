@@ -38,6 +38,8 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 public class EqslSendService {
     private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final String CANCELLED_ITEM = "任务已取消，此项未制卡";
+    private static final String NOT_SELECTED = "确认时未勾选，此项未制卡";
     private final ReactiveExtensionClient client;
     private final EqslOperations operations;
     private final CallsignService callsigns;
@@ -149,26 +151,49 @@ public class EqslSendService {
         });
     }
 
-    public Mono<EqslSendModels.TaskView> confirm(Actor actor, String scope, String id, EqslSendModels.Version input) {
+    public Mono<EqslSendModels.TaskView> confirm(Actor actor, String scope, String id, EqslSendModels.Confirm input) {
+        var expected = input == null ? null : new EqslSendModels.Version(input.version(), input.businessRevision());
         return operations.run(() -> readable(actor, scope, id).doOnNext(task -> {
             requireCurrentWorkflow(task);
-            version(task, input); if (task.getState() != EqslSendTask.State.DRAFT) { throw conflict("任务已经确认，请查看当前结果"); }
-        })).flatMap(task -> worker.identity(actor).flatMap(identity -> checkPlans(actor, task).flatMap(skipped -> operations.run(() ->
-            readable(actor, scope, id).flatMap(current -> current.getSpec().plan().stream().anyMatch(plan -> plan.existingCardId() == null)
-                ? callsigns.requireOperation(actor, scope, PermissionNode.P03).thenReturn(current) : Mono.just(current)).flatMap(current -> {
-                version(current, input);
-                if (!worker.available()) { throw conflict("电子卡后台尚未启动，请稍后确认"); }
-                current.setRunner(actor.username()); current.setRunnerIdentity(identity); current.setConfirmedAt(Instant.now());
-                current.setState(EqslSendTask.State.RUNNING); current.setSession(worker.session()); current.setReason(null);
-                current.setBusinessRevision(UUID.randomUUID().toString());
-                current.setPendingAudit(EqslSendStore.taskEvent(current, actor.username(), "CONFIRM", "confirm", "DRAFT"));
-                return store.updateTask(current).flatMap(saved -> Flux.fromIterable(skipped).concatMap(skip ->
-                    store.saveItem(saved, skip.number(), EqslSendItem.State.SKIPPED, null, null, skip.reason())).then(Mono.just(saved)))
-                    .doOnNext(saved -> worker.launch(id));
-            }))))).flatMap(task -> view(actor, task));
+            version(task, expected);
+            if (task.getState() != EqslSendTask.State.DRAFT) { throw conflict("仅待确认的任务可以开始处理"); }
+        })).flatMap(task -> {
+            var selected = selectedBuildItems(task, input.selectedItemNumbers());
+            var plans = task.getSpec().plan().stream().filter(plan -> selected == null || selected.contains(plan.number())).toList();
+            return worker.identity(actor).flatMap(identity -> checkPlans(actor, task, plans).flatMap(skipped -> operations.run(() ->
+                readable(actor, scope, id).flatMap(current -> task.kind() == EqslSendTask.Kind.BUILD
+                    ? callsigns.requireOperation(actor, scope, PermissionNode.P03).thenReturn(current) : Mono.just(current))
+                    .flatMap(current -> {
+                        version(current, expected);
+                        if (!worker.available()) { throw conflict("电子卡后台尚未启动，请稍后确认"); }
+                        current.setRunner(actor.username()); current.setRunnerIdentity(identity); current.setConfirmedAt(Instant.now());
+                        current.setState(EqslSendTask.State.RUNNING); current.setSession(worker.session()); current.setReason(null);
+                        current.setSelectedItemNumbers(selected);
+                        current.setBusinessRevision(UUID.randomUUID().toString());
+                        current.setPendingAudit(EqslSendStore.taskEvent(current, actor.username(), "CONFIRM", "confirm", "DRAFT"));
+                        return store.updateTask(current).flatMap(saved -> Flux.fromIterable(skipped).concatMap(skip ->
+                            store.saveItem(saved, skip.number(), EqslSendItem.State.SKIPPED, null, null, skip.reason())).then(Mono.just(saved)))
+                            .doOnNext(saved -> worker.launch(id));
+                    }))));
+        }).flatMap(task -> view(actor, task));
     }
-    private Mono<List<Skipped>> checkPlans(Actor actor, EqslSendTask task) {
-        return Flux.fromIterable(task.getSpec().plan()).concatMap(plan -> {
+
+    private static List<Integer> selectedBuildItems(EqslSendTask task, List<Long> requested) {
+        if (requested == null) { return null; } // Published confirmations without a selection cover the original whole plan.
+        if (task.kind() != EqslSendTask.Kind.BUILD) { throw InputText.invalid("仅制卡任务支持勾选项目"); }
+        int size = task.getSpec().plan().size();
+        if (requested.isEmpty() || requested.size() > size) { throw InputText.invalid("请选择待制卡项目"); }
+        var numbers = new HashSet<Integer>();
+        for (Long number : requested) {
+            if (number == null || number < 1 || number > size || !numbers.add(number.intValue())) {
+                throw InputText.invalid("制卡项目序号重复或不属于本任务");
+            }
+        }
+        return numbers.stream().sorted().toList();
+    }
+
+    private Mono<List<Skipped>> checkPlans(Actor actor, EqslSendTask task, List<EqslSendTask.Plan> plans) {
+        return Flux.fromIterable(plans).concatMap(plan -> {
             if (plan.existingCardId() != null) {
                 return operations.run(() -> cards.forSend(actor, task.getSpec().callsignId(), plan.existingCardId()).flatMap(card -> {
                     if (!card.getCurrentSnapshot().snapshotId().equals(plan.existingSnapshot().snapshotId())) { throw conflict("电子卡已覆盖，请重新预览发送内容"); }
@@ -189,6 +214,7 @@ public class EqslSendService {
             requireCurrentWorkflow(task);
             version(task, input);
             if (task.getState() == EqslSendTask.State.DRAFT) { throw conflict("任务尚未确认"); }
+            if (task.getState() == EqslSendTask.State.CANCELLED) { throw conflict("制卡任务已取消"); }
             if (worker.active(id)) { throw conflict("任务仍在后台运行，请等当前卡完成"); }
             if (task.getState() == EqslSendTask.State.COMPLETED) { return store.flush(task); }
             if (!worker.available()) { throw conflict("电子卡后台尚未启动"); }
@@ -209,6 +235,53 @@ public class EqslSendService {
             return store.updateTask(task);
         })).flatMap(task -> view(actor, task));
     }
+    public Mono<EqslSendModels.TaskView> cancelBuild(Actor actor, String scope, String id, EqslSendModels.Version input) {
+        return operations.run(() -> readable(actor, scope, id).flatMap(task -> {
+            version(task, input);
+            if (!canCancelBuild(task, effectiveState(task))) {
+                throw conflict("仅待确认或已停止处理的暂停制卡任务可以取消");
+            }
+            return Flux.fromIterable(task.getSpec().plan()).filter(plan -> task.includesItem(plan.number()))
+                .concatMap(plan -> buildStateBeforeCancellation(task, plan))
+                .collectList().flatMap(states -> {
+                    if (!states.contains(EqslSendItem.State.WAITING)) { throw conflict("制卡项目已处理完成，无法取消"); }
+                    String previous = task.getState().name();
+                    task.setState(EqslSendTask.State.CANCELLED);
+                    task.setSession(null);
+                    task.setReason(null);
+                    task.setBusinessRevision(UUID.randomUUID().toString());
+                    task.setPendingAudit(EqslSendStore.taskEvent(task, actor.username(), "CANCEL", "cancel", previous));
+                    return store.updateTask(task);
+                });
+        })).flatMap(task -> view(actor, task));
+    }
+
+    private Mono<EqslSendItem.State> buildStateBeforeCancellation(EqslSendTask task, EqslSendTask.Plan plan) {
+        String id = task.getMetadata().getName();
+        var receipt = store.item(id, plan.number());
+        if (task.getState() != EqslSendTask.State.DRAFT) {
+            String cardId = EqslSendStore.cardId(id, plan.number());
+            // A crash can leave a committed card without a task receipt.
+            receipt = receipt.switchIfEmpty(Mono.defer(() -> cards.find(task.getSpec().callsignId(), cardId)
+                .flatMap(card -> {
+                    if (card.getPendingAudit() != null || !plan.qso().qsoId().equals(card.getSpec().qsoId())) {
+                        throw conflict("已制电子卡的结果待核对，请补记或继续任务后再取消");
+                    }
+                    return store.saveItem(task, plan.number(), EqslSendItem.State.GENERATED, cardId, null, null);
+                })));
+        }
+        return receipt.map(item -> {
+            if (item.getPendingAudit() != null) { throw conflict("制卡结果审计待补，请先补记"); }
+            return item.getState();
+        }).defaultIfEmpty(EqslSendItem.State.WAITING);
+    }
+
+    private boolean canCancelBuild(EqslSendTask task, EqslSendTask.State state) {
+        return task.kind() == EqslSendTask.Kind.BUILD
+            && (state == EqslSendTask.State.DRAFT || state == EqslSendTask.State.PAUSED)
+            && !worker.active(task.getMetadata().getName());
+    }
+
     public Mono<EqslSendModels.TaskView> retryAudit(Actor actor, String scope, String id) {
         return operations.run(() -> callsigns.requireCardAuditRecovery(actor, scope).then(require(scope, id)).flatMap(task -> {
             if (worker.active(id)) { throw conflict("请等待当前发送完成再补记"); }
@@ -268,9 +341,10 @@ public class EqslSendService {
     private Mono<EqslSendModels.TaskView> view(Actor actor, EqslSendTask task) {
         return callsigns.requireCardContinuation(actor, task.getSpec().callsignId())
             .flatMap(instance -> callsigns.cardPermissions(actor, instance)).flatMap(permissions -> Flux.fromIterable(task.getSpec().plan())
-            .concatMap(plan -> itemStatus(task.getMetadata().getName(), plan.number())).collectList().map(states -> {
-                int[] count = new int[EqslSendItem.State.values().length]; states.forEach(status -> count[status.state().ordinal()]++);
+            .concatMap(plan -> itemStatus(task, plan.number())).collectList().map(states -> {
                 var state = effectiveState(task); boolean pending = task.getPendingAudit() != null || states.stream().anyMatch(ItemStatus::auditPending);
+                int[] count = new int[EqslSendItem.State.values().length];
+                states.forEach(status -> count[status.state().ordinal()]++);
                 boolean legacy = task.kind() == EqslSendTask.Kind.LEGACY;
                 return new EqslSendModels.TaskView(task.getMetadata().getName(), task.getSpec().callsignId(), task.getMetadata().getVersion(), task.getBusinessRevision(), state,
                     legacy && state != EqslSendTask.State.COMPLETED ? "这是旧流程的记录，请从制卡或发卡菜单办理" :
@@ -278,12 +352,14 @@ public class EqslSendService {
                     task.getRunner(), task.getConfirmedAt(), new EqslSendModels.Counts(states.size(), count[0], count[1], count[2], count[3], count[4], count[5], count[6]),
                     pending, !legacy && !pending && state == EqslSendTask.State.DRAFT && (task.kind() != EqslSendTask.Kind.BUILD || permissions.p03Operate()),
                     !legacy && !pending && state == EqslSendTask.State.PAUSED && !worker.active(task.getMetadata().getName()),
-                    !legacy && !pending && state == EqslSendTask.State.RUNNING, task.kind());
+                    !legacy && !pending && state == EqslSendTask.State.RUNNING,
+                    !pending && count[EqslSendItem.State.WAITING.ordinal()] > 0 && canCancelBuild(task, state), task.kind());
             }));
     }
-    private Mono<ItemStatus> itemStatus(String taskId, int number) {
-        return store.item(taskId, number).map(item -> new ItemStatus(item.getState(), item.getPendingAudit() != null))
-            .defaultIfEmpty(new ItemStatus(EqslSendItem.State.WAITING, false)).flatMap(item -> store.attempt(taskId, number)
+    private Mono<ItemStatus> itemStatus(EqslSendTask task, int number) {
+        String taskId = task.getMetadata().getName();
+        return store.item(taskId, number).map(item -> new ItemStatus(itemState(task, number, item.getState()), item.getPendingAudit() != null))
+            .defaultIfEmpty(new ItemStatus(itemState(task, number, EqslSendItem.State.WAITING), false)).flatMap(item -> store.attempt(taskId, number)
                 .map(attempt -> new ItemStatus(EqslSendItem.State.valueOf(attempt.getState().name()), item.auditPending() || attempt.getPendingAudit() != null))
                 .defaultIfEmpty(item));
     }
@@ -297,8 +373,8 @@ public class EqslSendService {
                 plan.subject(), plan.body(), plan.missingFields(), plan.imageTemplate().name(), plan.mailTemplate().name(),
                 EqslSendItem.State.valueOf(attempt.getState().name()), attempt.getReason(), attempt.getSpec().cardId(), attempt.getMetadata().getName(), image)))
             .switchIfEmpty(Mono.defer(() -> store.item(task.getMetadata().getName(), plan.number()).flatMap(item ->
-                frozenPng(task, plan).flatMap(cards::imageView).map(image -> itemView(plan, item, image))
-                    .defaultIfEmpty(itemView(plan, item, null))).defaultIfEmpty(itemView(plan, null, null))));
+                frozenPng(task, plan).flatMap(cards::imageView).map(image -> itemView(task, plan, item, image))
+                    .defaultIfEmpty(itemView(task, plan, item, null))).defaultIfEmpty(itemView(task, plan, null, null))));
     }
     private Mono<EqslCard.Png> frozenPng(EqslSendTask task, EqslSendTask.Plan plan) {
         return store.attempt(task.getMetadata().getName(), plan.number()).map(attempt -> attempt.getSpec().cardSnapshot().png())
@@ -309,11 +385,21 @@ public class EqslSendService {
                     card.getRetainedSnapshots().stream()).filter(snapshot -> snapshotId.equals(snapshot.snapshotId())).findFirst()).map(EqslCard.Snapshot::png);
             })));
     }
-    private static EqslSendModels.ItemView itemView(EqslSendTask.Plan plan, EqslSendItem item, com.bi1kbu.qsl.card.CardImageService.ImageView image) {
+    private static EqslSendModels.ItemView itemView(EqslSendTask task, EqslSendTask.Plan plan, EqslSendItem item,
+                                                   com.bi1kbu.qsl.card.CardImageService.ImageView image) {
+        var originalState = item == null ? EqslSendItem.State.WAITING : item.getState();
+        var state = itemState(task, plan.number(), originalState);
+        String reason = item == null ? null : item.getReason();
+        if (state != originalState) { reason = task.includesItem(plan.number()) ? CANCELLED_ITEM : NOT_SELECTED; }
         return new EqslSendModels.ItemView(plan.number(), EqslSendModels.QsoSummary.from(plan.qso()), plan.recipientAddress(), plan.subject(), plan.body(),
             plan.missingFields(), plan.imageTemplate().name(), plan.mailTemplate() == null ? null : plan.mailTemplate().name(),
-            item == null ? EqslSendItem.State.WAITING : item.getState(),
-            item == null ? null : item.getReason(), item == null ? null : item.getCardId(), item == null ? null : item.getAttemptId(), image);
+            state, reason,
+            item == null ? null : item.getCardId(), item == null ? null : item.getAttemptId(), image);
+    }
+
+    private static EqslSendItem.State itemState(EqslSendTask task, int number, EqslSendItem.State item) {
+        return item == EqslSendItem.State.WAITING &&
+            (task.getState() == EqslSendTask.State.CANCELLED || !task.includesItem(number)) ? EqslSendItem.State.SKIPPED : item;
     }
     private static void version(EqslSendTask task, EqslSendModels.Version input) {
         if (input == null || input.version() == null || input.version() < 0 || input.businessRevision() == null || input.businessRevision().isBlank()) { throw InputText.invalid("须提供任务版本和业务修订标识"); }

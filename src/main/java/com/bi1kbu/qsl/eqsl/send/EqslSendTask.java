@@ -13,7 +13,7 @@ import run.halo.app.extension.GVK;
 
 @GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "EqslSendTask", plural = "eqslsendtasks", singular = "eqslsendtask")
 public class EqslSendTask extends AbstractExtension {
-    public enum State { DRAFT, RUNNING, PAUSED, COMPLETED }
+    public enum State { DRAFT, RUNNING, PAUSED, COMPLETED, CANCELLED }
     public enum Kind { BUILD, SEND, LEGACY }
     public record Plan(int number, EqslCard.QsoSnapshot qso, EqslTemplate.Snapshot imageTemplate,
                        @JsonInclude(JsonInclude.Include.NON_NULL) EqslMailTemplate.Snapshot mailTemplate,
@@ -37,6 +37,8 @@ public class EqslSendTask extends AbstractExtension {
     private Instant confirmedAt;
     private String session;
     private String reason;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private List<Integer> selectedItemNumbers;
     private AuditEvent pendingAudit;
 
     public Spec getSpec() { return spec; }
@@ -58,6 +60,9 @@ public class EqslSendTask extends AbstractExtension {
     public void setSession(String value) { session = value; }
     public String getReason() { return reason; }
     public void setReason(String value) { reason = value; }
+    public List<Integer> getSelectedItemNumbers() { return selectedItemNumbers; }
+    public void setSelectedItemNumbers(List<Integer> value) { selectedItemNumbers = value == null ? null : List.copyOf(value); }
+    public boolean includesItem(int number) { return selectedItemNumbers == null || selectedItemNumbers.contains(number); }
     public AuditEvent getPendingAudit() { return pendingAudit; }
     public void setPendingAudit(AuditEvent value) { pendingAudit = value; }
 

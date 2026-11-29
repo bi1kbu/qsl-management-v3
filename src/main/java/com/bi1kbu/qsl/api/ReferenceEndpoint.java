@@ -8,6 +8,7 @@ import com.bi1kbu.qsl.reference.ReferenceService;
 import com.bi1kbu.qsl.reference.SharedProfile;
 import com.bi1kbu.qsl.reference.SharedProfileService;
 import com.bi1kbu.qsl.security.AccessControl;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -49,7 +50,8 @@ public class ReferenceEndpoint implements CustomEndpoint {
         return RouterFunctions.route()
             .GET("/shared-profiles", request -> access.currentActor()
                 .flatMap(actor -> profiles.list(actor, query(request), deleted(request),
-                    number(request, "page", 1), number(request, "size", 20)))
+                    number(request, "page", 1), number(request, "size", 20),
+                    enumeration(request, "order", Sort.Direction.class, Sort.Direction.ASC)))
                 .flatMap(value -> json(HttpStatus.OK, value)))
             .POST("/shared-profiles", request -> access.currentActor()
                 .flatMap(actor -> body(request, ReferenceModels.ProfileInput.class)
@@ -62,7 +64,12 @@ public class ReferenceEndpoint implements CustomEndpoint {
                 .flatMap(value -> json(HttpStatus.OK, value)))
             .GET("/shared-profiles/contact-follow-ups", request -> access.currentActor()
                 .flatMap(actor -> followUps.list(actor, query(request),
+                    enumeration(request, "status", ReferenceModels.ContactFollowUpStatus.class, null),
                     number(request, "page", 1), number(request, "size", 20)))
+                .flatMap(value -> json(HttpStatus.OK, value)))
+            .POST("/shared-profile-basic-contacts", request -> access.currentActor()
+                .flatMap(actor -> body(request, ReferenceModels.BasicContactInput.class)
+                    .flatMap(input -> followUps.basicContact(actor, input.subject())))
                 .flatMap(value -> json(HttpStatus.OK, value)))
             .GET("/shared-profiles/{id}", request -> access.currentActor()
                 .flatMap(actor -> profiles.get(actor, id(request)))

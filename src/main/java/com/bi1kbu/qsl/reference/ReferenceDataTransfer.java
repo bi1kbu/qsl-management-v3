@@ -118,7 +118,7 @@ public class ReferenceDataTransfer {
     private Mono<ProfileEntry> exportProfile(SharedProfile.Spec spec) {
         var candidates = Flux.fromIterable(spec.candidates()).filter(candidate -> !candidate.deleted())
             .concatMap(candidate -> {
-                if (candidate.modelId() == null) {
+                if (candidate.modelId() == null || candidate.field() == SharedProfile.Field.FEEDLINE) {
                     return Mono.just(new CandidateEntry(candidate.field(), candidate.value(), null, candidate.source()));
                 }
                 return exportModelName(candidate.modelId())
@@ -216,7 +216,9 @@ public class ReferenceDataTransfer {
             var category = SharedProfileService.category(entry.field());
             Mono<java.util.Optional<String>> modelId;
             if (category == null) {
-                if (entry.model() != null) { throw InputText.invalid("只有设备、天线和馈线可以关联型号"); }
+                if (entry.model() != null && entry.field() != SharedProfile.Field.FEEDLINE) {
+                    throw InputText.invalid("只有设备和天线可以关联型号");
+                }
                 modelId = Mono.just(java.util.Optional.empty());
             } else {
                 String name = entry.model() == null ? value : InputText.required(entry.model(), "正式型号", 500);

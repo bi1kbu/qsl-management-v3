@@ -106,6 +106,7 @@ const task: EqslTask = {
   canConfirm: true,
   canContinue: false,
   canPause: false,
+  canCancel: false,
 }
 
 interface SendPage {
@@ -396,11 +397,95 @@ it('发卡全选本页只选择可发卡片，翻页和筛选后可在同一任�
 
 interface TaskPage {
   load(): Promise<void>
-  act(action: 'confirm' | 'continue'): Promise<void>
+  act(action: 'confirm' | 'continue' | 'cancel'): Promise<void>
+  requestCancel(): void
+  checkBuildItem(number: number, checked: boolean): void
+  checkAllBuildItems(checked: boolean): void
   reviewed: vue.Ref<boolean>
   needsReload: vue.Ref<boolean>
   task: ReturnType<typeof useScopedRequest<EqslTask>>
 }
+
+it('制卡确认只提交勾选项，变更勾选后须重新核对', async () => {
+  const draft = { ...task, kind: 'BUILD' as const, canCancel: true }
+  const api = {
+    task: vi.fn().mockResolvedValue(draft),
+    items: vi.fn().mockResolvedValue({
+      items: [1, 2, 3].map((number) => ({ number, state: 'WAITING' })),
+      page: 1,
+      size: 100,
+      total: 3,
+    }),
+    taskAction: vi.fn().mockResolvedValue({ ...draft, state: 'RUNNING', canConfirm: false }),
+  }
+  const { page } = setup<TaskPage>('views/EqslTask', api)
+  await page.load()
+  page.reviewed.value = true
+  await page.act('confirm')
+  expect(api.taskAction).not.toHaveBeenCalled()
+  page.checkAllBuildItems(true)
+  page.reviewed.value = true
+  page.checkBuildItem(2, false)
+  expect(page.reviewed.value).toBe(false)
+  page.reviewed.value = true
+  await page.act('confirm')
+  expect(api.taskAction).toHaveBeenCalledWith('radio-a', 'task-a', 'confirm', {
+    version: 1,
+    businessRevision: 'rev-a',
+    selectedItemNumbers: [1, 3],
+  })
+})
+
+it('取消制卡任务前提示保留已生成卡片，并按当前任务版本提交一次', async () => {
+  const draft = { ...task, kind: 'BUILD' as const, canCancel: true }
+  const warning = vi.fn()
+  const api = {
+    task: vi.fn().mockResolvedValue(draft),
+    items: vi.fn().mockResolvedValue({ items: [], page: 1, size: 100, total: 0 }),
+    taskAction: vi.fn().mockResolvedValue({ ...draft, state: 'CANCELLED', canCancel: false }),
+  }
+  const { page } = setup<TaskPage>('views/EqslTask', api, {
+    '@halo-dev/components': { Dialog: { warning } },
+  })
+  await page.load()
+  page.requestCancel()
+  expect(api.taskAction).not.toHaveBeenCalled()
+  expect(warning).toHaveBeenCalledWith(expect.objectContaining({ confirmType: 'danger' }))
+  const confirmation = warning.mock.calls[0]?.[0]
+  confirmation.onConfirm()
+  await settle()
+  expect(api.taskAction).toHaveBeenCalledWith('radio-a', 'task-a', 'cancel', {
+    version: 1,
+    businessRevision: 'rev-a',
+  })
+  expect(page.task.data.value?.state).toBe('CANCELLED')
+  await page.act('cancel')
+  expect(api.taskAction).toHaveBeenCalledTimes(1)
+})
+
+it('暂停后等待最后一项结束才显示取消资格', async () => {
+  const paused = {
+    ...task,
+    kind: 'BUILD' as const,
+    state: 'PAUSED' as const,
+    canConfirm: false,
+    canContinue: false,
+    canCancel: false,
+  }
+  const api = {
+    task: vi
+      .fn()
+      .mockResolvedValueOnce(paused)
+      .mockResolvedValue({ ...paused, canContinue: true, canCancel: true }),
+    items: vi.fn().mockResolvedValue({ items: [], page: 1, size: 100, total: 0 }),
+  }
+  const { page } = setup<TaskPage>('views/EqslTask', api)
+  await page.load()
+  expect(page.task.data.value?.canCancel).toBe(false)
+  vi.advanceTimersByTime(3000)
+  await settle()
+  expect(page.task.data.value?.canCancel).toBe(true)
+})
 it('确认请求响应未知后只能先回读状态，不自动重复确认', async () => {
   const api = {
     task: vi.fn().mockResolvedValue(task),

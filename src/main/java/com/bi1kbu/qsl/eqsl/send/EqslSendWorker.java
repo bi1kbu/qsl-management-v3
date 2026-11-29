@@ -120,7 +120,8 @@ public class EqslSendWorker {
             return client.get(EqslSendTask.class, id).flatMap(task -> {
                 if (task.getState() != EqslSendTask.State.RUNNING || !session.equals(task.getSession())) { return Mono.just(false); }
                 return operations.run(() -> store.flush(task)).flatMap(saved -> runner(saved).flatMap(actor ->
-                    Flux.fromIterable(saved.getSpec().plan()).concatMap(plan -> store.item(id, plan.number())
+                    Flux.fromIterable(saved.getSpec().plan()).filter(plan -> saved.includesItem(plan.number()))
+                        .concatMap(plan -> store.item(id, plan.number())
                             .map(item -> new Next(plan, item.terminal() || (saved.kind() == EqslSendTask.Kind.BUILD
                                 && item.getState() == EqslSendItem.State.GENERATED && item.getPendingAudit() == null)))
                             .defaultIfEmpty(new Next(plan, false)))

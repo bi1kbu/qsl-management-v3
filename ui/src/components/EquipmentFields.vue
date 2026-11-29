@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { equipmentLabels, type EquipmentCategory } from '../reference-api'
+import { equipmentCategoryOptions, equipmentLabels, type EquipmentCategory } from '../reference-api'
 import EquipmentBrandPicker from './EquipmentBrandPicker.vue'
 export interface EquipmentForm {
   category: EquipmentCategory
@@ -20,14 +20,35 @@ const form = defineModel<EquipmentForm>({ required: true })
         v-model="form.category"
         type="select"
         label="类别"
-        :options="equipmentLabels"
+        :options="
+          categoryLocked
+            ? [{ value: form.category, label: equipmentLabels[form.category] }]
+            : equipmentCategoryOptions
+        "
         :disabled="categoryLocked"
         :delay="0"
-      /><EquipmentBrandPicker v-model="form.brand" :disabled="disabled" />
+      />
+      <div class="qsl-space-y-2">
+        <EquipmentBrandPicker v-model="form.brand" :disabled="disabled" />
+        <p v-if="form.category === 'ANTENNA'" class="qsl-text-xs qsl-text-gray-500">
+          自制天线和偶极、八木等通用类型可选择「无品牌」。
+        </p>
+      </div>
     </div>
     <div class="qsl-grid qsl-gap-4 sm:qsl-grid-cols-2">
-      <FormKit v-model="form.model" type="text" label="英文型号 *" required :delay="0" />
-      <FormKit v-model="form.chineseName" type="text" label="中文型号（选填）" :delay="0" />
+      <FormKit
+        v-model="form.model"
+        type="text"
+        :label="form.category === 'ANTENNA' ? '英文型号 / 类型 *' : '英文型号 *'"
+        required
+        :delay="0"
+      />
+      <FormKit
+        v-model="form.chineseName"
+        type="text"
+        :label="form.category === 'ANTENNA' ? '中文型号 / 类型（选填）' : '中文型号（选填）'"
+        :delay="0"
+      />
     </div>
     <FormKit
       v-model="form.aliases"

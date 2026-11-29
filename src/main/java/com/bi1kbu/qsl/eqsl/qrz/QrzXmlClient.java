@@ -1,6 +1,7 @@
 package com.bi1kbu.qsl.eqsl.qrz;
 
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.reactive.function.client.ExchangeFunction;
@@ -30,14 +31,18 @@ public class QrzXmlClient {
             form.add("s", key); form.add("callsign", callsign);
             return http.xml(form).flatMap(xml -> {
                 var session = QrzXmlEmailParser.session(xml);
-                if ("session timeout".equalsIgnoreCase(QrzXmlEmailParser.text(
-                    QrzXmlEmailParser.single(session, "Error", false)).strip()) && !retried) {
+                String error = QrzXmlEmailParser.text(QrzXmlEmailParser.single(session, "Error", false)).strip();
+                if ("session timeout".equalsIgnoreCase(error) && !retried) {
                     keys.remove(credential.reference, active);
                     return lookupOnce(callsign, credential, true);
                 }
+                String keyInResponse = QrzXmlEmailParser.text(QrzXmlEmailParser.single(session, "Key", false)).strip();
+                if (!keyInResponse.isBlank() && (("Not found: " + callsign).equalsIgnoreCase(error)
+                    || "callsign not found".equalsIgnoreCase(error))) {
+                    return Mono.error(QrzHttp.failure(HttpStatus.NOT_FOUND, "QRZ 未找到呼号 " + callsign + "，请核对呼号。"));
+                }
                 QrzXmlEmailParser.checkSession(session);
-                String refreshed = QrzXmlEmailParser.text(QrzXmlEmailParser.single(session, "Key", true)).strip();
-                keys.replace(credential.reference, active, Mono.just(refreshed));
+                keys.replace(credential.reference, active, Mono.just(keyInResponse));
                 return Mono.just(parser.parse(callsign, xml));
             });
             });

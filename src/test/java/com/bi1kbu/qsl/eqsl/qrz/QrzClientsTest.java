@@ -82,6 +82,17 @@ class QrzClientsTest {
     }
 
     @Test
+    void authenticatedXmlMissingCallsignCanBeSkippedByABatch() {
+        var count = new AtomicInteger();
+        var client = new QrzXmlClient(request -> Mono.just(xml(count.getAndIncrement() == 0
+            ? session("key") : session("key").replace("</Session>", "<Error>Not found: aa1aa</Error></Session>"))));
+        assertThatThrownBy(() -> client.lookup("AA1AA", XML).block())
+            .isInstanceOfSatisfying(ResponseStatusException.class, error ->
+                assertThat(error.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+        assertThat(count.get()).isEqualTo(2);
+    }
+
+    @Test
     void mismatchedCallsignAndUnsafeXmlAreRejectedWithoutExposingInput() {
         var count = new AtomicInteger();
         var client = new QrzXmlClient(request -> Mono.just(xml(count.getAndIncrement() == 0

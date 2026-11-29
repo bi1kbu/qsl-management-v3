@@ -19,15 +19,16 @@ const props = defineProps<{
   referenceEnabled: boolean
   activityCandidates?: ActivityCandidates
 }>()
-const references = new Map<string, { field: ReferenceField; modelsOnly?: boolean }>([
+const references = new Map<
+  string,
+  { field: Exclude<ReferenceField, 'FEEDLINE'>; modelsOnly?: boolean }
+>([
   ['QTH', { field: 'QTH' }],
   ['GRIDSQUARE', { field: 'GRID' }],
   ['MY_RIG', { field: 'RIG', modelsOnly: true }],
   ['RIG', { field: 'RIG' }],
   ['MY_ANTENNA', { field: 'ANTENNA', modelsOnly: true }],
   ['ANTENNA', { field: 'ANTENNA' }],
-  ['MY_FEEDLINE', { field: 'FEEDLINE', modelsOnly: true }],
-  ['FEEDLINE', { field: 'FEEDLINE' }],
 ])
 const activityKeys = new Map<string, keyof ActivityCandidates>([
   ['MY_CITY', 'cities'],
@@ -41,15 +42,17 @@ function reference(field: ContestPresetField) {
   return props.referenceEnabled && field.type === 'TEXT' ? references.get(field.adifKey) : undefined
 }
 
-function candidateOptions(field: ContestPresetField) {
+function activityValues(field: ContestPresetField) {
   const key = activityKeys.get(field.adifKey)
   if (!key || !props.activityCandidates || !['TEXT', 'NUMBER', 'INTEGER'].includes(field.type))
     return undefined
-  const available = props.activityCandidates[key]
-  if (!available.length) return undefined
+  return props.activityCandidates[key]
+}
+
+function candidateOptions(values: string[]) {
   return [
     { label: '选择活动候选…', value: '' },
-    ...available.map((value) => ({ label: value, value })),
+    ...values.map((value) => ({ label: value, value })),
   ]
 }
 
@@ -65,7 +68,7 @@ const rows = computed(() =>
     fields: fields.map((field) => ({
       field,
       reference: reference(field),
-      candidates: candidateOptions(field),
+      candidates: activityValues(field),
     })),
   })),
 )
@@ -106,6 +109,7 @@ function change(key: string, value: unknown) {
             :subject="subject"
             :disabled="disabled"
             :enabled="referenceEnabled"
+            :activity-options="candidates"
             @update:model-value="change(field.adifKey, $event)"
           />
           <FormKit
@@ -123,11 +127,11 @@ function change(key: string, value: unknown) {
             @update:model-value="change(field.adifKey, $event)"
           />
           <FormKit
-            v-if="candidates"
+            v-if="!reference && candidates?.length"
             :model-value="''"
             type="select"
             :label="`活动${field.name}候选`"
-            :options="candidates"
+            :options="candidateOptions(candidates)"
             :disabled="disabled"
             :delay="0"
             @update:model-value="$event && change(field.adifKey, $event)"

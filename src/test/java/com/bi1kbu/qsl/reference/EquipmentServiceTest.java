@@ -1,6 +1,7 @@
 package com.bi1kbu.qsl.reference;
 
 import static com.bi1kbu.qsl.reference.EquipmentModel.Category.ANTENNA;
+import static com.bi1kbu.qsl.reference.EquipmentModel.Category.FEEDLINE;
 import static com.bi1kbu.qsl.reference.EquipmentModel.Category.RIG;
 import static com.bi1kbu.qsl.reference.EquipmentModel.Review.APPROVED;
 import static com.bi1kbu.qsl.reference.EquipmentModel.Review.IGNORED;
@@ -105,6 +106,41 @@ class EquipmentServiceTest {
     }
 
     @Test
+    void catalogExportAndEntryOptionsKeepTheSameIndexedModelsAndBrands() {
+        var antenna = service.create(alice, input(ANTENNA, null, "Yagi", List.of("Beam"))).block();
+        var radio = service.create(alice, new ModelInput(UUID.randomUUID().toString(), null, RIG, "Icom",
+            "IC-705", List.of("Icom 705"), "10", "验证来源", "便携型")).block();
+        int limit = EquipmentCatalogFile.MAX_ENTRIES + 1;
+        Sort order = Sort.by("metadata.name");
+        when(client.listTopNames(eq(EquipmentBrand.class), any(ListOptions.class), eq(order), eq(limit)))
+            .thenReturn(Flux.just(EquipmentBrand.id("Icom")));
+        when(client.listTopNames(eq(EquipmentModel.class), any(ListOptions.class), eq(order), eq(limit)))
+            .thenReturn(Flux.just(radio.id(), antenna.id()));
+
+        var exported = EquipmentCatalogFile.read(service.exportCatalog(admin).block());
+        assertThat(exported.brands()).containsExactly(new EquipmentCatalogFile.Brand("Icom", "艾可慕"));
+        assertThat(exported.models()).containsExactly(
+            new EquipmentCatalogFile.Model(RIG, "Icom", "IC-705", "便携型", List.of("Icom 705"), "10", "验证来源"),
+            new EquipmentCatalogFile.Model(ANTENNA, null, "Yagi", null, List.of("Beam"), null, null));
+        var options = service.entryOptions(alice).block();
+        assertThat(options.brands()).isEqualTo(exported.brands());
+        assertThat(options.models()).containsExactly(
+            new EquipmentService.EntryModel(RIG, "Icom", "IC-705", "便携型", List.of("Icom 705")),
+            new EquipmentService.EntryModel(ANTENNA, null, "Yagi", null, List.of("Beam")));
+    }
+
+    @Test
+    void aMissingIndexedModelDoesNotReturnAPartialCatalog() {
+        when(client.listTopNames(eq(EquipmentBrand.class), any(ListOptions.class), any(Sort.class),
+            eq(EquipmentCatalogFile.MAX_ENTRIES + 1))).thenReturn(Flux.empty());
+        when(client.listTopNames(eq(EquipmentModel.class), any(ListOptions.class), any(Sort.class),
+            eq(EquipmentCatalogFile.MAX_ENTRIES + 1))).thenReturn(Flux.just("unavailable-model"));
+
+        assertStatus(503, () -> service.exportCatalog(admin).block());
+        assertStatus(503, () -> service.entryOptions(alice).block());
+    }
+
+    @Test
     void catalogImportKeepsExistingModelsAndDoesNotReviveDeletedModelsOnReplay() {
         var yaesu = new EquipmentBrand();
         yaesu.setMetadata(com.bi1kbu.qsl.api.RequestIdentity.metadata(EquipmentBrand.id("YAESU")));
@@ -129,6 +165,23 @@ class EquipmentServiceTest {
         var replay = service.importCatalog(admin, file).block();
         assertThat(replay).isEqualTo(new EquipmentCatalogFile.ImportResult(0, 1, 0, 2));
         assertThat(service.find(RIG, "YAESU FT-450D").block().getSpec().deleted()).isTrue();
+    }
+
+    @Test
+    void catalogImportsUnbrandedAntennasAndSkipsLegacyFeedlineRows() {
+        byte[] file = EquipmentCatalogFile.write(List.of(), List.of(
+            new EquipmentCatalogFile.Model(FEEDLINE, null, "RG-58", null, List.of(), null, null),
+            new EquipmentCatalogFile.Model(ANTENNA, null, "Inverted V Dipole", "倒 V 偶极天线",
+                List.of("倒 V"), null, null)));
+
+        var result = service.importCatalog(admin, file).block();
+
+        assertThat(result).isEqualTo(new EquipmentCatalogFile.ImportResult(0, 0, 1, 1));
+        var antenna = service.find(ANTENNA, "倒 V").block().getSpec();
+        assertThat(antenna.brand()).isNull();
+        assertThat(antenna.name()).isEqualTo("Inverted V Dipole");
+        assertStatus(400, () -> service.create(alice, input(FEEDLINE, null, "RG-213", List.of())).block());
+        assertThat(records).hasSize(1);
     }
 
     @Test

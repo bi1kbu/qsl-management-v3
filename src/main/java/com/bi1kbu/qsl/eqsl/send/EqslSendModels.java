@@ -15,6 +15,8 @@ public final class EqslSendModels {
                                 String recipientAddress, Boolean confirmDuplicateRisk) { }
     public record Send(String requestId, String mailTemplateId, List<CardSelection> items) { }
     public record Version(@JsonDeserialize(using = IntegerInput.class) Long version, String businessRevision) { }
+    public record Confirm(@JsonDeserialize(using = IntegerInput.class) Long version, String businessRevision,
+                          @JsonDeserialize(contentUsing = IntegerInput.class) List<Long> selectedItemNumbers) { }
     public record Resend(String requestId, @JsonDeserialize(using = IntegerInput.class) Long version, String businessRevision,
                          String mailTemplateId, String recipientAddress, Boolean confirmDuplicateRisk) { }
     @JsonInclude(JsonInclude.Include.ALWAYS)
@@ -29,7 +31,7 @@ public final class EqslSendModels {
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record TaskView(String taskId, String callsignId, Long version, String businessRevision, EqslSendTask.State state,
                            String reason, String createdBy, Instant createdAt, String runner, Instant confirmedAt, Counts counts,
-                           boolean auditPending, boolean canConfirm, boolean canContinue, boolean canPause,
+                           boolean auditPending, boolean canConfirm, boolean canContinue, boolean canPause, boolean canCancel,
                            EqslSendTask.Kind kind) { }
     public record Tasks(List<TaskView> items, int page, int size, long total) { }
     @JsonInclude(JsonInclude.Include.ALWAYS)

@@ -40,7 +40,7 @@ public class QrzSettingsEndpoint implements CustomEndpoint {
                 .flatMap(QrzSettingsEndpoint::json))
             .filter((request, next) -> Mono.defer(() -> next.handle(request)).onErrorResume(ResponseStatusException.class,
                 error -> ServerResponse.status(error.getStatusCode()).contentType(MediaType.APPLICATION_JSON)
-                    .header("Cache-Control", "no-store").bodyValue(error instanceof QrzHttp.WebSessionExpired
+                    .header("Cache-Control", "no-store").bodyValue(QrzSettingsService.webSessionExpired(error)
                         ? new WebSessionError(error.getStatusCode().value(), error.getReason(), "QRZ_WEB_SESSION_EXPIRED")
                         : new ApiModels.Error(error.getStatusCode().value(), error.getReason()))))
             .build();

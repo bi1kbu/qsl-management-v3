@@ -7,6 +7,7 @@ import com.bi1kbu.qsl.eqsl.EqslOperations;
 import com.bi1kbu.qsl.eqsl.mail.EqslSmtpSender;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -110,8 +111,13 @@ public class EqslSendStore {
     public static String snapshotId(String taskId, int number) { return "eqsl-snapshot-" + stable(taskId + ":" + number); }
     private static UUID stable(String text) { return UUID.nameUUIDFromBytes(text.getBytes(StandardCharsets.UTF_8)); }
     public static AuditEvent taskEvent(EqslSendTask task, String actor, String action, String suffix, String before) {
+        var changes = new ArrayList<AuditEvent.Change>();
+        changes.add(new AuditEvent.Change("state", before, task.getState().name()));
+        if ("CONFIRM".equals(action) && task.getSelectedItemNumbers() != null) {
+            changes.add(new AuditEvent.Change("selectedItemNumbers", null, task.getSelectedItemNumbers().toString()));
+        }
         return new AuditEvent(task.getMetadata().getName() + ":" + suffix, Instant.now(), actor, task.getSpec().callsignId(),
-            "EqslSendTask", task.getMetadata().getName(), action, List.of(new AuditEvent.Change("state", before, task.getState().name())));
+            "EqslSendTask", task.getMetadata().getName(), action, changes);
     }
     public static AuditEvent attemptEvent(EqslSendAttempt attempt, String action, String suffix, String before, String after) {
         return new AuditEvent(attempt.getMetadata().getName() + ":" + suffix, Instant.now(), attempt.getSpec().actor(), attempt.getSpec().callsignId(),

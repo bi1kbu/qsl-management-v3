@@ -30,6 +30,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import run.halo.app.extension.Extension;
 import run.halo.app.extension.ListOptions;
 import run.halo.app.extension.PageRequestImpl;
 import run.halo.app.extension.ReactiveExtensionClient;
@@ -37,6 +38,7 @@ import run.halo.app.extension.ReactiveExtensionClient;
 @Component
 public class EquipmentService {
     private static final String CATALOG_IMPORT = "CATALOG_IMPORT";
+    private static final Set<String> CATALOG_CATEGORIES = Set.of(Category.RIG.name(), Category.ANTENNA.name());
     private final ReactiveExtensionClient client;
     private final ReferenceOperations operations;
     private final ReferenceAudit audit;
@@ -59,7 +61,7 @@ public class EquipmentService {
                                          boolean deleted, int page, int size, String brand) {
         return operations.run(() -> allowed(actor).then(Mono.defer(() -> {
             checkPage(page, size);
-            var options = options(query, Review.APPROVED).andQuery(equal("deleted", Boolean.toString(deleted)));
+            var options = catalogOptions(query, Review.APPROVED).andQuery(equal("deleted", Boolean.toString(deleted)));
             if (category != null) { options.andQuery(equal("category", category.name())); }
             if (brand != null) { options.andQuery(equal("brand", brandKey(InputText.optional(brand, "品牌", 200)))); }
             return client.listBy(EquipmentModel.class, options.build(), pageRequest(page, size))
@@ -127,12 +129,11 @@ public class EquipmentService {
 
     private Mono<CatalogData> catalogData() {
         return Mono.defer(() -> {
-            var order = Sort.by("metadata.name");
-            var brands = client.listAll(EquipmentBrand.class, ListOptions.builder().build(), order)
-                .take(EquipmentCatalogFile.MAX_ENTRIES + 1L).map(EquipmentBrand::getSpec).collectList();
-            var models = client.listAll(EquipmentModel.class,
-                    options(null, Review.APPROVED).andQuery(equal("deleted", "false")).build(), order)
-                .take(EquipmentCatalogFile.MAX_ENTRIES + 1L).map(value -> {
+            var brands = catalogEntries(EquipmentBrand.class, ListOptions.builder().build())
+                .map(EquipmentBrand::getSpec).collectList();
+            var models = catalogEntries(EquipmentModel.class,
+                    catalogOptions(null, Review.APPROVED).andQuery(equal("deleted", "false")).build())
+                .map(value -> {
                     var spec = value.getSpec();
                     return new EquipmentCatalogFile.Model(spec.category(), spec.brand(), spec.model(), spec.chineseName(),
                         spec.aliases(), spec.ratedPower(), spec.source());
@@ -154,9 +155,18 @@ public class EquipmentService {
         });
     }
 
+    private <T extends Extension> Flux<T> catalogEntries(Class<T> type, ListOptions options) {
+        // Bulk object reads turn every indexed name into one SQL IN clause. Read by key to avoid that H2 scan.
+        return client.listTopNames(type, options, Sort.by("metadata.name"), EquipmentCatalogFile.MAX_ENTRIES + 1)
+            .flatMapSequential(name -> client.fetch(type, name)
+                .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "设备目录中的资料暂时无法读取，请重试"))), 8);
+    }
+
     public Mono<EquipmentCatalogFile.ImportResult> importCatalog(Actor actor, byte[] bytes) {
         return access.requireSuperuser(actor).flatMap(current -> {
-            var plan = prepareCatalog(EquipmentCatalogFile.read(bytes));
+            var file = EquipmentCatalogFile.read(bytes);
+            var plan = prepareCatalog(file);
             return Flux.fromIterable(plan.brands()).concatMap(spec ->
                     operations.run(() -> importBrand(current.username(), spec)), 1)
                 .collectMap(result -> brandKey(result.name()))
@@ -166,7 +176,7 @@ public class EquipmentService {
                 }), 1).reduce(0, Integer::sum).map(modelsAdded -> {
                     int brandsAdded = (int) brands.values().stream().filter(ImportedBrand::added).count();
                     return new EquipmentCatalogFile.ImportResult(brandsAdded, brands.size() - brandsAdded,
-                        modelsAdded, plan.models().size() - modelsAdded);
+                        modelsAdded, file.models().size() - modelsAdded);
                 }));
         });
     }
@@ -182,9 +192,11 @@ public class EquipmentService {
             }
         }
         var models = new ArrayList<Data>();
-        for (var model : file.models()) {
+        for (int index = 0; index < file.models().size(); index++) {
+            var model = file.models().get(index);
             try {
                 if (model == null) { throw InputText.invalid("型号条目为空"); }
+                if (model.category() == Category.FEEDLINE) { continue; }
                 String name = InputText.optional(model.brand(), "品牌", 200);
                 var brand = declared.get(brandKey(name));
                 if (name != null && brand == null) { throw InputText.invalid("品牌未在文件中声明"); }
@@ -192,7 +204,7 @@ public class EquipmentService {
                     model.model(), model.aliases(), model.ratedPower(), model.source(), model.chineseName()),
                     model.category()));
             } catch (ResponseStatusException error) {
-                throw InputText.invalid("第 " + (models.size() + 1) + " 项型号：" + error.getReason());
+                throw InputText.invalid("第 " + (index + 1) + " 项型号：" + error.getReason());
             }
         }
         return new CatalogPlan(List.copyOf(declared.values()), models);
@@ -270,7 +282,7 @@ public class EquipmentService {
         return operations.run(() -> allowed(actor).then(Mono.defer(() -> {
             checkPage(page, size);
             return client.listBy(EquipmentModel.class,
-                    options(query, status).andQuery(equal("proposal", "true")).build(), pageRequest(page, size))
+                    catalogOptions(query, status).andQuery(equal("proposal", "true")).build(), pageRequest(page, size))
                 .map(result -> new Page<>(result.getItems().stream().map(ProposalView::from).toList(),
                     page, size, result.getTotal()));
         })));
@@ -305,8 +317,9 @@ public class EquipmentService {
 
     public Mono<EquipmentView> edit(Actor actor, String id, ModelInput input) {
         return operations.run(() -> allowed(actor).flatMap(current -> approved(id).flatMap(value -> {
-            ReferenceAudit.editable(input.version(), value.getMetadata().getVersion(), value.getPendingAudit());
             var before = value.getSpec();
+            requireCatalogCategory(before.category());
+            ReferenceAudit.editable(input.version(), value.getMetadata().getVersion(), value.getPendingAudit());
             var data = data(input, input.category());
             if (before.category() != data.category()) { throw InputText.invalid("型号类别固定，请另建正确类别条目"); }
             Instant now = Instant.now();
@@ -319,8 +332,9 @@ public class EquipmentService {
 
     public Mono<EquipmentView> state(Actor actor, String id, ReferenceModels.State input) {
         return operations.run(() -> allowed(actor).flatMap(current -> approved(id).flatMap(value -> {
-            ReferenceAudit.editable(input.version(), value.getMetadata().getVersion(), value.getPendingAudit());
             var s = value.getSpec();
+            requireCatalogCategory(s.category());
+            ReferenceAudit.editable(input.version(), value.getMetadata().getVersion(), value.getPendingAudit());
             if (s.deleted() == input.deleted()) { return Mono.just(value); }
             Instant now = Instant.now();
             value.setSpec(new EquipmentModel.Spec(s.category(), s.brand(), s.model(), s.aliases(),
@@ -333,8 +347,9 @@ public class EquipmentService {
 
     public Mono<EquipmentView> adopt(Actor actor, String id, ModelInput input) {
         return operations.run(() -> allowed(actor).flatMap(current -> proposal(id).flatMap(value -> {
-            ReferenceAudit.editable(input.version(), value.getMetadata().getVersion(), value.getPendingAudit());
             var s = value.getSpec();
+            requireCatalogCategory(s.category());
+            ReferenceAudit.editable(input.version(), value.getMetadata().getVersion(), value.getPendingAudit());
             if (s.review() != Review.PENDING) { throw conflict("仅待整理候选可以采纳"); }
             if (input.category() != s.category()) { throw InputText.invalid("型号类别固定，请保留候选类别"); }
             var data = data(input, s.category());
@@ -355,8 +370,9 @@ public class EquipmentService {
 
     public Mono<ProposalView> link(Actor actor, String id, ReferenceModels.Link input) {
         return operations.run(() -> allowed(actor).flatMap(current -> proposal(id).flatMap(value -> {
-            ReferenceAudit.editable(input.version(), value.getMetadata().getVersion(), value.getPendingAudit());
             var s = value.getSpec();
+            requireCatalogCategory(s.category());
+            ReferenceAudit.editable(input.version(), value.getMetadata().getVersion(), value.getPendingAudit());
             if (s.review() != Review.PENDING) { throw conflict("仅待整理候选可以归入正式型号"); }
             return approved(InputText.required(input.modelId(), "正式型号", 100)).flatMap(target -> {
                 if (target.getSpec().deleted() || target.getSpec().category() != s.category()) {
@@ -376,8 +392,9 @@ public class EquipmentService {
 
     public Mono<ProposalView> proposalState(Actor actor, String id, ReferenceModels.ProposalState input) {
         return operations.run(() -> allowed(actor).flatMap(current -> proposal(id).flatMap(value -> {
-            ReferenceAudit.editable(input.version(), value.getMetadata().getVersion(), value.getPendingAudit());
             var s = value.getSpec();
+            requireCatalogCategory(s.category());
+            ReferenceAudit.editable(input.version(), value.getMetadata().getVersion(), value.getPendingAudit());
             if (s.review() != Review.PENDING && s.review() != Review.IGNORED) {
                 throw conflict("已采纳或归入的候选不能再忽略或恢复待整理");
             }
@@ -481,6 +498,10 @@ public class EquipmentService {
         return keys;
     }
 
+    private static ListOptions.ListOptionsBuilder catalogOptions(String query, Review review) {
+        return options(query, review).andQuery(in("category", CATALOG_CATEGORIES));
+    }
+
     private static ListOptions.ListOptionsBuilder options(String query, Review review) {
         var options = ListOptions.builder().andQuery(equal("review", review.name()));
         String text = InputText.optional(query, "查询内容", 500);
@@ -498,7 +519,7 @@ public class EquipmentService {
     }
 
     private static Data data(ModelInput input, Category category) {
-        if (category == null) { throw InputText.invalid("须选择设备、天线或馈线类别"); }
+        requireCatalogCategory(category);
         var aliases = input.aliases() == null ? List.<String>of() : input.aliases();
         if (aliases.size() > 50) { throw InputText.invalid("别名最多50项"); }
         var uniqueAliases = new LinkedHashMap<String, String>();
@@ -512,6 +533,11 @@ public class EquipmentService {
             List.copyOf(uniqueAliases.values()),
             ReferenceText.power(input.ratedPower()), InputText.optional(input.source(), "来源说明", 1000),
             InputText.optional(input.chineseName(), "中文名称", 500));
+    }
+
+    private static void requireCatalogCategory(Category category) {
+        if (category == null) { throw InputText.invalid("须选择设备或天线类别"); }
+        if (!CATALOG_CATEGORIES.contains(category.name())) { throw InputText.invalid("馈线已停止入库"); }
     }
 
     private record Data(Category category, String brand, String model, List<String> aliases,

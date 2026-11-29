@@ -2,7 +2,6 @@ package com.bi1kbu.qsl.reference;
 
 import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.qso.CallsignSubject;
-import com.bi1kbu.qsl.reference.EquipmentModel.Category;
 import com.bi1kbu.qsl.reference.ReferenceModels.Completion;
 import com.bi1kbu.qsl.reference.ReferenceModels.EquipmentInput;
 import com.bi1kbu.qsl.reference.ReferenceModels.Suggestion;
@@ -52,6 +51,8 @@ public class ReferenceService {
                     return Mono.just(new ReferenceContribution.Equipment(old.category(), input.value(),
                         old.modelId(), old.counterpart(), old.deletedMatch()));
                 }
+                // An unchanged historical link can be retained, but feedlines no longer get classified.
+                if (input.category() == EquipmentModel.Category.FEEDLINE) { return Mono.empty(); }
                 return equipment.find(input.category(), input.value())
                     .map(model -> new ReferenceContribution.Equipment(input.category(), input.value(),
                         model.getMetadata().getName(), input.counterpart(), model.getSpec().deleted()))
@@ -65,7 +66,9 @@ public class ReferenceService {
             var warnings = new ArrayList<String>();
             var candidates = new LinkedHashMap<SharedProfile.Field, KnownValue>();
             contribution.values().forEach((field, value) -> candidates.put(field, new KnownValue(value, null)));
-            return Flux.fromIterable(contribution.equipment()).concatMap(item -> {
+            var catalogItems = Flux.fromIterable(contribution.equipment())
+                .filter(item -> item.category() != EquipmentModel.Category.FEEDLINE);
+            return catalogItems.concatMap(item -> {
                 if (item.deletedMatch()) {
                     warnings.add("型号已软删除，未补入曾用资料：" + item.value());
                     return Mono.empty();
@@ -173,7 +176,7 @@ public class ReferenceService {
             .flatMapMany(profile -> Flux.fromIterable(profile.getSpec().candidates()))
             .filter(candidate -> !candidate.deleted() && candidate.field() == field)
             .concatMap(candidate -> {
-                if (candidate.modelId() == null) {
+                if (candidate.modelId() == null || field == SharedProfile.Field.FEEDLINE) {
                     return brands == null ? Mono.just(new KnownValue(candidate.value(), null)) : Mono.empty();
                 }
                 return equipment.approved(candidate.modelId()).filter(model -> !model.getSpec().deleted())
@@ -188,12 +191,7 @@ public class ReferenceService {
                 items.put(key, new Suggestion(value.modelId() == null ? key : value.modelId(),
                     value.value(), "USED", value.label()));
             }).then();
-        Category category = switch (field) {
-            case RIG -> Category.RIG;
-            case ANTENNA -> Category.ANTENNA;
-            case FEEDLINE -> Category.FEEDLINE;
-            default -> null;
-        };
+        var category = SharedProfileService.category(field);
         Mono<Void> models = category == null ? Mono.empty() : Mono.defer(() -> equipment.suggestions(category, filter, brands)
             .flatMapMany(Flux::fromIterable)
             .filter(model -> !items.containsKey("model:" + model.getMetadata().getName()))

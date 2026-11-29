@@ -5,6 +5,8 @@ import QrzWebSessionPanel from '../components/QrzWebSessionPanel.vue'
 import PageHeaderContext from '../components/PageHeaderContext.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
 import ListFilterBar from '../components/ListFilterBar.vue'
+import ProfileContactFollowUpList from '../components/ProfileContactFollowUpList.vue'
+import TableSortHeader from '../components/TableSortHeader.vue'
 import {
   Dialog,
   IconBookRead,
@@ -17,10 +19,16 @@ import {
 } from '@halo-dev/components'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { referenceApi, type ProfileContactFollowUp, type SharedProfile } from '../reference-api'
+import {
+  referenceApi,
+  type ProfileContactFollowUp,
+  type ProfileContactFollowUpStatus,
+  type SharedProfile,
+} from '../reference-api'
 import type { QrzWebSession } from '../eqsl-qrz-api'
 import { writeFailure } from '../request-failure'
 import { createSubmission } from '../submission'
+import type { OrderDirection } from '../table-order'
 import { useScopedRequest } from '../use-scoped-request'
 import { useUnsavedForm } from '../use-unsaved-form'
 import ListPagination from '../components/ListPagination.vue'
@@ -36,9 +44,12 @@ const initialSubject = route.query.subject
 const query = ref(typeof initialSubject === 'string' ? initialSubject : '')
 const appliedQuery = ref(query.value)
 const deleted = ref(false)
+const followUpStatus = ref<ProfileContactFollowUpStatus | ''>('')
 const page = ref(1)
+const order = ref<OrderDirection>('ASC')
 const creating = ref(false)
 const saving = ref(false)
+const batchRunning = ref(false)
 const error = ref('')
 const selected = ref<ProfileContactFollowUp>()
 const qrzSession = ref<QrzWebSession>()
@@ -76,29 +87,48 @@ const form = ref(emptyForm())
 const editorElement = ref<HTMLFormElement>()
 const baseline = ref(JSON.stringify(form.value))
 const dirty = computed(() => creating.value && JSON.stringify(form.value) !== baseline.value)
-const editorBusy = computed(() => saving.value || editing.loading.value)
+const editorBusy = computed(() => saving.value || editing.loading.value || batchRunning.value)
 const profile = computed(() => editing.data.value)
-const listing = computed(() => (creating.value ? followUps : records))
-const listed = computed(() => listing.value.data.value)
+const listed = computed(() => (creating.value ? followUps.data.value : records.data.value))
 const canEdit = computed(
   () =>
     !selected.value?.profileId ||
     (profile.value && !profile.value.deleted && !profile.value.auditPending),
 )
 const submission = createSubmission()
-useUnsavedForm(dirty, saving)
+useUnsavedForm(
+  dirty,
+  computed(() => saving.value || batchRunning.value),
+)
 const load = () => {
   const params = { query: appliedQuery.value, page: page.value, size: 20 }
-  if (creating.value) return followUps.run(() => referenceApi.profileContactFollowUps(params))
+  if (creating.value)
+    return followUps.run(() =>
+      referenceApi.profileContactFollowUps({
+        ...params,
+        status: followUpStatus.value || undefined,
+      }),
+    )
   return records.run(() =>
     referenceApi.profiles({
       ...params,
       deleted: deleted.value,
+      order: order.value,
     }),
   )
 }
-watch([creating, appliedQuery, deleted, page], load, { immediate: true })
+watch([creating, appliedQuery, deleted, page, followUpStatus, order], load, { immediate: true })
+function sortProfiles(direction: OrderDirection) {
+  page.value = 1
+  order.value = direction
+}
+function hasMailingAddress(item: SharedProfile) {
+  return item.addresses.some(
+    (address) => !address.deleted && address.recipient?.trim() && address.address?.trim(),
+  )
+}
 function search() {
+  if (batchRunning.value) return
   if (page.value === 1 && appliedQuery.value === query.value) void load()
   else {
     page.value = 1
@@ -131,10 +161,21 @@ function changeMode(value: boolean) {
     resetForm()
     page.value = 1
     deleted.value = false
+    followUpStatus.value = ''
     query.value = ''
     appliedQuery.value = ''
     creating.value = value
   })
+}
+async function refreshAfterBatch() {
+  if (selected.value && !dirty.value) {
+    selected.value = undefined
+    editing.clear()
+    resetForm()
+  }
+  const refreshed = await load()
+  if (refreshed)
+    page.value = Math.min(page.value, Math.max(1, Math.ceil(refreshed.total / refreshed.size)))
 }
 async function loadSelected() {
   const item = selected.value
@@ -292,8 +333,9 @@ async function save() {
                 v-model="query"
                 label="主体呼号搜索"
                 placeholder="搜索主体呼号"
+                :disabled="batchRunning"
               />
-              <VButton type="secondary" @click="search">查询</VButton>
+              <VButton type="secondary" :disabled="batchRunning" @click="search">查询</VButton>
               <VButton v-if="creating" :disabled="editorBusy" @click="changeMode(false)"
                 >返回档案列表</VButton
               >
@@ -311,73 +353,97 @@ async function save() {
             ><input v-model="deleted" type="checkbox" @change="page = 1" />已软删除</label
           >
         </ListFilterBar>
-        <p v-else class="qsl-px-4 qsl-py-3 qsl-text-sm qsl-text-gray-600">
-          汇总当前账号可读取的通联。档案联系邮箱和有效地址组均缺少邮箱的对方呼号会出现在此处。
-        </p>
         <RequestState
-          :loading="listing.loading.value"
-          :failure="listing.failure.value"
+          v-if="!creating"
+          :loading="records.loading.value"
+          :failure="records.failure.value"
           @retry="load"
         />
-        <template v-if="creating && followUps.data.value">
-          <VEmpty
-            v-if="!followUps.data.value.items.length"
-            title="没有符合条件的待建档或补充呼号"
-          />
-          <ul v-else class="qsl-divide-y qsl-divide-gray-100">
-            <li v-for="item in followUps.data.value.items" :key="item.subject" class="qsl-list-row">
-              <div>
-                <strong class="qsl-break-all qsl-text-sm">{{ item.subject }}</strong>
-                <p class="qsl-mt-1 qsl-text-xs qsl-text-gray-500">
-                  {{ item.deleted ? '档案已软删除' : item.profileId ? '缺少邮箱' : '未建档' }}
-                </p>
-              </div>
-              <VButton
-                v-if="item.deleted && item.profileId"
-                size="sm"
-                :disabled="editorBusy"
-                :route="{ name: 'QslSharedProfileDetail', params: { profileId: item.profileId } }"
-                >查看软删除档案</VButton
-              >
-              <VButton
-                v-else
-                size="sm"
-                :disabled="editorBusy || selected?.subject === item.subject"
-                @click="chooseFollowUp(item)"
-              >
-                {{ item.profileId ? '补充资料' : '新建档案' }}
-              </VButton>
-            </li>
-          </ul>
-        </template>
+        <ProfileContactFollowUpList
+          v-else
+          v-model:running="batchRunning"
+          :data="followUps.data.value"
+          :loading="followUps.loading.value"
+          :failure="followUps.failure.value"
+          :scope="JSON.stringify([appliedQuery, followUpStatus])"
+          :current-subject="selected?.subject"
+          :editor-busy="editorBusy"
+          :draft-dirty="dirty"
+          :qrz-ready="Boolean(canQueryQrz)"
+          @choose="chooseFollowUp"
+          @retry="load"
+          @completed="refreshAfterBatch"
+          @session-expired="markQrzSessionExpired"
+        >
+          <template #filters>
+            <FormKit
+              v-model="followUpStatus"
+              type="select"
+              label="档案状态"
+              :options="[
+                { value: '', label: '全部状态' },
+                { value: 'MISSING_PROFILE', label: '未建档' },
+                { value: 'MISSING_EMAIL', label: '缺少邮箱' },
+                { value: 'DELETED', label: '档案已软删除' },
+              ]"
+              :disabled="batchRunning"
+              :delay="0"
+              @input="page = 1"
+            />
+          </template>
+        </ProfileContactFollowUpList>
         <template v-if="!creating && records.data.value">
           <VEmpty
             v-if="!records.data.value.items.length"
             title="没有符合条件的档案"
             message="可调整搜索或删除筛选；新增档案后可继续维护候选和地址组。"
           />
-          <ul v-else class="qsl-divide-y qsl-divide-gray-100">
-            <li v-for="item in records.data.value.items" :key="item.id" class="qsl-list-row">
-              <div>
-                <strong class="qsl-break-all qsl-text-sm">{{ item.subject }}</strong>
-                <p class="qsl-mt-1 qsl-text-xs qsl-text-gray-500">
-                  {{ item.deleted ? '已软删除' : '正常'
-                  }}{{ item.auditPending ? ' · 审计待补记' : '' }}
-                </p>
-              </div>
-              <VButton
-                size="sm"
-                :route="{ name: 'QslSharedProfileDetail', params: { profileId: item.id } }"
-                >查看与维护</VButton
-              >
-            </li>
-          </ul>
+          <div v-else class="qsl-table-scroll">
+            <table class="qsl-data-table qsl-data-table-compact">
+              <thead>
+                <tr>
+                  <TableSortHeader label="主体呼号" :direction="order" @sort="sortProfiles" />
+                  <th scope="col">联系邮箱</th>
+                  <th scope="col" class="qsl-whitespace-nowrap">通信地址状态</th>
+                  <th scope="col" class="qsl-whitespace-nowrap">档案状态</th>
+                  <th scope="col">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="item in records.data.value.items" :key="item.id">
+                  <td class="qsl-break-words">
+                    <strong>{{ item.subject }}</strong>
+                  </td>
+                  <td class="qsl-break-all">{{ item.email?.trim() || '-' }}</td>
+                  <td class="qsl-whitespace-nowrap">
+                    <span v-if="hasMailingAddress(item)">通信地址正常</span>
+                    <span v-else class="qsl-text-amber-700">缺少通信地址</span>
+                  </td>
+                  <td class="qsl-whitespace-nowrap">
+                    {{ item.deleted ? '已软删除' : '正常' }}
+                    <p v-if="item.auditPending" class="qsl-text-xs qsl-text-amber-700">
+                      审计待补记
+                    </p>
+                  </td>
+                  <td>
+                    <VButton
+                      size="xs"
+                      class="qsl-whitespace-nowrap"
+                      :route="{ name: 'QslSharedProfileDetail', params: { profileId: item.id } }"
+                      >查看与维护</VButton
+                    >
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </template>
         <template v-if="listed" #footer
           ><ListPagination
             :page="page"
             :size="listed.size"
             :total="listed.total"
+            :disabled="batchRunning"
             @change="(value) => (page = value)"
         /></template>
       </VCard>

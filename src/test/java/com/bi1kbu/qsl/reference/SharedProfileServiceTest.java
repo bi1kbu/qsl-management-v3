@@ -125,20 +125,47 @@ class SharedProfileServiceTest {
         doAnswer(call -> Flux.fromIterable(records.values())).when(client).listAll(SharedProfile.class,
             ListOptions.builder().andQuery(in("subject", subjects)).build(), Sort.by("subject"));
 
-        assertThat(service.contactFollowUps(alice, subjects, 1, 20).block().items())
+        assertThat(service.contactFollowUps(alice, subjects, null, 1, 20).block().items())
             .containsExactly(new ReferenceModels.ContactFollowUp("BI1ABC", null, false));
 
         service.addressState(alice, addressProfile.id(), addressProfile.addresses().getFirst().id(),
             new State(addressProfile.version(), true)).block();
         service.state(alice, contactProfile.id(), new State(contactProfile.version(), true)).block();
 
-        var result = service.contactFollowUps(alice, subjects, 1, 2).block();
+        var result = service.contactFollowUps(alice, subjects, null, 1, 2).block();
         assertThat(result.total()).isEqualTo(3);
         assertThat(result.items()).containsExactly(
             new ReferenceModels.ContactFollowUp("BA1ABC", addressProfile.id(), false),
             new ReferenceModels.ContactFollowUp("BG2XYZ", contactProfile.id(), true));
-        assertThat(service.contactFollowUps(alice, subjects, 2, 2).block().items())
+        assertThat(service.contactFollowUps(alice, subjects, null, 2, 2).block().items())
             .containsExactly(new ReferenceModels.ContactFollowUp("BI1ABC", null, false));
+        var missingEmail = service.contactFollowUps(alice, subjects,
+            ReferenceModels.ContactFollowUpStatus.MISSING_EMAIL, 1, 1).block();
+        assertThat(missingEmail.total()).isEqualTo(1);
+        assertThat(missingEmail.items()).containsExactly(new ReferenceModels.ContactFollowUp("BA1ABC", addressProfile.id(), false));
+    }
+
+    @Test
+    void basicContactCreatesOrFillsOnlyEmailAndRechecksCurrentProfile() {
+        var existing = service.create(alice, profileInput("BA1ABC", "原说明", null)).block();
+        var updated = service.saveBasicContact(bob, existing.subject(), "first@example.test").block();
+        assertThat(updated.status()).isEqualTo(ReferenceModels.BasicContactStatus.UPDATED);
+        var current = service.get(alice, existing.id()).block();
+        assertThat(current.note()).isEqualTo("原说明");
+        assertThat(current.email()).isEqualTo("first@example.test");
+        assertThat(service.saveBasicContact(alice, existing.subject(), "second@example.test").block().status())
+            .isEqualTo(ReferenceModels.BasicContactStatus.ALREADY_HAS_EMAIL);
+        assertThat(service.get(alice, existing.id()).block().email()).isEqualTo("first@example.test");
+
+        var created = service.saveBasicContact(alice, "BG2XYZ", "new@example.test").block();
+        assertThat(created.status()).isEqualTo(ReferenceModels.BasicContactStatus.CREATED);
+        var basic = service.get(alice, created.profileId()).block();
+        assertThat(basic.email()).isEqualTo("new@example.test");
+        assertThat(basic.addresses()).isEmpty();
+        assertThat(basic.receivingMethod()).isNull();
+        var deleted = service.state(alice, basic.id(), new State(basic.version(), true)).block();
+        assertThat(service.saveBasicContact(alice, deleted.subject(), "second@example.test").block().status())
+            .isEqualTo(ReferenceModels.BasicContactStatus.DELETED);
     }
 
     @Test
@@ -324,7 +351,7 @@ class SharedProfileServiceTest {
         when(access.actorFor("alice")).thenReturn(Mono.just(new Actor("alice", false, false, false)));
         assertStatus(403, deferred::block);
         assertStatus(403, () -> service.get(alice, saved.id()).block());
-        assertStatus(403, () -> service.list(alice, null, false, 1, 20).block());
+        assertStatus(403, () -> service.list(alice, null, false, 1, 20, Sort.Direction.ASC).block());
         assertStatus(403, () -> service.retryAudit(alice, saved.id()).block());
         assertStatus(403, () -> service.candidate(alice, saved.id(), null,
             new CandidateInput(saved.version(), SharedProfile.Field.QTH, "北京", null)).block());

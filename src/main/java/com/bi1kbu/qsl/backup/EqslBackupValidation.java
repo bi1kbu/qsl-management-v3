@@ -71,9 +71,18 @@ final class EqslBackupValidation {
             cards.put(id, card);
         } else if (value instanceof EqslSendTask task) {
             require(task.getSpec() != null && task.getState() != null, "电子卡发送任务缺少资料或状态");
+            require(task.getState() != EqslSendTask.State.CANCELLED || task.kind() == EqslSendTask.Kind.BUILD,
+                "仅制卡任务可以为已取消状态");
             var spec = task.getSpec(); String scope = text(spec.callsignId());
             text(task.getBusinessRevision()); text(spec.requestDigest());
             require(spec.plan() != null && !spec.plan().isEmpty(), "电子卡发送任务缺少计划");
+            var selected = task.getSelectedItemNumbers();
+            if (selected != null) {
+                require(task.kind() == EqslSendTask.Kind.BUILD && task.getState() != EqslSendTask.State.DRAFT
+                    && !selected.isEmpty() && new HashSet<>(selected).size() == selected.size()
+                    && selected.stream().allMatch(number -> number > 0 && number <= spec.plan().size()),
+                    "已确认的制卡项目序号无效");
+            }
             var qsoIds = new HashSet<String>();
             for (int index = 0; index < spec.plan().size(); index++) {
                 var plan = spec.plan().get(index);
@@ -134,6 +143,7 @@ final class EqslBackupValidation {
             var s = item.getSpec(); var plan = plan(s.taskId(), s.number(), s.callsignId());
             require(positions.add(s.taskId() + ":" + s.number()), "同一发送计划位置存在重复条目");
             if (tasks.get(s.taskId()).kind() == EqslSendTask.Kind.BUILD) {
+                require(tasks.get(s.taskId()).includesItem(s.number()), "制卡条目不在已确认的选择中");
                 require(item.getAttemptId() == null && (item.getState() == EqslSendItem.State.SKIPPED
                     || item.getState() == EqslSendItem.State.GENERATED && item.getCardId() != null), "制卡条目状态或结果无效");
             }
@@ -268,6 +278,12 @@ final class EqslBackupValidation {
                 if (key.equals("layout") && !value.isNull()) { BackupInventory.validateLayoutInput(value); }
                 if (Set.of("number", "itemNumber", "bytes").contains(key)) {
                     require(value.isIntegralNumber() && value.canConvertToLong(), "电子卡发送序号和PNG大小必须使用JSON整数");
+                }
+                if (key.equals("selectedItemNumbers") && !value.isNull()) {
+                    require(value.isArray(), "已确认的制卡项目须使用整数数组");
+                    for (var number : value) {
+                        require(number.isIntegralNumber() && number.canConvertToInt(), "已确认的制卡项目须使用整数序号");
+                    }
                 }
                 validateRaw(value);
             }

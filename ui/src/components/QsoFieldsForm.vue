@@ -118,27 +118,15 @@ const equipmentFields = [
     candidates: 'antennas',
   },
   { key: 'antenna', label: '对方天线', field: 'ANTENNA', modelsOnly: false },
-  {
-    key: 'myFeedline',
-    label: '我方馈线',
-    field: 'FEEDLINE',
-    modelsOnly: true,
-    candidates: 'feedlines',
-  },
-  { key: 'feedline', label: '对方馈线', field: 'FEEDLINE', modelsOnly: false },
+  { key: 'myFeedline', label: '我方馈线', candidates: 'feedlines' },
+  { key: 'feedline', label: '对方馈线' },
 ] as const
 const displayedEquipment = computed(() =>
   props.edition === 'standard'
     ? equipmentFields.filter(({ key }) => key === 'myRig' || key === 'myAntenna')
     : equipmentFields,
 )
-type ActivityCandidateField =
-  | 'myRig'
-  | 'myAntenna'
-  | 'myFeedline'
-  | 'txPwr'
-  | 'myCity'
-  | 'myGridsquare'
+type ActivityCandidateField = 'myFeedline' | 'txPwr' | 'myCity' | 'myGridsquare'
 
 function candidateOptions(key: keyof ActivityCandidates) {
   const values = props.activityCandidates?.[key] ?? []
@@ -148,21 +136,8 @@ function candidateOptions(key: keyof ActivityCandidates) {
   ]
 }
 
-function candidateList(values: string[]) {
-  return [
-    { label: '选择活动候选…', value: '' },
-    ...values.map((value) => ({ label: value, value })),
-  ]
-}
-
 function equipmentCandidateValues(item: (typeof equipmentFields)[number]): string[] {
   return 'candidates' in item ? (props.activityCandidates?.[item.candidates] ?? []) : []
-}
-
-function selectEquipmentCandidate(key: (typeof equipmentFields)[number]['key'], value: unknown) {
-  if (key === 'myRig' || key === 'myAntenna' || key === 'myFeedline') {
-    selectActivityCandidate(key, value)
-  }
 }
 
 function selectActivityCandidate(field: ActivityCandidateField, value: unknown) {
@@ -384,7 +359,7 @@ function selectActivityCandidate(field: ActivityCandidateField, value: unknown) 
       按本次通联实际情况填写，未知留空；功率单位为 W，0 为有效值。
     </p>
     <p v-if="referenceEnabled" class="qsl-mb-4 qsl-text-xs qsl-text-gray-500">
-      联想须选择后才带入。未知型号保留在通联并进入待整理候选，人工采纳后才进入正式型号库。
+      未匹配的设备和天线型号会保留在通联，并进入待整理列表。馈线可直接填写。
     </p>
     <fieldset
       :disabled="disabled"
@@ -392,6 +367,7 @@ function selectActivityCandidate(field: ActivityCandidateField, value: unknown) 
     >
       <div v-for="item in displayedEquipment" :key="item.key" class="qsl-space-y-2">
         <QsoReferenceField
+          v-if="'field' in item"
           v-model="form[item.key]"
           :label="item.label"
           :field="item.field"
@@ -400,16 +376,26 @@ function selectActivityCandidate(field: ActivityCandidateField, value: unknown) 
           :disabled="disabled"
           :enabled="referenceEnabled"
           :models-only="item.modelsOnly"
+          :activity-options="equipmentCandidateValues(item)"
         />
         <FormKit
-          v-if="equipmentCandidateValues(item).length"
+          v-else
+          v-model="form[item.key]"
+          outer-class="!qsl-py-0"
+          type="text"
+          :label="item.label"
+          maxlength="500"
+          :delay="0"
+        />
+        <FormKit
+          v-if="item.key === 'myFeedline' && activityCandidates?.feedlines.length"
           :model-value="''"
           type="select"
           :label="`活动${item.label}候选`"
-          :options="candidateList(equipmentCandidateValues(item))"
+          :options="candidateOptions('feedlines')"
           :disabled="disabled"
           :delay="0"
-          @update:model-value="selectEquipmentCandidate(item.key, $event)"
+          @update:model-value="selectActivityCandidate('myFeedline', $event)"
         />
       </div>
       <FormKit
