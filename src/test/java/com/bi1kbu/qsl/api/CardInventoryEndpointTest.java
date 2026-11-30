@@ -7,6 +7,7 @@ import com.bi1kbu.qsl.audit.AuditService;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.card.CardService;
 import com.bi1kbu.qsl.card.StockService;
+import com.bi1kbu.qsl.qso.QsoRecordTags;
 import com.bi1kbu.qsl.qso.QsoService;
 import com.bi1kbu.qsl.security.AccessControl;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -33,7 +34,7 @@ class CardInventoryEndpointTest {
         var stock = mock(StockService.class);
         var audit = mock(AuditService.class);
         var http = WebTestClient.bindToRouterFunction(
-            new QslEndpoint(access, callsigns, qsos, cards, stock, audit).endpoint()).build();
+            new QslEndpoint(access, callsigns, qsos, cards, stock, audit, mock(QsoRecordTags.class)).endpoint()).build();
 
         http.method(HttpMethod.valueOf(method)).uri("/instances/scope" + path).exchange()
             .expectStatus().isNotFound();

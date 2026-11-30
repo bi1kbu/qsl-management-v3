@@ -12,6 +12,7 @@ import com.bi1kbu.qsl.card.CardService;
 import com.bi1kbu.qsl.card.StockModels;
 import com.bi1kbu.qsl.card.StockService;
 import com.bi1kbu.qsl.qso.QsoService;
+import com.bi1kbu.qsl.qso.QsoRecordTags;
 import com.bi1kbu.qsl.qso.QsoCommands;
 import com.bi1kbu.qsl.qso.QsoQuery;
 import com.bi1kbu.qsl.security.AccessControl;
@@ -32,15 +33,17 @@ public class QslEndpoint implements CustomEndpoint {
     private final AccessControl access;
     private final CallsignService callsigns;
     private final QsoService qsos;
+    private final QsoRecordTags qsoTags;
     private final CardService cards;
     private final StockService stock;
     private final AuditService audit;
 
     public QslEndpoint(AccessControl access, CallsignService callsigns, QsoService qsos,
-                       CardService cards, StockService stock, AuditService audit) {
+                       CardService cards, StockService stock, AuditService audit, QsoRecordTags qsoTags) {
         this.access = access;
         this.callsigns = callsigns;
         this.qsos = qsos;
+        this.qsoTags = qsoTags;
         this.cards = cards;
         this.stock = stock;
         this.audit = audit;
@@ -118,14 +121,16 @@ public class QslEndpoint implements CustomEndpoint {
                 .flatMap(result -> json(HttpStatus.OK, result)))
             .GET("/instances/{callsignId}/qsos/deleted", request -> access.currentActor()
                 .flatMap(actor -> qsos.deleted(actor, request.pathVariable("callsignId"), qsoQuery(request)))
-                .flatMap(result -> json(HttpStatus.OK, result)))
+                .flatMap(qsoTags::forPage)
+                .flatMap(QslEndpoint::qsoReadResponse))
             .GET("/instances/{callsignId}/qsos/callsign-suggestions", request -> access.currentActor()
                 .flatMap(actor -> qsos.callsignSuggestions(actor, request.pathVariable("callsignId"),
                     request.queryParam("query").orElse(null)))
                 .flatMap(result -> json(HttpStatus.OK, java.util.Map.of("items", result))))
             .GET("/instances/{callsignId}/qsos/{qsoId}", request -> access.currentActor()
                 .flatMap(actor -> qsos.get(actor, request.pathVariable("callsignId"), request.pathVariable("qsoId")))
-                .flatMap(result -> json(HttpStatus.OK, result)))
+                .flatMap(qsoTags::forRecord)
+                .flatMap(QslEndpoint::qsoReadResponse))
             .POST("/instances/{callsignId}/qsos/{qsoId}/change-activity", request -> access.currentActor()
                 .flatMap(actor -> body(request, QsoCommands.ChangeActivity.class)
                     .flatMap(input -> qsos.changeActivity(actor, request.pathVariable("callsignId"),
@@ -160,7 +165,8 @@ public class QslEndpoint implements CustomEndpoint {
                         error.getReason() == null ? "请求无效" : error.getReason()))))
             .GET("/instances/{callsignId}/qsos", request -> access.currentActor()
                 .flatMap(actor -> qsos.records(actor, request.pathVariable("callsignId"), qsoQuery(request)))
-                .flatMap(result -> json(HttpStatus.OK, result)))
+                .flatMap(qsoTags::forPage)
+                .flatMap(QslEndpoint::qsoReadResponse))
             .POST("/instances/{callsignId}/qsos", request -> access.currentActor()
                 .flatMap(actor -> body(request, ApiModels.CreateQso.class)
                     .flatMap(input -> qsos.create(actor, request.pathVariable("callsignId"), input)))
@@ -380,6 +386,11 @@ public class QslEndpoint implements CustomEndpoint {
             throw InputText.invalid(name + " 必须是 true 或 false");
         }
         return value.equals("true");
+    }
+
+    private static Mono<ServerResponse> qsoReadResponse(Object result) {
+        return ServerResponse.ok().contentType(MediaType.APPLICATION_JSON)
+            .header("Cache-Control", "no-store").bodyValue(result);
     }
 
     private static Mono<ServerResponse> json(HttpStatus status, Object result) {

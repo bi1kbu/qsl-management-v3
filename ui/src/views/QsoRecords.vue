@@ -310,6 +310,13 @@ function turnPage(value: number) {
     />
     <RequestState :loading="loading" :failure="failure" @retry="load" />
     <template v-if="data">
+      <VAlert
+        v-if="data.unavailableTagSources?.length"
+        :closable="false"
+        type="warning"
+        title="部分通联标签暂不可用"
+        :description="data.unavailableTagSources.join('、')"
+      />
       <VEmpty
         v-if="data.items.length === 0"
         :title="data.total === 0 ? '没有符合条件的通联' : '此页没有记录'"
@@ -323,6 +330,7 @@ function turnPage(value: number) {
         v-else
         :items="data.items"
         :activity-tags="data.activityTags ?? {}"
+        :dynamic-tags="data.dynamicTags"
         :page="page"
         :route-query="route.query"
         :deleted="appliedFilters.deleted"

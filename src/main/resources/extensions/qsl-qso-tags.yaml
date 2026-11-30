@@ -1,0 +1,9 @@
+apiVersion: plugin.halo.run/v1alpha1
+kind: ExtensionPointDefinition
+metadata:
+  name: qsl-management-qso-tags
+spec:
+  className: com.bi1kbu.qsl.spi.QsoTagProvider
+  displayName: 通联动态标签
+  description: 批量为当前可读的通联提供显示标签
+  type: MULTI_INSTANCE

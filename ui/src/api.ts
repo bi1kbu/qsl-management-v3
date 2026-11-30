@@ -169,12 +169,25 @@ export interface Qso extends Omit<
   importOrigin: QsoImportOrigin | null
 }
 
+export interface QsoTag {
+  source: string
+  label: string
+}
+
+export interface QsoRecord extends Qso {
+  activityTags?: string[]
+  dynamicTags?: QsoTag[]
+  unavailableTagSources?: string[]
+}
+
 export interface QsoPage {
   items: Qso[]
   page: number
   size: number
   total: number
   activityTags?: Record<string, string[]>
+  dynamicTags?: Record<string, QsoTag[]>
+  unavailableTagSources?: string[]
 }
 
 export type ReferenceField = 'RIG' | 'ANTENNA' | 'FEEDLINE' | 'POWER' | 'QTH' | 'GRID'
@@ -275,7 +288,7 @@ export const api = {
   },
   async qso(callsignId: string, qsoId: string) {
     return (
-      await axiosInstance.get<Qso>(
+      await axiosInstance.get<QsoRecord>(
         `${base}/instances/${encodeURIComponent(callsignId)}/qsos/${encodeURIComponent(qsoId)}`,
       )
     ).data

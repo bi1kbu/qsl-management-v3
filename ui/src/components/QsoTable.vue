@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Qso } from '../api'
+import type { Qso, QsoTag } from '../api'
 import { RouterLink } from 'vue-router'
 import type { LocationQuery } from 'vue-router'
 import { displayQsoTime, displayTimeText } from '../time-display'
@@ -8,11 +8,13 @@ import { useListExpansion } from '../use-list-expansion'
 import ListDisclosure from './ListDisclosure.vue'
 import PageSelectionHeader from './PageSelectionHeader.vue'
 import TableSortHeader from './TableSortHeader.vue'
+import QsoTags from './QsoTags.vue'
 import type { QsoOrder, QsoSortColumn } from '../qso-query'
 
 const props = defineProps<{
   items: readonly Qso[]
   activityTags?: Readonly<Record<string, readonly string[]>>
+  dynamicTags?: Readonly<Record<string, readonly QsoTag[]>>
   page?: number
   detailRoute?: string
   routeQuery?: LocationQuery
@@ -37,7 +39,7 @@ const columns = [
 ] as const
 const direction = (column: QsoSortColumn) =>
   props.order.sortBy === column ? props.order.order : undefined
-const tagsFor = (qso: Qso) => (qso.activityId ? props.activityTags?.[qso.activityId] : undefined)
+const activityTagsFor = (qso: Qso) => props.activityTags?.[qso.activityId]
 </script>
 
 <template>
@@ -67,7 +69,7 @@ const tagsFor = (qso: Qso) => (qso.activityId ? props.activityTags?.[qso.activit
             :disabled="busy"
             @sort="emit('sort', { sortBy: column.key, order: $event })"
           />
-          <th v-if="activityTags" scope="col">自定义标签</th>
+          <th v-if="activityTags || dynamicTags" scope="col">自定义标签</th>
           <th scope="col">位置资料</th>
           <th scope="col">操作</th>
         </tr>
@@ -102,16 +104,12 @@ const tagsFor = (qso: Qso) => (qso.activityId ? props.activityTags?.[qso.activit
               {{ qso.freq ? `${qso.freq} MHz` : '频率未知' }}
             </span>
           </td>
-          <td v-if="activityTags" class="qsl-min-w-[7rem] qsl-max-w-xs">
-            <ul v-if="tagsFor(qso)?.length" class="qsl-flex qsl-flex-wrap qsl-gap-1">
-              <li
-                v-for="tag in tagsFor(qso)"
-                :key="tag"
-                class="qsl-max-w-full qsl-break-words qsl-rounded qsl-bg-gray-100 qsl-px-2 qsl-py-0.5"
-              >
-                {{ tag }}
-              </li>
-            </ul>
+          <td v-if="activityTags || dynamicTags" class="qsl-min-w-[7rem] qsl-max-w-xs">
+            <QsoTags
+              v-if="activityTagsFor(qso)?.length || dynamicTags?.[qso.qsoId]?.length"
+              :activity-tags="activityTagsFor(qso)"
+              :dynamic-tags="dynamicTags?.[qso.qsoId]"
+            />
             <span v-else class="qsl-text-gray-500">—</span>
           </td>
           <td class="qsl-min-w-[18rem] qsl-max-w-sm">

@@ -10,6 +10,7 @@ import com.bi1kbu.qsl.audit.AuditService;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.card.CardService;
 import com.bi1kbu.qsl.card.StockService;
+import com.bi1kbu.qsl.qso.QsoRecordTags;
 import com.bi1kbu.qsl.qso.QsoService;
 import com.bi1kbu.qsl.security.AccessControl;
 import java.time.LocalDate;
@@ -32,7 +33,7 @@ class AuditEndpointTest {
     void setup() {
         when(access.currentActor()).thenReturn(Mono.just(admin));
         http = WebTestClient.bindToRouterFunction(new QslEndpoint(access, callsigns, mock(QsoService.class),
-            mock(CardService.class), mock(StockService.class), audit).endpoint()).build();
+            mock(CardService.class), mock(StockService.class), audit, mock(QsoRecordTags.class)).endpoint()).build();
     }
 
     @ParameterizedTest

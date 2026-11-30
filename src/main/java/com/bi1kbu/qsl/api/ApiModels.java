@@ -4,6 +4,7 @@ import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.qso.QsoDetails;
 import com.bi1kbu.qsl.callsign.CallsignProfile;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
@@ -168,10 +169,25 @@ public final class ApiModels {
         }
     }
 
+    public record QsoTag(String source, String label) {
+    }
+
+    public record QsoRecord(@JsonUnwrapped QsoView qso,
+                            @JsonInclude(JsonInclude.Include.NON_EMPTY) List<String> activityTags,
+                            @JsonInclude(JsonInclude.Include.NON_EMPTY) List<QsoTag> dynamicTags,
+                            @JsonInclude(JsonInclude.Include.NON_EMPTY) List<String> unavailableTagSources) {
+    }
+
     public record Qsos(List<QsoView> items, int page, int size, long total,
-                       @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<String, List<String>> activityTags) {
+                       @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<String, List<String>> activityTags,
+                       @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<String, List<QsoTag>> dynamicTags,
+                       @JsonInclude(JsonInclude.Include.NON_EMPTY) List<String> unavailableTagSources) {
         public Qsos(List<QsoView> items, int page, int size, long total) {
             this(items, page, size, total, Map.of());
+        }
+
+        public Qsos(List<QsoView> items, int page, int size, long total, Map<String, List<String>> activityTags) {
+            this(items, page, size, total, activityTags, Map.of(), List.of());
         }
     }
 

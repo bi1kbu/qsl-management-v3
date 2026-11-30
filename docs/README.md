@@ -1,5 +1,7 @@
 # QSL Management System 3.0.0 文档导航
 
+2026-11-30 [北京无线电协会插件接入](design/qsl-brac-integration.md)说明本人有效认领的服务端调用和逐条通联动态标签。
+
 2026-11-30 全站尚未保存 QRZ 读取方式时，默认使用「网页内容」。见[QRZ 配置步骤](operations/workflow-manual.md#173-配置qrz来源并人工选择邮箱)。
 
 2026-11-29 电子卡模板和邮件文字模板编辑页提供默认折叠的模板 JSON，可核验并应用到表单后保存。见[模板 JSON](design/fut-06-eqsl.md#模板-json)。

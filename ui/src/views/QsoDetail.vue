@@ -2,12 +2,19 @@
 import { Toast, VAlert, VButton, VCard } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { api, writeFailure, type CallsignInstance, type Qso, type RequestFailure } from '../api'
+import {
+  api,
+  writeFailure,
+  type CallsignInstance,
+  type QsoRecord,
+  type RequestFailure,
+} from '../api'
 import AuditPendingNotice from '../components/AuditPendingNotice.vue'
 import AuditObjectPanel from '../components/AuditObjectPanel.vue'
 import QsoIncompleteNotice from '../components/QsoIncompleteNotice.vue'
 import { qsoToForm } from '../qso-form'
 import QsoDetails from '../components/QsoDetails.vue'
+import QsoTags from '../components/QsoTags.vue'
 import QsoElectronicCards from '../components/QsoElectronicCards.vue'
 import QsoActions from '../components/QsoActions.vue'
 import QsoSources from '../components/QsoSources.vue'
@@ -20,7 +27,7 @@ const props = defineProps<{ instance: CallsignInstance }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const route = useRoute()
 const qsoId = computed(() => String(route.params.qsoId))
-const { data, loading, failure, run } = useScopedRequest<Qso>()
+const { data, loading, failure, run } = useScopedRequest<QsoRecord>()
 const retrying = ref(false)
 const auditError = ref('')
 const load = () => run(() => api.qso(props.instance.callsignId, qsoId.value))
@@ -37,6 +44,7 @@ async function retryAudit() {
   try {
     data.value = await api.retryQsoAudit(props.instance.callsignId, qsoId.value)
     Toast.success('审计已补记。')
+    await load()
   } catch (error) {
     const result = writeFailure(error)
     auditError.value = result.message
@@ -116,6 +124,13 @@ async function resumeReference() {
       >
         <template #actions><VButton :disabled="retrying" @click="load">重新读取</VButton></template>
       </VAlert>
+      <VAlert
+        v-if="data.unavailableTagSources?.length"
+        :closable="false"
+        type="warning"
+        title="部分通联标签暂不可用"
+        :description="data.unavailableTagSources.join('、')"
+      />
       <VCard title="通联详情">
         <template #actions>
           <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
@@ -152,10 +167,17 @@ async function resumeReference() {
           </div>
         </template>
         <QsoDetails :qso="data" />
+        <QsoTags
+          v-if="data.activityTags?.length || data.dynamicTags?.length"
+          :activity-tags="data.activityTags"
+          :dynamic-tags="data.dynamicTags"
+          class="qsl-mt-3"
+          aria-label="自定义标签"
+        />
         <QsoActions
           :instance="instance"
           :qso="data"
-          @updated="(qso) => (data = qso)"
+          @updated="load"
           @access-denied="$emit('access-denied', $event)"
           @refresh="load"
         />
