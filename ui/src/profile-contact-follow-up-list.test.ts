@@ -4,8 +4,9 @@ import { expect, it, vi } from 'vitest'
 import * as vue from 'vue'
 import { compileScript, parse } from 'vue/compiler-sfc'
 import { requestFailure } from './request-failure'
+import type { ProfileContactFollowUps } from './reference-api'
 
-it('批量基本建档逐条处理，QRZ 会话过期时保留失败及未处理的选择', async () => {
+function setupList() {
   const filename = 'ProfileContactFollowUpList.vue'
   const source = readFileSync(new URL(`./components/${filename}`, import.meta.url), 'utf8')
   const script = compileScript(parse(source, { filename }).descriptor, { id: filename })
@@ -13,12 +14,9 @@ it('批量基本建档逐条处理，QRZ 会话过期时保留失败及未处理
     compilerOptions: { module: ModuleKind.CommonJS, target: ScriptTarget.ES2022 },
   }).outputText
   const running = vue.ref(false)
-  const saveBasicProfileContact = vi
-    .fn()
-    .mockResolvedValueOnce({ status: 'CREATED', profileId: 'profile-1', email: 'ham@example.test' })
-    .mockResolvedValueOnce({ status: 'WEB_SESSION_EXPIRED', profileId: null, email: null })
+  const saveBasicProfileContact = vi.fn()
   const emit = vi.fn()
-  const confirm = vi.fn()
+  const confirm = vi.fn<(options: { onConfirm: () => unknown }) => void>()
   const dependencies: Record<string, unknown> = {
     vue: { ...vue, useModel: () => running },
     '@halo-dev/components': { Dialog: { warning: confirm } },
@@ -35,8 +33,8 @@ it('批量基本建档逐条处理，QRZ 会话过期时保留失败及未处理
         basicDisabled: vue.ComputedRef<boolean>
         confirmBasic: () => void
         qrzWarning: vue.Ref<boolean>
-        runBasic: (subjects: string[]) => Promise<void>
         selected: vue.Ref<string[]>
+        pageSubjects: vue.ComputedRef<string[]>
         saved: vue.ComputedRef<number>
       }
     }
@@ -48,12 +46,23 @@ it('批量基本建档逐条处理，QRZ 会话过期时保留失败及未处理
   }, exports)
   const scope = vue.effectScope()
   const props = vue.reactive({
+    data: undefined as ProfileContactFollowUps | undefined,
     qrzReady: false,
+    webBatchIntervalSeconds: 5,
     editorBusy: false,
     draftDirty: false,
     scope: 'all',
   })
   const page = scope.run(() => exports.default.setup(props, { emit, expose() {} }))!
+  return { page, props, running, saveBasicProfileContact, emit, confirm, scope }
+}
+
+it('确认后立即交还界面，批量基本建档逐条处理并在会话过期时暂停', async () => {
+  const { page, props, running, saveBasicProfileContact, emit, confirm, scope } = setupList()
+  saveBasicProfileContact
+    .mockResolvedValueOnce({ status: 'CREATED', profileId: 'profile-1', email: 'ham@example.test' })
+    .mockResolvedValueOnce({ status: 'WEB_SESSION_EXPIRED', profileId: null, email: null })
+  vi.useFakeTimers()
   try {
     page.selectSubjects(['BI1ABC', 'BI1DEF'], true)
     page.selectSubjects(['BI1GHI'], true)
@@ -69,19 +78,75 @@ it('批量基本建档逐条处理，QRZ 会话过期时保留失败及未处理
     props.qrzReady = true
     page.confirmBasic()
     expect(confirm).toHaveBeenCalledOnce()
-    const pending = page.runBasic(['BI1ABC', 'BI1DEF', 'BI1GHI'])
+    expect(saveBasicProfileContact).not.toHaveBeenCalled()
+    const { onConfirm } = confirm.mock.calls[0]![0]
+    expect(onConfirm()).toBeUndefined()
     expect(running.value).toBe(true)
-    await pending
-    expect(saveBasicProfileContact.mock.calls).toEqual([['BI1ABC'], ['BI1DEF']])
+    expect(page.basicDisabled.value).toBe(true)
+    expect(saveBasicProfileContact.mock.calls).toEqual([['BI1DEF']])
+    await vi.advanceTimersByTimeAsync(4999)
+    expect(saveBasicProfileContact.mock.calls).toEqual([['BI1DEF']])
+    await vi.advanceTimersByTimeAsync(1)
+    expect(saveBasicProfileContact.mock.calls).toEqual([['BI1DEF'], ['BI1GHI']])
     expect(page.saved.value).toBe(1)
-    expect(page.selected.value).toEqual(['BI1DEF', 'BI1GHI'])
+    expect(page.selected.value).toEqual(['BI1GHI', 'BI1ABC'])
     expect(emit.mock.calls).toEqual([['session-expired'], ['completed']])
     expect(running.value).toBe(false)
+    expect(page.basicDisabled.value).toBe(false)
 
     props.scope = 'missing-profile'
     await vue.nextTick()
     expect(page.selected.value).toEqual([])
   } finally {
     scope.stop()
+    vi.useRealTimers()
+  }
+})
+
+it('当页全选跳过本次 QRZ 未找到或无邮箱的呼号，也可单独重查', async () => {
+  const { page, props, saveBasicProfileContact, confirm, scope } = setupList()
+  const notFound = 'BI1ABC'
+  const noEmail = 'BI1DEF'
+  const unchecked = 'BI1GHI'
+  const items = [notFound, noEmail, unchecked].map((subject) => ({
+    subject,
+    profileId: null,
+    deleted: false,
+  }))
+  props.data = { items, page: 1, size: 20, total: 3 }
+  props.qrzReady = true
+  props.webBatchIntervalSeconds = 0
+  saveBasicProfileContact
+    .mockResolvedValueOnce({ status: 'QRZ_NOT_FOUND', profileId: null, email: null })
+    .mockResolvedValueOnce({ status: 'NO_EMAIL', profileId: null, email: null })
+    .mockResolvedValue({ status: 'CREATED', profileId: 'profile-1', email: 'ham@example.test' })
+
+  vi.useFakeTimers()
+  try {
+    page.selectSubjects([notFound, noEmail], true)
+    page.confirmBasic()
+    confirm.mock.lastCall![0].onConfirm()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(page.selected.value).toEqual([])
+    expect(saveBasicProfileContact.mock.calls).toEqual([[notFound], [noEmail]])
+
+    props.data = { items: items.map((item) => ({ ...item })), page: 1, size: 20, total: 3 }
+    props.scope = 'missing-profile'
+    await vue.nextTick()
+    page.selectSubjects(page.pageSubjects.value, true)
+    expect(page.selected.value).toEqual([unchecked])
+    page.confirmBasic()
+    confirm.mock.lastCall![0].onConfirm()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(saveBasicProfileContact.mock.calls).toEqual([[notFound], [noEmail], [unchecked]])
+
+    page.selectSubjects([noEmail], true)
+    page.confirmBasic()
+    confirm.mock.lastCall![0].onConfirm()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(saveBasicProfileContact).toHaveBeenLastCalledWith(noEmail)
+  } finally {
+    scope.stop()
+    vi.useRealTimers()
   }
 })

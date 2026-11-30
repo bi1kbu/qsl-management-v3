@@ -3,6 +3,8 @@ package com.bi1kbu.qsl.reference;
 import static run.halo.app.extension.index.query.Queries.contains;
 import static run.halo.app.extension.index.query.Queries.equal;
 import static run.halo.app.extension.index.query.Queries.in;
+import static run.halo.app.extension.index.query.Queries.not;
+import static run.halo.app.extension.index.query.Queries.startsWith;
 
 import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.api.RequestIdentity;
@@ -23,6 +25,7 @@ import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -36,6 +39,7 @@ import reactor.core.publisher.Mono;
 import run.halo.app.extension.ListOptions;
 import run.halo.app.extension.PageRequestImpl;
 import run.halo.app.extension.ReactiveExtensionClient;
+import run.halo.app.extension.index.query.Condition;
 
 @Component
 public class SharedProfileService {
@@ -71,6 +75,35 @@ public class SharedProfileService {
                     .map(claimed -> new Page<>(result.getItems().stream().map(value -> view(value, current, claimed.contains(value.getMetadata().getName()))).toList(),
                         page, size, result.getTotal())));
         });
+    }
+
+    /** Console RBAC and current-account checks are applied at the subject suggestions endpoint. */
+    public Mono<List<String>> subjectSuggestions(String query, int limit) {
+        if (limit < 1 || limit > 20) {
+            throw InputText.invalid("limit 须为 1–20");
+        }
+        String text = InputText.optional(query, "主体呼号片段", 64);
+        if (text == null) {
+            return Mono.just(List.of());
+        }
+        String key = text.toUpperCase(Locale.ROOT);
+        Condition exact = equal("subject", key);
+        Condition prefix = startsWith("subject", key);
+        return operations.run(() -> Flux.concat(
+                subjectsMatching(exact),
+                subjectsMatching(prefix, not(exact)),
+                subjectsMatching(contains("subject", key), not(prefix)))
+            .distinct().take(limit).collectList());
+    }
+
+    private Flux<String> subjectsMatching(Condition condition, Condition... exclusions) {
+        var options = ListOptions.builder().andQuery(equal("deleted", "false")).andQuery(condition);
+        for (var exclusion : exclusions) {
+            options.andQuery(exclusion);
+        }
+        return Flux.defer(() -> client.listAll(SharedProfile.class, options.build(), Sort.by("subject")))
+            .filter(profile -> profile.getMetadata().getDeletionTimestamp() == null)
+            .map(profile -> profile.getSpec().subject());
     }
 
     public Mono<ProfileView> get(Actor actor, String id) {

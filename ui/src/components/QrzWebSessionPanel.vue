@@ -7,23 +7,34 @@ import { useScopedRequest } from '../use-scoped-request'
 import RequestState from './RequestState.vue'
 
 const emit = defineEmits<{ change: [value: QrzWebSession | undefined] }>()
-const props = defineProps<{ expired: boolean }>()
+const props = defineProps<{ expired: boolean; batchRunning: boolean }>()
 const session = useScopedRequest<QrzWebSession>()
 const channel = ref<'LOGIN' | 'COOKIE'>('LOGIN')
 const username = ref('')
 const password = ref('')
 const cookie = ref('')
+const batchInterval = ref<string | number>('')
+const intervalSeconds = computed(() =>
+  String(batchInterval.value ?? '').trim() ? Number(batchInterval.value) : Number.NaN,
+)
+const validInterval = computed(
+  () => Number.isSafeInteger(intervalSeconds.value) && intervalSeconds.value >= 0,
+)
 const busy = ref(false)
 const error = ref('')
 const expanded = ref(false)
 const disabled = computed(
-  () => busy.value || session.loading.value || session.data.value?.auditPending,
+  () =>
+    props.batchRunning || busy.value || session.loading.value || session.data.value?.auditPending,
 )
 const complete = computed(() =>
   channel.value === 'LOGIN' ? username.value.trim() && password.value : cookie.value.trim(),
 )
 
-watch(session.data, (value) => emit('change', value))
+watch(session.data, (value) => {
+  if (value) batchInterval.value = value.batchIntervalSeconds
+  emit('change', value)
+})
 watch([session.data, session.failure, () => props.expired], ([value, failure, expired]) => {
   if (failure || expired || error.value) expanded.value = true
   else if (value) expanded.value = !value.webConfigured || value.auditPending
@@ -38,7 +49,7 @@ function reset() {
 }
 
 async function read() {
-  if (busy.value) return
+  if (props.batchRunning || busy.value) return
   reset()
   error.value = ''
   await session.run(eqslQrzApi.webSession)
@@ -46,8 +57,14 @@ async function read() {
 
 async function update(action: QrzWebUpdate['action']) {
   const saved = session.data.value
-  if (!saved || disabled.value || (action !== 'CLEAR' && !complete.value)) return
+  if (!saved || disabled.value) return
   const version = { version: saved.version, businessRevision: saved.businessRevision }
+  if (action === 'BATCH_INTERVAL') {
+    if (validInterval.value)
+      await persist({ ...version, action, batchIntervalSeconds: intervalSeconds.value })
+    return
+  }
+  if (action !== 'CLEAR' && !complete.value) return
   const input: QrzWebUpdate =
     action === 'LOGIN'
       ? { ...version, action, username: username.value.trim(), password: password.value }
@@ -55,11 +72,21 @@ async function update(action: QrzWebUpdate['action']) {
         ? { ...version, action, cookie: cookie.value.trim() }
         : { ...version, action }
   reset()
+  await persist(input)
+}
+
+async function persist(input: QrzWebUpdate) {
   busy.value = true
   error.value = ''
   try {
     session.data.value = await eqslQrzApi.updateWebSession(input)
-    Toast.success(action === 'CLEAR' ? '个人网页会话已清除。' : '个人网页会话已保存。')
+    const message = {
+      CLEAR: '个人网页会话已清除。',
+      LOGIN: '个人网页会话已保存。',
+      COOKIE: '个人网页会话已保存。',
+      BATCH_INTERVAL: '批量建档查询间隔已保存。',
+    }
+    Toast.success(message[input.action])
   } catch (cause) {
     const failure = requestFailure(cause)
     error.value = failure.message
@@ -84,7 +111,7 @@ function clear() {
 }
 
 async function retryAudit() {
-  if (busy.value || !session.data.value?.auditPending) return
+  if (props.batchRunning || busy.value || !session.data.value?.auditPending) return
   busy.value = true
   error.value = ''
   try {
@@ -143,7 +170,7 @@ async function retryAudit() {
             title="会话已保存，审计待补记"
           >
             <template #actions>
-              <VButton :disabled="busy" @click="retryAudit">补记审计</VButton>
+              <VButton :disabled="batchRunning || busy" @click="retryAudit">补记审计</VButton>
             </template>
           </VAlert>
           <FormKit
@@ -197,8 +224,34 @@ async function retryAudit() {
             >
               清除个人会话
             </VButton>
-            <VButton :disabled="busy || session.loading.value" @click="read">重新读取</VButton>
+            <VButton :disabled="batchRunning || busy || session.loading.value" @click="read">
+              重新读取
+            </VButton>
           </div>
+          <form
+            class="qsl-space-y-2 qsl-border-t qsl-border-gray-200 qsl-pt-3"
+            @submit.prevent="update('BATCH_INTERVAL')"
+          >
+            <FormKit
+              v-model="batchInterval"
+              type="number"
+              label="批量建档查询间隔（秒）"
+              min="0"
+              step="1"
+              :delay="0"
+              :disabled="disabled"
+              help="网页模式下，每条处理完成后等待再查询下一条。设为 0 秒可连续查询。"
+            />
+            <VButton
+              :disabled="
+                disabled ||
+                !validInterval ||
+                intervalSeconds === session.data.value.batchIntervalSeconds
+              "
+              @click="update('BATCH_INTERVAL')"
+              >保存查询间隔</VButton
+            >
+          </form>
         </template>
       </div>
     </details>

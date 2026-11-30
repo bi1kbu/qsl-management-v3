@@ -9,7 +9,12 @@ public final class ExportModels {
 
     public enum Scope { SELECTED, FILTERED }
     public record Filters(String from, String to, String activityId, String band,
-                          String mode, String call, String keyword, boolean deleted) {}
+                          String mode, String call, String keyword, boolean deleted, String tag) {
+        public Filters(String from, String to, String activityId, String band,
+                       String mode, String call, String keyword, boolean deleted) {
+            this(from, to, activityId, band, mode, call, keyword, deleted, null);
+        }
+    }
     public record Correction(String qsoId, String fieldName, String value) {}
     public record Version(String qsoId, Long version) {}
     public record Request(Scope scope, List<String> qsoIds, Filters filters, AdifWriter.Format format,

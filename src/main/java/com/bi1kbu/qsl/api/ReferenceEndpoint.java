@@ -8,6 +8,8 @@ import com.bi1kbu.qsl.reference.ReferenceService;
 import com.bi1kbu.qsl.reference.SharedProfile;
 import com.bi1kbu.qsl.reference.SharedProfileService;
 import com.bi1kbu.qsl.security.AccessControl;
+import com.bi1kbu.qsl.security.SelfProfileAccounts;
+import java.util.Map;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -26,14 +28,17 @@ import tools.jackson.databind.annotation.JsonDeserialize;
 @Component
 public class ReferenceEndpoint implements CustomEndpoint {
     private final AccessControl access;
+    private final SelfProfileAccounts accounts;
     private final EquipmentService equipment;
     private final SharedProfileService profiles;
     private final ProfileContactFollowUps followUps;
     private final ReferenceService references;
 
     public ReferenceEndpoint(AccessControl access, EquipmentService equipment,
-                             SharedProfileService profiles, ReferenceService references, ProfileContactFollowUps followUps) {
+                             SharedProfileService profiles, ReferenceService references, ProfileContactFollowUps followUps,
+                             SelfProfileAccounts accounts) {
         this.access = access;
+        this.accounts = accounts;
         this.equipment = equipment;
         this.profiles = profiles;
         this.followUps = followUps;
@@ -48,6 +53,9 @@ public class ReferenceEndpoint implements CustomEndpoint {
     @Override
     public RouterFunction<ServerResponse> endpoint() {
         return RouterFunctions.route()
+            .GET("/shared-profile-subject-suggestions", request -> accounts.current()
+                .flatMap(account -> profiles.subjectSuggestions(query(request), integer(request, "limit", 8)))
+                .flatMap(items -> json(HttpStatus.OK, Map.of("items", items))))
             .GET("/shared-profiles", request -> access.currentActor()
                 .flatMap(actor -> profiles.list(actor, query(request), deleted(request),
                     number(request, "page", 1), number(request, "size", 20),
@@ -195,16 +203,19 @@ public class ReferenceEndpoint implements CustomEndpoint {
     }
 
     private static int number(ServerRequest request, String name, int fallback) {
-        final int value;
-        try {
-            value = request.queryParam(name).map(Integer::parseInt).orElse(fallback);
-        } catch (NumberFormatException error) {
-            throw InputText.invalid(name + " 必须是整数");
-        }
+        int value = integer(request, name, fallback);
         if (value < 1 || (name.equals("size") && value > 100)) {
             throw InputText.invalid("页码须大于0，每页条数须为1–100");
         }
         return value;
+    }
+
+    private static int integer(ServerRequest request, String name, int fallback) {
+        try {
+            return request.queryParam(name).map(Integer::parseInt).orElse(fallback);
+        } catch (NumberFormatException error) {
+            throw InputText.invalid(name + " 必须是整数");
+        }
     }
 
     private static boolean deleted(ServerRequest request) {

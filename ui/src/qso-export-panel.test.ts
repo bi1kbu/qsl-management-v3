@@ -4,8 +4,7 @@ import { compileScript, parse } from 'vue/compiler-sfc'
 import { ModuleKind, transpileModule } from 'typescript'
 import { expect, it, vi } from 'vitest'
 import type { ExportPreview, ExportScope } from './export-api'
-import { qsoFiltersFromQuery } from './qso-query'
-import { saveFile } from './save-download'
+import { qsoFiltersFromQuery, type QsoFilters } from './qso-query'
 
 const filename = 'QsoExportPanel.vue'
 const source = readFileSync(new URL(`./components/${filename}`, import.meta.url), 'utf8')
@@ -15,24 +14,16 @@ const compiled = transpileModule(script.content, {
 }).outputText
 
 interface Panel {
-  scope: vue.Ref<ExportScope | 'ACTIVITY'>
+  scope: vue.Ref<ExportScope | 'ACTIVITY' | 'TAG'>
   activityId: vue.Ref<string>
+  tag: vue.Ref<string>
   preview: vue.Ref<ExportPreview | null>
   canDownload: vue.ComputedRef<boolean>
   loadPreview(): Promise<void>
+  download(): Promise<void>
 }
 
-it.each([false, true])('独立按活动导出覆盖所有页，并保留通联的删除范围 %s', async (deleted) => {
-  const filters = {
-    from: '2026-11-01',
-    to: '2026-11-27',
-    activityId: 'list-activity',
-    band: '20M',
-    mode: 'SSB',
-    call: 'BB2BB',
-    keyword: 'ignored',
-    deleted,
-  }
+function mountPanel(filters: QsoFilters) {
   const exportApi = {
     preview: vi.fn().mockResolvedValue({
       format: 'ADI',
@@ -41,10 +32,12 @@ it.each([false, true])('独立按活动导出覆盖所有页，并保留通联�
       issues: [],
       canDownload: true,
     }),
+    download: vi.fn().mockResolvedValue({ blob: new Blob(), filename: 'qso.adi' }),
   }
+  const saveFile = vi.fn()
   const modules: Record<string, unknown> = {
     vue: { ...vue, onUnmounted: () => {} },
-    '@halo-dev/components': {},
+    '@halo-dev/components': { Toast: { success: vi.fn() } },
     '../api': {},
     '../export-api': { exportApi },
     '../qso-query': { qsoFiltersFromQuery },
@@ -58,14 +51,34 @@ it.each([false, true])('独立按活动导出覆盖所有页，并保留通联�
     return modules[name]
   }, exports)
   const scope = vue.effectScope()
+  const props = {
+    instance: { callsignId: 'radio-a' },
+    filters,
+    selectedIds: ['picked-log'],
+    total: 0,
+  }
+  const panel = scope.run(() => exports.default.setup(props, { emit: vi.fn(), expose: vi.fn() }))!
+  return { panel, exportApi, saveFile, dispose: () => scope.stop() }
+}
+
+function listFilters(deleted: boolean): QsoFilters {
+  return {
+    from: '2026-11-01',
+    to: '2026-11-27',
+    activityId: 'list-activity',
+    band: '20M',
+    mode: 'SSB',
+    call: 'BB2BB',
+    keyword: 'ignored',
+    tag: ' 列表标签 ',
+    deleted,
+  }
+}
+
+it.each([false, true])('独立按活动导出覆盖所有页，并保留通联的删除范围 %s', async (deleted) => {
+  const filters = listFilters(deleted)
+  const { panel, exportApi, dispose } = mountPanel(filters)
   try {
-    const props = {
-      instance: { callsignId: 'radio-a' },
-      filters,
-      selectedIds: ['picked-log'],
-      total: 0,
-    }
-    const panel = scope.run(() => exports.default.setup(props, { emit: vi.fn(), expose: vi.fn() }))!
     panel.scope.value = 'ACTIVITY'
     await panel.loadPreview()
     expect(exportApi.preview).not.toHaveBeenCalled()
@@ -82,6 +95,7 @@ it.each([false, true])('独立按活动导出覆盖所有页，并保留通联�
         mode: '',
         call: '',
         keyword: '',
+        tag: '',
         deleted,
       },
       qsoIds: [],
@@ -105,6 +119,46 @@ it.each([false, true])('独立按活动导出覆盖所有页，并保留通联�
       expect.objectContaining({ scope: 'SELECTED', qsoIds: ['picked-log'], filters }),
     )
   } finally {
-    scope.stop()
+    dispose()
+  }
+})
+
+it.each([false, true])('独立按标签预览和下载同一跨页范围 %s', async (deleted) => {
+  const { panel, exportApi, saveFile, dispose } = mountPanel(listFilters(deleted))
+  try {
+    panel.scope.value = 'TAG'
+    expect(panel.tag.value).toBe('列表标签')
+    panel.tag.value = '   '
+    await panel.loadPreview()
+    expect(exportApi.preview).not.toHaveBeenCalled()
+
+    panel.tag.value = ' 会员 '
+    await vue.nextTick()
+    await panel.loadPreview()
+    const request = {
+      scope: 'FILTERED',
+      filters: { ...qsoFiltersFromQuery({}), deleted, tag: '会员' },
+      qsoIds: [],
+      format: 'ADI',
+      corrections: [],
+      versions: [],
+      acknowledgeOmissions: false,
+    }
+    expect(exportApi.preview).toHaveBeenLastCalledWith('radio-a', request)
+    await panel.download()
+    expect(exportApi.download).toHaveBeenLastCalledWith('radio-a', {
+      ...request,
+      versions: [{ qsoId: 'activity-log', version: 1 }],
+    })
+    expect(saveFile).toHaveBeenCalledWith(expect.any(Blob), 'qso.adi')
+
+    panel.tag.value = '台网'
+    await vue.nextTick()
+    expect(panel.preview.value).toBeNull()
+    expect(panel.canDownload.value).toBe(false)
+    await panel.download()
+    expect(exportApi.download).toHaveBeenCalledTimes(1)
+  } finally {
+    dispose()
   }
 })

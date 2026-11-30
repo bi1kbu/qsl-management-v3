@@ -28,6 +28,7 @@ export interface QrzWebSession extends QrzVersion {
   method: 'XML' | 'WEB'
   webConfigured: boolean
   xmlAvailable: boolean
+  batchIntervalSeconds: number
   updatedAt: string | null
   auditPending: boolean
 }
@@ -37,6 +38,7 @@ export type QrzWebUpdate = QrzVersion &
     | { action: 'COOKIE'; cookie: string }
     | { action: 'LOGIN'; username: string; password: string }
     | { action: 'CLEAR' }
+    | { action: 'BATCH_INTERVAL'; batchIntervalSeconds: number }
   )
 
 export interface EqslEmailCandidate {

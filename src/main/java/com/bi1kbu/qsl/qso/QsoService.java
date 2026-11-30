@@ -24,6 +24,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -379,12 +380,16 @@ public class QsoService {
     }
 
     private Mono<ApiModels.Qsos> listing(Actor actor, String callsignId, QsoQuery query, boolean deleted, Set<String> excludedIds) {
-        return operations.run(() -> (deleted ? requireDeletedAccess(actor, callsignId)
-            : callsigns.requireAccessible(actor, callsignId)).flatMap(instance ->
+        return readRecords(actor, callsignId, deleted, () ->
             client.listBy(Qso.class, query.options(callsignId, deleted, excludedIds),
                     PageRequestImpl.of(query.page(), query.size(), query.order()))
                 .map(result -> new ApiModels.Qsos(result.getItems().stream()
-                    .map(ApiModels.QsoView::from).toList(), query.page(), query.size(), result.getTotal()))));
+                    .map(ApiModels.QsoView::from).toList(), query.page(), query.size(), result.getTotal())));
+    }
+
+    <T> Mono<T> readRecords(Actor actor, String callsignId, boolean deleted, Supplier<Mono<T>> read) {
+        return operations.run(() -> (deleted ? requireDeletedAccess(actor, callsignId)
+            : callsigns.requireAccessible(actor, callsignId)).flatMap(instance -> read.get()));
     }
 
     private Mono<CallsignInstance> requireDeletedAccess(Actor actor, String callsignId) {

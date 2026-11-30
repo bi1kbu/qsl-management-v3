@@ -2,6 +2,7 @@
 import HeaderSearchField from '../components/HeaderSearchField.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
 import ListFilterBar from '../components/ListFilterBar.vue'
+import ListFilterToggle from '../components/ListFilterToggle.vue'
 import { VButton, VCard, VEmpty } from '@halo-dev/components'
 import { ref, watch } from 'vue'
 import type { CallsignInstance, RequestFailure } from '../api'
@@ -59,8 +60,8 @@ function search() {
         </ListCardHeader>
       </template>
       <ListFilterBar>
-        <label class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm"
-          ><input v-model="deleted" type="checkbox" @change="page = 1" />已软删除</label
+        <ListFilterToggle v-model:active="deleted" @update:active="page = 1"
+          >已软删除</ListFilterToggle
         >
       </ListFilterBar>
       <RequestState

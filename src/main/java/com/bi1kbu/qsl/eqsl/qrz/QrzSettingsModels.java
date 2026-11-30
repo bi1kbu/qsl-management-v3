@@ -16,9 +16,10 @@ public final class QrzSettingsModels {
                          Method method, XmlChange xml) {
         @Override public String toString() { return "QrzUpdate[redacted]"; }
     }
-    public enum WebAction { COOKIE, LOGIN, CLEAR }
+    public enum WebAction { COOKIE, LOGIN, CLEAR, BATCH_INTERVAL }
     public record WebUpdate(@JsonDeserialize(using = IntegerInput.class) Long version, String businessRevision,
-                            WebAction action, String username, String password, String cookie) {
+                            WebAction action, String username, String password, String cookie,
+                            @JsonDeserialize(using = IntegerInput.class) Long batchIntervalSeconds) {
         @Override public String toString() { return "QrzWebUpdate[redacted]"; }
     }
     @JsonInclude(JsonInclude.Include.ALWAYS)
@@ -26,7 +27,7 @@ public final class QrzSettingsModels {
                        String updatedBy, Instant updatedAt, boolean auditPending) { }
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record WebView(Long version, String businessRevision, Method method, boolean webConfigured,
-                          boolean xmlAvailable, Instant updatedAt, boolean auditPending) { }
+                          boolean xmlAvailable, Instant updatedAt, boolean auditPending, long batchIntervalSeconds) { }
     public record Query(String callsign) { }
     public record QueryResult(String callsign, Method method, QrzEmailCandidates candidates) { }
 }

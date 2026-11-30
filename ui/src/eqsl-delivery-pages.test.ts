@@ -163,7 +163,9 @@ it('封锁实例停止新通联与制卡请求', async () => {
 })
 it('制卡默认隐藏已制卡通联，显示开关回到第一页', async () => {
   const api = {
-    buildCandidates: vi.fn().mockResolvedValue({ items: [], total: 0, builtCards: {} }),
+    buildCandidates: vi
+      .fn()
+      .mockResolvedValue({ items: [], total: 0, builtCards: {}, pendingBuilds: {} }),
   }
   const { page } = setup<{
     qsoPage: vue.Ref<number>
@@ -183,6 +185,23 @@ it('制卡默认隐藏已制卡通联，显示开关回到第一页', async () =
     'radio-a',
     expect.objectContaining({ page: 1, includeBuilt: true }),
   )
+})
+it('已制卡和待确认的通联都不能通过当页全选重新加入任务', async () => {
+  const api = {
+    buildCandidates: vi.fn().mockResolvedValue({
+      items: [{ qsoId: 'ready' }, { qsoId: 'draft' }, { qsoId: 'built' }],
+      builtCards: { built: 'card-a' },
+      pendingBuilds: { draft: { taskId: 'task-a', state: 'DRAFT' } },
+    }),
+  }
+  const { page } = setup<{
+    selected: vue.Ref<Qso[]>
+    loadQsos(): Promise<void>
+    selectPage(checked: boolean): void
+  }>('views/EqslBuild', api)
+  await page.loadQsos()
+  page.selectPage(true)
+  expect(page.selected.value.map((qso) => qso.qsoId)).toEqual(['ready'])
 })
 it('发卡默认只查询未发卡片，显示开关回到第一页', async () => {
   const api = { sendCandidates: vi.fn().mockResolvedValue({ items: [], total: 0 }) }

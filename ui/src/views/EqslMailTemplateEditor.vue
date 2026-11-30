@@ -292,6 +292,16 @@ function reload() {
           ></template
         >
       </VAlert>
+      <EqslTemplateJsonEditor
+        v-model="json.text.value"
+        :read-only="readOnly"
+        :dirty="json.dirty.value"
+        :checking="json.busy.value"
+        :applied="json.applied.value"
+        :error="json.failure.value?.message"
+        @confirm="confirmJson"
+        @reset="json.reset"
+      />
       <VCard title="邮件文字模板">
         <div class="qsl-space-y-4">
           <FormKit
@@ -360,16 +370,6 @@ function reload() {
           </div>
         </div>
       </VCard>
-      <EqslTemplateJsonEditor
-        v-model="json.text.value"
-        :read-only="readOnly"
-        :dirty="json.dirty.value"
-        :checking="json.busy.value"
-        :applied="json.applied.value"
-        :error="json.failure.value?.message"
-        @confirm="confirmJson"
-        @reset="json.reset"
-      />
       <VCard title="实际通联预览">
         <div class="qsl-space-y-3">
           <VAlert

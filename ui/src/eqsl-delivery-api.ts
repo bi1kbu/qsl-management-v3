@@ -1,6 +1,6 @@
 import { axiosInstance } from '@halo-dev/api-client'
 import { isAxiosError } from 'axios'
-import type { QsoPage } from './api'
+import type { Qso, QsoPage } from './api'
 import type { ElectronicCardRecord } from './card-records-api'
 import type { QsoOrder } from './qso-query'
 import type { EqslLayout } from './eqsl-template-api'
@@ -75,6 +75,19 @@ export interface EqslTaskItem {
   cardId: string | null
   attemptId: string | null
   image: EqslImage | null
+}
+export interface EqslPendingBuild {
+  taskId: string
+  state: Extract<EqslTask['state'], 'DRAFT' | 'RUNNING' | 'PAUSED'>
+}
+export interface EqslBuildPage extends QsoPage {
+  builtCards: Record<string, string>
+  pendingBuilds: Record<string, EqslPendingBuild>
+}
+export interface EqslBuildCandidate {
+  qso: Qso
+  cardId?: string | null
+  pendingBuild?: EqslPendingBuild | null
 }
 export interface EqslBuildInput {
   requestId: string
@@ -160,9 +173,18 @@ export const eqslDeliveryApi = {
     } & Partial<QsoOrder>,
   ) {
     return (
-      await axiosInstance.get<QsoPage & { builtCards: Record<string, string> }>(
+      await axiosInstance.get<EqslBuildPage>(
         `${base(callsignId)}/eqsl-send-tasks/build-candidates`,
-        { params },
+        {
+          params,
+        },
+      )
+    ).data
+  },
+  async buildCandidate(callsignId: string, qsoId: string) {
+    return (
+      await axiosInstance.get<EqslBuildCandidate>(
+        `${base(callsignId)}/qsos/${encodeURIComponent(qsoId)}/eqsl-build-candidate`,
       )
     ).data
   },

@@ -5,6 +5,7 @@ import QrzWebSessionPanel from '../components/QrzWebSessionPanel.vue'
 import PageHeaderContext from '../components/PageHeaderContext.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
 import ListFilterBar from '../components/ListFilterBar.vue'
+import ListFilterToggle from '../components/ListFilterToggle.vue'
 import ProfileContactFollowUpList from '../components/ProfileContactFollowUpList.vue'
 import TableSortHeader from '../components/TableSortHeader.vue'
 import {
@@ -37,6 +38,7 @@ import RequestState from '../components/RequestState.vue'
 const router = useRouter()
 const route = useRoute()
 const records = useScopedRequest<Awaited<ReturnType<typeof referenceApi.profiles>>>()
+const missingProfiles = useScopedRequest<number>()
 const followUps =
   useScopedRequest<Awaited<ReturnType<typeof referenceApi.profileContactFollowUps>>>()
 const editing = useScopedRequest<SharedProfile>()
@@ -118,6 +120,24 @@ const load = () => {
   )
 }
 watch([creating, appliedQuery, deleted, page, followUpStatus, order], load, { immediate: true })
+const loadMissingProfiles = () =>
+  missingProfiles.run(async () => {
+    const result = await referenceApi.profileContactFollowUps({
+      query: '',
+      status: 'MISSING_PROFILE',
+      page: 1,
+      size: 1,
+    })
+    return result.total
+  })
+watch(
+  creating,
+  (value) => {
+    if (value) missingProfiles.clear()
+    else void loadMissingProfiles()
+  },
+  { immediate: true },
+)
 function sortProfiles(direction: OrderDirection) {
   page.value = 1
   order.value = direction
@@ -253,6 +273,7 @@ async function save() {
       <QrzWebSessionPanel
         v-if="creating && !followUps.failure.value?.forbidden"
         :expired="qrzSessionExpired"
+        :batch-running="batchRunning"
         @change="qrzSession = $event"
       />
       <VCard
@@ -349,8 +370,21 @@ async function save() {
           </ListCardHeader>
         </template>
         <ListFilterBar v-if="!creating">
-          <label class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm"
-            ><input v-model="deleted" type="checkbox" @change="page = 1" />已软删除</label
+          <ListFilterToggle v-model:active="deleted" @update:active="page = 1"
+            >已软删除</ListFilterToggle
+          >
+          <p
+            v-if="missingProfiles.data.value !== undefined"
+            class="qsl-text-sm qsl-text-gray-600"
+            role="status"
+          >
+            还有共 {{ missingProfiles.data.value }} 个呼号未建立呼号档案
+          </p>
+          <VButton
+            v-else-if="missingProfiles.failure.value && !records.failure.value?.forbidden"
+            size="sm"
+            @click="loadMissingProfiles"
+            >缺档数量读取失败，重试</VButton
           >
         </ListFilterBar>
         <RequestState
@@ -370,6 +404,9 @@ async function save() {
           :editor-busy="editorBusy"
           :draft-dirty="dirty"
           :qrz-ready="Boolean(canQueryQrz)"
+          :web-batch-interval-seconds="
+            qrzSession?.method === 'WEB' ? qrzSession.batchIntervalSeconds : 0
+          "
           @choose="chooseFollowUp"
           @retry="load"
           @completed="refreshAfterBatch"

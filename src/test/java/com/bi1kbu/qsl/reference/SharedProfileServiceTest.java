@@ -6,7 +6,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static run.halo.app.extension.index.query.Queries.equal;
 import static run.halo.app.extension.index.query.Queries.in;
@@ -79,6 +81,25 @@ class SharedProfileServiceTest {
             Mono.fromSupplier(() -> persist(call.getArgument(0), false)));
         when(equipment.find(any(EquipmentModel.Category.class), anyString())).thenReturn(Mono.empty());
         successfulAudit();
+    }
+
+    @Test
+    void emptyOrInvalidSubjectSuggestionInputDoesNotReadTheIndex() {
+        assertThat(service.subjectSuggestions("  ", 8).block()).isEmpty();
+        assertStatus(400, () -> service.subjectSuggestions("A".repeat(65), 8).block());
+        assertStatus(400, () -> service.subjectSuggestions(null, 0).block());
+        assertStatus(400, () -> service.subjectSuggestions("BI1", 21).block());
+        verifyNoInteractions(client);
+    }
+
+    @Test
+    void subjectSuggestionReadFailureIsPropagated() {
+        var unavailable = new IllegalStateException("test index failure");
+        var options = ListOptions.builder().andQuery(equal("deleted", "false"))
+            .andQuery(equal("subject", "BI1")).build();
+        doReturn(Flux.error(unavailable)).when(client).listAll(SharedProfile.class, options, Sort.by("subject"));
+
+        assertThatThrownBy(() -> service.subjectSuggestions(" bi1 ", 8).block()).isSameAs(unavailable);
     }
 
     @Test

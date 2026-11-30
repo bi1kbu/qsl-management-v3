@@ -3,6 +3,7 @@ import { orderDirection, type OrderDirection } from '../table-order'
 import HeaderSearchField from '../components/HeaderSearchField.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
 import ListFilterBar from '../components/ListFilterBar.vue'
+import ListFilterToggle from '../components/ListFilterToggle.vue'
 import { VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -259,13 +260,14 @@ const clearFilters = () =>
           }"
           >{{ pending ? '全部记录' : '待补审计' }}</VButton
         >
-        <VButton
+        <ListFilterToggle
           v-if="!electronic && instance.permissions.viewDeletedCards"
+          :active="deleted"
           :route="{
             name: 'QslCardRecords',
             query: modeQuery(deleted ? 'all' : 'deleted'),
           }"
-          >{{ deleted ? '正常记录' : '已软删除' }}</VButton
+          >已软删除</ListFilterToggle
         >
       </form>
     </ListFilterBar>

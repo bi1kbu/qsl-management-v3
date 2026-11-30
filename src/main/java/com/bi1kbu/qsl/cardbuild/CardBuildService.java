@@ -563,7 +563,7 @@ public class CardBuildService {
     private static QsoQuery filters(CardBuildTask.Filters filters) {
         if (filters == null) { return QsoQuery.page(1, 100); }
         return QsoQuery.of(filters.from(), filters.to(), filters.activityId(), filters.band(),
-            filters.mode(), filters.call(), filters.keyword(), 1, 100);
+            filters.mode(), filters.call(), filters.keyword(), 1, 100).withTag(filters.tag());
     }
 
     private static CardBuildTask.StockSnapshot freeze(CardBuildModels.Stock value) {

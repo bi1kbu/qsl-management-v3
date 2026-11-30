@@ -423,6 +423,8 @@ public class QslPlugin extends BasePlugin {
         schemes.register(EqslSendTask.class, indexes -> {
             indexes.add(IndexSpecs.<EqslSendTask, String>single("taskType", String.class)
                 .indexFunc(task -> task.kind().name()));
+            indexes.add(IndexSpecs.<EqslSendTask, String>single("state", String.class)
+                .indexFunc(task -> task.getState().name()));
             indexes.add(IndexSpecs.<EqslSendTask, String>single("spec.callsignId", String.class)
                 .indexFunc(value -> value.getSpec().callsignId()));
             indexes.add(IndexSpecs.<EqslSendTask, String>multi("imageAttachmentNames", String.class)

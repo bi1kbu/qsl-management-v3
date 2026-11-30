@@ -2,6 +2,7 @@ package com.bi1kbu.qsl.qso;
 
 import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.callsign.ActivityService;
+import com.bi1kbu.qsl.security.AccessControl.Actor;
 import com.bi1kbu.qsl.spi.QsoTagProvider;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -12,11 +13,15 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import run.halo.app.extension.ReactiveExtensionClient;
 import run.halo.app.plugin.extensionpoint.ExtensionGetter;
 
-/** Adds display-only tags after the QSO read has checked access. */
+/** Projects current activity and extension tags and applies them to authorized log queries. */
 @Component
 public class QsoRecordTags {
     private static final Logger log = LoggerFactory.getLogger(QsoRecordTags.class);
@@ -25,10 +30,69 @@ public class QsoRecordTags {
 
     private final ActivityService activities;
     private final ExtensionGetter extensions;
+    private final QsoService qsos;
+    private final ReactiveExtensionClient client;
 
-    public QsoRecordTags(ActivityService activities, ExtensionGetter extensions) {
+    public QsoRecordTags(ActivityService activities, ExtensionGetter extensions, QsoService qsos,
+                         ReactiveExtensionClient client) {
         this.activities = activities;
         this.extensions = extensions;
+        this.qsos = qsos;
+        this.client = client;
+    }
+
+    public Mono<ApiModels.Qsos> list(Actor actor, String callsignId, QsoQuery query, boolean deleted) {
+        if (query.tag() == null) {
+            return (deleted ? qsos.deleted(actor, callsignId, query) : qsos.records(actor, callsignId, query))
+                .flatMap(this::forPage);
+        }
+        return qsos.readRecords(actor, callsignId, deleted, () -> matching(callsignId, query, deleted)
+            .collect(() -> new TagPage(query), TagPage::add)
+            .map(TagPage::view));
+    }
+
+    /** The caller must hold the QSO read gate and have authorized the instance and deletion state. */
+    Flux<Match> matching(String callsignId, QsoQuery query, boolean deleted) {
+        return Mono.zip(activities.tagsForInstance(callsignId),
+                enabledProviders().onErrorMap(QsoRecordTags::filterUnavailable))
+            .flatMapMany(input -> {
+                var activityTags = input.getT1();
+                var providers = input.getT2();
+                if (providers.isEmpty()) {
+                    var ids = activityTags.entrySet().stream().filter(entry -> entry.getValue().contains(query.tag()))
+                        .map(Map.Entry::getKey).collect(Collectors.toSet());
+                    if (ids.isEmpty()) { return Flux.empty(); }
+                    return client.listAll(Qso.class, query.options(callsignId, deleted, Set.of(), ids), query.order())
+                        .map(qso -> new Match(qso, activityTags.get(qso.getSpec().activityId()), List.of()));
+                }
+                return client.listAll(Qso.class, query.options(callsignId, deleted), query.order())
+                    .buffer(100)
+                    .concatMap(batch -> dynamicTags(batch.stream().map(QsoRecordTags::contact).toList(), providers)
+                        .flatMapMany(result -> matches(batch, activityTags, result, query.tag())));
+            });
+    }
+
+    private static Flux<Match> matches(List<Qso> qsos, Map<String, List<String>> activityTags, DynamicTags result,
+                                        String label) {
+        if (!result.unavailableSources().isEmpty()) { return Flux.error(filterUnavailable(null)); }
+        return Flux.fromIterable(qsos).map(qso -> {
+            var activityId = qso.getSpec().activityId();
+            var own = activityId == null ? List.<String>of() : activityTags.getOrDefault(activityId, List.of());
+            var external = result.byId().getOrDefault(qso.getMetadata().getName(), List.of());
+            return new Match(qso, own, external);
+        }).filter(row -> row.activityTags().contains(label)
+            || row.dynamicTags().stream().anyMatch(tag -> tag.label().equals(label)));
+    }
+
+    private static QsoTagProvider.Contact contact(Qso qso) {
+        var fields = qso.getSpec().fields();
+        return new QsoTagProvider.Contact(qso.getMetadata().getName(), fields.callSubject(),
+            fields.qsoDate() == null ? null : fields.qsoDate().toString(), fields.timeOn());
+    }
+
+    private static ResponseStatusException filterUnavailable(Throwable cause) {
+        return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+            "动态标签暂不可用，无法完成标签筛选，请稍后重试", cause);
     }
 
     public Mono<ApiModels.Qsos> forPage(ApiModels.Qsos page) {
@@ -51,12 +115,18 @@ public class QsoRecordTags {
         }
         var contacts = qsos.stream().map(qso -> new QsoTagProvider.Contact(qso.qsoId(),
             qso.callSubject(), qso.qsoDate(), qso.timeOn())).toList();
+        return enabledProviders().flatMap(providers -> dynamicTags(contacts, providers))
+            .onErrorResume(error -> unavailable(EXTENSION_SOURCE, error).map(item -> combine(List.of(item))));
+    }
+
+    private Mono<List<QsoTagProvider>> enabledProviders() {
+        return Mono.defer(() -> extensions.getEnabledExtensions(QsoTagProvider.class).collectList()).timeout(TIMEOUT);
+    }
+
+    private Mono<DynamicTags> dynamicTags(List<QsoTagProvider.Contact> contacts, List<QsoTagProvider> providers) {
         var ids = contacts.stream().map(QsoTagProvider.Contact::qsoId).collect(Collectors.toUnmodifiableSet());
-        return Mono.defer(() -> extensions.getEnabledExtensions(QsoTagProvider.class).collectList())
-            .timeout(TIMEOUT)
-            .flatMapIterable(providers -> providers)
+        return Flux.fromIterable(providers)
             .flatMapSequential(provider -> read(provider, contacts, ids))
-            .onErrorResume(error -> unavailable(EXTENSION_SOURCE, error))
             .collectList().map(QsoRecordTags::combine);
     }
 
@@ -111,5 +181,33 @@ public class QsoRecordTags {
     }
 
     private record DynamicTags(Map<String, List<ApiModels.QsoTag>> byId, List<String> unavailableSources) {
+    }
+
+    record Match(Qso qso, List<String> activityTags, List<ApiModels.QsoTag> dynamicTags) { }
+
+    private static final class TagPage {
+        private final QsoQuery query;
+        private final long offset;
+        private final List<ApiModels.QsoView> items = new ArrayList<>();
+        private final Map<String, List<String>> activityTags = new LinkedHashMap<>();
+        private final Map<String, List<ApiModels.QsoTag>> dynamicTags = new LinkedHashMap<>();
+        private long total;
+
+        private TagPage(QsoQuery query) {
+            this.query = query;
+            this.offset = (query.page() - 1L) * query.size();
+        }
+
+        private void add(Match match) {
+            if (total++ < offset || items.size() >= query.size()) { return; }
+            var view = ApiModels.QsoView.from(match.qso());
+            items.add(view);
+            if (!match.activityTags().isEmpty()) { activityTags.put(view.activityId(), match.activityTags()); }
+            if (!match.dynamicTags().isEmpty()) { dynamicTags.put(view.qsoId(), match.dynamicTags()); }
+        }
+
+        private ApiModels.Qsos view() {
+            return new ApiModels.Qsos(items, query.page(), query.size(), total, activityTags, dynamicTags, List.of());
+        }
     }
 }

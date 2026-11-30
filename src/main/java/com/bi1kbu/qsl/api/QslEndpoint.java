@@ -120,8 +120,7 @@ public class QslEndpoint implements CustomEndpoint {
                     number(request, "page", 1), number(request, "size", 20)))
                 .flatMap(result -> json(HttpStatus.OK, result)))
             .GET("/instances/{callsignId}/qsos/deleted", request -> access.currentActor()
-                .flatMap(actor -> qsos.deleted(actor, request.pathVariable("callsignId"), qsoQuery(request)))
-                .flatMap(qsoTags::forPage)
+                .flatMap(actor -> qsoTags.list(actor, request.pathVariable("callsignId"), qsoQuery(request), true))
                 .flatMap(QslEndpoint::qsoReadResponse))
             .GET("/instances/{callsignId}/qsos/callsign-suggestions", request -> access.currentActor()
                 .flatMap(actor -> qsos.callsignSuggestions(actor, request.pathVariable("callsignId"),
@@ -164,8 +163,7 @@ public class QslEndpoint implements CustomEndpoint {
                     .bodyValue(new ApiModels.Error(error.getStatusCode().value(),
                         error.getReason() == null ? "请求无效" : error.getReason()))))
             .GET("/instances/{callsignId}/qsos", request -> access.currentActor()
-                .flatMap(actor -> qsos.records(actor, request.pathVariable("callsignId"), qsoQuery(request)))
-                .flatMap(qsoTags::forPage)
+                .flatMap(actor -> qsoTags.list(actor, request.pathVariable("callsignId"), qsoQuery(request), false))
                 .flatMap(QslEndpoint::qsoReadResponse))
             .POST("/instances/{callsignId}/qsos", request -> access.currentActor()
                 .flatMap(actor -> body(request, ApiModels.CreateQso.class)
@@ -350,6 +348,7 @@ public class QslEndpoint implements CustomEndpoint {
             request.queryParam("mode").orElse(null), request.queryParam("call").orElse(null),
             request.queryParam("keyword").orElse(null),
             number(request, "page", 1), number(request, "size", 20))
+            .withTag(request.queryParam("tag").orElse(null))
             .ordered(request.queryParam("sortBy").orElse(null), request.queryParam("order").orElse(null));
     }
 

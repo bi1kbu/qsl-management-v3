@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Dialog, VButton, VCard, VEmpty } from '@halo-dev/components'
+import ListFilterToggle from './ListFilterToggle.vue'
 import { computed, ref } from 'vue'
 import {
   candidateLabels,
@@ -87,9 +88,9 @@ function state(item: ProfileCandidate) {
     <p class="qsl-mb-3 qsl-text-xs qsl-text-gray-500">
       曾用资料仅为候选，QSO更正不自动撤回旧候选，使用前请核对；错误资料可人工软删除。每类资料独立累计，不代表曾共同组成台站配置。人工填写的来源仅保存公共说明。
     </p>
-    <label class="qsl-mb-4 qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm"
-      ><input v-model="showDeleted" type="checkbox" />已软删除候选</label
-    >
+    <div class="qsl-mb-4">
+      <ListFilterToggle v-model:active="showDeleted">已软删除候选</ListFilterToggle>
+    </div>
     <VEmpty
       v-if="!visible.length"
       title="没有此状态的候选"

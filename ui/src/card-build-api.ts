@@ -17,6 +17,7 @@ export interface CardBuildFilters {
   mode: string
   call: string
   keyword?: string
+  tag?: string
 }
 
 export interface CardBuildStock {
@@ -139,6 +140,7 @@ export function cardBuildFilters(filters: QsoFilters): CardBuildFilters {
     mode: filters.mode,
     call: filters.call.trim(),
     keyword: filters.keyword.trim() || undefined,
+    tag: filters.tag?.trim() || undefined,
   }
 }
 

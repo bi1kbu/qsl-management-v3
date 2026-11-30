@@ -97,6 +97,7 @@ class QrzSettingsServiceTest {
         var session = service.webSession(ALICE).block();
         assertThat(session.method()).isEqualTo(WEB);
         assertThat(session.webConfigured()).isFalse();
+        assertThat(session.batchIntervalSeconds()).isEqualTo(5);
         assertThatThrownBy(() -> service.lookup(ALICE, new QrzSettingsModels.Query("AA1AA")).block())
             .isInstanceOf(ResponseStatusException.class).hasMessageContaining("配置自己的 QRZ 网页会话");
         verify(xml, never()).lookup(anyString(), any());
@@ -144,18 +145,42 @@ class QrzSettingsServiceTest {
     }
 
     @Test
+    void webBatchIntervalIsPersonalAndDoesNotReplaceTheSession() {
+        var session = saveCookie(ALICE, "session=alice-cookie");
+        var changed = service.updateWebSession(ALICE, new QrzSettingsModels.WebUpdate(session.version(),
+            session.businessRevision(), QrzSettingsModels.WebAction.BATCH_INTERVAL, null, null, null, 12L)).block();
+        assertThat(changed.version()).isGreaterThan(session.version());
+        assertThat(changed.businessRevision()).isEqualTo(session.businessRevision());
+        assertThat(changed.webConfigured()).isTrue();
+        assertThat(changed.batchIntervalSeconds()).isEqualTo(12);
+        assertThat(secrets).hasSize(1);
+        assertThat(service.webSession(BOB).block().batchIntervalSeconds()).isEqualTo(5);
+        assertThat(service.webSession(ALICE).block()).isEqualTo(changed);
+        fails(409, () -> service.updateWebSession(ALICE, new QrzSettingsModels.WebUpdate(session.version(),
+            session.businessRevision(), QrzSettingsModels.WebAction.BATCH_INTERVAL, null, null, null, 1L)).block());
+        fails(400, () -> service.updateWebSession(ALICE, new QrzSettingsModels.WebUpdate(changed.version(),
+            changed.businessRevision(), QrzSettingsModels.WebAction.BATCH_INTERVAL, null, null, null, -1L)).block());
+        var noDelay = service.updateWebSession(ALICE, new QrzSettingsModels.WebUpdate(changed.version(),
+            changed.businessRevision(), QrzSettingsModels.WebAction.BATCH_INTERVAL, null, null, null, 0L)).block();
+        var cleared = service.updateWebSession(ALICE, new QrzSettingsModels.WebUpdate(noDelay.version(),
+            noDelay.businessRevision(), QrzSettingsModels.WebAction.CLEAR, null, null, null, null)).block();
+        assertThat(cleared.webConfigured()).isFalse();
+        assertThat(cleared.batchIntervalSeconds()).isZero();
+    }
+
+    @Test
     void passwordLoginStoresOnlyTheReturnedCookieAndFailedLoginKeepsTheExistingSession() {
         var first = service.webSession(ALICE).block();
         when(login.cookie("AA1AA", "one-use-password")).thenReturn(Mono.just("session=issued"));
         var saved = service.updateWebSession(ALICE, new QrzSettingsModels.WebUpdate(first.version(),
-            first.businessRevision(), QrzSettingsModels.WebAction.LOGIN, "AA1AA", "one-use-password", null)).block();
+            first.businessRevision(), QrzSettingsModels.WebAction.LOGIN, "AA1AA", "one-use-password", null, null)).block();
         assertThat(saved.webConfigured()).isTrue();
         assertThat(secrets.values()).singleElement().satisfies(secret ->
             assertThat(secret.getStringData()).containsEntry("value", "session=issued")
                 .doesNotContainValue("one-use-password").doesNotContainValue("AA1AA"));
         when(login.cookie("AA1AA", "wrong-password")).thenReturn(Mono.error(QrzHttp.failure(HttpStatus.CONFLICT, "需要二次验证")));
         fails(409, () -> service.updateWebSession(ALICE, new QrzSettingsModels.WebUpdate(saved.version(),
-            saved.businessRevision(), QrzSettingsModels.WebAction.LOGIN, "AA1AA", "wrong-password", null)).block());
+            saved.businessRevision(), QrzSettingsModels.WebAction.LOGIN, "AA1AA", "wrong-password", null, null)).block());
         assertThat(service.webSession(ALICE).block()).isEqualTo(saved);
     }
 
@@ -163,7 +188,7 @@ class QrzSettingsServiceTest {
     void malformedOrStaleUpdatesCannotCreateAnySecret() {
         var first = service.webSession(ALICE).block();
         fails(400, () -> service.updateWebSession(ALICE, new QrzSettingsModels.WebUpdate(first.version(),
-            first.businessRevision(), QrzSettingsModels.WebAction.LOGIN, "AA1AA", "password", "session=x")).block());
+            first.businessRevision(), QrzSettingsModels.WebAction.LOGIN, "AA1AA", "password", "session=x", null)).block());
         fails(400, () -> saveCookie(ALICE, "session=x\r\nHost: other.invalid"));
         fails(409, () -> service.update(ADMIN, new QrzSettingsModels.Update(1L, "stale", XML, keepXml())).block());
         assertThat(secrets).isEmpty();
@@ -177,7 +202,7 @@ class QrzSettingsServiceTest {
         var other = saveCookie(BOB, "session=second");
         when(audit.append(any())).thenReturn(Mono.error(new IllegalStateException("audit failed")));
         fails(503, () -> service.updateWebSession(ALICE, new QrzSettingsModels.WebUpdate(first.version(),
-            first.businessRevision(), QrzSettingsModels.WebAction.CLEAR, null, null, null)).block());
+            first.businessRevision(), QrzSettingsModels.WebAction.CLEAR, null, null, null, null)).block());
         assertThat(service.webSession(ALICE).block().auditPending()).isTrue();
         assertThat(secrets).hasSize(3);
         successfulAudit();
@@ -229,7 +254,7 @@ class QrzSettingsServiceTest {
     private QrzSettingsModels.WebView saveCookie(Actor actor, String cookie) {
         var current = service.webSession(actor).block();
         return service.updateWebSession(actor, new QrzSettingsModels.WebUpdate(current.version(),
-            current.businessRevision(), QrzSettingsModels.WebAction.COOKIE, null, null, cookie)).block();
+            current.businessRevision(), QrzSettingsModels.WebAction.COOKIE, null, null, cookie, null)).block();
     }
 
     private static User user(Actor actor, Instant createdAt) {

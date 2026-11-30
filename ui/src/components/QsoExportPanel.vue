@@ -24,9 +24,13 @@ const props = defineProps<{
   total: number
 }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
-const scope = ref<ExportScope | 'ACTIVITY'>(props.selectedIds.length ? 'SELECTED' : 'FILTERED')
+const scope = ref<ExportScope | 'ACTIVITY' | 'TAG'>(
+  props.selectedIds.length ? 'SELECTED' : 'FILTERED',
+)
 const activityId = ref('')
 const activityName = ref('')
+const tag = ref(props.filters.tag?.trim() ?? '')
+const exportTag = computed(() => tag.value.trim())
 const format = ref<ExportFormat>('ADI')
 const preview = ref<ExportPreview | null>(null)
 const corrections = ref<ExportCorrection[]>([])
@@ -46,6 +50,7 @@ onUnmounted(() => {
 const count = computed(() => (scope.value === 'SELECTED' ? props.selectedIds.length : props.total))
 const scopeError = computed(() => {
   if (scope.value === 'ACTIVITY') return activityId.value ? '' : '请先选择要导出的活动。'
+  if (scope.value === 'TAG') return exportTag.value ? '' : '请填写要导出的完整标签名。'
   if (scope.value === 'SELECTED' && !props.selectedIds.length) return '请先勾选记录。'
   if (!count.value) return '当前范围没有通联。'
   if (count.value > 5000) return '最多导出 5000 条；请收窄筛选范围，不会截取前 5000 条。'
@@ -69,7 +74,7 @@ const canDownload = computed(
     (!omittedIssues.value.length || acknowledgeOmissions.value),
 )
 
-watch([scope, format, activityId], () => {
+watch([scope, format, activityId, exportTag], () => {
   preview.value = null
   corrections.value = []
   draftValues.value = {}
@@ -95,18 +100,21 @@ function editField(qsoId: string, fieldName: string, value: unknown) {
   acknowledgeOmissions.value = false
 }
 
+function exportFilters(): QsoFilters {
+  if (scope.value === 'ACTIVITY' || scope.value === 'TAG') {
+    const filters = { ...qsoFiltersFromQuery({}), deleted: props.filters.deleted }
+    if (scope.value === 'ACTIVITY') filters.activityId = activityId.value
+    else filters.tag = exportTag.value
+    return filters
+  }
+  return { ...props.filters }
+}
+
 function request(versions: ExportRequest['versions'] = []): ExportRequest {
   return {
     scope: scope.value === 'SELECTED' ? 'SELECTED' : 'FILTERED',
     qsoIds: scope.value === 'SELECTED' ? [...props.selectedIds] : [],
-    filters:
-      scope.value === 'ACTIVITY'
-        ? {
-            ...qsoFiltersFromQuery({}),
-            activityId: activityId.value,
-            deleted: props.filters.deleted,
-          }
-        : { ...props.filters },
+    filters: exportFilters(),
     format: format.value,
     corrections: [...corrections.value],
     versions,
@@ -201,6 +209,7 @@ defineExpose({ busy, canDownload, download })
           { label: `勾选记录（${selectedIds.length} 条）`, value: 'SELECTED' },
           { label: `当前全部筛选结果（${total} 条，不限当前页）`, value: 'FILTERED' },
           { label: '按活动', value: 'ACTIVITY' },
+          { label: '按标签', value: 'TAG' },
         ]"
         :disabled="busy"
       />
@@ -233,6 +242,17 @@ defineExpose({ busy, canDownload, download })
         filters.deleted ? '已软删除' : '正常'
       }}通联，不受日志列表的其他筛选和勾选影响。
     </p>
+    <FormKit
+      v-if="scope === 'TAG'"
+      v-model="tag"
+      type="text"
+      label="导出标签（精确）"
+      placeholder="输入完整标签名"
+      :help="`导出当前实例中带此标签的全部${filters.deleted ? '已软删除' : '正常'}通联。`"
+      maxlength="253"
+      :disabled="busy"
+      :delay="0"
+    />
     <VAlert v-if="scopeError" :closable="false" type="error" :description="scopeError" />
     <VAlert v-if="error" :closable="false" type="error" :description="error" role="alert" />
     <VButton :disabled="busy || !!scopeError" :loading="busy" @click="loadPreview">

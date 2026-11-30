@@ -1,5 +1,7 @@
 # QSL Management System 3.0.0 文档导航
 
+2026-11-30 [协会会员管理的共享主体呼号联想](design/qsl-brac-integration.md#共享档案主体呼号联想)提供单独授权的只读 API。
+
 2026-11-30 [北京无线电协会插件接入](design/qsl-brac-integration.md)说明本人有效认领的服务端调用和逐条通联动态标签。
 
 2026-11-30 全站尚未保存 QRZ 读取方式时，默认使用「网页内容」。见[QRZ 配置步骤](operations/workflow-manual.md#173-配置qrz来源并人工选择邮箱)。

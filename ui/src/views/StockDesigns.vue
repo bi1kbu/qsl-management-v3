@@ -6,6 +6,7 @@ import type { CallsignInstance, RequestFailure } from '../api'
 import { cardApi, type CardDesign, type DesignInventory, type Page } from '../card-api'
 import { cardUsageLabel } from '../card-design-usages'
 import ListFilterBar from '../components/ListFilterBar.vue'
+import ListFilterToggle from '../components/ListFilterToggle.vue'
 import ListPagination from '../components/ListPagination.vue'
 import ImagePreview from '../components/ImagePreview.vue'
 import RequestState from '../components/RequestState.vue'
@@ -89,13 +90,14 @@ watch([failure, stock.failure], (values) => {
       >
     </template>
     <ListFilterBar v-if="canViewHidden || (canOpenOrder && !showDeleted)">
-      <VButton
+      <ListFilterToggle
         v-if="canViewHidden"
+        :active="showDeleted"
         :route="{
           name: 'QslStock',
           query: { callsignId: instance.callsignId, ...(showDeleted ? {} : { deleted: 'true' }) },
         }"
-        >{{ showDeleted ? '查看现有卡款' : '查看已删除' }}</VButton
+        >查看已删除</ListFilterToggle
       >
       <template v-if="canOpenOrder && !showDeleted" #actions>
         <VButton @click="orderVisible = true">卡款顺序</VButton>

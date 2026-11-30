@@ -24,6 +24,7 @@ import EqslSendTemplatePicker from '../components/EqslSendTemplatePicker.vue'
 import EqslTaskList from '../components/EqslTaskList.vue'
 import HeaderSearchField from '../components/HeaderSearchField.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
+import ListFilterToggle from '../components/ListFilterToggle.vue'
 import ListPagination from '../components/ListPagination.vue'
 import PageSelectionHeader from '../components/PageSelectionHeader.vue'
 import RequestState from '../components/RequestState.vue'
@@ -252,6 +253,7 @@ async function prepare() {
         <template #header>
           <ListCardHeader title="选择已制成的电子卡">
             <form class="qsl-list-toolbar" @submit.prevent="search">
+              <ListFilterToggle v-model:active="showSent">显示已发卡</ListFilterToggle>
               <HeaderSearchField
                 v-model="keyword"
                 label="搜索电子卡"
@@ -259,7 +261,6 @@ async function prepare() {
               />
               <VButton @click="search">查询电子卡</VButton>
             </form>
-            <FormKit v-model="showSent" type="checkbox" label="显示已发卡" />
           </ListCardHeader>
         </template>
         <RequestState

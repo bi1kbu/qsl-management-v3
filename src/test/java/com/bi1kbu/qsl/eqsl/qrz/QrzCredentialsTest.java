@@ -28,7 +28,7 @@ class QrzCredentialsTest {
         assertThat(new QrzSettingsModels.XmlChange(QrzSettingsModels.Action.REPLACE, "AA1AA", "private-password").toString())
             .doesNotContain("private-password");
         assertThat(new QrzSettingsModels.WebUpdate(null, null, QrzSettingsModels.WebAction.COOKIE,
-            null, null, "private-cookie").toString())
+            null, null, "private-cookie", null).toString())
             .doesNotContain("private-cookie");
     }
 

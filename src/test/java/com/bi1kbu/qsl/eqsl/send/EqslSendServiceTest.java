@@ -15,6 +15,8 @@ import com.bi1kbu.qsl.eqsl.card.EqslCardService;
 import com.bi1kbu.qsl.eqsl.card.EqslQsoSource;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
@@ -191,6 +193,30 @@ class EqslSendServiceTest extends EqslSendFixture {
         verify(sources, never()).verifyAndCommit(any(), anyString(), eq(qso("qso-2")), any(Supplier.class));
         assertThat(events.get(draft.taskId() + ":confirm").changes()).anySatisfy(change ->
             assertThat(change).isEqualTo(new com.bi1kbu.qsl.audit.AuditEvent.Change("selectedItemNumbers", null, "[1, 3]")));
+    }
+
+    @Test void pendingBuildsOnlyIncludeUnprocessedItemsFromOpenBuildTasks() {
+        var draft = service.prepareBuild(actor, "scope", new EqslSendModels.Build(UUID.randomUUID().toString(),
+            template.templateId(), List.of("qso-draft"))).block();
+        var started = service.prepareBuild(actor, "scope", new EqslSendModels.Build(UUID.randomUUID().toString(),
+            template.templateId(), List.of("qso-waiting", "qso-unselected", "qso-skipped", "qso-generated"))).block();
+        when(lifecycle.active(started.taskId())).thenReturn(true);
+        service.confirm(actor, "scope", started.taskId(), confirmation(started, List.of(1L, 3L, 4L))).block();
+        var running = (EqslSendTask) objects.get(started.taskId());
+        store.saveItem(running, 3, EqslSendItem.State.SKIPPED, null, null, "通联已改变").block();
+        store.saveItem(running, 4, EqslSendItem.State.GENERATED, "built", null, null).block();
+        task("send-only", 1, true);
+        service.prepareBuild(actor, "another-scope", new EqslSendModels.Build(UUID.randomUUID().toString(),
+            template.templateId(), List.of("qso-other-instance"))).block();
+        assertThat(operations.run(() -> service.pendingBuilds("scope", Set.of())).block()).containsExactlyInAnyOrderEntriesOf(Map.of(
+            "qso-draft", new EqslSendModels.PendingBuild(draft.taskId(), EqslSendTask.State.DRAFT),
+            "qso-waiting", new EqslSendModels.PendingBuild(started.taskId(), EqslSendTask.State.RUNNING)));
+
+        when(lifecycle.active(started.taskId())).thenReturn(false);
+        assertThat(operations.run(() -> service.pendingBuilds("scope", Set.of("qso-waiting", "qso-unselected"))).block())
+            .containsExactlyEntriesOf(Map.of("qso-waiting", new EqslSendModels.PendingBuild(started.taskId(), EqslSendTask.State.PAUSED)));
+        service.cancelBuild(actor, "scope", draft.taskId(), version(draft)).block();
+        assertThat(operations.run(() -> service.pendingBuilds("scope", Set.of("qso-draft"))).block()).isEmpty();
     }
 
     @Test void invalidSelectionsLeaveTheBuildDraftUnchanged() {

@@ -2,6 +2,7 @@
 import HeaderSearchField from '../components/HeaderSearchField.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
 import ListFilterBar from '../components/ListFilterBar.vue'
+import ListFilterToggle from '../components/ListFilterToggle.vue'
 import { VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -230,6 +231,13 @@ function turnPage(value: number) {
           label="模式"
           :delay="0"
         />
+        <FormKit
+          v-model="filters.tag"
+          type="text"
+          label="标签（精确）"
+          maxlength="253"
+          :delay="0"
+        />
         <button type="submit" class="btn btn-md btn-default" :disabled="loading">应用筛选</button>
         <VButton
           type="secondary"
@@ -243,16 +251,17 @@ function turnPage(value: number) {
               band: '',
               mode: '',
               call: '',
+              tag: '',
               deleted: appliedFilters.deleted,
             }
           "
           >清空筛选</VButton
         >
-        <VButton
+        <ListFilterToggle
           v-if="
             instance.permissions.p02Manage || (instance.blocked && instance.permissions.readAudit)
           "
-          type="secondary"
+          :active="appliedFilters.deleted"
           :route="{
             name: 'QslQsoRecords',
             query: qsoRouteQuery(
@@ -262,7 +271,7 @@ function turnPage(value: number) {
               instance.callsignId,
             ),
           }"
-          >{{ filters.deleted ? '正常记录' : '已删除记录' }}</VButton
+          >已删除记录</ListFilterToggle
         >
       </form>
       <template #actions>

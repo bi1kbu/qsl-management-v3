@@ -14,6 +14,7 @@ import { useScopedRequest } from '../use-scoped-request'
 import { useUnsavedForm } from '../use-unsaved-form'
 import ListCardHeader from './ListCardHeader.vue'
 import ListFilterBar from './ListFilterBar.vue'
+import ListFilterToggle from './ListFilterToggle.vue'
 import ListPagination from './ListPagination.vue'
 import RequestState from './RequestState.vue'
 import HeaderSearchField from './HeaderSearchField.vue'
@@ -223,12 +224,13 @@ function turnExistingPage(value: number) {
 <template>
   <VCard :body-class="['!qsl-p-0']">
     <template #header><ListCardHeader title="卡片局待审批" /></template>
-    <ListFilterBar
-      ><span class="qsl-text-xs qsl-text-gray-500">默认显示待审批、审批未完成及审计待补记。</span
-      ><label class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm"
-        ><input v-model="includeReviewed" type="checkbox" @change="page = 1" />包含已审核</label
-      ><VButton :disabled="records.loading.value" @click="load">刷新</VButton></ListFilterBar
-    >
+    <ListFilterBar>
+      <span class="qsl-text-xs qsl-text-gray-500">默认显示待审批、审批未完成及审计待补记。</span>
+      <ListFilterToggle v-model:active="includeReviewed" @update:active="page = 1"
+        >包含已审核</ListFilterToggle
+      >
+      <VButton :disabled="records.loading.value" @click="load">刷新</VButton>
+    </ListFilterBar>
     <RequestState :loading="records.loading.value" :failure="records.failure.value" @retry="load" />
     <template v-if="records.data.value">
       <VEmpty

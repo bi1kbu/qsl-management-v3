@@ -13,6 +13,7 @@ import type { QsoOrder, QsoSortColumn } from '../qso-query'
 
 const props = defineProps<{
   items: readonly Qso[]
+  rowClass?: (qso: Qso) => string | undefined
   activityTags?: Readonly<Record<string, readonly string[]>>
   dynamicTags?: Readonly<Record<string, readonly QsoTag[]>>
   page?: number
@@ -75,7 +76,7 @@ const activityTagsFor = (qso: Qso) => props.activityTags?.[qso.activityId]
         </tr>
       </thead>
       <tbody>
-        <tr v-for="qso in items" :key="qso.qsoId">
+        <tr v-for="qso in items" :key="qso.qsoId" :class="rowClass?.(qso)">
           <td v-if="selectedIds">
             <slot name="selection" :qso="qso">
               <FormKit

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Dialog, VAlert, VButton, VEmpty } from '@halo-dev/components'
-import { computed, onScopeDispose, ref, watch } from 'vue'
+import { computed, onScopeDispose, reactive, ref, watch } from 'vue'
 import {
   referenceApi,
   type BasicProfileContact,
@@ -21,6 +21,7 @@ const props = defineProps<{
   editorBusy: boolean
   draftDirty: boolean
   qrzReady: boolean
+  webBatchIntervalSeconds: number
 }>()
 const emit = defineEmits<{
   choose: [item: ProfileContactFollowUp]
@@ -30,8 +31,12 @@ const emit = defineEmits<{
 }>()
 const running = defineModel<boolean>('running', { required: true })
 const selected = ref<string[]>([])
+const qrzUnavailable = reactive(new Map<string, string>())
 const pageSubjects = computed(
-  () => props.data?.items.filter((item) => !item.deleted).map((item) => item.subject) ?? [],
+  () =>
+    props.data?.items
+      .filter((item) => !item.deleted && !qrzUnavailable.has(item.subject))
+      .map((item) => item.subject) ?? [],
 )
 const qrzWarning = ref(false)
 const basicDisabled = computed(
@@ -48,9 +53,25 @@ const total = ref(0)
 const paused = ref(false)
 const saved = computed(() => results.value.filter((result) => result.saved).length)
 let active = true
+let cancelWait: (() => void) | undefined
 onScopeDispose(() => {
   active = false
+  cancelWait?.()
 })
+
+function waitForNextQuery(seconds: number) {
+  return new Promise<void>((resolve) => {
+    const timer = setTimeout(() => {
+      cancelWait = undefined
+      resolve()
+    }, seconds * 1000)
+    cancelWait = () => {
+      clearTimeout(timer)
+      cancelWait = undefined
+      resolve()
+    }
+  })
+}
 
 const statusLabels: Record<BasicProfileContact['status'], string> = {
   CREATED: '已建档',
@@ -90,7 +111,10 @@ function confirmBasic() {
     confirmText: '开始基本建档',
     cancelText: '取消',
     showCancel: true,
-    onConfirm: () => runBasic(subjects),
+    onConfirm: () => {
+      // Halo keeps the dialog open while a returned promise is pending.
+      void runBasic(subjects)
+    },
   })
 }
 
@@ -100,8 +124,10 @@ async function runBasic(subjects: string[]) {
   results.value = []
   total.value = subjects.length
   paused.value = false
+  const interval = props.webBatchIntervalSeconds
   try {
-    for (const subject of subjects) {
+    for (const [index, subject] of subjects.entries()) {
+      if (active && index > 0 && interval > 0) await waitForNextQuery(interval)
       if (!active) return
       try {
         const item = await referenceApi.saveBasicProfileContact(subject)
@@ -118,6 +144,11 @@ async function runBasic(subjects: string[]) {
           emit('session-expired')
           paused.value = true
           break
+        }
+        if (item.status === 'QRZ_NOT_FOUND' || item.status === 'NO_EMAIL') {
+          qrzUnavailable.set(subject, statusLabels[item.status])
+        } else {
+          qrzUnavailable.delete(subject)
         }
         selected.value = selected.value.filter((value) => value !== subject)
       } catch (error) {
@@ -227,7 +258,16 @@ async function runBasic(subjects: string[]) {
             <td>
               <strong class="qsl-break-all">{{ item.subject }}</strong>
             </td>
-            <td>{{ item.deleted ? '档案已软删除' : item.profileId ? '缺少邮箱' : '未建档' }}</td>
+            <td>
+              {{ item.deleted ? '档案已软删除' : item.profileId ? '缺少邮箱' : '未建档' }}
+              <p
+                v-if="!item.deleted && qrzUnavailable.has(item.subject)"
+                class="qsl-mt-1 qsl-text-xs qsl-text-gray-600"
+                title="本次全选会跳过，可单独勾选重查"
+              >
+                {{ qrzUnavailable.get(item.subject) }}
+              </p>
+            </td>
             <td>
               <VButton
                 v-if="item.deleted && item.profileId"

@@ -34,6 +34,7 @@ public final class EqslSendModels {
                            boolean auditPending, boolean canConfirm, boolean canContinue, boolean canPause, boolean canCancel,
                            EqslSendTask.Kind kind) { }
     public record Tasks(List<TaskView> items, int page, int size, long total) { }
+    public record PendingBuild(String taskId, EqslSendTask.State state) { }
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record ItemView(int number, QsoSummary qso, String recipientAddress, String subject, String body,
                            List<String> missingFields, String imageTemplateName, String mailTemplateName,

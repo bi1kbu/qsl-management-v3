@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { ModuleKind, transpileModule } from 'typescript'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import * as vue from 'vue'
 import { compileScript, parse } from 'vue/compiler-sfc'
 import { renderToString } from 'vue/server-renderer'
@@ -28,11 +28,14 @@ it('档案列表显示档案联系邮箱，只把有效的完整地址组标为�
         vue.h('section', slots.default?.()),
   })
   const exports = {} as { default: vue.Component }
+  const profileContactFollowUps = vi.fn().mockResolvedValue({ total: 7 })
   const dependencies: Record<string, unknown> = {
     vue,
     '@halo-dev/components': { VCard: section, VButton: section, VPageHeader: section },
     'vue-router': { useRoute: () => ({ query: {} }), useRouter: () => ({}) },
-    '../reference-api': { referenceApi: { profiles: () => ({ items, size: 20, total: 3 }) } },
+    '../reference-api': {
+      referenceApi: { profiles: () => ({ items, size: 20, total: 3 }), profileContactFollowUps },
+    },
     '../request-failure': {},
     '../submission': { createSubmission: () => ({}) },
     '../use-unsaved-form': { useUnsavedForm() {} },
@@ -43,7 +46,12 @@ it('档案列表显示档案联系邮箱，只把有效的完整地址组标为�
           data,
           loading: vue.ref(false),
           failure: vue.shallowRef(),
-          run: (load: () => unknown) => (data.value = load()),
+          run: (load: () => unknown) => {
+            const result = load()
+            if (result instanceof Promise) {
+              vue.onServerPrefetch(async () => (data.value = await result))
+            } else data.value = result
+          },
         }
       },
     },
@@ -55,6 +63,13 @@ it('档案列表显示档案联系邮箱，只把有效的完整地址组标为�
   }, exports)
 
   const html = await renderToString(vue.createSSRApp(exports.default))
+  expect(profileContactFollowUps).toHaveBeenCalledWith({
+    query: '',
+    status: 'MISSING_PROFILE',
+    page: 1,
+    size: 1,
+  })
+  expect(html).toContain('还有共 7 个呼号未建立呼号档案')
   const rows = [...html.matchAll(/<tr>(.*?)<\/tr>/g)].map((match) => match[1])
   const withAddress = rows.find((row) => row.includes('BI1ABC'))
   expect(withAddress).toContain('ham@example.test')

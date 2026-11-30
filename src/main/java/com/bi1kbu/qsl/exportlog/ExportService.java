@@ -85,7 +85,7 @@ public class ExportService {
             var filter = request.filters() == null
                 ? new ExportModels.Filters(null, null, null, null, null, null, null, false) : request.filters();
             var query = QsoQuery.of(filter.from(), filter.to(), filter.activityId(), filter.band(),
-                filter.mode(), filter.call(), filter.keyword(), 1, 100);
+                filter.mode(), filter.call(), filter.keyword(), 1, 100).withTag(filter.tag());
             List<String> ids = request.scope() == ExportModels.Scope.SELECTED ? request.qsoIds() : null;
             if (request.scope() == ExportModels.Scope.SELECTED && ids == null) {
                 return Mono.error(InputText.invalid("请选择要导出的通联记录"));

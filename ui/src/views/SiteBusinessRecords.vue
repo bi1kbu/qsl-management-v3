@@ -6,6 +6,7 @@ import { api, type QsoPage, type RequestFailure } from '../api'
 import { cardApi, type CardListItem, type Page } from '../card-api'
 import CardTable from '../components/CardTable.vue'
 import ListFilterBar from '../components/ListFilterBar.vue'
+import ListFilterToggle from '../components/ListFilterToggle.vue'
 import QsoTable from '../components/QsoTable.vue'
 import ListPagination from '../components/ListPagination.vue'
 import RequestState from '../components/RequestState.vue'
@@ -71,11 +72,11 @@ function selectInstance(event: Event) {
 function turnPage(value: number) {
   return router.push({ query: { ...route.query, page: value } })
 }
-function selectDeleted(event: Event) {
+function selectDeleted(active: boolean) {
   return router.push({
     query: {
       callsignId: id.value,
-      ...((event.target as HTMLInputElement).checked ? { deleted: 'true' } : {}),
+      ...(active ? { deleted: 'true' } : {}),
     },
   })
 }
@@ -105,12 +106,12 @@ function selectDeleted(event: Event) {
             </option>
           </select>
         </label>
-        <label
+        <ListFilterToggle
           v-if="instance && resource === 'Card'"
-          class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm"
+          :active="deleted"
+          @update:active="selectDeleted"
+          >已软删除</ListFilterToggle
         >
-          <input type="checkbox" :checked="deleted" @change="selectDeleted" />已软删除
-        </label>
       </ListFilterBar>
       <p class="qsl-p-4 qsl-text-xs qsl-text-gray-500">
         此筛选独立于 QSL 管理的当前实例。这里只核查业务记录；需修改时从详情跳转原业务页。

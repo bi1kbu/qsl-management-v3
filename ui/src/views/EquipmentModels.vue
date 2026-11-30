@@ -3,6 +3,7 @@ import HeaderSearchField from '../components/HeaderSearchField.vue'
 import PageHeaderContext from '../components/PageHeaderContext.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
 import ListFilterBar from '../components/ListFilterBar.vue'
+import ListFilterToggle from '../components/ListFilterToggle.vue'
 import {
   IconBookRead,
   VAlert,
@@ -319,15 +320,12 @@ async function save() {
             @click="editBrand(selectedBrand)"
             >维护所选品牌</VButton
           >
-          <label class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm">
-            <input
-              :checked="deleted"
-              :disabled="editing"
-              type="checkbox"
-              @change="filter({ deleted: deleted ? undefined : 'true' })"
-            />
-            已软删除
-          </label>
+          <ListFilterToggle
+            :active="deleted"
+            :disabled="editing"
+            @update:active="(active) => filter({ deleted: active ? 'true' : undefined })"
+            >已软删除</ListFilterToggle
+          >
           <VButton
             v-if="appliedQuery || brandFilter !== null || deleted"
             :disabled="editing"

@@ -41,7 +41,7 @@ class EqslSendEndpointTest {
     @BeforeEach void authenticate() { when(access.currentActor()).thenReturn(Mono.just(actor)); }
 
     @ParameterizedTest
-    @CsvSource({"GET,/eqsl-send-tasks", "POST,/eqsl-send-tasks", "GET,/eqsl-send-tasks/build-candidates", "GET,/eqsl-send-tasks/send-candidates", "GET,/eqsl-send-tasks/task", "GET,/eqsl-send-tasks/task/items",
+    @CsvSource({"GET,/eqsl-send-tasks", "POST,/eqsl-send-tasks", "GET,/eqsl-send-tasks/build-candidates", "GET,/qsos/qso/eqsl-build-candidate", "GET,/eqsl-send-tasks/send-candidates", "GET,/eqsl-send-tasks/task", "GET,/eqsl-send-tasks/task/items",
         "GET,/eqsl-send-tasks/task/items/1/preview", "POST,/eqsl-send-tasks/task/confirm", "POST,/eqsl-send-tasks/task/continue",
         "POST,/eqsl-send-tasks/task/pause", "POST,/eqsl-send-tasks/task/cancel", "POST,/eqsl-send-tasks/task/retry-audit", "GET,/eqsl-cards/card",
         "POST,/eqsl-cards/card/void", "POST,/eqsl-cards/card/rebuild", "POST,/eqsl-cards/card/send", "POST,/eqsl-cards/card/retry-audit"})
@@ -54,12 +54,14 @@ class EqslSendEndpointTest {
 
     @Test void buildCandidatesDefaultsToUnbuiltAndAcceptsExplicitToggle() {
         var query = QsoQuery.page(1, 20);
-        when(candidates.list(actor, "one", query, false)).thenReturn(Mono.just(new EqslBuildCandidates.Page(List.of(), 1, 20, 0, Map.of())));
-        when(candidates.list(actor, "one", query, true)).thenReturn(Mono.just(new EqslBuildCandidates.Page(List.of(), 1, 20, 0, Map.of("qso", "made"))));
+        when(candidates.list(actor, "one", query, false)).thenReturn(Mono.just(new EqslBuildCandidates.Page(List.of(), 1, 20, 0, Map.of(), Map.of())));
+        when(candidates.list(actor, "one", query, true)).thenReturn(Mono.just(new EqslBuildCandidates.Page(List.of(), 1, 20, 0, Map.of("qso", "made"),
+            Map.of("pending", new EqslSendModels.PendingBuild("task", EqslSendTask.State.DRAFT)))));
         http.get().uri(TASKS + "/build-candidates").exchange().expectStatus().isOk()
             .expectBody().jsonPath("builtCards").isEmpty();
         http.get().uri(TASKS + "/build-candidates?includeBuilt=true").exchange().expectStatus().isOk()
-            .expectBody().jsonPath("builtCards.qso").isEqualTo("made");
+            .expectBody().jsonPath("builtCards.qso").isEqualTo("made")
+            .jsonPath("pendingBuilds.pending.taskId").isEqualTo("task").jsonPath("pendingBuilds.pending.state").isEqualTo("DRAFT");
         http.get().uri(TASKS + "/build-candidates?includeBuilt=yes").exchange().expectStatus().isBadRequest();
     }
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Dialog, VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
+import ListFilterToggle from './ListFilterToggle.vue'
 import { computed, ref } from 'vue'
 import {
   referenceApi,
@@ -129,9 +130,9 @@ function state(item: ProfileAddress) {
     <p class="qsl-mb-3 qsl-text-xs qsl-text-gray-500">
       收件人和地址必填，其余资料按实际填写；最多一组默认地址，也可不设默认。不会从QTH或单个地址文本自动补全。
     </p>
-    <label class="qsl-mb-4 qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm"
-      ><input v-model="showDeleted" type="checkbox" />已软删除地址</label
-    >
+    <div class="qsl-mb-4">
+      <ListFilterToggle v-model:active="showDeleted">已软删除地址</ListFilterToggle>
+    </div>
     <VButton
       v-if="profile.defaultAddressId"
       size="sm"

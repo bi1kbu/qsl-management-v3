@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import HeaderSearchField from './HeaderSearchField.vue'
 import ListFilterBar from './ListFilterBar.vue'
+import ListFilterToggle from './ListFilterToggle.vue'
 import { VButton, VCard, VEmpty, VModal } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
 import { activityApi } from '../activity-api'
@@ -119,10 +120,9 @@ function select(id: string, name: string) {
       </template>
       <div class="qsl-space-y-3">
         <ListFilterBar v-if="includeHistory">
-          <label class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm">
-            <input v-model="deleted" type="checkbox" :disabled="disabled" @change="page = 1" />
-            已软删除活动
-          </label>
+          <ListFilterToggle v-model:active="deleted" :disabled="disabled" @update:active="page = 1"
+            >已软删除活动</ListFilterToggle
+          >
         </ListFilterBar>
         <RequestState
           :loading="records.loading.value"

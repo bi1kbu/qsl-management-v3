@@ -20,12 +20,14 @@ public class QsoSelection {
     private final ReactiveExtensionClient client;
     private final CallsignService callsigns;
     private final QsoOperations operations;
+    private final QsoRecordTags tags;
 
     public QsoSelection(ReactiveExtensionClient client, CallsignService callsigns,
-                              QsoOperations operations) {
+                        QsoOperations operations, QsoRecordTags tags) {
         this.client = client;
         this.callsigns = callsigns;
         this.operations = operations;
+        this.tags = tags;
     }
 
     /** A null ID list means the complete filter result; selected IDs are never silently filtered. */
@@ -49,6 +51,11 @@ public class QsoSelection {
                     return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN,
                         "选择已软删除通联须有 P02 管理权限"));
                 }
+                if (ids == null && query.tag() != null) {
+                    return tags.matching(callsignId, query, mode == Mode.DELETED)
+                        .map(QsoRecordTags.Match::qso).take(LIMIT + 1L).collectList()
+                        .map(QsoSelection::requireSelection);
+                }
                 Mono<List<String>> names;
                 if (ids != null) {
                     if (ids.isEmpty() || ids.size() > LIMIT || new HashSet<>(ids).size() != ids.size()) {
@@ -62,10 +69,7 @@ public class QsoSelection {
                         .take(LIMIT + 1L).collectList();
                 }
                 return names.flatMap(selected -> {
-                    if (selected.isEmpty()) return Mono.error(InputText.invalid("当前范围没有可用的通联记录"));
-                    if (selected.size() > LIMIT) return Mono.error(InputText.invalid(
-                        "当前筛选超过 5000 条，请缩小范围；系统未截断结果"));
-                    return Flux.fromIterable(selected).concatMap(id -> client.fetch(Qso.class, id)
+                    return Flux.fromIterable(requireSelection(selected)).concatMap(id -> client.fetch(Qso.class, id)
                         .filter(qso -> callsignId.equals(qso.getSpec().callsignId())
                             && (qso.getDeleted() == (mode == Mode.DELETED)
                                 || mode == Mode.CARD_BUILD && ids != null))
@@ -78,5 +82,13 @@ public class QsoSelection {
                         .collectList();
                 });
             })));
+    }
+
+    private static <T> List<T> requireSelection(List<T> selected) {
+        if (selected.isEmpty()) { throw InputText.invalid("当前范围没有可用的通联记录"); }
+        if (selected.size() > LIMIT) {
+            throw InputText.invalid("当前筛选超过 5000 条，请缩小范围；系统未截断结果");
+        }
+        return selected;
     }
 }

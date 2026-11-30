@@ -27,6 +27,8 @@ import run.halo.app.extension.ReactiveExtensionClient;
 @Component
 public class QrzSettingsService {
     static final String SITE_SCOPE = "site";
+    static final long DEFAULT_BATCH_INTERVAL_SECONDS = 5;
+    private static final long MAX_BATCH_INTERVAL_SECONDS = Integer.MAX_VALUE / 1000;
     private final ReactiveExtensionClient client;
     private final AccessControl access;
     private final EqslOperations operations;
@@ -87,6 +89,14 @@ public class QrzSettingsService {
     }
 
     public Mono<QrzSettingsModels.WebView> updateWebSession(Actor actor, QrzSettingsModels.WebUpdate input) {
+        if (input != null && input.action() == QrzSettingsModels.WebAction.BATCH_INTERVAL) {
+            return operations.run(() -> personalScope(actor).flatMap(this::settings).flatMap(current -> {
+                validateWeb(input);
+                version(current, input.version(), input.businessRevision());
+                return site().flatMap(site -> saveBatchInterval(current, actor, input.batchIntervalSeconds())
+                    .flatMap(saved -> webView(site, saved)));
+            }));
+        }
         return operations.run(() -> personalScope(actor).flatMap(scope -> settings(scope).map(value -> {
                 validateWeb(input);
                 version(value, input.version(), input.businessRevision());
@@ -97,6 +107,7 @@ public class QrzSettingsService {
                     case COOKIE -> Mono.just(input.cookie());
                     case LOGIN -> login.cookie(input.username(), input.password());
                     case CLEAR -> Mono.just("");
+                    case BATCH_INTERVAL -> throw new IllegalStateException("Batch interval updates do not read credentials");
                 };
                 return cookie.flatMap(value -> operations.run(() -> personalScope(actor).flatMap(currentScope -> {
                     if (!scope.equals(currentScope)) { throw conflict("当前账户已变化，请重新登录"); }
@@ -167,7 +178,8 @@ public class QrzSettingsService {
             var spec = value.getSpec();
             if (spec == null || !scope.equals(spec.scope()) || spec.method() == null
                 || value.getMetadata().getDeletionTimestamp() != null
-                || SITE_SCOPE.equals(scope) && spec.webCredentialRef() != null
+                || SITE_SCOPE.equals(scope) && (spec.webCredentialRef() != null || spec.batchIntervalSeconds() != null)
+                || spec.batchIntervalSeconds() != null && !validBatchInterval(spec.batchIntervalSeconds())
                 || !SITE_SCOPE.equals(scope) && (spec.method() != WEB || spec.xmlCredentialRef() != null)) {
                 throw QrzHttp.failure(HttpStatus.SERVICE_UNAVAILABLE, "QRZ 配置归属或内容无效");
             }
@@ -175,7 +187,7 @@ public class QrzSettingsService {
         }).switchIfEmpty(Mono.fromSupplier(() -> {
             var value = new QrzSettings();
             value.setMetadata(RequestIdentity.metadata(name(scope)));
-            value.setSpec(new QrzSettings.Spec(scope, WEB, null, null, null, null));
+            value.setSpec(new QrzSettings.Spec(scope, WEB, null, null, null, null, null));
             return value;
         }));
     }
@@ -195,17 +207,43 @@ public class QrzSettingsService {
             return Mono.just(value);
         }
         Instant now = Instant.now();
-        value.setSpec(new QrzSettings.Spec(before.scope(), method, xmlRef, webRef, actor.username(), now));
+        value.setSpec(new QrzSettings.Spec(before.scope(), method, xmlRef, webRef, actor.username(), now,
+            before.batchIntervalSeconds()));
         value.setBusinessRevision(UUID.randomUUID().toString());
         value.setRetiredCredentialRefs(retired);
-        value.setPendingAudit(new AuditEvent(value.getMetadata().getName() + ":update:" + UUID.randomUUID(),
-            now, actor.username(), null, "QrzSettings", value.getMetadata().getName(), "UPDATE", List.of(
+        return writeUpdate(value, actor, now, List.of(
                 new AuditEvent.Change("method", before.method().name(), method.name()),
-                new AuditEvent.Change("credential", null, credentialChange))));
-        return operations.write(value.getMetadata().getVersion() == null ? client.create(value) : client.update(value))
+                new AuditEvent.Change("credential", null, credentialChange)))
             .doOnNext(saved -> {
                 if (!Objects.equals(before.xmlCredentialRef(), xmlRef)) { xml.forget(before.xmlCredentialRef()); }
             }).flatMap(this::completePending);
+    }
+
+    private Mono<QrzSettings> saveBatchInterval(QrzSettings value, Actor actor, long seconds) {
+        var before = value.getSpec();
+        long previous = batchInterval(before);
+        if (previous == seconds) { return Mono.just(value); }
+        Instant now = Instant.now();
+        value.setSpec(new QrzSettings.Spec(before.scope(), WEB, null, before.webCredentialRef(),
+            actor.username(), now, seconds));
+        // The session revision identifies the same cookie for expiration tracking. Halo's version still advances.
+        return writeUpdate(value, actor, now, List.of(new AuditEvent.Change("batchIntervalSeconds",
+            Long.toString(previous), Long.toString(seconds)))).flatMap(this::completePending);
+    }
+
+    private Mono<QrzSettings> writeUpdate(QrzSettings value, Actor actor, Instant now, List<AuditEvent.Change> changes) {
+        String resource = value.getMetadata().getName();
+        value.setPendingAudit(new AuditEvent(resource + ":update:" + UUID.randomUUID(), now, actor.username(),
+            null, "QrzSettings", resource, "UPDATE", changes));
+        return operations.write(value.getMetadata().getVersion() == null ? client.create(value) : client.update(value));
+    }
+
+    private static long batchInterval(QrzSettings.Spec spec) {
+        return spec.batchIntervalSeconds() == null ? DEFAULT_BATCH_INTERVAL_SECONDS : spec.batchIntervalSeconds();
+    }
+
+    private static boolean validBatchInterval(long seconds) {
+        return seconds >= 0 && seconds <= MAX_BATCH_INTERVAL_SECONDS;
     }
 
     private Mono<QrzSettings> completePending(QrzSettings value) {
@@ -236,7 +274,7 @@ public class QrzSettingsService {
         return credentials.find(own.getSpec().scope(), WEB, own.getSpec().webCredentialRef()).hasElement()
             .map(configured -> new QrzSettingsModels.WebView(own.getMetadata().getVersion(), own.getBusinessRevision(),
                 site.getSpec().method(), configured, site.getSpec().xmlCredentialRef() != null && !pending(site),
-                own.getSpec().updatedAt(), pending(own)));
+                own.getSpec().updatedAt(), pending(own), batchInterval(own.getSpec())));
     }
 
     private Mono<Actor> operator(Actor actor) {
@@ -260,7 +298,18 @@ public class QrzSettingsService {
 
     private static void validateWeb(QrzSettingsModels.WebUpdate input) {
         if (input == null || input.action() == null) { throw InputText.invalid("须选择网页会话操作"); }
+        if (input.batchIntervalSeconds() != null && input.action() != QrzSettingsModels.WebAction.BATCH_INTERVAL) {
+            throw InputText.invalid("请单独保存批量建档查询间隔");
+        }
         switch (input.action()) {
+            case BATCH_INTERVAL -> {
+                if (input.batchIntervalSeconds() == null || !validBatchInterval(input.batchIntervalSeconds())) {
+                    throw InputText.invalid("批量建档查询间隔须为 0 至 " + MAX_BATCH_INTERVAL_SECONDS + " 秒的整数");
+                }
+                if (input.cookie() != null || input.username() != null || input.password() != null) {
+                    throw InputText.invalid("保存查询间隔时无需提交凭据");
+                }
+            }
             case COOKIE -> {
                 if (input.username() != null || input.password() != null) {
                     throw InputText.invalid("直接填入 Cookie 时请勿提交登录账号");

@@ -1,6 +1,7 @@
 package com.bi1kbu.qsl.eqsl.send;
 
 import static run.halo.app.extension.index.query.Queries.equal;
+import static run.halo.app.extension.index.query.Queries.in;
 import static run.halo.app.extension.index.query.Queries.or;
 
 import com.bi1kbu.qsl.api.InputText;
@@ -22,8 +23,11 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -40,6 +44,8 @@ public class EqslSendService {
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final String CANCELLED_ITEM = "任务已取消，此项未制卡";
     private static final String NOT_SELECTED = "确认时未勾选，此项未制卡";
+    private static final List<EqslSendTask.State> OPEN_BUILD_STATES = List.of(
+        EqslSendTask.State.DRAFT, EqslSendTask.State.RUNNING, EqslSendTask.State.PAUSED);
     private final ReactiveExtensionClient client;
     private final EqslOperations operations;
     private final CallsignService callsigns;
@@ -315,6 +321,37 @@ public class EqslSendService {
             .flatMap(result -> Flux.fromIterable(result.getItems()).filter(task -> scope.equals(task.getSpec().callsignId()))
                 .concatMap(task -> view(actor, task)).collectList().map(items -> new EqslSendModels.Tasks(items, page, size, result.getTotal()))));
     }
+    /** Called within EqslOperations after checking the instance and QSO access. Empty IDs match the whole instance. */
+    public Mono<Map<String, EqslSendModels.PendingBuild>> pendingBuilds(String scope, Set<String> qsoIds) {
+        var query = ListOptions.builder().andQuery(equal("spec.callsignId", scope))
+            .andQuery(equal("taskType", EqslSendTask.Kind.BUILD.name()))
+            .andQuery(in("state", OPEN_BUILD_STATES.stream().map(Enum::name).toList())).build();
+        return client.listAll(EqslSendTask.class, query, Sort.by(Sort.Order.desc("metadata.creationTimestamp"), Sort.Order.asc("metadata.name")))
+            .filter(task -> scope.equals(task.getSpec().callsignId()) && task.kind() == EqslSendTask.Kind.BUILD
+                && OPEN_BUILD_STATES.contains(task.getState()))
+            .concatMap(task -> {
+                var plans = task.getSpec().plan().stream().filter(plan -> task.includesItem(plan.number())
+                    && (qsoIds.isEmpty() || qsoIds.contains(plan.qso().qsoId()))).toList();
+                if (plans.isEmpty()) { return Flux.empty(); }
+                var pending = new EqslSendModels.PendingBuild(task.getMetadata().getName(), effectiveState(task));
+                return processedBuildItems(task).flatMapMany(processed -> Flux.fromIterable(plans)
+                    .filter(plan -> !processed.contains(plan.number())).map(plan -> Map.entry(plan.qso().qsoId(), pending)));
+            })
+            // Multiple existing drafts can cover the same QSO. Use the newest task in the list.
+            .distinct(Map.Entry::getKey).collectMap(Map.Entry::getKey, Map.Entry::getValue);
+    }
+
+    private Mono<Set<Integer>> processedBuildItems(EqslSendTask task) {
+        if (task.getState() == EqslSendTask.State.DRAFT) { return Mono.just(Set.of()); }
+        String scope = task.getSpec().callsignId();
+        String id = task.getMetadata().getName();
+        var query = ListOptions.builder().andQuery(equal("spec.callsignId", scope)).andQuery(equal("spec.taskId", id)).build();
+        return client.listAll(EqslSendItem.class, query, Sort.unsorted())
+            .filter(item -> scope.equals(item.getSpec().callsignId()) && id.equals(item.getSpec().taskId())
+                && item.getState() != EqslSendItem.State.WAITING)
+            .map(item -> item.getSpec().number()).collect(Collectors.toSet());
+    }
+
     public Mono<EqslSendModels.Items> items(Actor actor, String scope, String id, int page, int size) {
         page(page, size);
         return operations.run(() -> readable(actor, scope, id).flatMap(task -> Flux.fromIterable(task.getSpec().plan().stream()

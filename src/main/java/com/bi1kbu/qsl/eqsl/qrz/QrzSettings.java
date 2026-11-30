@@ -2,6 +2,7 @@ package com.bi1kbu.qsl.eqsl.qrz;
 
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,11 +31,12 @@ public class QrzSettings extends AbstractExtension {
     /** Apply to the exported copy and again on restore; never reconnect a surviving host Secret. */
     public void clearCredentialReferences() {
         if (spec != null) {
-            spec = new Spec(spec.scope(), spec.method(), null, null, spec.updatedBy(), spec.updatedAt());
+            spec = new Spec(spec.scope(), spec.method(), null, null, spec.updatedBy(), spec.updatedAt(), spec.batchIntervalSeconds());
         }
         retiredCredentialRefs.clear();
     }
 
     public record Spec(@JsonAlias("callsignId") String scope, QrzSettingsModels.Method method, String xmlCredentialRef,
-                       String webCredentialRef, String updatedBy, Instant updatedAt) { }
+                       String webCredentialRef, String updatedBy, Instant updatedAt,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) Long batchIntervalSeconds) { }
 }

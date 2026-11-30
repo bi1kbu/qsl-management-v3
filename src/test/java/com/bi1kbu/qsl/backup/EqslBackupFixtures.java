@@ -43,7 +43,7 @@ final class EqslBackupFixtures {
         mail.setSpec(new EqslMailTemplate.Spec(scope, "邮件", true, "QSL {{call}}", "UTC {{qsoDate}}", "actor", Instant.EPOCH, "actor", Instant.EPOCH));
         mail.setBusinessRevision("mail-revision");
         var mailSnapshot = new EqslMailTemplate.Snapshot(id, mail.getBusinessRevision(), "邮件", mail.getSpec().subject(), mail.getSpec().body());
-        qrz.setSpec(new QrzSettings.Spec(scope, QrzSettingsModels.Method.WEB, "xml-secret-reference", "web-secret-reference", "actor", Instant.EPOCH));
+        qrz.setSpec(new QrzSettings.Spec(scope, QrzSettingsModels.Method.WEB, "xml-secret-reference", "web-secret-reference", "actor", Instant.EPOCH, null));
         qrz.setBusinessRevision("settings-revision");
         var qsoSnapshot = new EqslCard.QsoSnapshot(id, qso.getBusinessRevision(), ApiModels.QsoView.from(qso));
         var png = new EqslCard.Png(new CardImage("generated", "/upload/generated.png"), HASH, 100);

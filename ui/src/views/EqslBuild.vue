@@ -2,16 +2,14 @@
 import { VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { writeFailure, type CallsignInstance, type Qso, type RequestFailure } from '../api'
 import {
-  api,
-  writeFailure,
-  type CallsignInstance,
-  type Qso,
-  type QsoPage,
-  type RequestFailure,
-} from '../api'
-import { eqslDeliveryApi, type EqslBuildInput } from '../eqsl-delivery-api'
-import { cardRecordsApi } from '../card-records-api'
+  eqslDeliveryApi,
+  eqslTaskLabels,
+  type EqslBuildCandidate,
+  type EqslBuildInput,
+  type EqslBuildPage,
+} from '../eqsl-delivery-api'
 import { defaultQsoOrder, type QsoOrder } from '../qso-query'
 import { useScopedRequest } from '../use-scoped-request'
 import { useUnsavedForm } from '../use-unsaved-form'
@@ -23,6 +21,7 @@ import EqslSendTemplatePicker from '../components/EqslSendTemplatePicker.vue'
 import EqslTaskList from '../components/EqslTaskList.vue'
 import HeaderSearchField from '../components/HeaderSearchField.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
+import ListFilterToggle from '../components/ListFilterToggle.vue'
 import ListPagination from '../components/ListPagination.vue'
 import QsoTable from '../components/QsoTable.vue'
 import RequestState from '../components/RequestState.vue'
@@ -44,17 +43,20 @@ const canCreate = computed(
     (props.instance.permissions.p03Operate || props.instance.permissions.p03Manage) &&
     !props.instance.blocked,
 )
-const qsos = useScopedRequest<QsoPage & { builtCards: Record<string, string> }>()
+const qsos = useScopedRequest<EqslBuildPage>()
 const builtCards = computed(() => qsos.data.value?.builtCards ?? {})
-const requested = useScopedRequest<{ qso: Qso; cardId?: string }>()
+const pendingBuilds = computed(() => qsos.data.value?.pendingBuilds ?? {})
+const requested = useScopedRequest<EqslBuildCandidate>()
 const requestedCardId = computed(() => requested.data.value?.cardId)
+const requestedTask = computed(() => requested.data.value?.pendingBuild)
 const qsoPage = ref(1)
 const keyword = ref('')
 const applied = ref('')
 const showBuilt = ref(false)
+const builtHighlight = 'qsl-eqsl-built-highlight'
 const order = ref<QsoOrder>(defaultQsoOrder)
 const selectableQsos = computed(() =>
-  (qsos.data.value?.items ?? []).filter((qso) => !builtCards.value[qso.qsoId]),
+  (qsos.data.value?.items ?? []).filter((qso) => canSelectQso(qso.qsoId)),
 )
 const selected = ref<Qso[]>([])
 const imageTemplate = ref<{ id: string; name: string }>()
@@ -96,20 +98,37 @@ watch([qsos.failure, requested.failure], (failures) => {
 onMounted(async () => {
   if (!canRead.value) return
   await loadQsos()
-  if (canCreate.value && typeof route.query.qsoId === 'string') {
-    const qsoId = route.query.qsoId
-    const value = await requested.run(async () => {
-      const [qso, cards] = await Promise.all([
-        api.qso(props.instance.callsignId, qsoId),
-        cardRecordsApi.forQso(props.instance.callsignId, qsoId),
-      ])
-      return { qso, cardId: cards.items.find((item) => !item.electronic.voided)?.cardId }
-    })
-    if (value && !value.cardId && !selected.value.some((qso) => qso.qsoId === value.qso.qsoId)) {
-      selected.value.push(value.qso)
-    }
-  }
+  await loadRequested()
 })
+function canSelectQso(id: string) {
+  return !builtCards.value[id] && !pendingBuilds.value[id]
+}
+async function loadRequested() {
+  const qsoId = route.query.qsoId
+  if (!canCreate.value || typeof qsoId !== 'string') return
+  const value = await requested.run(() =>
+    eqslDeliveryApi.buildCandidate(props.instance.callsignId, qsoId),
+  )
+  if (
+    value &&
+    !value.cardId &&
+    !value.pendingBuild &&
+    !selected.value.some((qso) => qso.qsoId === qsoId)
+  ) {
+    selected.value.push(value.qso)
+  }
+}
+function retryCandidates() {
+  if (qsos.failure.value) void loadQsos()
+  if (requested.failure.value) void loadRequested()
+}
+function buildTaskRoute(taskId: string) {
+  return {
+    name: 'QslEqslBuildTask',
+    params: { taskId },
+    query: { callsignId: props.instance.callsignId },
+  }
+}
 function search() {
   applied.value = keyword.value
   firstPage()
@@ -144,7 +163,7 @@ function selectQso(id: string, checked: boolean) {
     return
   }
   if (selected.value.some((item) => item.qsoId === id)) return
-  if (builtCards.value[id]) return
+  if (!canSelectQso(id)) return
   if (selected.value.length >= 100) {
     error.value = '每批最多选择 100 条通联。'
     return
@@ -174,11 +193,7 @@ async function prepare() {
     pending.value = undefined
     uncertain.value = false
     busy.value = false
-    await router.push({
-      name: 'QslEqslBuildTask',
-      params: { taskId: result.taskId },
-      query: { callsignId: props.instance.callsignId },
-    })
+    await router.push(buildTaskRoute(result.taskId))
   } catch (cause) {
     const failure = writeFailure(cause)
     uncertain.value = commandMustKeepOriginal(uncertain.value, failure.status)
@@ -235,22 +250,33 @@ async function prepare() {
           >
         </template>
       </VAlert>
+      <VAlert
+        v-else-if="requestedTask"
+        :closable="false"
+        type="info"
+        :title="`此通联已有制卡任务 · ${eqslTaskLabels[requestedTask.state]}`"
+      >
+        <template #actions>
+          <VButton :route="buildTaskRoute(requestedTask.taskId)">查看制卡任务</VButton>
+        </template>
+      </VAlert>
       <VCard v-if="canCreate" :body-class="['!qsl-p-0']">
-        <template #header
-          ><ListCardHeader title="选择制卡通联">
+        <template #header>
+          <ListCardHeader title="选择制卡通联">
             <form class="qsl-list-toolbar" @submit.prevent="search">
+              <ListFilterToggle v-model:active="showBuilt">显示已制卡</ListFilterToggle>
               <HeaderSearchField
                 v-model="keyword"
                 label="搜索通联"
                 placeholder="搜索对方呼号、模式或地点"
               /><VButton @click="search">查询通联</VButton>
             </form>
-            <FormKit v-model="showBuilt" type="checkbox" label="显示已制卡" /> </ListCardHeader
-        ></template>
+          </ListCardHeader>
+        </template>
         <RequestState
           :loading="qsos.loading.value || requested.loading.value"
           :failure="qsos.failure.value || requested.failure.value"
-          @retry="loadQsos"
+          @retry="retryCandidates"
         />
         <template v-if="qsos.data.value">
           <VEmpty
@@ -262,8 +288,9 @@ async function prepare() {
             v-else
             :items="qsos.data.value.items"
             :page="qsoPage"
-            :selected-ids="locked ? undefined : selected.map((item) => item.qsoId)"
-            :selectable-ids="selectableQsos.map((item) => item.qsoId)"
+            :row-class="(qso) => (builtCards[qso.qsoId] ? builtHighlight : undefined)"
+            :selected-ids="locked && !showBuilt ? undefined : selected.map((item) => item.qsoId)"
+            :selectable-ids="locked ? [] : selectableQsos.map((item) => item.qsoId)"
             :order="order"
             :busy="qsos.loading.value"
             @select-page="selectPage"
@@ -280,8 +307,15 @@ async function prepare() {
                 }"
                 >已制卡</RouterLink
               >
+              <RouterLink
+                v-else-if="pendingBuilds[qso.qsoId]"
+                class="qsl-whitespace-nowrap qsl-underline qsl-underline-offset-2"
+                title="查看制卡任务"
+                :to="buildTaskRoute(pendingBuilds[qso.qsoId].taskId)"
+                >{{ eqslTaskLabels[pendingBuilds[qso.qsoId].state] }}</RouterLink
+              >
               <FormKit
-                v-else
+                v-else-if="!locked"
                 type="checkbox"
                 :model-value="selected.some((item) => item.qsoId === qso.qsoId)"
                 :aria-label="`选择 ${qso.call || qso.qsoId}`"
@@ -339,3 +373,9 @@ async function prepare() {
     </template>
   </div>
 </template>
+
+<style scoped>
+:deep(tr.qsl-eqsl-built-highlight) {
+  @apply !qsl-bg-blue-100;
+}
+</style>

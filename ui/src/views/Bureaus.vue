@@ -3,6 +3,7 @@ import HeaderSearchField from '../components/HeaderSearchField.vue'
 import PageHeaderContext from '../components/PageHeaderContext.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
 import ListFilterBar from '../components/ListFilterBar.vue'
+import ListFilterToggle from '../components/ListFilterToggle.vue'
 import { IconBookRead, VButton, VCard, VEmpty, VPageHeader, VTabbar } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
 import { bureauApi } from '../bureau-api'
@@ -93,8 +94,8 @@ function search() {
             :delay="0"
             @input="page = 1"
           />
-          <label class="qsl-flex qsl-items-center qsl-gap-2 qsl-text-sm"
-            ><input v-model="deleted" type="checkbox" @change="page = 1" />已软删除</label
+          <ListFilterToggle v-model:active="deleted" @update:active="page = 1"
+            >已软删除</ListFilterToggle
           >
         </ListFilterBar>
         <RequestState

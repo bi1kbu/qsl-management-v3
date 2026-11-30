@@ -5,6 +5,7 @@ import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.card.CardDesign;
 import com.bi1kbu.qsl.card.CardImage;
 import com.bi1kbu.qsl.card.StockModels;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.List;
 import run.halo.app.extension.AbstractExtension;
@@ -16,8 +17,18 @@ public class CardBuildTask extends AbstractExtension {
     public enum State { DRAFT, RUNNING, PAUSED, COMPLETED }
     public enum Scope { SELECTED, FILTERED }
     public record Filters(String from, String to, String activityId, String band, String mode,
-                          String call, String keyword) {
+                          String call, String keyword, @JsonInclude(JsonInclude.Include.NON_NULL) String tag) {
+        public Filters(String from, String to, String activityId, String band, String mode,
+                       String call, String keyword) {
+            this(from, to, activityId, band, mode, call, keyword, null);
+        }
+
         String requestIdentity() {
+            String base = requestIdentityWithoutTag();
+            return tag == null || tag.isBlank() ? base : RequestIdentity.digest(base, tag.strip());
+        }
+
+        private String requestIdentityWithoutTag() {
             // Stored task digests use the original six-field record format for requests without a keyword.
             if (keyword == null || keyword.isBlank()) {
                 return "Filters[from=" + from + ", to=" + to + ", activityId=" + activityId

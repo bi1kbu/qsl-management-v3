@@ -71,8 +71,16 @@ public class ActivityService {
     /** Reads tags for records already authorized in this callsign instance. Includes archived activities. */
     public Mono<Map<String, List<String>>> tagsForActivities(String callsignId, Set<String> ids) {
         if (ids.isEmpty()) { return Mono.just(Map.of()); }
-        var options = ListOptions.builder().andQuery(equal("spec.callsignId", callsignId))
-            .andQuery(in("metadata.name", ids)).build();
+        return readTags(ListOptions.builder().andQuery(equal("spec.callsignId", callsignId))
+            .andQuery(in("metadata.name", ids)).build());
+    }
+
+    /** Includes archived activities whose labels still apply to historical logs in this instance. */
+    public Mono<Map<String, List<String>>> tagsForInstance(String callsignId) {
+        return readTags(ListOptions.builder().andQuery(equal("spec.callsignId", callsignId)).build());
+    }
+
+    private Mono<Map<String, List<String>>> readTags(ListOptions options) {
         return operations.run(() -> client.listAll(Activity.class, options, Sort.unsorted())
             .filter(value -> !value.tags().isEmpty())
             .collectMap(value -> value.getMetadata().getName(), Activity::tags));

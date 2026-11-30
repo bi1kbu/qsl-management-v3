@@ -64,6 +64,7 @@ it.each([null, ''])(
       '../time-display': {},
       '../use-time-display': { useTimeDisplay: () => ({ timeZone: vue.ref('UTC') }) },
       '../use-unsaved-form': { useUnsavedForm: () => {} },
+      './ListFilterToggle.vue': {},
       './UtcDateTimePicker.vue': {},
     }
     type Setup = {

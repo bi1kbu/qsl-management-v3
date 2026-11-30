@@ -17,6 +17,7 @@ it('保留URL中的完整筛选及已删视图，并忽略重复或非法查询�
       qsoMode: 'FT8',
       qsoCall: ' JA1ABC/P ',
       qsoKeyword: ' Ja1 ',
+      qsoTag: ' 台网 ',
       qsoDeleted: 'true',
     }),
   ).toEqual({
@@ -27,6 +28,7 @@ it('保留URL中的完整筛选及已删视图，并忽略重复或非法查询�
     mode: 'FT8',
     call: ' JA1ABC/P ',
     keyword: ' Ja1 ',
+    tag: ' 台网 ',
     deleted: true,
   })
   expect(qsoPageFromQuery({ page: '-1' })).toBe(1)
@@ -44,6 +46,7 @@ it('请求仅发送已填写筛选，URL往返保留分页、固定实例与其�
     qsoFrom: '2026-01-01',
     qsoCall: ' JA1ABC/P ',
     qsoKeyword: ' Ja1 ',
+    qsoTag: ' 会员 ',
   })
   expect(qsoRequest(filters, 2)).toEqual({
     from: '2026-01-01',
@@ -53,6 +56,7 @@ it('请求仅发送已填写筛选，URL往返保留分页、固定实例与其�
     mode: undefined,
     call: 'JA1ABC/P',
     keyword: 'Ja1',
+    tag: '会员',
     page: 2,
     size: 20,
   })
@@ -63,11 +67,13 @@ it('请求仅发送已填写筛选，URL往返保留分页、固定实例与其�
     qsoFrom: '2026-01-01',
     qsoCall: ' JA1ABC/P ',
     qsoKeyword: ' Ja1 ',
+    qsoTag: '会员',
   })
 })
 
 it('旧链接和清空的关键词不限制查询', () => {
   for (const value of [undefined, '  ', ['first', 'again']]) {
     expect(qsoRequest(qsoFiltersFromQuery({ qsoKeyword: value }), 1).keyword).toBeUndefined()
+    expect(qsoRequest(qsoFiltersFromQuery({ qsoTag: value }), 1).tag).toBeUndefined()
   }
 })

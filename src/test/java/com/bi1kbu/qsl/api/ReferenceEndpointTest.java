@@ -16,6 +16,7 @@ import com.bi1kbu.qsl.reference.ReferenceModels;
 import com.bi1kbu.qsl.reference.ReferenceService;
 import com.bi1kbu.qsl.reference.SharedProfileService;
 import com.bi1kbu.qsl.security.AccessControl;
+import com.bi1kbu.qsl.security.SelfProfileAccounts;
 import java.util.List;
 import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,11 +27,13 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Mono;
 
 class ReferenceEndpointTest {
     private final AccessControl access = mock(AccessControl.class);
+    private final SelfProfileAccounts accounts = mock(SelfProfileAccounts.class);
     private final EquipmentService equipment = mock(EquipmentService.class);
     private final SharedProfileService profiles = mock(SharedProfileService.class);
     private final ProfileContactFollowUps followUps = mock(ProfileContactFollowUps.class);
@@ -41,7 +44,7 @@ class ReferenceEndpointTest {
     @BeforeEach
     void setUp() {
         when(access.currentActor()).thenReturn(Mono.just(actor));
-        http = WebTestClient.bindToRouterFunction(new ReferenceEndpoint(access, equipment, profiles, references, followUps)
+        http = WebTestClient.bindToRouterFunction(new ReferenceEndpoint(access, equipment, profiles, references, followUps, accounts)
             .endpoint()).build();
     }
 
@@ -70,6 +73,35 @@ class ReferenceEndpointTest {
             .expectHeader().valueEquals("Cache-Control", "no-store")
             .expectBody().jsonPath("size").isEqualTo(100);
         verify(equipment).list(actor, "", null, false, 1, 100, null);
+    }
+
+    @Test
+    void subjectSuggestionsUseTheCurrentAccountAndExposeOnlyStrings() {
+        when(accounts.current()).thenReturn(Mono.just(new SelfProfileAccounts.Account("association", Instant.EPOCH)));
+        when(profiles.subjectSuggestions("bi1", 8)).thenReturn(Mono.just(List.of("BI1ABC", "BI1KBU")));
+
+        http.get().uri("/shared-profile-subject-suggestions?query=bi1")
+            .exchange().expectStatus().isOk().expectHeader().valueEquals("Cache-Control", "no-store")
+            .expectBody().json("{\"items\":[\"BI1ABC\",\"BI1KBU\"]}", JsonCompareMode.STRICT);
+        verifyNoInteractions(access);
+    }
+
+    @Test
+    void subjectSuggestionsCheckTheAccountBeforeLookingUpProfiles() {
+        when(accounts.current()).thenReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN)));
+
+        http.get().uri("/shared-profile-subject-suggestions?query=bi1")
+            .exchange().expectStatus().isForbidden();
+        verifyNoInteractions(access, profiles);
+    }
+
+    @Test
+    void subjectSuggestionsRejectNonIntegerLimits() {
+        when(accounts.current()).thenReturn(Mono.just(new SelfProfileAccounts.Account("association", Instant.EPOCH)));
+
+        http.get().uri("/shared-profile-subject-suggestions?query=bi1&limit=1.5")
+            .exchange().expectStatus().isBadRequest();
+        verifyNoInteractions(access, profiles);
     }
 
     @Test

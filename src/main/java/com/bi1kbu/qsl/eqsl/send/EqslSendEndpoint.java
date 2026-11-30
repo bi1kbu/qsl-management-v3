@@ -51,6 +51,8 @@ public class EqslSendEndpoint implements CustomEndpoint {
                     page(request, "page", 1), page(request, "size", 20))
                     .ordered(request.queryParam("sortBy").orElse(null), request.queryParam("order").orElse(null)),
                 flag(request, "includeBuilt"))).flatMap(EqslSendEndpoint::json))
+            .GET("/instances/{callsignId}/qsos/{qsoId}/eqsl-build-candidate", request -> access.currentActor().flatMap(actor ->
+                candidates.get(actor, scope(request), request.pathVariable("qsoId"))).flatMap(EqslSendEndpoint::json))
             .GET(tasks + "/send-candidates", request -> access.currentActor().flatMap(actor -> sendCandidates.list(actor, scope(request),
                 CardQuery.of(null, null, null, null, page(request, "page", 1), page(request, "size", 20), null, null,
                     request.queryParam("keyword").orElse(null)), flag(request, "includeSent"))).flatMap(EqslSendEndpoint::json))

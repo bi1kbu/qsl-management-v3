@@ -4,6 +4,7 @@ import { orderDirection, type OrderDirection } from '../table-order'
 import HeaderSearchField from '../components/HeaderSearchField.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
 import ListFilterBar from '../components/ListFilterBar.vue'
+import ListFilterToggle from '../components/ListFilterToggle.vue'
 import { VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -156,8 +157,9 @@ async function clearFilters() {
         <button type="submit" hidden></button>
         <VButton @click="applyFilters">应用筛选</VButton>
         <VButton @click="clearFilters">清空筛选</VButton>
-        <VButton
+        <ListFilterToggle
           v-if="canReadDeletedReceived(instance)"
+          :active="deleted"
           :route="{
             name: 'QslReceivedItems',
             query: {
@@ -166,7 +168,7 @@ async function clearFilters() {
               ...(!deleted ? { deleted: 'true' } : {}),
             },
           }"
-          >{{ deleted ? '正常记录' : '已软删除' }}</VButton
+          >已软删除</ListFilterToggle
         >
       </form>
     </ListFilterBar>

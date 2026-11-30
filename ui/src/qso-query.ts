@@ -6,6 +6,7 @@ export interface QsoFilters {
   mode: string
   call: string
   keyword: string
+  tag?: string
   deleted: boolean
 }
 
@@ -24,6 +25,7 @@ export function qsoFiltersFromQuery(query: Query): QsoFilters {
     mode: singleString(query.qsoMode),
     call: singleString(query.qsoCall),
     keyword: singleString(query.qsoKeyword),
+    tag: singleString(query.qsoTag),
     deleted: query.qsoDeleted === 'true',
   }
 }
@@ -54,6 +56,7 @@ export function qsoFilterParams(filters: QsoFilters) {
     mode: filters.mode || undefined,
     call: filters.call.trim() || undefined,
     keyword: filters.keyword.trim() || undefined,
+    tag: filters.tag?.trim() || undefined,
   }
 }
 
@@ -78,6 +81,7 @@ export function qsoRouteQuery(
     qsoMode: filters.mode || undefined,
     qsoCall: filters.call || undefined,
     qsoKeyword: filters.keyword || undefined,
+    qsoTag: filters.tag?.trim() || undefined,
     qsoDeleted: filters.deleted ? 'true' : undefined,
   }
 }
