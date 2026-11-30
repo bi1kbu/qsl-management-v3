@@ -395,7 +395,7 @@ public class QsoService {
     private Mono<CallsignInstance> requireDeletedAccess(Actor actor, String callsignId) {
         return callsigns.requireAccessible(actor, callsignId).flatMap(instance -> callsigns.permissions(actor, instance)
             .flatMap(permissions -> canReadDeleted(instance, permissions) ? Mono.just(instance)
-                : Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "查看已软删除通联须有P02管理权限"))));
+                : Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "查看已删除通联须有P02管理权限"))));
     }
 
     private static boolean canReadDeleted(CallsignInstance instance, ApiModels.InstancePermissions permissions) {
@@ -410,7 +410,7 @@ public class QsoService {
 
     private static void editable(Qso qso, Long version) {
         if (version == null || version < 0) { throw InputText.invalid("须提供当前通联记录版本"); }
-        if (qso.getDeleted()) { throw conflict("通联记录已软删除，不能再编辑或调整活动"); }
+        if (qso.getDeleted()) { throw conflict("通联记录已删除，不能再编辑或调整活动"); }
         if (qso.getPendingAudit() != null) { throw conflict("通联记录尚有审计待补记，请先补记后再操作"); }
         if (qso.getPendingReference() != null) { throw conflict("共享资料补充未完成，请先继续补充后再操作"); }
         if (!version.equals(qso.getMetadata().getVersion())) { throw conflict("通联记录已被修改，请重新读取后操作"); }

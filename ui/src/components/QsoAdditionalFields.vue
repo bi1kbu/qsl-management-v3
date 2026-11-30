@@ -349,6 +349,7 @@ const visibleGroups = computed(() =>
         <div v-for="key in group.fields" :key="key" class="qsl-min-w-0">
           <ClockTimePicker
             v-if="inputType(key) === 'time'"
+            minute-only
             :model-value="detailValue(key)"
             :label="fieldByKey.get(key)?.label ?? ''"
             :disabled="disabled"

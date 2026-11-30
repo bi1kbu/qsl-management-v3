@@ -165,9 +165,9 @@ function state() {
   const item = detail.data.value
   if (!item || !item.canManage || busy.value || item.auditPending || dirty.value) return
   Dialog.warning({
-    title: item.deleted ? '恢复卡片局？' : '软删除卡片局？',
+    title: item.deleted ? '恢复卡片局？' : '删除卡片局？',
     description: `${item.name}：${item.deleted ? '恢复后可重新在名录查看；启用的卡片局可用于新包裹。' : '将从名录和新寄送选项中隐藏，已有寄送记录保留原资料。'}`,
-    confirmText: item.deleted ? '恢复卡片局' : '软删除',
+    confirmText: item.deleted ? '恢复卡片局' : '删除',
     confirmType: item.deleted ? 'primary' : 'danger',
     cancelText: '取消',
     showCancel: true,
@@ -224,7 +224,7 @@ function state() {
         <VCard :title="detail.data.value.name">
           <p class="qsl-mb-3 qsl-text-xs qsl-text-gray-500">
             {{ detail.data.value.enabled ? '启用' : '停用'
-            }}{{ detail.data.value.deleted ? ' · 已软删除' : '' }}
+            }}{{ detail.data.value.deleted ? ' · 已删除' : '' }}
           </p>
           <dl class="qsl-mb-4 qsl-grid qsl-gap-2 qsl-text-xs qsl-text-gray-500 sm:qsl-grid-cols-2">
             <div>
@@ -306,7 +306,7 @@ function state() {
             class="qsl-mt-4"
             :disabled="busy || detail.data.value.auditPending || dirty"
             @click="state"
-            >{{ detail.data.value.deleted ? '人工恢复卡片局' : '软删除卡片局' }}</VButton
+            >{{ detail.data.value.deleted ? '人工恢复卡片局' : '删除卡片局' }}</VButton
           >
         </VCard>
       </template>

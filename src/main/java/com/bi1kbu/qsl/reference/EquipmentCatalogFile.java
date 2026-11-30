@@ -1,6 +1,7 @@
 package com.bi1kbu.qsl.reference;
 
 import com.bi1kbu.qsl.api.InputText;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
@@ -25,8 +26,9 @@ public record EquipmentCatalogFile(Integer version, List<Brand> brands, List<Mod
 
     public record Brand(String name, String chineseName) { }
 
+    @JsonIgnoreProperties("ratedPower")
     public record Model(EquipmentModel.Category category, String brand, String model, String chineseName,
-                        List<String> aliases, String ratedPower, String source) { }
+                        List<String> aliases, String source) { }
 
     public record ImportResult(int brandsAdded, int brandsSkipped, int modelsAdded, int modelsSkipped) { }
 

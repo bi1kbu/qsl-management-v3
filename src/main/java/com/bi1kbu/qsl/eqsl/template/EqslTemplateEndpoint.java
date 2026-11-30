@@ -29,7 +29,8 @@ public class EqslTemplateEndpoint implements CustomEndpoint {
             .GET("/eqsl-template-options", request -> access.currentActor().flatMap(actor ->
                 service.options(actor, queryScope(request))).flatMap(EqslTemplateEndpoint::json))
             .GET(path, request -> access.currentActor().flatMap(actor -> service.list(actor, scope(request),
-                page(request, "page", 1), page(request, "size", 20), request.queryParam("keyword").orElse(null)))
+                page(request, "page", 1), page(request, "size", 20), request.queryParam("keyword").orElse(null),
+                availableOnly(request)))
                 .flatMap(EqslTemplateEndpoint::json))
             .POST(path, request -> access.currentActor().flatMap(actor -> body(request, EqslTemplateModels.Create.class)
                 .flatMap(input -> service.create(actor, scope(request), input))).flatMap(EqslTemplateEndpoint::json))
@@ -59,6 +60,13 @@ public class EqslTemplateEndpoint implements CustomEndpoint {
     private static int page(ServerRequest request, String key, int fallback) {
         try { return request.queryParam(key).map(Integer::parseInt).orElse(fallback); }
         catch (NumberFormatException error) { throw InputText.invalid("分页参数须为整数"); }
+    }
+    private static boolean availableOnly(ServerRequest request) {
+        return switch (request.queryParam("availableOnly").orElse("false")) {
+            case "true" -> true;
+            case "false" -> false;
+            default -> throw InputText.invalid("availableOnly 须为 true 或 false");
+        };
     }
     private static <T> Mono<T> body(ServerRequest request, Class<T> type) {
         return request.bodyToMono(type).onErrorMap(ServerWebInputException.class,

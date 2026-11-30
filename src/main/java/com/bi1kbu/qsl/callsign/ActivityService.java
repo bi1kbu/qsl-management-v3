@@ -119,7 +119,7 @@ public class ActivityService {
         return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P02)
             .then(Mono.defer(() -> fetch(callsignId, id))).flatMap(value -> {
                 editable(value, input.version());
-                if (value.details().deleted()) { throw conflict("活动已软删除，请先人工恢复后再编辑"); }
+                if (value.details().deleted()) { throw conflict("活动已删除，请先人工恢复后再编辑"); }
                 var before = Data.from(value);
                 var data = data(input, before);
                 if (data.equals(before)) { return Mono.just(value); }
@@ -142,7 +142,7 @@ public class ActivityService {
             .then(Mono.defer(() -> fetch(callsignId, id))).flatMap(value -> {
                 editable(value, input.version());
                 if (value.getSpec().defaultActivity() && input.deleted()) {
-                    throw conflict("默认活动不能软删除");
+                    throw conflict("默认活动不能删除");
                 }
                 if (value.details().deleted() == input.deleted()) { return Mono.just(value); }
                 Instant now = Instant.now();
@@ -175,7 +175,7 @@ public class ActivityService {
                 String id = InputText.optional(activityId, "活动ID", 100);
                 return fetch(callsignId, id == null ? instance.getSpec().defaultActivityId() : id)
                     .flatMap(value -> {
-                        if (value.details().deleted()) { return Mono.error(conflict("所选活动已软删除，请重新选择")); }
+                        if (value.details().deleted()) { return Mono.error(conflict("所选活动已删除，请重新选择")); }
                         if (value.getPendingAudit() != null) {
                             return Mono.error(conflict("所选活动尚有审计待补记，请先补记后再使用"));
                         }

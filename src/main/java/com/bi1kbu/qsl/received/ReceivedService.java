@@ -122,7 +122,7 @@ public class ReceivedService {
         return cardOperations.run(() -> operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
             .then(Mono.defer(() -> fetch(callsignId, id))).flatMap(value -> visible(actor, value)).flatMap(value -> {
                 version(value, input.version());
-                if (value.isSoftDeleted()) { throw conflict("已软删除的收到实物不能更正"); }
+                if (value.isSoftDeleted()) { throw conflict("已删除的收到实物不能更正"); }
                 var fields = ReceivedFields.validate(input.fields());
                 var selected = ReceivedImages.normalize(input.images());
                 return cardLinks.requireReceivedEdit(value, fields)
@@ -198,7 +198,7 @@ public class ReceivedService {
         return callsigns.requireAccessible(actor, callsignId).flatMap(instance -> callsigns.permissions(actor, instance)
             .flatMap(granted -> granted.p03Manage() || (instance.getSpec().blocked() && granted.readAudit())
                 ? Mono.just(instance) : Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "无权读取此实例已软删除的收到实物记录"))));
+                    "无权读取此实例已删除的收到实物记录"))));
     }
 
     private static void version(ReceivedItem value, Long version) {

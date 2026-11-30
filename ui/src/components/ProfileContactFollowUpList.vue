@@ -77,7 +77,7 @@ const statusLabels: Record<BasicProfileContact['status'], string> = {
   CREATED: '已建档',
   UPDATED: '已补充邮箱',
   ALREADY_HAS_EMAIL: '已有邮箱，跳过',
-  DELETED: '档案已软删除，需人工恢复',
+  DELETED: '档案已删除，需人工恢复',
   AUDIT_PENDING: '档案审计待补记',
   NOT_ELIGIBLE: '当前已无可读取的相关通联',
   QRZ_NOT_FOUND: 'QRZ 未找到此呼号',
@@ -259,7 +259,7 @@ async function runBasic(subjects: string[]) {
               <strong class="qsl-break-all">{{ item.subject }}</strong>
             </td>
             <td>
-              {{ item.deleted ? '档案已软删除' : item.profileId ? '缺少邮箱' : '未建档' }}
+              {{ item.deleted ? '档案已删除' : item.profileId ? '缺少邮箱' : '未建档' }}
               <p
                 v-if="!item.deleted && qrzUnavailable.has(item.subject)"
                 class="qsl-mt-1 qsl-text-xs qsl-text-gray-600"
@@ -274,7 +274,7 @@ async function runBasic(subjects: string[]) {
                 size="xs"
                 :disabled="running || editorBusy"
                 :route="{ name: 'QslSharedProfileDetail', params: { profileId: item.profileId } }"
-                >查看软删除档案</VButton
+                >查看已删除档案</VButton
               >
               <VButton
                 v-else

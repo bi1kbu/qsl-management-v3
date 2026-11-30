@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { ContestPresetField } from '../activity-api'
 import type { QsoInput } from '../api'
-import { contestCoreInput } from '../activity-form-defaults'
+import { contestCoreInput, entryTimeMinutes } from '../activity-form-defaults'
 import { contestInputHint, contestOptions } from '../contest-entry-fields'
 import type { SystemPresetKey } from '../contest-preset-form'
 import ClockTimePicker from './ClockTimePicker.vue'
@@ -19,9 +19,18 @@ const props = defineProps<{
 const contestDateOptions = computed(() =>
   contestOptions(props.rule, form.value.qsoDate.replace(/-/g, '')),
 )
-const contestTimeOptions = computed(() =>
-  contestOptions(props.rule, form.value.timeOn.replace(/:/g, '')),
-)
+const contestTimeOptions = computed(() => {
+  const current = form.value.timeOn.replace(/:/g, '')
+  const options = contestOptions(props.rule, current)
+  if (!options) return undefined
+  const minutes = new Map<string, (typeof options)[number]>()
+  for (const option of options) {
+    const label = entryTimeMinutes(option.value) || option.label
+    // A stored choice keeps its original value when other options share its minute.
+    if (!minutes.has(label) || option.value === current) minutes.set(label, { ...option, label })
+  }
+  return [...minutes.values()]
+})
 
 function contestFieldProps(current: string, required = false) {
   const field = props.rule
@@ -102,6 +111,7 @@ function chooseUtc(key: 'QSO_DATE' | 'TIME_ON', value: unknown) {
     <ClockTimePicker
       v-else
       v-model="form.timeOn"
+      minute-only
       :label="utcLabel('开始时间')"
       :help="contestInputHint(rule)"
       :required="!allowIncomplete"

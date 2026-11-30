@@ -197,7 +197,7 @@ public class StockService {
                 requireEditable(design.getPendingAudit(), false, input.version(), design.getMetadata().getVersion());
                 return reservations.unconverted(callsignId, designId).flatMap(remaining -> {
                     if (!remaining.isEmpty()) {
-                        return Mono.error(conflict("卡款仍有未完成申请预占，不能软删除"));
+                        return Mono.error(conflict("卡款仍有未完成申请预占，不能删除"));
                     }
                     var old = design.getSpec();
                     Instant now = Instant.now();
@@ -432,7 +432,7 @@ public class StockService {
                 }
                 if (!design.getSpec().isEnabled() || design.getSpec().isDeleted()) {
                     return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
-                        "卡款已禁用或软删除，不能新建卡片"));
+                        "卡款已禁用或删除，不能新建卡片"));
                 }
                 if (!design.getSpec().usages().allows(type)) {
                     return Mono.error(creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
@@ -514,7 +514,7 @@ public class StockService {
 
     private static void requireEditable(AuditEvent pending, boolean deleted, Long version, Long current) {
         requireVersion(version);
-        if (deleted) { throw conflict("已软删除记录不能编辑"); }
+        if (deleted) { throw conflict("已删除记录不能编辑"); }
         if (pending != null) { throw conflict("库存记录有审计待补记，请先补记"); }
         if (!version.equals(current)) { throw conflict("库存记录已被修改，请重新读取后操作"); }
     }

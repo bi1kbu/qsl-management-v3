@@ -349,6 +349,9 @@ async function save() {
         <template #header>
           <ListCardHeader :title="creating ? '待建档/补充列表' : '档案列表'">
             <form class="qsl-list-toolbar" @submit.prevent="search">
+              <ListFilterToggle v-if="!creating" v-model:active="deleted" @update:active="page = 1"
+                >已删除</ListFilterToggle
+              >
               <HeaderSearchField
                 class="qsl-filter-wide"
                 v-model="query"
@@ -370,9 +373,6 @@ async function save() {
           </ListCardHeader>
         </template>
         <ListFilterBar v-if="!creating">
-          <ListFilterToggle v-model:active="deleted" @update:active="page = 1"
-            >已软删除</ListFilterToggle
-          >
           <p
             v-if="missingProfiles.data.value !== undefined"
             class="qsl-text-sm qsl-text-gray-600"
@@ -421,7 +421,7 @@ async function save() {
                 { value: '', label: '全部状态' },
                 { value: 'MISSING_PROFILE', label: '未建档' },
                 { value: 'MISSING_EMAIL', label: '缺少邮箱' },
-                { value: 'DELETED', label: '档案已软删除' },
+                { value: 'DELETED', label: '档案已删除' },
               ]"
               :disabled="batchRunning"
               :delay="0"
@@ -451,13 +451,13 @@ async function save() {
                   <td class="qsl-break-words">
                     <strong>{{ item.subject }}</strong>
                   </td>
-                  <td class="qsl-break-all">{{ item.email?.trim() || '-' }}</td>
+                  <td class="qsl-break-all">{{ item.email?.trim() || '缺少电子邮箱' }}</td>
                   <td class="qsl-whitespace-nowrap">
                     <span v-if="hasMailingAddress(item)">通信地址正常</span>
                     <span v-else class="qsl-text-amber-700">缺少通信地址</span>
                   </td>
                   <td class="qsl-whitespace-nowrap">
-                    {{ item.deleted ? '已软删除' : '正常' }}
+                    {{ item.deleted ? '已删除' : '正常' }}
                     <p v-if="item.auditPending" class="qsl-text-xs qsl-text-amber-700">
                       审计待补记
                     </p>

@@ -117,8 +117,21 @@ async function clearFilters() {
 <template>
   <VCard :body-class="['!qsl-p-0']">
     <template #header>
-      <ListCardHeader :title="`${instance.callsign} · ${deleted ? '已软删除实物' : '收卡记录'}`">
+      <ListCardHeader :title="`${instance.callsign} · ${deleted ? '已删除实物' : '收卡记录'}`">
         <form class="qsl-list-toolbar" @submit.prevent="applyFilters">
+          <ListFilterToggle
+            v-if="canReadDeletedReceived(instance)"
+            :active="deleted"
+            :route="{
+              name: 'QslReceivedItems',
+              query: {
+                callsignId: instance.callsignId,
+                ...receivedFiltersQuery(filters),
+                ...(!deleted ? { deleted: 'true' } : {}),
+              },
+            }"
+            >已删除</ListFilterToggle
+          >
           <HeaderSearchField
             v-model="draft.keyword"
             class="qsl-filter-wide"
@@ -157,19 +170,6 @@ async function clearFilters() {
         <button type="submit" hidden></button>
         <VButton @click="applyFilters">应用筛选</VButton>
         <VButton @click="clearFilters">清空筛选</VButton>
-        <ListFilterToggle
-          v-if="canReadDeletedReceived(instance)"
-          :active="deleted"
-          :route="{
-            name: 'QslReceivedItems',
-            query: {
-              callsignId: instance.callsignId,
-              ...receivedFiltersQuery(filters),
-              ...(!deleted ? { deleted: 'true' } : {}),
-            },
-          }"
-          >已软删除</ListFilterToggle
-        >
       </form>
     </ListFilterBar>
     <p class="qsl-px-4 qsl-py-2 qsl-text-xs qsl-text-gray-500">
@@ -184,17 +184,13 @@ async function clearFilters() {
       title="请核对查询条件"
       :description="validation"
     />
-    <VAlert v-if="denied" type="warning" :closable="false" title="无权查看已软删除实物" />
+    <VAlert v-if="denied" type="warning" :closable="false" title="无权查看已删除实物" />
     <RequestState :loading="records.loading.value" :failure="records.failure.value" @retry="load" />
     <template v-if="records.data.value">
       <VEmpty
         v-if="!records.data.value.items.length"
         :title="
-          filtered
-            ? '没有符合筛选的实物'
-            : deleted
-              ? '此页没有已软删除实物'
-              : '此页没有收到实物记录'
+          filtered ? '没有符合筛选的实物' : deleted ? '此页没有已删除实物' : '此页没有收到实物记录'
         "
         message="每件实物分别登记；图片可以稍后补充。"
       />

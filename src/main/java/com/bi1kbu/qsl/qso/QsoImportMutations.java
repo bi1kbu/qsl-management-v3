@@ -157,7 +157,7 @@ public class QsoImportMutations {
                 if (receipt != null) return replay(qso, receipt);
                 // Published M3-02 tasks may already have created the row before their result was saved.
                 if (!sameRow(qso.getImportOrigin(), origin)) throw conflict("通联编号已对应另一来源");
-                if (qso.getDeleted()) throw conflict("原导入通联已软删除，保留原记录并转人工核对");
+                if (qso.getDeleted()) throw conflict("原导入通联已删除，保留原记录并转人工核对");
                 Mono<Qso> recovered = qso.getPendingAudit() != null && "CREATE_IMPORT".equals(qso.getPendingAudit().action())
                     ? flush(qso) : Mono.just(qso);
                 return recovered.flatMap(saved -> ensureBinding(callsignId, qsoId, identity).then(Mono.defer(() -> {
@@ -245,7 +245,7 @@ public class QsoImportMutations {
     }
 
     private static void editable(Qso qso) {
-        if (qso.getDeleted()) throw conflict("来源关联的通联已软删除，不能合并、补空或自动重建");
+        if (qso.getDeleted()) throw conflict("来源关联的通联已删除，不能合并、补空或自动重建");
         if (qso.getPendingAudit() != null || qso.getPendingReference() != null) throw conflict("通联存在审计或共享资料待办，请先完成");
     }
 

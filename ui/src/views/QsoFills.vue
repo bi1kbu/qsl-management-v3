@@ -366,6 +366,7 @@ async function changeTask(action: 'confirm' | 'continue') {
           <template v-for="field in mainFields" :key="field.key">
             <ClockTimePicker
               v-if="field.type === 'time'"
+              minute-only
               v-model="values[field.key]"
               :label="field.label"
               :disabled="busy"
@@ -389,6 +390,7 @@ async function changeTask(action: 'confirm' | 'continue') {
             <template v-for="field in qsoDetailFields" :key="field.key">
               <ClockTimePicker
                 v-if="field.type === 'time'"
+                minute-only
                 v-model="detailValues[field.key]"
                 :label="field.label"
                 :disabled="busy"

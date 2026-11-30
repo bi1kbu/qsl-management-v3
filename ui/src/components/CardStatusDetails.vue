@@ -23,8 +23,8 @@ const { timeZone } = useTimeDisplay()
       :content="handoverStatusText(card.handover.status)"
     />
     <VDescriptionItem
-      label="软删除"
-      :content="card.deleted ? '是；软删除本身不释放库存或结束关联' : '否'"
+      label="删除"
+      :content="card.deleted ? '是；删除本身不释放库存或结束关联' : '否'"
     />
     <VDescriptionItem
       label="创建"

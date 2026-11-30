@@ -147,9 +147,9 @@ class Acceptance:
         self.check(retry['qsoId'] == qso['qsoId'] and retry['txPwr'] == '100',
                    '创建重试返回当前内容，不覆盖更正', ['AC-17'])
         self.call('POST', qpath + '/soft-delete', {'version': edited['version']}, self.operator,
-                  (403,), 'P02操作不能软删除QSO', ['AC-15'])
+                  (403,), 'P02操作不能删除QSO', ['AC-15'])
         self.call('POST', cpath + '/soft-delete', {'version': card['version']}, self.operator,
-                  (403,), 'P03操作不能软删除卡片', ['AC-16', 'AC-21'])
+                  (403,), 'P03操作不能删除卡片', ['AC-16', 'AC-21'])
         made = self.call('POST', cpath + '/complete', {'version': card['version'], 'method': 'HANDWRITTEN'},
                          self.operator, title='人工确认完成制卡', ac=['AC-07', 'AC-20'])
         self.call('POST', cpath + '/release', {'version': made['version']}, self.operator,
@@ -158,16 +158,16 @@ class Acceptance:
                   self.operator, (403, 404), '旧退回制卡入口不可调用', ['AC-07'])
         self.grant(p02='MANAGE', p03='MANAGE')
         hidden = self.call('POST', cpath + '/soft-delete', {'version': made['version']}, self.operator,
-                           title='P03管理软删除已制卡', ac=['AC-16', 'AC-21'])
+                           title='P03管理删除已制卡', ac=['AC-16', 'AC-21'])
         self.check(hidden['deleted'] and not hidden['released'] and hidden['currentQsoIds'] == [qso['qsoId']],
-                   '软删除保留耗用及当前QSO占用', ['AC-05', 'AC-21'])
+                   '删除保留耗用及当前QSO占用', ['AC-05', 'AC-21'])
         self.call('GET', cpath, user=self.reader, expect=(403,), title='只读不能查看隐藏卡', ac=['AC-21'])
         self.call('GET', cpath, user=self.operator, title='P03管理可查看隐藏卡', ac=['AC-21'])
         deleted = self.call('POST', qpath + '/soft-delete', {'version': edited['version']}, self.operator,
-                            title='P02管理软删除QSO', ac=['AC-15', 'AC-21'])
+                            title='P02管理删除QSO', ac=['AC-15', 'AC-21'])
         remaining = self.call('GET', cpath, user=self.operator, title='源QSO删除后仍可读取卡片', ac=['AC-21'])
         self.check(deleted['deleted'] and remaining['qsoSnapshots'] == card['qsoSnapshots'],
-                   '源QSO软删除不级联修改卡片内容', ['AC-17', 'AC-21'])
+                   '源QSO删除不级联修改卡片内容', ['AC-17', 'AC-21'])
         self.data['resources'].update({'qso': deleted, 'card': remaining})
         self.save()
 

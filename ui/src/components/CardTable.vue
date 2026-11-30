@@ -170,7 +170,7 @@ function clickRow(event: MouseEvent, cardId: string) {
               <template v-else
                 ><p>{{ cardStageText(card) }}</p>
                 <p>{{ cardDeliveryText(card.delivery) }}</p>
-                <p v-if="card.deleted">已软删除</p></template
+                <p v-if="card.deleted">已删除</p></template
               >
               <p v-if="card.auditPending" class="qsl-text-amber-700">审计待补记</p>
             </td>

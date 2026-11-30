@@ -310,8 +310,8 @@ async function continueDecision() {
           v-if="review.deletedTarget"
           :closable="false"
           type="warning"
-          title="关联通联已软删除"
-          description="这条来源记录已关联一条被软删除的通联。请跳过这条导入记录。"
+          title="关联通联已删除"
+          description="这条来源记录已关联一条被删除的通联。请跳过这条导入记录。"
         />
         <p v-if="review.deletedQso" class="qsl-mt-2 qsl-text-sm">
           已删除通联 {{ review.deletedQso.qsoId }} · {{ review.deletedQso.stationCallsign }} ↔

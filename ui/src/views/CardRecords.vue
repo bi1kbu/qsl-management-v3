@@ -146,9 +146,18 @@ const clearFilters = () =>
   <VCard :body-class="['!qsl-p-0']">
     <template #header>
       <ListCardHeader
-        :title="`${instance.callsign} · ${deleted ? '已软删除卡片' : pending ? '待补审计卡片' : electronic ? '电子卡记录' : '卡片记录'}`"
+        :title="`${instance.callsign} · ${deleted ? '已删除卡片' : pending ? '待补审计卡片' : electronic ? '电子卡记录' : '卡片记录'}`"
       >
         <form class="qsl-list-toolbar" @submit.prevent="submitFilters">
+          <ListFilterToggle
+            v-if="!electronic && instance.permissions.viewDeletedCards"
+            :active="deleted"
+            :route="{
+              name: 'QslCardRecords',
+              query: modeQuery(deleted ? 'all' : 'deleted'),
+            }"
+            >已删除</ListFilterToggle
+          >
           <HeaderSearchField
             v-model="draft.keyword"
             class="qsl-filter-wide"
@@ -260,15 +269,6 @@ const clearFilters = () =>
           }"
           >{{ pending ? '全部记录' : '待补审计' }}</VButton
         >
-        <ListFilterToggle
-          v-if="!electronic && instance.permissions.viewDeletedCards"
-          :active="deleted"
-          :route="{
-            name: 'QslCardRecords',
-            query: modeQuery(deleted ? 'all' : 'deleted'),
-          }"
-          >已软删除</ListFilterToggle
-        >
       </form>
     </ListFilterBar>
     <p v-if="!electronic" class="qsl-px-4 qsl-py-2 qsl-text-xs qsl-text-gray-500">
@@ -285,7 +285,7 @@ const clearFilters = () =>
         "
       />
     </div>
-    <VAlert v-if="deniedDeleted" type="warning" :closable="false" title="无权查看已软删除卡片" />
+    <VAlert v-if="deniedDeleted" type="warning" :closable="false" title="无权查看已删除卡片" />
     <RequestState :loading="loading" :failure="failure" @retry="load" />
     <template v-if="data">
       <VEmpty
@@ -301,7 +301,7 @@ const clearFilters = () =>
           filtered
             ? '没有符合筛选的卡片'
             : deleted
-              ? '没有已软删除的卡片'
+              ? '没有已删除的卡片'
               : pending
                 ? '没有待补审计的卡片'
                 : electronic
@@ -312,7 +312,7 @@ const clearFilters = () =>
           filtered
             ? '可以调整关键词或筛选条件。'
             : deleted
-              ? '软删除会隐藏卡片，库存耗用和来源关联仍然保留。'
+              ? '删除会隐藏卡片，库存耗用和来源关联仍然保留。'
               : pending
                 ? '需要继续补记审计的卡片会列在这里。'
                 : electronic

@@ -7,7 +7,6 @@ export interface EquipmentForm {
   model: string
   chineseName: string
   aliases: string
-  ratedPower: string
   source: string
 }
 defineProps<{ disabled?: boolean; categoryLocked?: boolean }>()
@@ -56,13 +55,6 @@ const form = defineModel<EquipmentForm>({ required: true })
       label="别名（每行一项）"
       :delay="0"
       help="按实际名称填写，不模糊合并其他型号。"
-    />
-    <FormKit
-      v-model="form.ratedPower"
-      type="text"
-      label="额定功率（W）"
-      :delay="0"
-      help="未知留空；额定功率不会代替通联实际发射功率。"
     />
     <FormKit v-model="form.source" type="text" label="公共来源说明" :delay="0" />
   </fieldset>

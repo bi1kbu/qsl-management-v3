@@ -57,7 +57,7 @@ public class ProfileClaimLifecycle {
                 // An approval audit is part of the historical fact and must finish before its release.
                 return finishAudit(claim).flatMap(current -> {
                     current.setState(ProfileClaim.State.REVOKED); current.setReviewedBy(event.actor());
-                    current.setReviewedAt(event.occurredAt()); current.setReviewReason("共享档案已由超管软删除，认领已解除");
+                    current.setReviewedAt(event.occurredAt()); current.setReviewReason("共享档案已由超管删除，认领已解除");
                     current.setDecisionReceipt(null); current.setBusinessRevision(UUID.randomUUID().toString());
                     current.setPendingAudit(new AuditEvent(current.getMetadata().getName() + ":profile-delete:" + event.id(),
                         event.occurredAt(), event.actor(), null, "ProfileClaim", current.getMetadata().getName(), "REVOKE",

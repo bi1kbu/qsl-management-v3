@@ -109,7 +109,7 @@ async function choose(displayed: ProfileAddress) {
     if (current !== revision) return
     profile.data.value = latest
     if (latest.deleted || latest.subject !== targetSubject) {
-      error.value = '该档案已软删除或主体不符，未更改当前收件资料。'
+      error.value = '该档案已删除或主体不符，未更改当前收件资料。'
       return
     }
     const address = latest.addresses.find((value) => value.id === displayed.id && !value.deleted)
@@ -192,7 +192,7 @@ async function choose(displayed: ProfileAddress) {
       v-else-if="profile.data.value?.deleted"
       :closable="false"
       type="warning"
-      title="共享档案已软删除"
+      title="共享档案已删除"
       description="不能从此档案选择地址；当前手填收件资料保留。"
     />
     <template v-else-if="profile.data.value">

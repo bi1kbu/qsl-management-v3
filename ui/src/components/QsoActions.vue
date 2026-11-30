@@ -110,10 +110,10 @@ async function allowCard() {
 function confirmDelete() {
   if (!canDelete.value || busy.value || props.qso.auditPending || props.qso.referencePending) return
   Dialog.warning({
-    title: '软删除这条通联？',
+    title: '删除这条通联？',
     description:
-      '记录将从普通查询中隐藏，仍可在已删除记录中查看。软删除不会释放库存、删除卡片或解除通联与卡片的关联。',
-    confirmText: '软删除通联',
+      '记录将从普通查询中隐藏，仍可在已删除记录中查看。删除不会释放库存、删除卡片或解除通联与卡片的关联。',
+    confirmText: '删除通联',
     confirmType: 'danger',
     cancelText: '取消',
     showCancel: true,
@@ -126,7 +126,7 @@ async function deleteQso() {
   error.value = undefined
   try {
     emit('updated', await qsoQueryApi.softDelete(props.instance.callsignId, props.qso))
-    Toast.success('通联已软删除；库存与卡片关联保持不变。')
+    Toast.success('通联已删除；库存与卡片关联保持不变。')
   } catch (cause) {
     error.value = writeFailure(cause)
     if (error.value.forbidden) emit('access-denied', error.value)
@@ -150,7 +150,7 @@ async function deleteQso() {
       :closable="false"
       type="info"
       title="通联资料为只读"
-      description="可以查看通联，不能调整活动或软删除。"
+      description="可以查看通联，不能调整活动或删除。"
     />
     <VAlert
       v-if="qso.cardSuppressed || qso.cardSuppressionPending"
@@ -175,15 +175,15 @@ async function deleteQso() {
       v-if="qso.deleted"
       :closable="false"
       type="warning"
-      title="此通联已软删除"
-      description="记录仅供查看，不能编辑、建卡或调整活动。软删除不会释放库存或删除既有卡片。"
+      title="此通联已删除"
+      description="记录仅供查看，不能编辑、建卡或调整活动。删除不会释放库存或删除既有卡片。"
     />
     <VAlert
       v-if="qso.auditPending || qso.referencePending"
       :closable="false"
       type="warning"
       title="当前记录存在待补事项"
-      description="待补记完成前不能软删除通联。"
+      description="待补记完成前不能删除通联。"
     />
     <VAlert
       v-if="error"
@@ -236,7 +236,7 @@ async function deleteQso() {
         :loading="busy"
         :disabled="busy || qso.auditPending || qso.referencePending"
         @click="confirmDelete"
-        >软删除通联</VButton
+        >删除通联</VButton
       >
     </template>
   </div>

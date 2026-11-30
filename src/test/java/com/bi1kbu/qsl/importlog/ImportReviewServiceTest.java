@@ -137,7 +137,7 @@ class ImportReviewServiceTest {
         assertThat(result.getState()).isEqualTo(ImportEntry.State.REVIEW);
         assertThat(result.getQsoId()).isNull();
         assertThat(result.getSourceIdentity()).isEqualTo(entry.getSourceIdentity());
-        assertThat(result.getError()).contains("已软删除");
+        assertThat(result.getError()).contains("已删除");
         verify(mutations, never()).create(any(), anyString(), anyString(), anyString(), anyString(), any(), any(), any(), anyList(), any());
         verify(mutations, never()).merge(any(), anyString(), anyString(), any(), anyString(), any(), any(), any(), anyList(), anyList(), anyMap(), anyMap(), anyBoolean(), any());
     }

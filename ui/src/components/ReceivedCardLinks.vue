@@ -150,7 +150,7 @@ async function unlink(link: ReceivedLinkView) {
           {{ link.current ? '当前关联' : '历史关联'
           }}<template v-if="link.viewable">
             · {{ cardTypeText(link.type ?? undefined) }} · {{ link.designName
-            }}<span v-if="link.deleted"> · 卡片已软删除</span
+            }}<span v-if="link.deleted"> · 卡片已删除</span
             ><span v-if="link.voided"> · 卡片已作废（保留耗用）</span
             ><span v-if="link.released"> · 卡片已释放</span></template
           >
@@ -197,7 +197,7 @@ async function unlink(link: ReceivedLinkView) {
         </template>
       </div>
       <p class="qsl-mt-3 qsl-text-xs qsl-text-gray-500">
-        软删除保留当前关系。释放我方卡片会解除当前关系并保留历史。更正资料产生差异时，须先解除关联。
+        删除保留当前关系。释放我方卡片会解除当前关系并保留历史。更正资料产生差异时，须先解除关联。
       </p>
     </template>
   </VCard>

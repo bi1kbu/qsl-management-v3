@@ -63,7 +63,7 @@ export function qsoMissingFields(input: QsoInput, entryMode?: ActivityMode): str
   if (!entryMode && !input.stationCallsign.trim()) missing.push('请填写本次我方完整呼号。')
   if (!input.call.trim()) missing.push('请填写对方完整呼号。')
   if (!input.qsoDate.trim()) missing.push('请填写通联日期（UTC）。')
-  if (!input.timeOn.trim()) missing.push('开始时间请填写 HH:mm 或 HH:mm:ss（UTC），保留已知精度。')
+  if (!input.timeOn.trim()) missing.push('开始时间请填写有效的 UTC 小时和分钟。')
   if (!input.mode.trim()) missing.push('请填写通联模式。')
   if (entryMode) {
     if (!input.freq.trim()) missing.push('请填写频率（MHz）。')
@@ -94,7 +94,7 @@ export function qsoFormErrors(
   if (input.qsoDate && !/^\d{4}-\d{2}-\d{2}$/.test(input.qsoDate))
     errors.push('请填写通联日期（UTC）。')
   if (input.timeOn && !/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(input.timeOn)) {
-    errors.push('开始时间请填写 HH:mm 或 HH:mm:ss（UTC），保留已知精度。')
+    errors.push('开始时间请填写有效的 UTC 小时和分钟。')
   }
   if (input.freq && (!/^\d+(\.\d+)?$/.test(input.freq) || Number(input.freq) <= 0)) {
     errors.push('频率应为大于 0 的十进制数，单位 MHz。')

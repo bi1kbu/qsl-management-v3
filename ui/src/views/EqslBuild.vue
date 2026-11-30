@@ -17,7 +17,7 @@ import { createSubmission } from '../submission'
 import { commandMustKeepOriginal } from '../received-card-api'
 import { displayQsoTime, displayTimeText } from '../time-display'
 import { useTimeDisplay } from '../use-time-display'
-import EqslSendTemplatePicker from '../components/EqslSendTemplatePicker.vue'
+import EqslBuildTemplatePicker from '../components/EqslBuildTemplatePicker.vue'
 import EqslTaskList from '../components/EqslTaskList.vue'
 import HeaderSearchField from '../components/HeaderSearchField.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
@@ -60,7 +60,6 @@ const selectableQsos = computed(() =>
 )
 const selected = ref<Qso[]>([])
 const imageTemplate = ref<{ id: string; name: string }>()
-const showTemplatePicker = ref(false)
 const busy = ref(false)
 const finished = ref(false)
 const error = ref('')
@@ -174,7 +173,6 @@ function selectQso(id: string, checked: boolean) {
 function chooseTemplate(value: { id: string; name: string }) {
   if (locked.value) return
   imageTemplate.value = value
-  showTemplatePicker.value = false
 }
 async function prepare() {
   if (!canPrepare.value) return
@@ -334,15 +332,13 @@ async function prepare() {
       </VCard>
       <VCard v-if="canCreate || pending" title="卡图模板与所选通联">
         <div class="qsl-space-y-4">
-          <div class="qsl-flex qsl-flex-wrap qsl-gap-3">
-            <VButton :disabled="locked" @click="showTemplatePicker = !showTemplatePicker"
-              >卡图模板：{{ imageTemplate?.name || '请选择' }}</VButton
-            >
-          </div>
-          <EqslSendTemplatePicker
-            v-if="showTemplatePicker"
+          <p class="qsl-break-words qsl-text-sm qsl-text-gray-600" role="status">
+            {{ imageTemplate ? `已选卡图模板：${imageTemplate.name}` : '请选择一张卡图模板。' }}
+          </p>
+          <EqslBuildTemplatePicker
+            v-if="canCreate"
             :callsign-id="instance.callsignId"
-            kind="image"
+            :selected-id="imageTemplate?.id"
             :disabled="locked"
             @select="chooseTemplate"
             @access-denied="(failure) => emit('access-denied', failure)"

@@ -64,7 +64,7 @@ const nodes = [
 const options = [
   { label: '只读', value: 'READ' },
   { label: '操作', value: 'OPERATE' },
-  { label: '管理（操作及软删除）', value: 'MANAGE' },
+  { label: '管理（操作及删除）', value: 'MANAGE' },
 ]
 const labels = { READ: '只读', OPERATE: '操作', MANAGE: '管理' }
 async function load() {
@@ -222,7 +222,7 @@ function revoke(grant: GrantView) {
         ></template
       >
       <p class="qsl-p-4 qsl-text-sm qsl-text-gray-500">
-        只读共享可查询全部实例业务；审计、授权管理、已软删除卡片及确认链接另按当前能力开放。管理包含该节点操作与允许的软删除。
+        只读共享可查询全部实例业务；审计、授权管理、已删除卡片及确认链接另按当前能力开放。管理包含该节点操作与允许的删除。
       </p>
       <RequestState
         :loading="records.loading.value"

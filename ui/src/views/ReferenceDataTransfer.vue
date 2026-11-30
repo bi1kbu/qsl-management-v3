@@ -114,7 +114,7 @@ async function exportFile(dataset: Dataset) {
       <template #icon><IconSettings /></template>
       <template #actions><PageHeaderContext scope="全站" /></template>
     </VPageHeader>
-    <div class="qsl-max-w-3xl qsl-space-y-4 qsl-p-4">
+    <div class="qsl-mx-auto qsl-max-w-6xl qsl-space-y-4 qsl-p-4">
       <p class="qsl-text-sm qsl-text-gray-600">
         选择要交换的资料，使用 UTF-8 JSON 文件。需要保存整套业务时，请使用「备份与恢复」。
       </p>
@@ -126,8 +126,8 @@ async function exportFile(dataset: Dataset) {
         @change="chooseFile"
       />
       <VCard v-for="dataset in datasets" :key="dataset.id" :title="dataset.label">
-        <div class="qsl-space-y-3">
-          <p class="qsl-text-sm qsl-text-gray-600">{{ dataset.help }}</p>
+        <div class="qsl-space-y-3 qsl-text-sm qsl-text-gray-600">
+          <p>{{ dataset.help }}</p>
           <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
             <VButton
               :disabled="!!busy"

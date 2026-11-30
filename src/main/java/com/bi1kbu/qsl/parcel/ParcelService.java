@@ -353,7 +353,7 @@ public class ParcelService {
             cards.requireOwned(scope, cardId).flatMap(card -> card.getSpec().deleted()
                 ? callsigns.cardPermissions(actor, instance).flatMap(permissions -> permissions.viewDeletedCards()
                     ? Mono.just(card) : Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN,
-                        "无权查看已软删除卡片的寄送信息"))) : Mono.just(card))
+                        "无权查看已删除卡片的寄送信息"))) : Mono.just(card))
                 .then(resending.history(scope, cardId)).flatMap(items -> {
                     var current = items.stream().filter(parcel -> parcel.relatedCardIds().contains(cardId)).toList();
                     if (current.size() > 1) { return Mono.error(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "卡片包裹关系异常，请人工核对")); }

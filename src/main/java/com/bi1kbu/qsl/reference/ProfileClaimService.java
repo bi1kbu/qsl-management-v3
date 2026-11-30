@@ -273,7 +273,7 @@ public class ProfileClaimService {
         String id = "profile-" + UUID.nameUUIDFromBytes(("claim:" + claim.getMetadata().getName()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
         String command = "claim-create:" + claim.getMetadata().getName();
         return profiles.bySubject(claim.getSpec().subject()).flatMap(profile -> {
-            if (profile.getSpec().deleted()) { throw ReferenceAudit.conflict("同主体档案已软删除，请先由后台人工恢复原档案"); }
+            if (profile.getSpec().deleted()) { throw ReferenceAudit.conflict("同主体档案已删除，请先由后台人工恢复原档案"); }
             if (profile.getPendingAudit() != null && !(id.equals(profile.getMetadata().getName())
                 && (id + ":" + command).equals(profile.getPendingAudit().id()))) {
                 throw ReferenceAudit.conflict("共享档案审计待补，请先在后台补记原档案");

@@ -209,7 +209,7 @@ public class SharedProfileService {
                     ? audit.finish(existing) : Mono.just(existing);
             }).switchIfEmpty(Mono.defer(() -> bySubject(subject)
                 .flatMap(existing -> Mono.<SharedProfile>error(ReferenceAudit.conflict(
-                    existing.getSpec().deleted() ? "同主体档案已软删除，请人工恢复原档案" : "此主体已有共享档案")))
+                    existing.getSpec().deleted() ? "同主体档案已删除，请人工恢复原档案" : "此主体已有共享档案")))
                 .switchIfEmpty(Mono.defer(() -> {
                     Instant now = Instant.now();
                     var profile = newProfile(subject, id, current, now);
@@ -248,7 +248,7 @@ public class SharedProfileService {
             return claims.claimedProfiles(List.of(id)).flatMap(claimed -> {
                 boolean releasing = input.deleted() && claimed.contains(id);
                 if (releasing && !current.superuser()) {
-                    return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "已认领档案仅超级管理员可软删除，并须同时解除认领"));
+                    return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "已认领档案仅超级管理员可删除，并须同时解除认领"));
                 }
                 Instant now = Instant.now();
                 profile.setSpec(spec(before, before.note(), before.email(), input.deleted(), before.candidates(),
@@ -262,7 +262,7 @@ public class SharedProfileService {
     public Mono<ProfileView> retryAudit(Actor actor, String id) {
         return authorized(actor, current -> require(id).flatMap(profile -> {
             if (claimedDeletion(profile) && !current.superuser()) {
-                return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "已认领档案软删除的解除认领和审计须由超级管理员补办"));
+                return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "已认领档案删除的解除认领和审计须由超级管理员补办"));
             }
             return finish(profile);
         }).flatMap(value -> view(value, current)));
@@ -299,7 +299,7 @@ public class SharedProfileService {
             return Mono.error(InputText.invalid("不能修改曾用资料所属字段，请在目标字段新增"));
         }
         if (previous != null && previous.deleted()) {
-            return Mono.error(ReferenceAudit.conflict("此曾用资料已软删除，请先恢复原项"));
+            return Mono.error(ReferenceAudit.conflict("此曾用资料已删除，请先恢复原项"));
         }
         String value = ReferenceText.candidate(field, input.value());
         return canonicalCandidate(field, value).flatMap(canonical -> {
@@ -308,7 +308,7 @@ public class SharedProfileService {
             if (duplicate.isPresent()) {
                 if (previous == null && !duplicate.get().deleted()) { return Mono.just(profile); }
                 return Mono.error(ReferenceAudit.conflict(duplicate.get().deleted()
-                    ? "同值曾用资料已软删除，请人工恢复原项" : "同字段已有此曾用资料"));
+                    ? "同值曾用资料已删除，请人工恢复原项" : "同字段已有此曾用资料"));
             }
             if (previous != null && previous.value().equals(canonical.value())
                 && Objects.equals(previous.modelId(), canonical.modelId())
@@ -520,7 +520,7 @@ public class SharedProfileService {
 
     private static SharedProfile.Address editableAddress(SharedProfile profile, String addressId) {
         var previous = addressId == null ? null : address(profile.getSpec(), addressId);
-        if (previous != null && previous.deleted()) { throw ReferenceAudit.conflict("此地址已软删除，请先恢复原项"); }
+        if (previous != null && previous.deleted()) { throw ReferenceAudit.conflict("此地址已删除，请先恢复原项"); }
         return previous;
     }
 
@@ -592,7 +592,7 @@ public class SharedProfileService {
 
     private static void editable(SharedProfile profile, Long version) {
         ReferenceAudit.editable(version, profile.getMetadata().getVersion(), profile.getPendingAudit());
-        if (profile.getSpec().deleted()) { throw ReferenceAudit.conflict("此档案已软删除，请先恢复档案"); }
+        if (profile.getSpec().deleted()) { throw ReferenceAudit.conflict("此档案已删除，请先恢复档案"); }
     }
 
     private Mono<CanonicalCandidate> canonicalCandidate(SharedProfile.Field field, String value) {

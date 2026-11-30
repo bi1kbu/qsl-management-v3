@@ -39,7 +39,6 @@ const form = ref<EquipmentForm>({
   model: nameFitsEnglishField ? item.value.name : '',
   chineseName: nameFitsEnglishField ? '' : item.value.name,
   aliases: '',
-  ratedPower: '',
   source: '',
 })
 const baseline = ref(JSON.stringify(form.value))
@@ -141,7 +140,6 @@ function adopt() {
               .split('\n')
               .map((value) => value.trim())
               .filter(Boolean),
-            ratedPower: form.value.ratedPower || null,
             source: form.value.source || null,
           }),
         true,

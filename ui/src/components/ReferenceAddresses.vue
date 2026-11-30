@@ -109,9 +109,9 @@ async function save() {
 }
 function state(item: ProfileAddress) {
   Dialog.warning({
-    title: item.deleted ? '恢复地址组？' : '软删除地址组？',
+    title: item.deleted ? '恢复地址组？' : '删除地址组？',
     description: `${item.recipient || '未记录收件人'}：${item.address || '未记录地址'}。${item.deleted ? '恢复后可重新选为默认地址，不自动设为默认。' : '新寄送时将不再推荐此地址。若它是默认地址，请重新指定。已有寄送记录保留原资料。'}`,
-    confirmText: item.deleted ? '恢复地址' : '软删除',
+    confirmText: item.deleted ? '恢复地址' : '删除',
     confirmType: item.deleted ? 'primary' : 'danger',
     cancelText: '取消',
     showCancel: true,
@@ -131,7 +131,7 @@ function state(item: ProfileAddress) {
       收件人和地址必填，其余资料按实际填写；最多一组默认地址，也可不设默认。不会从QTH或单个地址文本自动补全。
     </p>
     <div class="qsl-mb-4">
-      <ListFilterToggle v-model:active="showDeleted">已软删除地址</ListFilterToggle>
+      <ListFilterToggle v-model:active="showDeleted">已删除地址</ListFilterToggle>
     </div>
     <VButton
       v-if="profile.defaultAddressId"
@@ -151,11 +151,7 @@ function state(item: ProfileAddress) {
         <p class="qsl-break-words qsl-text-sm">
           <strong>{{ item.recipient || '未记录收件人' }}</strong> ·
           {{
-            item.deleted
-              ? '已软删除'
-              : profile.defaultAddressId === item.id
-                ? '默认地址'
-                : '普通地址'
+            item.deleted ? '已删除' : profile.defaultAddressId === item.id ? '默认地址' : '普通地址'
           }}
         </p>
         <p class="qsl-whitespace-pre-wrap qsl-break-words qsl-text-sm">
@@ -193,7 +189,7 @@ function state(item: ProfileAddress) {
             size="sm"
             :disabled="disabled || dirty"
             @click="state(item)"
-            >{{ item.deleted ? '人工恢复' : '软删除' }}</VButton
+            >{{ item.deleted ? '人工恢复' : '删除' }}</VButton
           >
         </div>
       </li>

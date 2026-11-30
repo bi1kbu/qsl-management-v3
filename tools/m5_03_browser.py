@@ -320,18 +320,18 @@ async def main(run, expected_version):
 
                 stage = 'manager soft delete and hidden read-only record'
                 await goto_item(changed)
-                await button('软删除实物').click()
-                await action('POST', own + '/received-items/' + other['id'] + '/soft-delete', button('确认软删除').click)
-                await page.get_by_text('此件实物已软删除', exact=True).wait_for()
+                await button('删除实物').click()
+                await action('POST', own + '/received-items/' + other['id'] + '/soft-delete', button('确认删除').click)
+                await page.get_by_text('此件实物已删除', exact=True).wait_for()
                 check(await button('更正实物资料').count() == 0 and await page.get_by_role('button', name=re.compile('恢复')).count() == 0, 'manager soft-deleted receipt offers neither editing nor restore')
                 await button('返回已收卡片').click()
                 await button('查询收到实物').wait_for()
-                await button('已软删除').click()
+                await button('已删除').click()
                 await expect(page.get_by_text(other['number'], exact=True)).to_be_visible()
                 check(parse_qs(urlsplit(page.url).query).get('deleted') == ['true'], 'management hidden-list entry shows the retained soft-deleted number')
                 await shot('hidden-list')
                 await page.get_by_role('link', name='查看', exact=True).click()
-                await page.get_by_text('此件实物已软删除', exact=True).wait_for()
+                await page.get_by_text('此件实物已删除', exact=True).wait_for()
                 check(call('GET', own + '/received-items/' + other['id'])['softDeleted'], 'hidden physical receipt remains readable through its original identity')
 
                 stage = 'instance switching and inventory independence'

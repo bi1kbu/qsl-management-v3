@@ -37,7 +37,7 @@ public class EqslQsoSource {
     private Mono<EqslCard.QsoSnapshot> readLocked(Actor actor, String scope, String id) {
         return callsigns.requireAccessible(actor, scope).then(Mono.defer(() -> client.fetch(Qso.class, id)))
             .filter(qso -> scope.equals(qso.getSpec().callsignId()) && !qso.getDeleted())
-            .switchIfEmpty(Mono.error(new SourceChanged("通联不存在、已软删除或不属于本实例，已跳过")))
+            .switchIfEmpty(Mono.error(new SourceChanged("通联不存在、已删除或不属于本实例，已跳过")))
             .map(qso -> {
                 var fields = qso.getSpec().fields();
                 if (fields.stationCallsign() == null || fields.stationCallsign().isBlank() || fields.call() == null || fields.call().isBlank()

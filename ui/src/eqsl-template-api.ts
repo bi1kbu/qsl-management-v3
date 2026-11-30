@@ -90,7 +90,10 @@ export interface EqslPreviewInput {
 }
 
 export const eqslTemplateApi = {
-  async list(callsignId: string, params: { page: number; size: number; keyword: string }) {
+  async list(
+    callsignId: string,
+    params: { page: number; size: number; keyword: string; availableOnly?: boolean },
+  ) {
     return (await axiosInstance.get<EqslTemplatePage>(base(callsignId), { params })).data
   },
   async get(callsignId: string, id: string) {

@@ -24,7 +24,7 @@ const { timeZone } = useTimeDisplay()
       />
       <VDescriptionItem
         v-if="card.deletion"
-        label="软删除"
+        label="删除"
         :content="`${card.deletion.actor} · ${displayTimeText(displayInstant(card.deletion.at, timeZone))}`"
       />
     </VDescription>

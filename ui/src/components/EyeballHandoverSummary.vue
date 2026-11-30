@@ -18,7 +18,7 @@ watch(summary.failure, (value) => {
 <template>
   <VCard title="我方具体卡片面交汇总">
     <p class="qsl-mb-3 qsl-text-sm qsl-text-gray-600">
-      以下按本登记的具体卡片逐张计数，包含已软删除但未释放的卡片。历史给卡声明与对方给卡事实分别保留，不覆盖这些数量。
+      以下按本登记的具体卡片逐张计数，包含已删除但未释放的卡片。历史给卡声明与对方给卡事实分别保留，不覆盖这些数量。
     </p>
     <RequestState :loading="summary.loading.value" :failure="summary.failure.value" @retry="load" />
     <template v-if="summary.data.value">

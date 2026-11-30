@@ -354,10 +354,10 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
         var card = await(services.cards().create(actor, fixture.callsignId(), command));
         var deleted = await(services.cards().softDelete(actor, fixture.callsignId(), card.cardId(),
             new CardModels.ChangeCard(card.version())));
-        ensure(deleted.deleted() && !deleted.released(), "软删除错误地释放了卡片");
+        ensure(deleted.deleted() && !deleted.released(), "删除错误地释放了卡片");
         var afterDelete = await(services.stock().summaries(actor, fixture.callsignId(), List.of(fixture.designId())).map(inventoryPage -> inventoryPage.items().getFirst()));
         ensure(afterDelete.occupied() == 1 && afterDelete.available() == 1,
-            "软删除卡片未纳入库存计数");
+            "删除卡片未纳入库存计数");
         expectStatus(409, () -> await(services.cards().create(actor, fixture.callsignId(), command(fixture, qso))));
         var released = await(services.cards().release(actor, fixture.callsignId(), card.cardId(),
             new CardModels.ChangeCard(deleted.version())));

@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 const props = defineProps<{
   image: { url: string | null; unavailableReason: string | null } | null
   alt: string
+  previewOnly?: boolean
 }>()
 const failed = ref(false)
 watch(
@@ -21,25 +22,34 @@ const error = computed(
         ? '图片链接尚未就绪。'
         : ''),
 )
+const linkAttrs = computed(() =>
+  props.previewOnly
+    ? undefined
+    : {
+        href: props.image?.url,
+        target: '_blank',
+        rel: 'noopener noreferrer',
+        'aria-label': `打开${props.alt}大图`,
+      },
+)
 </script>
 
 <template>
-  <figure class="qsl-min-w-0">
-    <p v-if="!image" class="qsl-text-xs qsl-text-gray-500">未设置展示图</p>
-    <p
+  <component :is="previewOnly ? 'span' : 'figure'" class="qsl-block qsl-min-w-0">
+    <span v-if="!image" class="qsl-block qsl-text-xs qsl-text-gray-500">未设置展示图</span>
+    <span
       v-else-if="error"
       role="status"
-      class="qsl-rounded qsl-border qsl-border-amber-200 qsl-bg-amber-50 qsl-p-3 qsl-text-xs qsl-text-amber-800"
+      class="qsl-block qsl-rounded qsl-border qsl-border-amber-200 qsl-bg-amber-50 qsl-p-3 qsl-text-xs qsl-text-amber-800"
     >
       {{ error }}
-    </p>
-    <a
+    </span>
+    <component
       v-else-if="image.url"
-      :href="image.url"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="qsl-block qsl-w-fit qsl-max-w-full"
-      :aria-label="`打开${alt}大图`"
+      :is="previewOnly ? 'span' : 'a'"
+      v-bind="linkAttrs"
+      class="qsl-block qsl-max-w-full"
+      :class="previewOnly ? 'qsl-w-full' : 'qsl-w-fit'"
     >
       <img
         :src="image.url"
@@ -48,7 +58,9 @@ const error = computed(
         class="qsl-max-h-80 qsl-max-w-full qsl-rounded qsl-border qsl-border-gray-100 qsl-object-contain"
         @error="failed = true"
       />
-      <span class="qsl-mt-1 qsl-block qsl-text-xs qsl-text-gray-500">查看大图 ↗</span>
-    </a>
-  </figure>
+      <span v-if="!previewOnly" class="qsl-mt-1 qsl-block qsl-text-xs qsl-text-gray-500"
+        >查看大图 ↗</span
+      >
+    </component>
+  </component>
 </template>

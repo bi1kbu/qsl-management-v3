@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import HeaderSearchField from './HeaderSearchField.vue'
-import ListFilterBar from './ListFilterBar.vue'
 import ListFilterToggle from './ListFilterToggle.vue'
 import { VButton, VCard, VEmpty, VModal } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
@@ -108,6 +107,13 @@ function select(id: string, name: string) {
     >
       <template #[searchSlot]>
         <div class="qsl-flex qsl-flex-wrap qsl-items-end qsl-justify-end qsl-gap-2">
+          <ListFilterToggle
+            v-if="includeHistory"
+            v-model:active="deleted"
+            :disabled="disabled"
+            @update:active="page = 1"
+            >已删除活动</ListFilterToggle
+          >
           <HeaderSearchField
             v-model="query"
             label="活动名称搜索"
@@ -119,11 +125,6 @@ function select(id: string, name: string) {
         </div>
       </template>
       <div class="qsl-space-y-3">
-        <ListFilterBar v-if="includeHistory">
-          <ListFilterToggle v-model:active="deleted" :disabled="disabled" @update:active="page = 1"
-            >已软删除活动</ListFilterToggle
-          >
-        </ListFilterBar>
         <RequestState
           :loading="records.loading.value"
           :failure="records.failure.value"
@@ -135,8 +136,8 @@ function select(id: string, name: string) {
             title="没有符合条件的活动"
             :message="
               includeHistory
-                ? '可调整搜索条件或已软删除活动选项。'
-                : '可调整搜索条件；软删除的活动不可供新日志选择。'
+                ? '可调整搜索条件或已删除活动选项。'
+                : '可调整搜索条件；删除的活动不可供新日志选择。'
             "
           />
           <ul v-else class="qsl-divide-y qsl-divide-gray-100">
@@ -147,7 +148,7 @@ function select(id: string, name: string) {
             >
               <p class="qsl-break-words qsl-text-sm">
                 {{ item.name }}{{ item.defaultActivity ? ' · 默认活动' : ''
-                }}{{ item.deleted ? ' · 已软删除' : ''
+                }}{{ item.deleted ? ' · 已删除' : ''
                 }}{{
                   item.auditPending
                     ? includeHistory

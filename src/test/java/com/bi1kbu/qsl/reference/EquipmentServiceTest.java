@@ -25,6 +25,7 @@ import com.bi1kbu.qsl.reference.EquipmentModel.Category;
 import com.bi1kbu.qsl.reference.ReferenceModels.ModelInput;
 import com.bi1kbu.qsl.security.AccessControl;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -98,6 +99,7 @@ class EquipmentServiceTest {
         var second = service.create(alice, new ModelInput(UUID.randomUUID().toString(), null, RIG, "Icom", "IC-7300",
             List.of(), null, null)).block();
         assertThat(first.displayName()).isEqualTo("Icom IC-705（艾可慕 便携型）");
+        assertThat(first.chineseBrand()).isEqualTo("艾可慕");
         assertThat(second.displayName()).isEqualTo("Icom IC-7300（艾可慕 IC-7300）");
         assertThat(service.find(RIG, "705").block().getSpec().name()).isEqualTo("Icom IC-705");
 
@@ -110,6 +112,13 @@ class EquipmentServiceTest {
         var antenna = service.create(alice, input(ANTENNA, null, "Yagi", List.of("Beam"))).block();
         var radio = service.create(alice, new ModelInput(UUID.randomUUID().toString(), null, RIG, "Icom",
             "IC-705", List.of("Icom 705"), "10", "验证来源", "便携型")).block();
+        var legacy = records.get(radio.id());
+        var spec = legacy.getSpec();
+        assertThat(spec.ratedPower()).isNull();
+        assertThat(JsonUtils.objectToJson(spec)).doesNotContain("\"ratedPower\"");
+        legacy.setSpec(new EquipmentModel.Spec(spec.category(), spec.brand(), spec.model(), spec.aliases(),
+            "10", spec.source(), spec.deleted(), spec.review(), spec.originalName(), spec.linkedModelId(),
+            spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt(), spec.chineseName()));
         int limit = EquipmentCatalogFile.MAX_ENTRIES + 1;
         Sort order = Sort.by("metadata.name");
         when(client.listTopNames(eq(EquipmentBrand.class), any(ListOptions.class), eq(order), eq(limit)))
@@ -117,11 +126,14 @@ class EquipmentServiceTest {
         when(client.listTopNames(eq(EquipmentModel.class), any(ListOptions.class), eq(order), eq(limit)))
             .thenReturn(Flux.just(radio.id(), antenna.id()));
 
-        var exported = EquipmentCatalogFile.read(service.exportCatalog(admin).block());
+        byte[] bytes = service.exportCatalog(admin).block();
+        assertThat(new String(bytes, StandardCharsets.UTF_8)).doesNotContain("\"ratedPower\"");
+        assertThat(JsonUtils.objectToJson(service.get(alice, radio.id()).block())).doesNotContain("\"ratedPower\"");
+        var exported = EquipmentCatalogFile.read(bytes);
         assertThat(exported.brands()).containsExactly(new EquipmentCatalogFile.Brand("Icom", "艾可慕"));
         assertThat(exported.models()).containsExactly(
-            new EquipmentCatalogFile.Model(RIG, "Icom", "IC-705", "便携型", List.of("Icom 705"), "10", "验证来源"),
-            new EquipmentCatalogFile.Model(ANTENNA, null, "Yagi", null, List.of("Beam"), null, null));
+            new EquipmentCatalogFile.Model(RIG, "Icom", "IC-705", "便携型", List.of("Icom 705"), "验证来源"),
+            new EquipmentCatalogFile.Model(ANTENNA, null, "Yagi", null, List.of("Beam"), null));
         var options = service.entryOptions(alice).block();
         assertThat(options.brands()).isEqualTo(exported.brands());
         assertThat(options.models()).containsExactly(
@@ -149,8 +161,8 @@ class EquipmentServiceTest {
         var custom = service.create(alice, input(RIG, "YAESU", "FT-410", List.of("My FT-410"))).block();
 
         byte[] file = EquipmentCatalogFile.write(List.of(new EquipmentCatalogFile.Brand("Yaesu", "八重洲")), List.of(
-            new EquipmentCatalogFile.Model(RIG, "Yaesu", "FT-410", null, List.of(), null, null),
-            new EquipmentCatalogFile.Model(RIG, "Yaesu", "FT-450D", "短波机", List.of("450D"), null, "参考目录")));
+            new EquipmentCatalogFile.Model(RIG, "Yaesu", "FT-410", null, List.of(), null),
+            new EquipmentCatalogFile.Model(RIG, "Yaesu", "FT-450D", "短波机", List.of("450D"), "参考目录")));
         var first = service.importCatalog(admin, file).block();
 
         assertThat(first).isEqualTo(new EquipmentCatalogFile.ImportResult(0, 1, 1, 1));
@@ -169,10 +181,13 @@ class EquipmentServiceTest {
 
     @Test
     void catalogImportsUnbrandedAntennasAndSkipsLegacyFeedlineRows() {
-        byte[] file = EquipmentCatalogFile.write(List.of(), List.of(
-            new EquipmentCatalogFile.Model(FEEDLINE, null, "RG-58", null, List.of(), null, null),
-            new EquipmentCatalogFile.Model(ANTENNA, null, "Inverted V Dipole", "倒 V 偶极天线",
-                List.of("倒 V"), null, null)));
+        byte[] file = """
+            {"version":1,"brands":[],"models":[
+              {"category":"FEEDLINE","model":"RG-58"},
+              {"category":"ANTENNA","model":"Inverted V Dipole","chineseName":"倒 V 偶极天线",
+               "aliases":["倒 V"],"ratedPower":"历史文本"}
+            ]}
+            """.getBytes(StandardCharsets.UTF_8);
 
         var result = service.importCatalog(admin, file).block();
 
@@ -180,6 +195,7 @@ class EquipmentServiceTest {
         var antenna = service.find(ANTENNA, "倒 V").block().getSpec();
         assertThat(antenna.brand()).isNull();
         assertThat(antenna.name()).isEqualTo("Inverted V Dipole");
+        assertThat(antenna.ratedPower()).isNull();
         assertStatus(400, () -> service.create(alice, input(FEEDLINE, null, "RG-213", List.of())).block());
         assertThat(records).hasSize(1);
     }
@@ -187,8 +203,8 @@ class EquipmentServiceTest {
     @Test
     void catalogValidatesLaterRowsBeforeSavingEarlierOnes() {
         byte[] file = EquipmentCatalogFile.write(List.of(), List.of(
-            new EquipmentCatalogFile.Model(ANTENNA, null, "Wire", null, List.of(), null, null),
-            new EquipmentCatalogFile.Model(RIG, "undeclared", "Test", null, List.of(), null, null)));
+            new EquipmentCatalogFile.Model(ANTENNA, null, "Wire", null, List.of(), null),
+            new EquipmentCatalogFile.Model(RIG, "undeclared", "Test", null, List.of(), null)));
         assertStatus(400, () -> service.importCatalog(admin, file).block());
         assertThat(records).isEmpty();
     }
@@ -255,7 +271,7 @@ class EquipmentServiceTest {
         assertThat(adopted.aliases()).containsExactly("小型 自制电台");
         assertThat(adopted.createdBy()).isEqualTo("alice");
         assertThat(adopted.updatedBy()).isEqualTo("bob");
-        assertThat(adopted.ratedPower()).isEqualTo("5");
+        assertThat(records.get(adopted.id()).getSpec().ratedPower()).isNull();
         assertThat(service.find(RIG, "小型自制电台").block().getMetadata().getName()).isEqualTo(adopted.id());
         assertThat(frozen.equipment().getFirst().modelId()).isNull();
         assertThat(records).hasSize(1);

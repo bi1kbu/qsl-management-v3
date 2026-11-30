@@ -180,6 +180,22 @@ function turnPage(value: number) {
         :title="`${instance.callsign} · ${filters.deleted ? '已删除通联' : '通联记录'}`"
       >
         <form class="qsl-list-toolbar" @submit.prevent="applyFilters">
+          <ListFilterToggle
+            v-if="
+              instance.permissions.p02Manage || (instance.blocked && instance.permissions.readAudit)
+            "
+            :active="appliedFilters.deleted"
+            :route="{
+              name: 'QslQsoRecords',
+              query: qsoRouteQuery(
+                route.query,
+                { ...appliedFilters, deleted: !appliedFilters.deleted },
+                1,
+                instance.callsignId,
+              ),
+            }"
+            >已删除记录</ListFilterToggle
+          >
           <HeaderSearchField
             v-model="filters.keyword"
             class="qsl-filter-wide"
@@ -257,45 +273,34 @@ function turnPage(value: number) {
           "
           >清空筛选</VButton
         >
-        <ListFilterToggle
-          v-if="
-            instance.permissions.p02Manage || (instance.blocked && instance.permissions.readAudit)
-          "
-          :active="appliedFilters.deleted"
-          :route="{
-            name: 'QslQsoRecords',
-            query: qsoRouteQuery(
-              route.query,
-              { ...appliedFilters, deleted: !appliedFilters.deleted },
-              1,
-              instance.callsignId,
-            ),
-          }"
-          >已删除记录</ListFilterToggle
+        <div
+          v-if="selectedIds.length || canEdit || canExport || canBuildCards"
+          class="qsl-ml-auto qsl-flex qsl-min-w-0 qsl-flex-wrap qsl-justify-end qsl-gap-2"
         >
+          <VButton v-if="selectedIds.length" type="secondary" @click="selected.clear()"
+            >清除勾选</VButton
+          >
+          <VButton
+            v-if="canEdit || canExport"
+            type="secondary"
+            :disabled="!canEdit && !exportOptions"
+            @click="openExchange"
+            >导入导出</VButton
+          >
+          <VButton v-if="canEdit" type="secondary" @click="editTargets = [...selected.values()]">{{
+            selectedIds.length ? `批量编辑（${selectedIds.length} 条）` : '批量编辑'
+          }}</VButton>
+          <VButton
+            v-if="canBuildCards"
+            type="secondary"
+            :disabled="!data || loading"
+            @click="openCardBuild"
+            >{{
+              selectedIds.length ? `批量建卡所选 ${selectedIds.length} 条` : '批量建卡'
+            }}</VButton
+          >
+        </div>
       </form>
-      <template #actions>
-        <VButton v-if="selectedIds.length" type="secondary" @click="selected.clear()"
-          >清除勾选</VButton
-        >
-        <VButton
-          v-if="canEdit || canExport"
-          type="secondary"
-          :disabled="!canEdit && !exportOptions"
-          @click="openExchange"
-          >导入导出</VButton
-        >
-        <VButton v-if="canEdit" type="secondary" @click="editTargets = [...selected.values()]">{{
-          selectedIds.length ? `批量编辑（${selectedIds.length} 条）` : '批量编辑'
-        }}</VButton>
-        <VButton
-          v-if="canBuildCards"
-          type="secondary"
-          :disabled="!data || loading"
-          @click="openCardBuild"
-          >{{ selectedIds.length ? `批量建卡所选 ${selectedIds.length} 条` : '批量建卡' }}</VButton
-        >
-      </template>
     </ListFilterBar>
     <ActivityPicker
       ref="activityFilterPicker"
@@ -331,7 +336,7 @@ function turnPage(value: number) {
         :title="data.total === 0 ? '没有符合条件的通联' : '此页没有记录'"
         :message="
           filters.deleted
-            ? '当前实例没有符合条件的已软删除通联。'
+            ? '当前实例没有符合条件的已删除通联。'
             : '可调整筛选条件或录入新的真实通联。'
         "
       />

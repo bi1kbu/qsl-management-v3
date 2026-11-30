@@ -50,7 +50,7 @@ public class CardPacking {
             if (spec.stage() != Card.Stage.MADE || card.getProduction() == null
                 || card.voided() || spec.released() || spec.deleted() || card.getPendingAudit() != null) {
                 return Mono.error(new ResponseStatusException(HttpStatus.CONFLICT,
-                    "卡片须已完成制卡、未释放、未软删除且无待补审计才能入包"));
+                    "卡片须已完成制卡、未释放、未删除且无待补审计才能入包"));
             }
             if (!version.equals(card.getMetadata().getVersion())) {
                 return Mono.error(new ResponseStatusException(HttpStatus.CONFLICT,

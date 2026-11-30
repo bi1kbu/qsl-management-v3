@@ -561,7 +561,7 @@ public class CardService {
                 }
                 if (qso.getDeleted() || qso.getPendingAudit() != null || qso.getPendingReference() != null) {
                     return Mono.error(creationConflict(CardCreationConflict.Reason.QSO_UNAVAILABLE,
-                        "QSO 已软删除或有待完成操作，不能用于新建卡片"));
+                        "QSO 已删除或有待完成操作，不能用于新建卡片"));
                 }
                 if (callsignKey(qso.getSpec().fields().stationCallsign()) == null
                     || callsignKey(qso.getSpec().fields().call()) == null) {
@@ -570,7 +570,7 @@ public class CardService {
                 }
                 return currentCardCount(qsoId).flatMap(count -> count != 0
                     ? Mono.error(creationConflict(CardCreationConflict.Reason.QSO_UNAVAILABLE,
-                        "此 QSO 已关联未释放卡片，软删除不会解除关联"))
+                        "此 QSO 已关联未释放卡片，删除不会解除关联"))
                     : Mono.just(new Card.QsoSnapshot(qsoId, qso.getSpec().activityId(),
                         qso.getSpec().fields(), qso.getActivityName())));
             });
@@ -1190,7 +1190,7 @@ public class CardService {
         return callsigns.requireCardAccessible(actor, callsignId).flatMap(instance ->
             callsigns.cardPermissions(actor, instance).flatMap(permissions -> permissions.viewDeletedCards()
                 ? Mono.just(instance) : Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "无权查看已软删除的卡片"))));
+                    "无权查看已删除的卡片"))));
     }
 
     Mono<CardModels.CardView> cardView(Card card) {
@@ -1208,7 +1208,7 @@ public class CardService {
 
     private static void requireActive(Card card) {
         if (card.getSpec().released() || card.getSpec().deleted() || card.voided()) {
-            throw conflict("已释放、作废或软删除的卡片不能编辑或确认完成制卡");
+            throw conflict("已释放、作废或删除的卡片不能编辑或确认完成制卡");
         }
     }
 

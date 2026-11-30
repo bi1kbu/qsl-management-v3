@@ -222,7 +222,7 @@ class CardServiceTest {
         qsos.get(QSO).setDeleted(true);
         assertThat(service.create(alice, INSTANCE, input).block()).isEqualTo(created);
         assertThatThrownBy(() -> service.create(alice, INSTANCE, request()).block())
-            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("已软删除");
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("已删除");
         assertThat(cards).hasSize(1);
         assertThat(service.get(alice, INSTANCE, created.cardId()).block()).isEqualTo(created);
     }

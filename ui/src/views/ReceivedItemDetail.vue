@@ -293,10 +293,10 @@ function confirmDelete() {
   )
     return
   Dialog.warning({
-    title: '软删除这件收到实物？',
+    title: '删除这件收到实物？',
     description:
-      '记录将进入已软删除列表，不提供恢复或更正。编号和历史图片引用保留，附件不会删除，库存不变。',
-    confirmText: '确认软删除',
+      '记录将进入已删除列表，不提供恢复或更正。编号和历史图片引用保留，附件不会删除，库存不变。',
+    confirmText: '确认删除',
     confirmType: 'danger',
     cancelText: '取消',
     showCancel: true,
@@ -312,7 +312,7 @@ async function softDelete() {
       id.value,
       status.data.value.version,
     )
-    Toast.success('收到实物已软删除。')
+    Toast.success('收到实物已删除。')
     await load()
   } catch (cause) {
     await handleFailure(cause)
@@ -433,7 +433,7 @@ function cancelEyeReply() {
       v-if="status.data.value?.softDeleted"
       type="info"
       :closable="false"
-      title="此件实物已软删除"
+      title="此件实物已删除"
       description="编号和图片历史保留，不提供更正或恢复；不会自动删除附件。"
     />
     <VCard v-if="status.data.value" title="实物编号与办理记录">
@@ -441,7 +441,7 @@ function cancelEyeReply() {
         <VDescriptionItem label="实物编号（固定）" :content="status.data.value.number" />
         <VDescriptionItem
           label="状态"
-          :content="status.data.value.softDeleted ? '已软删除' : '正常记录'"
+          :content="status.data.value.softDeleted ? '已删除' : '正常记录'"
         />
         <VDescriptionItem
           label="创建"
@@ -507,7 +507,7 @@ function cancelEyeReply() {
           type="danger"
           :disabled="busy || loading || needsReload || status.data.value?.auditPending"
           @click="confirmDelete"
-          >软删除实物</VButton
+          >删除实物</VButton
         >
       </div>
     </template>

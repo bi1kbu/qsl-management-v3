@@ -1,6 +1,7 @@
 package com.bi1kbu.qsl.reference;
 
 import com.bi1kbu.qsl.audit.AuditEvent;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
@@ -25,7 +26,8 @@ public class EquipmentModel extends AbstractExtension {
     public enum Review { APPROVED, PENDING, LINKED, IGNORED }
 
     public record Spec(Category category, String brand, String model, List<String> aliases,
-                       String ratedPower, String source, boolean deleted, Review review,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) String ratedPower,
+                       String source, boolean deleted, Review review,
                        String originalName, String linkedModelId,
                        String createdBy, Instant createdAt, String updatedBy, Instant updatedAt,
                        @Schema(nullable = true) String chineseName) {

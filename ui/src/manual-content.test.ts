@@ -62,7 +62,7 @@ describe('bundled workflow manual', () => {
     expect(management.sectionIds).toContain('126-查阅与恢复已删除记录')
     expect(management.html).toContain('已删除的通联、卡片、卡款和收到的实物记录无法撤销删除')
     for (const text of [source, quickStart]) {
-      expect(text).not.toMatch(/软删除|软删|对方不能自行提交申请|一次确认开始连续制卡发送/)
+      expect(text).not.toMatch(/软删|对方不能自行提交申请|一次确认开始连续制卡发送/)
       expect(text).toContain('已完成认领')
       expect(text).toContain('生成待确认制卡任务')
       expect(text).toContain('生成待确认发卡任务')

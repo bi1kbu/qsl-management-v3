@@ -7,6 +7,7 @@ const props = defineProps<{
   help?: string
   required?: boolean
   disabled?: boolean
+  minuteOnly?: boolean
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 const minutes = computed(() => props.modelValue?.slice(0, 5) ?? '')
@@ -22,7 +23,10 @@ const secondOptions = [
 function changeMinutes(value: unknown) {
   const time = typeof value === 'string' ? value.slice(0, 5) : ''
   if (time === minutes.value) return
-  emit('update:modelValue', time && seconds.value ? `${time}:${seconds.value}` : time)
+  emit(
+    'update:modelValue',
+    time && !props.minuteOnly && seconds.value ? `${time}:${seconds.value}` : time,
+  )
 }
 
 function changeSeconds(value: unknown) {
@@ -32,7 +36,10 @@ function changeSeconds(value: unknown) {
 </script>
 
 <template>
-  <div class="qsl-grid qsl-min-w-0 qsl-gap-3 sm:qsl-grid-cols-[minmax(0,1fr)_8rem]">
+  <div
+    class="qsl-min-w-0"
+    :class="{ 'qsl-grid qsl-gap-3 sm:qsl-grid-cols-[minmax(0,1fr)_8rem]': !minuteOnly }"
+  >
     <FormKit
       outer-class="!qsl-py-0"
       :model-value="minutes"
@@ -46,6 +53,7 @@ function changeSeconds(value: unknown) {
       @update:model-value="changeMinutes"
     />
     <FormKit
+      v-if="!minuteOnly"
       outer-class="!qsl-py-0"
       :model-value="seconds"
       type="select"

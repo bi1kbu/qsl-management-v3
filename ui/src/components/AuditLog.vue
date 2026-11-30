@@ -194,16 +194,17 @@ function turnPage(value: number) {
             label="对象编号（准确值）"
             :delay="0"
           />
-          <label class="qsl-block">
-            <span class="qsl-filter-label">排列顺序</span>
-            <select
-              v-model="filters.order"
-              class="qsl-h-9 qsl-rounded qsl-border qsl-border-gray-300 qsl-bg-white qsl-px-3 qsl-text-sm"
-            >
-              <option value="DESC">最近追加在前</option>
-              <option value="ASC">最早追加在前</option>
-            </select>
-          </label>
+          <FormKit
+            v-model="filters.order"
+            outer-class="!qsl-py-0"
+            type="select"
+            label="排列顺序"
+            :options="[
+              { value: 'DESC', label: '最近追加在前' },
+              { value: 'ASC', label: '最早追加在前' },
+            ]"
+            :delay="0"
+          />
           <button type="submit" class="btn btn-md btn-default">应用筛选</button>
         </form>
         <template #actions

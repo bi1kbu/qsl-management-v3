@@ -2,7 +2,7 @@
 
 当前交付定位已确认为`3.0.0-rc.1`候选包，普通包为`build/libs/qsl-management-3.0.0-rc.1.jar`；完整构建及8095隔离普通包升级、实际重启回读及桌面定向抽查已通过，候选归档核验通过。改版前已验证普通包为`3.0.0-m7.4.2`。M7-04修复与回归已完成，涵盖两种备份的未完任务续办、业务修订、核心链路及审计桌面错误边界。M7-05候选交付完成，归档位于`build/delivery`的`rc.1-candidate` ZIP，按同名`.zip.sha256`及包内`MANIFEST.json`、`SHA256SUMS.txt`核对；候选包不表示正式发布，首期整体验收尚未结束。当前操作见[使用手册](docs/operations/user-guide.md)、[安装维护](docs/operations/installation-and-maintenance.md)、[字段兼容](docs/operations/fields-and-compatibility.md)、[版本说明](docs/delivery/m7-05-release-notes.md)及[开发计划](docs/delivery/phase-1-plan.md)。后台窄屏、N1MM外部实测及M7-01/M7-02剩余范围继续保留。以下早期阶段描述与包版本为历史记录，不作为当前操作说明。
 
-Halo 插件的首期开发工程。M0-01～05及M0阶段已完成：实例、默认活动、最小通联页面，最小卡款、批次、卡片与派生库存接口，卡片自然日审计和失败补记，以及含账号、配置和附件样本的实际冷备恢复。M1-01最小后台与QSO现为**功能完成，窄屏验收暂缓**：基本资料、QSO详情/编辑、继续创建、真实接口、桌面和重启验证通过；2026-10-19用户明确暂缓窄屏验收。M1-02最小建卡现为**功能完成，窄屏验收暂缓**：单张可选图、本人UC附件、QSO详情快捷建卡、桌面及实际重启已验证；M1-03卡片内容编辑、同源接口与人工完成制卡现为**功能完成，窄屏验收暂缓**，构建、接口/平台、桌面、真实重启及旧数据对照通过；M1-04单卡直邮、人工投递与免登录收件确认已功能完成，桌面和公开手机页验证通过，后台窄屏仍暂缓；M1-05逐级退回、软删除受控列表、释放及持久任务恢复已功能完成，后台窄屏仍暂缓；[M2-01角色与共享授权](docs/design/m2-01-roles-and-grants.md)已功能完成，后台窄屏验收暂缓；构建、接口、原生角色、桌面、待补恢复与最终普通包实际重启结果见[验证报告](docs/delivery/m2-01-verification.md)。[M2-02账号接续与实例治理](docs/design/m2-02-instance-governance.md)已功能完成，后台窄屏验收暂缓；唯一所有者接续、旧共享代际失效、手动封锁/解封、待补恢复及普通包实际重启结果见[验证报告](docs/delivery/m2-02-verification.md)。
+Halo 插件的首期开发工程。M0-01～05及M0阶段已完成：实例、默认活动、最小通联页面，最小卡款、批次、卡片与派生库存接口，卡片自然日审计和失败补记，以及含账号、配置和附件样本的实际冷备恢复。M1-01最小后台与QSO现为**功能完成，窄屏验收暂缓**：基本资料、QSO详情/编辑、继续创建、真实接口、桌面和重启验证通过；2026-10-19用户明确暂缓窄屏验收。M1-02最小建卡现为**功能完成，窄屏验收暂缓**：单张可选图、本人UC附件、QSO详情快捷建卡、桌面及实际重启已验证；M1-03卡片内容编辑、同源接口与人工完成制卡现为**功能完成，窄屏验收暂缓**，构建、接口/平台、桌面、真实重启及旧数据对照通过；M1-04单卡直邮、人工投递与免登录收件确认已功能完成，桌面和公开手机页验证通过，后台窄屏仍暂缓；M1-05逐级退回、删除受控列表、释放及持久任务恢复已功能完成，后台窄屏仍暂缓；[M2-01角色与共享授权](docs/design/m2-01-roles-and-grants.md)已功能完成，后台窄屏验收暂缓；构建、接口、原生角色、桌面、待补恢复与最终普通包实际重启结果见[验证报告](docs/delivery/m2-01-verification.md)。[M2-02账号接续与实例治理](docs/design/m2-02-instance-governance.md)已功能完成，后台窄屏验收暂缓；唯一所有者接续、旧共享代际失效、手动封锁/解封、待补恢复及普通包实际重启结果见[验证报告](docs/delivery/m2-02-verification.md)。
 
 此前[M2-03共享资料](docs/design/m2-03-shared-reference-data.md)为**功能完成，后台窄屏验收暂缓**：共享档案、正式/待整理型号、完整地址选择及QSO增量补充已接入；完整构建492项Java、73项UI、29项平台检查、真实HTTP及普通包实际重启待补恢复已通过。主体更正条幅及原档案人工处理、完整地址冲突复核与包裹保存、未知型号人工采纳的桌面流程均已验证，具体证据与边界见[验证报告](docs/delivery/m2-03-verification.md)。这不表示M2全阶段完成。
 
@@ -22,7 +22,7 @@ Halo 插件的首期开发工程。M0-01～05及M0阶段已完成：实例、默
 - [M1-02最小建卡执行契约](docs/design/m1-02-card-creation.md)与[阶段验证报告](docs/delivery/m1-02-verification.md)
 - [M1-03卡片内容与人工制卡契约](docs/design/m1-03-card-production.md)与[验证进展](docs/delivery/m1-03-verification.md)
 - [M1-04单包投递与收件确认契约](docs/design/m1-04-parcel-and-receipt.md)与[验证报告](docs/delivery/m1-04-verification.md)
-- [M1-05退回、软删除与释放契约](docs/design/m1-05-return-and-release.md)与[验证报告](docs/delivery/m1-05-verification.md)
+- [M1-05退回、删除与释放契约](docs/design/m1-05-return-and-release.md)与[验证报告](docs/delivery/m1-05-verification.md)
 - [M2-01角色与共享授权契约](docs/design/m2-01-roles-and-grants.md)与[验证报告](docs/delivery/m2-01-verification.md)（功能完成，后台窄屏验收暂缓）
 - [M2-03共享资料实施契约](docs/design/m2-03-shared-reference-data.md)与[验证报告](docs/delivery/m2-03-verification.md)（功能完成，后台窄屏验收暂缓）
 
@@ -73,7 +73,7 @@ python tools/m0_audit_smoke.py verify-restart
 
 M1-01接口验证使用`python tools/m1_01_smoke.py test`，实际重启后执行`verify-restart`；故障探针和未完成创建的恢复顺序见[M1-01报告](docs/delivery/m1-01-verification.md)。它复用既有账号并单独保存fixture，不清空M0.9数据；各烟测按顺序运行。
 
-M1-02使用`python tools/m1_02_smoke.py test`、`probe`及相应重启验证命令，严格执行测试包/普通包与真实重启顺序，见[阶段报告](docs/delivery/m1-02-verification.md)。从“卡片管理→库存管理／QSL制卡／卡片记录”办理建卡，单张可选图、本人UC附件与QSO详情快捷入口已接入，桌面与重启验证通过；窄屏按用户决定暂缓。M1-03的独立内容编辑、同源GET与人工手写/外部打印完成已验证，`tools/m1_03_smoke.py`使用的普通包/探针及真实重启顺序见[本轮报告](docs/delivery/m1-03-verification.md)；M1-04已支持“卡片打包／包裹投递”及固定链接的公开收卡确认，验证脚本为`tools/m1_04_platform.py`和`tools/m1_04_smoke.py`，普通包/测试包顺序见[本轮报告](docs/delivery/m1-04-verification.md)；M1-05退回、软删除、释放和中断继续已实现，`tools/m1_05_platform.py`和`tools/m1_05_smoke.py`的执行顺序见[M1-05报告](docs/delivery/m1-05-verification.md)，[M2-01](docs/design/m2-01-roles-and-grants.md)已接入四级原生角色、CallsignGrant及两处授权入口，功能完成、后台窄屏验收暂缓；本轮独立验证结果见[M2-01报告](docs/delivery/m2-01-verification.md)，M2-02现已功能完成，后台窄屏验收暂缓；`tools/m2_02_smoke.py`与`tools/m2_02_platform.py`的真实安装/重启顺序及结果见[M2-02报告](docs/delivery/m2-02-verification.md)。
+M1-02使用`python tools/m1_02_smoke.py test`、`probe`及相应重启验证命令，严格执行测试包/普通包与真实重启顺序，见[阶段报告](docs/delivery/m1-02-verification.md)。从“卡片管理→库存管理／QSL制卡／卡片记录”办理建卡，单张可选图、本人UC附件与QSO详情快捷入口已接入，桌面与重启验证通过；窄屏按用户决定暂缓。M1-03的独立内容编辑、同源GET与人工手写/外部打印完成已验证，`tools/m1_03_smoke.py`使用的普通包/探针及真实重启顺序见[本轮报告](docs/delivery/m1-03-verification.md)；M1-04已支持“卡片打包／包裹投递”及固定链接的公开收卡确认，验证脚本为`tools/m1_04_platform.py`和`tools/m1_04_smoke.py`，普通包/测试包顺序见[本轮报告](docs/delivery/m1-04-verification.md)；M1-05退回、删除、释放和中断继续已实现，`tools/m1_05_platform.py`和`tools/m1_05_smoke.py`的执行顺序见[M1-05报告](docs/delivery/m1-05-verification.md)，[M2-01](docs/design/m2-01-roles-and-grants.md)已接入四级原生角色、CallsignGrant及两处授权入口，功能完成、后台窄屏验收暂缓；本轮独立验证结果见[M2-01报告](docs/delivery/m2-01-verification.md)，M2-02现已功能完成，后台窄屏验收暂缓；`tools/m2_02_smoke.py`与`tools/m2_02_platform.py`的真实安装/重启顺序及结果见[M2-02报告](docs/delivery/m2-02-verification.md)。
 
 当前支持 Halo 2.23.2 单实例。安装或替换 JAR 后须重启 Halo，再进行业务验证：本轮热升级出现过旧类型/索引引用错误，不能只凭插件页 STARTED 判断业务正常。未知卡片写入结果会暂停索引相关操作，也需重启重建后重试原请求；直接 ID 状态摘要仍可核对。此阶段不承诺多副本部署或无重启热升级。
 

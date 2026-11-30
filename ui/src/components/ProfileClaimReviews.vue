@@ -12,7 +12,6 @@ import { writeFailure } from '../request-failure'
 import { useScopedRequest } from '../use-scoped-request'
 import { useUnsavedForm } from '../use-unsaved-form'
 import ListCardHeader from './ListCardHeader.vue'
-import ListFilterBar from './ListFilterBar.vue'
 import ListPagination from './ListPagination.vue'
 import RequestState from './RequestState.vue'
 import ProfileInvitationRevocation from './ProfileInvitationRevocation.vue'
@@ -274,24 +273,26 @@ onMounted(() => {
       </form>
     </VCard>
     <VCard :body-class="['!qsl-p-0']">
-      <template #header
-        ><ListCardHeader title="认领申请"
-          ><VButton :disabled="busy" @click="load">刷新记录</VButton></ListCardHeader
-        ></template
-      >
-      <ListFilterBar
-        ><FormKit
-          v-model="state"
-          type="select"
-          label="审核状态"
-          :disabled="busy"
-          :options="[
-            { label: '全部', value: '' },
-            ...Object.entries(claimStates).map(([value, label]) => ({ value, label })),
-          ]"
-          :delay="0"
-        /><VButton :disabled="busy" @click="filter">应用筛选</VButton></ListFilterBar
-      >
+      <template #header>
+        <ListCardHeader title="认领申请">
+          <FormKit
+            v-model="state"
+            type="select"
+            label="审核状态"
+            label-class="qsl-sr-only"
+            aria-label="审核状态"
+            outer-class="qsl-w-36 qsl-max-w-full !qsl-m-0 !qsl-py-0"
+            :disabled="busy"
+            :options="[
+              { label: '全部', value: '' },
+              ...Object.entries(claimStates).map(([value, label]) => ({ value, label })),
+            ]"
+            :delay="0"
+          />
+          <VButton :disabled="busy" @click="filter">应用筛选</VButton>
+          <VButton :disabled="busy" @click="load">刷新记录</VButton>
+        </ListCardHeader>
+      </template>
       <RequestState
         :loading="records.loading.value"
         :failure="records.failure.value"

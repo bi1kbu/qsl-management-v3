@@ -265,7 +265,7 @@ class EqslTemplateServiceTest {
     void scopeFilteringPermissionsAndQueryFailureCannotLeakOrReturnFalseSuccess() {
         var view = service.create(alice, "instance-a", create("中文模板")).block();
         service.create(alice, "instance-b", create("另一实例")).block();
-        assertThat(service.list(bob, "instance-a", 1, 20, "中文").block().items()).extracting(EqslTemplateModels.View::id)
+        assertThat(service.list(bob, "instance-a", 1, 20, "中文", false).block().items()).extracting(EqslTemplateModels.View::id)
             .containsExactly(view.id());
         fails(404, () -> service.get(alice, "instance-b", view.id()).block());
         fails(403, () -> service.update(bob, "instance-a", view.id(), update(view, "越权", "image-a")).block());
@@ -273,13 +273,45 @@ class EqslTemplateServiceTest {
         assertThat(service.options(bob, "instance-a").block().canPreview()).isTrue();
         revoked = true;
         fails(403, () -> service.get(alice, "instance-a", view.id()).block());
-        fails(403, () -> service.list(bob, "instance-a", 1, 20, null).block());
+        fails(403, () -> service.list(bob, "instance-a", 1, 20, null, false).block());
         fails(403, () -> service.options(bob, "instance-a").block());
         fails(403, () -> service.preview(bob, "instance-a", preview(view.id(), "qso-a", view.layout())).block());
         revoked = false;
         var failure = new IllegalStateException("database unavailable");
         when(client.listAll(eq(EqslTemplate.class), any(ListOptions.class), any(Sort.class))).thenReturn(Flux.error(failure));
-        assertThatThrownBy(() -> service.list(alice, "instance-a", 1, 20, null).block()).isSameAs(failure);
+        assertThatThrownBy(() -> service.list(alice, "instance-a", 1, 20, null, false).block()).isSameAs(failure);
+    }
+
+    @Test
+    void buildListFiltersBeforePagingAndPreparationRejectsDeletedBackground() {
+        var first = service.create(alice, "instance-a", create("卡图甲")).block();
+        var second = service.create(alice, "instance-a", create("卡图乙")).block();
+        var disabled = create("停用");
+        service.create(alice, "instance-a", new EqslTemplateModels.Create(disabled.requestId(), disabled.name(),
+            false, disabled.imageAttachmentName(), disabled.layout())).block();
+        var pending = service.create(alice, "instance-a", create("待补记")).block();
+        stored.get(pending.id()).setPendingAudit(events.values().iterator().next());
+        var deletedBackground = service.create(alice, "instance-a", create("底图已删除")).block();
+        var deletedImage = new CardImage("missing", "/upload/missing.png");
+        stored.get(deletedBackground.id()).setImage(deletedImage);
+        when(images.view(deletedImage)).thenReturn(Mono.just(
+            new CardImageService.ImageView(deletedImage.attachmentName(), deletedImage.path(), null, "原图片附件已删除")));
+        service.create(alice, "instance-b", create("另一实例")).block();
+
+        var page1 = service.list(bob, "instance-a", 1, 1, null, true).block();
+        var page2 = service.list(bob, "instance-a", 2, 1, null, true).block();
+        assertThat(page1.total()).isEqualTo(2);
+        assertThat(page2.total()).isEqualTo(2);
+        assertThat(page1.items()).hasSize(1);
+        assertThat(page2.items()).hasSize(1);
+        assertThat(java.util.List.of(page1.items().getFirst().id(), page2.items().getFirst().id()))
+            .containsExactlyInAnyOrder(first.id(), second.id());
+        assertThat(service.list(bob, "instance-a", 1, 20, "卡图甲", true).block().items())
+            .extracting(EqslTemplateModels.View::id).containsExactly(first.id());
+        assertThat(service.list(bob, "instance-a", 1, 20, null, false).block().total()).isEqualTo(5);
+        fails(409, () -> service.snapshot(bob, "instance-a", deletedBackground.id()).block());
+        revoked = true;
+        fails(403, () -> service.list(bob, "instance-a", 1, 20, null, true).block());
     }
 
     @Test

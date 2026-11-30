@@ -49,7 +49,7 @@ public class QsoSelection {
                 if (mode == Mode.DELETED && !permissions.p02Manage()
                     && !(instance.getSpec().blocked() && permissions.readAudit())) {
                     return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN,
-                        "选择已软删除通联须有 P02 管理权限"));
+                        "选择已删除通联须有 P02 管理权限"));
                 }
                 if (ids == null && query.tag() != null) {
                     return tags.matching(callsignId, query, mode == Mode.DELETED)

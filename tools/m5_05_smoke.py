@@ -430,7 +430,7 @@ def smoke(f, expected_version):
             and f.call('GET', f.path('activities'), label='read activities after all M505 flows')['total'] == 1,
             'the full cross-module flow leaves exactly four received objects and only the original default activity')
     retired = f.create('received-items', fields={'kind': 'OTHER', 'call': None, 'receivedDate': '2026-10-28',
-                       'name': '恢复续号最高软删除样本', 'note': '独立补充验证，不改变四件原例'}, images=[])
+                       'name': '恢复续号最高删除样本', 'note': '独立补充验证，不改变四件原例'}, images=[])
     retired = f.call('POST', f.path('received-items', retired['id']) + '/soft-delete', {'version': retired['version']},
                      label='soft delete the additional highest issued number for cold-recovery continuation')
     f.check(retired['sequence'] == 5 and retired['number'] == 'R-000005' and retired['softDeleted'],

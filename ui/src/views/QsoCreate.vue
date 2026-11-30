@@ -15,6 +15,7 @@ import { activityApi, type Activity } from '../activity-api'
 import {
   contestCoreFields,
   contestDefaultChanges,
+  entryTimeMinutes,
   isContestCoreField,
   regularPresetDefaultChanges,
   type EntryDefaultChange,
@@ -99,6 +100,9 @@ const initialBody = ref(body())
 const dirty = computed(() => body() !== initialBody.value)
 const pendingDefaults = ref<EntryDefaultChange[]>([])
 const defaultsOrder = useTableSort(() => pendingDefaults.value, { field: (change) => change.field })
+function defaultValueText(change: EntryDefaultChange, value: string) {
+  return change.field === 'timeOn' || change.field === 'TIME_OFF' ? entryTimeMinutes(value) : value
+}
 const busy = computed(
   () => saving.value || activityRequest.loading.value || pendingDefaults.value.length > 0,
 )
@@ -263,7 +267,7 @@ async function save() {
 </script>
 
 <template>
-  <div class="qsl-max-w-5xl qsl-space-y-4">
+  <div class="qsl-min-w-0 qsl-space-y-4">
     <VAlert
       :closable="false"
       v-if="!instance.permissions.p02Operate || instance.blocked"
@@ -301,7 +305,7 @@ async function save() {
         :description="
           selectedActivity.auditPending
             ? '活动审计待补记，请先前往活动详情补记审计，或选择其他活动。'
-            : '活动已软删除，请选择其他活动。'
+            : '活动已删除，请选择其他活动。'
         "
       >
         <template #actions
@@ -429,8 +433,8 @@ async function save() {
             <tbody>
               <tr v-for="change in defaultsOrder.rows.value" :key="change.field">
                 <td>{{ change.label }}</td>
-                <td class="qsl-break-words">{{ change.before }}</td>
-                <td class="qsl-break-words">{{ change.after }}</td>
+                <td class="qsl-break-words">{{ defaultValueText(change, change.before) }}</td>
+                <td class="qsl-break-words">{{ defaultValueText(change, change.after) }}</td>
               </tr>
             </tbody>
           </table>

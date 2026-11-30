@@ -239,7 +239,7 @@ defineExpose({ busy, canDownload, download })
     />
     <p v-if="scope === 'ACTIVITY'" class="qsl-text-gray-600">
       导出该活动的全部{{
-        filters.deleted ? '已软删除' : '正常'
+        filters.deleted ? '已删除' : '正常'
       }}通联，不受日志列表的其他筛选和勾选影响。
     </p>
     <FormKit
@@ -248,7 +248,7 @@ defineExpose({ busy, canDownload, download })
       type="text"
       label="导出标签（精确）"
       placeholder="输入完整标签名"
-      :help="`导出当前实例中带此标签的全部${filters.deleted ? '已软删除' : '正常'}通联。`"
+      :help="`导出当前实例中带此标签的全部${filters.deleted ? '已删除' : '正常'}通联。`"
       maxlength="253"
       :disabled="busy"
       :delay="0"

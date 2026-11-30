@@ -37,8 +37,8 @@ const choices = [
   },
   {
     action: 'SOFT_DELETE',
-    label: '软删除卡片',
-    description: '从正常列表隐藏，保留历史。软删除本身不释放库存、不结束当前关联。',
+    label: '删除卡片',
+    description: '从正常列表隐藏，保留历史。删除本身不释放库存、不结束当前关联。',
   },
 ] satisfies { action: CardAction; label: string; description: string }[]
 const visibleChoices = computed(() =>

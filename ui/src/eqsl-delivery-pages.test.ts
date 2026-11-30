@@ -37,6 +37,7 @@ function setup<T>(file: string, api: object, modules: Record<string, unknown> = 
     compilerOptions: { module: ModuleKind.CommonJS },
   }).outputText
   const props = vue.reactive({
+    callsignId: 'radio-a',
     instance: {
       callsignId: 'radio-a',
       blocked: false,
@@ -225,6 +226,35 @@ it('发卡默认只查询未发卡片，显示开关回到第一页', async () =
     }),
   )
 })
+it('卡图模板默认读取本实例可用项，翻页与搜索沿用同一筛选', async () => {
+  const list = vi.fn().mockResolvedValue({ items: [], page: 1, size: 9, total: 0 })
+  const { page } = setup<{
+    page: vue.Ref<number>
+    keyword: vue.Ref<string>
+    search(): void
+  }>(
+    'components/EqslBuildTemplatePicker',
+    {},
+    { '../eqsl-template-api': { eqslTemplateApi: { list } } },
+  )
+  expect(list).toHaveBeenLastCalledWith('radio-a', {
+    page: 1,
+    size: 9,
+    keyword: '',
+    availableOnly: true,
+  })
+  page.page.value = 2
+  await settle()
+  expect(list).toHaveBeenLastCalledWith('radio-a', expect.objectContaining({ page: 2 }))
+  page.keyword.value = '中文模板'
+  page.search()
+  await settle()
+  expect(list).toHaveBeenLastCalledWith(
+    'radio-a',
+    expect.objectContaining({ page: 1, keyword: '中文模板', availableOnly: true }),
+  )
+})
+
 it('制卡只提交所选通联及卡图模板', async () => {
   const api = { prepareBuild: vi.fn().mockResolvedValue({ ...task, kind: 'BUILD' }) }
   const { page, router } = setup<{

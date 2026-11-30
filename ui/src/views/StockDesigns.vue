@@ -5,7 +5,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import type { CallsignInstance, RequestFailure } from '../api'
 import { cardApi, type CardDesign, type DesignInventory, type Page } from '../card-api'
 import { cardUsageLabel } from '../card-design-usages'
-import ListFilterBar from '../components/ListFilterBar.vue'
+import ListCardHeader from '../components/ListCardHeader.vue'
 import ListFilterToggle from '../components/ListFilterToggle.vue'
 import ListPagination from '../components/ListPagination.vue'
 import ImagePreview from '../components/ImagePreview.vue'
@@ -81,28 +81,27 @@ watch([failure, stock.failure], (values) => {
 </script>
 
 <template>
-  <VCard :title="`${instance.callsign} · 卡款与库存`" :body-class="['!qsl-p-0']">
-    <template v-if="instance.permissions.p03Operate" #actions>
-      <VButton
-        type="secondary"
-        :route="{ name: 'QslDesignCreate', query: { callsignId: instance.callsignId } }"
-        >新建卡款</VButton
-      >
+  <VCard :body-class="['!qsl-p-0']">
+    <template #header>
+      <ListCardHeader :title="`${instance.callsign} · 卡款与库存`">
+        <ListFilterToggle
+          v-if="canViewHidden"
+          :active="showDeleted"
+          :route="{
+            name: 'QslStock',
+            query: { callsignId: instance.callsignId, ...(showDeleted ? {} : { deleted: 'true' }) },
+          }"
+          >查看已删除</ListFilterToggle
+        >
+        <VButton v-if="canOpenOrder && !showDeleted" @click="orderVisible = true">卡款顺序</VButton>
+        <VButton
+          v-if="instance.permissions.p03Operate"
+          type="secondary"
+          :route="{ name: 'QslDesignCreate', query: { callsignId: instance.callsignId } }"
+          >新建卡款</VButton
+        >
+      </ListCardHeader>
     </template>
-    <ListFilterBar v-if="canViewHidden || (canOpenOrder && !showDeleted)">
-      <ListFilterToggle
-        v-if="canViewHidden"
-        :active="showDeleted"
-        :route="{
-          name: 'QslStock',
-          query: { callsignId: instance.callsignId, ...(showDeleted ? {} : { deleted: 'true' }) },
-        }"
-        >查看已删除</ListFilterToggle
-      >
-      <template v-if="canOpenOrder && !showDeleted" #actions>
-        <VButton @click="orderVisible = true">卡款顺序</VButton>
-      </template>
-    </ListFilterBar>
     <RequestState :loading="loading" :failure="failure" @retry="load" />
     <RequestState :loading="stock.loading.value" :failure="stock.failure.value" @retry="load" />
     <template v-if="data">
@@ -111,7 +110,7 @@ watch([failure, stock.failure], (values) => {
         :title="page === 1 ? (showDeleted ? '没有已删除卡款' : '尚无卡款') : '此页没有卡款'"
         :message="
           showDeleted
-            ? '软删除的卡款不再用于新建卡片，历史记录保留。'
+            ? '删除的卡款不再用于新建卡片，历史记录保留。'
             : '保存卡款时填写总数，可用量由总数、已占用和申请预占派生。'
         "
       />

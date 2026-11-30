@@ -5,8 +5,8 @@
   "source_status": "讨论稿",
   "source_updated_at": "2026-10-16",
   "structured_at": "2026-10-16",
-  "source_sha256_bytes": "9ff155fdb5304254f1b2f47b5bb79958200b975453d6f032eb659dfc5a479646",
-  "source_sha256_lf": "9ff155fdb5304254f1b2f47b5bb79958200b975453d6f032eb659dfc5a479646",
+  "source_sha256_bytes": "082e0ea8483357d9c343fa20e83fc94a2d79e8c5e9c8d68000f419dad6b9f316",
+  "source_sha256_lf": "082e0ea8483357d9c343fa20e83fc94a2d79e8c5e9c8d68000f419dad6b9f316",
   "source_line_count": 988,
   "external_references_revalidated": false,
   "preamble_path": "data/source-preamble.md",
@@ -17,7 +17,7 @@
       "path": "requirements/01-project-scope.md",
       "source_start_line": 7,
       "source_end_line": 31,
-      "body_sha256_lf": "03991e01071aeb3dd14ca0269a4396e26ccfdb74d728722932421e8b91ffb30d",
+      "body_sha256_lf": "9f5254aa09604e387bf528fce68d929ee9e606a02ea76f69c8fa34096a18d3fd",
       "sections": [
         {
           "title": "用语与边界",
@@ -31,7 +31,7 @@
       "path": "requirements/02-business-requirements.md",
       "source_start_line": 32,
       "source_end_line": 141,
-      "body_sha256_lf": "d9b0bdc1abdd63d9ffb552b507fd042e625b747344d2121349be52fedbdf7d15",
+      "body_sha256_lf": "661e574ba11f93f9d0e1ed3483295ad9f172128d9460c44a5e117605055e4625",
       "sections": [
         {
           "title": "团队与呼号",
@@ -69,7 +69,7 @@
       "path": "design/03-domain-model.md",
       "source_start_line": 142,
       "source_end_line": 182,
-      "body_sha256_lf": "fd431dd4b8127292dc2d8a2884a9542e1827eeabed9a7892a050c2416ee8bd78",
+      "body_sha256_lf": "0d84849eabc73a1b4c7508bf7bbf8a6110ee6174a60f764b21f19ac110e0dc7b",
       "sections": []
     },
     {
@@ -78,7 +78,7 @@
       "path": "requirements/04-callsign-profiles.md",
       "source_start_line": 183,
       "source_end_line": 242,
-      "body_sha256_lf": "bff5caa932a80ea39b57b222e488967a1b49fdb1fddf1cf2cf3b81d5de7a6b65",
+      "body_sha256_lf": "9e1f1b3778a4ac438eb82f7bb096b5179c31520c6b86f9b60293f94fd04d15dd",
       "sections": [
         {
           "title": "型号库与呼号档案",
@@ -108,7 +108,7 @@
       "path": "requirements/05-activities-and-qso.md",
       "source_start_line": 243,
       "source_end_line": 309,
-      "body_sha256_lf": "36707549d1d5896465ab0abdd2727efb82faac4e4391d4ddb585927e0be9e269",
+      "body_sha256_lf": "ab29177ccd366e7e134686ea7951f2d93a3fb982ae990969aa4149455412c553",
       "sections": [
         {
           "title": "活动归属与台站模板",
@@ -123,7 +123,7 @@
           "source_line": 259
         },
         {
-          "title": "软删除与快照引用",
+          "title": "删除与快照引用",
           "source_line": 277
         },
         {
@@ -138,7 +138,7 @@
       "path": "requirements/06-adif-exchange.md",
       "source_start_line": 310,
       "source_end_line": 425,
-      "body_sha256_lf": "58c6167e955af954b00135ac89e0d035cdebb6cdd4926e7827cb2476289a33a2",
+      "body_sha256_lf": "b1374c720b98a215d12e9e71618641fb417995b2dd6fc8dd1050cd549eb2cc22",
       "sections": [
         {
           "title": "标准范围",
@@ -184,7 +184,7 @@
       "path": "requirements/07-card-workflows.md",
       "source_start_line": 426,
       "source_end_line": 588,
-      "body_sha256_lf": "64a7529d8a88480e22e062ac7967ea2120060650a57b4f1bc58c1583c6822967",
+      "body_sha256_lf": "55a7f5fabaec4a21658ea208f7f2d57cda7b75855cd632b5814597edc44eb2c7",
       "sections": [
         {
           "title": "子模块划分",
@@ -264,7 +264,7 @@
       "path": "requirements/09-received-items.md",
       "source_start_line": 640,
       "source_end_line": 682,
-      "body_sha256_lf": "5fef7165f133903e57df6393a037a587a9a8497861ab7120e95903be0074e909",
+      "body_sha256_lf": "960aa85e4d07b109ed5b4b775844164f8ec4daa4c76bd5e251bfea08f5108511",
       "sections": [
         {
           "title": "收到实物的收入与编号",
@@ -286,7 +286,7 @@
       "path": "design/10-halo-architecture.md",
       "source_start_line": 683,
       "source_end_line": 776,
-      "body_sha256_lf": "d8268fa159263ad931ced89bf73fa2b820fc21ec54d0ac8f6ed6a92911fd2972",
+      "body_sha256_lf": "4f7118bb9d78806dbc23b74d08d3ba91b26f1d05d4e9271f3d1ea60934abcb22",
       "sections": [
         {
           "title": "基础能力",
@@ -320,7 +320,7 @@
       "path": "references/11-project-comparison.md",
       "source_start_line": 777,
       "source_end_line": 806,
-      "body_sha256_lf": "a902e0d6ec9383635828a943893efb0cd2c1858958542ddac7b4d4999127766e",
+      "body_sha256_lf": "1edd222eede459ba2c0b08e408cbcafdfa7f17aff2479b5a2f50a7398760f90f",
       "sections": [
         {
           "title": "开源实现参考",
@@ -338,7 +338,7 @@
       "path": "delivery/12-release-boundary.md",
       "source_start_line": 807,
       "source_end_line": 922,
-      "body_sha256_lf": "cce8a100bf67f93379995fede55dc9101e2c77078f6e4cf8e525bc5983329568",
+      "body_sha256_lf": "d0c57272468e552f9e5dc39b67933340c3c13e2a84e6aff1e6b4078c9d75423d",
       "sections": [
         {
           "title": "已确认的交付边界",
@@ -372,7 +372,7 @@
       "path": "decisions/13-decisions.md",
       "source_start_line": 923,
       "source_end_line": 953,
-      "body_sha256_lf": "fa55f0feb535706b1d4dae5be561d8e8723f296c576ca69fdb2a7e34f92b59a2",
+      "body_sha256_lf": "11234f60afc0e2a768e9dbff27949f1333cf6aec4aec7aed1b713c77e2936c3e",
       "sections": [
         {
           "title": "总体决策收口状态",

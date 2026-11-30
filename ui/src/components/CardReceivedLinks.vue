@@ -36,7 +36,7 @@ watch([() => props.callsignId, () => props.cardId, () => props.refreshToken], lo
                 : '类型未知'
             }}
             · {{ links.data.value.source.call || '对方呼号未知'
-            }}<span v-if="links.data.value.source.softDeleted"> · 实物已软删除</span>
+            }}<span v-if="links.data.value.source.softDeleted"> · 实物已删除</span>
           </p>
           <VButton
             v-if="links.data.value.source.receivedItemId"
@@ -64,7 +64,7 @@ watch([() => props.callsignId, () => props.cardId, () => props.refreshToken], lo
             · {{ link.receivedNumber }} ·
             {{ link.kind ? receivedTypeText(link.kind) : '类型未知' }} ·
             {{ link.call || '对方呼号未知'
-            }}<span v-if="link.receivedDeleted"> · 实物已软删除</span></template
+            }}<span v-if="link.receivedDeleted"> · 实物已删除</span></template
           >
         </p>
         <p v-if="!link.viewable" class="qsl-text-gray-500">关联实物无查看权限。</p>

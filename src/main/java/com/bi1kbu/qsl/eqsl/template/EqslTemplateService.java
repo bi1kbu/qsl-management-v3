@@ -126,7 +126,10 @@ public class EqslTemplateService {
 
     /** Caller holds EqslOperations while fixing a send plan; do not reacquire its queue here. */
     public Mono<EqslTemplate.Snapshot> snapshot(Actor actor, String scope, String id) {
-        return callsigns.requireOperation(actor, scope, PermissionNode.P03).then(Mono.defer(() -> enabledSnapshot(scope, id)));
+        return callsigns.requireOperation(actor, scope, PermissionNode.P03).then(Mono.defer(() -> enabledSnapshot(scope, id)))
+            .flatMap(snapshot -> images.view(snapshot.image()).filter(EqslTemplateService::hasAvailableBackground)
+                .switchIfEmpty(Mono.error(conflict("卡图模板的底图不可用，请刷新模板列表后重选")))
+                .thenReturn(snapshot));
     }
 
     /** Existing cards may continue after an instance is blocked; template editing remains restricted. */
@@ -136,7 +139,7 @@ public class EqslTemplateService {
 
     private Mono<EqslTemplate.Snapshot> enabledSnapshot(String scope, String id) {
         return requireTemplate(scope, id).map(template -> {
-                if (!template.getSpec().enabled() || template.getPendingAudit() != null) {
+                if (!enabledForBuild(template)) {
                     throw conflict("电子卡模板已停用或有审计待补记，不能用于制卡");
                 }
                 return new EqslTemplate.Snapshot(id, template.getBusinessRevision(), template.getSpec().name(),
@@ -152,19 +155,37 @@ public class EqslTemplateService {
         });
     }
 
-    public Mono<EqslTemplateModels.Templates> list(Actor actor, String scope, int page, int size, String keyword) {
-        return operations.run(() -> callsigns.requireCardContinuation(actor, scope).flatMap(instance -> {
+    public Mono<EqslTemplateModels.Templates> list(Actor actor, String scope, int page, int size, String keyword,
+                                                   boolean availableOnly) {
+        return operations.run(() -> (availableOnly
+            ? callsigns.requireOperation(actor, scope, PermissionNode.P03)
+            : callsigns.requireCardContinuation(actor, scope)).flatMap(instance -> {
             if (page < 1 || size < 1 || size > 100) { throw InputText.invalid("页码须大于 0，每页条数须为 1–100"); }
             String query = InputText.optional(keyword, "搜索文字", 128);
             var options = ListOptions.builder().andQuery(equal("spec.callsignId", scope)).build();
-            return client.listAll(EqslTemplate.class, options, ORDER)
+            var matching = client.listAll(EqslTemplate.class, options, ORDER)
                 .filter(template -> scope.equals(template.getSpec().callsignId()))
                 .filter(template -> query == null || template.getSpec().name().toLowerCase(Locale.ROOT)
-                    .contains(query.toLowerCase(Locale.ROOT)))
-                .collectList().flatMap(all -> Flux.fromIterable(all.stream().skip((long) (page - 1) * size).limit(size).toList())
-                    .concatMap(this::view).collectList()
-                    .map(items -> new EqslTemplateModels.Templates(items, page, size, all.size())));
+                    .contains(query.toLowerCase(Locale.ROOT)));
+            long offset = (long) (page - 1) * size;
+            if (availableOnly) {
+                return matching.filter(EqslTemplateService::enabledForBuild).concatMap(this::view)
+                    .filter(template -> hasAvailableBackground(template.image())).collectList()
+                    .map(all -> new EqslTemplateModels.Templates(
+                        all.stream().skip(offset).limit(size).toList(), page, size, all.size()));
+            }
+            return matching.collectList()
+                .flatMap(all -> Flux.fromIterable(all.stream().skip(offset).limit(size).toList()).concatMap(this::view)
+                    .collectList().map(items -> new EqslTemplateModels.Templates(items, page, size, all.size())));
         }));
+    }
+
+    private static boolean enabledForBuild(EqslTemplate template) {
+        return template.getSpec().enabled() && template.getPendingAudit() == null;
+    }
+
+    private static boolean hasAvailableBackground(CardImageService.ImageView image) {
+        return image != null && image.url() != null && image.unavailableReason() == null;
     }
 
     public Mono<EqslTemplateModels.View> retryAudit(Actor actor, String scope, String id) {
@@ -238,7 +259,7 @@ public class EqslTemplateService {
                 });
             // QsoService owns current instance-read access; no P02 operation permission is invented for a read.
             return qsos.get(actor, scope, qsoId).flatMap(qso -> {
-                if (qso.deleted()) { throw conflict("已软删除的通联不能用于电子卡预览"); }
+                if (qso.deleted()) { throw conflict("已删除的通联不能用于电子卡预览"); }
                 return render(layout, qso, image);
             });
         }));

@@ -74,7 +74,7 @@ public class ReceivedCardLinks {
         RequestIdentity.name("received-link", card.getMetadata().getName(), requestId);
         String explanation = InputText.optional(reason, "关联原因", 2000);
         if (!scope.equals(card.getSpec().callsignId())) { throw conflict("来物和卡片必须属于同一实例"); }
-        if (card.getSpec().released() || card.getSpec().deleted() || card.voided()) { throw conflict("已释放、作废或软删除卡片不能建立新关联"); }
+        if (card.getSpec().released() || card.getSpec().deleted() || card.voided()) { throw conflict("已释放、作废或已删除的卡片不能建立新关联"); }
         if (card.getPendingAudit() != null) { throw conflict("卡片尚有审计待补记，请先补记"); }
         return callsigns.requireOperation(actor, scope, PermissionNode.P03).flatMap(instance -> {
             if (instance.getSpec().blocked()) { throw forbidden("封锁实例不能办理关联业务"); }
@@ -141,7 +141,7 @@ public class ReceivedCardLinks {
     public static void requireReceivedVersion(ReceivedItem item, Long version) {
         if (version == null || version < 0) { throw InputText.invalid("须提供当前收到实物版本"); }
         if (!version.equals(item.getMetadata().getVersion())) { throw conflict("收到实物已修改，请重新读取"); }
-        if (item.isSoftDeleted()) { throw conflict("软删除来物不能建立新关联"); }
+        if (item.isSoftDeleted()) { throw conflict("已删除的来物不能建立新关联"); }
         if (item.getPendingAudit() != null) { throw conflict("收到实物尚有审计待补记，请先补记"); }
     }
 

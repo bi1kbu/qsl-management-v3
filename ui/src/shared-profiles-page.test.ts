@@ -19,13 +19,13 @@ it('档案列表显示档案联系邮箱，只把有效的完整地址组标为�
   const items = [
     { id: 'one', subject: 'BI1ABC', email: 'ham@example.test', addresses: [address] },
     { id: 'two', subject: 'BI1DEF', email: null, addresses: [{ ...address, deleted: true }] },
-    { id: 'three', subject: 'BI1GHI', email: null, addresses: [{ ...address, recipient: null }] },
+    { id: 'three', subject: 'BI1GHI', email: '   ', addresses: [{ ...address, recipient: null }] },
   ]
   const section = vue.defineComponent({
     setup:
       (_props, { slots }) =>
       () =>
-        vue.h('section', slots.default?.()),
+        vue.h('section', [...(slots.header?.() ?? []), ...(slots.default?.() ?? [])]),
   })
   const exports = {} as { default: vue.Component }
   const profileContactFollowUps = vi.fn().mockResolvedValue({ total: 7 })
@@ -69,6 +69,8 @@ it('档案列表显示档案联系邮箱，只把有效的完整地址组标为�
     page: 1,
     size: 1,
   })
+  const toolbar = html.match(/<form class="qsl-list-toolbar">(.*?)<\/form>/)?.[1]
+  expect(toolbar).toMatch(/已删除.*主体呼号搜索/)
   expect(html).toContain('还有共 7 个呼号未建立呼号档案')
   const rows = [...html.matchAll(/<tr>(.*?)<\/tr>/g)].map((match) => match[1])
   const withAddress = rows.find((row) => row.includes('BI1ABC'))
@@ -76,7 +78,7 @@ it('档案列表显示档案联系邮箱，只把有效的完整地址组标为�
   expect(withAddress).toContain('通信地址正常')
   for (const subject of ['BI1DEF', 'BI1GHI']) {
     const withoutAddress = rows.find((row) => row.includes(subject))
-    expect(withoutAddress).toContain('>-</td>')
+    expect(withoutAddress).toContain('缺少电子邮箱')
     expect(withoutAddress).toContain('缺少通信地址')
   }
   expect(html).not.toContain(address.address)

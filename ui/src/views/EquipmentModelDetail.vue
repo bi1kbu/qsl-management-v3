@@ -15,18 +15,12 @@ const route = useRoute()
 const id = computed(() => String(route.params.modelId))
 const detail = useReferenceDetail(() => referenceApi.model(id.value))
 const historicalFeedline = computed(() => detail.data.value?.category === 'FEEDLINE')
-const listQuery = computed(() => ({
-  ...route.query,
-  category:
-    route.query.category ?? (detail.data.value?.category === 'ANTENNA' ? 'ANTENNA' : undefined),
-}))
 const form = ref<EquipmentForm>({
   category: 'RIG',
   brand: null,
   model: '',
   chineseName: '',
   aliases: '',
-  ratedPower: '',
   source: '',
 })
 const baseline = ref(JSON.stringify(form.value))
@@ -42,7 +36,6 @@ function reset() {
     model: item.model,
     chineseName: item.chineseName || '',
     aliases: item.aliases.join('\n'),
-    ratedPower: item.ratedPower || '',
     source: item.source || '',
   }
   baseline.value = JSON.stringify(form.value)
@@ -74,7 +67,6 @@ async function save() {
           .split('\n')
           .map((value) => value.trim())
           .filter(Boolean),
-        ratedPower: form.value.ratedPower || null,
         source: form.value.source || null,
       }),
     )
@@ -85,9 +77,9 @@ function state() {
   const item = detail.data.value
   if (!item || historicalFeedline.value) return
   Dialog.warning({
-    title: item.deleted ? '恢复正式型号？' : '软删除正式型号？',
+    title: item.deleted ? '恢复正式型号？' : '删除正式型号？',
     description: `${item.displayName}：${item.deleted ? '恢复后重新进入正式型号候选。' : '新记录填写时将不再推荐此型号。既有通联、档案、卡片和寄送资料保留原内容。'}`,
-    confirmText: item.deleted ? '恢复型号' : '软删除',
+    confirmText: item.deleted ? '恢复型号' : '删除',
     confirmType: item.deleted ? 'primary' : 'danger',
     cancelText: '取消',
     showCancel: true,
@@ -127,7 +119,7 @@ function state() {
           @retry="detail.perform(() => referenceApi.retryModelAudit(id))"
         /><VCard :title="detail.data.value.displayName"
           ><p class="qsl-mb-4 qsl-text-xs qsl-text-gray-500">
-            {{ detail.data.value.deleted ? '已软删除' : '正常' }} · 更新人：{{
+            {{ detail.data.value.deleted ? '已删除' : '正常' }} · 更新人：{{
               detail.data.value.updatedBy || '未记录'
             }}
             ·
@@ -167,7 +159,7 @@ function state() {
                 :type="detail.data.value.deleted ? 'default' : 'danger'"
                 :disabled="dirty || detail.busy.value || detail.data.value.auditPending"
                 @click="state"
-                >{{ detail.data.value.deleted ? '人工恢复型号' : '软删除型号' }}</VButton
+                >{{ detail.data.value.deleted ? '人工恢复型号' : '删除型号' }}</VButton
               >
             </div>
           </form></VCard
@@ -175,7 +167,7 @@ function state() {
       >
       <VButton
         :disabled="detail.busy.value"
-        :route="{ name: 'QslEquipmentModels', query: listQuery }"
+        :route="{ name: 'QslEquipmentModels', query: route.query }"
         >返回电台设备库</VButton
       >
     </div>

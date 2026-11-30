@@ -855,7 +855,7 @@ class StockServiceTest {
         assertThatThrownBy(() -> stock.updateDesign(alice, "instance-a", id,
             change(design, new CardDesign.Usages(true, false, false), false, 1)).block()).hasMessageContaining("不能停用");
         assertThatThrownBy(() -> stock.softDeleteDesign(alice, "instance-a", id,
-            new StockModels.ChangeStock(design.version())).block()).hasMessageContaining("不能软删除");
+            new StockModels.ChangeStock(design.version())).block()).hasMessageContaining("不能删除");
         assertThat(JsonUtils.objectToJson(designs.get(id))).isEqualTo(before);
         assertThat(events).isEqualTo(originalEvents);
 
@@ -940,7 +940,7 @@ class StockServiceTest {
         assertThat(reduced.qsoCapacity()).isEqualTo(2);
         assertThat(stock.summaries(alice, "instance-a", List.of(id)).block().items().getFirst().reserved()).isEqualTo(1);
         assertThatThrownBy(() -> stock.softDeleteDesign(alice, "instance-a", id,
-            new StockModels.ChangeStock(reduced.version())).block()).hasMessageContaining("不能软删除");
+            new StockModels.ChangeStock(reduced.version())).block()).hasMessageContaining("不能删除");
 
         converted.add(sourceCard(qsl, 1, history));
         counts(id, history.equals("released") ? 0 : 3, history.equals("released") ? 0 : 1, 0);

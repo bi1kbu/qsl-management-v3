@@ -341,7 +341,7 @@ async function retryAudit() {
         title="当前卡片不可编辑"
         :description="
           actions.data.value?.blocking ||
-          `状态：${cardStageText(status.data.value)}${status.data.value.deleted ? '；已软删除' : ''}。当前没有编辑权限。`
+          `状态：${cardStageText(status.data.value)}${status.data.value.deleted ? '；已删除' : ''}。当前没有编辑权限。`
         "
       />
       <VCard v-if="content.data.value?.qsoSnapshots.length" title="选择要更正的通联">

@@ -58,7 +58,7 @@ public class ImportReviewService {
         return client.fetch(Qso.class, stableId).flatMap(existing -> prepare(batch, actor, entry,
                 ImportReviewModels.Action.NEW, stableId, null, Map.of(), Map.of(), false, ImportEntry.State.IMPORTED))
             .switchIfEmpty(Mono.defer(() -> bound(batch, entry).flatMap(target -> {
-                if (target.getDeleted()) return review(entry, "来源 ID 关联的通联已软删除；保留关联，本条只能跳过");
+                if (target.getDeleted()) return review(entry, "来源 ID 关联的通联已删除；保留关联，本条只能跳过");
                 return preview(actor, batch, entry, target).flatMap(preview -> {
                     boolean conflict = preview.fields().stream().anyMatch(diff -> diff.kind() == QsoFieldMerge.DiffKind.CONFLICT)
                         || preview.retained().stream().anyMatch(diff -> diff.kind() == AdifRetainedValues.Kind.CONFLICT);
@@ -124,7 +124,7 @@ public class ImportReviewService {
             return bound(batch, entry).map(java.util.Optional::of).defaultIfEmpty(java.util.Optional.empty()).flatMap(binding -> {
                 if (input.action() == ImportReviewModels.Action.SKIP) return prepare(batch, actor, entry,
                     input.action(), null, null, Map.of(), Map.of(), false, ImportEntry.State.SKIPPED);
-                if (binding.isPresent() && binding.get().getDeleted()) throw conflict("关联通联已软删除，本条只能跳过");
+                if (binding.isPresent() && binding.get().getDeleted()) throw conflict("关联通联已删除，本条只能跳过");
                 if (input.action() == ImportReviewModels.Action.NEW) {
                     if (binding.isPresent()) throw conflict("来源 ID 已关联通联，不能另建或重绑");
                     return prepare(batch, actor, entry, input.action(), newQsoId(entry), null,

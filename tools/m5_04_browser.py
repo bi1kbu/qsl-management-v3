@@ -308,7 +308,7 @@ async def main(run, expected_version):
         admin_page = await observe(admin_context, 'site-superuser')
         await admin_page.goto(f'{BASE}/console/qsl-audit/cards/{eye_replies[0]["cardId"]}?callsignId={f.saved["scopes"][0]}')
         await admin_page.get_by_text('创建来源：', exact=False).wait_for()
-        await admin_page.get_by_text('实物已软删除', exact=False).first.wait_for()
+        await admin_page.get_by_text('实物已删除', exact=False).first.wait_for()
         check(await admin_page.get_by_text('查看来源实物', exact=True).count() == 1,
               'site read-only Card inspection reuses the authorized source and relation display')
         await shot('site-source-readonly', admin_page)
@@ -458,7 +458,7 @@ async def readback(run, source_run, candidate_run, expected_version, difference_
             page = await create_page(f.admin, 'site-superuser')
             await page.goto(f'{BASE}/console/qsl-audit/cards/{online["cardId"]}?callsignId={f.saved["scopes"][0]}')
             await page.get_by_text('创建来源：', exact=False).wait_for()
-            await page.get_by_text('实物已软删除', exact=False).first.wait_for()
+            await page.get_by_text('实物已删除', exact=False).first.wait_for()
             check(await page.get_by_text('查看来源实物', exact=True).count() == 1,
                   'final site read-only inspection retains the authorized source and hidden-state label')
             await shot('site-retained-source')

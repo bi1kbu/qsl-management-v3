@@ -2,7 +2,6 @@
 import HeaderSearchField from '../components/HeaderSearchField.vue'
 import PageHeaderContext from '../components/PageHeaderContext.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
-import ListFilterBar from '../components/ListFilterBar.vue'
 import ListFilterToggle from '../components/ListFilterToggle.vue'
 import { IconBookRead, VButton, VCard, VEmpty, VPageHeader, VTabbar } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
@@ -12,10 +11,17 @@ import ListPagination from '../components/ListPagination.vue'
 import RequestState from '../components/RequestState.vue'
 import BureauProposals from '../components/BureauProposals.vue'
 
+const enabledOptions = [
+  { label: '全部', enabled: undefined },
+  { label: '启用', enabled: true },
+  { label: '停用', enabled: false },
+]
+
 const records = useScopedRequest<Awaited<ReturnType<typeof bureauApi.list>>>()
 const query = ref('')
 const appliedQuery = ref('')
-const enabled = ref('all')
+const enabledIndex = ref(0)
+const enabledFilter = computed(() => enabledOptions[enabledIndex.value])
 const deleted = ref(false)
 const page = ref(1)
 const tab = ref('directory')
@@ -34,13 +40,17 @@ const load = () =>
   records.run(() =>
     bureauApi.list({
       query: appliedQuery.value,
-      enabled: enabled.value === 'all' ? undefined : enabled.value === 'enabled',
+      enabled: enabledFilter.value.enabled,
       deleted: deleted.value,
       page: page.value,
       size: 20,
     }),
   )
-watch([appliedQuery, enabled, deleted, page], load, { immediate: true })
+watch([appliedQuery, enabledFilter, deleted, page], load, { immediate: true })
+function cycleEnabledFilter() {
+  enabledIndex.value = (enabledIndex.value + 1) % enabledOptions.length
+  page.value = 1
+}
 function search() {
   page.value = 1
   appliedQuery.value = query.value
@@ -69,6 +79,14 @@ function search() {
         <template #header>
           <ListCardHeader title="正式卡片局">
             <form class="qsl-list-toolbar" @submit.prevent="search">
+              <ListFilterToggle
+                :active="enabledFilter.enabled !== undefined"
+                @update:active="cycleEnabledFilter"
+                >启用状态：{{ enabledFilter.label }}</ListFilterToggle
+              >
+              <ListFilterToggle v-model:active="deleted" @update:active="page = 1"
+                >已删除</ListFilterToggle
+              >
               <HeaderSearchField
                 class="qsl-filter-wide"
                 v-model="query"
@@ -81,23 +99,6 @@ function search() {
             </form>
           </ListCardHeader>
         </template>
-        <ListFilterBar>
-          <FormKit
-            v-model="enabled"
-            type="select"
-            label="启用状态"
-            :options="[
-              { label: '全部', value: 'all' },
-              { label: '启用', value: 'enabled' },
-              { label: '停用', value: 'disabled' },
-            ]"
-            :delay="0"
-            @input="page = 1"
-          />
-          <ListFilterToggle v-model:active="deleted" @update:active="page = 1"
-            >已软删除</ListFilterToggle
-          >
-        </ListFilterBar>
         <RequestState
           :loading="records.loading.value"
           :failure="records.failure.value"
@@ -115,7 +116,7 @@ function search() {
                 <strong class="qsl-break-words qsl-text-sm">{{ item.name }}</strong>
                 <p class="qsl-mt-1 qsl-break-words qsl-text-xs qsl-text-gray-500">
                   {{ item.country || '国家/地区未记录' }} · {{ item.enabled ? '启用' : '停用'
-                  }}{{ item.deleted ? ' · 已软删除' : ''
+                  }}{{ item.deleted ? ' · 已删除' : ''
                   }}{{ item.auditPending ? ' · 审计待补记' : '' }}
                 </p>
                 <p

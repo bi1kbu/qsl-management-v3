@@ -70,7 +70,7 @@ public class ReferenceService {
                 .filter(item -> item.category() != EquipmentModel.Category.FEEDLINE);
             return catalogItems.concatMap(item -> {
                 if (item.deletedMatch()) {
-                    warnings.add("型号已软删除，未补入曾用资料：" + item.value());
+                    warnings.add("型号已删除，未补入曾用资料：" + item.value());
                     return Mono.empty();
                 }
                 if (item.modelId() == null) {
@@ -80,7 +80,7 @@ public class ReferenceService {
                 }
                 return equipment.approved(item.modelId()).flatMap(model -> {
                     if (model.getSpec().deleted()) {
-                        warnings.add("型号已软删除，未补入曾用资料：" + item.value());
+                        warnings.add("型号已删除，未补入曾用资料：" + item.value());
                         return Mono.empty();
                     }
                     if (model.getPendingAudit() != null) {
@@ -117,7 +117,7 @@ public class ReferenceService {
             })).flatMap(profile -> {
                 var before = profile.getSpec();
                 if (before.deleted()) {
-                    warnings.add("对方共享档案已软删除，未补入曾用资料；可在公共资料中人工恢复");
+                    warnings.add("对方共享档案已删除，未补入曾用资料；可在公共资料中人工恢复");
                     return Mono.just(profile);
                 }
                 var next = new ArrayList<>(before.candidates());
@@ -127,7 +127,7 @@ public class ReferenceService {
                         || ReferenceText.key(item.value()).equals(ReferenceText.key(value.value())))).findFirst();
                     if (existing.isPresent()) {
                         if (existing.get().deleted()) {
-                            warnings.add("曾用资料已软删除，未自动恢复：" + value.value());
+                            warnings.add("曾用资料已删除，未自动恢复：" + value.value());
                         }
                         return;
                     }

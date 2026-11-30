@@ -62,9 +62,9 @@ async function save() {
 }
 function state(item: ProfileCandidate) {
   Dialog.warning({
-    title: item.deleted ? '恢复候选？' : '软删除候选？',
+    title: item.deleted ? '恢复候选？' : '删除候选？',
     description: `${candidateLabels[item.field]}：${item.value}。${item.deleted ? '恢复后重新进入正常候选。' : '以后填写时将不再推荐此项。已有通联和卡片保留原内容。'}`,
-    confirmText: item.deleted ? '恢复候选' : '软删除',
+    confirmText: item.deleted ? '恢复候选' : '删除',
     confirmType: item.deleted ? 'primary' : 'danger',
     cancelText: '取消',
     showCancel: true,
@@ -86,10 +86,10 @@ function state(item: ProfileCandidate) {
       ><VButton size="sm" :disabled="disabled" @click="edit()">新增候选</VButton></template
     >
     <p class="qsl-mb-3 qsl-text-xs qsl-text-gray-500">
-      曾用资料仅为候选，QSO更正不自动撤回旧候选，使用前请核对；错误资料可人工软删除。每类资料独立累计，不代表曾共同组成台站配置。人工填写的来源仅保存公共说明。
+      曾用资料仅为候选，QSO更正不自动撤回旧候选，使用前请核对；错误资料可人工删除。每类资料独立累计，不代表曾共同组成台站配置。人工填写的来源仅保存公共说明。
     </p>
     <div class="qsl-mb-4">
-      <ListFilterToggle v-model:active="showDeleted">已软删除候选</ListFilterToggle>
+      <ListFilterToggle v-model:active="showDeleted">已删除候选</ListFilterToggle>
     </div>
     <VEmpty
       v-if="!visible.length"
@@ -107,7 +107,7 @@ function state(item: ProfileCandidate) {
             {{ candidateLabels[item.field] }} · {{ item.value }}
           </p>
           <p class="qsl-mt-1 qsl-break-words qsl-text-xs qsl-text-gray-500">
-            来源：{{ item.source || '未填写' }} · {{ item.deleted ? '已软删除' : '正常' }}
+            来源：{{ item.source || '未填写' }} · {{ item.deleted ? '已删除' : '正常' }}
           </p>
         </div>
         <div class="qsl-flex qsl-gap-2">
@@ -118,7 +118,7 @@ function state(item: ProfileCandidate) {
             size="sm"
             :disabled="disabled || dirty"
             @click="state(item)"
-            >{{ item.deleted ? '人工恢复' : '软删除' }}</VButton
+            >{{ item.deleted ? '人工恢复' : '删除' }}</VButton
           >
         </div>
       </li>

@@ -313,8 +313,8 @@ async function resumeReference() {
       <VAlert
         :closable="false"
         type="warning"
-        title="此通联已软删除"
-        description="已删除通联只能查看，不能编辑。软删除不会释放库存或删除已创建的卡片。"
+        title="此通联已删除"
+        description="已删除通联只能查看，不能编辑。删除不会释放库存或删除已创建的卡片。"
       />
       <VButton
         :route="{

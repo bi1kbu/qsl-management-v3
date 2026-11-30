@@ -384,9 +384,9 @@ function state() {
   )
     return
   Dialog.warning({
-    title: item.deleted ? '恢复活动？' : '软删除活动？',
+    title: item.deleted ? '恢复活动？' : '删除活动？',
     description: `${item.name}：${item.deleted ? '恢复后可供本实例的新日志选择，候选值保留。' : '将从新日志的活动选项中隐藏。已有通联和卡片保留原内容。'}`,
-    confirmText: item.deleted ? '恢复活动' : '软删除',
+    confirmText: item.deleted ? '恢复活动' : '删除',
     confirmType: item.deleted ? 'primary' : 'danger',
     cancelText: '取消',
     showCancel: true,
@@ -417,7 +417,7 @@ function state() {
       :closable="false"
       type="info"
       title="当前活动仅可查看"
-      description="新增及维护活动需要本实例P02操作权限；软删除和恢复需要P02管理权限。"
+      description="新增及维护活动需要本实例P02操作权限；删除和恢复需要P02管理权限。"
     />
     <template v-if="creating || detail.data.value">
       <AuditPendingNotice
@@ -432,11 +432,11 @@ function state() {
           <p>
             {{
               detail.data.value.defaultActivity
-                ? '默认活动 · 不可软删除'
+                ? '默认活动 · 不可删除'
                 : detail.data.value.mode === 'CONTEST'
                   ? '竞赛活动'
                   : '常规活动'
-            }}{{ detail.data.value.deleted ? ' · 已软删除' : '' }}
+            }}{{ detail.data.value.deleted ? ' · 已删除' : '' }}
           </p>
           <p>
             创建人：{{ detail.data.value.createdBy }} ·
@@ -690,7 +690,7 @@ function state() {
           class="qsl-mt-4"
           :disabled="busy || dirty || detail.data.value.auditPending"
           @click="state"
-          >{{ detail.data.value.deleted ? '人工恢复活动' : '软删除活动' }}</VButton
+          >{{ detail.data.value.deleted ? '人工恢复活动' : '删除活动' }}</VButton
         >
       </VCard>
     </template>

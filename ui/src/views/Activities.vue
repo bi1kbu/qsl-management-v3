@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import HeaderSearchField from '../components/HeaderSearchField.vue'
 import ListCardHeader from '../components/ListCardHeader.vue'
-import ListFilterBar from '../components/ListFilterBar.vue'
 import ListFilterToggle from '../components/ListFilterToggle.vue'
 import { VButton, VCard, VEmpty } from '@halo-dev/components'
 import { ref, watch } from 'vue'
@@ -44,6 +43,9 @@ function search() {
       <template #header>
         <ListCardHeader title="活动列表">
           <form class="qsl-list-toolbar" @submit.prevent="search">
+            <ListFilterToggle v-model:active="deleted" @update:active="page = 1"
+              >已删除</ListFilterToggle
+            >
             <HeaderSearchField
               v-model="query"
               class="qsl-filter-wide"
@@ -59,11 +61,6 @@ function search() {
           </form>
         </ListCardHeader>
       </template>
-      <ListFilterBar>
-        <ListFilterToggle v-model:active="deleted" @update:active="page = 1"
-          >已软删除</ListFilterToggle
-        >
-      </ListFilterBar>
       <RequestState
         :loading="records.loading.value"
         :failure="records.failure.value"
@@ -82,7 +79,7 @@ function search() {
               <p class="qsl-mt-1 qsl-break-words qsl-text-xs qsl-text-gray-500">
                 {{ item.defaultActivity ? '默认活动' : '普通活动'
                 }}{{ item.callsignSuffix ? ` · 后缀 ${item.callsignSuffix}` : ''
-                }}{{ item.deleted ? ' · 已软删除' : ''
+                }}{{ item.deleted ? ' · 已删除' : ''
                 }}{{ item.auditPending ? ' · 审计待补记' : '' }}
               </p>
             </div>

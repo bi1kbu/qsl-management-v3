@@ -26,7 +26,7 @@ defineProps<{ images: ReceivedImageView[]; history?: boolean }>()
       </div>
     </div>
     <p class="qsl-mt-3 qsl-text-xs qsl-text-gray-500">
-      文件名为选入实物时的名称。移出图片或软删除实物后，原附件仍会保留。
+      文件名为选入实物时的名称。移出图片或删除实物后，原附件仍会保留。
     </p>
   </VCard>
 </template>

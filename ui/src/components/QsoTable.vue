@@ -58,6 +58,7 @@ const activityTagsFor = (qso: Qso) => props.activityTags?.[qso.activityId]
           <th v-else-if="selectedIds" scope="col">选择</th>
           <TableSortHeader
             :label="`开始时间（${label}）`"
+            class="qsl-whitespace-nowrap"
             :direction="direction('TIME')"
             :disabled="busy"
             @sort="emit('sort', { sortBy: 'TIME', order: $event })"
@@ -66,6 +67,7 @@ const activityTagsFor = (qso: Qso) => props.activityTags?.[qso.activityId]
             v-for="column in columns"
             :key="column.key"
             :label="column.label"
+            class="qsl-whitespace-nowrap"
             :direction="direction(column.key)"
             :disabled="busy"
             @sort="emit('sort', { sortBy: column.key, order: $event })"
@@ -87,7 +89,7 @@ const activityTagsFor = (qso: Qso) => props.activityTags?.[qso.activityId]
               />
             </slot>
           </td>
-          <td class="qsl-whitespace-nowrap qsl-tabular-nums">
+          <td class="qsl-tabular-nums">
             {{ displayTimeText(displayQsoTime(qso.qsoDate, qso.timeOn, timeZone)) }}
           </td>
           <td class="qsl-break-words">
@@ -105,7 +107,7 @@ const activityTagsFor = (qso: Qso) => props.activityTags?.[qso.activityId]
               {{ qso.freq ? `${qso.freq} MHz` : '频率未知' }}
             </span>
           </td>
-          <td v-if="activityTags || dynamicTags" class="qsl-min-w-[7rem] qsl-max-w-xs">
+          <td v-if="activityTags || dynamicTags" class="qsl-min-w-[6rem] qsl-max-w-xs">
             <QsoTags
               v-if="activityTagsFor(qso)?.length || dynamicTags?.[qso.qsoId]?.length"
               :activity-tags="activityTagsFor(qso)"
@@ -113,15 +115,13 @@ const activityTagsFor = (qso: Qso) => props.activityTags?.[qso.activityId]
             />
             <span v-else class="qsl-text-gray-500">—</span>
           </td>
-          <td class="qsl-min-w-[18rem] qsl-max-w-sm">
+          <td class="qsl-min-w-[10rem] qsl-max-w-sm">
             <ListDisclosure
               :open="expandedId === qso.qsoId"
               label="查看双方位置"
               @toggle="toggle(qso.qsoId)"
             >
-              <dl
-                class="qsl-mt-3 qsl-grid qsl-grid-cols-[8rem_minmax(0,1fr)] qsl-gap-x-3 qsl-gap-y-2"
-              >
+              <dl class="qsl-mt-3 qsl-space-y-1">
                 <dt class="qsl-text-gray-500">我方通联地点（城市）</dt>
                 <dd class="qsl-whitespace-pre-line qsl-break-words">{{ qso.myCity || '未知' }}</dd>
                 <dt class="qsl-text-gray-500">我方网格</dt>
@@ -136,7 +136,7 @@ const activityTagsFor = (qso: Qso) => props.activityTags?.[qso.activityId]
             </ListDisclosure>
           </td>
           <td>
-            <p v-if="deleted" class="qsl-mb-1 qsl-text-gray-500">已软删除 · 库存与卡片关联保留</p>
+            <p v-if="deleted" class="qsl-mb-1 qsl-text-gray-500">已删除 · 库存与卡片关联保留</p>
             <RouterLink
               class="qsl-whitespace-nowrap qsl-underline qsl-underline-offset-2"
               :to="{

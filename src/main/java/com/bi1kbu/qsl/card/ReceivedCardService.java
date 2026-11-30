@@ -149,7 +149,7 @@ public class ReceivedCardService {
                                                           String cardId, String keyword) {
         return cards.run(() -> received.run(() -> access(actor, scope).flatMap(access -> links.received(scope, receivedId)
             .flatMap(item -> readableReceived(access, item).then(Mono.defer(() -> {
-                if (item.isSoftDeleted()) { throw conflict("软删除来物不能建立新关联"); }
+                if (item.isSoftDeleted()) { throw conflict("已删除的来物不能建立新关联"); }
                 if (item.getPendingAudit() != null) { throw conflict("收到实物尚有审计待补记，请先补记"); }
                 if (page < 1 || size < 1 || size > 100) { throw InputText.invalid("页码或每页数量无效"); }
                 var query = ListOptions.builder().andQuery(equal("spec.callsignId", scope))
@@ -251,10 +251,10 @@ public class ReceivedCardService {
             || (access.instance().getSpec().blocked() && access.permissions().readAudit());
     }
     private static Mono<Void> readableCard(Access access, Card card) {
-        return canReadCard(access, card) ? Mono.empty() : Mono.error(forbidden("无权查看已软删除的卡片"));
+        return canReadCard(access, card) ? Mono.empty() : Mono.error(forbidden("无权查看已删除的卡片"));
     }
     private static Mono<Void> readableReceived(Access access, ReceivedItem item) {
-        return canReadReceived(access, item) ? Mono.empty() : Mono.error(forbidden("无权读取已软删除的收到实物记录"));
+        return canReadReceived(access, item) ? Mono.empty() : Mono.error(forbidden("无权读取已删除的收到实物记录"));
     }
     private Mono<Card> card(String scope, String id) {
         return client.fetch(Card.class, id).filter(card -> scope.equals(card.getSpec().callsignId()))

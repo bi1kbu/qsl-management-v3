@@ -6,7 +6,7 @@ import { compileScript, parse } from 'vue/compiler-sfc'
 import { createMemoryHistory, createRouter, type LocationQueryRaw } from 'vue-router'
 import { useScopedRequest } from './use-scoped-request'
 
-it('设备与天线按类别请求，组合筛选后重置页码，切回设备保留原列表条件', async () => {
+it('设备资料默认查询全部类型，循环切换类型时保留其他筛选并返回第一页', async () => {
   const filename = 'EquipmentModels.vue'
   const source = readFileSync(new URL(`./views/${filename}`, import.meta.url), 'utf8')
   const script = compileScript(parse(source, { filename }).descriptor, { id: filename })
@@ -30,7 +30,7 @@ it('设备与天线按类别请求，组合筛选后重置页码，切回设备�
       }),
       useRouter: () => router,
     },
-    '../reference-api': { equipmentCategoryOptions: [], referenceApi: { equipment } },
+    '../reference-api': { referenceApi: { equipment } },
     '../request-failure': {},
     '../submission': { createSubmission: () => ({ reset() {} }) },
     '../use-scoped-request': { useScopedRequest },
@@ -42,7 +42,7 @@ it('设备与天线按类别请求，组合筛选后重置页码，切回设备�
         props: object,
         context: object,
       ) => {
-        changeTab: (value: string) => void
+        cycleCategory: () => void
         filter: (changes: LocationQueryRaw) => void
         listQuery: vue.ComputedRef<LocationQueryRaw>
       }
@@ -69,16 +69,25 @@ it('设备与天线按类别请求，组合筛选后重置页码，切回设备�
 
   try {
     expect(equipment).toHaveBeenLastCalledWith({
-      category: 'RIG',
+      category: undefined,
       brand: 'Icom',
       page: 3,
       size: 20,
       query: '',
       deleted: false,
     })
-    await navigate(() => view.changeTab('ANTENNA'))
-    await navigate(() => view.filter({ page: 2 }))
+    await navigate(view.cycleCategory)
+    expect(equipment).toHaveBeenLastCalledWith({
+      category: 'RIG',
+      brand: 'Icom',
+      page: 1,
+      size: 20,
+      query: '',
+      deleted: false,
+    })
     await navigate(() => view.filter({ brand: '', q: 'GP', deleted: 'true' }))
+    await navigate(() => view.filter({ page: 2 }))
+    await navigate(view.cycleCategory)
     expect(equipment).toHaveBeenLastCalledWith({
       category: 'ANTENNA',
       brand: '',
@@ -93,14 +102,14 @@ it('设备与天线按类别请求，组合筛选后重置页码，切回设备�
       q: 'GP',
       deleted: 'true',
     })
-    await navigate(() => view.changeTab('RIG'))
+    await navigate(view.cycleCategory)
     expect(equipment).toHaveBeenLastCalledWith({
-      category: 'RIG',
-      brand: 'Icom',
-      page: 3,
+      category: undefined,
+      brand: '',
+      page: 1,
       size: 20,
-      query: '',
-      deleted: false,
+      query: 'GP',
+      deleted: true,
     })
   } finally {
     scope.stop()

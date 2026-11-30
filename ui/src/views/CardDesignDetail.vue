@@ -141,9 +141,9 @@ function confirmDelete() {
   )
     return
   Dialog.warning({
-    title: '软删除卡款？',
+    title: '删除卡款？',
     description: '删除后不可恢复，也不能用于新建卡片。已有卡片及未释放库存占用保持不变。',
-    confirmText: '确认软删除',
+    confirmText: '确认删除',
     confirmType: 'danger',
     cancelText: '取消',
     showCancel: true,
@@ -157,7 +157,7 @@ function confirmDelete() {
           current.version,
         )
         await loadStock()
-        Toast.success('已软删除。')
+        Toast.success('已删除。')
       } catch (cause) {
         failed(cause)
       } finally {
@@ -261,7 +261,7 @@ async function retryAudit() {
               size="sm"
               :disabled="busy || dirty || design.data.value.auditPending"
               @click="confirmDelete()"
-              >软删除</VButton
+              >删除</VButton
             >
           </div>
         </template>

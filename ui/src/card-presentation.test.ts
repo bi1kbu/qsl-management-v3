@@ -112,7 +112,7 @@ it('已制卡但制作资料未记录时保持未知，不推成外部打印', (
   expect(productionMethodText('EXTERNAL_PRINT')).toBe('外部打印')
 })
 
-it('作废保留耗用，软删除和释放分别表达', () => {
+it('作废保留耗用，删除和释放分别表达', () => {
   const card = cardSummary(saved())
   expect(cardStageText({ ...card, stage: 'CREATION' })).toBe('待制卡')
   const deleted = { ...card, deleted: true }
@@ -153,7 +153,7 @@ it('被锁定退回任务只呈现服务端授予的继续动作，软删后仍�
   expect(cardActionAllowed(actions(['RELEASE']), 'RELEASE', 9)).toBe(true)
 })
 
-it('只读隐藏写入动作，操作可释放而管理才可软删除，服务端拒绝与版本变化始终优先', () => {
+it('只读隐藏写入动作，操作可释放而管理才可删除，服务端拒绝与版本变化始终优先', () => {
   const allowed = actions(['EDIT', 'PACK', 'RELEASE', 'SOFT_DELETE', 'VOID'])
   const read = { canContinueCards: false, canManageExistingCards: false }
   const operate = { canContinueCards: true, canManageExistingCards: false }

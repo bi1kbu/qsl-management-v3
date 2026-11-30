@@ -121,7 +121,7 @@ public class EqslMailTemplateService {
             if (input == null) { throw InputText.invalid("须提供邮件预览内容"); }
             EqslMailTemplateText.validate(input.subject(), input.body());
             return qsos.get(actor, scope, InputText.required(input.qsoId(), "通联编号", 128)).map(qso -> {
-                if (qso.deleted()) { throw conflict("已软删除的通联不能用于邮件预览"); }
+                if (qso.deleted()) { throw conflict("已删除的通联不能用于邮件预览"); }
                 return EqslMailTemplateText.render(input.subject(), input.body(), qso);
             });
         }));

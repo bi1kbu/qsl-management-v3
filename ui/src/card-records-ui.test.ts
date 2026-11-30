@@ -441,7 +441,7 @@ it.each(['PAPER', 'ELECTRONIC'] as const)(
     } else {
       expect(html).toContain('制作电子卡')
       expect(html).not.toContain('卡款编号')
-      expect(html).not.toContain('已软删除')
+      expect(html).not.toContain('已删除')
       expect(html).not.toContain('创建纸质 QSL 卡')
     }
   },

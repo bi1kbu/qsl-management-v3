@@ -168,7 +168,7 @@ public class M2ActivityProbeEndpoint implements CustomEndpoint {
         ensure(await(activities.list(operator, first, "索引活动" + token, false, 1, 100)).total() == 0, "更名后旧搜索索引残留");
         grant = await(grants.edit(owner, first, grant.grantId(), new GrantModels.Edit(grant.version(), true, READ, MANAGE, READ)));
         var deleted = await(activities.state(operator, first, changed.id(), new ActivityModels.State(changed.version(), true)));
-        ensure(deleted.deleted(), "P02管理无法软删除普通活动");
+        ensure(deleted.deleted(), "P02管理无法删除普通活动");
         ensure(await(activities.list(operator, first, token, true, 1, 100)).total() == 1, "真实软删索引未返回隐藏活动");
         ensure(await(activities.list(operator, first, "改名活动" + token, false, 1, 100)).total() == 0, "正常列表没有排除软删活动");
         ensure(await(activities.list(owner, second, token, false, 1, 100)).total() == 1, "同名不同实例的活动受到串改");
@@ -194,8 +194,8 @@ public class M2ActivityProbeEndpoint implements CustomEndpoint {
         String cardBefore = JSON.writeValueAsString(await(client.get(Card.class, card.cardId())));
         var updated = await(activities.edit(owner, callsignId, activity.id(), edit(activity, "更名后活动", "上海新模板")));
         await(activities.state(owner, callsignId, updated.id(), new ActivityModels.State(updated.version(), true)));
-        ensure(JSON.writeValueAsString(await(client.get(Qso.class, original.qsoId()))).equals(qsoBefore), "活动编辑或软删除改写了既往QSO");
-        ensure(JSON.writeValueAsString(await(client.get(Card.class, card.cardId()))).equals(cardBefore), "活动编辑或软删除改写了既往卡片");
+        ensure(JSON.writeValueAsString(await(client.get(Qso.class, original.qsoId()))).equals(qsoBefore), "活动编辑或删除改写了既往QSO");
+        ensure(JSON.writeValueAsString(await(client.get(Card.class, card.cardId()))).equals(cardBefore), "活动编辑或删除改写了既往卡片");
         ensure(await(qsos.create(owner, callsignId, command)).equals(editedQso), "活动软删后原创建重放未返回QSO当前值");
         expectStatus(409, () -> await(qsos.create(owner, callsignId, qso(activity.id()))));
         expectStatus(404, () -> await(qsos.create(owner, instance(owner), qso(activity.id()))));

@@ -43,5 +43,5 @@ it('逐卡面交审计显示真实动作码并附可读说明', () => {
 
 it('收到实物的重要读写审计有独立可读标签', () => {
   expect(auditResourceText('ReceivedItem')).toBe('收到实物（ReceivedItem）')
-  expect(auditActionText('ReceivedItem', 'SOFT_DELETE')).toBe('软删除实物（SOFT_DELETE）')
+  expect(auditActionText('ReceivedItem', 'SOFT_DELETE')).toBe('删除实物（SOFT_DELETE）')
 })

@@ -653,7 +653,7 @@ it('已认领档案无服务端删除能力时不显示确认也不提交删除'
   expect(profileState).not.toHaveBeenCalled()
 })
 
-it('未认领档案保留原软删除操作与版本命令', async () => {
+it('未认领档案保留原删除操作与版本命令', async () => {
   const { page, dialog, profileState } = sharedProfilePage(false, true)
   page.state()
   await dialog.mock.calls[0][0].onConfirm()

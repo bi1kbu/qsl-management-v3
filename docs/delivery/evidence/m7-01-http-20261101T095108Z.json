@@ -289,14 +289,14 @@
       "passed": true
     },
     {
-      "name": "P02操作不能软删除QSO [HTTP 403]",
+      "name": "P02操作不能删除QSO [HTTP 403]",
       "ac": [
         "AC-15"
       ],
       "passed": true
     },
     {
-      "name": "P03操作不能软删除卡片 [HTTP 403]",
+      "name": "P03操作不能删除卡片 [HTTP 403]",
       "ac": [
         "AC-16",
         "AC-21"
@@ -336,7 +336,7 @@
       "passed": true
     },
     {
-      "name": "P03管理软删除已制卡 [HTTP 200]",
+      "name": "P03管理删除已制卡 [HTTP 200]",
       "ac": [
         "AC-16",
         "AC-21"
@@ -344,7 +344,7 @@
       "passed": true
     },
     {
-      "name": "软删除保留耗用及当前QSO占用",
+      "name": "删除保留耗用及当前QSO占用",
       "ac": [
         "AC-05",
         "AC-21"
@@ -366,7 +366,7 @@
       "passed": true
     },
     {
-      "name": "P02管理软删除QSO [HTTP 200]",
+      "name": "P02管理删除QSO [HTTP 200]",
       "ac": [
         "AC-15",
         "AC-21"
@@ -381,7 +381,7 @@
       "passed": true
     },
     {
-      "name": "源QSO软删除不级联修改卡片内容",
+      "name": "源QSO删除不级联修改卡片内容",
       "ac": [
         "AC-17",
         "AC-21"

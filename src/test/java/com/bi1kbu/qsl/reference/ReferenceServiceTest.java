@@ -197,7 +197,7 @@ public class ReferenceServiceTest {
             List.of(new EquipmentInput(RIG, model.model(), true)), Map.of(), List.of()).block();
         var deleted = store.equipment.state(store.bob, model.id(), new ReferenceModels.State(model.version(), true)).block();
         var first = store.references.complete(frozen).block();
-        assertThat(first.warnings()).singleElement().asString().contains("软删除");
+        assertThat(first.warnings()).singleElement().asString().contains("型号已删除");
         assertThat(store.profile(first.profileId()).getSpec().candidates()).isEmpty();
         var later = store.references.prepare("second:create", "BG4ABC", "alice", AT,
             List.of(new EquipmentInput(RIG, model.model(), true)), Map.of(), List.of()).block();
@@ -220,7 +220,7 @@ public class ReferenceServiceTest {
         assertThat(store.profiles.get(store.alice, original.id()).block()).isEqualTo(removed);
         var deleted = store.profiles.state(store.bob, original.id(), new ReferenceModels.State(removed.version(), true)).block();
         var next = store.references.complete(scalar("third:create", "BG4ABC", Field.QTH, "地点乙")).block();
-        assertThat(next.warnings()).singleElement().asString().contains("档案已软删除");
+        assertThat(next.warnings()).singleElement().asString().contains("档案已删除");
         assertThat(store.profiles.get(store.alice, original.id()).block()).isEqualTo(deleted);
         assertThat(store.profileRecords).hasSize(1);
     }

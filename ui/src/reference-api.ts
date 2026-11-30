@@ -97,7 +97,6 @@ export interface EquipmentInput {
   model: string
   chineseName: string | null
   aliases: string[]
-  ratedPower: string | null
   source: string | null
 }
 export interface EquipmentBrand {
@@ -110,6 +109,7 @@ export interface EquipmentBrand {
 }
 export interface EquipmentModel extends EquipmentInput, ReferenceHistory {
   displayName: string
+  chineseBrand: string | null
   id: string
   version: number
   deleted: boolean
@@ -296,7 +296,7 @@ export const referenceApi = {
   async equipment(params: {
     query: string
     brand?: string
-    category: string
+    category?: EquipmentCategory
     deleted: boolean
     page: number
     size: number

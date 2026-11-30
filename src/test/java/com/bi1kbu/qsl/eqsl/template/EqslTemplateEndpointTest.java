@@ -95,6 +95,7 @@ class EqslTemplateEndpointTest {
     void missingScopeInvalidPageAndServiceDiagnosticsHaveExplicitJsonErrors() {
         http.get().uri("/eqsl-template-options").exchange().expectStatus().isBadRequest();
         http.get().uri("/instances/one/eqsl-templates?page=1.2").exchange().expectStatus().isBadRequest();
+        http.get().uri("/instances/one/eqsl-templates?availableOnly=1").exchange().expectStatus().isBadRequest();
         verifyNoInteractions(service);
         when(service.get(actor, "one", "template")).thenReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "权限已撤销")));
         http.get().uri("/instances/one/eqsl-templates/template").exchange().expectStatus().isForbidden()

@@ -136,7 +136,7 @@ public class EquipmentService {
                 .map(value -> {
                     var spec = value.getSpec();
                     return new EquipmentCatalogFile.Model(spec.category(), spec.brand(), spec.model(), spec.chineseName(),
-                        spec.aliases(), spec.ratedPower(), spec.source());
+                        spec.aliases(), spec.source());
                 }).collectList();
             return Mono.zip(brands, models, (stored, entries) -> {
                 var declared = new LinkedHashMap<String, EquipmentCatalogFile.Brand>();
@@ -201,7 +201,7 @@ public class EquipmentService {
                 var brand = declared.get(brandKey(name));
                 if (name != null && brand == null) { throw InputText.invalid("品牌未在文件中声明"); }
                 models.add(data(new ModelInput(null, null, model.category(), brand == null ? null : brand.name(),
-                    model.model(), model.aliases(), model.ratedPower(), model.source(), model.chineseName()),
+                    model.model(), model.aliases(), null, model.source(), model.chineseName()),
                     model.category()));
             } catch (ResponseStatusException error) {
                 throw InputText.invalid("第 " + (index + 1) + " 项型号：" + error.getReason());
@@ -361,7 +361,7 @@ public class EquipmentService {
             if (aliases.size() > 50) { throw InputText.invalid("别名最多50项，含保留的候选原名"); }
             Instant now = Instant.now();
             value.setSpec(new EquipmentModel.Spec(s.category(), data.brand(), data.model(), aliases,
-                data.ratedPower(), data.source(), false, Review.APPROVED, s.originalName(), null,
+                null, data.source(), false, Review.APPROVED, s.originalName(), null,
                 s.createdBy(), s.createdAt(), current.username(), now, data.chineseName()));
             return requireBrand(data.brand()).then(unique(value))
                 .then(save(value, s, current.username(), now, "ADOPT", "adopt:" + UUID.randomUUID()));
@@ -376,7 +376,7 @@ public class EquipmentService {
             if (s.review() != Review.PENDING) { throw conflict("仅待整理候选可以归入正式型号"); }
             return approved(InputText.required(input.modelId(), "正式型号", 100)).flatMap(target -> {
                 if (target.getSpec().deleted() || target.getSpec().category() != s.category()) {
-                    throw InputText.invalid("须选择同类别且未软删除的正式型号");
+                    throw InputText.invalid("须选择同类别且未删除的正式型号");
                 }
                 Instant now = Instant.now();
                 value.setSpec(new EquipmentModel.Spec(s.category(), s.brand(), s.model(), s.aliases(),
@@ -463,7 +463,7 @@ public class EquipmentService {
     }
 
     private Mono<Void> unique(EquipmentModel value) {
-        return hasConflict(value).flatMap(found -> found ? Mono.error(conflict("同类别标准名称或别名已存在，含软删除条目；请核对或恢复原项"))
+        return hasConflict(value).flatMap(found -> found ? Mono.error(conflict("同类别标准名称或别名已存在，含已删除条目；请核对或恢复原项"))
                 : Mono.empty());
     }
 
@@ -531,7 +531,7 @@ public class EquipmentService {
         String model = ReferenceText.englishName(input.model(), "英文型号", brand == null ? 500 : 499 - brand.length());
         return new Data(category, brand, model,
             List.copyOf(uniqueAliases.values()),
-            ReferenceText.power(input.ratedPower()), InputText.optional(input.source(), "来源说明", 1000),
+            InputText.optional(input.source(), "来源说明", 1000),
             InputText.optional(input.chineseName(), "中文名称", 500));
     }
 
@@ -541,19 +541,20 @@ public class EquipmentService {
     }
 
     private record Data(Category category, String brand, String model, List<String> aliases,
-                         String ratedPower, String source, String chineseName) {
+                         String source, String chineseName) {
         String name() { return brand == null ? model : brand + " " + model; }
         Data withBrand(String actualBrand) {
-            return new Data(category, actualBrand, model, aliases, ratedPower, source, chineseName);
+            return new Data(category, actualBrand, model, aliases, source, chineseName);
         }
         String digest() {
+            // Keep the former power slot so existing requests with no rated power still replay.
             String previousFormat = RequestIdentity.digest(category.name(), brand, model,
-                String.join("\u0000", aliases), ratedPower, source);
+                String.join("\u0000", aliases), null, source);
             return chineseName == null ? previousFormat : RequestIdentity.digest(previousFormat, chineseName);
         }
         EquipmentModel.Spec spec(boolean deleted, Review review, String original, String target,
                                  String creator, Instant created, String editor, Instant updated) {
-            return new EquipmentModel.Spec(category, brand, model, aliases, ratedPower, source,
+            return new EquipmentModel.Spec(category, brand, model, aliases, null, source,
                 deleted, review, original, target, creator, created, editor, updated, chineseName);
         }
     }

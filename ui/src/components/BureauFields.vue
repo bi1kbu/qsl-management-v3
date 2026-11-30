@@ -91,6 +91,6 @@ const form = defineModel<BureauInput>({ required: true })
     <input v-model="form.enabled" type="checkbox" />启用卡片局
   </label>
   <p class="qsl-text-xs qsl-text-gray-500">
-    启用和停用均须保存完整资料；只有启用且未软删除的卡片局可供新业务选择。
+    启用和停用均须保存完整资料；只有启用且未删除的卡片局可供新业务选择。
   </p>
 </template>

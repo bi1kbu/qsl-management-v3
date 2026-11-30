@@ -48,7 +48,7 @@ export function auditValueText(value: string | null) {
 
 export function auditActionText(resource: string, action: string): string {
   if (resource === 'SharedProfile' && action === 'SOFT_DELETE_CLAIMED')
-    return '软删除已认领档案（SOFT_DELETE_CLAIMED）'
+    return '删除已认领档案（SOFT_DELETE_CLAIMED）'
   if (resource === 'Qso' && action === 'ALLOW_CARD') return '恢复发卡资格（ALLOW_CARD）'
   if (resource === 'Card' && action === 'RECORD_HANDOVER')
     return '记录或核实面交（RECORD_HANDOVER）'
@@ -56,7 +56,7 @@ export function auditActionText(resource: string, action: string): string {
     const actions: Record<string, string> = {
       CREATE: '登记收到实物',
       UPDATE: '更正收到实物',
-      SOFT_DELETE: '软删除实物',
+      SOFT_DELETE: '删除实物',
       READ_CONTENT: '读取实物资料',
     }
     return actions[action] ? `${actions[action]}（${action}）` : action

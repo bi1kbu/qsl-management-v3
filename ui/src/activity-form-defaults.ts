@@ -95,6 +95,11 @@ export function contestCoreInput(key: ContestCoreKey, value: string) {
   return value
 }
 
+export function entryTimeMinutes(value: string) {
+  const time = contestCoreInput('TIME_ON', value)
+  return /^\d{2}:\d{2}(?::\d{2})?$/.test(time) ? time.slice(0, 5) : value
+}
+
 export function contestDefaultChanges(
   form: QsoInput,
   details: Record<string, string>,

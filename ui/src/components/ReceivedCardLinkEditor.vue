@@ -154,7 +154,7 @@ async function save() {
       </ListCardHeader>
     </template>
     <p class="qsl-mb-3 qsl-text-xs qsl-text-gray-500">
-      仅查找本实例未软删除、未释放的我方卡。关联不修改卡面、库存或QSO确认；改关联先解除，再选择另一张卡。
+      仅查找本实例未删除、未释放的我方卡。关联不修改卡面、库存或QSO确认；改关联先解除，再选择另一张卡。
     </p>
     <VAlert
       v-if="error"

@@ -85,7 +85,7 @@ function selectDeleted(active: boolean) {
 <template>
   <div class="qsl-space-y-4">
     <VCard
-      :title="`${instance ? `${instance.callsign} · ` : ''}${resource === 'Qso' ? '通联记录' : deleted ? '已软删除卡片' : '卡片纪录'}`"
+      :title="`${instance ? `${instance.callsign} · ` : ''}${resource === 'Qso' ? '通联记录' : deleted ? '已删除卡片' : '卡片纪录'}`"
       :body-class="['!qsl-p-0']"
     >
       <ListFilterBar>
@@ -110,7 +110,7 @@ function selectDeleted(active: boolean) {
           v-if="instance && resource === 'Card'"
           :active="deleted"
           @update:active="selectDeleted"
-          >已软删除</ListFilterToggle
+          >已删除</ListFilterToggle
         >
       </ListFilterBar>
       <p class="qsl-p-4 qsl-text-xs qsl-text-gray-500">

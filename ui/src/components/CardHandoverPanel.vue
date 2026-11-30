@@ -49,7 +49,7 @@ const choices = [
     status: 'HANDED_OVER',
     label: '确认已面交',
     description:
-      '只确认本页这一张卡的实际面交。确认后不能撤销，也不能更正面交时间、编辑卡面、退回或释放；独立说明与软删除仍可按权限办理。',
+      '只确认本页这一张卡的实际面交。确认后不能撤销，也不能更正面交时间、编辑卡面、退回或释放；独立说明与删除仍可按权限办理。',
   },
 ] as const
 const selected = ref<(typeof choices)[number]>()
@@ -168,7 +168,7 @@ async function save() {
         type="info"
         :closable="false"
         title="已完成面交"
-        description="此卡不能撤销面交、更正实际面交时间、编辑卡面、退回或释放；可按权限补充独立说明或软删除。"
+        description="此卡不能撤销面交、更正实际面交时间、编辑卡面、退回或释放；可按权限补充独立说明或删除。"
       />
       <VAlert
         v-else-if="card.handover.status === 'UNKNOWN'"

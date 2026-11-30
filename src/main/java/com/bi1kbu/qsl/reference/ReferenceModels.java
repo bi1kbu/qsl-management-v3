@@ -54,14 +54,14 @@ public final class ReferenceModels {
 
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record EquipmentView(String id, long version, EquipmentModel.Category category,
-                                 String brand, String model, List<String> aliases, String ratedPower,
+                                 String brand, String chineseBrand, String model, List<String> aliases,
                                  String source, boolean deleted, String createdBy, Instant createdAt,
                                  String updatedBy, Instant updatedAt, boolean auditPending,
                                  String chineseName, String displayName) {
         public static EquipmentView from(EquipmentModel value, String chineseBrand) {
             var s = value.getSpec();
             return new EquipmentView(value.getMetadata().getName(), value.getMetadata().getVersion(),
-                s.category(), s.brand(), s.model(), s.aliases(), s.ratedPower(), s.source(), s.deleted(),
+                s.category(), s.brand(), chineseBrand, s.model(), s.aliases(), s.source(), s.deleted(),
                 s.createdBy(), s.createdAt(), s.updatedBy(), s.updatedAt(), value.getPendingAudit() != null,
                 s.chineseName(), s.displayName(chineseBrand));
         }
