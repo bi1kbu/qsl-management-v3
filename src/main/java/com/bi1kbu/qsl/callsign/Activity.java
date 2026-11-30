@@ -25,6 +25,8 @@ public class Activity extends AbstractExtension {
     /** Published default activities predate editable station details. */
     public Details details() { return details == null ? Details.empty() : details; }
 
+    public List<String> tags() { return details().tags(); }
+
     public Mode effectiveMode() { return details().mode() == null ? Mode.REGULAR : details().mode(); }
 
     /** Legacy regular activities inherit the standard optional fields. An empty preset is explicit. */
@@ -54,7 +56,19 @@ public class Activity extends AbstractExtension {
     public record Details(String description, Instant startsAt, Instant endsAt, String callsignSuffix,
                           Template template, boolean deleted, Candidates candidates, Defaults defaults,
                           Mode mode, RegularDefaults regularDefaults, ContestPreset contestPreset,
-                          ContestPreset regularPreset) {
+                          ContestPreset regularPreset,
+                          @JsonInclude(JsonInclude.Include.NON_EMPTY) List<String> tags) {
+        public Details {
+            tags = tags == null ? List.of() : List.copyOf(tags);
+        }
+
+        public Details(String description, Instant startsAt, Instant endsAt, String callsignSuffix,
+                       Template template, boolean deleted, Candidates candidates, Defaults defaults,
+                       Mode mode, RegularDefaults regularDefaults, ContestPreset contestPreset,
+                       ContestPreset regularPreset) {
+            this(description, startsAt, endsAt, callsignSuffix, template, deleted, candidates, defaults,
+                mode, regularDefaults, contestPreset, regularPreset, null);
+        }
         public Details(String description, Instant startsAt, Instant endsAt, String callsignSuffix,
                        Template template, boolean deleted, Candidates candidates, Defaults defaults,
                        Mode mode, RegularDefaults regularDefaults, ContestPreset contestPreset) {

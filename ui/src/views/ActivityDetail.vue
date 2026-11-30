@@ -89,8 +89,9 @@ const disabled = computed(
 
 type ActivityForm = Omit<
   ActivityInput,
-  'defaults' | 'mode' | 'regularDefaults' | 'regularPreset' | 'contestPreset'
+  'defaults' | 'mode' | 'regularDefaults' | 'regularPreset' | 'contestPreset' | 'tags'
 > & {
+  tags: string
   defaultRows: Record<CandidateKey, string>
   mode: ActivityMode
   regularDefaults: Record<keyof ActivityRegularDefaults, string>
@@ -102,6 +103,7 @@ function empty(starter?: ContestPreset): ActivityForm {
   return {
     name: '',
     description: '',
+    tags: '',
     startsAt: '',
     endsAt: '',
     callsignSuffix: '',
@@ -145,6 +147,7 @@ function resetForm(item?: Activity) {
     ? {
         name: item.name,
         description: item.description || '',
+        tags: (item.tags ?? []).join('\n'),
         startsAt: item.startsAt?.replace(/Z$/, '') || '',
         endsAt: item.endsAt?.replace(/Z$/, '') || '',
         callsignSuffix: item.callsignSuffix || '',
@@ -318,6 +321,7 @@ async function save() {
     name: form.value.name,
     defaults,
     description: form.value.description || null,
+    tags: normalizeCandidates(form.value.tags.split(/\r\n?|\n/)),
     startsAt,
     endsAt,
     callsignSuffix: form.value.callsignSuffix || null,
@@ -472,6 +476,14 @@ function state() {
               v-model="form.description"
               type="textarea"
               label="活动说明"
+              :delay="0"
+            />
+            <FormKit
+              outer-class="!qsl-py-0"
+              v-model="form.tags"
+              type="textarea"
+              label="自定义标签"
+              help="每行一个。所属活动的通联记录会显示这些标签。"
               :delay="0"
             />
             <div class="qsl-grid qsl-gap-4 sm:qsl-grid-cols-2">

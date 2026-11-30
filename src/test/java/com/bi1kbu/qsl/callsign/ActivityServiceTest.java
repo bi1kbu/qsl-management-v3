@@ -75,10 +75,41 @@ class ActivityServiceTest {
         assertThat(view.regularPreset().fields()).noneMatch(ContestPreset.Field::required);
         assertThat(view.template()).isEqualTo(Activity.Template.empty());
         assertThat(view.startsAt()).isNull();
+        assertThat(view.tags()).isEmpty();
         assertThat(view.deleted()).isFalse();
         assertThat(records.get("default-a").getDetails()).isNull();
         assertStatus(409, () -> service.state(actor, "a", "default-a", new ActivityModels.State(1L, true)).block());
         assertThat(events).isEmpty();
+    }
+
+    @Test
+    void activityTagsFollowEditsAndStateChangesAndCanBeCleared() {
+        var requestId = UUID.randomUUID().toString();
+        var input = tagged(requestId, null, List.of(" 台网 ", "Field Day"));
+        var created = service.create(actor, "a", input).block();
+        assertThat(created.tags()).containsExactly("台网", "Field Day");
+        assertThat(service.create(actor, "a", input).block().id()).isEqualTo(created.id());
+        assertStatus(409, () -> service.create(actor, "a", tagged(requestId, null, List.of("比赛"))).block());
+
+        var edited = service.edit(actor, "a", created.id(), edit(created.version(), "更名后的活动")).block();
+        assertThat(edited.tags()).containsExactlyElementsOf(created.tags());
+        var archived = service.state(actor, "a", edited.id(), new ActivityModels.State(edited.version(), true)).block();
+        assertThat(archived.tags()).containsExactlyElementsOf(created.tags());
+        var restored = service.state(actor, "a", archived.id(), new ActivityModels.State(archived.version(), false)).block();
+        var cleared = service.edit(actor, "a", restored.id(), tagged(null, restored.version(), List.of())).block();
+        assertThat(cleared.tags()).isEmpty();
+        assertThat(service.get(actor, "a", cleared.id()).block().tags()).isEmpty();
+        assertThat(events.values()).flatExtracting(AuditEvent::changes)
+            .contains(new AuditEvent.Change("tags", "[\"台网\",\"Field Day\"]", "[]"));
+    }
+
+    @Test
+    void invalidActivityTagsAreRejectedWithoutWriting() {
+        for (var tags : List.of(List.of("台网", " 台网 "), List.of(" "), List.of("台\n网"),
+                List.of("x".repeat(51)), java.util.stream.IntStream.range(0, 51).mapToObj(Integer::toString).toList())) {
+            assertStatus(400, () -> service.create(actor, "a", tagged(UUID.randomUUID().toString(), null, tags)).block());
+        }
+        assertThat(records).isEmpty();
     }
 
     @Test
@@ -525,6 +556,11 @@ class ActivityServiceTest {
 
     private static ActivityModels.Input edit(Long version, String name) {
         return new ActivityModels.Input(null, version, name, null, null, null, null, null);
+    }
+
+    private static ActivityModels.Input tagged(String requestId, Long version, List<String> tags) {
+        return new ActivityModels.Input(requestId, version, "野外活动", null, null, null, null, null, null, null, null,
+            null, null, null, tags);
     }
 
     private static Activity copy(Activity value) {

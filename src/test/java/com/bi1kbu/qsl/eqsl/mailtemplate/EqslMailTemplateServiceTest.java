@@ -90,6 +90,32 @@ class EqslMailTemplateServiceTest {
         logs.put("qso-a", qso("qso-a", "scope-a"));
     }
 
+    @Test void jsonDraftPreservesPlainTextAndAppliesTheSamePlaceholderRulesWithoutSaving() {
+        String draft = "{\"name\":\"  邮件模板 \",\"enabled\":false,\"subject\":\"\",\"body\":\"首行\\n{{call}}\\n\"}";
+        var validated = service.validateJson(manager, "scope-a", draft).block();
+        assertThat(validated.name()).isEqualTo("邮件模板");
+        assertThat(validated.subject()).isEmpty();
+        assertThat(validated.body()).isEqualTo("首行\n{{call}}\n");
+        fails(400, () -> service.validateJson(manager, "scope-a", draft.replace("{{call}}", "{{unknown}}")).block());
+        fails(403, () -> service.validateJson(operator, "scope-a", draft).block());
+        assertThat(stored).isEmpty();
+        assertThat(events).isEmpty();
+    }
+
+    @ParameterizedTest @ValueSource(strings = {
+        "{",
+        "[]",
+        "{\"name\":1,\"enabled\":false,\"subject\":\"Title\",\"body\":\"\"}",
+        "{\"name\":\"mail\",\"enabled\":\"false\",\"subject\":\"Title\",\"body\":\"\"}",
+        "{\"name\":\"mail\",\"enabled\":false,\"enabled\":true,\"subject\":\"Title\",\"body\":\"\"}",
+        "{\"name\":\"mail\",\"enabled\":false,\"subject\":\"Title\",\"body\":\"\",\"id\":\"unknown\"}",
+        "{\"name\":\"mail\",\"enabled\":false,\"subject\":\"Title\",\"body\":\"\"} {}"
+    })
+    void jsonDraftRejectsMalformedUnrecognizedAndCoercedFields(String draft) {
+        fails(400, () -> service.validateJson(manager, "scope-a", draft).block());
+        assertThat(stored).isEmpty();
+    }
+
     @Test void createRetryDoesNotDuplicateOrOverwriteLaterEdit() {
         var command = create("中文通知");
         var first = service.create(manager, "scope-a", command).block();

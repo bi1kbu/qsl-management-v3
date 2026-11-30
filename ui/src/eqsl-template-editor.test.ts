@@ -9,12 +9,14 @@ import type {
   EqslTemplate,
   EqslTemplateOptions,
   EqslTemplateInput,
+  EqslTemplateDraft,
 } from './eqsl-template-api'
 import { writeFailure } from './request-failure'
 import { createSubmission } from './submission'
 import { commandMustKeepOriginal } from './received-card-api'
 import { useScopedRequest } from './use-scoped-request'
 import { useEqslPreview } from './use-eqsl-preview'
+import { useEqslTemplateJson } from './use-eqsl-template-json'
 
 const filename = 'EqslTemplateEditor.vue'
 const source = readFileSync(new URL(`./views/${filename}`, import.meta.url), 'utf8')
@@ -31,7 +33,10 @@ interface PageSetup {
   }): void
   chooseQso(qso: Qso): void
   save(): Promise<void>
+  confirmJson(): Promise<void>
+  json: ReturnType<typeof useEqslTemplateJson<EqslTemplateDraft>>
   name: vue.Ref<string>
+  backgroundUrl: vue.Ref<string>
   layout: vue.Ref<EqslLayout>
   dirty: vue.Ref<boolean>
   readOnly: vue.Ref<boolean>
@@ -114,6 +119,7 @@ async function openEditor(
       },
     }),
     preview: vi.fn().mockResolvedValue(new Blob(['synthetic-png'], { type: 'image/png' })),
+    validateJson: vi.fn(),
     update: vi.fn().mockImplementation(async (_instance, _id, input) => ({
       ...template,
       ...input,
@@ -143,6 +149,7 @@ async function openEditor(
     '../use-scoped-request': { useScopedRequest },
     '../use-unsaved-form': { useUnsavedForm: () => {} },
     '../use-eqsl-preview': { useEqslPreview },
+    '../use-eqsl-template-json': { useEqslTemplateJson },
     '../submission': { createSubmission },
     '../received-card-api': { commandMustKeepOriginal },
     '../time-display': {},
@@ -267,6 +274,72 @@ it('保存使用当前模板的双版本和独立排版副本，成功后未保�
   page.layout.value.width = 1800
   expect(api.update.mock.calls[0]?.[2].layout.width).toBe(1600)
   expect(page.dirty.value).toBe(true)
+})
+
+it('画布编辑实时更新 JSON，失败的 JSON 不修改排版，核验后再同步并单独保存', async () => {
+  const { page, api } = await openEditor()
+  page.name.value = '画布改名'
+  page.layout.value.width = 1400
+  expect(JSON.parse(page.json.text.value)).toMatchObject({
+    name: '画布改名',
+    imageAttachmentName: 'image-a',
+    layout: { width: 1400 },
+  })
+  page.json.text.value = '{'
+  api.validateJson.mockRejectedValueOnce({
+    isAxiosError: true,
+    response: { status: 400, data: { message: '模板 JSON 格式无效' } },
+  })
+  await page.confirmJson()
+  expect(page.layout.value.width).toBe(1400)
+  expect(page.json.text.value).toBe('{')
+  expect(page.json.failure.value?.message).toBe('模板 JSON 格式无效')
+  await page.save()
+  expect(api.update).not.toHaveBeenCalled()
+
+  const layout: EqslLayout = JSON.parse(JSON.stringify({ ...page.layout.value, width: 900 }))
+  const next = { name: 'JSON 卡图', enabled: false, layout }
+  const image = { attachmentName: 'image-b', url: '/upload/b.png' }
+  page.json.text.value = JSON.stringify({ ...next, imageAttachmentName: image.attachmentName })
+  api.validateJson.mockResolvedValueOnce({ ...next, image, imageIgnored: false })
+  await page.confirmJson()
+  expect(api.validateJson).toHaveBeenLastCalledWith('radio-a', expect.any(String), 'template-a')
+  expect(page.name.value).toBe('JSON 卡图')
+  expect(page.layout.value.width).toBe(900)
+  expect(page.backgroundUrl.value).toBe(image.url)
+  expect(page.json.dirty.value).toBe(false)
+  expect(page.json.applied.value).toBe(true)
+  expect(api.update).not.toHaveBeenCalled()
+  await page.save()
+  expect(api.update).toHaveBeenCalledWith(
+    'radio-a',
+    'template-a',
+    expect.objectContaining({ name: 'JSON 卡图', imageAttachmentName: 'image-b', enabled: false }),
+  )
+})
+
+it('JSON 跳过不可用底图时保留当前底图，显式清空时移除底图', async () => {
+  const { page, api } = await openEditor()
+  const current: EqslTemplateInput = JSON.parse(page.json.text.value)
+  const next = {
+    name: current.name,
+    enabled: current.enabled,
+    layout: { ...current.layout, width: 960 },
+  }
+  page.json.text.value = JSON.stringify({ ...next, imageAttachmentName: 'missing-attachment' })
+  api.validateJson.mockResolvedValueOnce({ ...next, image: null, imageIgnored: true })
+  await page.confirmJson()
+  expect(page.layout.value.width).toBe(960)
+  expect(page.backgroundUrl.value).toBe('/synthetic.png')
+  expect(JSON.parse(page.json.text.value).imageAttachmentName).toBe('image-a')
+  page.json.text.value = page.json.text.value
+  expect(page.json.applied.value).toBe(true)
+
+  page.json.text.value = JSON.stringify({ ...next, imageAttachmentName: null })
+  api.validateJson.mockResolvedValueOnce({ ...next, image: null, imageIgnored: false })
+  await page.confirmJson()
+  expect(page.backgroundUrl.value).toBe('')
+  expect(JSON.parse(page.json.text.value).imageAttachmentName).toBeNull()
 })
 
 it('新文本框默认左上，九宫格变化同时进入实际预览和保存内容', async () => {

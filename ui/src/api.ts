@@ -174,6 +174,7 @@ export interface QsoPage {
   page: number
   size: number
   total: number
+  activityTags?: Record<string, string[]>
 }
 
 export type ReferenceField = 'RIG' | 'ANTENNA' | 'FEEDLINE' | 'POWER' | 'QTH' | 'GRID'

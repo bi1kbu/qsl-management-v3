@@ -82,12 +82,12 @@ public class QrzSettingsService {
     }
 
     public Mono<QrzSettingsModels.WebView> webSession(Actor actor) {
-        return operations.run(() -> personalScope(actor).flatMap(scope -> settings(scope, WEB))
+        return operations.run(() -> personalScope(actor).flatMap(this::settings)
             .flatMap(value -> site().flatMap(site -> webView(site, value))));
     }
 
     public Mono<QrzSettingsModels.WebView> updateWebSession(Actor actor, QrzSettingsModels.WebUpdate input) {
-        return operations.run(() -> personalScope(actor).flatMap(scope -> settings(scope, WEB).map(value -> {
+        return operations.run(() -> personalScope(actor).flatMap(scope -> settings(scope).map(value -> {
                 validateWeb(input);
                 version(value, input.version(), input.businessRevision());
                 return scope;
@@ -100,7 +100,7 @@ public class QrzSettingsService {
                 };
                 return cookie.flatMap(value -> operations.run(() -> personalScope(actor).flatMap(currentScope -> {
                     if (!scope.equals(currentScope)) { throw conflict("当前账户已变化，请重新登录"); }
-                    return site().flatMap(site -> settings(scope, WEB).flatMap(current -> {
+                    return site().flatMap(site -> settings(scope).flatMap(current -> {
                         version(current, input.version(), input.businessRevision());
                         Mono<String> ref = value.isEmpty() ? Mono.just("") : credentials.create(scope, WEB, null, value);
                         return ref.flatMap(savedRef -> save(current, actor, WEB, null, nullable(savedRef),
@@ -112,7 +112,7 @@ public class QrzSettingsService {
     }
 
     public Mono<QrzSettingsModels.WebView> retryWebAudit(Actor actor) {
-        return operations.run(() -> personalScope(actor).flatMap(scope -> settings(scope, WEB))
+        return operations.run(() -> personalScope(actor).flatMap(this::settings)
             .flatMap(this::completePending).flatMap(value -> site().flatMap(site -> webView(site, value))));
     }
 
@@ -147,7 +147,7 @@ public class QrzSettingsService {
             String call = CallsignSubject.resolve(input.callsign(), input.callsign());
             if (pending(site)) { throw conflict("全站 QRZ 设置尚有待办，请联系超管处理"); }
             var method = site.getSpec().method();
-            var owner = method == XML ? Mono.just(site) : personalScope(actor).flatMap(scope -> settings(scope, WEB));
+            var owner = method == XML ? Mono.just(site) : personalScope(actor).flatMap(this::settings);
             return owner.flatMap(settings -> {
                 if (pending(settings)) { throw conflict("个人 QRZ 会话尚有待办，请先补记"); }
                 String scope = settings.getSpec().scope();
@@ -160,9 +160,9 @@ public class QrzSettingsService {
         });
     }
 
-    private Mono<QrzSettings> site() { return settings(SITE_SCOPE, XML); }
+    private Mono<QrzSettings> site() { return settings(SITE_SCOPE); }
 
-    private Mono<QrzSettings> settings(String scope, QrzSettingsModels.Method defaultMethod) {
+    private Mono<QrzSettings> settings(String scope) {
         return client.fetch(QrzSettings.class, name(scope)).map(value -> {
             var spec = value.getSpec();
             if (spec == null || !scope.equals(spec.scope()) || spec.method() == null
@@ -175,7 +175,7 @@ public class QrzSettingsService {
         }).switchIfEmpty(Mono.fromSupplier(() -> {
             var value = new QrzSettings();
             value.setMetadata(RequestIdentity.metadata(name(scope)));
-            value.setSpec(new QrzSettings.Spec(scope, defaultMethod, null, null, null, null));
+            value.setSpec(new QrzSettings.Spec(scope, WEB, null, null, null, null));
             return value;
         }));
     }

@@ -12,6 +12,7 @@ public final class EqslMailTemplateModels {
     public record Update(@JsonDeserialize(using = IntegerInput.class) Long version, String businessRevision,
                          String name, Boolean enabled, String subject, String body) { }
     public record Preview(String qsoId, String subject, String body) { }
+    public record Draft(String name, Boolean enabled, String subject, String body) { }
     public record Rendered(String subject, String body, List<String> missingFields) { }
     public record Templates(List<View> items, int page, int size, long total) { }
 

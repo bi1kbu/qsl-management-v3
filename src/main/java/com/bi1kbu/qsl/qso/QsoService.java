@@ -13,16 +13,18 @@ import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.callsign.Activity;
+import com.bi1kbu.qsl.callsign.ActivityService;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignService;
-import com.bi1kbu.qsl.callsign.ActivityService;
 import com.bi1kbu.qsl.callsign.PermissionNode;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
-import java.util.Locale;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -226,8 +228,19 @@ public class QsoService {
         return listing(actor, callsignId, query, false, excludedIds);
     }
 
+    public Mono<ApiModels.Qsos> records(Actor actor, String callsignId, QsoQuery query) {
+        return list(actor, callsignId, query).flatMap(page -> withActivityTags(callsignId, page));
+    }
+
     public Mono<ApiModels.Qsos> deleted(Actor actor, String callsignId, QsoQuery query) {
-        return listing(actor, callsignId, query, true, Set.of());
+        return listing(actor, callsignId, query, true, Set.of()).flatMap(page -> withActivityTags(callsignId, page));
+    }
+
+    private Mono<ApiModels.Qsos> withActivityTags(String callsignId, ApiModels.Qsos page) {
+        var activityIds = page.items().stream().map(ApiModels.QsoView::activityId)
+            .filter(Objects::nonNull).collect(Collectors.toSet());
+        return activities.tagsForActivities(callsignId, activityIds)
+            .map(tags -> new ApiModels.Qsos(page.items(), page.page(), page.size(), page.total(), tags));
     }
 
     public Mono<List<String>> callsignSuggestions(Actor actor, String callsignId, String input) {

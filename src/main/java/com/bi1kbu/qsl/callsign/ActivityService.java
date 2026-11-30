@@ -2,6 +2,7 @@ package com.bi1kbu.qsl.callsign;
 
 import static run.halo.app.extension.index.query.Queries.contains;
 import static run.halo.app.extension.index.query.Queries.equal;
+import static run.halo.app.extension.index.query.Queries.in;
 
 import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.api.RequestIdentity;
@@ -14,7 +15,9 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import org.springframework.data.domain.Sort;
@@ -63,6 +66,16 @@ public class ActivityService {
     public Mono<ActivityModels.View> get(Actor actor, String callsignId, String id) {
         return operations.run(() -> callsigns.requireAccessible(actor, callsignId)
             .then(Mono.defer(() -> fetch(callsignId, id))).map(ActivityModels.View::from));
+    }
+
+    /** Reads tags for records already authorized in this callsign instance. Includes archived activities. */
+    public Mono<Map<String, List<String>>> tagsForActivities(String callsignId, Set<String> ids) {
+        if (ids.isEmpty()) { return Mono.just(Map.of()); }
+        var options = ListOptions.builder().andQuery(equal("spec.callsignId", callsignId))
+            .andQuery(in("metadata.name", ids)).build();
+        return operations.run(() -> client.listAll(Activity.class, options, Sort.unsorted())
+            .filter(value -> !value.tags().isEmpty())
+            .collectMap(value -> value.getMetadata().getName(), Activity::tags));
     }
 
     public Mono<ActivityModels.View> create(Actor actor, String callsignId, ActivityModels.Input input) {
@@ -132,7 +145,8 @@ public class ActivityService {
                 value.setDetails(new Activity.Details(details.description(), details.startsAt(), details.endsAt(),
                     details.callsignSuffix(), details.template(), input.deleted(),
                     value.getDetails() == null ? null : value.getDetails().candidates(), details.defaults(),
-                    details.mode(), details.regularDefaults(), details.contestPreset(), details.regularPreset()));
+                    details.mode(), details.regularDefaults(), details.contestPreset(), details.regularPreset(),
+                    details.tags()));
                 value.setPendingAudit(event(value, actor, now, input.deleted() ? "SOFT_DELETE" : "RESTORE",
                     "state:" + UUID.randomUUID(), List.of(new AuditEvent.Change("deleted",
                         Boolean.toString(!input.deleted()), Boolean.toString(input.deleted())))));
@@ -241,8 +255,17 @@ public class ActivityService {
             throw InputText.invalid("竞赛活动需要竞赛预设，常规默认值和字段预设仅供常规活动使用");
         }
         if (mode == Activity.Mode.REGULAR && contest != null) throw InputText.invalid("竞赛预设仅供竞赛活动使用");
+        var tags = input.tags() == null && before != null ? before.tags()
+            : candidateList(input.tags(), "自定义标签", 50, ActivityService::singleLineTag);
         return new Data(name, description, input.startsAt(), input.endsAt(), suffix, candidates,
-            validateDefaults(input.defaults(), candidates), mode, regular, contest, regularPreset);
+            validateDefaults(input.defaults(), candidates), mode, regular, contest, regularPreset, tags);
+    }
+
+    private static String singleLineTag(String value) {
+        if (value.codePoints().anyMatch(c -> Character.isISOControl(c) || c == 0x2028 || c == 0x2029)) {
+            throw InputText.invalid("自定义标签须为单行文字");
+        }
+        return value;
     }
 
     private static Activity.RegularDefaults validateRegularDefaults(Activity.RegularDefaults input) {
@@ -373,6 +396,7 @@ public class ActivityService {
         addJsonChange(changes, "regularDefaults", before == null ? null : before.regularDefaults(), after.regularDefaults());
         addJsonChange(changes, "contestPreset", before == null ? null : before.contestPreset(), after.contestPreset());
         addJsonChange(changes, "regularPreset", before == null ? null : before.regularPreset(), after.regularPreset());
+        addJsonChange(changes, "tags", before == null ? List.of() : before.tags(), after.tags());
         return changes;
     }
 
@@ -411,17 +435,17 @@ public class ActivityService {
     private record Data(String name, String description, Instant startsAt, Instant endsAt,
                         String callsignSuffix, Activity.Candidates candidates, Activity.Defaults defaults,
                         Activity.Mode mode, Activity.RegularDefaults regularDefaults, ContestPreset contestPreset,
-                        ContestPreset regularPreset) {
+                        ContestPreset regularPreset, List<String> tags) {
         static Data from(Activity value) {
             var d = value.details();
             return new Data(value.getSpec().name(), d.description(), d.startsAt(), d.endsAt(), d.callsignSuffix(),
                 d.candidates() == null ? Activity.Candidates.fromTemplate(d.template()) : d.candidates(),
                 d.defaults() == null ? Activity.Defaults.empty() : d.defaults(), value.effectiveMode(),
-                d.regularDefaults(), d.contestPreset(), d.regularPreset());
+                d.regularDefaults(), d.contestPreset(), d.regularPreset(), value.tags());
         }
         Activity.Details details(boolean deleted) {
             return new Activity.Details(description, startsAt, endsAt, callsignSuffix, null, deleted, candidates, defaults,
-                mode == Activity.Mode.REGULAR ? null : mode, regularDefaults, contestPreset, regularPreset);
+                mode == Activity.Mode.REGULAR ? null : mode, regularDefaults, contestPreset, regularPreset, tags);
         }
         String[] values() {
             return new String[] {name, description, Objects.toString(startsAt, null), Objects.toString(endsAt, null),
@@ -429,6 +453,10 @@ public class ActivityService {
                 first(candidates.powers()), first(candidates.cities()), first(candidates.gridsquares())};
         }
         String digest() {
+            String base = digestWithoutTags();
+            return tags.isEmpty() ? base : RequestIdentity.digest("activity-tags-v1", base, json(tags));
+        }
+        private String digestWithoutTags() {
             String original = currentLegacyDigest();
             if (regularPreset != null) {
                 return RequestIdentity.digest("activity-regular-preset-v1", original, json(regularDefaults),

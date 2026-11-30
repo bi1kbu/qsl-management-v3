@@ -90,11 +90,28 @@ class QrzSettingsServiceTest {
     }
 
     @Test
+    void aSiteWithNoSavedChoiceUsesPersonalWebSessionsByDefault() {
+        var first = service.get(ADMIN).block();
+        assertThat(first.version()).isNull();
+        assertThat(first.method()).isEqualTo(WEB);
+        var session = service.webSession(ALICE).block();
+        assertThat(session.method()).isEqualTo(WEB);
+        assertThat(session.webConfigured()).isFalse();
+        assertThatThrownBy(() -> service.lookup(ALICE, new QrzSettingsModels.Query("AA1AA")).block())
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("配置自己的 QRZ 网页会话");
+        verify(xml, never()).lookup(anyString(), any());
+        verify(web, never()).lookup(anyString(), any());
+        assertThat(settings).isEmpty();
+    }
+
+    @Test
     void onlySuperuserCanConfigureSiteXmlAndOperatorsUseIt() {
         var empty = service.get(ADMIN).block();
         assertThat(empty.version()).isNull();
         fails(403, () -> service.get(ALICE).block());
         var saved = saveXml(empty);
+        assertThat(service.get(ADMIN).block().method()).isEqualTo(XML);
+        assertThat(service.webSession(ALICE).block().method()).isEqualTo(XML);
         assertThat(saved.xmlConfigured()).isTrue();
         assertThat(saved.xmlUsername()).isEqualTo("AA1AA");
         when(xml.lookup(eq("AA1AA"), any())).thenAnswer(invocation -> {
@@ -110,7 +127,6 @@ class QrzSettingsServiceTest {
 
     @Test
     void personalWebCookiesAreSeparatedAndAnAccountRecreationCannotInheritOne() {
-        switchToWeb();
         saveCookie(ALICE, "session=alice-cookie");
         saveCookie(BOB, "session=bob-cookie");
         when(web.lookup(eq("AA1AA"), any())).thenAnswer(invocation -> {

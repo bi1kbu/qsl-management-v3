@@ -159,7 +159,7 @@ public class QslEndpoint implements CustomEndpoint {
                     .bodyValue(new ApiModels.Error(error.getStatusCode().value(),
                         error.getReason() == null ? "请求无效" : error.getReason()))))
             .GET("/instances/{callsignId}/qsos", request -> access.currentActor()
-                .flatMap(actor -> qsos.list(actor, request.pathVariable("callsignId"), qsoQuery(request)))
+                .flatMap(actor -> qsos.records(actor, request.pathVariable("callsignId"), qsoQuery(request)))
                 .flatMap(result -> json(HttpStatus.OK, result)))
             .POST("/instances/{callsignId}/qsos", request -> access.currentActor()
                 .flatMap(actor -> body(request, ApiModels.CreateQso.class)

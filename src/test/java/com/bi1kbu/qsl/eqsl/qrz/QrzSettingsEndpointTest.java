@@ -49,10 +49,10 @@ class QrzSettingsEndpointTest {
     @Test
     void initialViewHasExplicitNullVersionAndNoCredentialFields() {
         when(service.get(actor)).thenReturn(Mono.just(new QrzSettingsModels.View(null, null,
-            QrzSettingsModels.Method.XML, false, null, null, null, false)));
+            QrzSettingsModels.Method.WEB, false, null, null, null, false)));
         http.get().uri("/qrz-settings").exchange().expectStatus().isOk()
             .expectHeader().valueEquals("Cache-Control", "no-store").expectBody().jsonPath("version").isEmpty()
-            .jsonPath("method").isEqualTo("XML").jsonPath("xmlConfigured").isEqualTo(false)
+            .jsonPath("method").isEqualTo("WEB").jsonPath("xmlConfigured").isEqualTo(false)
             .jsonPath("password").doesNotExist().jsonPath("cookie").doesNotExist().jsonPath("xmlCredentialRef").doesNotExist();
         verify(service).get(actor);
     }

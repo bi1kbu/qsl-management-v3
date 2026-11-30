@@ -59,6 +59,7 @@ export interface ActivityInput {
   regularDefaults?: ActivityRegularDefaults | null
   regularPreset?: ContestPreset | null
   contestPreset?: ContestPreset | null
+  tags?: string[]
 }
 
 export interface Activity extends ActivityInput {

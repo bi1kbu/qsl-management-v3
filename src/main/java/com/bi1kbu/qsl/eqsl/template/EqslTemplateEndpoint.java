@@ -36,6 +36,9 @@ public class EqslTemplateEndpoint implements CustomEndpoint {
             .POST(path + "/preview", request -> access.currentActor().flatMap(actor -> body(request, EqslTemplateModels.Preview.class)
                 .flatMap(input -> service.preview(actor, scope(request), input)))
                 .flatMap(bytes -> binary(MediaType.IMAGE_PNG, bytes)))
+            .POST(path + "/validate-json", request -> access.currentActor().flatMap(actor -> EqslTemplateJson.body(request)
+                .flatMap(text -> service.validateJson(actor, scope(request), request.queryParam("templateId").orElse(null), text)))
+                .flatMap(EqslTemplateEndpoint::json))
             .GET(path + "/{id}", request -> access.currentActor().flatMap(actor ->
                 service.get(actor, scope(request), request.pathVariable("id"))).flatMap(EqslTemplateEndpoint::json))
             .PUT(path + "/{id}", request -> access.currentActor().flatMap(actor -> body(request, EqslTemplateModels.Update.class)

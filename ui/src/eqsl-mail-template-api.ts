@@ -57,6 +57,13 @@ export const eqslMailTemplateApi = {
     return (await axiosInstance.post<EqslMailTemplate>(`${itemPath(callsignId, id)}/retry-audit`))
       .data
   },
+  async validateJson(callsignId: string, text: string) {
+    return (
+      await axiosInstance.post<EqslMailTemplateInput>(`${base(callsignId)}/validate-json`, text, {
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      })
+    ).data
+  },
   async preview(callsignId: string, input: { qsoId: string; subject: string; body: string }) {
     return (await axiosInstance.post<EqslMailPreview>(`${base(callsignId)}/preview`, input)).data
   },

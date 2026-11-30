@@ -14,7 +14,7 @@ const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const saved = useScopedRequest<EqslQrzSettings>()
 const { timeZone } = useTimeDisplay()
 const form = ref({
-  method: 'XML' as 'XML' | 'WEB',
+  method: 'WEB' as EqslQrzSettings['method'],
   xmlAction: 'KEEP' as 'KEEP' | 'REPLACE' | 'CLEAR',
   username: '',
   password: '',

@@ -57,6 +57,10 @@ export interface EqslTemplate {
   auditPending: boolean
 }
 
+export type EqslTemplateDraft = Pick<EqslTemplate, 'name' | 'enabled' | 'layout' | 'image'> & {
+  imageIgnored: boolean
+}
+
 export interface EqslTemplatePage {
   items: EqslTemplate[]
   page: number
@@ -109,6 +113,14 @@ export const eqslTemplateApi = {
     return (
       await axiosInstance.get<EqslTemplateOptions>(`${root}/eqsl-template-options`, {
         params: { callsignId },
+      })
+    ).data
+  },
+  async validateJson(callsignId: string, text: string, templateId?: string) {
+    return (
+      await axiosInstance.post<EqslTemplateDraft>(`${base(callsignId)}/validate-json`, text, {
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+        params: { templateId },
       })
     ).data
   },

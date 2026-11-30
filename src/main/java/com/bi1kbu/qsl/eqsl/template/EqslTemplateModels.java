@@ -7,6 +7,7 @@ import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.Alignment;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.BackgroundFit;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.VerticalAlignment;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.Instant;
 import java.util.List;
 import tools.jackson.databind.annotation.JsonDeserialize;
@@ -33,6 +34,12 @@ public final class EqslTemplateModels {
     public record Update(@JsonDeserialize(using = IntegerInput.class) Long version, String businessRevision,
                          String name, Boolean enabled, String imageAttachmentName, Layout layout) { }
     public record Preview(String templateId, String qsoId, String imageAttachmentName, Layout layout) { }
+    public record Draft(String name, Boolean enabled,
+                        @JsonProperty(value = "imageAttachmentName", required = true) String imageAttachmentName,
+                        Layout layout) { }
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record ValidatedDraft(String name, boolean enabled, Layout layout, CardImageService.ImageView image,
+                                 boolean imageIgnored) { }
 
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record View(String id, String callsignId, Long version, String businessRevision, String name,

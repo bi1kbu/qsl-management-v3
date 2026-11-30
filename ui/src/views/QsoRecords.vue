@@ -322,6 +322,7 @@ function turnPage(value: number) {
       <QsoTable
         v-else
         :items="data.items"
+        :activity-tags="data.activityTags ?? {}"
         :page="page"
         :route-query="route.query"
         :deleted="appliedFilters.deleted"

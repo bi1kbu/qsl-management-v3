@@ -10,6 +10,7 @@ import { writeFailure } from './request-failure'
 import { createSubmission } from './submission'
 import { commandMustKeepOriginal } from './received-card-api'
 import { useScopedRequest } from './use-scoped-request'
+import { useEqslTemplateJson } from './use-eqsl-template-json'
 
 const scopes: vue.EffectScope[] = []
 afterEach(() => scopes.splice(0).forEach((scope) => scope.stop()))
@@ -43,6 +44,7 @@ function setup<T>(filename: string, modules: Record<string, unknown>) {
     '@halo-dev/components': { Dialog: { warning: dialog } },
     '../api': { writeFailure },
     '../use-scoped-request': { useScopedRequest },
+    '../use-eqsl-template-json': { useEqslTemplateJson },
     '../use-unsaved-form': { useUnsavedForm: () => {} },
     '../submission': { createSubmission },
     '../received-card-api': { commandMustKeepOriginal },
@@ -66,6 +68,8 @@ interface MailPage {
   ready: vue.Ref<boolean>
   load(): Promise<void>
   save(): Promise<void>
+  confirmJson(): Promise<void>
+  json: ReturnType<typeof useEqslTemplateJson<EqslMailTemplateInput>>
   renderPreview(): Promise<void>
   chooseQso(qso: Qso): void
   form: vue.Ref<EqslMailTemplateInput>
@@ -84,6 +88,7 @@ async function mailPage() {
       auditPending: false,
     })),
     preview: vi.fn(),
+    validateJson: vi.fn(),
   }
   const router = { replace: vi.fn() }
   const result = setup<MailPage>('EqslMailTemplateEditor.vue', {
@@ -97,6 +102,23 @@ async function mailPage() {
   result.page.form.value = { name: '测试邮件', enabled: true, subject: 'QSL {{call}}', body: '' }
   return { ...result, api, router }
 }
+
+it('邮件正文和变量双向同步，打开 JSON 后手动草稿仍需核验确认', async () => {
+  const { page, api } = await mailPage()
+  page.form.value.body = '首行\n{{call}}'
+  expect(JSON.parse(page.json.text.value).body).toBe('首行\n{{call}}')
+  const next = { name: 'JSON 模板', enabled: false, subject: '您好 {{call}}', body: '二行\n' }
+  const draft = JSON.stringify(next)
+  page.json.text.value = draft
+  page.form.value.name = '并行编辑的名称'
+  expect(page.json.text.value).toBe(draft)
+  api.validateJson.mockResolvedValueOnce(next)
+  await page.confirmJson()
+  expect(api.validateJson).toHaveBeenCalledWith('radio-a', draft)
+  expect(page.form.value).toEqual(next)
+  expect(JSON.parse(page.json.text.value)).toEqual(next)
+  expect(api.create).not.toHaveBeenCalled()
+})
 
 it('封锁后的邮件模板只读详情不请求受限options', async () => {
   const options = vi.fn()

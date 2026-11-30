@@ -6,13 +6,16 @@ import { writeFailure, type CallsignInstance, type Qso, type RequestFailure } fr
 import {
   eqslMailTemplateApi,
   type EqslMailTemplate,
+  type EqslMailTemplateInput,
   type EqslMailPreview,
 } from '../eqsl-mail-template-api'
 import { eqslTemplateApi, type EqslTemplateOptions } from '../eqsl-template-api'
 import EqslTemplateQsoPicker from '../components/EqslTemplateQsoPicker.vue'
+import EqslTemplateJsonEditor from '../components/EqslTemplateJsonEditor.vue'
 import RequestState from '../components/RequestState.vue'
 import { useScopedRequest } from '../use-scoped-request'
 import { useUnsavedForm } from '../use-unsaved-form'
+import { useEqslTemplateJson } from '../use-eqsl-template-json'
 import { createSubmission } from '../submission'
 import { commandMustKeepOriginal } from '../received-card-api'
 import { displayQsoTime, displayTimeText } from '../time-display'
@@ -30,12 +33,14 @@ const record = useScopedRequest<EqslMailTemplate>()
 const options = useScopedRequest<EqslTemplateOptions>()
 const preview = useScopedRequest<EqslMailPreview>()
 const form = ref({ name: '', enabled: true, subject: '', body: '' })
+const json = useEqslTemplateJson<EqslMailTemplateInput>(() => form.value)
 const baseline = ref(JSON.stringify(form.value))
 const selectedVariable = ref('')
 const variableTarget = ref('subject')
 const selectedQso = ref<Qso>()
 const qsoPickerVisible = ref(false)
-const busy = ref(false)
+const saving = ref(false)
+const busy = computed(() => saving.value || json.busy.value)
 const error = ref('')
 const success = ref('')
 const pendingCreate = shallowRef<Parameters<typeof eqslMailTemplateApi.create>[1]>()
@@ -67,7 +72,10 @@ const canPreview = computed(
     (form.value.enabled || canManage.value),
 )
 const dirty = computed(
-  () => Boolean(pendingCreate.value) || baseline.value !== JSON.stringify(form.value),
+  () =>
+    Boolean(pendingCreate.value) ||
+    json.dirty.value ||
+    baseline.value !== JSON.stringify(form.value),
 )
 const readOnly = computed(
   () =>
@@ -82,6 +90,7 @@ const saveDisabled = computed(
     !ready.value ||
     busy.value ||
     Boolean(record.data.value?.auditPending) ||
+    json.dirty.value ||
     !dirty.value,
 )
 useUnsavedForm(dirty, busy)
@@ -102,6 +111,17 @@ function accept(value: EqslMailTemplate) {
     body: value.body,
   }
   baseline.value = JSON.stringify(form.value)
+  json.reset()
+}
+async function confirmJson() {
+  if (readOnly.value || !json.dirty.value) return
+  const value = await json.validate((text) =>
+    eqslMailTemplateApi.validateJson(props.instance.callsignId, text),
+  )
+  if (value && canManage.value) {
+    form.value = value
+    json.accept()
+  }
 }
 async function load() {
   if (!canRead.value) return
@@ -116,7 +136,7 @@ async function load() {
   if (value) accept(value)
 }
 onMounted(load)
-watch([record.failure, options.failure, preview.failure], (failures) => {
+watch([record.failure, options.failure, preview.failure, json.failure], (failures) => {
   for (const failure of failures) if (failure?.forbidden) emit('access-denied', failure)
 })
 watch(
@@ -158,7 +178,7 @@ async function renderPreview() {
 }
 async function save() {
   if (saveDisabled.value) return
-  busy.value = true
+  saving.value = true
   error.value = ''
   success.value = ''
   try {
@@ -180,7 +200,7 @@ async function save() {
     uncertainCreate.value = false
     success.value = value.auditPending ? '邮件模板已保存，审计待补记。' : '邮件模板已保存。'
     if (!templateId.value) {
-      busy.value = false
+      saving.value = false
       await router.replace({
         name: 'QslEqslMailTemplateEdit',
         params: { templateId: value.id },
@@ -202,12 +222,12 @@ async function save() {
       if (!uncertainCreate.value) emit('access-denied', failure)
     }
   } finally {
-    busy.value = false
+    saving.value = false
   }
 }
 async function retryAudit() {
   if (!record.data.value || !canManage.value || busy.value) return
-  busy.value = true
+  saving.value = true
   error.value = ''
   try {
     accept(await eqslMailTemplateApi.retryAudit(props.instance.callsignId, record.data.value.id))
@@ -216,7 +236,7 @@ async function retryAudit() {
     error.value = failure.message
     if (failure.forbidden) emit('access-denied', failure)
   } finally {
-    busy.value = false
+    saving.value = false
   }
 }
 function reload() {
@@ -340,6 +360,16 @@ function reload() {
           </div>
         </div>
       </VCard>
+      <EqslTemplateJsonEditor
+        v-model="json.text.value"
+        :read-only="readOnly"
+        :dirty="json.dirty.value"
+        :checking="json.busy.value"
+        :applied="json.applied.value"
+        :error="json.failure.value?.message"
+        @confirm="confirmJson"
+        @reset="json.reset"
+      />
       <VCard title="实际通联预览">
         <div class="qsl-space-y-3">
           <VAlert

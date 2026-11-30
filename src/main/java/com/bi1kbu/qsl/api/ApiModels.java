@@ -168,7 +168,11 @@ public final class ApiModels {
         }
     }
 
-    public record Qsos(List<QsoView> items, int page, int size, long total) {
+    public record Qsos(List<QsoView> items, int page, int size, long total,
+                       @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<String, List<String>> activityTags) {
+        public Qsos(List<QsoView> items, int page, int size, long total) {
+            this(items, page, size, total, Map.of());
+        }
     }
 
     public record Error(int status, String message) {

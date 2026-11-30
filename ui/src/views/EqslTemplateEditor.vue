@@ -9,12 +9,14 @@ import {
   eqslTemplateApi,
   type EqslLayout,
   type EqslTemplate,
+  type EqslTemplateDraft,
   type EqslTemplateInput,
   type EqslTemplateOptions,
   type EqslTextBox,
 } from '../eqsl-template-api'
 import type { EqslBoxGeometry } from '../eqsl-template-geometry'
 import EqslTemplateCanvas from '../components/EqslTemplateCanvas.vue'
+import EqslTemplateJsonEditor from '../components/EqslTemplateJsonEditor.vue'
 import EqslTextAlignmentPicker from '../components/EqslTextAlignmentPicker.vue'
 import EqslTemplateQsoPicker from '../components/EqslTemplateQsoPicker.vue'
 import MyImageSelector from '../components/MyImageSelector.vue'
@@ -22,6 +24,7 @@ import RequestState from '../components/RequestState.vue'
 import { useScopedRequest } from '../use-scoped-request'
 import { useUnsavedForm } from '../use-unsaved-form'
 import { useEqslPreview } from '../use-eqsl-preview'
+import { useEqslTemplateJson } from '../use-eqsl-template-json'
 import { createSubmission } from '../submission'
 import { commandMustKeepOriginal } from '../received-card-api'
 import { displayQsoTime, displayTimeText } from '../time-display'
@@ -41,6 +44,14 @@ const name = ref('')
 const enabled = ref(true)
 const layout = ref<EqslLayout>({ width: 1200, height: 800, backgroundFit: 'COVER', elements: [] })
 const attachmentName = ref<string | null>(null)
+const currentInput = (): EqslTemplateInput => ({
+  name: name.value,
+  enabled: enabled.value,
+  imageAttachmentName: attachmentName.value,
+  layout: layout.value,
+})
+const json = useEqslTemplateJson<EqslTemplateDraft>(currentInput)
+const skippedBackground = ref(false)
 const backgroundUrl = ref('')
 const imageUnavailable = ref('')
 const imageSelectorVisible = ref(false)
@@ -78,7 +89,7 @@ const ready = computed(() =>
   ),
 )
 const canPreview = computed(() => canLoadOptions.value && Boolean(options.data.value?.canPreview))
-const busy = computed(() => saving.value || retryingAudit.value)
+const busy = computed(() => saving.value || retryingAudit.value || json.busy.value)
 const readOnly = computed(
   () =>
     !canManage.value ||
@@ -88,27 +99,18 @@ const readOnly = computed(
 )
 const preview = useEqslPreview()
 const submission = createSubmission()
-const input = (): EqslTemplateInput => ({
-  name: name.value,
-  enabled: enabled.value,
-  imageAttachmentName: attachmentName.value,
-  layout: JSON.parse(JSON.stringify(layout.value)) as EqslLayout,
-})
-const fingerprint = () =>
-  JSON.stringify({
-    name: name.value,
-    enabled: enabled.value,
-    imageAttachmentName: attachmentName.value,
-    layout: layout.value,
-  })
+const fingerprint = () => JSON.stringify(currentInput())
 const baseline = ref(fingerprint())
-const dirty = computed(() => Boolean(pendingCreate.value) || baseline.value !== fingerprint())
+const dirty = computed(
+  () => Boolean(pendingCreate.value) || json.dirty.value || baseline.value !== fingerprint(),
+)
 const saveDisabled = computed(
   () =>
     !canManage.value ||
     busy.value ||
     !ready.value ||
     Boolean(record.data.value?.auditPending) ||
+    json.dirty.value ||
     !dirty.value,
 )
 watch(dirty, (value) => {
@@ -132,18 +134,37 @@ const variableOptions = computed(() => [
   })) || []),
 ])
 
-function applyRecord(value: EqslTemplate) {
-  record.data.value = value
+function applyDraft(value: EqslTemplateDraft | EqslTemplate) {
   name.value = value.name
   enabled.value = value.enabled
   layout.value = structuredClone(value.layout)
-  attachmentName.value = value.image?.attachmentName || null
-  backgroundUrl.value = value.image?.url || ''
-  imageUnavailable.value = value.image?.unavailableReason || ''
+  if (!('imageIgnored' in value && value.imageIgnored)) {
+    attachmentName.value = value.image?.attachmentName || null
+    backgroundUrl.value = value.image?.url || ''
+    imageUnavailable.value = value.image?.unavailableReason || ''
+  }
   selectedId.value = value.layout.elements.some((box) => box.id === selectedId.value)
     ? selectedId.value
     : value.layout.elements[0]?.id || ''
+}
+
+function applyRecord(value: EqslTemplate) {
+  record.data.value = value
+  applyDraft(value)
   baseline.value = fingerprint()
+  json.reset()
+}
+
+async function confirmJson() {
+  if (readOnly.value || !json.dirty.value) return
+  const value = await json.validate((text) =>
+    eqslTemplateApi.validateJson(props.instance.callsignId, text, templateId.value || undefined),
+  )
+  if (value && canManage.value) {
+    applyDraft(value)
+    skippedBackground.value = value.imageIgnored
+    json.accept()
+  }
 }
 
 async function load() {
@@ -159,7 +180,7 @@ async function load() {
   if (loaded) applyRecord(loaded)
 }
 onMounted(load)
-watch([options.failure, record.failure, preview.failure], (failures) => {
+watch([options.failure, record.failure, preview.failure, json.failure], (failures) => {
   for (const failure of failures) if (failure?.forbidden) emit('access-denied', failure)
 })
 watch(preview.failure, (failure) => {
@@ -272,7 +293,7 @@ async function save() {
   error.value = ''
   savedMessage.value = ''
   try {
-    const body = input()
+    const body = JSON.parse(fingerprint()) as EqslTemplateInput
     const current = record.data.value
     let result: EqslTemplate
     if (current) {
@@ -412,6 +433,21 @@ function reload() {
             >返回模板列表</VButton
           >
         </div>
+        <EqslTemplateJsonEditor
+          v-model="json.text.value"
+          :read-only="readOnly"
+          :dirty="json.dirty.value"
+          :checking="json.busy.value"
+          :applied="json.applied.value"
+          :error="json.failure.value?.message"
+          @confirm="confirmJson"
+          @reset="json.reset"
+        >
+          <template v-if="skippedBackground" #applied>
+            已忽略不可用的底图并应用其余参数。
+            {{ attachmentName ? '已保留当前底图。' : '可另选底图。' }}
+          </template>
+        </EqslTemplateJsonEditor>
         <div class="eqsl-editor-grid qsl-grid qsl-gap-4">
           <div class="qsl-min-w-0 qsl-space-y-4">
             <VCard :title="name || (templateId ? '电子卡模板' : '新建电子卡模板')">

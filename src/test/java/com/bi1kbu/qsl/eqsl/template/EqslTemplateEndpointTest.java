@@ -34,12 +34,25 @@ class EqslTemplateEndpointTest {
     @CsvSource({"GET,/eqsl-template-options?callsignId=one", "GET,/instances/one/eqsl-templates",
         "GET,/instances/one/eqsl-templates/template", "POST,/instances/one/eqsl-templates",
         "PUT,/instances/one/eqsl-templates/template", "POST,/instances/one/eqsl-templates/template/retry-audit",
-        "POST,/instances/one/eqsl-templates/preview"})
+        "POST,/instances/one/eqsl-templates/preview", "POST,/instances/one/eqsl-templates/validate-json"})
     void authenticationRunsBeforeBodyOrBusiness(String method, String path) {
         when(access.currentActor()).thenReturn(Mono.error(new ResponseStatusException(HttpStatus.UNAUTHORIZED, "请先登录")));
         http.method(HttpMethod.valueOf(method)).uri(path).contentType(MediaType.APPLICATION_JSON).bodyValue("{")
             .exchange().expectStatus().isUnauthorized().expectHeader().valueEquals("Cache-Control", "no-store");
         verifyNoInteractions(service);
+    }
+
+    @Test
+    void jsonValidationAcceptsUnmodifiedTextAndUsesPathScope() {
+        var shape = layout(element("a", "中文"));
+        String draft = "{\n  \"name\": \"中文\"\n}";
+        when(service.validateJson(actor, "one", "template", draft)).thenReturn(
+            Mono.just(new EqslTemplateModels.ValidatedDraft("中文", true, shape, null, true)));
+        http.post().uri("/instances/one/eqsl-templates/validate-json?templateId=template&callsignId=other")
+            .contentType(new MediaType("text", "plain", java.nio.charset.StandardCharsets.UTF_8))
+            .bodyValue(draft).exchange().expectStatus().isOk().expectHeader().valueEquals("Cache-Control", "no-store")
+            .expectBody().jsonPath("name").isEqualTo("中文").jsonPath("layout.elements[0].id").isEqualTo("a")
+            .jsonPath("imageIgnored").isEqualTo(true);
     }
 
     @Test

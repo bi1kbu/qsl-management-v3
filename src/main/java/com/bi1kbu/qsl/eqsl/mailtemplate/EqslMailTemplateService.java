@@ -10,6 +10,7 @@ import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.callsign.PermissionNode;
 import com.bi1kbu.qsl.eqsl.EqslOperations;
+import com.bi1kbu.qsl.eqsl.template.EqslTemplateJson;
 import com.bi1kbu.qsl.qso.QsoService;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
@@ -124,6 +125,18 @@ public class EqslMailTemplateService {
                 return EqslMailTemplateText.render(input.subject(), input.body(), qso);
             });
         }));
+    }
+
+    public Mono<EqslMailTemplateModels.Draft> validateJson(Actor actor, String scope, String text) {
+        return callsigns.requireManagement(actor, scope, PermissionNode.P03).map(instance -> {
+            var input = EqslTemplateJson.read(text, EqslMailTemplateModels.Draft.class);
+            if (input.enabled() == null || input.subject() == null || input.body() == null) {
+                throw InputText.invalid("须提供 enabled、subject 和 body 字段，标题和正文可用空字符串");
+            }
+            EqslMailTemplateText.validateDraft(input.subject(), input.body());
+            return new EqslMailTemplateModels.Draft(EqslTemplateJson.name(input.name()), input.enabled(),
+                input.subject(), input.body());
+        });
     }
 
     /** Caller holds EqslOperations while fixing a send plan; this read must not reacquire its queue. */

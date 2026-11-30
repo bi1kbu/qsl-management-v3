@@ -16,6 +16,7 @@ import com.bi1kbu.qsl.eqsl.render.EqslFonts;
 import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer;
 import com.bi1kbu.qsl.qso.QsoService;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
+import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -101,10 +102,6 @@ public class EqslTemplateService {
                 CardImage previousImage = template.getImage();
                 return fonts.requireSelectable(EqslTemplateLayout.newFontIds(command.layout(), template.getSpec().layout()))
                     .then(Mono.defer(() -> chooseImage(actor, command.attachment(), template))).flatMap(image -> {
-                    if (!Objects.equals(previousImage, image) && previousImage != null
-                        && previousImage.path().equals(image.path())) {
-                        throw conflict("更换底图须选择不同路径的文件");
-                    }
                     var before = template.getSpec();
                     Instant now = Instant.now();
                     var after = new EqslTemplate.Spec(scope, command.name(), command.enabled(), command.layout(),
@@ -183,6 +180,44 @@ public class EqslTemplateService {
                 EqslPngRenderer.MAX_TOTAL_TEXT_LENGTH, EqslPngRenderer.MAX_FONT_SIZE), true));
     }
 
+    public Mono<EqslTemplateModels.ValidatedDraft> validateJson(Actor actor, String scope, String templateId, String text) {
+        return operations.run(() -> callsigns.requireManagement(actor, scope, PermissionNode.P03).flatMap(instance -> {
+            var input = EqslTemplateJson.read(text, EqslTemplateModels.Draft.class);
+            String id = InputText.optional(templateId, "模板编号", 128);
+            return id == null ? validateDraft(actor, input, null)
+                : requireTemplate(scope, id).flatMap(template -> validateDraft(actor, input, template));
+        }));
+    }
+
+    private Mono<EqslTemplateModels.ValidatedDraft> validateDraft(Actor actor, EqslTemplateModels.Draft input,
+                                                                  EqslTemplate template) {
+        if (template != null && template.getPendingAudit() != null) { throw conflict("模板有审计待补记，请先补记"); }
+        if (input.enabled() == null) { throw InputText.invalid("须明确是否启用模板"); }
+        String name = EqslTemplateJson.name(input.name());
+        var layout = layouts.validate(input.layout());
+        var previousLayout = template == null ? null : template.getSpec().layout();
+        var selectable = fonts.requireSelectable(EqslTemplateLayout.newFontIds(layout, previousLayout));
+        var ignored = new EqslTemplateModels.ValidatedDraft(name, input.enabled(), layout, null, true);
+        return selectable.then(Mono.defer(() -> {
+            String attachment = InputText.optional(input.imageAttachmentName(), "底图附件编号", 253);
+            if (attachment == null) {
+                return Mono.just(new EqslTemplateModels.ValidatedDraft(name, input.enabled(), layout, null, false));
+            }
+            var selected = template == null ? backgrounds.select(actor, attachment) : chooseImage(actor, attachment, template);
+            return selected.flatMap(images::view).filter(image -> image.url() != null)
+                .map(image -> new EqslTemplateModels.ValidatedDraft(name, input.enabled(), layout, image, false))
+                .defaultIfEmpty(ignored);
+        }).onErrorResume(ResponseStatusException.class, failure -> {
+            var status = failure.getStatusCode();
+            // Only known attachment failures can be ignored. The layout and font checks run outside this fallback.
+            if (status == HttpStatus.BAD_REQUEST || status == HttpStatus.CONFLICT
+                || status == HttpStatus.SERVICE_UNAVAILABLE && failure.getCause() instanceof IOException) {
+                return Mono.just(ignored);
+            }
+            return Mono.error(failure);
+        }));
+    }
+
     public Mono<byte[]> preview(Actor actor, String scope, EqslTemplateModels.Preview input) {
         return operations.run(() -> callsigns.requireOperation(actor, scope, PermissionNode.P03).flatMap(instance -> {
             if (input == null) { throw InputText.invalid("须提供预览内容"); }
@@ -220,8 +255,15 @@ public class EqslTemplateService {
 
     private Mono<CardImage> chooseImage(Actor actor, String attachment, EqslTemplate template) {
         CardImage existing = template.getImage();
-        return existing != null && existing.attachmentName().equals(attachment)
-            ? backgrounds.load(existing).thenReturn(existing) : backgrounds.select(actor, attachment);
+        if (existing != null && existing.attachmentName().equals(attachment)) {
+            return backgrounds.load(existing).thenReturn(existing);
+        }
+        return backgrounds.select(actor, attachment).map(image -> {
+            if (existing != null && !existing.equals(image) && existing.path().equals(image.path())) {
+                throw conflict("更换底图须选择不同路径的文件");
+            }
+            return image;
+        });
     }
 
     private Mono<EqslTemplate> requireTemplate(String scope, String id) {

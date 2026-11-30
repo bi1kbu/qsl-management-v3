@@ -119,6 +119,65 @@ class EqslTemplateServiceTest {
     }
 
     @Test
+    void jsonDraftValidatesLayoutAndImageWithoutChangingTheSavedTemplate() {
+        var existing = service.create(alice, "instance-a", create("原模板")).block();
+        var shape = layout(element("box-a", "对方 {{call}}"));
+        String draft = tools.jackson.databind.json.JsonMapper.builder().build().writeValueAsString(
+            new EqslTemplateModels.Draft(" 排版草稿 ", false, "image-a", shape));
+        var validated = service.validateJson(alice, "instance-a", existing.id(), draft).block();
+        assertThat(validated.name()).isEqualTo("排版草稿");
+        assertThat(validated.enabled()).isFalse();
+        assertThat(validated.layout()).isEqualTo(shape);
+        assertThat(validated.image().url()).isEqualTo("/upload/a.png");
+        assertThat(validated.imageIgnored()).isFalse();
+        assertThat(service.get(alice, "instance-a", existing.id()).block()).isEqualTo(existing);
+        assertThat(events).hasSize(1);
+        fails(404, () -> service.validateJson(alice, "instance-b", existing.id(), draft).block());
+        fails(403, () -> service.validateJson(bob, "instance-a", existing.id(), draft).block());
+    }
+
+    @Test
+    void jsonDraftSupportsAnEmptyBackgroundAndRejectsABadCanvas() {
+        String draft = """
+            {"name":"","enabled":true,"imageAttachmentName":null,
+             "layout":{"width":800,"height":500,"backgroundFit":"COVER","elements":[]}}
+            """;
+        var validated = service.validateJson(alice, "instance-a", null, draft).block();
+        assertThat(validated.layout().width()).isEqualTo(800);
+        assertThat(validated.image()).isNull();
+        assertThat(validated.imageIgnored()).isFalse();
+        fails(400, () -> service.validateJson(alice, "instance-a", null, draft.replace("800", "1.5")).block());
+        fails(400, () -> service.validateJson(alice, "instance-a", null, draft.replace("800", "9000")).block());
+        fails(400, () -> service.validateJson(alice, "instance-a", null, draft.replace("\"imageAttachmentName\":null,", "")).block());
+        assertThat(stored).isEmpty();
+        assertThat(events).isEmpty();
+    }
+
+    @Test
+    void unusableImportedImageIsIgnoredButValidationAndStorageFailuresAreStillReported() {
+        String draft = """
+            {"name":"排版","enabled":true,"imageAttachmentName":"unusable",
+             "layout":{"width":960,"height":540,"backgroundFit":"COVER","elements":[]}}
+            """;
+        when(backgrounds.select(alice, "unusable")).thenReturn(
+            Mono.error(new ResponseStatusException(HttpStatus.BAD_REQUEST, "请选择本人附件中的有效图片")));
+        var validated = service.validateJson(alice, "instance-a", null, draft).block();
+        assertThat(validated.imageIgnored()).isTrue();
+        assertThat(validated.image()).isNull();
+        assertThat(validated.layout().width()).isEqualTo(960);
+        fails(400, () -> service.validateJson(alice, "instance-a", null, draft.replace("960", "-1")).block());
+
+        when(backgrounds.select(alice, "unusable")).thenReturn(
+            Mono.error(new ResponseStatusException(HttpStatus.CONFLICT, "底图文件不存在")));
+        assertThat(service.validateJson(alice, "instance-a", null, draft).block().imageIgnored()).isTrue();
+        when(backgrounds.select(alice, "unusable")).thenReturn(
+            Mono.error(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "附件服务暂不可用")));
+        fails(503, () -> service.validateJson(alice, "instance-a", null, draft).block());
+        assertThat(stored).isEmpty();
+        assertThat(events).isEmpty();
+    }
+
+    @Test
     void createReplayKeepsCurrentEditedStateAndRejectsChangedRequestContent() {
         var input = create("原模板");
         var created = service.create(alice, "instance-a", input).block();

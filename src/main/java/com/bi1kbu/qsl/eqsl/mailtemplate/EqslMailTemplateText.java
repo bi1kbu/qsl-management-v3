@@ -13,8 +13,17 @@ public final class EqslMailTemplateText {
     public static void validate(String subject, String body) {
         subject(subject);
         EqslTemplateText.validate(subject);
-        EqslTemplateText.validate(body == null ? "" : body);
-        body(body == null ? "" : body);
+        validateBody(body == null ? "" : body);
+    }
+
+    static void validateDraft(String subject, String body) {
+        if (subject.isEmpty()) { validateBody(body); }
+        else { validate(subject, body); }
+    }
+
+    private static void validateBody(String text) {
+        EqslTemplateText.validate(text);
+        body(text);
     }
 
     public static EqslMailTemplateModels.Rendered render(String subject, String body, ApiModels.QsoView qso) {

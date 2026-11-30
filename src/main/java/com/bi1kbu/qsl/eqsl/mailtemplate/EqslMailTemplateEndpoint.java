@@ -2,6 +2,7 @@ package com.bi1kbu.qsl.eqsl.mailtemplate;
 
 import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.api.InputText;
+import com.bi1kbu.qsl.eqsl.template.EqslTemplateJson;
 import com.bi1kbu.qsl.security.AccessControl;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -33,6 +34,8 @@ public class EqslMailTemplateEndpoint implements CustomEndpoint {
                 .flatMap(input -> service.create(actor, scope(request), input))).flatMap(EqslMailTemplateEndpoint::json))
             .POST(path + "/preview", request -> access.currentActor().flatMap(actor -> body(request, EqslMailTemplateModels.Preview.class)
                 .flatMap(input -> service.preview(actor, scope(request), input))).flatMap(EqslMailTemplateEndpoint::json))
+            .POST(path + "/validate-json", request -> access.currentActor().flatMap(actor -> EqslTemplateJson.body(request)
+                .flatMap(text -> service.validateJson(actor, scope(request), text))).flatMap(EqslMailTemplateEndpoint::json))
             .GET(path + "/{id}", request -> access.currentActor().flatMap(actor ->
                 service.get(actor, scope(request), request.pathVariable("id"))).flatMap(EqslMailTemplateEndpoint::json))
             .PUT(path + "/{id}", request -> access.currentActor().flatMap(actor -> body(request, EqslMailTemplateModels.Update.class)
