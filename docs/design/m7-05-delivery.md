@@ -4,6 +4,12 @@
 
 [开发计划](../delivery/phase-1-plan.md) · [M7-04验证](../delivery/m7-04-verification.md)
 
+## Halo 应用市场发布约束
+
+2026-12-04 用户明确，3.0 需要支持多人协作开发。开发和候选验证期间不得将 3.0 安装包发布到 Halo 应用市场。现有市场条目 `app-z7ouhnfn` 当前提供 2.x，待用户确认 3.0 已达到正式发布条件后再安排上架。[现有市场条目](https://www.halo.run/store/apps/app-z7ouhnfn)
+
+线上仓库 `bi1kbu/qsl-management` 的 CD 监听 `release.published`，已为该市场条目启用同步。GitHub Pre-release 发布后也可触发此事件。若通过原仓库提供 3.0 测试下载，须先确认该版本会跳过应用市场发布。[线上 CD 配置](https://github.com/bi1kbu/qsl-management/blob/main/.github/workflows/cd.yaml) · [GitHub Release 事件](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#release)
+
 ## 本轮目标
 
 将实际可安装的普通插件包、使用维护说明、字段和兼容范围、测试证据及剩余验收清单整理为可核对的交付物。M7-04已经完成；M7-01/M7-02的其余验收、后台窄屏和N1MM外部实测不因整理交付包而自动完成。

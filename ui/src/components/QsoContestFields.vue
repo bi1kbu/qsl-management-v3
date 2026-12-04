@@ -7,6 +7,7 @@ import type { ReferenceField } from '../api'
 import { contestOptions, contestInputHint } from '../contest-entry-fields'
 import { isSystemPresetKey, type SystemPresetKey } from '../contest-preset-form'
 import QsoReferenceField from './QsoReferenceField.vue'
+import QsoModeInput from './QsoModeInput.vue'
 
 const values = defineModel<Record<string, string>>({ required: true })
 defineSlots<{ 'system-field'(props: { fieldKey: SystemPresetKey }): unknown }>()
@@ -18,6 +19,8 @@ const props = defineProps<{
   subject: string
   referenceEnabled: boolean
   activityCandidates?: ActivityCandidates
+  mode: string
+  modeCatalog?: Record<string, string[]>
 }>()
 const references = new Map<
   string,
@@ -96,6 +99,15 @@ function change(key: string, value: unknown) {
             v-if="isSystemPresetKey(field.adifKey)"
             name="system-field"
             :field-key="field.adifKey"
+          />
+          <QsoModeInput
+            v-else-if="field.adifKey === 'SUBMODE'"
+            :model-value="values.SUBMODE ?? ''"
+            :mode-catalog="modeCatalog"
+            :parent-mode="mode"
+            :rule="field"
+            :disabled="disabled"
+            @update:model-value="change(field.adifKey, $event)"
           />
           <QsoReferenceField
             v-else-if="reference"

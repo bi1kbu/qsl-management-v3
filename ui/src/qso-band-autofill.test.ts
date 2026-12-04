@@ -49,7 +49,7 @@ function mountAutofill(initial: QsoInput) {
   }
   const exports: { default?: { setup: (props: object, context: object) => void } } = {}
   new Function('require', 'exports', compiled)((name: string) => modules[name], exports)
-  scope.run(() => exports.default!.setup(props, { expose() {} }))
+  scope.run(() => exports.default!.setup(props, { expose() {}, emit() {} }))
   return { form, props, contestValues, mount, stop: () => scope.stop() }
 }
 

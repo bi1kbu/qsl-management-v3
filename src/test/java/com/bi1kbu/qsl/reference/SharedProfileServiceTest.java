@@ -174,8 +174,9 @@ class SharedProfileServiceTest {
         var current = service.get(alice, existing.id()).block();
         assertThat(current.note()).isEqualTo("原说明");
         assertThat(current.email()).isEqualTo("first@example.test");
-        assertThat(service.saveBasicContact(alice, existing.subject(), "second@example.test").block().status())
-            .isEqualTo(ReferenceModels.BasicContactStatus.ALREADY_HAS_EMAIL);
+        assertThat(service.saveBasicContact(alice, existing.subject(), "second@example.test").block())
+            .isEqualTo(new ReferenceModels.BasicContactResult(
+                ReferenceModels.BasicContactStatus.ALREADY_HAS_EMAIL, existing.id(), "first@example.test"));
         assertThat(service.get(alice, existing.id()).block().email()).isEqualTo("first@example.test");
 
         var created = service.saveBasicContact(alice, "BG2XYZ", "new@example.test").block();

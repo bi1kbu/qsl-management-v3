@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { VCard } from '@halo-dev/components'
+import { VButton, VCard } from '@halo-dev/components'
 import { computed, watch } from 'vue'
 import { api, type RequestFailure } from '../api'
 import { useScopedRequest } from '../use-scoped-request'
+import ListCardHeader from './ListCardHeader.vue'
 
 const drafts = defineModel<string[]>({ required: true })
 const props = defineProps<{ callsignId: string; disabled: boolean }>()
 const emit = defineEmits<{
   select: [index: number, call: string]
+  clear: []
   'access-denied': [failure: RequestFailure]
 }>()
 const lookups = drafts.value.map(() => useScopedRequest<string[]>())
+const hasDrafts = computed(() => drafts.value.some((draft) => draft.trim()))
 const history = computed(() =>
   drafts.value.map((draft, index) => {
     const exact = draft.trim().toUpperCase()
@@ -43,12 +46,19 @@ function select(index: number, call?: string) {
 </script>
 
 <template>
-  <VCard title="呼号堆叠">
+  <VCard>
+    <template #header>
+      <ListCardHeader title="呼号堆叠">
+        <VButton type="danger" size="sm" :disabled="disabled || !hasDrafts" @click="emit('clear')">
+          清空
+        </VButton>
+      </ListCardHeader>
+    </template>
     <fieldset :disabled="disabled" class="qsl-min-w-0">
       <div class="qsl-table-scroll">
         <table
           aria-label="呼号堆叠候选"
-          class="qsl-data-table qsl-data-table-compact qsl-stack-table qsl-min-w-[32rem] qsl-table-fixed"
+          class="qsl-data-table qsl-data-table-compact qsl-stack-table qsl-min-w-[64rem] qsl-table-fixed"
         >
           <thead>
             <tr>
@@ -65,7 +75,7 @@ function select(index: number, call?: string) {
               </th>
             </tr>
           </thead>
-          <tbody v-if="drafts.some((draft) => draft.trim())">
+          <tbody v-if="hasDrafts">
             <tr>
               <td v-for="(draft, index) in drafts" :key="index" class="qsl-stack-candidate">
                 <button

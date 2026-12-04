@@ -85,16 +85,13 @@ tasks.register('haloTestJar', Jar) {
     manifest.from(tasks.named('jar').get().manifest)
 }
 
-// Compile-only contract for tag providers. At runtime Halo loads these types from qsl-management.
+// Opt-in compile-only contract for tag providers. Halo loads these types from qsl-management.
 tasks.register('qsoTagApiJar', Jar) {
     archiveClassifier = 'qso-tags-api'
+    destinationDirectory = layout.buildDirectory.dir('api')
     from(sourceSets.main.output.classesDirs) {
         include 'com/bi1kbu/qsl/spi/QsoTagProvider*.class'
     }
-}
-
-tasks.named('assemble') {
-    dependsOn tasks.named('qsoTagApiJar')
 }
 
 tasks.register('processUiResources', Sync) {

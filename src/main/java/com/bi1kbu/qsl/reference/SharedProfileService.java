@@ -142,7 +142,8 @@ public class SharedProfileService {
         BasicContactStatus status = spec.deleted() ? BasicContactStatus.DELETED
             : profile.getPendingAudit() != null ? BasicContactStatus.AUDIT_PENDING
             : hasContactEmail(spec) ? BasicContactStatus.ALREADY_HAS_EMAIL : null;
-        return status == null ? null : new BasicContactResult(status, profile.getMetadata().getName(), null);
+        return status == null ? null : new BasicContactResult(status, profile.getMetadata().getName(),
+            status == BasicContactStatus.ALREADY_HAS_EMAIL && hasEmail(spec.email()) ? spec.email() : null);
     }
 
     Mono<BasicContactResult> saveBasicContact(Actor actor, String subject, String address) {

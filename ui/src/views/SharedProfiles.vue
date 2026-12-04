@@ -49,7 +49,8 @@ const deleted = ref(false)
 const followUpStatus = ref<ProfileContactFollowUpStatus | ''>('')
 const page = ref(1)
 const order = ref<OrderDirection>('ASC')
-const creating = ref(false)
+const openQrzSettings = route.query.qrz === '1'
+const creating = ref(openQrzSettings)
 const saving = ref(false)
 const batchRunning = ref(false)
 const error = ref('')
@@ -273,6 +274,7 @@ async function save() {
       <QrzWebSessionPanel
         v-if="creating && !followUps.failure.value?.forbidden"
         :expired="qrzSessionExpired"
+        :start-expanded="openQrzSettings"
         :batch-running="batchRunning"
         @change="qrzSession = $event"
       />

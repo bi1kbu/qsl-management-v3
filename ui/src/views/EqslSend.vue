@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
+import { Dialog, VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { writeFailure, type CallsignInstance, type RequestFailure } from '../api'
@@ -14,10 +14,12 @@ import {
   type EqslSendCandidate,
   type EqslSendInput,
 } from '../eqsl-delivery-api'
+import { eqslQrzApi, type QrzWebSession } from '../eqsl-qrz-api'
 import { commandMustKeepOriginal } from '../received-card-api'
 import { createSubmission } from '../submission'
 import { displayQsoTime, displayTimeText } from '../time-display'
 import { useScopedRequest } from '../use-scoped-request'
+import { useBasicProfileContactBatch } from '../use-basic-profile-contact-batch'
 import { useTimeDisplay } from '../use-time-display'
 import { useUnsavedForm } from '../use-unsaved-form'
 import EqslSendTemplatePicker from '../components/EqslSendTemplatePicker.vue'
@@ -58,6 +60,13 @@ type SelectedCard = SelectableCandidate & {
 const selected = ref<SelectedCard[]>([])
 const selectedById = computed(() => new Map(selected.value.map((item) => [item.card.cardId, item])))
 const selectedIds = computed(() => [...selectedById.value.keys()])
+const emailSubjects = computed(() => {
+  const subjects = new Set<string>()
+  for (const { address, selection } of selected.value) {
+    if (!address.trim() && selection.recipientSubject) subjects.add(selection.recipientSubject)
+  }
+  return Array.from(subjects)
+})
 const filledRecipients = computed(() => selected.value.filter(({ address }) => address.trim()))
 const filledRecipientIds = computed(() => filledRecipients.value.map(({ card }) => card.cardId))
 const confirmedRecipientIds = computed(() =>
@@ -72,11 +81,16 @@ const finished = ref(false)
 const pending = shallowRef<EqslSendInput>()
 const uncertain = ref(false)
 const submission = createSubmission()
-const locked = computed(() => !canRead.value || busy.value || Boolean(pending.value))
+const qrzSession = useScopedRequest<QrzWebSession>()
+const emailBatch = useBasicProfileContactBatch()
+const operationBusy = computed(
+  () => busy.value || qrzSession.loading.value || emailBatch.running.value,
+)
+const locked = computed(() => !canRead.value || operationBusy.value || Boolean(pending.value))
 const canPrepare = computed(
   () =>
     canRead.value &&
-    !busy.value &&
+    !operationBusy.value &&
     (Boolean(pending.value) ||
       (Boolean(mailTemplate.value) &&
         selected.value.length > 0 &&
@@ -89,7 +103,7 @@ useUnsavedForm(
   computed(
     () => !finished.value && Boolean(selected.value.length || mailTemplate.value || pending.value),
   ),
-  busy,
+  operationBusy,
 )
 const loadCards = () =>
   canRead.value
@@ -188,6 +202,74 @@ function openRecipientProfile(item: SelectedCard) {
       }
   window.open(router.resolve(route).href, '_blank', 'noopener')
 }
+
+function openQrzSettings(message: string) {
+  Dialog.warning({
+    title: '请核对 QRZ 查询设置',
+    description: message,
+    confirmText: '前往呼号档案',
+    cancelText: '取消',
+    showCancel: true,
+    onConfirm: () => {
+      const route = router.resolve({ name: 'QslSharedProfiles', query: { qrz: '1' } })
+      window.open(route.href, '_blank', 'noopener')
+    },
+  })
+}
+
+async function getEmails() {
+  if (locked.value || !emailSubjects.value.length) return
+  error.value = ''
+  const session = await qrzSession.run(eqslQrzApi.webSession)
+  if (!session) {
+    const failure = qrzSession.failure.value
+    if (failure?.forbidden) error.value = failure.message
+    else if (failure) openQrzSettings(failure.message)
+    return
+  }
+  if (locked.value || !emailSubjects.value.length) return
+  if (
+    session.method === 'XML'
+      ? !session.xmlAvailable
+      : !session.webConfigured || session.auditPending
+  ) {
+    openQrzSettings(
+      session.method === 'XML'
+        ? 'QRZ 官方 XML 查询尚未就绪，请联系超级管理员核对全站凭据。'
+        : '请在呼号档案中配置或更新「我的 QRZ 网页会话」。',
+    )
+    return
+  }
+  const subjects = emailSubjects.value
+  Dialog.warning({
+    title: `获取 ${subjects.length} 个呼号的电子邮箱？`,
+    description: '使用 QRZ 正式邮箱字段自动基本建档，取得的邮箱会填入已选卡片。',
+    confirmText: '获取电子邮箱',
+    cancelText: '取消',
+    showCancel: true,
+    onConfirm: () => {
+      if (!locked.value) void fillEmails(subjects, session)
+    },
+  })
+}
+
+async function fillEmails(subjects: string[], session: QrzWebSession) {
+  await emailBatch.run(
+    subjects,
+    session.method === 'WEB' ? session.batchIntervalSeconds : 0,
+    ({ subject, contact, message, paused, failure }) => {
+      if (paused && !failure?.forbidden) openQrzSettings(message)
+      if (!contact?.email) return
+      for (const item of selected.value) {
+        if (item.address.trim() || item.selection.recipientSubject !== subject) continue
+        item.address = contact.email
+        item.confirmed = false
+        item.selection = { ...item.selection, recipientProfileId: contact.profileId }
+      }
+    },
+  )
+}
+
 async function prepare() {
   if (!canPrepare.value) return
   busy.value = true
@@ -355,9 +437,17 @@ async function prepare() {
       </VCard>
       <VCard v-if="selected.length" title="邮件模板与逐卡收件人">
         <div class="qsl-space-y-4">
-          <VButton :disabled="locked" @click="showTemplate = !showTemplate"
-            >邮件模板：{{ mailTemplate?.name || '请选择' }}</VButton
-          >
+          <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
+            <VButton :disabled="locked" @click="showTemplate = !showTemplate"
+              >邮件模板：{{ mailTemplate?.name || '请选择' }}</VButton
+            >
+            <VButton
+              :disabled="locked || !emailSubjects.length"
+              :loading="qrzSession.loading.value || emailBatch.running.value"
+              @click="getEmails"
+              >获取电子邮箱</VButton
+            >
+          </div>
           <EqslSendTemplatePicker
             v-if="showTemplate"
             :callsign-id="instance.callsignId"
@@ -367,8 +457,23 @@ async function prepare() {
             @access-denied="(failure) => emit('access-denied', failure)"
           />
           <p class="qsl-text-sm qsl-text-gray-600">
-            已选 {{ selected.length }} / {{ maxBatch }} 张。邮箱改动仅用于本次发送。
+            已选 {{ selected.length }} / {{ maxBatch }} 张。手动填写的邮箱仅用于本次发送。
           </p>
+          <div v-if="emailBatch.total.value" class="qsl-space-y-2">
+            <p role="status" class="qsl-text-sm">
+              {{ emailBatch.paused.value ? '获取邮箱已暂停' : '获取电子邮箱' }} · 已处理
+              {{ emailBatch.results.value.length }} / {{ emailBatch.total.value }} 个呼号
+            </p>
+            <ul class="qsl-max-h-40 qsl-overflow-y-auto qsl-text-sm">
+              <li
+                v-for="result in emailBatch.results.value"
+                :key="result.subject"
+                class="qsl-break-words"
+              >
+                <strong>{{ result.subject }}</strong> {{ result.message }}
+              </li>
+            </ul>
+          </div>
           <div class="qsl-table-scroll">
             <table class="qsl-data-table qsl-min-w-[720px]">
               <thead>
@@ -403,6 +508,12 @@ async function prepare() {
                         (value: unknown) => changeAddress(item.card.cardId, String(value ?? ''))
                       "
                     />
+                    <p
+                      v-if="!item.address.trim() && !item.selection.recipientSubject"
+                      class="qsl-text-xs qsl-text-gray-500"
+                    >
+                      尚无可查询的档案主体，请手动填写邮箱。
+                    </p>
                   </td>
                   <td>
                     <FormKit

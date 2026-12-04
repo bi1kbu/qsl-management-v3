@@ -20,7 +20,7 @@ import {
   regularPresetDefaultChanges,
   type EntryDefaultChange,
 } from '../activity-form-defaults'
-import { entryFieldValue, isMappedEntryField, writeEntryField } from '../contest-entry-fields'
+import { entryFieldValue, submittedEntryValues, writeEntryField } from '../contest-entry-fields'
 import { entryEquipmentSuggestions, useEntryEquipmentSuggestions } from '../entry-equipment-catalog'
 import QsoCallStack from '../components/QsoCallStack.vue'
 import QsoEntrySettings from '../components/QsoEntrySettings.vue'
@@ -45,11 +45,12 @@ const form = ref(emptyQso(''))
 const extraValues = ref<Record<string, string>>({})
 const edition = ref<'standard' | 'full'>('standard')
 const stackEnabled = ref(false)
-const stackedCalls = ref(['', '', '', '', ''])
+const stackedCalls = ref(Array.from({ length: 10 }, () => ''))
 const adoptedCall = ref<{ index: number; call: string; draft: string }>()
 const selectedActivity = ref<Activity>()
 const activityMode = computed(() => selectedActivity.value?.mode ?? 'REGULAR')
 const contest = computed(() => activityMode.value === 'CONTEST')
+const completeRegularForm = computed(() => !contest.value && edition.value === 'full')
 const entryPreset = computed(() =>
   contest.value ? selectedActivity.value?.contestPreset : selectedActivity.value?.regularPreset,
 )
@@ -161,7 +162,16 @@ async function chooseActivity(activityId: string, initial = false) {
     for (const change of changes.conflicts) {
       if (change.field === 'stationCallsign') applyDefault(change)
     }
-    pendingDefaults.value = changes.conflicts.filter(({ field }) => field !== 'stationCallsign')
+    const hiddenFields = new Set(
+      entryFields.value.filter(({ hidden }) => hidden).map(({ adifKey }) => adifKey),
+    )
+    pendingDefaults.value = changes.conflicts.filter(
+      (change) =>
+        change.field !== 'stationCallsign' &&
+        (completeRegularForm.value ||
+          !('contestDetail' in change) ||
+          !hiddenFields.has(change.field)),
+    )
   }
   if (initial) initialBody.value = body()
 }
@@ -180,8 +190,6 @@ function applyDefault(change: EntryDefaultChange) {
   else form.value[change.field] = change.after
 }
 
-const completeRegularForm = computed(() => !contest.value && edition.value === 'full')
-
 function createInput(): QsoInput {
   if (completeRegularForm.value) return { ...form.value, band: '' }
   const input = emptyQso(form.value.stationCallsign)
@@ -189,15 +197,13 @@ function createInput(): QsoInput {
   input.band = ''
   input.callSubject = form.value.callSubject
   input.confirmFrequencyConflict = form.value.confirmFrequencyConflict
+  if (
+    !entryFields.value.some(({ adifKey }) => adifKey === 'SUBMODE') &&
+    form.value.details?.submode
+  ) {
+    input.details = { submode: form.value.details.submode }
+  }
   return input
-}
-
-function submittedPresetValues() {
-  return Object.fromEntries(
-    Object.entries(presetValues.value).filter(
-      ([key]) => !completeRegularForm.value || !isMappedEntryField(key),
-    ),
-  )
 }
 
 function adoptStackedCall(index: number, call: string) {
@@ -205,6 +211,12 @@ function adoptStackedCall(index: number, call: string) {
   if (busy.value || activityUnavailable.value || draft === undefined) return
   form.value.call = call
   adoptedCall.value = { index, call, draft }
+}
+
+function clearStackedCalls() {
+  if (entryDisabled.value) return
+  stackedCalls.value = stackedCalls.value.map(() => '')
+  adoptedCall.value = undefined
 }
 
 async function save() {
@@ -230,7 +242,11 @@ async function save() {
     ...draft,
     activityId: selectedActivity.value?.id,
     activityVersion: selectedActivity.value?.version,
-    [contest.value ? 'contestValues' : 'regularValues']: submittedPresetValues(),
+    [contest.value ? 'contestValues' : 'regularValues']: submittedEntryValues(
+      entryFields.value,
+      presetValues.value,
+      completeRegularForm.value,
+    ),
   }
   try {
     const saved = await api.createQso(props.instance.callsignId, {
@@ -275,7 +291,7 @@ async function save() {
       title="当前业务无操作权限"
       description="当前账号可以查看通联记录，不能录入日志。"
     />
-    <form v-else class="qsl-space-y-4" novalidate @submit.prevent="save">
+    <form v-else class="qsl-space-y-4" autocomplete="off" novalidate @submit.prevent="save">
       <QsoEntrySettings
         v-model:edition="edition"
         v-model:stack-enabled="stackEnabled"
@@ -378,6 +394,7 @@ async function save() {
         :callsign-id="instance.callsignId"
         :disabled="entryDisabled"
         @select="adoptStackedCall"
+        @clear="clearStackedCalls"
         @access-denied="emit('access-denied', $event)"
       />
       <QsoFieldsForm

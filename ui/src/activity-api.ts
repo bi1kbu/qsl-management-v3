@@ -29,6 +29,7 @@ export type ContestFieldType = 'TEXT' | 'INTEGER' | 'NUMBER' | 'CHOICE' | 'BOOLE
 export type PresetFieldWidth = '1' | '1/2' | '1/3' | '1/4'
 
 export interface ContestPresetField {
+  hidden?: boolean
   name: string
   adifKey: string
   type: ContestFieldType | 'SYSTEM'

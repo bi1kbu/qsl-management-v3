@@ -72,7 +72,9 @@ class ActivityServiceTest {
         assertThat(view.defaultActivity()).isTrue();
         assertThat(view.mode()).isEqualTo(Activity.Mode.REGULAR);
         assertThat(view.regularPreset()).isEqualTo(ContestPreset.standardFields());
-        assertThat(view.regularPreset().fields()).noneMatch(ContestPreset.Field::required);
+        assertThat(view.regularPreset().fields()).filteredOn(ContestPreset.Field::required)
+            .extracting(ContestPreset.Field::adifKey)
+            .containsExactly("QSO_DATE", "TIME_ON", "CALL", "FREQ", "MODE");
         assertThat(view.template()).isEqualTo(Activity.Template.empty());
         assertThat(view.startsAt()).isNull();
         assertThat(view.tags()).isEmpty();
@@ -80,6 +82,32 @@ class ActivityServiceTest {
         assertThat(records.get("default-a").getDetails()).isNull();
         assertStatus(409, () -> service.state(actor, "a", "default-a", new ActivityModels.State(1L, true)).block());
         assertThat(events).isEmpty();
+    }
+
+    @Test
+    void addsDefaultCoreRowsToSavedPresetsWithoutLayoutAndPreservesCustomRows() {
+        var value = new Activity();
+        value.setMetadata(RequestIdentity.metadata("default-a"));
+        value.getMetadata().setVersion(1L);
+        value.setSpec(new Activity.Spec("a", "默认活动", true, "alice", Instant.EPOCH, "alice", Instant.EPOCH));
+        var optional = new ContestPreset.Field("接收交换", "SRX_STRING", ContestPreset.Type.TEXT,
+            false, "A", null, null, null, List.of());
+        var stored = new ContestPreset(1, List.of(optional));
+        value.setDetails(new Activity.Details(null, null, null, null, null, false, null, null,
+            Activity.Mode.REGULAR, null, null, stored));
+        records.put("default-a", value);
+
+        var effective = service.get(actor, "a", "default-a").block().regularPreset();
+        assertThat(effective.fields()).extracting(ContestPreset.Field::adifKey)
+            .containsExactly("QSO_DATE", "TIME_ON", "CALL", "FREQ", "MODE", "SRX_STRING");
+        assertThat(effective.fields().getLast()).isEqualTo(optional);
+        assertThat(records.get("default-a").details().regularPreset()).isEqualTo(stored);
+
+        var custom = new ContestPreset(1, List.of(new ContestPreset.Field("接收交换", "SRX_STRING",
+            ContestPreset.Type.TEXT, false, "A", null, null, null, List.of(), 1L, "1/4")));
+        value.setDetails(new Activity.Details(null, null, null, null, null, false, null, null,
+            Activity.Mode.REGULAR, null, null, custom));
+        assertThat(service.get(actor, "a", "default-a").block().regularPreset()).isEqualTo(custom);
     }
 
     @Test
@@ -166,12 +194,14 @@ class ActivityServiceTest {
             null, null, null, Activity.Mode.REGULAR, null, null, empty);
         assertStatus(403, () -> service.edit(operator, "a", created.id(), clear).block());
         var cleared = service.edit(actor, "a", created.id(), clear).block();
-        assertThat(cleared.regularPreset().fields()).isEmpty();
+        assertThat(cleared.regularPreset().fields()).hasSize(5)
+            .allMatch(field -> field.type() == ContestPreset.Type.SYSTEM);
+        assertThat(records.get(cleared.id()).details().regularPreset()).isEqualTo(empty);
         var legacyEdit = new ActivityModels.Input(null, cleared.version(), "更正名称", null, null, null, null, null);
         var updated = service.edit(operator, "a", created.id(), legacyEdit).block();
-        assertThat(updated.regularPreset().fields()).isEmpty();
+        assertThat(updated.regularPreset()).isEqualTo(cleared.regularPreset());
         assertThat(service.state(actor, "a", created.id(), new ActivityModels.State(updated.version(), true))
-            .block().regularPreset().fields()).isEmpty();
+            .block().regularPreset()).isEqualTo(cleared.regularPreset());
     }
 
     @Test
@@ -187,6 +217,26 @@ class ActivityServiceTest {
         for (var invalid : List.of(invalidWidth, inexactRow, withDefault, nonSystem)) {
             assertStatus(400, () -> ContestPreset.validated(new ContestPreset(1, List.of(invalid))));
         }
+    }
+
+    @Test
+    void hiddenPresetFieldsRequireAValidDefaultAndUseAutomaticLayout() {
+        var hidden = new ContestPreset.Field("发射功率", "TX_PWR", ContestPreset.Type.NUMBER,
+            false, "15", null, "0", "100", List.of(), 2L, "1/2", true);
+        var saved = ContestPreset.validatedRegularPreset(new ContestPreset(1, List.of(hidden))).fields().getFirst();
+        assertThat(saved.hidden()).isTrue();
+        assertThat(saved.defaultValue()).isEqualTo("15");
+        assertThat(saved.row()).isNull();
+        assertThat(saved.width()).isNull();
+
+        for (var invalidDefault : new String[] {null, " ", "101"}) {
+            var invalid = new ContestPreset.Field("发射功率", "TX_PWR", ContestPreset.Type.NUMBER,
+                false, invalidDefault, null, "0", "100", List.of(), null, null, true);
+            assertStatus(400, () -> ContestPreset.validated(new ContestPreset(1, List.of(invalid))));
+        }
+        var core = new ContestPreset.Field("模式", "MODE", ContestPreset.Type.SYSTEM,
+            true, null, null, null, null, List.of(), null, null, true);
+        assertStatus(400, () -> ContestPreset.validated(new ContestPreset(1, List.of(core))));
     }
 
     @Test

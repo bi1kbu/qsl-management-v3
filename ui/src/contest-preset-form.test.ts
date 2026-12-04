@@ -106,6 +106,20 @@ describe('活动字段布局', () => {
     expect(() => parseContestPreset(json.replace('"1/4"', '"1/5"'))).toThrow()
   })
 
+  it('预设 JSON 载入隐藏字段时采用自动布局，并要求设置默认值', () => {
+    const hidden = { ...field('COMMENT', 4, '1/2'), hidden: true, defaultValue: '值守' }
+    const imported = parseContestPreset(JSON.stringify({ version: 1, fields: [hidden] }))
+    expect(replaceEditableContestFields({ version: 1, fields: [] }, imported).fields).toEqual([
+      { ...hidden, row: null, width: null },
+    ])
+    expect(() =>
+      parseContestPreset(JSON.stringify({ version: 1, fields: [{ ...hidden, defaultValue: '' }] })),
+    ).toThrow()
+    expect(() =>
+      parseContestPreset(JSON.stringify({ version: 1, fields: [{ ...hidden, adifKey: 'CALL' }] })),
+    ).toThrow()
+  })
+
   it('固定字段和附加字段共同行内排序并随 JSON 导入，固定定义不能覆盖', () => {
     const coreFields = missingSystemFields([])
     const optional = field('QTH', 10, '1/4')

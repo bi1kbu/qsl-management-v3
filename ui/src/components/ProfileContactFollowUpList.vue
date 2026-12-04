@@ -1,13 +1,9 @@
 <script setup lang="ts">
 import { Dialog, VAlert, VButton, VEmpty } from '@halo-dev/components'
 import { computed, onScopeDispose, reactive, ref, watch } from 'vue'
-import {
-  referenceApi,
-  type BasicProfileContact,
-  type ProfileContactFollowUp,
-  type ProfileContactFollowUps,
-} from '../reference-api'
-import { requestFailure, type RequestFailure } from '../request-failure'
+import type { ProfileContactFollowUp, ProfileContactFollowUps } from '../reference-api'
+import type { RequestFailure } from '../request-failure'
+import { useBasicProfileContactBatch } from '../use-basic-profile-contact-batch'
 import ListFilterBar from './ListFilterBar.vue'
 import PageSelectionHeader from './PageSelectionHeader.vue'
 import RequestState from './RequestState.vue'
@@ -48,43 +44,11 @@ const basicDisabled = computed(
     running.value ||
     Boolean(props.failure?.forbidden),
 )
-const results = ref<{ subject: string; message: string; saved?: boolean; profileId?: string }[]>([])
-const total = ref(0)
-const paused = ref(false)
-const saved = computed(() => results.value.filter((result) => result.saved).length)
+const { results, total, paused, saved, run } = useBasicProfileContactBatch(running)
 let active = true
-let cancelWait: (() => void) | undefined
 onScopeDispose(() => {
   active = false
-  cancelWait?.()
 })
-
-function waitForNextQuery(seconds: number) {
-  return new Promise<void>((resolve) => {
-    const timer = setTimeout(() => {
-      cancelWait = undefined
-      resolve()
-    }, seconds * 1000)
-    cancelWait = () => {
-      clearTimeout(timer)
-      cancelWait = undefined
-      resolve()
-    }
-  })
-}
-
-const statusLabels: Record<BasicProfileContact['status'], string> = {
-  CREATED: '已建档',
-  UPDATED: '已补充邮箱',
-  ALREADY_HAS_EMAIL: '已有邮箱，跳过',
-  DELETED: '档案已删除，需人工恢复',
-  AUDIT_PENDING: '档案审计待补记',
-  NOT_ELIGIBLE: '当前已无可读取的相关通联',
-  QRZ_NOT_FOUND: 'QRZ 未找到此呼号',
-  NO_EMAIL: 'QRZ 未取得邮箱',
-  REVIEW_REQUIRED: '未取得唯一的 QRZ 正式邮箱，请人工核对',
-  WEB_SESSION_EXPIRED: 'QRZ 网页会话已过期，请更新后重试',
-}
 
 watch(
   () => props.scope,
@@ -120,51 +84,17 @@ function confirmBasic() {
 
 async function runBasic(subjects: string[]) {
   if (!props.qrzReady || props.draftDirty || props.editorBusy || running.value) return
-  running.value = true
-  results.value = []
-  total.value = subjects.length
-  paused.value = false
-  const interval = props.webBatchIntervalSeconds
-  try {
-    for (const [index, subject] of subjects.entries()) {
-      if (active && index > 0 && interval > 0) await waitForNextQuery(interval)
-      if (!active) return
-      try {
-        const item = await referenceApi.saveBasicProfileContact(subject)
-        const saved = item.status === 'CREATED' || item.status === 'UPDATED'
-        results.value.push({
-          subject,
-          message: item.email
-            ? `${statusLabels[item.status]} · ${item.email}`
-            : statusLabels[item.status],
-          saved,
-          profileId: item.profileId ?? undefined,
-        })
-        if (item.status === 'WEB_SESSION_EXPIRED') {
-          emit('session-expired')
-          paused.value = true
-          break
-        }
-        if (item.status === 'QRZ_NOT_FOUND' || item.status === 'NO_EMAIL') {
-          qrzUnavailable.set(subject, statusLabels[item.status])
-        } else {
-          qrzUnavailable.delete(subject)
-        }
-        selected.value = selected.value.filter((value) => value !== subject)
-      } catch (error) {
-        const failure = requestFailure(error)
-        results.value.push({ subject, message: failure.message })
-        // Credential changes, network failures and unconfirmed writes need attention before moving on.
-        paused.value =
-          failure.forbidden || !failure.status || failure.status === 409 || failure.status >= 500
-        if (paused.value) break
-        selected.value = selected.value.filter((value) => value !== subject)
-      }
+  await run(subjects, props.webBatchIntervalSeconds, ({ subject, contact, message, paused }) => {
+    if (contact?.status === 'WEB_SESSION_EXPIRED') emit('session-expired')
+    if (paused) return
+    if (contact?.status === 'QRZ_NOT_FOUND' || contact?.status === 'NO_EMAIL') {
+      qrzUnavailable.set(subject, message)
+    } else if (contact) {
+      qrzUnavailable.delete(subject)
     }
-  } finally {
-    running.value = false
-    if (active) emit('completed')
-  }
+    selected.value = selected.value.filter((value) => value !== subject)
+  })
+  if (active) emit('completed')
 }
 </script>
 
@@ -217,10 +147,13 @@ async function runBasic(subjects: string[]) {
         <strong>{{ result.subject }}</strong>
         <span class="qsl-break-all">{{ result.message }}</span>
         <VButton
-          v-if="result.profileId"
+          v-if="result.contact?.profileId"
           size="xs"
           :disabled="running"
-          :route="{ name: 'QslSharedProfileDetail', params: { profileId: result.profileId } }"
+          :route="{
+            name: 'QslSharedProfileDetail',
+            params: { profileId: result.contact.profileId },
+          }"
           >档案详情</VButton
         >
       </li>

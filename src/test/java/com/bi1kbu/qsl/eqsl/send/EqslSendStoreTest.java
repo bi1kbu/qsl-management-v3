@@ -21,6 +21,7 @@ class EqslSendStoreTest extends EqslSendFixture {
         var recovered = store.finish(persisted, new EqslSmtpSender.Result(EqslSmtpSender.Outcome.FAILED,
             EqslSmtpSender.Reason.CONNECTION_FAILED, null, null, false)).block();
         assertThat(recovered.getState()).isEqualTo(EqslSendAttempt.State.ACCEPTED);
+        assertThat(recovered.getReason()).isEqualTo("已成功提交到SMTP邮件服务器");
         assertThat(recovered.getAcceptedAt()).isEqualTo(NOW); assertThat(recovered.getCloseFailed()).isTrue();
         assertThat(recovered.getPendingAudit()).isNull();
         assertThat(recovered.getSpec()).isEqualTo(sending.getSpec()); assertThat(events).hasSize(1);

@@ -59,17 +59,31 @@ class QsoFieldEndpointTest {
     }
 
     @Test
-    void readsTheOptionalStarterLayoutFromTheFieldEndpoint() {
+    void readsTheStarterCoreRowsAndWidthsFromTheFieldEndpoint() {
         http.get().uri("/activity-preset-default").exchange()
             .expectStatus().isOk()
             .expectBody()
             .jsonPath("version").isEqualTo(1)
-            .jsonPath("fields[?(@.required == true)]").isEmpty()
+            .jsonPath("fields[0].adifKey").isEqualTo("QSO_DATE")
+            .jsonPath("fields[0].row").isEqualTo(1)
+            .jsonPath("fields[0].width").isEqualTo("1/2")
+            .jsonPath("fields[1].adifKey").isEqualTo("TIME_ON")
+            .jsonPath("fields[1].row").isEqualTo(1)
+            .jsonPath("fields[1].width").isEqualTo("1/2")
+            .jsonPath("fields[2].adifKey").isEqualTo("CALL")
+            .jsonPath("fields[2].row").isEqualTo(2)
+            .jsonPath("fields[2].width").isEqualTo("1")
+            .jsonPath("fields[3].adifKey").isEqualTo("FREQ")
+            .jsonPath("fields[3].row").isEqualTo(3)
+            .jsonPath("fields[3].width").isEqualTo("1/2")
+            .jsonPath("fields[4].adifKey").isEqualTo("MODE")
+            .jsonPath("fields[4].row").isEqualTo(3)
+            .jsonPath("fields[4].width").isEqualTo("1/2")
             .jsonPath("fields[?(@.adifKey == 'MY_CITY')]").exists()
             .jsonPath("fields[?(@.adifKey == 'GRIDSQUARE')]").exists()
             .jsonPath("fields[?(@.adifKey == 'RST_RCVD')]").exists()
             .jsonPath("fields[?(@.adifKey == 'ANTENNA')]").exists()
-            .jsonPath("fields[?(@.adifKey == 'CALL' || @.adifKey == 'BAND')]").isEmpty();
+            .jsonPath("fields[?(@.adifKey == 'BAND')]").isEmpty();
     }
 
     @ParameterizedTest

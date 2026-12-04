@@ -15,6 +15,7 @@ import ClockTimePicker from './ClockTimePicker.vue'
 
 const form = defineModel<QsoInput>({ required: true })
 const contestValues = defineModel<Record<string, string>>('contestValues', { default: () => ({}) })
+const emit = defineEmits<{ 'mode-catalog': [modes: QsoFieldOptions['modes']] }>()
 const props = defineProps<{
   disabled: boolean
   edition?: 'standard' | 'full' | 'contest'
@@ -32,7 +33,6 @@ const fieldGroups: { title: string; key: string; fields: FieldKey[] }[] = [
       'ownerCallsign',
       'qsoDateOff',
       'timeOff',
-      'submode',
       'freqRx',
       'bandRx',
       'rstSent',
@@ -138,6 +138,7 @@ async function loadOptions() {
   optionsError.value = ''
   try {
     options.value = await getQsoFieldOptions()
+    emit('mode-catalog', options.value.modes)
     applyPendingFrequencies()
   } catch (error) {
     optionsError.value = requestFailure(error).message
@@ -164,10 +165,6 @@ function enumValues(key: FieldKey): string[] | undefined {
   if (key === 'propMode') return options.value.propModes
   if (key === 'cont') return options.value.continents
   if (key === 'arrlSect') return options.value.arrlSections
-  if (key === 'submode') {
-    const mode = form.value.mode.trim().toUpperCase()
-    return options.value.modes[mode]
-  }
   return undefined
 }
 

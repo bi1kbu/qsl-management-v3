@@ -25,6 +25,13 @@ public record ContestPreset(int version, List<Field> fields) {
     private static final int MAX_OPTIONS = 40;
     private static final long MAX_ROW = 9_007_199_254_740_991L;
     private static final Set<String> FIELD_WIDTHS = Set.of("1", "1/2", "1/3", "1/4");
+    private static final List<Field> STANDARD_CORE_LAYOUT = List.of(
+        systemField("通联日期（UTC）", "QSO_DATE", 1L, "1/2"),
+        systemField("开始时间（UTC）", "TIME_ON", 1L, "1/2"),
+        systemField("对方完整呼号", "CALL", 2L, "1"),
+        systemField("发射频率（MHz）", "FREQ", 3L, "1/2"),
+        systemField("通联模式", "MODE", 3L, "1/2")
+    );
     private static final ContestPreset STANDARD_FIELDS = new ContestPreset(1, List.of(
         optionalField("我方通联地点", "MY_CITY", Type.TEXT),
         optionalField("我方网格", "MY_GRIDSQUARE", Type.TEXT),
@@ -39,7 +46,7 @@ public record ContestPreset(int version, List<Field> fields) {
         optionalField("我方天线", "MY_ANTENNA", Type.TEXT),
         optionalField("对方天线", "ANTENNA", Type.TEXT),
         optionalField("通联备注", "COMMENT", Type.TEXT)
-    ));
+    )).withDefaultCoreLayout();
 
     public ContestPreset {
         if (fields != null) fields = java.util.Collections.unmodifiableList(new ArrayList<>(fields));
@@ -49,6 +56,19 @@ public record ContestPreset(int version, List<Field> fields) {
 
     public static ContestPreset standardFields() { return STANDARD_FIELDS; }
 
+    ContestPreset withDefaultCoreLayout() {
+        if (fields.stream().anyMatch(field -> field.type == Type.SYSTEM || field.row != null || field.width != null)) {
+            return this;
+        }
+        var layout = new ArrayList<>(STANDARD_CORE_LAYOUT);
+        layout.addAll(fields);
+        return new ContestPreset(version, layout);
+    }
+
+    private static Field systemField(String name, String key, long row, String width) {
+        return new Field(name, key, Type.SYSTEM, true, null, null, null, null, List.of(), row, width);
+    }
+
     private static Field optionalField(String name, String key, Type type) {
         return new Field(name, key, type, false, null, null, null, null, List.of());
     }
@@ -57,9 +77,16 @@ public record ContestPreset(int version, List<Field> fields) {
                         Integer maxLength, String min, String max, List<String> options,
                         @JsonInclude(JsonInclude.Include.NON_NULL) @Schema(nullable = true)
                         @JsonDeserialize(using = IntegerInput.class) Long row,
-                        @JsonInclude(JsonInclude.Include.NON_NULL) @Schema(nullable = true) String width) {
+                        @JsonInclude(JsonInclude.Include.NON_NULL) @Schema(nullable = true) String width,
+                        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean hidden) {
         public Field {
             if (options != null) options = java.util.Collections.unmodifiableList(new ArrayList<>(options));
+            hidden = Boolean.TRUE.equals(hidden) ? Boolean.TRUE : null;
+        }
+
+        public Field(String name, String adifKey, Type type, boolean required, String defaultValue,
+                     Integer maxLength, String min, String max, List<String> options, Long row, String width) {
+            this(name, adifKey, type, required, defaultValue, maxLength, min, max, options, row, width, null);
         }
 
         public Field(String name, String adifKey, Type type, boolean required, String defaultValue,
@@ -99,6 +126,10 @@ public record ContestPreset(int version, List<Field> fields) {
             String key = key(raw.adifKey);
             if (!keys.add(key)) throw InputText.invalid("预设字段变量名重复：" + key);
             if (raw.type == null) throw InputText.invalid("须指定字段类型：" + key);
+            boolean hidden = Boolean.TRUE.equals(raw.hidden);
+            if (hidden && CORE_KEYS.contains(key)) {
+                throw InputText.invalid("系统基础字段必须显示：" + name);
+            }
             validateLayout(raw, key);
             if (raw.type == Type.SYSTEM) {
                 if (!LAYOUT_CORE_KEYS.contains(key) || !raw.required || raw.defaultValue != null
@@ -122,8 +153,11 @@ public record ContestPreset(int version, List<Field> fields) {
             List<String> options = choices(raw.options, key, raw.type);
             var rule = new Field(name, key, raw.type, raw.required, null, length, min, max, options);
             String defaultValue = validateValue(rule, raw.defaultValue, false, false);
+            if (hidden && defaultValue == null) {
+                throw InputText.invalid("隐藏字段须设置有效默认值：" + name);
+            }
             fields.add(new Field(name, key, raw.type, raw.required, defaultValue, length, min, max,
-                options, raw.row, raw.width));
+                options, hidden ? null : raw.row, hidden ? null : raw.width, raw.hidden));
         }
         if (fields.stream().filter(field -> field.type != Type.SYSTEM).count() > MAX_FIELDS) {
             throw InputText.invalid("最多可配置 " + MAX_FIELDS + " 项字段");

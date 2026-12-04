@@ -28,6 +28,20 @@ export function isMappedEntryField(adifKey: string) {
   return formFieldByAdif.has(adifKey) || detailFieldByAdif.has(adifKey)
 }
 
+export function submittedEntryValues(
+  fields: readonly ContestPresetField[],
+  values: Record<string, string>,
+  completeRegularForm: boolean,
+) {
+  const submitted: Record<string, string> = {}
+  for (const { adifKey, hidden, defaultValue } of fields) {
+    if (completeRegularForm && isMappedEntryField(adifKey)) continue
+    const value = !completeRegularForm && hidden ? defaultValue : values[adifKey]
+    if (value != null) submitted[adifKey] = value
+  }
+  return submitted
+}
+
 export function entryFieldValue(form: QsoInput, extras: Record<string, string>, adifKey: string) {
   const field = formFieldByAdif.get(adifKey)
   if (field) return form[field]
@@ -88,12 +102,12 @@ export function contestOptions(field: ContestPresetField | undefined, current: s
 
 export function contestInputHint(field: ContestPresetField | undefined) {
   if (field?.type === 'INTEGER' || field?.type === 'NUMBER') {
-    const description = field.type === 'INTEGER' ? '整数' : '十进制数'
-    return [
-      description,
+    const hints = [
+      ...(field.type === 'INTEGER' ? ['整数'] : []),
       ...(field.min == null ? [] : [`最小 ${field.min}`]),
       ...(field.max == null ? [] : [`最大 ${field.max}`]),
-    ].join(' · ')
+    ]
+    return hints.length ? hints.join(' · ') : undefined
   }
   return field?.maxLength == null ? undefined : `最多 ${field.maxLength} 字`
 }

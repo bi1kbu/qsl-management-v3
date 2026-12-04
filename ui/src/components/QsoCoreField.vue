@@ -6,6 +6,7 @@ import { contestCoreInput, entryTimeMinutes } from '../activity-form-defaults'
 import { contestInputHint, contestOptions } from '../contest-entry-fields'
 import type { SystemPresetKey } from '../contest-preset-form'
 import ClockTimePicker from './ClockTimePicker.vue'
+import QsoModeInput from './QsoModeInput.vue'
 
 const form = defineModel<QsoInput>({ required: true })
 const props = defineProps<{
@@ -15,6 +16,8 @@ const props = defineProps<{
   disabled: boolean
   newEntry?: boolean
   readonlyCall?: boolean
+  modeCatalog?: Record<string, string[]>
+  showSubmode?: boolean
 }>()
 const contestDateOptions = computed(() =>
   contestOptions(props.rule, form.value.qsoDate.replace(/-/g, '')),
@@ -119,18 +122,24 @@ function chooseUtc(key: 'QSO_DATE' | 'TIME_ON', value: unknown) {
     />
   </template>
   <template v-else-if="fieldKey === 'MODE'">
-    <FormKit
-      outer-class="!qsl-py-0"
-      v-model="form.mode"
-      type="text"
-      :label="`模式${allowIncomplete ? '' : ' *'}`"
-      :required="!allowIncomplete"
-      maxlength="32"
-      :delay="0"
-      placeholder="例如 SSB、CW、FT8"
-      :help="allowIncomplete ? '已有历史模式可保留；新填或更改请使用正式 MODE 值。' : undefined"
-      v-bind="contestFieldProps(form.mode, !allowIncomplete)"
-    />
+    <div class="qsl-space-y-2">
+      <QsoModeInput
+        v-model="form.mode"
+        :mode-catalog="modeCatalog"
+        :rule="rule"
+        :required="!allowIncomplete"
+        :allow-incomplete="allowIncomplete"
+        :disabled="disabled"
+      />
+      <QsoModeInput
+        v-if="showSubmode"
+        :model-value="form.details?.submode ?? ''"
+        :mode-catalog="modeCatalog"
+        :parent-mode="form.mode"
+        :disabled="disabled"
+        @update:model-value="form.details = { ...form.details, submode: $event }"
+      />
+    </div>
   </template>
   <template v-else-if="fieldKey === 'FREQ'">
     <FormKit

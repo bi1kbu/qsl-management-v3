@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { ModuleKind, ScriptTarget, transpileModule } from 'typescript'
-import { expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import * as vue from 'vue'
 import { compileScript, parse } from 'vue/compiler-sfc'
-import { requestFailure } from './request-failure'
-import type { ProfileContactFollowUps } from './reference-api'
+import { referenceApi, type ProfileContactFollowUps } from './reference-api'
+import { useBasicProfileContactBatch } from './use-basic-profile-contact-batch'
+
+afterEach(() => vi.restoreAllMocks())
 
 function setupList() {
   const filename = 'ProfileContactFollowUpList.vue'
@@ -14,14 +16,13 @@ function setupList() {
     compilerOptions: { module: ModuleKind.CommonJS, target: ScriptTarget.ES2022 },
   }).outputText
   const running = vue.ref(false)
-  const saveBasicProfileContact = vi.fn()
+  const saveBasicProfileContact = vi.spyOn(referenceApi, 'saveBasicProfileContact')
   const emit = vi.fn()
   const confirm = vi.fn<(options: { onConfirm: () => unknown }) => void>()
   const dependencies: Record<string, unknown> = {
     vue: { ...vue, useModel: () => running },
     '@halo-dev/components': { Dialog: { warning: confirm } },
-    '../reference-api': { referenceApi: { saveBasicProfileContact } },
-    '../request-failure': { requestFailure },
+    '../use-basic-profile-contact-batch': { useBasicProfileContactBatch },
   }
   const exports = {} as {
     default: {

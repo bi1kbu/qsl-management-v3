@@ -79,7 +79,7 @@ M1-02使用`python tools/m1_02_smoke.py test`、`probe`及相应重启验证命�
 
 平台故障探针单独执行 `.\gradlew.bat haloTestJar --console=plain` 构建，普通包不包含其入口；安装、探针执行及换回普通包的完整步骤见 [M0-03报告](docs/delivery/m0-cards-verification.md)和[M0-04报告](docs/delivery/m0-audit-verification.md)。重启后四个测试账号重新登录可能触发 Halo 原生每分钟3次限制，脚本仅在明确限流时等待一分钟重试一次，不修改宿主认证配置。
 
-修改UI后更新验证包时，递增 `gradle.properties` 和 `plugin.yaml` 中的版本，重新构建，再用 `install --jar <新JAR路径>` 安装并刷新页面。Halo按插件ID和版本缓存合并脚本，本次观察到同版本替换甚至重启后仍可能引用旧chunk；不能把旧chunk留在产物中作为兼容方案。
+打包普通插件 JAR 时，按[打包约定](AGENTS.md#6-验证与交付)递增版本号。验证环境可用 `install --jar <新JAR路径>` 安装，待插件启动后强制刷新网页。Halo按插件ID和版本缓存合并脚本，本次观察到同版本替换甚至重启后仍可能引用旧chunk；不能把旧chunk留在产物中作为兼容方案。
 
 浏览器打开 `http://localhost:8091/console`，使用 `.dev/m0-state.json` 中对应账号登录。团队总览创建／选择实例，创建中断后可从未完成实例继续；QSL管理中录入、查询和编辑通联，“呼号管理→基本资料”维护当前我方资料。普通使用时通过 Halo 原生角色管理添加“QSL 管理 → 呼号管理员”权限模板；不需要授予通用 Extension 权限。M2-01继续使用原生角色管理；共享授权采用准确用户名查验，节点权限与审计资格分开。共享用户的任何Halo角色调整均要求所有者或超管显式重新授权，普通资料修改不影响授权；隐藏卡和收件确认链接需P03操作及以上，详见[本轮契约](docs/design/m2-01-roles-and-grants.md)。
 

@@ -159,6 +159,36 @@ class QsoServiceTest {
     }
 
     @Test
+    void contestSubmodeWorksWithOrWithoutAPresetFieldAndMustMatchItsMode() {
+        var activity = activity("contest-a", "instance-a", "竞赛");
+        activity.getMetadata().setVersion(1L);
+        activity.setDetails(new Activity.Details(null, null, null, null, Activity.Template.empty(), false,
+            Activity.Candidates.empty(), null, Activity.Mode.CONTEST, null, new ContestPreset(1, List.of())));
+        var body = new LinkedHashMap<String, Object>(Map.of(
+            "requestId", UUID.randomUUID().toString(), "activityId", "contest-a", "activityVersion", 1,
+            "qsoDate", "2026-11-27", "timeOn", "09:30", "call", "BG4ABC", "mode", "SSB",
+            "freq", "14.250", "contestValues", Map.of(), "details", Map.of("submode", "usb")));
+        var created = service.create(alice, "instance-a", createRequest(body)).block();
+        assertThat(created.details().submode()).isEqualTo("USB");
+        assertThat(AdifExport.sourceFields(records.get(created.qsoId()).getSpec().fields()))
+            .containsEntry("MODE", "SSB").containsEntry("SUBMODE", "USB");
+
+        body.put("requestId", UUID.randomUUID().toString());
+        body.put("details", Map.of("submode", "FT4"));
+        assertStatus(400, () -> service.create(alice, "instance-a", createRequest(body)).block());
+
+        var preset = ContestPreset.validated(new ContestPreset(1, List.of(contestText("SUBMODE", true))));
+        activity.setDetails(new Activity.Details(null, null, null, null, Activity.Template.empty(), false,
+            Activity.Candidates.empty(), null, Activity.Mode.CONTEST, null, preset));
+        body.remove("details");
+        body.put("contestValues", Map.of("SUBMODE", "FT4"));
+        assertStatus(400, () -> service.create(alice, "instance-a", createRequest(body)).block());
+        body.put("contestValues", Map.of("SUBMODE", "LSB"));
+        assertThat(service.create(alice, "instance-a", createRequest(body)).block().details().submode())
+            .isEqualTo("LSB");
+    }
+
+    @Test
     void callsignSuggestionsPrioritizeMatchesAndDeduplicateWithinInstance() {
         Qso exact = records.get(service.create(alice, "instance-a", request(UUID.randomUUID().toString(), "BG4ABC")).block().qsoId());
         Qso prefix = records.get(service.create(alice, "instance-a", request(UUID.randomUUID().toString(), "BG4ABC/P")).block().qsoId());

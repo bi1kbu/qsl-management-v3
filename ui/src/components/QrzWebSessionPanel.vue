@@ -7,7 +7,7 @@ import { useScopedRequest } from '../use-scoped-request'
 import RequestState from './RequestState.vue'
 
 const emit = defineEmits<{ change: [value: QrzWebSession | undefined] }>()
-const props = defineProps<{ expired: boolean; batchRunning: boolean }>()
+const props = defineProps<{ expired: boolean; batchRunning: boolean; startExpanded?: boolean }>()
 const session = useScopedRequest<QrzWebSession>()
 const channel = ref<'LOGIN' | 'COOKIE'>('LOGIN')
 const username = ref('')
@@ -22,7 +22,7 @@ const validInterval = computed(
 )
 const busy = ref(false)
 const error = ref('')
-const expanded = ref(false)
+const expanded = ref(Boolean(props.startExpanded))
 const disabled = computed(
   () =>
     props.batchRunning || busy.value || session.loading.value || session.data.value?.auditPending,
@@ -37,7 +37,8 @@ watch(session.data, (value) => {
 })
 watch([session.data, session.failure, () => props.expired], ([value, failure, expired]) => {
   if (failure || expired || error.value) expanded.value = true
-  else if (value) expanded.value = !value.webConfigured || value.auditPending
+  else if (value)
+    expanded.value = Boolean(props.startExpanded) || !value.webConfigured || value.auditPending
 })
 watch(channel, reset)
 onMounted(read)

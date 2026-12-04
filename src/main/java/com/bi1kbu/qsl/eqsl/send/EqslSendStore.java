@@ -60,7 +60,7 @@ public class EqslSendStore {
         attempt.setCompletedAt(Instant.now()); attempt.setAcceptedAt(result.acceptedAt());
         attempt.setSmtpCode(result.smtpCode()); attempt.setCloseFailed(result.closeFailed());
         attempt.setReason(switch (result.reason()) {
-            case SERVER_ACCEPTED -> "SMTP 服务器已明确接受；不表示收件人已收到";
+            case SERVER_ACCEPTED -> "已成功提交到SMTP邮件服务器";
             case PREPARATION_FAILED -> "邮件准备失败，尚未发送";
             case CONNECTION_FAILED -> "SMTP 连接或认证失败，尚未提交邮件";
             case SMTP_REJECTED -> "SMTP 服务器明确拒绝本封邮件";

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { VAlert, VButton, VModal } from '@halo-dev/components'
+import { Toast, VAlert, VButton, VModal } from '@halo-dev/components'
 import { computed, ref, watch } from 'vue'
 import type { ContestPreset, ContestPresetField } from '../activity-api'
 import { contestPresetApi } from '../activity-api'
@@ -62,6 +62,21 @@ function setDefault(field: ContestPresetField, value: unknown) {
   if (!props.disabled) field.defaultValue = typeof value === 'string' && value ? value : null
 }
 
+function toggleVisibility(field: ContestPresetField) {
+  if (props.disabled || isContestCoreField(field.adifKey)) return
+  if (field.hidden) {
+    delete field.hidden
+  } else {
+    if (!field.defaultValue?.trim()) {
+      Toast.warning(`请先为「${field.name}」填写有效默认值。`)
+      return
+    }
+    field.hidden = true
+    field.row = null
+    field.width = null
+  }
+}
+
 const widthOptions = [
   { value: '', label: '自动' },
   ...presetFieldWidths.map((width) => ({ value: width, label: width })),
@@ -75,7 +90,7 @@ function saveSystemRows() {
 
 function changeRow(field: ContestPresetField, event: Event) {
   const input = event.currentTarget
-  if (props.disabled || !(input instanceof HTMLInputElement)) return
+  if (props.disabled || field.hidden || !(input instanceof HTMLInputElement)) return
   const row = input.value === '' ? null : input.valueAsNumber
   if (input.validity.badInput || (row !== null && !Number.isSafeInteger(row))) {
     error.value = '行权重须填写整数。'
@@ -96,14 +111,14 @@ function changeRow(field: ContestPresetField, event: Event) {
 
 function changeWidth(field: ContestPresetField, value: unknown) {
   const width = isPresetFieldWidth(value) ? value : null
-  if (props.disabled || width === (field.width ?? null)) return
+  if (props.disabled || field.hidden || width === (field.width ?? null)) return
   if (isSystemPresetKey(field.adifKey)) saveSystemRows()
   const stored = preset.value.fields.find(({ adifKey }) => adifKey === field.adifKey)
   if (stored) stored.width = width
 }
 
 function startDrag(field: ContestPresetField, event: DragEvent) {
-  if (props.disabled) return
+  if (props.disabled || field.hidden) return
   dragging.value = field
   if (event.dataTransfer) {
     event.dataTransfer.setData('text/plain', field.adifKey)
@@ -114,6 +129,8 @@ function startDrag(field: ContestPresetField, event: DragEvent) {
 function canMove(source: ContestPresetField, target: ContestPresetField) {
   return (
     !props.disabled &&
+    !source.hidden &&
+    !target.hidden &&
     source.adifKey !== target.adifKey &&
     (source.row ?? null) === (target.row ?? null)
   )
@@ -149,8 +166,9 @@ function dropOn(field: ContestPresetField, event: DragEvent) {
 }
 
 function moveBy(field: ContestPresetField, offset: number) {
-  const index = layoutFields.value.findIndex(({ field: item }) => item.adifKey === field.adifKey)
-  const target = layoutFields.value[index + offset]?.field
+  const visible = layoutFields.value.filter(({ field }) => !field.hidden)
+  const index = visible.findIndex(({ field: item }) => item.adifKey === field.adifKey)
+  const target = visible[index + offset]?.field
   if (index >= 0 && target) move(field, target)
 }
 
@@ -371,7 +389,7 @@ function exportJson() {
           >
             <th scope="row">
               <span
-                v-if="!disabled"
+                v-if="!disabled && !field.hidden"
                 draggable="true"
                 tabindex="0"
                 class="qsl-inline-flex qsl-cursor-grab qsl-select-none qsl-items-baseline qsl-gap-1"
@@ -416,7 +434,14 @@ function exportJson() {
             </td>
             <td>
               <span v-if="fixed">系统固定</span>
-              <div v-else-if="!disabled" class="qsl-flex qsl-gap-2">
+              <div v-else-if="!disabled" class="qsl-flex qsl-flex-wrap qsl-gap-2">
+                <VButton
+                  size="sm"
+                  :aria-label="`${field.hidden ? '显示' : '隐藏'} ${field.name}`"
+                  @click="toggleVisibility(field)"
+                >
+                  {{ field.hidden ? '显示' : '隐藏' }}
+                </VButton>
                 <VButton size="sm" :aria-label="`编辑 ${field.name}`" @click="openField(field)">
                   编辑
                 </VButton>
@@ -429,11 +454,11 @@ function exportJson() {
                   移除
                 </VButton>
               </div>
-              <span v-else>—</span>
+              <span v-else>{{ field.hidden ? '已隐藏' : '—' }}</span>
             </td>
             <td>
               <input
-                v-if="!disabled"
+                v-if="!disabled && !field.hidden"
                 type="number"
                 step="1"
                 :value="field.row ?? ''"
@@ -442,11 +467,11 @@ function exportJson() {
                 class="qsl-h-8 qsl-w-20 qsl-rounded qsl-border qsl-border-gray-300 qsl-px-2"
                 @change="changeRow(field, $event)"
               />
-              <span v-else>{{ field.row ?? '自动' }}</span>
+              <span v-else>{{ field.hidden ? '自动' : (field.row ?? '自动') }}</span>
             </td>
             <td class="qsl-min-w-[5.5rem]">
               <FormKit
-                v-if="!disabled"
+                v-if="!disabled && !field.hidden"
                 :model-value="field.width ?? ''"
                 type="select"
                 :label="`${fixed?.name ?? field.name}比例`"
@@ -456,7 +481,7 @@ function exportJson() {
                 :delay="0"
                 @update:model-value="changeWidth(field, $event)"
               />
-              <span v-else>{{ field.width ?? '自动' }}</span>
+              <span v-else>{{ field.hidden ? '自动' : (field.width ?? '自动') }}</span>
             </td>
           </tr>
         </tbody>

@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import type { Activity } from './activity-api'
+import type { Activity, ContestPresetField } from './activity-api'
 import {
   activityDefaultChanges,
   contestDefaultChanges,
   regularPresetDefaultChanges,
 } from './activity-form-defaults'
-import { entryFieldValue, isMappedEntryField, writeEntryField } from './contest-entry-fields'
+import {
+  contestInputHint,
+  entryFieldValue,
+  isMappedEntryField,
+  writeEntryField,
+} from './contest-entry-fields'
 import { emptyQso } from './qso-form'
 
 const activity: Pick<Activity, 'callsignSuffix' | 'defaults'> = {
@@ -151,6 +156,18 @@ describe('活动默认资料套用', () => {
       },
     ])
   })
+})
+
+it('十进制字段只展示预设的取值范围', () => {
+  const field: ContestPresetField = {
+    name: '发射功率',
+    adifKey: 'TX_PWR',
+    type: 'NUMBER',
+    required: false,
+  }
+  expect(contestInputHint(field)).toBeUndefined()
+  expect(contestInputHint({ ...field, min: '0', max: '100' })).toBe('最小 0 · 最大 100')
+  expect(contestInputHint({ ...field, type: 'INTEGER' })).toBe('整数')
 })
 
 describe('活动预设和完整录入共用草稿', () => {

@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { VButton } from '@halo-dev/components'
-import { computed, inject, nextTick, onScopeDispose, ref, useId, watch } from 'vue'
+import { computed, inject, nextTick, ref, useId, watch } from 'vue'
 import { api, requestFailure, type ReferenceField, type ReferenceSuggestions } from '../api'
 import {
   entryEquipmentSuggestions,
@@ -29,57 +28,47 @@ const category = computed(() => {
 })
 const searchesEquipment = computed(() => Boolean(category.value))
 const equipment = inject(entryEquipmentSuggestions)
-const modelInputId = useId()
-const candidatesId = `${modelInputId}-candidates`
+const inputId = useId()
+const candidatesId = `${inputId}-candidates`
 const hasFocus = ref(false)
 const initialValue = ref('')
 const dismissed = ref<string>()
 const activeId = ref<string>()
-const equipmentOpen = computed(
-  () =>
-    searchesEquipment.value &&
-    props.enabled &&
-    !props.disabled &&
-    hasFocus.value &&
-    dismissed.value !== value.value,
+const suggestionsOpen = computed(
+  () => props.enabled && !props.disabled && hasFocus.value && dismissed.value !== value.value,
 )
-const autoSearch = computed(() => equipmentOpen.value && Boolean(value.value.trim()))
+const autoSearch = computed(
+  () =>
+    suggestionsOpen.value && Boolean((searchesEquipment.value ? value.value : props.call).trim()),
+)
+const catalog = computed(() => (searchesEquipment.value ? equipment?.catalog.value : undefined))
+const catalogLoading = computed(
+  () => searchesEquipment.value && Boolean(equipment) && catalog.value === undefined,
+)
 const history = ref<ReferenceSuggestions['items']>([])
 const historyLoading = ref(false)
 const historyError = ref('')
-const equipmentMatches = computed(() => {
-  if (!equipmentOpen.value) return []
-  const catalog = equipment?.catalog.value
+const suggestions = computed(() => {
+  if (!suggestionsOpen.value) return []
+  if (!searchesEquipment.value) return autoSearch.value ? (items.value ?? []) : []
   const matches = !autoSearch.value
     ? []
-    : catalog && category.value
-      ? equipmentCandidates(catalog, category.value, value.value, history.value)
+    : catalog.value && category.value
+      ? equipmentCandidates(catalog.value, category.value, value.value, history.value)
       : (items.value ?? [])
   const activityQuery = value.value === initialValue.value ? '' : value.value
   return equipmentChoices(props.activityOptions ?? [], activityQuery, matches)
 })
-const expanded = computed(() => equipmentMatches.value.length > 0)
-const activeIndex = computed(() =>
-  equipmentMatches.value.findIndex(({ id }) => id === activeId.value),
-)
+const expanded = computed(() => suggestions.value.length > 0)
+const activeIndex = computed(() => suggestions.value.findIndex(({ id }) => id === activeId.value))
 function optionId(index: number) {
   return `${candidatesId}-${index}`
 }
 const loading = ref(false)
 const error = ref('')
-let revision = 0
-function clear() {
-  revision++
-  items.value = undefined
+watch([value, () => props.call, () => props.subject, () => props.field], () => {
   activeId.value = undefined
-  loading.value = false
-  error.value = ''
-}
-watch(
-  [value, () => props.call, () => props.subject, () => props.enabled, () => props.disabled],
-  clear,
-)
-onScopeDispose(clear)
+})
 
 function focusSuggestions() {
   if (!hasFocus.value) {
@@ -107,28 +96,26 @@ function dismissSuggestions(text = value.value) {
 
 function chooseSuggestion(choice: string) {
   value.value = choice
-  if (searchesEquipment.value) {
-    initialValue.value = choice
-    dismissSuggestions(choice)
-  }
+  initialValue.value = choice
+  dismissSuggestions(choice)
 }
 
 function onInputKey(event: KeyboardEvent) {
-  if (!searchesEquipment.value || !props.enabled || props.disabled || event.isComposing) return
+  if (!props.enabled || props.disabled || event.isComposing) return
   if (event.key === 'Escape' && (expanded.value || autoSearch.value)) {
     event.preventDefault()
     event.stopPropagation()
     dismissSuggestions()
   }
-  if (event.key === 'Enter') {
+  if (event.key === 'Enter' && (searchesEquipment.value || expanded.value)) {
     event.preventDefault()
-    const selected = equipmentMatches.value[activeIndex.value]
+    const selected = suggestions.value[activeIndex.value]
     if (selected) chooseSuggestion(selected.value)
     else dismissSuggestions()
   }
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
   dismissed.value = undefined
-  const choices = equipmentMatches.value
+  const choices = suggestions.value
   if (!choices.length) return
   event.preventDefault()
   const last = choices.length - 1
@@ -145,32 +132,11 @@ function onInputKey(event: KeyboardEvent) {
   void nextTick(() => document.getElementById(optionId(next))?.scrollIntoView({ block: 'nearest' }))
 }
 
-async function suggest() {
-  if (!props.enabled || props.disabled || loading.value) return
-  clear()
-  const current = revision
-  loading.value = true
-  try {
-    const result = await api.referenceSuggestions({
-      call: props.call,
-      subject: props.subject,
-      field: props.field,
-      query: value.value,
-      ...(props.modelsOnly ? { scope: 'models' as const } : {}),
-    })
-    if (current === revision) items.value = result.items
-  } catch (cause) {
-    if (current === revision) error.value = requestFailure(cause).message
-  } finally {
-    if (current === revision) loading.value = false
-  }
-}
-
 watch(
   () => {
     const field = category.value
     const call = props.call.trim()
-    return equipment?.catalog.value &&
+    return catalog.value &&
       props.enabled &&
       !props.modelsOnly &&
       hasFocus.value &&
@@ -203,14 +169,36 @@ watch(
 )
 
 watch(
-  () =>
-    autoSearch.value && (!equipment || equipment.catalog.value === null)
-      ? [value.value, props.call, props.subject]
-      : undefined,
+  () => {
+    if (!autoSearch.value || catalog.value || catalogLoading.value) return
+    return {
+      call: props.call,
+      subject: props.subject,
+      field: props.field,
+      query: value.value,
+      ...(props.modelsOnly ? { scope: 'models' as const } : {}),
+    }
+  },
   (query, _, onCleanup) => {
+    items.value = undefined
+    loading.value = Boolean(query)
+    error.value = ''
     if (!query) return
-    const timer = setTimeout(suggest, 300)
-    onCleanup(() => clearTimeout(timer))
+    let current = true
+    const timer = setTimeout(async () => {
+      try {
+        const result = await api.referenceSuggestions(query)
+        if (current) items.value = result.items
+      } catch (cause) {
+        if (current) error.value = requestFailure(cause).message
+      } finally {
+        if (current) loading.value = false
+      }
+    }, 300)
+    onCleanup(() => {
+      current = false
+      clearTimeout(timer)
+    })
   },
 )
 </script>
@@ -219,16 +207,16 @@ watch(
   <div @focusin="focusSuggestions" @focusout="blurSuggestions">
     <div class="qsl-relative">
       <FormKit
-        :id="modelInputId"
+        :id="inputId"
         v-model="value"
         outer-class="!qsl-py-0"
         type="text"
         :label="label"
         :placeholder="enabled && searchesEquipment ? '输入品牌、型号或别名' : undefined"
-        :autocomplete="enabled && searchesEquipment ? 'off' : undefined"
-        :role="enabled && searchesEquipment ? 'combobox' : undefined"
-        :aria-autocomplete="enabled && searchesEquipment ? 'list' : undefined"
-        :aria-expanded="enabled && searchesEquipment ? expanded : undefined"
+        :autocomplete="enabled ? 'off' : undefined"
+        :role="enabled ? 'combobox' : undefined"
+        :aria-autocomplete="enabled ? 'list' : undefined"
+        :aria-expanded="enabled ? expanded : undefined"
         :aria-controls="expanded ? candidatesId : undefined"
         :aria-activedescendant="activeIndex >= 0 ? optionId(activeIndex) : undefined"
         :maxlength="maxlength || 500"
@@ -246,7 +234,7 @@ watch(
         class="qsl-absolute qsl-inset-x-0 qsl-top-full qsl-z-20 qsl-max-h-60 qsl-overflow-y-auto qsl-rounded-md qsl-border qsl-border-gray-200 qsl-bg-white qsl-py-1 qsl-shadow-md"
       >
         <li
-          v-for="(item, index) in equipmentMatches"
+          v-for="(item, index) in suggestions"
           :id="optionId(index)"
           :key="item.id"
           role="option"
@@ -264,20 +252,7 @@ watch(
       </ul>
     </div>
     <template v-if="enabled">
-      <VButton
-        v-if="!searchesEquipment"
-        size="sm"
-        :disabled="disabled || loading"
-        :loading="loading"
-        @click="suggest"
-      >
-        {{ modelsOnly ? '查找型号' : '查找曾用资料 / 型号' }}
-      </VButton>
-      <p
-        v-if="error && (!searchesEquipment || autoSearch)"
-        role="alert"
-        class="qsl-mt-2 qsl-text-xs qsl-text-red-600"
-      >
+      <p v-if="autoSearch && error" role="alert" class="qsl-mt-2 qsl-text-xs qsl-text-red-600">
         {{ error }}
       </p>
       <p
@@ -288,21 +263,14 @@ watch(
         曾用型号读取失败。{{ historyError }}
       </p>
       <p
-        v-if="
-          autoSearch &&
-          !expanded &&
-          ((equipment && equipment.catalog.value === undefined) || loading || historyLoading)
-        "
+        v-if="autoSearch && !expanded && (catalogLoading || loading || historyLoading)"
         role="status"
         class="qsl-mt-2 qsl-text-xs qsl-text-gray-500"
       >
-        正在查找型号…
+        {{ searchesEquipment ? '正在查找型号…' : '正在查找曾用资料…' }}
       </p>
       <p
-        v-else-if="
-          (!searchesEquipment && items?.length === 0) ||
-          (autoSearch && !expanded && (equipment?.catalog.value || items) && !historyError)
-        "
+        v-else-if="autoSearch && !expanded && (catalog || items) && !historyError"
         role="status"
         class="qsl-mt-2 qsl-text-xs qsl-text-gray-500"
       >
@@ -310,17 +278,6 @@ watch(
           searchesEquipment ? '没有匹配型号，可保留手填内容。' : '没有匹配资料，可保留已知输入。'
         }}
       </p>
-      <ul
-        v-else-if="!searchesEquipment && items?.length"
-        class="qsl-mt-2 qsl-max-h-60 qsl-space-y-2 qsl-overflow-y-auto"
-        :aria-label="`${label}候选`"
-      >
-        <li v-for="item in items" :key="item.id">
-          <VButton size="sm" :disabled="disabled" @click="chooseSuggestion(item.value)">
-            {{ item.label || item.value }} · {{ item.source === 'USED' ? '曾用' : '型号库' }}
-          </VButton>
-        </li>
-      </ul>
     </template>
   </div>
 </template>

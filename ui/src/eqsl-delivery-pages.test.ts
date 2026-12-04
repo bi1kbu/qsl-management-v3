@@ -12,6 +12,9 @@ import { commandMustKeepOriginal } from './received-card-api'
 import { useScopedRequest } from './use-scoped-request'
 import { useEqslPreview } from './use-eqsl-preview'
 import { cardListQuery } from './card-navigation'
+import { eqslQrzApi } from './eqsl-qrz-api'
+import { referenceApi } from './reference-api'
+import { useBasicProfileContactBatch } from './use-basic-profile-contact-batch'
 
 const scopes: vue.EffectScope[] = []
 beforeEach(() => vi.useFakeTimers())
@@ -19,6 +22,7 @@ afterEach(() => {
   scopes.splice(0).forEach((scope) => scope.stop())
   vi.useRealTimers()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 const settle = async () => {
   await vue.nextTick()
@@ -54,6 +58,8 @@ function setup<T>(file: string, api: object, modules: Record<string, unknown> = 
     },
     '@halo-dev/components': { Dialog: {} },
     '../api': { requestFailure, writeFailure },
+    '../eqsl-qrz-api': { eqslQrzApi },
+    '../use-basic-profile-contact-batch': { useBasicProfileContactBatch },
     '../eqsl-delivery-api': {
       eqslDeliveryApi: { sendCandidates: vi.fn().mockResolvedValue({ items: [] }), ...api },
     },
@@ -127,6 +133,7 @@ interface SendPage {
   changeAddress(cardId: string, value: string): void
   confirmRecipients(confirmed: boolean): void
   openRecipientProfile(item: SendPage['selected']['value'][number]): void
+  getEmails(): Promise<void>
   prepare(): Promise<void>
 }
 
@@ -144,6 +151,90 @@ function sendCandidate(
     },
   }
 }
+
+const webSession = {
+  method: 'WEB',
+  version: 1,
+  businessRevision: 'qrz-revision',
+  webConfigured: true,
+  xmlAvailable: false,
+  batchIntervalSeconds: 5,
+  updatedAt: null,
+  auditPending: false,
+} as const
+
+it('获取邮箱按空白卡片的主体去重，回填后仍需确认，并在会话过期时暂停', async () => {
+  vi.spyOn(eqslQrzApi, 'webSession').mockResolvedValue(webSession)
+  const save = vi.spyOn(referenceApi, 'saveBasicProfileContact')
+  save
+    .mockResolvedValueOnce({ status: 'UPDATED', profileId: 'profile-a', email: 'ham@example.test' })
+    .mockResolvedValueOnce({ status: 'WEB_SESSION_EXPIRED', profileId: null, email: null })
+  const warning = vi.fn<(options: { onConfirm: () => void; confirmText: string }) => void>()
+  const fixtures = [
+    sendCandidate('a1', { recipientSubject: 'BI1ABC' }),
+    sendCandidate('a2', { recipientSubject: 'BI1ABC' }),
+    sendCandidate('a3', {
+      recipientSubject: 'BI1ABC',
+      suggestedRecipientAddress: 'keep@example.test',
+    }),
+    sendCandidate('b', { recipientSubject: 'BI1DEF' }),
+    sendCandidate('c', { recipientSubject: 'BI1GHI' }),
+  ]
+  const { page } = setup<SendPage>(
+    'views/EqslSend',
+    { sendCandidates: vi.fn().mockResolvedValue({ items: fixtures }) },
+    { '@halo-dev/components': { Dialog: { warning } } },
+  )
+  await settle()
+  page.selectPage(true)
+  expect(page.selected.value).toHaveLength(5)
+  page.confirmRecipients(true)
+  await page.getEmails()
+  expect(eqslQrzApi.webSession).toHaveBeenCalledOnce()
+  expect(warning.mock.lastCall?.[0].confirmText).toBe('获取电子邮箱')
+  warning.mock.lastCall?.[0].onConfirm()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(save.mock.calls).toEqual([['BI1ABC']])
+  expect(page.selected.value.map(({ address, confirmed }) => [address, confirmed])).toEqual([
+    ['ham@example.test', false],
+    ['ham@example.test', false],
+    ['keep@example.test', true],
+    ['', false],
+    ['', false],
+  ])
+  await vi.advanceTimersByTimeAsync(5000)
+  expect(save.mock.calls).toEqual([['BI1ABC'], ['BI1DEF']])
+  expect(warning.mock.lastCall?.[0].confirmText).toBe('前往呼号档案')
+  expect(page.selected.value).toHaveLength(5)
+})
+
+it('缺少 QRZ 参数时直接引导到呼号档案的设置入口', async () => {
+  vi.spyOn(eqslQrzApi, 'webSession').mockResolvedValue({ ...webSession, webConfigured: false })
+  const save = vi.spyOn(referenceApi, 'saveBasicProfileContact')
+  const warning = vi.fn<(options: { onConfirm: () => void; confirmText: string }) => void>()
+  const { page, router } = setup<SendPage>(
+    'views/EqslSend',
+    {
+      sendCandidates: vi
+        .fn()
+        .mockResolvedValue({ items: [sendCandidate('a', { recipientSubject: 'BI1ABC' })] }),
+    },
+    { '@halo-dev/components': { Dialog: { warning } } },
+  )
+  router.resolve.mockReturnValue({ href: '/qsl/shared-profiles?qrz=1' })
+  const open = vi.fn()
+  vi.stubGlobal('window', { open })
+  await settle()
+  page.selectPage(true)
+  expect(page.selected.value).toHaveLength(1)
+  await page.getEmails()
+  expect(eqslQrzApi.webSession).toHaveBeenCalledOnce()
+  expect(warning.mock.lastCall?.[0].confirmText).toBe('前往呼号档案')
+  warning.mock.lastCall?.[0].onConfirm()
+  expect(router.resolve).toHaveBeenCalledWith({ name: 'QslSharedProfiles', query: { qrz: '1' } })
+  expect(open).toHaveBeenCalledWith('/qsl/shared-profiles?qrz=1', '_blank', 'noopener')
+  expect(save).not.toHaveBeenCalled()
+})
 it('封锁实例停止新通联与制卡请求', async () => {
   const api = { buildCandidates: vi.fn() }
   const { page, props } = setup<{

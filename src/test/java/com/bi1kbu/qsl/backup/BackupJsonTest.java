@@ -62,7 +62,9 @@ class BackupJsonTest {
             true, null, null, null, null, List.of(), -2L, "1/2");
         var preset = ContestPreset.validated(new ContestPreset(1, List.of(fixed, new ContestPreset.Field(
             "交换分区", "EXCHANGE_ZONE", ContestPreset.Type.CHOICE, true, "A", null, null, null,
-            List.of("A", "B"), -2L, "1/4"))));
+            List.of("A", "B"), -2L, "1/4"), new ContestPreset.Field(
+            "发射功率", "TX_PWR", ContestPreset.Type.NUMBER, false, "15", null, null, null,
+            List.of(), null, null, true))));
         var activity = new Activity();
         activity.setDetails(new Activity.Details(null, null, null, null, null, false, null, null,
             Activity.Mode.CONTEST, null, preset));

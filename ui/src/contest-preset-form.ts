@@ -151,6 +151,7 @@ export function copyContestPreset(value: ContestPreset): ContestPreset {
     version: value.version,
     fields: value.fields.map((field) => ({
       ...field,
+      ...(field.hidden ? { row: null, width: null } : {}),
       options: field.options?.map((choice) => choice.trim()).filter(Boolean) ?? field.options,
     })),
   }
@@ -172,6 +173,7 @@ const fieldKeys = new Set([
   'options',
   'row',
   'width',
+  'hidden',
 ])
 
 function supportedField(value: unknown): value is ContestPresetField {
@@ -182,6 +184,7 @@ function supportedField(value: unknown): value is ContestPresetField {
     typeof value.adifKey === 'string' &&
     (value.type === 'SYSTEM' || contestFieldTypes.some(({ value: type }) => type === value.type)) &&
     typeof value.required === 'boolean' &&
+    (value.hidden === undefined || typeof value.hidden === 'boolean') &&
     [value.defaultValue, value.min, value.max].every(
       (item) => item == null || typeof item === 'string',
     ) &&
@@ -219,5 +222,10 @@ export function parseContestPreset(text: string): ContestPreset {
   if (fields.some(({ adifKey, type }) => type === 'SYSTEM' && !isSystemPresetKey(adifKey))) {
     throw new Error('系统固定字段的 ADIF 变量名无效。')
   }
+  const invalidHidden = fields.find(
+    ({ adifKey, defaultValue, hidden }) =>
+      hidden && (isContestCoreField(adifKey) || !defaultValue?.trim()),
+  )
+  if (invalidHidden) throw new Error(`仅设置了默认值的附加字段可以隐藏：${invalidHidden.name}`)
   return { version: value.version, fields }
 }

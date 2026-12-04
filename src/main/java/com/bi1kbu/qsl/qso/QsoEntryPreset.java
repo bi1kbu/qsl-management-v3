@@ -55,8 +55,10 @@ record QsoEntryPreset(Activity.Mode mode, Long activityVersion, Map<String, Stri
     Prepared prepare(QsoFields base, ContestPreset preset) {
         boolean contest = mode == Activity.Mode.CONTEST;
         var existing = AdifExport.sourceFields(base);
+        boolean presetDefinesSubmode = preset.fields().stream().anyMatch(field -> field.adifKey().equals("SUBMODE"));
         if (contest && existing.keySet().stream().anyMatch(key ->
-            !ContestPreset.CORE_KEYS.contains(key) && !key.equals("CALL_SUBJECT"))) {
+            !ContestPreset.CORE_KEYS.contains(key) && !key.equals("CALL_SUBJECT")
+                && (presetDefinesSubmode || !key.equals("SUBMODE")))) {
             throw InputText.invalid("竞赛活动的补充字段须通过活动预设提交");
         }
 

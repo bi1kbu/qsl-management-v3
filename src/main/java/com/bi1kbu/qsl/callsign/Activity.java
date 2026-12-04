@@ -5,7 +5,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
@@ -29,9 +28,10 @@ public class Activity extends AbstractExtension {
 
     public Mode effectiveMode() { return details().mode() == null ? Mode.REGULAR : details().mode(); }
 
-    /** Legacy regular activities inherit the standard optional fields. An empty preset is explicit. */
+    /** Legacy regular activities inherit the default layout. An explicit preset controls the optional fields. */
     public ContestPreset effectiveRegularPreset() {
-        return Objects.requireNonNullElse(details().regularPreset(), ContestPreset.standardFields());
+        var preset = details().regularPreset();
+        return preset == null ? ContestPreset.standardFields() : preset.withDefaultCoreLayout();
     }
 
     public AuditEvent getPendingAudit() { return pendingAudit; }

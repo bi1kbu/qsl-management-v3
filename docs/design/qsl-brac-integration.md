@@ -34,6 +34,8 @@ List<String> effectiveSubjects(ClaimPage page) {
 
 ## 批量通联标签
 
+从源码获取对接编译用的 API JAR 时，运行 `.\gradlew.bat qsoTagApiJar`，产物位于 `build/api`。
+
 先安装管理系统 `3.0.0-rc.93`，再安装 `qsl-brac`。编译使用 `compileOnly(files("qsl-management-3.0.0-rc.93-qso-tags-api.jar"))`，由 Halo 在运行时从管理系统加载 API 类。Halo 的依赖约束解析器无法解析 `rc.93` 一类预发布后缀，联调期间使用下面的依赖声明，并在安装前核对管理系统版本。
 
 ```yaml

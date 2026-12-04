@@ -38,19 +38,26 @@ const contestRules = computed(
         .map((field) => [field.adifKey, field]),
     ),
 )
+const usesPreset = computed(() => props.edition !== 'full' && props.newEntry)
+const modeCatalog = ref<Record<string, string[]>>()
+const showSubmode = computed(
+  () => !usesPreset.value || !props.contestFields?.some(({ adifKey }) => adifKey === 'SUBMODE'),
+)
+const visiblePresetFields = computed(() =>
+  (props.contestFields ?? []).filter(({ hidden }) => !usesPreset.value || !hidden),
+)
 const contestDetails = computed(() =>
-  (props.contestFields ?? []).filter(
+  visiblePresetFields.value.filter(
     ({ adifKey }) =>
       !isContestCoreField(adifKey) && (props.edition !== 'full' || !isMappedEntryField(adifKey)),
   ),
 )
-const usesPreset = computed(() => props.edition !== 'full' && props.newEntry)
 const usesSystemLayout = computed(
   () => usesPreset.value && hasSystemFieldLayout(props.contestFields ?? []),
 )
 const entryFields = computed(() => {
   if (!usesSystemLayout.value) return contestDetails.value
-  const fields = props.contestFields ?? []
+  const fields = visiblePresetFields.value
   return [
     ...missingSystemFields(fields),
     ...fields.filter(({ adifKey }) => !isContestCoreField(adifKey) || isSystemPresetKey(adifKey)),
@@ -227,6 +234,8 @@ function selectActivityCandidate(field: ActivityCandidateField, value: unknown) 
           :allow-incomplete="allowIncomplete"
           :disabled="disabled"
           :new-entry="newEntry"
+          :mode-catalog="modeCatalog"
+          :show-submode="showSubmode"
         />
       </template>
       <p v-if="!newEntry" class="qsl-self-center qsl-pb-4 qsl-text-xs qsl-text-gray-500">
@@ -437,6 +446,8 @@ function selectActivityCandidate(field: ActivityCandidateField, value: unknown) 
     :subject="form.callSubject"
     :reference-enabled="referenceEnabled"
     :activity-candidates="activityCandidates"
+    :mode="form.mode"
+    :mode-catalog="modeCatalog"
   >
     <template #system-field="{ fieldKey }">
       <QsoCoreField
@@ -447,6 +458,8 @@ function selectActivityCandidate(field: ActivityCandidateField, value: unknown) 
         :disabled="disabled"
         :new-entry="newEntry"
         :readonly-call="readonlyCall"
+        :mode-catalog="modeCatalog"
+        :show-submode="showSubmode"
       />
       <p v-if="fieldKey === 'FREQ' && form.band" class="qsl-text-xs qsl-text-gray-500">
         自动计算波段：{{ form.band }}
@@ -460,5 +473,6 @@ function selectActivityCandidate(field: ActivityCandidateField, value: unknown) 
     :edition="edition"
     :contest-rx-band="contestDetails.some(({ adifKey }) => adifKey === 'BAND_RX')"
     :automatic-tx-band="newEntry"
+    @mode-catalog="modeCatalog = $event"
   />
 </template>
