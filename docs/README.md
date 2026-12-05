@@ -1,5 +1,9 @@
 # QSL Management System 3.0.0 文档导航
 
+2026-12-04 [2.x 数据迁移](operations/installation-and-maintenance.md#2x迁移向导)补充收听卡停用提示和[执行前回退到 2.x 的方案](operations/installation-and-maintenance.md#迁移执行前回退到-2x)。
+
+2026-12-04 [3.0.10 Docker 联调](delivery/fut-06-workflow-verification.md#2026-12-04-3010-docker-联调)已核对 ADIF 联想与保存、QRZ 批量回填和 SMTP 接受结果。
+
 2026-12-04 用户明确，3.0 需要支持多人协作开发，开发和候选验证期间不发布到 Halo 应用市场。现有 2.x 条目与 GitHub Release 的同步风险见 [Halo 应用市场发布约束](design/m7-05-delivery.md#halo-应用市场发布约束)。
 
 2026-12-03 [通联录入](design/activity-and-log-entry-modes.md#日志录入设置与堆叠表格)使用内置 ADIF 模式与子模式联想。[电子卡发卡](operations/workflow-manual.md#174-制卡并发送已保存的电子卡)可为所选卡片补查空白邮箱，并显示 SMTP 提交结果。

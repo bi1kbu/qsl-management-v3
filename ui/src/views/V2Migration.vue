@@ -112,7 +112,7 @@ const currentInstructions = computed(
   () =>
     [
       [
-        '建议先在 Halo 后台完成全站备份，并妥善保存备份文件。仅有旧插件 CSV 导出不能还原账号、附件及完整原数据。',
+        '请保留升级前的 Halo 整站备份和当时使用的 2.x 插件安装包。仅有旧插件 CSV 导出不能还原账号、附件及完整原数据。',
         '本入口面向同一 Halo 站点升级，支持从 2.3.35 升级。请使用超级管理员账号，并确认 3.0 尚未建立业务记录。',
       ],
       [
@@ -829,10 +829,29 @@ const linkOrder = useTableSort(() => manualLinks.value, {
         >
           {{ stepIndex === 0 ? '开始迁移之前' : `第 ${stepIndex} 步 · ${steps[stepIndex]}` }}
         </h2>
+        <VAlert
+          v-if="stepIndex === 0"
+          type="warning"
+          :closable="false"
+          title="3.0 移除收听卡支持"
+          description="升级到 3.0 后，收听卡相关功能将无法使用。"
+        />
         <VCard title="本步操作与注意事项">
           <ul class="qsl-list-disc qsl-space-y-2 qsl-pl-5 qsl-text-sm qsl-text-gray-600">
             <li v-for="instruction in currentInstructions" :key="instruction">{{ instruction }}</li>
           </ul>
+        </VCard>
+        <VCard v-if="stepIndex === 0" title="迁移执行前回退到 2.x">
+          <div class="qsl-space-y-3 qsl-text-sm">
+            <p>在任务记录中确认迁移尚未开始。若已提交最终确认且结果未知，先核对任务状态。</p>
+            <p>
+              停止站点写入后，在独立的 Halo 环境恢复升级前的整站备份。确认 2.x
+              插件已启动、旧数据和附件可读，再切换站点访问入口。
+            </p>
+            <VButton size="sm" :route="{ name: 'QslManual', hash: '#128-迁移执行前回退到-2x' }"
+              >查看回退步骤</VButton
+            >
+          </div>
         </VCard>
         <VCard v-if="stepIndex === 0" title="从 2.x 迁入 3.0">
           <div class="qsl-space-y-4 qsl-text-sm">

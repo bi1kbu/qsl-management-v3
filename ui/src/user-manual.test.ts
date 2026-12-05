@@ -89,6 +89,14 @@ it('直接打开审核邮箱的小节链接时选中对应章节和正文锚点'
   expect(html).toContain('aria-current="page"')
 })
 
+it('迁移说明中的回退链接打开使用手册的回退步骤', async () => {
+  const id = '128-迁移执行前回退到-2x'
+  const html = await renderManual(`#${id}`)
+  expect(html).toContain('aria-label="12. 管理、核查与备份恢复"')
+  expect(html).toContain(`<h3 id="${id}" tabindex="-1">12.8 迁移执行前回退到 2.x</h3>`)
+  expect(html).toContain('升级前的 Halo 整站备份')
+})
+
 it('许可全文以文本原样展示，不执行其中的 HTML', async () => {
   const html = await renderManual('#开源项目与许可', '<script>alert(1)</script>\nLicense & terms')
   expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;\nLicense &amp; terms')
