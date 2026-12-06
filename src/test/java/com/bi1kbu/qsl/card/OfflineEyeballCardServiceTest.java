@@ -24,6 +24,7 @@ import com.bi1kbu.qsl.parcel.CardPacking;
 import com.bi1kbu.qsl.parcel.Parcel;
 import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.qso.QsoOperations;
+import com.bi1kbu.qsl.received.ReceivedItem;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
 import java.util.HashMap;
@@ -108,6 +109,7 @@ class OfflineEyeballCardServiceTest {
         when(client.fetch(eq(Card.class), anyString())).thenAnswer(call ->
             Mono.fromSupplier(() -> copy(cards.get(call.getArgument(1)), Card.class)));
         when(client.listAll(eq(Parcel.class), any(ListOptions.class), any(Sort.class))).thenReturn(Flux.empty());
+        when(client.listAll(eq(ReceivedItem.class), any(ListOptions.class), any(Sort.class))).thenReturn(Flux.empty());
         when(client.listAll(eq(Card.class), any(ListOptions.class), any(Sort.class)))
             .thenAnswer(call -> Flux.defer(() -> Flux.fromIterable(cards.values().stream()
                 .filter(card -> INSTANCE.equals(card.getSpec().callsignId()) && !card.getSpec().deleted())
@@ -212,6 +214,8 @@ class OfflineEyeballCardServiceTest {
     void unknownHistoryCanCompleteProductionAndThenBeVerifiedAsHandedOver() {
         var card = create();
         var unknown = service.recordHandover(alice, INSTANCE, card.cardId(), change(card.version(), Card.HandoverStatus.UNKNOWN)).block();
+        assertThat(service.actions(alice, INSTANCE, card.cardId()).block().allowed()).contains("COMPLETE")
+            .doesNotContain("EDIT", "PACK", "RELEASE", "CONFIRM_HANDOVER");
         assertStatus(409, () -> service.recordHandover(alice, INSTANCE, unknown.cardId(), hand(unknown.version())).block());
         var made = make(unknown);
         assertThat(made.handover()).isEqualTo(unknown.handover());
@@ -361,25 +365,24 @@ class OfflineEyeballCardServiceTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Card.HandoverStatus.class)
-    void directPackingRejectsEveryOfflineHandoverState(Card.HandoverStatus status) {
+    @EnumSource(value = Card.HandoverStatus.class, names = {"HANDED_OVER", "UNKNOWN"})
+    void packingRejectsCompletedOrUnverifiedHandover(Card.HandoverStatus status) {
         var made = make(create());
-        var card = status == Card.HandoverStatus.NOT_HANDED_OVER ? made
-            : service.recordHandover(alice, INSTANCE, made.cardId(), status == Card.HandoverStatus.HANDED_OVER
-                ? hand(made.version()) : change(made.version(), status)).block();
+        var card = service.recordHandover(alice, INSTANCE, made.cardId(), status == Card.HandoverStatus.HANDED_OVER
+            ? hand(made.version()) : change(made.version(), status)).block();
         assertStatus(409, () -> new CardPacking(client).requirePackable(INSTANCE, card.cardId(), card.version(), "BG4ABC").block());
         assertThat(service.actions(alice, INSTANCE, card.cardId()).block().allowed()).doesNotContain("PACK");
         verify(client, never()).create(any(Parcel.class));
     }
 
     @Test
-    void offlineDeliveryFiltersDistinguishPendingUnknownAndHandedCardsBeforePagination() {
+    void offlineDeliveryFiltersDistinguishUnpackedUnknownAndHandedCardsBeforePagination() {
         var waiting = create();
         var made = make(create());
         var handed = service.recordHandover(alice, INSTANCE, made.cardId(), hand(made.version())).block();
         var unknownCard = create();
         var unknown = service.recordHandover(alice, INSTANCE, unknownCard.cardId(), change(unknownCard.version(), Card.HandoverStatus.UNKNOWN)).block();
-        var states = Map.of(CardQuery.Delivery.OFFLINE_PENDING, waiting.cardId(),
+        var states = Map.of(CardQuery.Delivery.UNPACKED, waiting.cardId(),
             CardQuery.Delivery.OFFLINE_UNKNOWN, unknown.cardId(), CardQuery.Delivery.HANDED_OVER, handed.cardId());
         states.forEach((state, id) -> {
             var query = CardQuery.of(null, null, null, state.name(), 1, 1, "EYEBALL_OFFLINE", EXCHANGE);
@@ -388,8 +391,6 @@ class OfflineEyeballCardServiceTest {
             assertThat(result.items()).extracting(CardModels.CardListItem::cardId).containsExactly(id);
             assertThat(result.items().getFirst().delivery()).isEqualTo(state);
         });
-        assertThat(service.list(alice, INSTANCE, CardQuery.of(null, null, null, "UNPACKED", 1, 20,
-            "EYEBALL_OFFLINE", EXCHANGE)).block().total()).isZero();
     }
 
     private void assertFrozen(CardModels.CardView card) {

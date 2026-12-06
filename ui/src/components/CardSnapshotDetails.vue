@@ -34,9 +34,17 @@ const { timeZone } = useTimeDisplay()
   </VCard>
   <p class="qsl-text-xs qsl-text-gray-500">以下是这张卡的制卡资料，更正只影响此卡。</p>
   <VCard v-if="card.eyeball" :title="`${cardTypeText(card.type)}卡面内容`">
-    <VDescription v-if="card.eyeball.kind === 'OFFLINE'"
-      ><VDescriptionItem label="交换场合名称" :content="card.eyeball.occasion || '未记录'"
-    /></VDescription>
+    <VDescription>
+      <VDescriptionItem
+        label="建卡时的换卡活动"
+        :content="card.eyeball.activity?.name || '未记录'"
+      />
+      <VDescriptionItem
+        v-if="card.eyeball.kind === 'OFFLINE'"
+        label="交换场合名称"
+        :content="card.eyeball.occasion || '未记录'"
+      />
+    </VDescription>
     <EyeballFacts :fields="card.eyeball.fields" />
     <VDescription v-if="card.eyeball.exchangeId"
       ><VDescriptionItem label="来源登记 ID" :content="card.eyeball.exchangeId"

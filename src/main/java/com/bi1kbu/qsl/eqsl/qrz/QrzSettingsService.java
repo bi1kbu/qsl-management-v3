@@ -155,7 +155,7 @@ public class QrzSettingsService {
     private Mono<Lookup> lookupScope(Actor actor, QrzSettingsModels.Query input) {
         return operator(actor).then(Mono.defer(this::site)).flatMap(site -> {
             if (input == null) { throw InputText.invalid("须提供查询呼号"); }
-            String call = CallsignSubject.resolve(input.callsign(), input.callsign());
+            String call = CallsignSubject.resolve(CallsignSubject.query(input.callsign()), null);
             if (pending(site)) { throw conflict("全站 QRZ 设置尚有待办，请联系超管处理"); }
             var method = site.getSpec().method();
             var owner = method == XML ? Mono.just(site) : personalScope(actor).flatMap(this::settings);

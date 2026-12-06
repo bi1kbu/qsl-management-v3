@@ -2,10 +2,13 @@ package com.bi1kbu.qsl.card;
 
 import static run.halo.app.extension.index.query.Queries.contains;
 import static run.halo.app.extension.index.query.Queries.equal;
+import static run.halo.app.extension.index.query.Queries.in;
 import static run.halo.app.extension.index.query.Queries.or;
 
 import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.api.TableOrder;
+import com.bi1kbu.qsl.qso.CallsignSubject;
+import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -15,7 +18,8 @@ import run.halo.app.extension.ListOptions;
 /** Card keyword and exact filters applied by Halo before pagination. */
 public record CardQuery(String cardDesignId, Card.Stage stage,
                         Boolean released, Delivery delivery, int page, int size,
-                        Card.Type type, String exchangeId, String keyword, Sort.Direction idOrder) {
+                        Card.Type type, String exchangeId, String keyword, Sort.Direction idOrder,
+                        boolean eyeballOnly) {
     public enum Delivery { UNPACKED, AWAITING_DISPATCH, DISPATCHED, RECEIVED, OPERATION_PENDING, WAITING_RESEND, VOIDED,
         OFFLINE_PENDING, OFFLINE_UNKNOWN, HANDED_OVER }
 
@@ -36,11 +40,11 @@ public record CardQuery(String cardDesignId, Card.Stage stage,
     public static CardQuery of(String cardDesignId, String stage,
                                String released, String delivery, int page, int size) {
         return new CardQuery(cardDesignId, stage(stage), released(released),
-            delivery(delivery), page, size, null, null, null, null);
+            delivery(delivery), page, size, null, null, null, null, false);
     }
 
     public static CardQuery page(int page, int size) {
-        return new CardQuery(null, null, null, null, page, size, null, null, null, null);
+        return new CardQuery(null, null, null, null, page, size, null, null, null, null, false);
     }
 
     public static CardQuery of(String cardDesignId, String stage,
@@ -53,13 +57,18 @@ public record CardQuery(String cardDesignId, Card.Stage stage,
                                String released, String delivery, int page, int size,
                                String type, String exchangeId, String keyword) {
         return new CardQuery(cardDesignId, stage(stage), released(released),
-            delivery(delivery), page, size, type(type), exchangeId, keyword, null);
+            delivery(delivery), page, size, type(type), exchangeId, keyword, null, false);
     }
 
     public CardQuery orderedById(String direction) {
         if (direction == null) { return this; }
         return new CardQuery(cardDesignId, stage, released, delivery, page, size, type, exchangeId, keyword,
-            TableOrder.direction(direction));
+            TableOrder.direction(direction), eyeballOnly);
+    }
+
+    public CardQuery eyeballOnly(boolean enabled) {
+        if (enabled == eyeballOnly) { return this; }
+        return new CardQuery(cardDesignId, stage, released, delivery, page, size, type, exchangeId, keyword, idOrder, enabled);
     }
 
     Sort sort(Sort fallback) {
@@ -74,13 +83,14 @@ public record CardQuery(String cardDesignId, Card.Stage stage,
         }
     }
 
-    public static String snapshotCallsigns(Card card) {
-        // Halo supports contains on single-value indexes. NUL separates individual calls and is rejected in keywords.
+    public static String snapshotCallSubjectSearch(Card card) {
+        // NUL separates individual subjects and is rejected in keywords.
         var eye = card.getEyeball();
-        var calls = eye == null ? card.getSpec().qsoSnapshots().stream()
-            .flatMap(snapshot -> Stream.of(snapshot.fields().stationCallsign(), snapshot.fields().call()))
-            : Stream.of(eye.fields().stationCallsign(), eye.fields().call());
-        return calls.filter(Objects::nonNull).distinct().collect(Collectors.joining("\0"));
+        var stations = eye == null ? card.getSpec().qsoSnapshots().stream().map(Card.QsoSnapshot::fields)
+            .filter(Objects::nonNull).map(fields -> fields.stationCallsign())
+            : Stream.of(eye.fields() == null ? null : eye.fields().stationCallsign());
+        return Stream.concat(card.counterpartSubjects().stream(), stations.map(CallsignSubject::suggestion))
+            .filter(Objects::nonNull).distinct().sorted().collect(Collectors.joining("\0"));
     }
 
     static String searchKeyword(String raw) {
@@ -96,9 +106,12 @@ public record CardQuery(String cardDesignId, Card.Stage stage,
         if (keyword != null) {
             options.andQuery(or(contains("metadata.name", keyword), contains("spec.cardDesignId", keyword),
                 contains("exchangeId", keyword),
-                contains("snapshotCallsigns", keyword)));
+                contains("snapshotCallSubjectSearch", CallsignSubject.searchTerm(keyword))));
         }
         if (type != null) { options.andQuery(equal("type", type.name())); }
+        if (eyeballOnly) {
+            options.andQuery(in("type", List.of(Card.Type.EYEBALL_ONLINE.name(), Card.Type.EYEBALL_OFFLINE.name())));
+        }
         if (exchangeId != null) { options.andQuery(equal("exchangeId", exchangeId)); }
         if (deleted != null) { options.andQuery(equal("spec.deleted", deleted.toString())); }
         if (pendingOnly) { options.andQuery(equal("auditPending", "true")); }

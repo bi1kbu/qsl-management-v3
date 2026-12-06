@@ -14,7 +14,6 @@ import com.bi1kbu.qsl.eqsl.send.EqslSendAttempt;
 import com.bi1kbu.qsl.eqsl.send.EqslSendHistory;
 import com.bi1kbu.qsl.eqsl.send.EqslSendModels;
 import com.bi1kbu.qsl.eqsl.template.EqslTemplateService;
-import com.bi1kbu.qsl.qso.CallsignSubject;
 import com.bi1kbu.qsl.reference.SharedProfileService;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.nio.charset.StandardCharsets;
@@ -204,7 +203,7 @@ public class EqslCardService {
                         null, false, unavailable, null, null));
                 }
                 var snapshot = card.getCurrentSnapshot();
-                String subject = recipientSubject(snapshot.qso());
+                String subject = snapshot.qso().counterpartSubject();
                 return imageView(snapshot.png()).flatMap(image -> contact(actor, subject)
                     .map(Optional::of).defaultIfEmpty(Optional.empty()).map(profile ->
                         new SendSelection(card.getMetadata().getVersion(), card.getBusinessRevision(),
@@ -247,7 +246,7 @@ public class EqslCardService {
                         boolean protectedImage = attempts.stream().anyMatch(attempt -> attempt.getState() == EqslSendAttempt.State.ACCEPTED || attempt.getState() == EqslSendAttempt.State.UNKNOWN);
                         var snapshot = card.getCurrentSnapshot(); var template = snapshot.template();
                         boolean canSend = permissions.canContinueCards() && !card.getVoided() && !pending && !sending;
-                        var recipient = canSend ? contact(actor, recipientSubject(snapshot.qso()))
+                        var recipient = canSend ? contact(actor, snapshot.qso().counterpartSubject())
                             .mapNotNull(SharedProfileService.Contact::email) : Mono.<String>empty();
                         return recipient.map(Optional::of).defaultIfEmpty(Optional.empty()).map(email ->
                             new EqslCardModels.CardView(card.getMetadata().getName(), scope, card.getMetadata().getVersion(), card.getBusinessRevision(),
@@ -258,10 +257,6 @@ public class EqslCardService {
                             canSend, permissions.canManageExistingCards() && !card.getVoided() && !pending && !sending,
                             email.orElse(null)));
                     }))));
-    }
-    private static String recipientSubject(EqslCard.QsoSnapshot snapshot) {
-        var qso = snapshot.data();
-        return qso.callSubject() == null ? CallsignSubject.suggestion(qso.call()) : qso.callSubject();
     }
     private Mono<SharedProfileService.Contact> contact(Actor actor, String subject) {
         return subject == null ? Mono.empty() : profiles.contact(actor, subject);

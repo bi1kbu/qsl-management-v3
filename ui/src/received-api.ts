@@ -42,6 +42,7 @@ export interface ReceivedSummary {
   updatedAt: string | null
   softDeleted: boolean
   auditPending: boolean
+  matchPending?: boolean
   imageCount: number
   source: ReceivedSource | null
 }
@@ -52,6 +53,7 @@ export interface ReceivedItem extends Omit<
   fields: ReceivedFields
   images: ReceivedImageView[]
   imageHistory: ReceivedImageView[]
+  matchFailure?: string | null
 }
 export interface ReceivedInput {
   fields: ReceivedFields

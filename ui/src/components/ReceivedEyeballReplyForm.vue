@@ -125,7 +125,7 @@ watch(
       v-model="reason"
       type="textarea"
       label="差异关联原因"
-      help="来物类型、对方完整呼号与卡面存在差异或缺项时必填。"
+      help="来物类型或对方呼号与卡片不一致，或有缺项时，须填写原因。"
       maxlength="2000"
       :disabled="locked"
       :delay="0"

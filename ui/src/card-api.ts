@@ -1,5 +1,5 @@
 import { axiosInstance } from '@halo-dev/api-client'
-import type { EyeballFields, EyeballKind } from './eyeball-api'
+import type { EyeballActivitySnapshot, EyeballFields, EyeballKind } from './eyeball-api'
 import type { api, CallsignInstance, Qso, QsoInput } from './api'
 import type { OrderDirection } from './table-order'
 
@@ -19,6 +19,7 @@ export interface CardFilters {
   idOrder?: OrderDirection
   keyword?: string
   type?: CardType
+  eyeballOnly?: boolean
   exchangeId?: string
   cardDesignId?: string
   stage?: 'CREATION' | 'MADE'
@@ -215,6 +216,7 @@ export interface Card extends Omit<CardSummary, 'qsoCount'> {
     fields: EyeballFields
     kind: EyeballKind
     occasion: string | null
+    activity?: EyeballActivitySnapshot | null
   } | null
   currentExchangeId?: string | null
   currentQsoIds: string[]

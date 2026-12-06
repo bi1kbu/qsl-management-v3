@@ -36,6 +36,7 @@ import com.bi1kbu.qsl.eqsl.send.EqslSendTask;
 import com.bi1kbu.qsl.eqsl.send.EqslSendService;
 import com.bi1kbu.qsl.eqsl.send.EqslSendItem;
 import com.bi1kbu.qsl.eqsl.send.EqslSendAttempt;
+import com.bi1kbu.qsl.eyeball.EyeballActivity;
 import com.bi1kbu.qsl.eyeball.EyeballExchange;
 import com.bi1kbu.qsl.received.ReceivedItem;
 import com.bi1kbu.qsl.received.ReceivedImage;
@@ -46,6 +47,7 @@ import com.bi1kbu.qsl.card.CardOperations;
 import com.bi1kbu.qsl.cardbuild.CardBuildTask;
 import com.bi1kbu.qsl.cardbuild.CardBuildItem;
 import com.bi1kbu.qsl.cardbuild.CardBuildService;
+import com.bi1kbu.qsl.qso.CallsignSubject;
 import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.qso.QsoOperations;
 import com.bi1kbu.qsl.qso.QsoQuery;
@@ -169,6 +171,8 @@ public class QslPlugin extends BasePlugin {
                 .indexFunc(value -> value.getSpec().kind().name()));
             indexes.add(IndexSpecs.<CardApplication, String>single("spec.call", String.class)
                 .indexFunc(value -> value.getSpec().call()));
+            indexes.add(IndexSpecs.<CardApplication, String>single("callSubject", String.class)
+                .indexFunc(CardApplication::callSubject));
             indexes.add(IndexSpecs.<CardApplication, String>single("state", String.class)
                 .indexFunc(value -> value.getState().name()));
             indexes.add(IndexSpecs.<CardApplication, String>multi("reservedDesignIds", String.class)
@@ -376,14 +380,14 @@ public class QslPlugin extends BasePlugin {
             indexes.add(IndexSpecs.<Qso, String>single("qsoDate", String.class)
                 .indexFunc(qso -> Objects.toString(qso.getSpec().fields().qsoDate(), null)));
             indexes.add(IndexSpecs.<Qso, String>single("occurredAt", String.class).indexFunc(QsoQuery::occurredAt));
-            indexes.add(IndexSpecs.<Qso, String>single("stationCallsign", String.class)
-                .indexFunc(qso -> QsoQuery.key(qso.getSpec().fields().stationCallsign())));
+            indexes.add(IndexSpecs.<Qso, String>single("stationCallSubject", String.class)
+                .indexFunc(qso -> CallsignSubject.suggestion(qso.getSpec().fields().stationCallsign())));
             indexes.add(IndexSpecs.<Qso, String>single("band", String.class)
                 .indexFunc(qso -> QsoQuery.key(qso.getSpec().fields().band())));
             indexes.add(IndexSpecs.<Qso, String>single("mode", String.class)
                 .indexFunc(qso -> QsoQuery.key(qso.getSpec().fields().mode())));
-            indexes.add(IndexSpecs.<Qso, String>single("call", String.class)
-                .indexFunc(qso -> QsoQuery.key(qso.getSpec().fields().call())));
+            indexes.add(IndexSpecs.<Qso, String>single("callSubject", String.class)
+                .indexFunc(qso -> CallsignSubject.recorded(qso.getSpec().fields())));
             indexes.add(IndexSpecs.<Qso, String>single("auditPending", String.class)
                 .indexFunc(qso -> Boolean.toString(qso.getPendingAudit() != null)));
             indexes.add(IndexSpecs.<Qso, String>single("referencePending", String.class)
@@ -407,8 +411,8 @@ public class QslPlugin extends BasePlugin {
         schemes.register(EqslCard.class, indexes -> {
             indexes.add(IndexSpecs.<EqslCard, String>single("recordCreatedAt", String.class)
                 .indexFunc(value -> value.getSpec().createdAt() == null ? "" : APPLICATION_TIME_INDEX.format(value.getSpec().createdAt())));
-            indexes.add(IndexSpecs.<EqslCard, String>single("snapshotCallsigns", String.class)
-                .indexFunc(com.bi1kbu.qsl.card.CardRecordsQuery::snapshotCallsigns));
+            indexes.add(IndexSpecs.<EqslCard, String>single("snapshotCallSubjectSearch", String.class)
+                .indexFunc(com.bi1kbu.qsl.card.CardRecordsQuery::snapshotCallSubjectSearch));
             indexes.add(IndexSpecs.<EqslCard, String>single("spec.callsignId", String.class)
                 .indexFunc(value -> value.getSpec().callsignId()));
             indexes.add(IndexSpecs.<EqslCard, String>multi("imageAttachmentNames", String.class)
@@ -470,6 +474,8 @@ public class QslPlugin extends BasePlugin {
                 .indexFunc(design -> Boolean.toString(design.getPendingAudit() != null)));
         });
         schemes.register(ReceivedItem.class, indexes -> {
+            indexes.add(IndexSpecs.<ReceivedItem, String>multi("pendingReceivedMoveCards", String.class)
+                .indexFunc(ReceivedItem::pendingMoveCards));
             indexes.add(IndexSpecs.<ReceivedItem, String>single("spec.callsignId", String.class)
                 .indexFunc(item -> item.getSpec().callsignId()));
             indexes.add(IndexSpecs.<ReceivedItem, Long>single("spec.sequence", Long.class)
@@ -482,13 +488,17 @@ public class QslPlugin extends BasePlugin {
                 .indexFunc(item -> Boolean.toString(item.isSoftDeleted())));
             indexes.add(IndexSpecs.<ReceivedItem, String>single("spec.fields.kind", String.class)
                 .indexFunc(item -> item.getSpec().fields().kind().name()));
-            indexes.add(IndexSpecs.<ReceivedItem, String>single("spec.fields.call", String.class)
-                .indexFunc(item -> item.getSpec().fields().call()));
+            indexes.add(IndexSpecs.<ReceivedItem, String>single("callSubject", String.class)
+                .indexFunc(ReceivedItem::callSubject));
             indexes.add(IndexSpecs.<ReceivedItem, String>single("spec.fields.receivedDate", String.class)
                 .indexFunc(item -> item.getSpec().fields().receivedDate()));
             indexes.add(IndexSpecs.<ReceivedItem, String>multi("imageAttachmentNames", String.class)
                 .indexFunc(item -> java.util.stream.Stream.concat(item.getImages().stream(),
                     item.getImageHistory().stream()).map(ReceivedImage::attachmentName).collect(java.util.stream.Collectors.toSet())));
+        });
+        schemes.register(EyeballActivity.class, indexes -> {
+            indexes.add(IndexSpecs.<EyeballActivity, String>single("spec.callsignId", String.class)
+                .indexFunc(value -> value.getSpec().callsignId()));
         });
         schemes.register(EyeballExchange.class, indexes -> {
             indexes.add(IndexSpecs.<EyeballExchange, String>single("kind", String.class)
@@ -501,16 +511,16 @@ public class QslPlugin extends BasePlugin {
                 .indexFunc(value -> value.getSpec().createdAt() == null ? "" : APPLICATION_TIME_INDEX.format(value.getSpec().createdAt())));
             indexes.add(IndexSpecs.<Card, String>single("applicationId", String.class)
                 .indexFunc(card -> card.getApplicationSource() == null ? null : card.getApplicationSource().applicationId()));
-            indexes.add(IndexSpecs.<Card, String>single("snapshotCallsigns", String.class)
-                .indexFunc(com.bi1kbu.qsl.card.CardQuery::snapshotCallsigns));
+            indexes.add(IndexSpecs.<Card, String>single("snapshotCallSubjectSearch", String.class)
+                .indexFunc(com.bi1kbu.qsl.card.CardQuery::snapshotCallSubjectSearch));
+            indexes.add(IndexSpecs.<Card, String>multi("snapshotCallSubjects", String.class)
+                .indexFunc(Card::counterpartSubjects));
             indexes.add(IndexSpecs.<Card, String>multi("currentReceivedIds", String.class)
-                .unique(true).indexFunc(Card::currentReceivedIds));
+                .indexFunc(Card::currentReceivedIds));
             indexes.add(IndexSpecs.<Card, String>multi("allReceivedIds", String.class)
                 .indexFunc(Card::allReceivedIds));
-            indexes.add(IndexSpecs.<Card, String>multi("receivedLinkCalls", String.class)
-                .indexFunc(card -> new java.util.HashSet<>(com.bi1kbu.qsl.card.ReceivedCardLinks.calls(card))));
-            indexes.add(IndexSpecs.<Card, String>single("receivedLinkCallSearch", String.class)
-                .indexFunc(com.bi1kbu.qsl.card.ReceivedCardLinks::searchableCalls));
+            indexes.add(IndexSpecs.<Card, String>single("counterpartCallSubjectSearch", String.class)
+                .indexFunc(com.bi1kbu.qsl.card.ReceivedCardLinks::searchableSubjects));
             indexes.add(IndexSpecs.<Card, String>single("handoverStatus", String.class)
                 .indexFunc(card -> card.getHandover() == null ? null : card.getHandover().status().name()));
             indexes.add(IndexSpecs.<Card, String>single("type", String.class)
@@ -600,6 +610,7 @@ public class QslPlugin extends BasePlugin {
         unregisterIfRegistered(BureauProposal.class);
         unregisterIfRegistered(Parcel.class);
         unregisterIfRegistered(Card.class);
+        unregisterIfRegistered(EyeballActivity.class);
         unregisterIfRegistered(EyeballExchange.class);
         unregisterIfRegistered(ReceivedItem.class);
         unregisterIfRegistered(DailyAudit.class);

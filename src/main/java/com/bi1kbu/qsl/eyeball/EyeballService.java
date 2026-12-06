@@ -31,13 +31,15 @@ public class EyeballService {
     private final CallsignService callsigns;
     private final CardOperations operations;
     private final AuditWriter audit;
+    private final EyeballActivityService activities;
 
     public EyeballService(ReactiveExtensionClient client, CallsignService callsigns,
-                          CardOperations operations, AuditWriter audit) {
+                          CardOperations operations, AuditWriter audit, EyeballActivityService activities) {
         this.client = client;
         this.callsigns = callsigns;
         this.operations = operations;
         this.audit = audit;
+        this.activities = activities;
     }
 
     public Mono<EyeballModels.Page> list(Actor actor, String callsignId, int page, int size) {
@@ -81,8 +83,10 @@ public class EyeballService {
     public Mono<EyeballModels.View> create(Actor actor, String callsignId, EyeballModels.Create input) {
         return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
             .flatMap(instance -> {
+                String activityId = input.activityId() == null ? null
+                    : InputText.required(input.activityId(), "换卡活动ID", 100);
                 var data = data(input.kind() == null ? EyeballExchange.Kind.ONLINE : input.kind(),
-                    input.source(), input.fields(), input.offline());
+                    input.source(), input.fields(), input.offline(), activityId);
                 String id = RequestIdentity.name("eyeball-exchange", callsignId + ":" + actor.username(),
                     input.requestId());
                 return client.fetch(EyeballExchange.class, id).flatMap(value -> {
@@ -95,16 +99,24 @@ public class EyeballService {
                     return (value.getPendingAudit() != null && "CREATE".equals(value.getPendingAudit().action())
                         ? finishAudit(value) : Mono.just(value)).flatMap(current -> readContent(actor, current));
                 }).switchIfEmpty(Mono.defer(() -> {
-                    Instant now = Instant.now();
-                    var value = new EyeballExchange();
-                    value.setMetadata(RequestIdentity.metadata(id));
-                    value.setSpec(new EyeballExchange.Spec(callsignId, data.source(), data.fields(),
-                        actor.username(), now, actor.username(), now));
-                    value.setOffline(data.offline());
-                    value.setCreationDigest(data.digest());
-                    return save(value, null, actor, now, "CREATE", "create");
+                    if (activityId == null) { return createRegistration(actor, callsignId, id, data, null); }
+                    return activities.requireSnapshot(callsignId, activityId)
+                        .flatMap(activity -> createRegistration(actor, callsignId, id, data, activity));
                 })).map(EyeballModels.View::from);
             }));
+    }
+
+    private Mono<EyeballExchange> createRegistration(Actor actor, String callsignId, String id, Data data,
+                                                      EyeballActivity.Snapshot activity) {
+        Instant now = Instant.now();
+        var value = new EyeballExchange();
+        value.setMetadata(RequestIdentity.metadata(id));
+        value.setSpec(new EyeballExchange.Spec(callsignId, data.source(), data.fields(),
+            actor.username(), now, actor.username(), now));
+        value.setOffline(data.offline());
+        value.setActivity(activity);
+        value.setCreationDigest(data.digest());
+        return save(value, null, actor, now, "CREATE", "create");
     }
 
     public Mono<EyeballModels.View> edit(Actor actor, String callsignId, String id, EyeballModels.Edit input) {
@@ -117,8 +129,10 @@ public class EyeballService {
                 if (!input.version().equals(value.getMetadata().getVersion())) {
                     throw conflict("登记已修改，请重新读取后操作");
                 }
-                var data = data(value.kind(), input.source(), input.fields(), input.offline());
                 var before = Data.from(value);
+                var inputData = data(value.kind(), input.source(), input.fields(), input.offline(), before.activityId());
+                var data = new Data(inputData.source(), inputData.fields().preserveSubjectFrom(before.fields()),
+                    inputData.offline(), inputData.activityId());
                 if (data.equals(before)) { return readContent(actor, value); }
                 Instant now = Instant.now();
                 var s = value.getSpec();
@@ -172,7 +186,7 @@ public class EyeballService {
     }
 
     private static Data data(EyeballExchange.Kind kind, String source, EyeballFields fields,
-                             EyeballExchange.Offline offline) {
+                             EyeballExchange.Offline offline, String activityId) {
         String normalizedSource = InputText.optional(source, "来源说明", 2000);
         if (kind == EyeballExchange.Kind.ONLINE && offline != null) {
             throw InputText.invalid("线上登记不能包含线下交换资料，创建后不能转换类型");
@@ -185,14 +199,15 @@ public class EyeballService {
                 offline.partnerGiving() == null ? EyeballExchange.Giving.UNKNOWN : offline.partnerGiving(),
                 InputText.optional(offline.note(), "线下登记备注", 2000));
         }
-        return new Data(normalizedSource, EyeballFields.validate(fields), offline);
+        return new Data(normalizedSource, EyeballFields.validate(fields), offline, activityId);
     }
 
     private static List<AuditEvent.Change> changes(Data before, Data after) {
         String[] names = {"source", "fields.stationCallsign", "fields.call", "fields.exchangeDate",
-            "fields.exchangeTime", "fields.location", "fields.message"};
-        var old = before == null ? new String[names.length] : before.values();
-        var next = after.values();
+            "fields.exchangeTime", "fields.location", "fields.message", "fields.myCity", "fields.myCityIntl",
+            "activity.id", "fields.callSubject"};
+        var old = before == null ? new String[names.length] : before.auditValues();
+        var next = after.auditValues();
         var result = new ArrayList<AuditEvent.Change>();
         for (int index = 0; index < names.length; index++) {
             if (!Objects.equals(old[index], next[index])) {
@@ -219,23 +234,40 @@ public class EyeballService {
         if (!Objects.equals(before, after)) { changes.add(new AuditEvent.Change(field, before, after)); }
     }
 
-    private record Data(String source, EyeballFields fields, EyeballExchange.Offline offline) {
+    private record Data(String source, EyeballFields fields, EyeballExchange.Offline offline, String activityId) {
         static Data from(EyeballExchange value) {
-            return new Data(value.getSpec().source(), value.getSpec().fields(), value.getOffline());
+            return new Data(value.getSpec().source(), value.getSpec().fields(), value.getOffline(),
+                value.getActivity() == null ? null : value.getActivity().id());
         }
-        String[] values() {
+        String[] auditValues() {
+            return new String[] {source, fields.stationCallsign(), fields.call(), fields.exchangeDate(),
+                fields.exchangeTime(), fields.location(), fields.message(), fields.myCity(), fields.myCityIntl(),
+                activityId, fields.callSubject()};
+        }
+        String[] publishedValues() {
             return new String[] {source, fields.stationCallsign(), fields.call(), fields.exchangeDate(),
                 fields.exchangeTime(), fields.location(), fields.message()};
         }
         String digest() {
-            // Preserve the exact published M5-01 command identity for online retries.
-            if (offline == null) { return RequestIdentity.digest(values()); }
-            var parts = new ArrayList<>(java.util.Arrays.asList(values()));
-            parts.add("offline-v1");
-            parts.add(offline.occasion());
-            parts.add(offline.ownGiving().name());
-            parts.add(offline.partnerGiving().name());
-            parts.add(offline.note());
+            // Preserve published online and offline command identities for input with no new data.
+            var parts = new ArrayList<>(java.util.Arrays.asList(publishedValues()));
+            if (offline != null) {
+                parts.add("offline-v1");
+                parts.add(offline.occasion());
+                parts.add(offline.ownGiving().name());
+                parts.add(offline.partnerGiving().name());
+                parts.add(offline.note());
+            }
+            if (activityId != null || fields.myCity() != null || fields.myCityIntl() != null) {
+                parts.add("activity-and-qth-v1");
+                parts.add(activityId);
+                parts.add(fields.myCity());
+                parts.add(fields.myCityIntl());
+            }
+            if (fields.callSubject() != null) {
+                parts.add("counterpart-subject-v1");
+                parts.add(fields.callSubject());
+            }
             return RequestIdentity.digest(parts.toArray(String[]::new));
         }
     }

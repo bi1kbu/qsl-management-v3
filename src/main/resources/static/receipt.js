@@ -5,6 +5,9 @@
   const parts = window.location.hash.slice(1).split('/')
   const access = { parcelId: parts[0], groupId: parts[1], token: parts[2] }
   const validLink = parts.length === 3 && parts.every(Boolean)
+  const params = new URLSearchParams(window.location.search)
+  const legacyCardReference = ['cardId', 'cid'].some((key) => params.getAll(key).some((value) => value.trim()))
+  const legacyNotice = '此旧版卡片链接已停用。请联系发卡方获取新版专属链接。'
   const dialog = element('confirmation')
   const timeMode = element('time-mode')
   const storageKey = 'qsl-management.time-display'
@@ -89,7 +92,8 @@
   function failed(error) {
     current = undefined
     element('content').hidden = true
-    element('message').textContent = error instanceof Error ? error.message : '暂时无法读取，请稍后重试。'
+    element('message').textContent = error.status === 404 && legacyCardReference
+      ? legacyNotice : error instanceof Error ? error.message : '暂时无法读取，请稍后重试。'
     element('retry').hidden = error.status === 404
   }
 
@@ -101,7 +105,7 @@
   async function load() {
     if (busy) return
     if (!validLink) {
-      element('message').textContent = '此确认入口不可用，请使用完整的专属链接。'
+      element('message').textContent = legacyCardReference ? legacyNotice : '此确认入口不可用，请使用完整的专属链接。'
       return
     }
     setBusy(true)

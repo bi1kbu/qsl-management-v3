@@ -389,7 +389,8 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
         var stock = new StockService(client, callsigns, gate, audit, images, new com.bi1kbu.qsl.application.ApplicationReservations(client));
         var design = await(stock.createDesign(actor, id, new StockModels.CreateDesign(requestId(), "M601隔离卡款", null, new CardDesign.Usages(true, true, true), null, true, 1L, 10L)));
 
-        var eye = new EyeballService(client, callsigns, gate, audit);
+        var eye = new EyeballService(client, callsigns, gate, audit,
+            new com.bi1kbu.qsl.eyeball.EyeballActivityService(client, callsigns, gate, audit));
         var exchange = await(eye.create(actor, id, new EyeballModels.Create(requestId(), "M601 isolated probe",
             new EyeballFields("BI1M601P", fullCall, "2026-10-28", "00:00", null, null))));
         var cards = new CardService(client, callsigns, stock, gate, audit, images,

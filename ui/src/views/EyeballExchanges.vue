@@ -59,7 +59,7 @@ watch(records.failure, (value) => {
           v-if="instance.permissions.p03Operate"
           type="secondary"
           :route="{ name: 'QslEyeballCreate', query: { callsignId: instance.callsignId } }"
-          >新增登记</VButton
+          >新建眼球登记</VButton
         >
       </ListCardHeader>
     </template>
@@ -92,6 +92,7 @@ watch(records.failure, (value) => {
           <thead>
             <tr>
               <th>类型 / 场合</th>
+              <th>换卡活动</th>
               <th>双方完整呼号</th>
               <th>交换时间</th>
               <TableSortHeader label="登记编号" :direction="order" @sort="sortRows" />
@@ -112,6 +113,7 @@ watch(records.failure, (value) => {
                   }}
                 </p>
               </td>
+              <td>{{ record.activity?.name ?? '未记录' }}</td>
               <td>{{ record.stationCallsign }} ↔ {{ record.call }}</td>
               <td>
                 {{

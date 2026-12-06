@@ -358,14 +358,18 @@ class ReceivedServiceTest {
                 assertThat((ListOptions) call.getArgument(1)).isEqualTo(ListOptions.builder()
                     .andQuery(equal("spec.callsignId", "a")).andQuery(equal("softDeleted", "false"))
                     .andQuery(equal("spec.fields.kind", "QSL")).andQuery(equal("spec.sequence", "1"))
-                    .andQuery(equal("spec.fields.call", "JA1ABC/P"))
+                    .andQuery(equal("callSubject", "JA1ABC"))
                     .andQuery(between("spec.fields.receivedDate", "2025-12-31", true, "2026-10-26", true)).build());
+                assertThat(((PageRequest) call.getArgument(2)).getSort().getOrderFor("callSubject").isAscending()).isTrue();
                 return Mono.just(new ListResult<>(2, 5, 12, List.of(records.get(created.id()))));
             });
         var page = service.list(actor, "a", 2, 5, false, ReceivedItem.Kind.QSL, "R-000001",
-            " ja1abc/p ", "2025-12-31", "2026-10-26", null).block();
+            " ja1abc/mm ", "2025-12-31", "2026-10-26", null, "CALL", "ASC").block();
         assertThat(page.total()).isEqualTo(12);
-        assertThat(page.items()).singleElement().satisfies(item -> assertThat(item.number()).isEqualTo("R-000001"));
+        assertThat(page.items()).singleElement().satisfies(item -> {
+            assertThat(item.number()).isEqualTo("R-000001");
+            assertThat(item.call()).isEqualTo("JA1ABC/P");
+        });
         for (String number : List.of("R-1", "R-000000", "R-0000001", "R-9223372036854775808")) {
             assertStatus(400, () -> service.list(actor, "a", 1, 20, false, null, number, null, null, null, null).block());
         }
@@ -374,6 +378,25 @@ class ReceivedServiceTest {
         when(client.listBy(eq(ReceivedItem.class), any(ListOptions.class), any(PageRequest.class)))
             .thenReturn(Mono.error(new IllegalStateException("index failed")));
         assertThatThrownBy(() -> service.create(actor, "a", input()).block()).hasMessageContaining("index failed");
+        assertThat(records).hasSize(1);
+    }
+
+    @Test
+    void registrationIsConfirmedSeparatelyFromRecoverableMatchingFailure() {
+        var command = input();
+        when(client.listAll(eq(Card.class), any(ListOptions.class), any(Sort.class)))
+            .thenReturn(Flux.error(new IllegalStateException("matching index failed")));
+        var registered = service.create(actor, "a", command).block();
+        assertThat(registered.number()).isEqualTo("R-000001");
+        assertThat(registered.auditPending()).isFalse();
+        assertThat(registered.matchPending()).isTrue();
+        assertThat(registered.matchFailure()).isNotBlank();
+        assertThat(service.status(actor, "a", registered.id()).block().matchPending()).isTrue();
+        when(client.listAll(eq(Card.class), any(ListOptions.class), any(Sort.class))).thenReturn(Flux.empty());
+        var refreshed = service.create(actor, "a", command).block();
+        assertThat(refreshed.id()).isEqualTo(registered.id());
+        assertThat(refreshed.matchPending()).isFalse();
+        assertThat(refreshed.matchFailure()).isNull();
         assertThat(records).hasSize(1);
     }
 

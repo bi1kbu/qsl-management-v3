@@ -36,8 +36,8 @@ public record QsoQuery(LocalDate from, LocalDate to, String activityId, String b
         activityId = InputText.optional(activityId, "活动ID", 100);
         band = key(InputText.optional(band, "波段", 20));
         mode = key(InputText.optional(mode, "模式", 40));
-        call = key(InputText.optional(call, "对方完整呼号", 64));
-        keyword = key(InputText.optional(keyword, "搜索关键词", 253));
+        call = CallsignSubject.query(InputText.optional(call, "对方呼号", 64));
+        keyword = CallsignSubject.searchTerm(InputText.optional(keyword, "搜索关键词", 253));
         tag = InputText.optional(tag, "标签", 253);
     }
 
@@ -62,8 +62,8 @@ public record QsoQuery(LocalDate from, LocalDate to, String activityId, String b
     public QsoQuery ordered(String column, String direction) {
         String field = switch (column == null ? "TIME" : column) {
             case "TIME" -> "occurredAt";
-            case "STATION" -> "stationCallsign";
-            case "CALL" -> "call";
+            case "STATION" -> "stationCallSubject";
+            case "CALL" -> "callSubject";
             case "MODE" -> "mode";
             case "BAND" -> "band";
             default -> throw InputText.invalid("未知的通联排序列");
@@ -91,9 +91,9 @@ public record QsoQuery(LocalDate from, LocalDate to, String activityId, String b
         if (activityId != null) { options.andQuery(equal("spec.activityId", activityId)); }
         if (band != null) { options.andQuery(equal("band", band)); }
         if (mode != null) { options.andQuery(equal("mode", mode)); }
-        if (call != null) { options.andQuery(equal("call", call)); }
+        if (call != null) { options.andQuery(equal("callSubject", call)); }
         if (keyword != null) {
-            options.andQuery(or(contains("call", keyword), contains("mode", keyword), contains("band", keyword)));
+            options.andQuery(or(contains("callSubject", keyword), contains("mode", keyword), contains("band", keyword)));
         }
         return options.build();
     }

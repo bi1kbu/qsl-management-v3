@@ -14,7 +14,7 @@ class QsoQueryTest {
     @Test
     void usesOnlyKnownSortableColumnsAndKeepsTiesStable() {
         var order = QsoQuery.page(2, 20).ordered("STATION", "ASC").order();
-        assertThat(order.getOrderFor("stationCallsign").isAscending()).isTrue();
+        assertThat(order.getOrderFor("stationCallSubject").isAscending()).isTrue();
         assertThat(order.getOrderFor("metadata.name").isAscending()).isTrue();
         assertThat(QsoQuery.page(1, 20).ordered("TIME", "DESC").order().getOrderFor("occurredAt").isDescending()).isTrue();
         invalid(() -> QsoQuery.page(1, 20).ordered("metadata.name", "ASC"));
@@ -22,13 +22,13 @@ class QsoQueryTest {
     }
 
     @Test
-    void filtersNormalizeCaseAndWhitespaceWithoutRemovingCounterpartSuffix() {
+    void filtersNormalizeKnownSuffixesToTheSubject() {
         var query = QsoQuery.of("2026-10-01", "2026-10-22", " activity-a ", "20m", "ft8", " bg4abc/p ", 1, 20);
         assertThat(query.activityId()).isEqualTo("activity-a");
         assertThat(query.band()).isEqualTo("20M");
         assertThat(query.mode()).isEqualTo("FT8");
-        assertThat(query.call()).isEqualTo("BG4ABC/P");
-        assertThat(query.call()).isNotEqualTo(QsoQuery.key("BG4ABC"));
+        assertThat(query.call()).isEqualTo("BG4ABC");
+        assertThat(query.call()).isEqualTo(QsoQuery.key("BG4ABC"));
         assertThat(query.from()).isEqualTo(LocalDate.of(2026, 10, 1));
         assertThat(query.to()).isEqualTo(LocalDate.of(2026, 10, 22));
     }

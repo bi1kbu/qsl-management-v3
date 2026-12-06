@@ -7,6 +7,7 @@ const scope = (callsignId: string | undefined) =>
 
 export type ParcelRoute = 'DIRECT' | 'BUREAU'
 export interface ParcelFilters {
+  eyeballOnly?: boolean
   keyword?: string
   senderId?: string
   recipientCallsign?: string
@@ -150,9 +151,11 @@ export const parcelApi = {
   },
   async forCard(callsignId: string, cardId: string) {
     return (
-      await axiosInstance.get<{ parcel: ParcelSummary | null; history: ParcelSummary[] }>(
-        `${scope(callsignId)}/cards/${encodeURIComponent(cardId)}/delivery`,
-      )
+      await axiosInstance.get<{
+        parcel: ParcelSummary | null
+        history: ParcelSummary[]
+        recipientCallsign: string | null
+      }>(`${scope(callsignId)}/cards/${encodeURIComponent(cardId)}/delivery`)
     ).data
   },
   async create(callsignId: string | undefined, input: CreateParcel) {

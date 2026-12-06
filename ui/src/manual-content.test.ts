@@ -20,15 +20,15 @@ describe('bundled workflow manual', () => {
     const chapters = readManual(source)
     const allChapters = [...chapters, ...readManual(licensesSource, '开源项目与许可')]
     const html = chapters.map((chapter) => chapter.html).join('\n')
-    expect(chapters).toHaveLength(19)
-    expect(allChapters).toHaveLength(20)
+    expect(chapters).toHaveLength(20)
+    expect(allChapters).toHaveLength(21)
     const ids = allChapters.flatMap((chapter) => [chapter.id, ...chapter.sectionIds])
     expect(new Set(ids).size).toBe(ids.length)
     const scenarios = [...source.matchAll(/^### (\d+\.\d+ .+)$/gm)].map((match) => match[1])
-    expect(scenarios).toHaveLength(60)
+    expect(scenarios).toHaveLength(62)
     for (const scenario of scenarios) expect(html.split(`>${scenario}</h3>`)).toHaveLength(2)
-    for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
-      expect(ids, href).toContain(decodeURIComponent(href).slice(1))
+    for (const [, hash] of html.matchAll(/href="#([^"]+)"/g)) {
+      expect(ids, hash).toContain(decodeURIComponent(hash))
     }
     for (const [, hash] of quickStart.matchAll(/\]\(workflow-manual\.md#([^\)]+)\)/g))
       expect(ids).toContain(hash)

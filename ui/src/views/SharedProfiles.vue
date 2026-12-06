@@ -219,7 +219,7 @@ function chooseFollowUp(item?: ProfileContactFollowUp) {
 async function save() {
   if (editorBusy.value || !canEdit.value) return
   if (!form.value.subject.trim()) {
-    error.value = '请填写档案主体呼号。'
+    error.value = '请填写档案呼号。'
     return
   }
   saving.value = true
@@ -301,7 +301,7 @@ async function save() {
             <FormKit
               v-model="form.subject"
               type="text"
-              label="档案主体呼号 *"
+              label="档案呼号 *"
               :readonly="Boolean(selected)"
               required
               :delay="0"
@@ -357,8 +357,8 @@ async function save() {
               <HeaderSearchField
                 class="qsl-filter-wide"
                 v-model="query"
-                label="主体呼号搜索"
-                placeholder="搜索主体呼号"
+                label="呼号搜索"
+                placeholder="搜索呼号"
                 :disabled="batchRunning"
               />
               <VButton type="secondary" :disabled="batchRunning" @click="search">查询</VButton>
@@ -441,7 +441,7 @@ async function save() {
             <table class="qsl-data-table qsl-data-table-compact">
               <thead>
                 <tr>
-                  <TableSortHeader label="主体呼号" :direction="order" @sort="sortProfiles" />
+                  <TableSortHeader label="呼号" :direction="order" @sort="sortProfiles" />
                   <th scope="col">联系邮箱</th>
                   <th scope="col" class="qsl-whitespace-nowrap">通信地址状态</th>
                   <th scope="col" class="qsl-whitespace-nowrap">档案状态</th>

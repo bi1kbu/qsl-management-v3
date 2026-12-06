@@ -40,3 +40,8 @@ export function unresolvedMigrationLinks(
       choices[row.sourceReceivedId] === undefined,
   )
 }
+
+/** Read both published saved choices and new multiple selections at the migration boundary. */
+export function selectedMigrationCards(choice: MigrationLinkChoice | null | undefined): string[] {
+  return choice?.cardIds ?? (choice?.cardId ? [choice.cardId] : [])
+}

@@ -59,7 +59,7 @@ class EyeballFieldsTest {
         var fields = EyeballFields.fromApplication(" bi1kbu/p ", " bg1abc ", submittedAt, " 邮寄换卡 ");
 
         assertThat(fields).isEqualTo(new EyeballFields("BI1KBU/P", "BG1ABC", "2026-11-10",
-            "16:30:45", null, "邮寄换卡"));
+            "16:30:45", null, "邮寄换卡", "线上", "online"));
     }
 
     @Test
@@ -68,9 +68,21 @@ class EyeballFieldsTest {
             Instant.parse("2024-02-29T00:00:00Z"), null);
 
         assertThat(fields).isEqualTo(new EyeballFields("BI1KBU", "BG1ABC/P", "2024-02-29",
-            "00:00:00", null, null));
+            "00:00:00", null, null, "线上", "online"));
         invalid(() -> EyeballFields.fromApplication("BI1KBU", " ",
             Instant.parse("2024-02-29T00:00:00Z"), null));
+    }
+
+    @Test
+    void confirmedComplexApplicationSubjectIsKeptAlongsideTheActualCallAndSurvivesLegacyEdit() {
+        var fields = EyeballFields.fromApplication("BI1KBU", "F/BG1ABC/P", Instant.EPOCH, null, " bg1abc ");
+        assertThat(fields.call()).isEqualTo("F/BG1ABC/P");
+        assertThat(fields.callSubject()).isEqualTo("BG1ABC");
+        assertThat(fields.counterpartSubject()).isEqualTo("BG1ABC");
+        var legacyEdit = EyeballFields.validate(new EyeballFields("BI1KBU", "F/BG1ABC/P", "1970-01-01", "00:00", null, "备注"));
+        assertThat(legacyEdit.counterpartSubject()).isNull();
+        assertThat(legacyEdit.preserveSubjectFrom(fields).callSubject()).isEqualTo("BG1ABC");
+        invalid(() -> EyeballFields.fromApplication("BI1KBU", "F/BG1ABC/P", Instant.EPOCH, null, "BG1ABCD"));
     }
 
     private static void invalid(Runnable action) {

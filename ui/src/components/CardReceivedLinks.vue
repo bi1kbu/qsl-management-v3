@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { VButton, VCard } from '@halo-dev/components'
-import { watch } from 'vue'
+import { Toast, VAlert, VButton, VCard } from '@halo-dev/components'
+import { ref, watch } from 'vue'
+import { writeFailure } from '../api'
 import { receivedCardApi, type CardReceivedLinks } from '../received-card-api'
 import { receivedTypeText } from '../received-form'
 import { displayInstant, displayTimeText } from '../time-display'
@@ -13,18 +14,57 @@ const props = defineProps<{
   cardId: string
   refreshToken?: number
   disabled?: boolean
+  canMatch?: boolean
 }>()
+const emit = defineEmits<{ changed: [] }>()
 const links = useScopedRequest<CardReceivedLinks>()
+const matching = ref(false)
+const matchError = ref('')
 const { timeZone } = useTimeDisplay()
 const load = () => links.run(() => receivedCardApi.forCard(props.callsignId, props.cardId))
 watch([() => props.callsignId, () => props.cardId, () => props.refreshToken], load, {
   immediate: true,
 })
+async function resumeMatching() {
+  if (matching.value || props.disabled || !props.canMatch) return
+  matching.value = true
+  matchError.value = ''
+  try {
+    await receivedCardApi.resumeCardMatching(props.callsignId, props.cardId)
+    await load()
+    emit('changed')
+    Toast.success('收卡匹配已完成')
+  } catch (cause) {
+    matchError.value = writeFailure(cause).message
+  } finally {
+    matching.value = false
+  }
+}
 </script>
 <template>
   <VCard title="回卡来源与收到实物关联">
     <RequestState :loading="links.loading.value" :failure="links.failure.value" @retry="load" />
     <template v-if="links.data.value">
+      <VAlert
+        v-if="links.data.value.matchPending"
+        type="warning"
+        title="收卡匹配待继续"
+        :closable="false"
+      />
+      <VAlert
+        v-if="matchError"
+        type="error"
+        title="收卡匹配未完成"
+        :description="matchError"
+        :closable="false"
+      />
+      <VButton
+        v-if="links.data.value.matchPending && canMatch"
+        :disabled="disabled || matching"
+        :loading="matching"
+        @click="resumeMatching"
+        >继续匹配收卡</VButton
+      >
       <div v-if="links.data.value.source" class="qsl-mb-3 qsl-space-y-2 qsl-text-sm">
         <p v-if="!links.data.value.source.viewable">此卡从收到实物直接创建；来源实物无查看权限。</p>
         <template v-else>

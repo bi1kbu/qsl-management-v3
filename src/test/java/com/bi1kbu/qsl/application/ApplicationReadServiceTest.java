@@ -131,10 +131,10 @@ class ApplicationReadServiceTest {
     }
 
     @Test
-    void filtersKindStateAndExactCompleteCallBeforePaginationWithoutRemovingSuffix() {
+    void filtersKindStateAndCallSubjectBeforePagination() {
         var expected = ListOptions.builder().andQuery(equal("spec.callsignId", "a"))
             .andQuery(equal("spec.kind", "QSL")).andQuery(equal("state", "APPROVED"))
-            .andQuery(equal("spec.call", "BG1ABC/P")).build();
+            .andQuery(equal("callSubject", "BG1ABC")).build();
         when(client.listBy(eq(CardApplication.class), any(ListOptions.class), any(PageRequest.class)))
             .thenAnswer(call -> {
                 assertThat(call.<ListOptions>getArgument(1).getFieldSelector().query())
@@ -271,7 +271,8 @@ class ApplicationReadServiceTest {
         assertThat(detail.decision().reason()).isEqualTo("private-marker-reason");
         assertThat(JSON.valueToTree(detail).propertyNames()).containsExactlyInAnyOrder(
             "summary", "selections", "delivery", "email", "message", "decision",
-            "originalDelivery", "decisions", "corrections", "notificationSubscription", "notifications", "publicAccessAvailable");
+            "originalDelivery", "decisions", "corrections", "notificationSubscription", "notifications", "publicAccessAvailable",
+            "callSubject");
         assertThat(JSON.writeValueAsString(detail)).doesNotContain("credential-marker", "digest-marker",
             "audit-marker", "metadata-marker", "progressToken", "submissionDigest", "pendingAudit", "spec");
         assertThat(events).hasSize(2).allSatisfy(event -> {

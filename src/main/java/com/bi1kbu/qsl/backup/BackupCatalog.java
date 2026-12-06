@@ -25,6 +25,7 @@ import com.bi1kbu.qsl.eqsl.card.EqslCard;
 import com.bi1kbu.qsl.eqsl.send.EqslSendTask;
 import com.bi1kbu.qsl.eqsl.send.EqslSendItem;
 import com.bi1kbu.qsl.eqsl.send.EqslSendAttempt;
+import com.bi1kbu.qsl.eyeball.EyeballActivity;
 import com.bi1kbu.qsl.eyeball.EyeballExchange;
 import com.bi1kbu.qsl.importlog.ImportBatch;
 import com.bi1kbu.qsl.importlog.ImportEntry;
@@ -62,7 +63,7 @@ public final class BackupCatalog {
         CallsignInstance.class, Activity.class, SharedContestPreset.class, Qso.class, EqslFont.class,
         EqslTemplate.class, EqslMailTemplate.class, QrzSettings.class,
         EqslCard.class, EqslSendTask.class, EqslSendItem.class, EqslSendAttempt.class, CardDesignOrder.class,
-        CardDesign.class, ReceivedItem.class, EyeballExchange.class,
+        CardDesign.class, ReceivedItem.class, EyeballActivity.class, EyeballExchange.class,
         Card.class, Parcel.class);
     private static final List<Class<? extends Extension>> TYPES = java.util.stream.Stream.concat(
         BUSINESS_TYPES.stream(), java.util.stream.Stream.of(V2MigrationJob.class, V2MigrationSourceRecord.class,

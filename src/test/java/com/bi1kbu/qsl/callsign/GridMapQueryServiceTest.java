@@ -80,9 +80,22 @@ class GridMapQueryServiceTest {
         assertThat(result.homeGrid()).isEqualTo("OM80");
         assertThat(result.scope()).isEqualTo("INSTANCE");
         assertThat(result.items()).containsExactly(new GridMapQueryService.Cell("OM89", 2, List.of("BG4TEST")),
-            new GridMapQueryService.Cell("PM01", 1, List.of("JA1ABC/P")));
+            new GridMapQueryService.Cell("PM01", 1, List.of("JA1ABC")));
         assertThat(json.writeValueAsString(result)).doesNotContain("PRIVATE_", "address", "qth", "metadata",
             "callsignId", "qsoId", "OM89AB23");
+    }
+
+    @Test
+    void suffixSelectorAndCounterpartVariantsUseSubjectsWithoutReducingQsoCounts() {
+        qso("one", "OM89", "BG4ABC");
+        qso("one", "OM89", "BG4ABC/P");
+        qso("one", "OM89", "BG4ABC/MM");
+        qso("one", "OM89", "EA8/BG4UNKNOWN/P");
+        var original = json.writeValueAsString(records);
+        var result = service.query(" bi1kbu/p ").block();
+        assertThat(result.callsign()).isEqualTo("BI1KBU");
+        assertThat(result.items()).containsExactly(new GridMapQueryService.Cell("OM89", 4, List.of("BG4ABC")));
+        assertThat(json.writeValueAsString(records)).isEqualTo(original);
     }
 
     @Test
@@ -196,7 +209,7 @@ class GridMapQueryServiceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"BI1KBU/P", "BI1KBU\nX"})
+    @ValueSource(strings = {"EA8/BI1KBU/P", "BI1KBU\nX"})
     void invalidSelectorIsRejected(String selector) { status(400, () -> service.query(selector).block()); }
 
     private void instance(String id, String call, boolean ready, boolean blocked, Boolean enabled) {

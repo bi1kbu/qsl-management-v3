@@ -4,6 +4,7 @@ import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.card.CardImage;
 import com.bi1kbu.qsl.eqsl.template.EqslTemplate;
+import com.bi1kbu.qsl.qso.CallsignSubject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -14,7 +15,14 @@ import run.halo.app.extension.GVK;
 @GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "EqslCard", plural = "eqslcards", singular = "eqslcard")
 public class EqslCard extends AbstractExtension {
     public record Spec(String callsignId, String qsoId, String createdBy, Instant createdAt) { }
-    public record QsoSnapshot(String qsoId, String businessRevision, ApiModels.QsoView data) { }
+    public record QsoSnapshot(String qsoId, String businessRevision, ApiModels.QsoView data) {
+        public String counterpartSubject() {
+            return data.callSubject() == null || data.callSubject().isBlank()
+                ? CallsignSubject.suggestion(data.call()) : data.callSubject();
+        }
+
+        public String stationSubject() { return CallsignSubject.suggestion(data.stationCallsign()); }
+    }
     public record Png(CardImage image, String sha256, long bytes) { }
     @Schema(name = "EqslCardSnapshot")
     public record Snapshot(String snapshotId, String requestDigest, QsoSnapshot qso, EqslTemplate.Snapshot template,

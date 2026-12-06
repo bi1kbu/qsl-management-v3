@@ -211,7 +211,7 @@ class V2CardConversionTest {
         assertThat(card.getEyeball().exchangeId()).isNull();
         assertThat(card.handoverLocksContent()).isEqualTo(issued);
         assertThat(CardDelivery.current(card, null)).isEqualTo(issued
-            ? CardQuery.Delivery.OFFLINE_UNKNOWN : CardQuery.Delivery.OFFLINE_PENDING);
+            ? CardQuery.Delivery.OFFLINE_UNKNOWN : CardQuery.Delivery.UNPACKED);
         if (sent) { assertThat(card.getNote().text()).contains("原线下卡片已标记发卡。"); }
         if (receipt) { assertThat(card.getNote().text()).contains("原线下卡片已标记签收。"); }
     }

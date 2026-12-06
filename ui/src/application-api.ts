@@ -155,6 +155,7 @@ export interface ApplicationNotification {
 }
 export interface ApplicationDetail {
   summary: ApplicationSummary
+  callSubject: string | null
   selections: ApplicationSelection[]
   delivery: ApplicationDelivery
   originalDelivery: ApplicationDelivery

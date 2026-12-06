@@ -171,9 +171,15 @@ public final class V2MigrationReview {
         for (var row : preview.receivedLinks()) {
             var choice = choices.getOrDefault(row.sourceReceivedId(), row.initialChoice());
             if (choice == null && !row.candidates().isEmpty()) { throw conflict("来物拆卡关联尚未核对完成"); }
-            if (choice != null && choice.cardId() != null
-                && row.candidates().stream().noneMatch(card -> card.previewKey().equals(choice.cardId()))) {
-                throw conflict("选择的卡片不是该来物的原关联候选");
+            if (choice != null) {
+                var selected = choice.selectedCardIds();
+                if (selected.size() != new java.util.HashSet<>(selected).size()) {
+                    throw conflict("同一来物不能重复选择相同卡片");
+                }
+                if (selected.stream().anyMatch(id -> row.candidates().stream()
+                    .noneMatch(card -> card.previewKey().equals(id)))) {
+                    throw conflict("选择的卡片不是该来物的原关联候选");
+                }
             }
         }
     }

@@ -22,10 +22,31 @@ export interface EyeballCardSummary {
 export interface EyeballFields {
   stationCallsign: string | null
   call: string | null
+  callSubject?: string | null
   exchangeDate: string | null
   exchangeTime: string | null
   location: string | null
   message: string | null
+  myCity: string | null
+  myCityIntl: string | null
+}
+export type EyeballActivityDefaults = Pick<
+  EyeballFields,
+  'exchangeDate' | 'exchangeTime' | 'myCity' | 'myCityIntl' | 'message'
+>
+export interface EyeballActivitySnapshot {
+  id: string
+  name: string
+}
+export interface EyeballActivity extends EyeballActivitySnapshot {
+  defaults: EyeballActivityDefaults
+  version: number | null
+  builtIn: boolean
+  auditPending: boolean
+}
+interface ActivityInput {
+  name: string
+  defaults: EyeballActivityDefaults
 }
 export interface EyeballSummary extends Pick<
   EyeballFields,
@@ -43,6 +64,7 @@ export interface EyeballSummary extends Pick<
   updatedBy: string
   updatedAt: string
   auditPending: boolean
+  activity: EyeballActivitySnapshot | null
 }
 export interface EyeballExchange extends Omit<
   EyeballSummary,
@@ -56,7 +78,24 @@ const scope = (callsignId: string) =>
   `/apis/console.api.qsl.halo.run/v1alpha1/instances/${encodeURIComponent(callsignId)}`
 const item = (callsignId: string, id: string) =>
   `${scope(callsignId)}/eyeball-exchanges/${encodeURIComponent(id)}`
+const activities = (callsignId: string) => `${scope(callsignId)}/eyeball-activities`
+const activityItem = (callsignId: string, id: string) =>
+  `${activities(callsignId)}/${encodeURIComponent(id)}`
 export const eyeballApi = {
+  async activities(callsignId: string) {
+    return (await axiosInstance.get<EyeballActivity[]>(activities(callsignId))).data
+  },
+  async createActivity(callsignId: string, input: ActivityInput & { requestId: string }) {
+    return (await axiosInstance.post<EyeballActivity>(activities(callsignId), input)).data
+  },
+  async updateActivity(callsignId: string, id: string, input: ActivityInput & { version: number }) {
+    return (await axiosInstance.put<EyeballActivity>(activityItem(callsignId, id), input)).data
+  },
+  async retryActivityAudit(callsignId: string, id: string) {
+    return (
+      await axiosInstance.post<EyeballActivity>(`${activityItem(callsignId, id)}/retry-audit`)
+    ).data
+  },
   async list(callsignId: string, page = 1, kind?: EyeballKind, idOrder?: OrderDirection) {
     return (
       await axiosInstance.get<Page<EyeballSummary>>(`${scope(callsignId)}/eyeball-exchanges`, {
@@ -78,6 +117,7 @@ export const eyeballApi = {
       fields: EyeballFields
       kind: EyeballKind
       offline: OfflineExchange | null
+      activityId: string
     },
   ) {
     return (

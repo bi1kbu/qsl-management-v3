@@ -8,6 +8,7 @@ import com.bi1kbu.qsl.audit.AuditEvent;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import run.halo.app.extension.Scheme;
 import run.halo.app.infra.utils.JsonUtils;
@@ -37,6 +38,10 @@ class ReceivedSchemaTest {
             "alice", Instant.EPOCH, "alice", Instant.EPOCH));
         value.setSoftDeleted(true);
         value.setCreationDigest("original-command");
+        value.setMatchPending(true);
+        var move = new ReceivedCardMove(UUID.randomUUID().toString(), "card-a", 1L, "card-b", 2L, 3L,
+            "选错卡片", "alice", Instant.EPOCH, null);
+        value.setCardMoves(List.of(move));
         value.setPendingAudit(new AuditEvent("received-storage:create", Instant.EPOCH, "alice", "a",
             "ReceivedItem", "received-storage", "CREATE", List.of(new AuditEvent.Change("sequence", null, "1000000"))));
         var restored = JsonUtils.jsonToObject(JsonUtils.objectToJson(value), ReceivedItem.class);
@@ -44,6 +49,9 @@ class ReceivedSchemaTest {
         assertThat(restored.isSoftDeleted()).isTrue();
         assertThat(restored.getCreationDigest()).isEqualTo("original-command");
         assertThat(restored.getPendingAudit()).isEqualTo(value.getPendingAudit());
+        assertThat(restored.isMatchPending()).isTrue();
+        assertThat(restored.getCardMoves()).containsExactly(move);
+        assertThat(restored.pendingMoveCards()).containsExactlyInAnyOrder("card-a", "card-b");
         assertThat(restored.getImages()).isEmpty();
         assertThat(restored.getImageHistory()).isEmpty();
     }

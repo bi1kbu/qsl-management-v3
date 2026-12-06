@@ -31,14 +31,27 @@ public class ReceivedCardEndpoint implements CustomEndpoint {
                 .flatMap(ReceivedCardEndpoint::json))
             .GET(path + "/card-links", request -> access.currentActor().flatMap(actor -> links.forReceived(actor,
                 scope(request), request.pathVariable("id"))).flatMap(ReceivedCardEndpoint::json))
+            .GET(path + "/matching", request -> access.currentActor().flatMap(actor -> links.matching(actor,
+                scope(request), request.pathVariable("id"))).flatMap(ReceivedCardEndpoint::json))
+            .POST(path + "/matching", request -> access.currentActor().flatMap(actor -> body(request, ReceivedCardModels.MatchRequest.class)
+                .flatMap(input -> links.rematch(actor, scope(request), request.pathVariable("id"), input)))
+                .flatMap(ReceivedCardEndpoint::json))
             .POST(path + "/card-links", request -> access.currentActor().flatMap(actor -> body(request, ReceivedCardModels.Link.class)
                 .flatMap(input -> links.link(actor, scope(request), request.pathVariable("id"), input)))
                 .flatMap(ReceivedCardEndpoint::json))
             .POST(path + "/card-links/{cardId}/unlink", request -> access.currentActor().flatMap(actor ->
                 body(request, ReceivedCardModels.Unlink.class).flatMap(input -> links.unlink(actor, scope(request),
                     request.pathVariable("id"), request.pathVariable("cardId"), input))).flatMap(ReceivedCardEndpoint::json))
+            .POST(path + "/card-links/{cardId}/move", request -> access.currentActor().flatMap(actor ->
+                body(request, ReceivedCardModels.Move.class).flatMap(input -> links.move(actor, scope(request),
+                    request.pathVariable("id"), request.pathVariable("cardId"), input))).flatMap(ReceivedCardEndpoint::json))
+            .POST(path + "/card-links/resume-move", request -> access.currentActor().flatMap(actor ->
+                body(request, ReceivedCardModels.ResumeMove.class).flatMap(input -> links.resumeMove(actor, scope(request),
+                    request.pathVariable("id"), input))).flatMap(ReceivedCardEndpoint::json))
             .GET("/instances/{callsignId}/cards/{cardId}/received-links", request -> access.currentActor().flatMap(actor ->
                 links.forCard(actor, scope(request), request.pathVariable("cardId"))).flatMap(ReceivedCardEndpoint::json))
+            .POST("/instances/{callsignId}/cards/{cardId}/received-matching", request -> access.currentActor().flatMap(actor ->
+                links.resumeCardMatching(actor, scope(request), request.pathVariable("cardId"))).then(ServerResponse.noContent().build()))
             .filter((request, next) -> Mono.defer(() -> next.handle(request)).onErrorResume(ResponseStatusException.class,
                 error -> ServerResponse.status(error.getStatusCode()).contentType(MediaType.APPLICATION_JSON).bodyValue(
                     new ApiModels.Error(error.getStatusCode().value(), error.getReason() == null ? "请求无效" : error.getReason()))))

@@ -91,15 +91,13 @@ public class EqslImages {
     }
 
     public static String fileName(EqslCard.QsoSnapshot qso) {
-        var data = qso.data();
-        String recipient = data.callSubject() == null || data.callSubject().isBlank() ? data.call() : data.callSubject();
-        return fileNameCallsign(recipient) + "-" + fileNameCallsign(data.stationCallsign()) + "-eQSL.png";
+        return fileNameCallsign(qso.counterpartSubject(), qso.data().call()) + "-"
+            + fileNameCallsign(qso.stationSubject(), qso.data().stationCallsign()) + "-eQSL.png";
     }
 
-    private static String fileNameCallsign(String callsign) {
-        int suffix = callsign.indexOf('/');
-        String subject = suffix < 0 ? callsign : callsign.substring(0, suffix);
-        return subject.strip().toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9_-]", "_");
+    private static String fileNameCallsign(String subject, String actualCall) {
+        String value = subject == null ? actualCall : subject;
+        return value.strip().toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9_-]", "_");
     }
 
     public Mono<byte[]> read(EqslCard.Png png) {

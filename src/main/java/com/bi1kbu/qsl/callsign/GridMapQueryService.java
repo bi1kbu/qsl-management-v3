@@ -6,6 +6,7 @@ import static run.halo.app.extension.index.query.Queries.in;
 import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.application.ApplicationOperations;
 import com.bi1kbu.qsl.application.ApplicationSiteSettingsService;
+import com.bi1kbu.qsl.qso.CallsignSubject;
 import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.qso.QsoOperations;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -51,10 +52,7 @@ public class GridMapQueryService {
     public Mono<View> query(String selector) {
         // 顺序与现有申请查询一致；实例和QSO索引有未知写入时，不发布不确定的聚合。
         return applications.run(() -> callsigns.run(() -> qsos.run(() -> {
-            String requested = InputText.optional(selector, "地图呼号", 64);
-            if (requested != null && (requested.contains("/") || requested.chars().anyMatch(Character::isISOControl))) {
-                throw InputText.invalid("地图呼号格式无效");
-            }
+            String requested = CallsignSubject.query(InputText.optional(selector, "地图呼号", 64));
             return "all".equalsIgnoreCase(requested) ? all() : single(requested);
         })));
     }
@@ -107,9 +105,8 @@ public class GridMapQueryService {
                 if (grid == null) { return; }
                 var cell = cells.computeIfAbsent(grid, ignored -> new MutableCell());
                 cell.count = Math.incrementExact(cell.count);
-                if (show && fields.call() != null && !fields.call().isBlank()) {
-                    cell.callsigns.add(fields.call().strip().toUpperCase(Locale.ROOT));
-                }
+                String subject = CallsignSubject.recorded(fields);
+                if (show && subject != null) { cell.callsigns.add(subject); }
             }).map(cells -> {
                 var items = cells.entrySet().stream().map(entry -> new Cell(entry.getKey(), entry.getValue().count,
                     List.copyOf(entry.getValue().callsigns))).toList();

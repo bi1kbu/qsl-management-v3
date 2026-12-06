@@ -4,7 +4,13 @@ import { compileScript, parse } from 'vue/compiler-sfc'
 import { ModuleKind, transpileModule } from 'typescript'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { CardDesign, DesignInventory } from './card-api'
-import type { EyeballExchange } from './eyeball-api'
+import type {
+  EyeballActivity,
+  EyeballExchange,
+  EyeballFields,
+  EyeballKind,
+  OfflineExchange,
+} from './eyeball-api'
 import * as eyeballForm from './eyeball-form'
 import { writeFailure } from './request-failure'
 import { createSubmission } from './submission'
@@ -26,6 +32,14 @@ type Command = {
   designVersion: number
 }
 interface PageSetup {
+  activityId: vue.Ref<string>
+  fields: vue.Ref<EyeballFields>
+  kind: vue.Ref<EyeballKind>
+  offline: vue.Ref<OfflineExchange>
+  pendingDefaults: vue.Ref<eyeballForm.EyeballDefaultChange[]>
+  selectActivity(id: string): void
+  acceptDefaults(): void
+  save(): Promise<void>
   chooseDesign(design: CardDesign): void
   createCard(): Promise<void>
   load(): Promise<void>
@@ -47,7 +61,7 @@ const httpError = (status: number) => ({
   response: { status, data: { message: `HTTP ${status}` } },
 })
 
-async function openPage() {
+async function openPage(create = false) {
   const exchange: EyeballExchange = {
     id: 'exchange-1',
     callsignId: 'radio-a',
@@ -61,7 +75,10 @@ async function openPage() {
       exchangeTime: '10:20',
       location: null,
       message: null,
+      myCity: null,
+      myCityIntl: null,
     },
+    activity: null,
     offline: { occasion: '交流会', ownGiving: 'UNKNOWN', partnerGiving: 'UNKNOWN', note: null },
     auditPending: false,
     createdBy: 'operator',
@@ -100,6 +117,42 @@ async function openPage() {
     anomaly: false,
   }
   const api = {
+    activities: vi.fn().mockResolvedValue([
+      {
+        id: 'default',
+        name: '默认活动',
+        defaults: eyeballForm.emptyEyeballActivityDefaults(),
+        version: null,
+        builtIn: true,
+        auditPending: false,
+      },
+      {
+        id: 'online',
+        name: '线上换卡',
+        defaults: {
+          ...eyeballForm.emptyEyeballActivityDefaults(),
+          myCity: '线上',
+          myCityIntl: 'online',
+        },
+        version: null,
+        builtIn: true,
+        auditPending: false,
+      },
+      {
+        id: 'event',
+        name: '周末换卡',
+        defaults: {
+          ...eyeballForm.emptyEyeballActivityDefaults(),
+          exchangeDate: '2026-11-10',
+          myCity: '北京',
+        },
+        version: 1,
+        builtIn: false,
+        auditPending: false,
+      },
+    ] satisfies EyeballActivity[]),
+    create: vi.fn().mockResolvedValue(exchange),
+    update: vi.fn().mockResolvedValue(exchange),
     get: vi.fn().mockResolvedValue(exchange),
     status: vi.fn().mockResolvedValue(exchange),
     createCard: vi.fn().mockResolvedValue({ cardId: 'saved-card' }),
@@ -108,8 +161,11 @@ async function openPage() {
     designInventory: vi.fn().mockResolvedValue(stock),
     designs: vi.fn().mockResolvedValue({ items: [selected], page: 1, size: 20, total: 1 }),
   }
-  const router = { push: vi.fn().mockResolvedValue(undefined) }
-  const route = vue.reactive({ params: { exchangeId: 'exchange-1' } })
+  const router = {
+    push: vi.fn().mockResolvedValue(undefined),
+    replace: vi.fn().mockResolvedValue(undefined),
+  }
+  const route = vue.reactive({ params: { exchangeId: create ? '' : 'exchange-1' } })
   const props = vue.reactive({
     instance: {
       callsignId: 'radio-a',
@@ -122,7 +178,7 @@ async function openPage() {
   const modules: Record<string, unknown> = {
     vue,
     'vue-router': { useRoute: () => route, useRouter: () => router },
-    '@halo-dev/components': { Dialog: {}, Toast: {} },
+    '@halo-dev/components': { Dialog: {}, Toast: { success: vi.fn() } },
     '../api': { writeFailure },
     '../card-api': { cardApi },
     '../card-design-usages': {},
@@ -144,8 +200,10 @@ async function openPage() {
   scopes.push(scope)
   const page = scope.run(() => exports.default.setup(props, { expose: () => {}, emit }))!
   await settle()
-  page.chooseDesign(selected)
-  await settle()
+  if (!create) {
+    page.chooseDesign(selected)
+    await settle()
+  }
   return {
     page,
     api,
@@ -161,6 +219,94 @@ async function openPage() {
     dispose: () => scope.stop(),
   }
 }
+
+it('创建时默认活动保持空白，线上只预填 QTH，并保留手填或明确覆盖的事实', async () => {
+  const { page, api, router } = await openPage(true)
+  expect(page.activityId.value).toBe('default')
+  expect(page.fields.value).toEqual(eyeballForm.emptyEyeballFields('BI1ABC'))
+  Object.assign(page.fields.value, {
+    call: 'JA1XYZ',
+    exchangeTime: '13:45:00',
+    message: '手填留言',
+    myCity: '活动现场',
+  })
+  page.selectActivity('online')
+  expect(page.fields.value.myCityIntl).toBe('online')
+  expect(page.fields.value.myCity).toBe('活动现场')
+  expect(page.fields.value.exchangeDate).toBe('')
+  expect(page.fields.value.exchangeTime).toBe('13:45:00')
+  expect(page.fields.value.message).toBe('手填留言')
+  expect(page.pendingDefaults.value.map(({ field }) => field)).toEqual(['myCity'])
+  await page.save()
+  expect(api.create).not.toHaveBeenCalled()
+  page.pendingDefaults.value = []
+  expect(page.fields.value.myCity).toBe('活动现场')
+
+  page.selectActivity('event')
+  expect(page.fields.value.exchangeDate).toBe('2026-11-10')
+  expect(page.fields.value.myCity).toBe('活动现场')
+  page.acceptDefaults()
+  page.fields.value.exchangeDate = '2026-11-11'
+  await page.save()
+  expect(api.create).toHaveBeenCalledWith(
+    'radio-a',
+    expect.objectContaining({
+      activityId: 'event',
+      fields: expect.objectContaining({
+        exchangeDate: '2026-11-11',
+        exchangeTime: '13:45:00',
+        myCity: '北京',
+        myCityIntl: 'online',
+        message: '手填留言',
+      }),
+    }),
+  )
+  expect(api.createCard).not.toHaveBeenCalled()
+  expect(router.replace).toHaveBeenCalledWith(expect.objectContaining({ name: 'QslEyeballDetail' }))
+})
+
+it('默认活动可登记线下交换，由操作员补齐实际场合和交换时间', async () => {
+  const { page, api } = await openPage(true)
+  page.kind.value = 'OFFLINE'
+  expect(page.activityId.value).toBe('default')
+  expect(page.offline.value.occasion).toBe('')
+  Object.assign(page.fields.value, {
+    call: 'JA1XYZ',
+    exchangeDate: '2026-11-11',
+    exchangeTime: '18:15',
+  })
+  await page.save()
+  expect(page.error.value).toContain('请填写交换场合名称')
+  expect(api.create).not.toHaveBeenCalled()
+  page.offline.value.occasion = '业余无线电交流会'
+  await page.save()
+  expect(api.create).toHaveBeenCalledWith(
+    'radio-a',
+    expect.objectContaining({
+      activityId: 'default',
+      kind: 'OFFLINE',
+      offline: expect.objectContaining({ occasion: '业余无线电交流会' }),
+      fields: expect.objectContaining({
+        exchangeDate: '2026-11-11',
+        exchangeTime: '18:15',
+        myCity: '',
+        myCityIntl: '',
+      }),
+    }),
+  )
+})
+
+it('更正眼球实际呼号时不把原记录已确认的主体带入写入表单', async () => {
+  const { page, api, exchange } = await openPage()
+  exchange.fields.call = 'EA8/JA1XYZ/P'
+  exchange.fields.callSubject = 'JA1XYZ'
+  await page.load()
+  page.fields.value.call = 'JA2XYZ/P'
+  await page.save()
+  const submitted = api.update.mock.calls[0][2]
+  expect(submitted.fields.call).toBe('JA2XYZ/P')
+  expect(submitted.fields).not.toHaveProperty('callSubject')
+})
 
 it.each([new Error('response lost'), httpError(503)])(
   '响应丢失后库存耗尽或类型关闭仍重放原完整命令，冻结换款',
@@ -195,7 +341,7 @@ it.each([new Error('response lost'), httpError(503)])(
     await page.createCard()
     expect(api.createCard.mock.calls[1]).toEqual(first)
     expect(router.push).toHaveBeenCalledWith({
-      name: 'QslCardDetail',
+      name: 'QslEyeballCardDetail',
       params: { cardId: 'saved-card' },
       query: { callsignId: 'radio-a', type: 'EYEBALL_OFFLINE', exchangeId: 'exchange-1' },
     })

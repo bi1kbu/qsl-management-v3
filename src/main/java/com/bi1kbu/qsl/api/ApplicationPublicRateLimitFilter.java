@@ -22,6 +22,7 @@ import run.halo.app.security.AdditionalWebFilter;
 public class ApplicationPublicRateLimitFilter implements AdditionalWebFilter {
     private static final String BASE = "/apis/api.qsl.halo.run/v1alpha1/";
     private static final List<PathPattern> READS = patterns("public-applications/entry", "public-applications/qsos",
+        "public-applications/online-callsign",
         "public-applications/designs", "public-applications/bureaus", "public-applications/email/verify",
         "application-progress/view", "application-correction/view", "application-correction/bureaus");
     private static final List<PathPattern> WRITES = patterns("public-applications/submit", "application-correction/submit");

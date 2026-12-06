@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.card.CardReplyModels;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.Instant;
 import java.util.List;
@@ -27,10 +28,24 @@ class EyeballSchemaTest {
         assertThat(json.path("kind").asText()).isEqualTo("ONLINE");
         assertThat(json.has("offline")).isTrue();
         assertThat(json.get("offline").isNull()).isTrue();
-        for (String name : List.of("location", "message")) {
+        assertThat(json.get("activity").isNull()).isTrue();
+        for (String name : List.of("location", "message", "myCity", "myCityIntl")) {
             assertThat(json.path("fields").has(name)).as(name).isTrue();
             assertThat(json.path("fields").get(name).isNull()).as(name).isTrue();
         }
+        assertThat(json.path("fields").has("callSubject")).isFalse();
+    }
+
+    @Test
+    @SuppressWarnings({"removal", "deprecation"})
+    void absentConfirmedSubjectPreservesThePublishedEyeballReplyDigest() {
+        var input = new CardReplyModels.ReplyEyeball("request", "design", 1L, 2L, EyeballExchange.Kind.OFFLINE,
+            new EyeballFields("BI1ABC", "BG1ABC/P", "2026-10-26", "12:34", null, null), "现场", "人工核对");
+        String legacy = """
+            {"requestId":"request","cardDesignId":"design","designVersion":1,"receivedVersion":2,"kind":"OFFLINE","fields":{"stationCallsign":"BI1ABC","call":"BG1ABC/P","exchangeDate":"2026-10-26","exchangeTime":"12:34","location":null,"message":null,"myCity":null,"myCityIntl":null},"occasion":"现场","reason":"人工核对"}
+            """.strip();
+        assertThat(RequestIdentity.digest("EYEBALL", "received", JsonUtils.objectToJson(input)))
+            .isEqualTo(RequestIdentity.digest("EYEBALL", "received", legacy));
     }
 
     @Test
@@ -41,7 +56,7 @@ class EyeballSchemaTest {
         var value = exchange();
         var summary = mapper.valueToTree(EyeballModels.Summary.from(value));
         assertThat(summary.path("kind").asText()).isEqualTo("ONLINE");
-        for (String field : List.of("occasion", "ownGiving", "partnerGiving")) {
+        for (String field : List.of("occasion", "ownGiving", "partnerGiving", "activity")) {
             assertThat(summary.has(field)).as(field).isTrue();
             assertThat(summary.get(field).isNull()).as(field).isTrue();
         }
@@ -81,7 +96,7 @@ class EyeballSchemaTest {
         assertThat(spec.path("properties").path("source").path("nullable").asBoolean()).isTrue();
         JsonNode fields = resolve(schema, spec.path("properties").path("fields"));
         assertThat(fields.path("properties").path("exchangeDate").path("type").asText()).isEqualTo("string");
-        for (String name : List.of("location", "message")) {
+        for (String name : List.of("location", "message", "myCity", "myCityIntl", "callSubject")) {
             assertThat(fields.path("properties").path(name).path("nullable").asBoolean()).as(name).isTrue();
         }
     }
@@ -92,13 +107,15 @@ class EyeballSchemaTest {
         var value = new EyeballExchange();
         value.setMetadata(RequestIdentity.metadata("eyeball-storage"));
         value.setSpec(new EyeballExchange.Spec("a", null,
-            new EyeballFields("BI1KBU/P", "JA1ABC", "0001-01-01", "23:59:00", null, "中文留言"),
+            new EyeballFields("BI1KBU/P", "F/JA1ABC/P", "0001-01-01", "23:59:00", null, "中文留言",
+                null, null, "JA1ABC"),
             "alice", Instant.EPOCH, "alice", Instant.EPOCH));
         value.setCreationDigest("original-digest");
         value.setPendingAudit(new AuditEvent("eyeball-storage:create", Instant.EPOCH, "alice", "a",
             "EyeballExchange", "eyeball-storage", "CREATE", List.of(new AuditEvent.Change("fields.message", null, "中文留言"))));
         var restored = JsonUtils.jsonToObject(JsonUtils.objectToJson(value), EyeballExchange.class);
         assertThat(restored.getSpec()).isEqualTo(value.getSpec());
+        assertThat(restored.getSpec().fields().callSubject()).isEqualTo("JA1ABC");
         assertThat(restored.getCreationDigest()).isEqualTo("original-digest");
         assertThat(restored.getPendingAudit()).isEqualTo(value.getPendingAudit());
     }

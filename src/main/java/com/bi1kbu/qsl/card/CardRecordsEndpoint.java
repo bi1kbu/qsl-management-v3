@@ -49,7 +49,8 @@ public class CardRecordsEndpoint implements CustomEndpoint {
             r.queryParam("released").orElse(null), r.queryParam("delivery").orElse(null),
             page(r, "page", 1), page(r, "size", 20), r.queryParam("type").orElse(null),
             r.queryParam("exchangeId").orElse(null), r.queryParam("keyword").orElse(null))
-            .orderedById(r.queryParam("idOrder").orElse(null));
+            .orderedById(r.queryParam("idOrder").orElse(null))
+            .eyeballOnly(flag(r, "eyeballOnly"));
     }
     private static CardRecordsQuery.Form form(ServerRequest r) {
         String value = r.queryParam("deliveryForm").orElse(null);

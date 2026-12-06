@@ -25,7 +25,6 @@ import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -66,7 +65,7 @@ public class SharedProfileService {
             if (page < 1 || size < 1 || size > 100) {
                 return Mono.error(InputText.invalid("页码须大于 0，每页条数须为 1–100"));
             }
-            String text = InputText.optional(query, "检索内容", 500);
+            String text = CallsignSubject.searchTerm(InputText.optional(query, "检索内容", 500));
             var options = ListOptions.builder().andQuery(equal("deleted", Boolean.toString(deleted)));
             if (text != null) { options.andQuery(contains("search", ReferenceText.key(text))); }
             return client.listBy(SharedProfile.class, options.build(), PageRequestImpl.of(page, size,
@@ -86,7 +85,7 @@ public class SharedProfileService {
         if (text == null) {
             return Mono.just(List.of());
         }
-        String key = text.toUpperCase(Locale.ROOT);
+        String key = CallsignSubject.searchTerm(text);
         Condition exact = equal("subject", key);
         Condition prefix = startsWith("subject", key);
         return operations.run(() -> Flux.concat(
@@ -180,7 +179,7 @@ public class SharedProfileService {
     }
 
     public Mono<ProfileView> lookup(Actor actor, String subject) {
-        return authorized(actor, current -> bySubject(CallsignSubject.resolve(subject, subject))
+        return authorized(actor, current -> bySubject(CallsignSubject.resolve(CallsignSubject.query(subject), null))
             .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "尚无此主体的共享档案")))
             .flatMap(value -> view(value, current)));
     }

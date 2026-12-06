@@ -1,5 +1,4 @@
 import { expect, it } from 'vitest'
-import type { Card } from './card-api'
 import {
   packingContact,
   packingErrors,
@@ -8,6 +7,7 @@ import {
   selectPackingCard,
   parcelCommandUncertain,
   type PackingGroupDraft,
+  type PackingCard,
 } from './parcel-packing'
 const groups: PackingGroupDraft[] = [
   {
@@ -15,19 +15,24 @@ const groups: PackingGroupDraft[] = [
     callsignId: 'scope-a',
     recipientCallsign: 'BA1ABC',
     email: 'a@example.test',
-    cards: [{ cardId: 'a', version: 7 } as Card],
+    cards: [{ cardId: 'a', version: 7, packingRecipientCallsign: 'BA1ABC' } as PackingCard],
   },
   {
     key: 'other',
     callsignId: 'scope-b',
     recipientCallsign: 'BA2ABC',
     email: '',
-    cards: [{ cardId: 'b', version: 9 } as Card],
+    cards: [{ cardId: 'b', version: 9, packingRecipientCallsign: 'BA2ABC' } as PackingCard],
   },
   { key: 'empty', callsignId: 'scope-a', recipientCallsign: '', email: '', cards: [] },
 ]
 it('首次选卡一次返回完整新组与首卡，后续选卡保持已选组和其他实例组', () => {
-  const first = { cardId: 'first', version: 1, qsoSnapshots: [{ call: 'BA1ABC/P' }] } as Card
+  const first = {
+    cardId: 'first',
+    version: 1,
+    qsoSnapshots: [{ call: 'JA1/BA1ABC/P' }],
+    packingRecipientCallsign: 'BA1ABC',
+  } as PackingCard
   const second = { ...first, cardId: 'second' }
   const selected = selectPackingCard([], 'scope-a', '', first)
   expect(selected.groups).toHaveLength(1)
@@ -41,27 +46,28 @@ it('首次选卡一次返回完整新组与首卡，后续选卡保持已选组�
   expect(otherScope.groups[0]).toEqual(appended.groups[0])
   expect(otherScope.groups[1]?.callsignId).toBe('scope-b')
 })
-it('普通或单已知后缀主体固定，换入不同主体必须换组并保留原选择', () => {
-  const first = { cardId: 'first', version: 1, qsoSnapshots: [{ call: 'BA1ABC/P' }] } as Card
+it('按服务端确认的收件呼号固定分组，换入不同收件人必须换组', () => {
+  const first = { cardId: 'first', version: 1, packingRecipientCallsign: 'BA1ABC' } as PackingCard
   const selected = selectPackingCard([], 'scope-a', '', first)
   expect(packingFixedRecipient(selected.groups[0]!)).toBe('BA1ABC')
-  const different = { ...first, cardId: 'different', qsoSnapshots: [{ call: 'BA2ABC' }] } as Card
+  const different = { ...first, cardId: 'different', packingRecipientCallsign: 'BA2ABC' }
   const rejected = selectPackingCard(selected.groups, 'scope-a', selected.targetKey, different)
   expect(rejected.groups).toBe(selected.groups)
-  expect(rejected.error).toContain('请换选对应主呼号组或新建另一组')
+  expect(rejected.error).toContain('请换选对应收件组或新建另一组')
   const other = selectPackingCard(selected.groups, 'scope-a', '', different)
   expect(other.groups[1]?.recipientCallsign).toBe('BA2ABC')
 })
-it('复杂呼号保留人工主号；空组收到可确定主体时固定，不能暗改已有人工主号', () => {
+it('服务端未确认呼号时由人工填写，已有人工值与后续卡片不符时拒绝加入', () => {
   const complex = {
     cardId: 'complex',
     version: 1,
-    qsoSnapshots: [{ call: 'JA1/BA1ABC/P' }],
-  } as Card
+    qsoSnapshots: [{ call: 'BA1ABC/P' }],
+    packingRecipientCallsign: null,
+  } as PackingCard
   const selected = selectPackingCard([], 'scope-a', '', complex)
   expect(packingFixedRecipient(selected.groups[0]!)).toBe('')
   selected.groups[0]!.recipientCallsign = 'JA1ABC'
-  const ordinary = { ...complex, cardId: 'plain', qsoSnapshots: [{ call: 'BA1ABC' }] } as Card
+  const ordinary = { ...complex, cardId: 'plain', packingRecipientCallsign: 'BA1ABC' }
   expect(
     selectPackingCard(selected.groups, 'scope-a', selected.targetKey, ordinary).error,
   ).toBeTruthy()
@@ -70,6 +76,31 @@ it('复杂呼号保留人工主号；空组收到可确定主体时固定，不�
   expect(fixed.groups[0]?.recipientCallsign).toBe('BA1ABC')
   expect(packingFixedRecipient(fixed.groups[0]!)).toBe('BA1ABC')
 })
+it.each([null, undefined])(
+  '收件呼号未知 (%s) 的卡片须单独确认后才能加入已有收件组',
+  (recipient) => {
+    const unknown = {
+      cardId: 'unknown',
+      version: 4,
+      packingRecipientCallsign: recipient,
+    } as PackingCard
+    const proposed = selectPackingCard(groups, 'scope-a', 'new', unknown)
+    expect(proposed.groups).toBe(groups)
+    expect(proposed.confirmRecipient).toBe('BA1ABC')
+    const updated = groups.map((group) =>
+      group.key === 'new' ? { ...group, recipientCallsign: 'JA1XYZ' } : group,
+    )
+    const stale = selectPackingCard(updated, 'scope-a', 'new', unknown, 'BA1ABC')
+    expect(stale.groups).toBe(updated)
+    expect(stale.confirmRecipient).toBe('JA1XYZ')
+    const confirmed = selectPackingCard(groups, 'scope-a', 'new', unknown, 'BA1ABC')
+    expect(confirmed.groups[0]?.cards).toEqual([...groups[0]!.cards, unknown])
+    expect(confirmed.groups).toHaveLength(groups.length)
+    const manual = selectPackingCard(groups, 'scope-a', 'empty', unknown)
+    expect(manual.confirmRecipient).toBeUndefined()
+    expect(manual.groups[2]).toMatchObject({ recipientCallsign: '', cards: [unknown] })
+  },
+)
 it('多实例多卡提交保留每张版本与每组邮箱，空草稿不形成确认组', () => {
   expect(packingGroups(groups)).toEqual([
     {

@@ -41,12 +41,14 @@ export interface ReceivedCardLinks {
   receivedItemId: string
   receivedVersion: number
   items: ReceivedLinkView[]
+  pendingMove: { requestId: string } | null
 }
 export interface CardReceivedLinks {
   cardId: string
   cardVersion: number
   items: ReceivedLinkView[]
   source: ReceivedReplySource | null
+  matchPending: boolean
 }
 export interface QslReplyInput {
   card: Parameters<typeof cardApi.createCard>[1]
@@ -100,6 +102,25 @@ export interface ReceivedUnlinkInput {
   cardVersion: number
   reason: string
 }
+export interface ReceivedMoveInput {
+  requestId: string
+  sourceCardVersion: number
+  targetCardId: string
+  targetCardVersion: number
+  receivedVersion: number
+  reason: string
+}
+export interface ReceivedMoveResult {
+  requestId: string
+  sourceCardId: string
+  targetCardId: string
+  completedAt: string
+}
+export interface ReceivedMatching {
+  status: 'PENDING' | 'LINKED' | 'UNMATCHED' | 'CANDIDATES' | 'MANUAL' | 'UNAVAILABLE'
+  receivedVersion: number
+  candidates: ReceivedCardCandidate[]
+}
 export interface ReceivedLinkMutation {
   cardId: string
   cardVersion: number
@@ -138,6 +159,21 @@ export const receivedCardApi = {
       )
     ).data
   },
+  async matching(callsignId: string, id: string) {
+    return (await axiosInstance.get<ReceivedMatching>(`${received(callsignId, id)}/matching`)).data
+  },
+  async rematch(callsignId: string, id: string, receivedVersion: number) {
+    return (
+      await axiosInstance.post<ReceivedMatching>(`${received(callsignId, id)}/matching`, {
+        receivedVersion,
+      })
+    ).data
+  },
+  async resumeCardMatching(callsignId: string, cardId: string) {
+    await axiosInstance.post(
+      `${scope(callsignId)}/cards/${encodeURIComponent(cardId)}/received-matching`,
+    )
+  },
   async candidates(
     callsignId: string,
     id: string,
@@ -164,6 +200,24 @@ export const receivedCardApi = {
       await axiosInstance.post<ReceivedLinkMutation>(
         `${received(callsignId, id)}/card-links/${encodeURIComponent(cardId)}/unlink`,
         input,
+      )
+    ).data
+  },
+  async move(callsignId: string, id: string, sourceCardId: string, input: ReceivedMoveInput) {
+    return (
+      await axiosInstance.post<ReceivedMoveResult>(
+        `${received(callsignId, id)}/card-links/${encodeURIComponent(sourceCardId)}/move`,
+        input,
+      )
+    ).data
+  },
+  async resumeMove(callsignId: string, id: string, requestId: string) {
+    return (
+      await axiosInstance.post<ReceivedMoveResult>(
+        `${received(callsignId, id)}/card-links/resume-move`,
+        {
+          requestId,
+        },
       )
     ).data
   },

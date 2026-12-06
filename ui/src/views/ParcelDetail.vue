@@ -592,7 +592,12 @@ function added() {
     <VButton
       :disabled="anyBusy"
       :route="{
-        name: crossInstance ? 'QslCrossParcels' : 'QslParcels',
+        name:
+          route.name === 'QslEyeballParcelDetail'
+            ? 'QslEyeballParcels'
+            : crossInstance
+              ? 'QslCrossParcels'
+              : 'QslParcels',
         query: parcelListQuery(route.query, scopeId),
       }"
       >返回包裹投递</VButton

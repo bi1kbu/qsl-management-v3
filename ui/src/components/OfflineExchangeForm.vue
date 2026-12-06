@@ -14,7 +14,8 @@ const choices = [
       v-model="offline.occasion"
       type="text"
       label="交换场合名称 *"
-      help="用于以后新建的卡片。已经建好的卡片保留原内容。"
+      help="填写本次实际交换场合，创建卡片时会保存到卡面。"
+      maxlength="500"
       :disabled="disabled"
       :delay="0"
     />

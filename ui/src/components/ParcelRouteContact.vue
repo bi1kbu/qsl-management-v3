@@ -5,7 +5,7 @@ import type { Card } from '../card-api'
 import type { Bureau } from '../bureau-api'
 import type { ParcelRoute, PostalContact } from '../parcel-api'
 import type { RequestFailure } from '../api'
-import { parcelCardHints } from '../parcel-form'
+import { parcelAddressCandidates } from '../parcel-form'
 import ParcelBureauPicker from './ParcelBureauPicker.vue'
 import ParcelAddressPicker from './ParcelAddressPicker.vue'
 import PostalContactFields from './PostalContactFields.vue'
@@ -22,7 +22,7 @@ const source = computed(() => props.groups.find((group) => group.key === address
 const candidates = computed(() =>
   props.groups.flatMap((group) =>
     (group.cards || []).flatMap((card) =>
-      parcelCardHints(card).addressCandidates.map((candidate) => ({
+      parcelAddressCandidates(card).map((candidate) => ({
         ...candidate,
         cardId: card.cardId,
       })),
@@ -82,7 +82,7 @@ function chooseAddress(address: string) {
       <FormKit
         v-model="addressGroup"
         type="select"
-        label="从哪个最终收卡主体查询共享地址（选填）"
+        label="按哪组收件呼号查询共享地址（选填）"
         placeholder="请选择确认组"
         :options="
           groups

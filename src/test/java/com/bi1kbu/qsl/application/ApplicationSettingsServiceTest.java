@@ -65,7 +65,7 @@ class ApplicationSettingsServiceTest {
     @Test
     void defaultsAreClosedWithTwoDesignsAndDoNotPopulateAnEmptyBackupTarget() {
         assertThat(service.get(owner, "a").block())
-            .isEqualTo(new ApplicationSettingsService.View("a", 0, false, false, 2, false, false));
+            .isEqualTo(new ApplicationSettingsService.View("a", 0, false, false, 2, false, false, true));
         assertThat(settings).isEmpty();
         verify(client, never()).create(any(ApplicationSettings.class));
         status(404, () -> service.requireOpen("a", ApplicationSettingsService.Kind.QSL).block());
@@ -183,6 +183,69 @@ class ApplicationSettingsServiceTest {
             new ApplicationSettingsService.Edit(0L, true, true, 2L, null)).block());
         assertThat(settings).isEmpty();
         org.mockito.Mockito.verifyNoInteractions(emailConfiguration);
+    }
+
+    @Test
+    void publicQueriesDefaultOpenWithoutOpeningEitherApplicationKindOrWritingSettings() {
+        assertThat(service.requireQueryOpenWithinOperation("a").block()).isEqualTo(instances.get("a"));
+        assertThat(service.get(owner, "a").block().publicQueryEnabled()).isTrue();
+        status(404, () -> service.requireOpen("a", ApplicationSettingsService.Kind.QSL).block());
+        assertThat(settings).isEmpty();
+        verify(client, never()).create(any(ApplicationSettings.class));
+    }
+
+    @Test
+    void querySwitchIsIndependentPerInstanceAndOldClientsCannotReopenIt() {
+        var closed = service.save(owner, "a",
+            new ApplicationSettingsService.Edit(0L, false, true, 2L, false, false)).block();
+        assertThat(closed.publicQueryEnabled()).isFalse();
+        status(404, () -> service.requireQueryOpenWithinOperation("a").block());
+        assertThat(service.requireOpen("a", ApplicationSettingsService.Kind.QSL).block()).isNotNull();
+        assertThat(service.requireQueryOpenWithinOperation("b").block()).isNotNull();
+        var edited = service.save(owner, "a", edit(closed.version(), true, false, 3)).block();
+        assertThat(edited.publicQueryEnabled()).isFalse();
+        status(404, () -> service.requireQueryOpenWithinOperation("a").block());
+        var opened = service.save(owner, "a",
+            new ApplicationSettingsService.Edit(edited.version(), false, false, 3L, false, true)).block();
+        assertThat(opened.publicQueryEnabled()).isTrue();
+        assertThat(service.requireQueryOpenWithinOperation("a").block()).isNotNull();
+        status(404, () -> service.requireOpen("a", ApplicationSettingsService.Kind.QSL).block());
+    }
+
+    @Test
+    void querySwitchRequiresOwnerAndAuditsBeforeQueriesResume() {
+        when(callsigns.requireGrantManager(owner, "a"))
+            .thenReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN)));
+        status(403, () -> service.save(owner, "a",
+            new ApplicationSettingsService.Edit(0L, false, false, 2L, false, false)).block());
+        assertThat(settings).isEmpty();
+        when(callsigns.requireGrantManager(owner, "a")).thenReturn(Mono.just(instances.get("a")));
+        when(audit.append(any())).thenReturn(Mono.error(new IllegalStateException("audit unavailable")));
+        status(503, () -> service.save(owner, "a",
+            new ApplicationSettingsService.Edit(0L, false, false, 2L, false, false)).block());
+        var pending = settings.get(ApplicationSettings.idFor("a")).getPendingAudit();
+        assertThat(pending.changes()).containsExactly(
+            new com.bi1kbu.qsl.audit.AuditEvent.Change("publicQueryEnabled", "true", "false"));
+        status(404, () -> service.requireQueryOpenWithinOperation("a").block());
+        when(audit.append(any())).thenReturn(Mono.empty());
+        assertThat(service.retryAudit(owner, "a").block().publicQueryEnabled()).isFalse();
+        status(404, () -> service.requireQueryOpenWithinOperation("a").block());
+    }
+
+    @Test
+    void queryDefaultNeverOpensMissingIncompleteOrBlockedInstances() {
+        status(404, () -> service.requireQueryOpenWithinOperation("missing").block());
+        var instance = instances.get("a");
+        var s = instance.getSpec();
+        instance.setSpec(new CallsignInstance.Spec(s.callsign(), s.ownerUsername(), s.defaultActivityId(),
+            true, true, s.createdBy(), s.createdAt(), s.updatedBy(), s.updatedAt(), s.ownerAccountCreatedAt(), 0));
+        status(404, () -> service.requireQueryOpenWithinOperation("a").block());
+        instance.setSpec(new CallsignInstance.Spec(s.callsign(), s.ownerUsername(), s.defaultActivityId(),
+            false, false, s.createdBy(), s.createdAt(), s.updatedBy(), s.updatedAt(), s.ownerAccountCreatedAt(), 0));
+        status(404, () -> service.requireQueryOpenWithinOperation("a").block());
+        instance.setSpec(s);
+        instance.getMetadata().setDeletionTimestamp(Instant.EPOCH);
+        status(404, () -> service.requireQueryOpenWithinOperation("a").block());
     }
 
     private Mono<ApplicationSettings> store(ApplicationSettings value) {

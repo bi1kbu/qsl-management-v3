@@ -28,7 +28,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -38,7 +37,6 @@ import org.springframework.web.reactive.function.server.ServerRequest;
 import org.springframework.web.reactive.function.server.ServerResponse;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
-import reactor.core.publisher.Signal;
 import reactor.core.scheduler.Schedulers;
 import run.halo.app.core.extension.endpoint.CustomEndpoint;
 import run.halo.app.extension.GroupVersion;
@@ -97,7 +95,7 @@ public class M5ReceivedLinksProbeEndpoint implements CustomEndpoint {
     private Report verify(Actor actor) {
         Instant started = Instant.now();
         var checks = new ArrayList<Check>();
-        check(checks, "overlapping-received-unique-multi-index", () -> uniqueMultiIndex(actor));
+        check(checks, "overlapping-received-many-to-many-index", () -> manyToManyIndex(actor));
         check(checks, "link-unlink-and-history-real-schema-roundtrip", () -> schemaRoundtrip(actor));
         check(checks, "direct-received-source-and-legacy-schema-roundtrip", () -> sourceSchema(actor));
         for (var fault : Fault.values()) {
@@ -125,42 +123,42 @@ public class M5ReceivedLinksProbeEndpoint implements CustomEndpoint {
         }
     }
 
-    private Map<String, Object> uniqueMultiIndex(Actor actor) {
+    private Map<String, Object> manyToManyIndex(Actor actor) {
         var fixture = fixture(actor);
         String first = "m504p-received-" + UUID.randomUUID();
-        String shared = "m504p-received-" + UUID.randomUUID();
+        var sharedItem = receipt(fixture);
+        String shared = sharedItem.getMetadata().getName();
         String last = "m504p-received-" + UUID.randomUUID();
-        var a = raw(fixture, qso(fixture), List.of(first, shared));
-        var b = raw(fixture, qso(fixture), List.of(shared, last));
-        var pair = await(Mono.zip(client.create(a).materialize(), client.create(b).materialize()));
-        var results = List.of(pair.getT1(), pair.getT2());
-        ensure(results.stream().filter(Signal::hasValue).count() == 1
-            && results.stream().filter(result -> result.getThrowable() instanceof DuplicateKeyException).count() == 1,
-            "重叠来物的两张Card未产生恰好一次成功和一次真实唯一索引冲突");
-        var winner = results.stream().filter(Signal::hasValue).findFirst().orElseThrow().get();
-        var loser = winner.getMetadata().getName().equals(a.getMetadata().getName()) ? b : a;
-        ensure(!await(client.fetch(Card.class, loser.getMetadata().getName()).hasElement()), "失败Card仍被保存");
-        ensure(winner.currentReceivedIds().size() == 2 && count("currentReceivedIds", shared) == 1,
-            "同一张Card的多个当前来物未完整进入唯一索引");
-        var winnerIds = winner.currentReceivedIds();
-        String free = loser.currentReceivedIds().stream().filter(id -> !winnerIds.contains(id))
-            .findFirst().orElseThrow();
-        ensure(count("currentReceivedIds", free) == 0, "失败Card留下部分来物索引");
-        winner.setSpec(winner.getSpec().deletedBy(actor.username(), Instant.now()));
-        winner = await(client.update(winner));
-        ensure(count("currentReceivedIds", shared) == 1, "软删错误释放当前来物索引");
-        var failed = loser;
-        expect(DuplicateKeyException.class, () -> await(client.create(failed)));
-        winner.setSpec(winner.getSpec().releasedBy(actor.username(), Instant.now()));
-        winner = await(client.update(winner));
-        ensure(count("currentReceivedIds", shared) == 0 && count("allReceivedIds", shared) == 1
-            && winner.getReceivedLinks().size() == 2, "释放未清除当前索引或丢失历史来物关联");
-        var replacement = await(client.create(loser));
-        ensure(replacement.currentReceivedIds().size() == 2 && count("currentReceivedIds", shared) == 1
-            && count("allReceivedIds", shared) == 2, "释放后新卡不能重新关联或历史索引不完整");
-        return Map.of("realUniqueConflict", true, "failedPartialRelations", 0,
-            "softDeletionRetainsCurrent", true, "releasedHistoryRecords", 2,
-            "currentSharedAfterReplacement", 1, "historicalSharedCards", 2);
+        var pair = await(Mono.zip(client.create(raw(fixture, qso(fixture), List.of(first, shared))),
+            client.create(raw(fixture, qso(fixture), List.of(shared, last)))));
+        var a = pair.getT1();
+        var b = pair.getT2();
+        ensure(a.currentReceivedIds().size() == 2 && b.currentReceivedIds().size() == 2
+            && count("currentReceivedIds", shared) == 2 && count("currentReceivedIds", first) == 1
+            && count("currentReceivedIds", last) == 1, "多对多来物关系未完整进入当前索引");
+        var available = await(client.create(raw(fixture, qso(fixture), List.of())));
+        var links = services(client).links();
+        var candidates = await(links.candidates(actor, fixture.callsignId(), shared, 1, 20, null, null, null, null));
+        ensure(candidates.total() == 1 && candidates.items().getFirst().cardId().equals(available.getMetadata().getName()),
+            "候选分页没有在真实索引中排除两个已关联的卡片");
+        var duplicate = new ReceivedCardModels.Link(UUID.randomUUID().toString(), a.getMetadata().getName(),
+            a.getMetadata().getVersion(), sharedItem.getMetadata().getVersion(), null);
+        expectStatus(409, () -> await(links.link(actor, fixture.callsignId(), shared, duplicate)));
+        a.setSpec(a.getSpec().deletedBy(actor.username(), Instant.now()));
+        a = await(client.update(a));
+        ensure(count("currentReceivedIds", shared) == 2, "软删错误结束当前来物关系");
+        a.setSpec(a.getSpec().releasedBy(actor.username(), Instant.now()));
+        a = await(client.update(a));
+        ensure(count("currentReceivedIds", shared) == 1 && count("allReceivedIds", shared) == 2
+            && count("currentReceivedIds", first) == 0 && count("currentReceivedIds", last) == 1
+            && a.getReceivedLinks().size() == 2, "释放影响了另一张卡的关系或丢失历史");
+        b.setVoiding(new Card.Voiding(b.getMetadata().getVersion(), "测试作废", actor.username(), Instant.now()));
+        b = await(client.update(b));
+        ensure(count("currentReceivedIds", shared) == 0 && count("allReceivedIds", shared) == 2
+            && b.getReceivedLinks().size() == 2, "作废没有结束该卡当前关系或丢失历史");
+        return Map.of("sharedCurrentCards", 2, "duplicatePairRejected", true, "alreadyLinkedCardsExcluded", true,
+            "softDeletionRetainsCurrent", true, "currentAfterRelease", 1, "currentAfterVoiding", 0,
+            "historicalSharedCards", 2);
     }
 
     private Map<String, Object> schemaRoundtrip(Actor actor) {
@@ -519,15 +517,6 @@ public class M5ReceivedLinksProbeEndpoint implements CustomEndpoint {
         T result = value.block(WAIT);
         if (result == null) { throw new ProbeFailure("平台探针未返回预期结果"); }
         return result;
-    }
-
-    private static void expect(Class<? extends RuntimeException> expected, Runnable action) {
-        try { action.run(); }
-        catch (RuntimeException error) {
-            ensure(expected.isInstance(error), "平台拒绝类型与预期不一致");
-            return;
-        }
-        throw new ProbeFailure("预期平台拒绝，但操作成功");
     }
 
     private static void expectStatus(int status, Runnable action) {

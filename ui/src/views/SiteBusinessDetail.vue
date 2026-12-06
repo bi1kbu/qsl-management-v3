@@ -45,8 +45,7 @@ async function load() {
   if (props.resource === 'Qso') await qso.run(() => api.qso(selectedCallsignId, selectedObjectId))
   else {
     const current = await card.run(() => cardApi.card(selectedCallsignId, selectedObjectId))
-    if (current && current.type !== 'EYEBALL_OFFLINE')
-      await delivery.run(() => parcelApi.forCard(selectedCallsignId, selectedObjectId))
+    if (current) await delivery.run(() => parcelApi.forCard(selectedCallsignId, selectedObjectId))
   }
 }
 watch([callsignId, objectId, () => props.resource], load, { immediate: true })
@@ -93,13 +92,13 @@ const businessRoute = computed(() => ({
             :refresh-token="card.data.value.version"
           />
           <CardHandoverPanel
-            v-if="card.data.value.type === 'EYEBALL_OFFLINE'"
+            v-if="card.data.value.eyeball"
             :instance="instance"
             :card="card.data.value"
             :actions="undefined"
             :disabled="true"
           />
-          <VCard v-else title="寄送与收件">
+          <VCard title="寄送与收件">
             <RequestState
               :loading="delivery.loading.value"
               :failure="delivery.failure.value"

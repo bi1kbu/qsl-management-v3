@@ -7,6 +7,7 @@ export interface ApplicationSettings {
   version: number
   eyeballEnabled: boolean
   qslEnabled: boolean
+  publicQueryEnabled: boolean
   maxEyeballDesigns: number
   verifyEmailEnabled: boolean
   auditPending: boolean
@@ -26,7 +27,12 @@ export const applicationSettingsApi = {
     id: string,
     input: Pick<
       ApplicationSettings,
-      'version' | 'eyeballEnabled' | 'qslEnabled' | 'maxEyeballDesigns' | 'verifyEmailEnabled'
+      | 'version'
+      | 'eyeballEnabled'
+      | 'qslEnabled'
+      | 'maxEyeballDesigns'
+      | 'verifyEmailEnabled'
+      | 'publicQueryEnabled'
     >,
   ) {
     return (await axiosInstance.put<ApplicationSettings>(path(id), input)).data

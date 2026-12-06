@@ -25,6 +25,7 @@ import com.bi1kbu.qsl.backup.QslMaintenance;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.callsign.PermissionNode;
+import com.bi1kbu.qsl.qso.CallsignSubject;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -32,8 +33,8 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Locale;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -51,8 +52,8 @@ import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
 import run.halo.app.extension.ListOptions;
 import run.halo.app.extension.ReactiveExtensionClient;
-import run.halo.app.extension.index.query.Condition;
 import run.halo.app.extension.index.query.Queries;
+import run.halo.app.extension.index.query.Query;
 import tools.jackson.databind.json.JsonMapper;
 
 class ApplicationSubmissionServiceTest {
@@ -79,7 +80,7 @@ class ApplicationSubmissionServiceTest {
     private final Map<String, CardApplication> records = new LinkedHashMap<>();
     private final Map<String, AuditEvent> events = new LinkedHashMap<>();
     private final List<String> execution = new ArrayList<>();
-    private final Map<Condition, Set<String>> expectedLookups = new LinkedHashMap<>();
+    private final Map<Query, Predicate<CardApplication>> expectedLookups = new LinkedHashMap<>();
     private RuntimeException duplicateFailure;
     private RuntimeException selectionFailure;
     private boolean closed;
@@ -144,10 +145,10 @@ class ApplicationSubmissionServiceTest {
                 execution.add("duplicates");
                 if (duplicateFailure != null) { return Flux.error(duplicateFailure); }
                 var query = ((ListOptions) call.getArgument(1)).getFieldSelector().query();
-                var keys = expectedLookups.get(query);
-                assertThat(keys).as("lookup must use this request's scoped keys through the public query API").isNotNull();
+                var expected = expectedLookups.get(query);
+                assertThat(expected).as("lookup must use this request's scoped keys through the public query API").isNotNull();
                 return Flux.fromIterable(records.values())
-                    .filter(value -> value.currentRequestKeys().stream().anyMatch(keys::contains))
+                    .filter(expected)
                     .map(ApplicationSubmissionServiceTest::copy);
             }));
         when(settings.openWithinOperation(anyString(), any(ApplicationSettingsService.Kind.class)))
@@ -328,19 +329,78 @@ class ApplicationSubmissionServiceTest {
     }
 
     @Test
-    void sameFullEyeballCallCannotReserveAgainEvenWithAnotherDesignButScopesAndSuffixesStaySeparate() {
+    void sameEyeSubjectCannotReserveAgainAcrossSuffixesOrDesignsButScopesStaySeparate() {
         var first = submit("a", eyeball(" bg1abc/p ", "design-1")).block();
         assertStatus(409, () -> submit("a", eyeball("BG1ABC/P", "design-2")).block());
+        assertStatus(409, () -> submit("a", eyeball("BG1ABC/MM", "design-2")).block());
         assertThat(creates).isEqualTo(1);
         assertThat(selectionReads).isEqualTo(1);
         var anotherInstance = submit("b", eyeball("BG1ABC/P", "design-2")).block();
-        var anotherSuffix = submit("a", eyeball("BG1ABC/MM", "design-2")).block();
+        var anotherSubject = submit("a", eyeball("BG1ABCD/MM", "design-2")).block();
 
         assertThat(records).hasSize(3);
         assertThat(records.get(first.applicationId()).getSpec().callsignId()).isEqualTo("a");
+        assertThat(records.get(first.applicationId()).getSpec().call()).isEqualTo("BG1ABC/P");
         assertThat(records.get(anotherInstance.applicationId()).getSpec().callsignId()).isEqualTo("b");
         assertThat(records.get(anotherInstance.applicationId()).getSpec().stationCallsign()).isEqualTo("BI1BBB");
-        assertThat(records.get(anotherSuffix.applicationId()).getSpec().call()).isEqualTo("BG1ABC/MM");
+        assertThat(records.get(anotherSubject.applicationId()).getSpec().call()).isEqualTo("BG1ABCD/MM");
+    }
+
+    @Test
+    void simultaneousEyeRequestsCannotReserveTwiceForOneSubject() throws Exception {
+        auditCompletion = Sinks.one();
+        var first = submit("a", eyeball("BG1ABC/P", "design-1")).toFuture();
+        var competing = submit("a", eyeball("BG1ABC/MM", "design-2")).toFuture();
+        try {
+            assertThat(first.isDone()).isFalse();
+            assertThat(competing.isDone()).isFalse();
+            assertThat(records).hasSize(1);
+        } finally {
+            auditCompletion.tryEmitEmpty();
+        }
+        assertThat(first.get(2, TimeUnit.SECONDS)).isNotNull();
+        assertStatus(409, () -> Mono.fromFuture(competing).block());
+        assertThat(creates).isEqualTo(1);
+    }
+
+    @Test
+    void oldLiveSuffixApplicationsKeepReservationsAndExactReplay() {
+        var portable = eyeball("BG1ABC/P", "design-1");
+        var maritime = eyeball("BG1ABC/MM", "design-2");
+        var unknown = eyeball("EA8/BI1KBU/P", "design-1");
+        var oldPortable = legacyEye(portable);
+        var oldMaritime = legacyEye(maritime);
+        var oldUnknown = legacyEye(unknown);
+        var snapshot = JSON.writeValueAsString(records);
+
+        assertStatus(409, () -> submit("a", eyeball("BG1ABC", "design-1")).block());
+        assertThat(submit("a", portable).block().applicationId()).isEqualTo(oldPortable);
+        assertThat(submit("a", maritime).block().applicationId()).isEqualTo(oldMaritime);
+        assertThat(submit("a", unknown).block().applicationId()).isEqualTo(oldUnknown);
+        assertThat(service.submitPublic("a", publicInput(unknown), null).block().applicationId()).isEqualTo(oldUnknown);
+        assertThat(JSON.writeValueAsString(records)).isEqualTo(snapshot);
+        assertThat(creates).isZero();
+        assertThat(auditAttempts).isZero();
+    }
+
+    @Test
+    void aNewComplexEyeCallRequiresAnExplicitSegmentAndPersistsItForDuplicatesAndReplay() {
+        var input = eyeball("EA8/BI1KBU/P", "design-1");
+        assertStatus(400, () -> submit("a", input).block());
+        assertStatus(400, () -> submit("a", withSubject(input, "BI1KB")).block());
+
+        var explicit = withSubject(input, " bi1kbu ");
+        var result = submit("a", explicit).block();
+
+        assertThat(onlyRecord().getSpec().call()).isEqualTo("EA8/BI1KBU/P");
+        assertThat(onlyRecord().getConfirmedCallSubject()).isEqualTo("BI1KBU");
+        assertThat(ApplicationReadModels.Detail.from(onlyRecord()).callSubject()).isEqualTo("BI1KBU");
+        assertThat(events.values()).singleElement().satisfies(event ->
+            assertThat(event.changes()).contains(new AuditEvent.Change("callSubject", null, "BI1KBU")));
+        assertThat(submit("a", explicit).block()).isEqualTo(result);
+        assertStatus(409, () -> submit("a", withSubject(input, "EA8")).block());
+        assertStatus(409, () -> submit("a", eyeball("BI1KBU/MM", "design-2")).block());
+        assertThat(creates).isEqualTo(1);
     }
 
     @Test
@@ -758,7 +818,8 @@ class ApplicationSubmissionServiceTest {
         return new PublicModels.Submission(input.requestId(), input.progressToken(), input.kind(), input.call(),
             input.selections().stream().map(choice -> new PublicModels.Selection(choice.qsoId() == null ? null
                 : PublicReferences.qso("a", choice.qsoId(), "revision-" + choice.qsoId()),
-                PublicReferences.design("a", choice.designId()))).toList(), input.delivery(), input.email(), input.message());
+                PublicReferences.design("a", choice.designId()))).toList(), input.delivery(), input.email(), input.message(),
+            input.callSubject());
     }
 
     private Mono<ApplicationSubmissionService.Receipt> submit(String instance, ApplicationSubmission input) {
@@ -772,11 +833,49 @@ class ApplicationSubmissionServiceTest {
     }
 
     private void rememberLookup(String instance, ApplicationSubmission input) {
-        Set<String> keys = input.kind() == Kind.EYEBALL
-            ? Set.of(CardApplication.eyeballKey(instance, input.call().strip().toUpperCase(Locale.ROOT)))
-            : input.selections().stream().map(choice -> CardApplication.qsoKey(instance, choice.qsoId()))
-                .collect(Collectors.toSet());
-        expectedLookups.put(Queries.in("currentRequestKeys", new ArrayList<>(keys)), keys);
+        if (input.kind() == Kind.EYEBALL) {
+            String subject = input.callSubject() == null ? CallsignSubject.suggestion(input.call())
+                : input.callSubject().strip().toUpperCase(java.util.Locale.ROOT);
+            if (subject != null) {
+                var lookup = ListOptions.builder().andQuery(Queries.equal("spec.callsignId", instance))
+                    .andQuery(Queries.equal("spec.kind", Kind.EYEBALL.name())).andQuery(Queries.equal("callSubject", subject)).build();
+                expectedLookups.put(lookup.getFieldSelector().query(), value ->
+                    instance.equals(value.getSpec().callsignId()) && value.getSpec().kind() == Kind.EYEBALL
+                        && subject.equals(value.callSubject()));
+            }
+            return;
+        }
+        Set<String> keys = input.selections().stream().map(choice -> CardApplication.qsoKey(instance, choice.qsoId()))
+            .collect(Collectors.toSet());
+        expectedLookups.put(Queries.in("currentRequestKeys", new ArrayList<>(keys)),
+            value -> value.currentRequestKeys().stream().anyMatch(keys::contains));
+    }
+
+    private String legacyEye(ApplicationSubmission input) {
+        var original = new LinkedHashMap<String, Object>();
+        original.put("requestId", input.requestId());
+        original.put("progressToken", input.progressToken());
+        original.put("kind", input.kind());
+        original.put("call", input.call());
+        original.put("selections", input.selections());
+        original.put("delivery", input.delivery());
+        original.put("email", input.email());
+        original.put("message", input.message());
+        String id = RequestIdentity.name("application", "a", input.requestId());
+        var saved = new CardApplication();
+        saved.setMetadata(RequestIdentity.metadata(id));
+        saved.setProgressToken(input.progressToken());
+        saved.setSpec(new CardApplication.Spec("a", Kind.EYEBALL, "BI1AAA", input.call(), Instant.EPOCH,
+            input.selections().stream().map(selection -> new CardApplication.Selection(null, null, null,
+                selection.designId(), "旧申请卡款", null)).toList(), input.delivery(), input.email(), input.message(),
+            RequestIdentity.digest(JSON.writeValueAsString(original))));
+        records.put(id, saved);
+        return id;
+    }
+
+    private static ApplicationSubmission withSubject(ApplicationSubmission input, String subject) {
+        return new ApplicationSubmission(input.requestId(), input.progressToken(), input.kind(), input.call(),
+            input.selections(), input.delivery(), input.email(), input.message(), subject);
     }
 
     private ApplicationSubmissionService service() {

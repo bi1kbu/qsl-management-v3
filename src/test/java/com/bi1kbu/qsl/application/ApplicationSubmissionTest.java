@@ -42,7 +42,7 @@ class ApplicationSubmissionTest {
     @NullAndEmptySource
     @ValueSource(strings = {" \t "})
     void requiresTheApplicantsFullCall(String call) {
-        invalid("对方完整呼号", () -> validate(submission(Kind.EYEBALL, call, eyeballSelections(1), direct(CONTACT))));
+        invalid("本次换卡使用的呼号", () -> validate(submission(Kind.EYEBALL, call, eyeballSelections(1), direct(CONTACT))));
     }
 
     @ParameterizedTest

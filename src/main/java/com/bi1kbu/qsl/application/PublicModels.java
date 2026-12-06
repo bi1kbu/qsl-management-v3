@@ -10,7 +10,7 @@ public final class PublicModels {
 
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record Qso(String ref, PublicQsoFields fields, boolean canApply, String reason) { }
-    public record Qsos(List<Qso> items, int page, int size, long total) { }
+    public record Qsos(String call, List<Qso> items, int page, int size, long total) { }
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record Image(String url, String unavailableReason) { }
     @JsonInclude(JsonInclude.Include.ALWAYS)
@@ -19,7 +19,12 @@ public final class PublicModels {
     public record Selection(String qsoRef, String designRef) { }
     public record Submission(String requestId, String progressToken, CardApplication.Kind kind, String call,
                              List<Selection> selections, CardApplication.Delivery delivery, String email,
-                             String message) {
+                             String message, String callSubject) {
+        public Submission(String requestId, String progressToken, CardApplication.Kind kind, String call,
+                          List<Selection> selections, CardApplication.Delivery delivery, String email, String message) {
+            this(requestId, progressToken, kind, call, selections, delivery, email, message, null);
+        }
+
         Submission normalized(int maxEyeballDesigns) {
             // Reuse the pure request rules before resolving references; this temporary command is never stored.
             var values = selections == null ? null : selections.stream().map(value -> value == null ? null
@@ -33,11 +38,12 @@ public final class PublicModels {
                 return new Selection(value.qsoId(), value.designId());
             }).toList();
             return new Submission(valid.requestId(), valid.progressToken(), valid.kind(), valid.call(), choices,
-                valid.delivery(), valid.email(), valid.message());
+                valid.delivery(), valid.email(), valid.message(), valid.callSubject());
         }
 
         ApplicationSubmission command(List<ApplicationSubmission.Selection> resolved) {
-            return new ApplicationSubmission(requestId, progressToken, kind, call, resolved, delivery, email, message);
+            return new ApplicationSubmission(requestId, progressToken, kind, call, resolved, delivery, email, message,
+                callSubject);
         }
     }
 }

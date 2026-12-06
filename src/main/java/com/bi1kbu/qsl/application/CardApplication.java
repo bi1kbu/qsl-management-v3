@@ -1,7 +1,9 @@
 package com.bi1kbu.qsl.application;
 
+import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.qso.CallsignSubject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -64,6 +66,8 @@ public class CardApplication extends AbstractExtension {
     }
 
     private Spec spec;
+    @Schema(nullable = true)
+    private String confirmedCallSubject;
     private State state = State.PENDING;
     private List<Decision> decisions = List.of();
     @Schema(nullable = true)
@@ -74,6 +78,8 @@ public class CardApplication extends AbstractExtension {
 
     public Spec getSpec() { return spec; }
     public void setSpec(Spec value) { spec = value; }
+    public String getConfirmedCallSubject() { return confirmedCallSubject; }
+    public void setConfirmedCallSubject(String value) { confirmedCallSubject = value; }
     public State getState() { return state; }
     public void setState(State value) { state = value; }
     public List<Decision> getDecisions() { return decisions; }
@@ -132,17 +138,45 @@ public class CardApplication extends AbstractExtension {
 
     /** Keep the reservation until the decision's durable audit has completed. */
     public Set<String> currentRequestKeys() {
-        if ((state == State.REJECTED || state == State.COMPLETED) && pendingAudit == null) {
-            return Set.of();
-        }
+        if (!retainsRequestKey()) { return Set.of(); }
         return spec.kind() == Kind.EYEBALL
             ? Set.of(eyeballKey(spec.callsignId(), spec.call()))
             : spec.selections().stream().map(selection -> qsoKey(spec.callsignId(), selection.qsoId()))
                 .collect(Collectors.toUnmodifiableSet());
     }
 
+    boolean retainsRequestKey() {
+        return (state != State.REJECTED && state != State.COMPLETED) || pendingAudit != null;
+    }
+
     public static String eyeballKey(String callsignId, String call) {
         return RequestIdentity.digest("eyeball", callsignId, call);
+    }
+
+    public String callSubject() {
+        if (confirmedCallSubject != null) {
+            requireValidConfirmedCallSubject();
+            return confirmedCallSubject;
+        }
+        String recorded = spec.call();
+        // Historical imports can retain an unrecognized original. They need no subject to keep their own requests.
+        return recorded == null || recorded.strip().length() > 64 ? null : CallsignSubject.suggestion(recorded);
+    }
+
+    public void requireValidConfirmedCallSubject() {
+        if (confirmedCallSubject != null
+            && !confirmedCallSubject.equals(normalizeConfirmedCallSubject(spec.kind(), spec.call(), confirmedCallSubject))) {
+            throw InputText.invalid("已确认的呼号主体无效");
+        }
+    }
+
+    static String normalizeConfirmedCallSubject(Kind kind, String call, String input) {
+        String subject = InputText.optional(input, "呼号主体", 64);
+        if (subject == null) { return null; }
+        if (kind != Kind.EYEBALL || CallsignSubject.suggestion(call) != null) {
+            throw InputText.invalid("仅在无法从线上眼球申请的完整呼号推导时填写呼号主体");
+        }
+        return CallsignSubject.resolve(call, subject);
     }
 
     public static String qsoKey(String callsignId, String qsoId) {

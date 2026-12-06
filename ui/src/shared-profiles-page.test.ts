@@ -70,7 +70,7 @@ it('档案列表显示档案联系邮箱，只把有效的完整地址组标为�
     size: 1,
   })
   const toolbar = html.match(/<form class="qsl-list-toolbar">(.*?)<\/form>/)?.[1]
-  expect(toolbar).toMatch(/已删除.*主体呼号搜索/)
+  expect(toolbar).toMatch(/已删除.*呼号搜索/)
   expect(html).toContain('还有共 7 个呼号未建立呼号档案')
   const rows = [...html.matchAll(/<tr>(.*?)<\/tr>/g)].map((match) => match[1])
   const withAddress = rows.find((row) => row.includes('BI1ABC'))

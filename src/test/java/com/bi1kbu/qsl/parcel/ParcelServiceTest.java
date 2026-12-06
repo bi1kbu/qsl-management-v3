@@ -18,13 +18,18 @@ import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.callsign.PermissionNode;
 import com.bi1kbu.qsl.card.Card;
+import com.bi1kbu.qsl.card.CardDelivery;
 import com.bi1kbu.qsl.card.CardOperations;
+import com.bi1kbu.qsl.card.CardQuery;
 import com.bi1kbu.qsl.card.CardService;
 import com.bi1kbu.qsl.card.CardModels;
 import com.bi1kbu.qsl.card.CardImageService;
 import com.bi1kbu.qsl.card.StockService;
+import com.bi1kbu.qsl.eyeball.EyeballExchange;
+import com.bi1kbu.qsl.eyeball.EyeballFields;
 import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.qso.QsoFields;
+import com.bi1kbu.qsl.received.ReceivedItem;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -45,6 +50,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Flux;
+import reactor.core.scheduler.Schedulers;
 import run.halo.app.extension.ListOptions;
 import run.halo.app.extension.ReactiveExtensionClient;
 import run.halo.app.infra.utils.JsonUtils;
@@ -115,6 +121,7 @@ class ParcelServiceTest {
         card.setProduction(new Card.Production(Card.ProductionMethod.HANDWRITTEN, "alice", ORIGINAL));
         when(client.fetch(eq(Card.class), anyString())).thenAnswer(value ->
             "card-a".equals(value.getArgument(1)) ? Mono.just(copy(card, Card.class)) : Mono.empty());
+        when(client.listAll(eq(ReceivedItem.class), any(ListOptions.class), any(Sort.class))).thenReturn(Flux.empty());
         when(client.fetch(eq(Parcel.class), anyString())).thenAnswer(value -> Mono.defer(() -> {
             var parcel = parcels.get(value.getArgument(1));
             return parcel == null ? Mono.empty() : Mono.just(copy(parcel, Parcel.class));
@@ -557,6 +564,105 @@ class ParcelServiceTest {
         assertThat(service.publicView(access).block()).isEqualTo(receipt);
         assertStatus(409, () -> service.cancelRecall(alice, INSTANCE, sent.parcelId(), new ParcelModels.CancelRecall(
             UUID.randomUUID().toString(), parcels.get(sent.parcelId()).getMetadata().getVersion(), recalled.recalls().getFirst().requestId(), "不能撤销已作废实物的取回")).block());
+    }
+
+    @Test
+    void onlineHandoverCanFollowRemovalFromPendingParcelAndPreventsAnotherPacking() {
+        eyeCard(EyeballExchange.Kind.ONLINE);
+        assertThat(card.getHandover()).isNull(); // Previously saved online cards have no handover record.
+        var cards = cardService();
+        assertThat(cards.actions(alice, INSTANCE, "card-a").block().allowed()).contains("PACK", "CONFIRM_HANDOVER");
+        var initial = create();
+        assertStatus(409, () -> cards.recordHandover(alice, INSTANCE, "card-a", handover()).block());
+        assertThat(cards.actions(alice, INSTANCE, "card-a").block().allowed()).doesNotContain("PACK", "CONFIRM_HANDOVER");
+        var removed = service.removeCard(alice, INSTANCE, initial.parcelId(), returnCommand(initial)).block();
+        var actual = cards.recordHandover(alice, INSTANCE, "card-a", handover()).block();
+        assertThat(actual.handover().status()).isEqualTo(Card.HandoverStatus.HANDED_OVER);
+        assertThat(actual.type()).isEqualTo(Card.Type.EYEBALL_ONLINE);
+        assertThat(actual.released()).isFalse();
+        assertThat(CardDelivery.current(card, null)).isEqualTo(CardQuery.Delivery.HANDED_OVER);
+        assertThat(service.forCard(alice, INSTANCE, "card-a").block().history()).singleElement()
+            .satisfies(history -> assertThat(history.removals()).isEqualTo(removed.removals()));
+        assertStatus(409, () -> new CardPacking(client)
+            .requirePackable(INSTANCE, "card-a", actual.version(), "BG4ABC").block());
+    }
+
+    @Test
+    void offlineCardCanBeMailedAndHandedOverOnlyAfterTheOriginalHasBeenTakenBack() {
+        eyeCard(EyeballExchange.Kind.OFFLINE);
+        var cards = cardService();
+        assertThat(cards.actions(alice, INSTANCE, "card-a").block().allowed()).contains("PACK", "CONFIRM_HANDOVER");
+        var sent = dispatch(create());
+        assertStatus(409, () -> cards.recordHandover(alice, INSTANCE, "card-a", handover()).block());
+        assertStatus(409, () -> create());
+        var recalled = service.recallCard(alice, INSTANCE, sent.parcelId(), new ParcelModels.RecallCard(
+            UUID.randomUUID().toString(), sent.version(), "card-a", card.getMetadata().getVersion(), null)).block();
+        var lateReceipt = service.confirm(access(sent.parcelId(), "ALL_RECEIVED")).block();
+        var actual = cards.recordHandover(alice, INSTANCE, "card-a", handover()).block();
+        assertThat(actual.handover().status()).isEqualTo(Card.HandoverStatus.HANDED_OVER);
+        assertThat(CardDelivery.current(card, CardQuery.Delivery.WAITING_RESEND)).isEqualTo(CardQuery.Delivery.HANDED_OVER);
+        assertStatus(409, () -> service.cancelRecall(alice, INSTANCE, sent.parcelId(), new ParcelModels.CancelRecall(
+            UUID.randomUUID().toString(), parcels.get(sent.parcelId()).getMetadata().getVersion(),
+            recalled.recalls().getFirst().requestId(), "取消取回")).block());
+        assertThat(service.publicView(access(sent.parcelId(), "ALL_RECEIVED")).block()).isEqualTo(lateReceipt);
+        assertThat(parcels.get(sent.parcelId()).getRecalls()).isEqualTo(recalled.recalls());
+    }
+
+    @Test
+    void legacyIndependentPostalReturnAllowsOnlineHandoverAndPreservesTheReturn() {
+        eyeCard(EyeballExchange.Kind.ONLINE);
+        card.setPostalDelivery(new Card.PostalDelivery(null, null, List.of()));
+        var cards = cardService();
+        assertThat(CardDelivery.current(card, null)).isEqualTo(CardQuery.Delivery.DISPATCHED);
+        assertThat(cards.actions(alice, INSTANCE, "card-a").block().allowed())
+            .contains("RECALL_POSTAL_DELIVERY").doesNotContain("PACK", "CONFIRM_HANDOVER");
+        assertStatus(409, () -> cards.recordHandover(alice, INSTANCE, "card-a", handover()).block());
+        var recall = new CardModels.RecallPostalDelivery(UUID.randomUUID().toString(), card.getMetadata().getVersion(), null);
+        var returned = cards.recallPostalDelivery(alice, INSTANCE, "card-a", recall).block();
+        assertThat(cards.actions(alice, INSTANCE, "card-a").block().allowed())
+            .contains("PACK", "CONFIRM_HANDOVER", "CANCEL_POSTAL_RECALL");
+        var handed = cards.recordHandover(alice, INSTANCE, "card-a", handover()).block();
+        assertThat(handed.postalDelivery()).isEqualTo(returned.postalDelivery());
+        assertThat(CardDelivery.current(card, null)).isEqualTo(CardQuery.Delivery.HANDED_OVER);
+        assertThat(cards.actions(alice, INSTANCE, "card-a").block().allowed())
+            .doesNotContain("PACK", "CONFIRM_HANDOVER", "CANCEL_POSTAL_RECALL");
+        assertStatus(409, () -> cards.cancelPostalRecall(alice, INSTANCE, "card-a",
+            new CardModels.CancelPostalRecall(UUID.randomUUID().toString(), handed.version(),
+                recall.requestId(), "撤销原次取回")).block());
+    }
+
+    @Test
+    void concurrentPackingAndHandoverCanCommitExactlyOneDeliveryPath() {
+        eyeCard(EyeballExchange.Kind.ONLINE);
+        var pack = service.create(alice, INSTANCE, request()).materialize().subscribeOn(Schedulers.parallel());
+        var hand = cardService().recordHandover(alice, INSTANCE, "card-a", handover())
+            .materialize().subscribeOn(Schedulers.parallel());
+        var outcomes = Mono.zip(pack, hand).block();
+        var packed = outcomes.getT1().isOnNext();
+        assertThat(outcomes.getT2().isOnNext()).isNotEqualTo(packed);
+        assertThat(packed ? outcomes.getT2().getThrowable() : outcomes.getT1().getThrowable())
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                error -> assertThat(error.getStatusCode().value()).isEqualTo(409));
+        assertThat(parcels.values().stream().anyMatch(parcel -> parcel.relatedCardIds().contains("card-a"))).isEqualTo(packed);
+        assertThat(CardDelivery.handedOver(card)).isNotEqualTo(packed);
+    }
+
+    private void eyeCard(EyeballExchange.Kind kind) {
+        var spec = card.getSpec();
+        card.setSpec(new Card.Spec(spec.callsignId(), spec.cardDesignId(), spec.designName(), List.of(),
+            spec.stage(), spec.released(), spec.deleted(), spec.release(), spec.deletion(),
+            spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt()));
+        var fields = new EyeballFields("BI1KBU/P", "BG4ABC/P", "2026-10-19", "12:34", "北京", null);
+        var offline = kind == EyeballExchange.Kind.OFFLINE;
+        card.setEyeball(new Card.EyeballSnapshot(null, fields, kind, offline ? "台聚" : null));
+        if (offline) {
+            card.setHandover(new Card.Handover(Card.HandoverStatus.NOT_HANDED_OVER, null, null, "alice", ORIGINAL));
+        }
+    }
+
+    private CardModels.ChangeHandover handover() {
+        return new CardModels.ChangeHandover(card.getMetadata().getVersion(), Card.HandoverStatus.HANDED_OVER,
+            "2026-10-22", "15:09");
     }
 
     private CardService cardService() {

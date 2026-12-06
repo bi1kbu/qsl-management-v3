@@ -6,6 +6,7 @@ import {
   VButton,
   VCard,
   VEmpty,
+  VModal,
   VDescription,
   VDescriptionItem,
 } from '@halo-dev/components'
@@ -16,6 +17,7 @@ import { cardApi, type DesignInventory, type CardDesign, type Page } from '../ca
 import { cardUsageLabel } from '../card-design-usages'
 import {
   eyeballApi,
+  type EyeballActivity,
   type EyeballExchange,
   type EyeballSummary,
   type EyeballKind,
@@ -23,6 +25,8 @@ import {
 import {
   emptyEyeballFields,
   emptyOfflineExchange,
+  eyeballDefaultChanges,
+  type EyeballDefaultChange,
   eyeballFormErrors,
   eyeballOccasionErrors,
   eyeballCardType,
@@ -51,12 +55,22 @@ const id = computed(() =>
 )
 const record = useScopedRequest<EyeballExchange>()
 const status = useScopedRequest<EyeballSummary>()
+const activities = useScopedRequest<EyeballActivity[]>()
+const activityId = ref('')
+const activityOptions = computed(() =>
+  (activities.data.value ?? []).filter((activity) => !activity.auditPending),
+)
+const selectedActivity = computed(() =>
+  activityOptions.value.find((activity) => activity.id === activityId.value),
+)
+const pendingDefaults = ref<EyeballDefaultChange[]>([])
 const fields = ref(emptyEyeballFields(props.instance.callsign))
 const source = ref('')
 const kind = ref<EyeballKind>('ONLINE')
 const offline = ref(emptyOfflineExchange())
 const formBody = computed(() => ({
   kind: kind.value,
+  activityId: activityId.value,
   fields: fields.value,
   source: kind.value === 'ONLINE' ? source.value : '',
   offline: kind.value === 'OFFLINE' ? offline.value : null,
@@ -82,6 +96,8 @@ const canRetryCard = computed(
     pendingCard.value.callsignId === props.instance.callsignId &&
     pendingCard.value.command.exchangeId === id.value &&
     props.instance.permissions.p03Operate &&
+    !props.instance.blocked &&
+    (!!id.value || !!selectedActivity.value) &&
     !busy.value,
 )
 const designs = useScopedRequest<Page<CardDesign>>()
@@ -115,10 +131,13 @@ useUnsavedForm(
   computed(() => dirty.value || uncertainCard.value),
   busy,
 )
-watch([record.failure, status.failure, designs.failure, inventory.failure], (failures) => {
-  for (const failure of failures)
-    if (failure?.forbidden && !pendingCard.value) emit('access-denied', failure)
-})
+watch(
+  [record.failure, status.failure, activities.failure, designs.failure, inventory.failure],
+  (failures) => {
+    for (const failure of failures)
+      if (failure?.forbidden && !pendingCard.value) emit('access-denied', failure)
+  },
+)
 let revision = 0
 onScopeDispose(() => {
   revision++
@@ -136,13 +155,36 @@ function accept(value: EyeballExchange) {
     ownGiving: value.offline?.ownGiving ?? null,
     partnerGiving: value.offline?.partnerGiving ?? null,
   }
-  fields.value = { ...value.fields }
+  activityId.value = value.activity?.id ?? ''
+  // 已确认主体属于保存时的呼号，修改实际呼号时由服务端重新核对归属。
+  const { callSubject: _, ...editableFields } = value.fields
+  fields.value = editableFields
   source.value = value.source || ''
   kind.value = value.kind
   offline.value = value.offline ? { ...value.offline } : emptyOfflineExchange()
   baseline.value = draftBody()
   needsReload.value = false
   editing.value = false
+}
+async function loadActivities() {
+  const options = await activities.run(() => eyeballApi.activities(props.instance.callsignId))
+  if (!options || activityId.value) return
+  activityId.value = options.find((activity) => activity.builtIn)?.id ?? ''
+  baseline.value = draftBody()
+}
+function selectActivity(next: unknown) {
+  if (!canEdit.value || next === activityId.value) return
+  const activity = activityOptions.value.find((value) => value.id === next)
+  if (!activity) return
+  activityId.value = activity.id
+  if (activity.defaults.exchangeDate || activity.defaults.exchangeTime) liveTime.pause()
+  const changes = eyeballDefaultChanges(fields.value, activity.defaults)
+  for (const { field, after } of changes.empty) fields.value[field] = after
+  pendingDefaults.value = changes.conflicts
+}
+function acceptDefaults() {
+  for (const { field, after } of pendingDefaults.value) fields.value[field] = after
+  pendingDefaults.value = []
 }
 async function load() {
   if (
@@ -159,6 +201,9 @@ async function load() {
   error.value = ''
   record.clear()
   status.clear()
+  activities.clear()
+  activityId.value = ''
+  pendingDefaults.value = []
   design.value = undefined
   designs.clear()
   inventory.clear()
@@ -171,6 +216,7 @@ async function load() {
     needsReload.value = false
     liveTime.reset()
     baseline.value = draftBody()
+    await loadActivities()
     return
   }
   const value = await record.run(() => eyeballApi.get(props.instance.callsignId, id.value))
@@ -200,7 +246,7 @@ function fail(cause: unknown) {
   if (failure.forbidden) emit('access-denied', failure)
 }
 async function save() {
-  if (!canEdit.value) return
+  if (!canEdit.value || pendingDefaults.value.length) return
   liveTime.update()
   const errors = [
     ...eyeballFormErrors(fields.value),
@@ -228,7 +274,12 @@ async function save() {
         : await eyeballApi.create(props.instance.callsignId, {
             ...body,
             kind: kind.value,
-            requestId: submission.forBody({ kind: kind.value, ...body }),
+            activityId: activityId.value,
+            requestId: submission.forBody({
+              kind: kind.value,
+              activityId: activityId.value,
+              ...body,
+            }),
           })
     accept(value)
     Toast.success('眼球登记已保存。此前制作的卡片保留原内容。')
@@ -349,7 +400,7 @@ async function createCard() {
   uncertainCard.value = false
   try {
     await router.push({
-      name: 'QslCardDetail',
+      name: 'QslEyeballCardDetail',
       params: { cardId: card.cardId },
       query: {
         callsignId: pending.callsignId,
@@ -367,6 +418,12 @@ async function createCard() {
   <div class="qsl-max-w-5xl qsl-space-y-4">
     <RequestState :loading="record.loading.value" :failure="record.failure.value" @retry="reload" />
     <RequestState :loading="status.loading.value" :failure="status.failure.value" @retry="reload" />
+    <RequestState
+      v-if="!id"
+      :loading="activities.loading.value"
+      :failure="activities.failure.value"
+      @retry="loadActivities"
+    />
     <VAlert v-if="error" type="error" :closable="false" title="请核对后继续" :description="error" />
     <VAlert
       v-if="pendingCard"
@@ -412,10 +469,23 @@ async function createCard() {
     />
     <VCard
       v-if="!id || record.data.value"
-      :title="id ? `${eyeballKindText(kind)}登记` : '新增眼球登记'"
+      :title="id ? `${eyeballKindText(kind)}登记` : '创建眼球卡 · 登记交换'"
     >
       <template v-if="editing">
         <form novalidate @submit.prevent="save">
+          <FormKit
+            v-if="!id"
+            :model-value="activityId"
+            type="select"
+            label="换卡活动 *"
+            :options="activityOptions.map(({ id: value, name: label }) => ({ label, value }))"
+            :disabled="!canEdit"
+            :delay="0"
+            @update:model-value="selectActivity"
+          />
+          <p v-else class="qsl-mb-3 qsl-text-sm">
+            换卡活动：{{ record.data.value?.activity?.name ?? '未记录' }}
+          </p>
           <FormKit
             v-if="!id"
             v-model="kind"
@@ -440,7 +510,7 @@ async function createCard() {
             :disabled="!canEdit"
             @change="liveTime.setFollowing"
           />
-          <EyeballFieldsForm v-model="fields" :disabled="!canEdit" />
+          <EyeballFieldsForm v-model="fields" :disabled="!canEdit" :show-location="!!id" />
           <FormKit
             v-if="kind === 'ONLINE'"
             v-model="source"
@@ -453,10 +523,10 @@ async function createCard() {
           <VButton
             v-if="instance.permissions.p03Operate"
             type="secondary"
-            :disabled="!canEdit || !dirty"
+            :disabled="!canEdit || !dirty || !!pendingDefaults.length"
             :loading="saving"
             @click="save"
-            >保存登记</VButton
+            >{{ id ? '保存登记' : '保存登记并继续' }}</VButton
           >
         </form>
       </template>
@@ -464,6 +534,12 @@ async function createCard() {
         <p class="qsl-mb-3 qsl-text-sm">
           交换类型：{{ eyeballKindText(record.data.value.kind) }}（创建后固定）
         </p>
+        <VDescription>
+          <VDescriptionItem
+            label="换卡活动"
+            :content="record.data.value.activity?.name ?? '未记录'"
+          />
+        </VDescription>
         <VDescription v-if="record.data.value.offline">
           <VDescriptionItem label="交换场合名称" :content="record.data.value.offline.occasion" />
           <VDescriptionItem
@@ -584,6 +660,9 @@ async function createCard() {
           <p class="qsl-mb-3 qsl-text-sm">
             {{ design.name }} · 本次 1 张 · 当前可用 {{ inventory.data.value.available }} 张
           </p>
+          <VDescription v-if="record.data.value.activity">
+            <VDescriptionItem label="换卡活动" :content="record.data.value.activity.name" />
+          </VDescription>
           <VDescription v-if="record.data.value.offline"
             ><VDescriptionItem
               label="卡面上的交换场合"
@@ -621,5 +700,41 @@ async function createCard() {
       :route="{ name: 'QslEyeballExchanges', query: { callsignId: instance.callsignId } }"
       >返回眼球登记列表</VButton
     >
+    <VModal
+      v-if="pendingDefaults.length"
+      title="是否覆盖已有的登记内容？"
+      :width="720"
+      :mount-to-body="true"
+      :layer-closable="false"
+      @close="pendingDefaults = []"
+    >
+      <p class="qsl-mb-3 qsl-text-sm qsl-text-gray-600">
+        已切换到「{{ selectedActivity?.name }}」。以下字段已填写，请核对是否改用活动默认值。
+      </p>
+      <div class="qsl-table-scroll">
+        <table class="qsl-data-table">
+          <thead>
+            <tr>
+              <th>字段</th>
+              <th>当前内容</th>
+              <th>活动默认值</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="change in pendingDefaults" :key="change.field">
+              <td>{{ change.label }}</td>
+              <td class="qsl-whitespace-pre-wrap qsl-break-words">{{ change.before }}</td>
+              <td class="qsl-whitespace-pre-wrap qsl-break-words">{{ change.after }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <template #footer>
+        <div class="qsl-flex qsl-gap-2">
+          <VButton @click="pendingDefaults = []">保留已有值</VButton>
+          <VButton type="secondary" @click="acceptDefaults">覆盖以上字段</VButton>
+        </div>
+      </template>
+    </VModal>
   </div>
 </template>

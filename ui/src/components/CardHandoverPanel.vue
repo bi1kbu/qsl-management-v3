@@ -36,20 +36,20 @@ const choices = [
     status: 'UNKNOWN',
     label: '面交状态标为未知',
     description:
-      '请仅在无法确定这张卡是否面交时使用。状态未知会暂停内容编辑、退回和释放；须先核实为未面交或已面交。',
+      '请仅在无法确定这张卡是否面交时使用。核实为未面交或已面交前暂停打包、内容编辑和释放。',
   },
   {
     action: 'VERIFY_NOT_HANDED_OVER',
     status: 'NOT_HANDED_OVER',
     label: '核实为未面交',
-    description: '请依据实际情况核实这张卡尚未交付。核实后可按当前制作阶段继续编辑、退回或释放。',
+    description: '请依据实际情况核实这张卡尚未面交，核实后可按当前制卡阶段继续办理。',
   },
   {
     action: 'CONFIRM_HANDOVER',
     status: 'HANDED_OVER',
     label: '确认已面交',
     description:
-      '只确认本页这一张卡的实际面交。确认后不能撤销，也不能更正面交时间、编辑卡面、退回或释放；独立说明与删除仍可按权限办理。',
+      '只确认本页这一张卡的实际面交。确认后冻结卡面与面交时间，独立说明与删除仍可按权限办理。',
   },
 ] as const
 const selected = ref<(typeof choices)[number]>()
@@ -69,16 +69,9 @@ const liveTime = useLiveUtcFields(
 )
 const { timeZone } = useTimeDisplay()
 const visibleChoices = computed(() =>
-  props.card.handover
-    ? choices.filter((choice) =>
-        cardActionVisible(
-          props.instance.permissions,
-          props.actions,
-          choice.action,
-          props.card.version,
-        ),
-      )
-    : [],
+  choices.filter((choice) =>
+    cardActionVisible(props.instance.permissions, props.actions, choice.action, props.card.version),
+  ),
 )
 watch(selected, (value) => emit('dirty', !!value))
 onScopeDispose(() => {
@@ -98,8 +91,10 @@ watch(
 function open(choice: (typeof choices)[number]) {
   if (props.disabled || blocked.value || saving.value) return
   selected.value = choice
-  date.value = props.card.eyeball?.fields.exchangeDate || ''
-  time.value = props.card.eyeball?.fields.exchangeTime || ''
+  date.value =
+    props.card.type === 'EYEBALL_OFFLINE' ? props.card.eyeball?.fields.exchangeDate || '' : ''
+  time.value =
+    props.card.type === 'EYEBALL_OFFLINE' ? props.card.eyeball?.fields.exchangeTime || '' : ''
   error.value = ''
   liveTime.reset()
 }
@@ -168,35 +163,26 @@ async function save() {
         type="info"
         :closable="false"
         title="已完成面交"
-        description="此卡不能撤销面交、更正实际面交时间、编辑卡面、退回或释放；可按权限补充独立说明或删除。"
+        description="卡面和实际面交时间已冻结。可按权限补充独立说明或删除。"
       />
       <VAlert
         v-else-if="card.handover.status === 'UNKNOWN'"
         type="warning"
         :closable="false"
         title="请先核实这张卡的交付事实"
-        description="内容编辑、退回及释放暂停。可以记录真实制作完成情况；只有已制卡后才能确认已面交。"
+        description="打包、内容编辑及释放暂停。可以记录实际制卡情况，已制卡后可核实实际面交。"
       />
-      <p v-else class="qsl-mt-3 qsl-text-xs qsl-text-gray-500">
-        线下卡只办理面交，不进入包裹。请先完成实际制卡，再确认本张已面交。
-      </p>
-      <div class="qsl-mt-3 qsl-flex qsl-flex-wrap qsl-gap-2">
-        <VButton
-          v-for="choice in visibleChoices"
-          :key="choice.action"
-          :disabled="disabled || saving || blocked"
-          @click="open(choice)"
-          >{{ choice.label }}</VButton
-        >
-      </div>
     </template>
-    <VAlert
-      v-else
-      type="warning"
-      :closable="false"
-      title="未读到面交状态"
-      description="请重新读取实际卡片后再核对。"
-    />
+    <p v-else class="qsl-text-sm qsl-text-gray-600">暂无面交记录。</p>
+    <div v-if="visibleChoices.length" class="qsl-mt-3 qsl-flex qsl-flex-wrap qsl-gap-2">
+      <VButton
+        v-for="choice in visibleChoices"
+        :key="choice.action"
+        :disabled="disabled || saving || blocked"
+        @click="open(choice)"
+        >{{ choice.label }}</VButton
+      >
+    </div>
   </VCard>
   <VModal
     v-if="selected"
@@ -233,7 +219,7 @@ async function save() {
         <ClockTimePicker
           v-model="time"
           label="实际面交时间（UTC）*"
-          help="请核对实际面交时刻。关闭实时填入时，打开表单默认带入卡面交换时间。"
+          help="请核对实际面交时刻。"
           :disabled="saving || blocked"
           required
         />

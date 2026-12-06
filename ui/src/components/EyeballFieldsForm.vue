@@ -2,7 +2,9 @@
 import type { EyeballFields } from '../eyeball-api'
 import ClockTimePicker from './ClockTimePicker.vue'
 const fields = defineModel<EyeballFields>({ required: true })
-defineProps<{ disabled: boolean; readonlyCall?: boolean }>()
+withDefaults(defineProps<{ disabled: boolean; readonlyCall?: boolean; showLocation?: boolean }>(), {
+  showLocation: true,
+})
 </script>
 <template>
   <div class="qsl-grid qsl-gap-3 md:qsl-grid-cols-2">
@@ -37,9 +39,26 @@ defineProps<{ disabled: boolean; readonlyCall?: boolean }>()
       required
     />
     <FormKit
+      v-model="fields.myCity"
+      type="text"
+      label="我方 QTH（中文，选填）"
+      maxlength="500"
+      :disabled="disabled"
+      :delay="0"
+    />
+    <FormKit
+      v-model="fields.myCityIntl"
+      type="text"
+      label="我方 QTH（英文，选填）"
+      maxlength="500"
+      :disabled="disabled"
+      :delay="0"
+    />
+    <FormKit
+      v-if="showLocation"
       v-model="fields.location"
       type="text"
-      label="地点（选填）"
+      label="交换地点原文（选填）"
       maxlength="500"
       :disabled="disabled"
       :delay="0"
@@ -47,7 +66,7 @@ defineProps<{ disabled: boolean; readonlyCall?: boolean }>()
     <FormKit
       v-model="fields.message"
       type="textarea"
-      label="留言（选填）"
+      label="卡面留言（选填）"
       maxlength="2000"
       :disabled="disabled"
       :delay="0"

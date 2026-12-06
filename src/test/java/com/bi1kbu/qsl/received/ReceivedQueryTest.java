@@ -18,32 +18,32 @@ import run.halo.app.extension.ListOptions;
 
 class ReceivedQueryTest {
     @Test
-    void combinesExactKindNumberFullCallsignAndInclusiveCrossYearDatesBeforePaging() {
+    void combinesExactKindNumberCallsignSubjectAndInclusiveCrossYearDatesBeforePaging() {
         var query = ReceivedQuery.of(ReceivedItem.Kind.QSL, " R-000007 ", " ja1abc/p ",
             "2025-12-31", "2026-01-02", null, 2, 100);
         assertThat(query.sequence()).isEqualTo(7L);
-        assertThat(query.call()).isEqualTo("JA1ABC/P");
+        assertThat(query.call()).isEqualTo("JA1ABC");
         assertThat(query.from()).isEqualTo(LocalDate.of(2025, 12, 31));
         assertThat(query.to()).isEqualTo(LocalDate.of(2026, 1, 2));
         assertThat(query.options("a", false)).isEqualTo(ListOptions.builder()
             .andQuery(equal("spec.callsignId", "a")).andQuery(equal("softDeleted", "false"))
             .andQuery(equal("spec.fields.kind", "QSL")).andQuery(equal("spec.sequence", "7"))
-            .andQuery(equal("spec.fields.call", "JA1ABC/P"))
+            .andQuery(equal("callSubject", "JA1ABC"))
             .andQuery(between("spec.fields.receivedDate", "2025-12-31", true, "2026-01-02", true)).build());
         assertThat(ReceivedQuery.sort().getOrderFor("spec.sequence").isDescending()).isTrue();
     }
 
     @ParameterizedTest
-    @CsvSource({"r-000,R-000", "1Abc,1ABC"})
-    void partialNumberOrCallsignIsIntersectedWithExactFiltersAndCurrentScope(String keyword, String expected) {
+    @CsvSource({"r-000,R-000,R-000", "1Abc,1ABC,1ABC", "ja1abc/mm,JA1ABC/MM,JA1ABC"})
+    void partialNumberOrSubjectIsIntersectedWithExactFiltersAndCurrentScope(String keyword, String number, String subject) {
         var query = ReceivedQuery.of(ReceivedItem.Kind.QSL, "R-000007", "JA1ABC/P",
             "2025-12-31", null, " " + keyword + " ", 2, 10);
         assertThat(query.options("station-b", true)).isEqualTo(ListOptions.builder()
             .andQuery(equal("spec.callsignId", "station-b")).andQuery(equal("softDeleted", "true"))
             .andQuery(equal("spec.fields.kind", "QSL")).andQuery(equal("spec.sequence", "7"))
-            .andQuery(equal("spec.fields.call", "JA1ABC/P"))
+            .andQuery(equal("callSubject", "JA1ABC"))
             .andQuery(between("spec.fields.receivedDate", "2025-12-31", true, "9999-12-31", true))
-            .andQuery(or(contains("displayNumber", expected), contains("spec.fields.call", expected)))
+            .andQuery(or(contains("displayNumber", number), contains("callSubject", subject)))
             .build());
     }
 
@@ -101,12 +101,13 @@ class ReceivedQueryTest {
         invalid(() -> ReceivedQuery.of(null, null, null, null, null, null, 1, 0));
         invalid(() -> ReceivedQuery.of(null, null, null, null, null, null, 1, 101));
         invalid(() -> ReceivedQuery.of(null, null, "A".repeat(65), null, null, null, 1, 20));
+        invalid(() -> ReceivedQuery.of(null, null, "F/JA1ABC/P", null, null, null, 1, 20));
         invalid(() -> ReceivedQuery.of(null, null, null, null, null, "A".repeat(254), 1, 20));
         assertThat(ReceivedQuery.of(null, null, null, null, null, "A".repeat(253), 1, 20)
             .keyword()).hasSize(253);
         assertThat(ReceivedQuery.of(null, null, "ja1abc/p", null, null, null, 1, 20).options("a", false))
             .isEqualTo(ListOptions.builder().andQuery(equal("spec.callsignId", "a"))
-                .andQuery(equal("softDeleted", "false")).andQuery(equal("spec.fields.call", "JA1ABC/P")).build());
+                .andQuery(equal("softDeleted", "false")).andQuery(equal("callSubject", "JA1ABC")).build());
     }
 
     private static ListOptions options(String from, String to) {

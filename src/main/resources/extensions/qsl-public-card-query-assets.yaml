@@ -1,0 +1,13 @@
+apiVersion: plugin.halo.run/v1alpha1
+kind: ReverseProxy
+metadata:
+  name: qsl-management-public-card-query-assets
+rules:
+  - path: /application-card-query.css
+    file:
+      directory: static
+      filename: application-card-query.css
+  - path: /application-card-query.js
+    file:
+      directory: static
+      filename: application-card-query.js

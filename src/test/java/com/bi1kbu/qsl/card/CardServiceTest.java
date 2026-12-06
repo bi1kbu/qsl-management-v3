@@ -10,6 +10,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static run.halo.app.extension.index.query.Queries.equal;
 
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
@@ -22,6 +23,8 @@ import com.bi1kbu.qsl.qso.ImportOrigin;
 import com.bi1kbu.qsl.parcel.Parcel;
 import com.bi1kbu.qsl.qso.QsoDetails;
 import com.bi1kbu.qsl.qso.QsoFields;
+import com.bi1kbu.qsl.received.ReceivedFields;
+import com.bi1kbu.qsl.received.ReceivedItem;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -32,6 +35,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -73,6 +77,8 @@ class CardServiceTest {
 
     @BeforeEach
     void storage() {
+        when(client.listAll(eq(ReceivedItem.class), any(ListOptions.class), any(Sort.class)))
+            .thenReturn(Flux.empty());
         when(callsigns.requireAccessible(any(Actor.class), any(String.class))).thenReturn(
             Mono.error(new org.springframework.web.server.ResponseStatusException(
                 org.springframework.http.HttpStatus.FORBIDDEN, "无权访问此呼号实例")));
@@ -134,6 +140,57 @@ class CardServiceTest {
         when(client.create(any(Card.class))).thenAnswer(invocation ->
             Mono.fromSupplier(() -> persist(invocation.getArgument(0), 1L)));
         successfulUpdates();
+    }
+
+    @Test
+    void originalCreationResumesAnAlreadyWrittenAutomaticAssociationAfterAuditFailure() {
+        String receivedId = "received-a";
+        var item = new ReceivedItem();
+        item.setMetadata(RequestIdentity.metadata(receivedId));
+        item.getMetadata().setVersion(3L);
+        item.setSpec(new ReceivedItem.Spec(INSTANCE, 1L,
+            new ReceivedFields(ReceivedItem.Kind.QSL, "BG4ABC/P", "2026-10-18", null, null),
+            "alice", CREATED_AT, "alice", CREATED_AT));
+        var reversed = ListOptions.builder().andQuery(equal("spec.callsignId", INSTANCE))
+            .andQuery(equal("softDeleted", "false")).andQuery(equal("spec.fields.kind", "QSL"))
+            .andQuery(equal("callSubject", "BG4ABC")).build();
+        when(client.listAll(eq(ReceivedItem.class), eq(reversed), any(Sort.class))).thenReturn(Flux.just(item));
+        var current = ListOptions.builder().andQuery(equal("spec.callsignId", INSTANCE))
+            .andQuery(equal("currentReceivedIds", receivedId)).build();
+        when(client.listAll(eq(Card.class), eq(current), any(Sort.class))).thenAnswer(call ->
+            Flux.fromIterable(cards.values()).filter(card -> card.currentReceivedIds().contains(receivedId))
+                .map(card -> copy(card, Card.class)));
+        var eligible = ListOptions.builder().andQuery(equal("spec.callsignId", INSTANCE))
+            .andQuery(equal("voided", "false")).andQuery(equal("spec.released", "false"))
+            .andQuery(equal("spec.deleted", "false")).andQuery(equal("auditPending", "false"))
+            .andQuery(equal("snapshotCallSubjects", "BG4ABC")).build();
+        when(client.listAll(eq(Card.class), eq(eligible), any(Sort.class))).thenAnswer(call ->
+            Flux.fromIterable(cards.values()).filter(card -> card.getPendingAudit() == null)
+                .map(card -> copy(card, Card.class)));
+        var failure = new AtomicBoolean(true);
+        when(audit.append(any(AuditEvent.class))).thenAnswer(call -> {
+            AuditEvent event = call.getArgument(0);
+            if (ReceivedCardMatching.AUDIT_ACTION.equals(event.action()) && failure.getAndSet(false)) {
+                return Mono.error(new IllegalStateException("automatic association audit unavailable"));
+            }
+            return Mono.fromRunnable(() -> events.putIfAbsent(event.id(), event));
+        });
+
+        var command = request();
+        assertStatus(503, () -> service.create(alice, INSTANCE, command).block());
+        var stored = cards.values().iterator().next();
+        assertThat(stored.currentReceivedIds()).containsExactly(receivedId);
+        assertThat(stored.getPendingAudit().action()).isEqualTo(ReceivedCardMatching.AUDIT_ACTION);
+        assertThat(stored.isReceivedMatchPending()).isTrue();
+
+        var recovered = service.create(alice, INSTANCE, command).block();
+        assertThat(recovered.cardId()).isEqualTo(stored.getMetadata().getName());
+        assertThat(cards).hasSize(1);
+        var complete = cards.get(recovered.cardId());
+        assertThat(complete.getReceivedLinks()).isEqualTo(stored.getReceivedLinks());
+        assertThat(complete.getPendingAudit()).isNull();
+        assertThat(complete.isReceivedMatchPending()).isFalse();
+        assertThat(events.values()).filteredOn(event -> ReceivedCardMatching.AUDIT_ACTION.equals(event.action())).hasSize(1);
     }
 
     @Test
@@ -577,8 +634,8 @@ class CardServiceTest {
 
     @ParameterizedTest
     @NullSource
-    @ValueSource(strings = {"BG4ABC", "BG5XYZ", "BG4ABC/M"})
-    void recipientCannotBeChangedOrClearedEvenWithIncompleteConfirmation(String call) {
+    @ValueSource(strings = {"BG5XYZ", "BG4ABCD/M", "F/BG4ABC/P"})
+    void recipientSubjectCannotBeChangedOrClearedEvenWithIncompleteConfirmation(String call) {
         var created = service.create(alice, INSTANCE, request()).block();
         var before = copy(cards.get(created.cardId()), Card.class);
         var fields = (com.fasterxml.jackson.databind.node.ObjectNode) JsonUtils.mapper()
@@ -594,6 +651,48 @@ class CardServiceTest {
         assertThat(cards.get(created.cardId())).usingRecursiveComparison().isEqualTo(before);
         assertThat(events).hasSize(1);
         verify(client, never()).update(any(Qso.class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"BG4ABC", "BG4ABC/MM"})
+    void recipientSuffixCanBeCorrectedOnAnUnmadeCardWithoutChangingTheSourceLog(String call) {
+        var created = service.create(alice, INSTANCE, request()).block();
+        var source = copy(qsos.get(QSO), Qso.class);
+        var fields = JsonUtils.mapper().<com.fasterxml.jackson.databind.node.ObjectNode>valueToTree(source.getSpec().fields());
+        fields.put("call", call);
+
+        var updated = service.edit(alice, INSTANCE, created.cardId(),
+            confirmedEdit(created.version(), JsonUtils.jsonToObject(fields.toString(), QsoFields.class))).block();
+
+        assertThat(updated.qsoSnapshots()).singleElement().satisfies(snapshot -> assertThat(snapshot.call()).isEqualTo(call));
+        assertThat(updated.currentQsoIds()).containsExactly(QSO);
+        assertThat(qsos.get(QSO)).usingRecursiveComparison().isEqualTo(source);
+        assertThat(lastEvent(created.cardId(), "MANUAL_UPDATE").changes()).contains(
+            new AuditEvent.Change("qsoSnapshots[" + QSO + "].call", "BG4ABC/P", call));
+    }
+
+    @Test
+    void editingUnchangedComplexRecipientPreservesItsConfirmedSubjectWhenLegacyInputOmitsIt() {
+        var qso = qsos.get(QSO);
+        var source = qso.getSpec();
+        var json = JsonUtils.mapper().<com.fasterxml.jackson.databind.node.ObjectNode>valueToTree(source.fields());
+        json.put("call", "F/BG4ABC/P");
+        json.put("callSubject", "BG4ABC");
+        qso.setSpec(new Qso.Spec(source.callsignId(), source.activityId(), JsonUtils.jsonToObject(json.toString(), QsoFields.class),
+            source.createdBy(), source.createdAt(), source.updatedBy(), source.updatedAt()));
+        var created = service.create(alice, INSTANCE, request()).block();
+        json.remove("callSubject");
+        json.put("qth", "只更正卡片的通联地点");
+
+        var updated = service.edit(alice, INSTANCE, created.cardId(),
+            confirmedEdit(created.version(), JsonUtils.jsonToObject(json.toString(), QsoFields.class))).block();
+
+        assertThat(updated.qsoSnapshots()).singleElement().satisfies(snapshot -> {
+            assertThat(snapshot.call()).isEqualTo("F/BG4ABC/P");
+            assertThat(snapshot.callSubject()).isEqualTo("BG4ABC");
+            assertThat(snapshot.qth()).isEqualTo("只更正卡片的通联地点");
+        });
+        assertThat(qsos.get(QSO).getSpec().fields().qth()).isNotEqualTo("只更正卡片的通联地点");
     }
 
     @ParameterizedTest

@@ -516,7 +516,13 @@ const selectionOrder = useTableSort(() => detail.value?.selections ?? [], {
       <div class="qsl-flex qsl-gap-2">
         <VButton
           :disabled="busy"
-          :route="{ name: 'QslApplications', query: { callsignId: instance.callsignId } }"
+          :route="{
+            name:
+              route.name === 'QslEyeballApplicationDetail'
+                ? 'QslEyeballApplications'
+                : 'QslApplications',
+            query: { callsignId: instance.callsignId },
+          }"
           >返回申请列表</VButton
         ><VButton :disabled="busy" @click="load">重新读取核对</VButton>
       </div>
@@ -543,6 +549,7 @@ const selectionOrder = useTableSort(() => detail.value?.selections ?? [], {
               summary.stationCallsign
             }}
           </p>
+          <p v-if="detail.callSubject">已确认呼号主体：{{ detail.callSubject }}</p>
           <p>提交时间：{{ instant(summary.submittedAt) }}</p>
           <p>
             {{ detail.publicAccessAvailable ? '通知邮箱（首次提交后固定）' : '原申请邮箱' }}：{{

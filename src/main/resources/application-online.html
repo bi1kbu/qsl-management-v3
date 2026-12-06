@@ -6,11 +6,13 @@
 <script src="/plugins/qsl-management/assets/application-confirm.js?v=@qslPluginVersion@" defer></script>
 <script src="/plugins/qsl-management/assets/application-request.js?v=@qslPluginVersion@" defer></script></head>
 <body data-kind="EYEBALL"><main id="page" class="qsl-page"><section class="qsl-card">
- <h1 class="qsl-title">QSL 线上换卡申请</h1><p class="qsl-desc">请填写呼号、选择卡款并核对收件资料。通知邮箱始终必填，提交后保持固定。</p>
+ <h1 class="qsl-title">QSL 线上换卡申请</h1><p class="qsl-desc">请填写本次换卡使用的呼号、选择卡款并核对收件资料。通知邮箱始终必填，提交后保持固定。</p>
  <p id="station" class="qsl-desc"></p><p id="page-status" class="request-status" role="status" aria-live="polite">正在读取申请入口…</p>
  <div class="request-actions"><button id="reload-entry" type="button" class="qsl-button request-secondary secondary">重新读取入口</button></div>
  <form id="request-form"><fieldset id="fields" class="request-fields" disabled>
- <div class="qsl-grid"><label class="qsl-field full"><span class="qsl-label">呼号 *</span><input id="call" maxlength="64" required class="qsl-input" type="text"></label>
+ <div class="qsl-grid"><label class="qsl-field full"><span class="qsl-label">本次换卡使用的呼号 *</span><input id="call" maxlength="64" required class="qsl-input" type="text"></label>
+ <p id="call-status" class="qsl-field full qsl-hint request-status" role="status" aria-live="polite" hidden></p>
+ <label id="call-subject-field" class="qsl-field full" hidden><span class="qsl-label">执照呼号 *</span><input id="call-subject" maxlength="64" required disabled class="qsl-input" type="text" aria-describedby="call-subject-help"><span id="call-subject-help" class="qsl-hint">填写实际呼号中对应执照的那一段，例如 EA8/BI1KBU/P 中的 BI1KBU。</span></label>
  <div class="qsl-field full"><span class="qsl-label">选择卡款 <span id="design-limit"></span></span><div id="design-options" class="qsl-card-version-list"></div><p id="design-status" class="qsl-hint request-status"></p><button id="reload-designs" type="button" class="qsl-button request-secondary secondary">重新读取卡款</button></div>
  <div class="qsl-field full"><div class="qsl-subgrid">
  <label class="qsl-field full"><span class="qsl-label">寄送方式</span><select id="route" class="qsl-input"><option value="DIRECT">个人直邮 / Personal Address</option><option value="BUREAU">正式卡片局 / QSL Bureau</option><option value="PROPOSED_BUREAU">提报新卡片局 / Propose a New Bureau</option></select></label>

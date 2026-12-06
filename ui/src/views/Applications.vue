@@ -21,7 +21,7 @@ import { displayInstant, displayTimeText } from '../time-display'
 import { useScopedRequest } from '../use-scoped-request'
 import { useTimeDisplay } from '../use-time-display'
 
-const props = defineProps<{ instance: CallsignInstance }>()
+const props = defineProps<{ instance: CallsignInstance; eyeballOnly?: boolean }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const route = useRoute()
 const router = useRouter()
@@ -34,7 +34,9 @@ const page = computed(() => {
   const value = Number(route.query.page || 1)
   return Number.isSafeInteger(value) && value > 0 ? value : 1
 })
-const filters = computed(() => applicationFilters(route.query))
+const filters = computed(() =>
+  applicationFilters({ ...route.query, ...(props.eyeballOnly ? { kind: 'EYEBALL' } : {}) }),
+)
 const draft = ref({ call: '', kind: '', state: '' })
 const canRead = computed(
   () =>
@@ -88,12 +90,12 @@ function turnPage(value: number) {
 <template>
   <VCard :body-class="['!qsl-p-0']">
     <template #header>
-      <ListCardHeader title="申请列表">
+      <ListCardHeader :title="eyeballOnly ? '线上换卡审核' : '申请列表'">
         <form class="qsl-list-toolbar" @submit.prevent="search">
           <HeaderSearchField
             v-model="draft.call"
-            label="按申请人完整呼号查询"
-            placeholder="输入完整呼号（准确匹配）"
+            label="按申请人呼号查询"
+            placeholder="输入申请人呼号（精确）"
             maxlength="64"
           />
           <VButton :disabled="!canRead" @click="search">查询申请</VButton>
@@ -103,6 +105,7 @@ function turnPage(value: number) {
     <ListFilterBar>
       <form class="qsl-list-toolbar" @submit.prevent="search">
         <FormKit
+          v-if="!eyeballOnly"
           v-model="draft.kind"
           type="select"
           label="申请类型"
@@ -141,7 +144,7 @@ function turnPage(value: number) {
       <VEmpty
         v-if="!data.items.length"
         :title="data.total ? '当前页没有申请' : '暂无符合条件的申请'"
-        message="可调整类型、状态或完整呼号后重新查询。"
+        message="可调整类型、状态或申请人呼号后重新查询。"
       >
         <template v-if="data.total" #actions
           ><VButton @click="turnPage(1)">返回第一页</VButton></template
@@ -190,7 +193,7 @@ function turnPage(value: number) {
                 <VButton
                   size="xs"
                   :route="{
-                    name: 'QslApplicationDetail',
+                    name: eyeballOnly ? 'QslEyeballApplicationDetail' : 'QslApplicationDetail',
                     params: { applicationId: item.id },
                     query: { callsignId: instance.callsignId },
                   }"

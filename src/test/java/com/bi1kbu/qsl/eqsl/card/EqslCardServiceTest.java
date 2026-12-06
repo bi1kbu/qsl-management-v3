@@ -308,6 +308,9 @@ class EqslCardServiceTest {
 
     @Test
     void sendCandidatesReturnCurrentMailboxAndVersionOnlyWithContinuationPermission() {
+        var source = JsonUtils.mapper().<com.fasterxml.jackson.databind.node.ObjectNode>valueToTree(qso);
+        ((com.fasterxml.jackson.databind.node.ObjectNode) source.at("/spec/fields")).put("call", "BB2BB/MM");
+        qso = JsonUtils.jsonToObject(source.toString(), Qso.class);
         var card = createCard();
         attempts.add(attempt(card, EqslSendAttempt.State.UNKNOWN));
         var records = mock(CardRecordsQuery.class);
@@ -322,6 +325,7 @@ class EqslCardServiceTest {
         var selection = candidates.list(alice, SCOPE, listQuery, false).block().items().getFirst().selection();
         assertThat(selection.suggestedRecipientAddress()).isEqualTo("profile@example.test");
         assertThat(selection.recipientSubject()).isEqualTo("BB2BB");
+        assertThat(card.getCurrentSnapshot().qso().data().call()).isEqualTo("BB2BB/MM");
         assertThat(selection.recipientProfileId()).isEqualTo("profile-b");
         assertThat(selection.version()).isEqualTo(card.getMetadata().getVersion());
         assertThat(selection.businessRevision()).isEqualTo(card.getBusinessRevision());

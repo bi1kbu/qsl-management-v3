@@ -39,6 +39,25 @@ class V2MigrationTargetsTest {
     private static final CardImage IMAGE_B = new CardImage("image-b", "/upload/b.png");
 
     @Test
+    void selectedSplitCandidatesKeepOneReceiptWithDistinctCurrentEdges() {
+        var sources = splitSources();
+        var preview = V2MigrationPreview.plan(sources, "UTC", "UTC");
+        var ids = preview.receivedLinks().getFirst().candidates().stream()
+            .map(value -> value.previewKey()).toList();
+        var plan = assemble(sources, choices(true, null,
+            Map.of(RECEIVED, V2ReceivedLinkPlanning.Choice.multiple(ids))), true);
+        var receipt = one(plan, ReceivedItem.class);
+        var cards = all(plan, Card.class);
+        assertThat(cards).hasSize(2).allSatisfy(card ->
+            assertThat(card.currentReceivedIds()).containsExactly(receipt.getMetadata().getName()));
+        assertThat(cards.stream().flatMap(card -> card.getReceivedLinks().stream())
+            .map(Card.ReceivedLink::requestId)).doesNotHaveDuplicates();
+        assertThatThrownBy(() -> assemble(sources, choices(true, null,
+            Map.of(RECEIVED, V2ReceivedLinkPlanning.Choice.multiple(List.of(ids.getFirst(), ids.getFirst())))), true))
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("重复");
+    }
+
+    @Test
     void assemblesOneOwnedGraphWithTheOriginalRelationAndPreservedNumberFloor() {
         var plan = assemble(sources(), choices(false, null, Map.of()), false);
         var instance = one(plan, CallsignInstance.class);

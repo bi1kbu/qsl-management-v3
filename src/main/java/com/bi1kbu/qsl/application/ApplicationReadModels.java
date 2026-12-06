@@ -28,7 +28,7 @@ public final class ApplicationReadModels {
                          CardApplication.Decision decision, CardApplication.Delivery originalDelivery,
                          List<CardApplication.Decision> decisions, List<ApplicationCorrectionModels.History> corrections,
                          Subscription notificationSubscription, List<Notification> notifications,
-                         boolean publicAccessAvailable) {
+                         boolean publicAccessAvailable, String callSubject) {
         public Detail {
             selections = List.copyOf(selections);
             corrections = List.copyOf(corrections);
@@ -42,7 +42,8 @@ public final class ApplicationReadModels {
                 spec.message(), value.currentDecision(), spec.delivery(), value.getDecisions(),
                 value.getCorrections().stream().map(ApplicationCorrectionModels.History::from).toList(),
                 Subscription.from(value.getNotificationSubscription()),
-                value.getNotifications().stream().map(Notification::from).toList(), value.publicAccessAvailable());
+                value.getNotifications().stream().map(Notification::from).toList(), value.publicAccessAvailable(),
+                value.getConfirmedCallSubject());
         }
     }
 

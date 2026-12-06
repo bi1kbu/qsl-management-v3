@@ -48,10 +48,14 @@ public class ReceivedCardLinks {
                 .andQuery(equal(current ? "currentReceivedIds" : "allReceivedIds", id)).build(),
                 Sort.by(Sort.Order.desc("metadata.creationTimestamp"), Sort.Order.asc("metadata.name")))
             .collectList().map(cards -> {
-                if (current && cards.size() > 1) { throw unavailable("来物当前关联索引存在矛盾，须人工核对"); }
                 for (var card : cards) {
-                    if (!(current ? card.currentReceivedIds() : card.allReceivedIds()).contains(id)) {
+                    if (!scope.equals(card.getSpec().callsignId())
+                        || !(current ? card.currentReceivedIds() : card.allReceivedIds()).contains(id)) {
                         throw unavailable("来物关联索引与卡片事实不一致，须人工核对");
+                    }
+                    if (card.ownsCurrentRelations() && card.getReceivedLinks().stream()
+                        .filter(link -> id.equals(link.receivedItemId()) && link.unlink() == null).count() > 1) {
+                        throw unavailable("同一卡片与来物存在重复当前关联，须人工核对");
                     }
                 }
                 return cards;
@@ -61,6 +65,18 @@ public class ReceivedCardLinks {
 
     public Mono<Boolean> managementRequired(String scope, String id) {
         return forReceived(scope, id, false).map(cards -> requiresManagement(cards, id));
+    }
+
+    public Mono<Void> requireNoPendingMove(String scope, String cardId) {
+        return client.listAll(ReceivedItem.class, ListOptions.builder().andQuery(equal("spec.callsignId", scope))
+                .andQuery(equal("pendingReceivedMoveCards", cardId)).build(), Sort.unsorted())
+            .onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                "无法查询来物关联迁移状态，请稍后重试", error))
+            .hasElements().flatMap(pending -> pending ? Mono.error(conflict("卡片有待续办的来物关联迁移")) : Mono.empty());
+    }
+
+    public static void requireNoPendingMove(ReceivedItem item) {
+        if (item.pendingMove() != null) { throw conflict("此来物有待续办的关联移动"); }
     }
 
     public Mono<PreparedLink> prepareNewCard(Actor actor, String scope, Card card, String receivedId,
@@ -74,17 +90,14 @@ public class ReceivedCardLinks {
         RequestIdentity.name("received-link", card.getMetadata().getName(), requestId);
         String explanation = InputText.optional(reason, "关联原因", 2000);
         if (!scope.equals(card.getSpec().callsignId())) { throw conflict("来物和卡片必须属于同一实例"); }
-        if (card.getSpec().released() || card.getSpec().deleted() || card.voided()) { throw conflict("已释放、作废或已删除的卡片不能建立新关联"); }
-        if (card.getPendingAudit() != null) { throw conflict("卡片尚有审计待补记，请先补记"); }
+        requireLinkable(card, receivedId);
         return callsigns.requireOperation(actor, scope, PermissionNode.P03).flatMap(instance -> {
             if (instance.getSpec().blocked()) { throw forbidden("封锁实例不能办理关联业务"); }
             return received(scope, receivedId);
         }).flatMap(value -> {
             requireReceivedVersion(value, receivedVersion);
-            return forReceived(scope, receivedId, true).flatMap(current -> {
-                if (!current.isEmpty()) { throw conflict("此来物已有当前关联，请先解除后再办理"); }
-                return forReceived(scope, receivedId, false);
-            }).flatMap(history -> {
+            requireNoPendingMove(value);
+            return forReceived(scope, receivedId, false).flatMap(history -> {
                 requireUnused(history, receivedId, requestId);
                 boolean management = requiresManagement(history, receivedId);
                 var differences = differences(value.getSpec().fields(), card);
@@ -97,11 +110,23 @@ public class ReceivedCardLinks {
         });
     }
 
+    static void requireLinkable(Card card, String receivedId) {
+        if (card.getSpec().released() || card.getSpec().deleted() || card.voided()) {
+            throw conflict("已释放、作废或已删除的卡片不能建立新关联");
+        }
+        if (card.getPendingAudit() != null) { throw conflict("卡片尚有审计待补记，请先补记"); }
+        if (card.currentReceivedIds().contains(receivedId)) { throw conflict("此来物和卡片已有当前关联"); }
+    }
+
+    static boolean manuallyEnded(Card card, String receivedId) {
+        return card.getReceivedLinks().stream().anyMatch(link -> receivedId.equals(link.receivedItemId()) && link.unlink() != null);
+    }
+
     Mono<Void> requireUnusedRequest(String scope, String receivedId, String requestId) {
         return forReceived(scope, receivedId, false).doOnNext(history -> requireUnused(history, receivedId, requestId)).then();
     }
 
-    private static boolean requiresManagement(List<Card> history, String receivedId) {
+    static boolean requiresManagement(List<Card> history, String receivedId) {
         var endings = new ArrayList<AssociationEnd>();
         for (var card : history) {
             for (var link : card.getReceivedLinks()) {
@@ -115,7 +140,7 @@ public class ReceivedCardLinks {
                 } else if (card.voided()) {
                     endings.add(new AssociationEnd(card.getVoiding().at(), false));
                 } else {
-                    // New associations are rejected separately while a current association exists.
+                    // With another current card, adding a different pair is an ordinary new association.
                     return false;
                 }
             }
@@ -146,10 +171,11 @@ public class ReceivedCardLinks {
     }
 
     public Mono<Void> requireCardEdit(Card before, Card after) {
-        if (before.type() == after.type() && callValues(before).equals(callValues(after))) { return Mono.empty(); }
-        return Flux.fromIterable(before.currentReceivedIds()).concatMap(id -> received(before.getSpec().callsignId(), id)
-            .doOnNext(item -> requireNoNewDifferences(differences(item.getSpec().fields(), before),
-                differences(item.getSpec().fields(), after)))).then();
+        if (before.type() == after.type() && before.counterparts().equals(after.counterparts())) { return Mono.empty(); }
+        return requireNoPendingMove(before.getSpec().callsignId(), before.getMetadata().getName())
+            .thenMany(Flux.fromIterable(before.currentReceivedIds()).concatMap(id -> received(before.getSpec().callsignId(), id)
+                .doOnNext(item -> requireNoNewDifferences(differences(item.getSpec().fields(), before),
+                    differences(item.getSpec().fields(), after))))).then();
     }
 
     public Mono<Void> requireReceivedEdit(ReceivedItem before, ReceivedFields after) {
@@ -162,7 +188,7 @@ public class ReceivedCardLinks {
 
     private static void requireNoNewDifferences(List<ReceivedCardModels.Difference> before,
                                                List<ReceivedCardModels.Difference> after) {
-        if (!before.containsAll(after)) { throw conflict("更正将使当前关联出现新的类型或完整呼号差异，请先解除关联再更正"); }
+        if (!before.containsAll(after)) { throw conflict("更正将使当前关联出现新的类型或呼号差异，请先解除关联再更正"); }
     }
 
     public static List<ReceivedCardModels.Difference> differences(ReceivedFields fields, Card card) {
@@ -172,26 +198,28 @@ public class ReceivedCardLinks {
             || (fields.kind() == ReceivedItem.Kind.EYEBALL && qsl)) {
             differences.add(new ReceivedCardModels.Difference("type", fields.kind().name(), card.type().name()));
         }
-        var calls = callValues(card);
-        String expected = key(fields.call());
-        if (expected == null || calls.isEmpty() || calls.stream().anyMatch(call -> !Objects.equals(expected, call))) {
-            String actual = calls.isEmpty() ? null : String.join(" / ", calls.stream().map(call -> call == null ? "（缺失）" : call).toList());
-            differences.add(new ReceivedCardModels.Difference("call", expected, actual));
+        var counterparts = card.counterparts();
+        String expected = fields.callSubject();
+        if (expected == null || counterparts.isEmpty() || counterparts.stream().anyMatch(value -> !expected.equals(value.subject()))) {
+            String actual = counterparts.isEmpty() ? null : String.join(" / ", counterparts.stream()
+                .map(value -> describeSubject(value.call(), value.subject())).toList());
+            differences.add(new ReceivedCardModels.Difference("call", describeSubject(fields.call(), expected), actual));
         }
         return List.copyOf(differences);
     }
 
     public static List<String> calls(Card card) {
-        return callValues(card).stream().filter(Objects::nonNull).distinct().sorted().toList();
+        return card.counterparts().stream().map(value -> key(value.call())).filter(Objects::nonNull).distinct().sorted().toList();
     }
 
-    public static String searchableCalls(Card card) {
-        return String.join("\0", calls(card));
+    public static String searchableSubjects(Card card) {
+        return String.join("\0", card.counterpartSubjects().stream().sorted().toList());
     }
 
-    private static List<String> callValues(Card card) {
-        return card.getEyeball() == null ? card.getSpec().qsoSnapshots().stream().map(snapshot -> key(snapshot.fields().call())).toList()
-            : java.util.Collections.singletonList(key(card.getEyeball().fields().call()));
+    private static String describeSubject(String call, String subject) {
+        if (subject != null) { return subject; }
+        String actual = key(call);
+        return actual == null ? "（呼号缺失）" : actual + "（呼号主体未知）";
     }
 
     public static String key(String value) { return value == null || value.isBlank() ? null : value.trim().toUpperCase(Locale.ROOT); }

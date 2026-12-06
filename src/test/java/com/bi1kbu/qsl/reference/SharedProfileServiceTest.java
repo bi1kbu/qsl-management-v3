@@ -103,6 +103,14 @@ class SharedProfileServiceTest {
     }
 
     @Test
+    void lookupUsesSubjectForKnownSuffixAndKeepsStoredProfileIdentity() {
+        var saved = service.create(alice, profileInput("BA1ABC", null, "operator@example.test")).block();
+        assertThat(service.lookup(alice, " ba1abc/mm ").block().id()).isEqualTo(saved.id());
+        assertThat(service.lookup(alice, "BA1ABC").block().subject()).isEqualTo("BA1ABC");
+        assertStatus(400, () -> service.lookup(alice, "EA8/BA1ABC/P").block());
+    }
+
+    @Test
     void creationIsIdempotentAndReplayReturnsCurrentWithoutReapplyingOldContent() {
         var input = profileInput(" ba1abc ", "原始说明", "operator@example.test");
         var saved = service.create(alice, input).block();

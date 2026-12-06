@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static run.halo.app.extension.index.query.Queries.equal;
+import static run.halo.app.extension.index.query.Queries.in;
 
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
@@ -16,6 +17,7 @@ import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.card.Card;
 import com.bi1kbu.qsl.card.CardOperations;
+import com.bi1kbu.qsl.eyeball.EyeballExchange;
 import com.bi1kbu.qsl.eyeball.EyeballFields;
 import com.bi1kbu.qsl.reference.Bureau;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
@@ -25,6 +27,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -139,6 +142,42 @@ class ParcelMultiServiceTest {
     }
 
     @Test
+    void eyeballParcelFilterIncludesOfflineMixedHistoryBeforePagingAndRespectsSenderVisibility() {
+        var card = cards.get("a2");
+        card.setEyeball(new Card.EyeballSnapshot("exchange", card.getEyeball().fields(),
+            EyeballExchange.Kind.OFFLINE, "台聚"));
+        card.setHandover(new Card.Handover(Card.HandoverStatus.NOT_HANDED_OVER, null, null, "alice", NOW));
+        var parcel = mixed();
+        service.create(alice, "a", command(group("a", "BG4X", null, "a3"))).block();
+        when(client.listAll(eq(Card.class), eq(ListOptions.builder()
+            .andQuery(in("metadata.name", Set.of("a1", "a2", "a3")))
+            .andQuery(in("type", List.of("EYEBALL_ONLINE", "EYEBALL_OFFLINE"))).build()), eq(Sort.unsorted())))
+            .thenReturn(Flux.just(card));
+        var first = eyeballParcels(alice, "a", 1);
+        assertThat(first.total()).isEqualTo(1);
+        assertThat(first.items()).singleElement().satisfies(item -> {
+            assertThat(item.parcelId()).isEqualTo(parcel.parcelId());
+            assertThat(item.groups()).flatExtracting(ParcelModels.GroupView::cardIds).containsExactly("a1", "a2");
+        });
+        assertThat(eyeballParcels(alice, "a", 2).items()).isEmpty();
+        when(client.listAll(eq(Card.class), eq(ListOptions.builder()
+            .andQuery(in("metadata.name", Set.of("b1")))
+            .andQuery(in("type", List.of("EYEBALL_ONLINE", "EYEBALL_OFFLINE"))).build()), eq(Sort.unsorted())))
+            .thenReturn(Flux.empty());
+        assertThat(eyeballParcels(admin, "b", 1).total()).isZero();
+        var removed = service.removeCard(admin, null, parcel.parcelId(), new ParcelModels.MoveCard(
+            UUID.randomUUID().toString(), parcel.version(), "a2", card.getMetadata().getVersion())).block();
+        assertThat(removed.groups()).flatExtracting(ParcelModels.GroupView::cardIds).doesNotContain("a2");
+        assertThat(eyeballParcels(alice, "a", 1).items()).extracting(ParcelModels.ParcelSummary::parcelId)
+            .containsExactly(parcel.parcelId());
+    }
+
+    private ParcelModels.Parcels eyeballParcels(Actor actor, String scope, int page) {
+        return service.list(actor, scope, page, 1, null, null, null, null, null, null, null,
+            null, false, null, true).block();
+    }
+
+    @Test
     void threeMixedGroupsHaveSeparateReceiptsAndScopedProjectionsNeverExposeOtherCardsOrEmails() {
         var created = mixed();
         var own = service.get(alice, "a", created.parcelId()).block();
@@ -161,7 +200,7 @@ class ParcelMultiServiceTest {
     @Test
     void recipientSearchOnlyMatchesVisibleGroupsAndCombinesWithExactRecipientBeforePaging() {
         var parcel = mixed(); // Only instance a has BG4Y in this mixed parcel.
-        var page = service.list(alice, "a", 1, 1, null, "BG4Y", null, null, null, null, null, "g4y", false).block();
+        var page = service.list(alice, "a", 1, 1, null, " bg4y/mm ", null, null, null, null, null, "bg4y/p", false).block();
         assertThat(page.total()).isEqualTo(1);
         assertThat(page.items()).extracting(ParcelModels.ParcelSummary::parcelId).containsExactly(parcel.parcelId());
         assertThat(service.list(alice, "a", 2, 1, null, null, null, null, null, null, null, "g4y", false)
@@ -342,6 +381,7 @@ class ParcelMultiServiceTest {
     @Test
     void aRemovedCardKeepsItsFirstMainRecipientButCannotChooseAnotherEvenInANewParcel() {
         qslCall("a1", "JA1/BG4X/P");
+        assertThat(service.forCard(alice, "a", "a1").block().recipientCallsign()).isNull();
         var created = service.create(alice, "a", command(group("a", "BG4X", null, "a1"))).block();
         service.removeCard(alice, "a", created.parcelId(), returning(created, "a1")).block();
         long version = cards.get("a1").getMetadata().getVersion();
@@ -353,16 +393,17 @@ class ParcelMultiServiceTest {
     }
 
     @Test
-    void aPublishedReturnedSingleCardUsesTheRetainedOriginalGroupWithoutInventingANewRecipient() {
-        qslCall("a1", "JA1/BG4X/P");
+    void aPublishedReturnedSingleCardKeepsTheOriginalGroupEvenWhenTheSnapshotNowHasAKnownSubject() {
+        qslCall("a1", "JA1/BG4X/P", "BG4X");
         var old = new Parcel(); old.setMetadata(RequestIdentity.metadata("legacy-returned")); old.getMetadata().setVersion(5L);
         old.setSpec(new Parcel.Spec(new Parcel.Contact("旧人", "旧地址", null, null, null, null), "old", List.of(
-            new Parcel.ConfirmationGroup("legacy-group", "a", "BI1A", "BG4X", List.of(), "L".repeat(43), null)),
+            new Parcel.ConfirmationGroup("legacy-group", "a", "BI1A", "BG4Y", List.of(), "L".repeat(43), null)),
             null, "old", NOW, "old", NOW));
         old.setAssignments(List.of(new Parcel.Assignment("a1", "legacy-group")));
         parcels.put("legacy-returned", copy(old, Parcel.class));
-        status(409, () -> service.create(alice, "a", command(group("a", "BG4Y", null, "a1"))).block());
-        assertThat(service.create(alice, "a", command(group("a", "BG4X", null, "a1"))).block().groups().getFirst().cardIds()).containsExactly("a1");
+        assertThat(service.forCard(alice, "a", "a1").block().recipientCallsign()).isEqualTo("BG4Y");
+        status(409, () -> service.create(alice, "a", command(group("a", "BG4X", null, "a1"))).block());
+        assertThat(service.create(alice, "a", command(group("a", "BG4Y", null, "a1"))).block().groups().getFirst().cardIds()).containsExactly("a1");
     }
 
     @Test
@@ -398,10 +439,13 @@ class ParcelMultiServiceTest {
 
     @Test
     void createAndAddBothRequireTheCertainMainRecipientFromTheSavedCard() {
-        qslCall("a1", "BG4X/P");
+        qslCall("a1", "EA8/BG4X/P", "BG4X");
+        assertThat(service.forCard(alice, "a", "a1").block().recipientCallsign()).isEqualTo("BG4X");
         status(409, () -> service.create(alice, "a", command(group("a", "BG4Y", null, "a1"))).block());
         assertThat(parcels).isEmpty();
         var created = service.create(alice, "a", command(group("a", "BG4X", null, "a1"))).block();
+        assertThat(created.recipient()).isEqualTo("共同收件人");
+        assertThat(created.groups().getFirst().recipientCallsign()).isEqualTo("BG4X");
         status(409, () -> service.addCards(alice, "a", created.parcelId(), new ParcelModels.AddCards(UUID.randomUUID().toString(),
             created.version(), List.of(group("a", "BG4Y", null, "a2")))).block());
         assertThat(parcels.get(created.parcelId()).getMetadata().getVersion()).isEqualTo(created.version());
@@ -411,8 +455,12 @@ class ParcelMultiServiceTest {
     }
 
     private static Card.QsoSnapshot snapshot(String id, String call) {
+        return snapshot(id, call, null);
+    }
+
+    private static Card.QsoSnapshot snapshot(String id, String call, String subject) {
         return new Card.QsoSnapshot("qso-" + id, "activity", new com.bi1kbu.qsl.qso.QsoFields(
-            java.time.LocalDate.of(2026, 10, 28), "00:00", "BI1A", call, "SSB", "20m", null, "北京", null, "东京", null, null, null, null, null, null, null, null, null, null, null), null);
+            java.time.LocalDate.of(2026, 10, 28), "00:00", "BI1A", call, "SSB", "20m", null, "北京", null, "东京", null, null, subject, null, null, null, null, null, null, null, null), null);
     }
     @Test
     void capabilityCannotBeRecombinedWithAnotherParcelOrGroupEvenWithSameCallsignText() {
@@ -479,8 +527,12 @@ class ParcelMultiServiceTest {
     }
 
     private void qslCall(String id, String call) {
+        qslCall(id, call, null);
+    }
+
+    private void qslCall(String id, String call, String subject) {
         var card = cards.get(id); var s = card.getSpec();
-        card.setSpec(new Card.Spec(s.callsignId(), s.cardDesignId(), s.designName(), List.of(snapshot(id, call)),
+        card.setSpec(new Card.Spec(s.callsignId(), s.cardDesignId(), s.designName(), List.of(snapshot(id, call, subject)),
             s.stage(), s.released(), s.deleted(), s.release(), s.deletion(), s.createdBy(), s.createdAt(), s.updatedBy(), s.updatedAt()));
     }
     private void eyeCall(String id, String call) {

@@ -1,17 +1,18 @@
 import type { Card } from './card-api'
 import type { ParcelContactInput, ParcelGroupInput, ParcelRoute, PostalContact } from './parcel-api'
-import { parcelCardHints } from './parcel-form'
+
+export type PackingCard = Card & { packingRecipientCallsign: string | null }
 
 export interface PackingGroupDraft {
   key: string
   callsignId: string
   recipientCallsign: string
   email: string
-  cards: Card[]
+  cards: PackingCard[]
 }
 
 export function packingFixedRecipient(group: PackingGroupDraft): string {
-  return group.cards.map((card) => parcelCardHints(card).recipientCallsign).find(Boolean) || ''
+  return group.cards.find((card) => card.packingRecipientCallsign)?.packingRecipientCallsign || ''
 }
 
 // defineModel 的更新由父组件下一次渲染接回；新组和首张卡须作为一个值提交。
@@ -19,20 +20,21 @@ export function selectPackingCard(
   groups: PackingGroupDraft[],
   callsignId: string,
   targetKey: string,
-  card: Card,
-): { groups: PackingGroupDraft[]; targetKey: string; error?: string } {
+  card: PackingCard,
+  confirmedRecipient?: string,
+): { groups: PackingGroupDraft[]; targetKey: string; error?: string; confirmRecipient?: string } {
   const target = groups.find((group) => group.key === targetKey && group.callsignId === callsignId)
-  const fixedRecipient = parcelCardHints(card).recipientCallsign
+  const fixedRecipient = card.packingRecipientCallsign ?? ''
   if (target) {
-    if (
-      fixedRecipient &&
-      target.recipientCallsign.trim() &&
-      fixedRecipient !== target.recipientCallsign.trim().toUpperCase()
-    ) {
+    const targetRecipient = target.recipientCallsign.trim().toUpperCase()
+    if (!fixedRecipient && targetRecipient && confirmedRecipient !== targetRecipient) {
+      return { groups, targetKey, confirmRecipient: targetRecipient }
+    }
+    if (fixedRecipient && targetRecipient && fixedRecipient !== targetRecipient) {
       return {
         groups,
         targetKey,
-        error: `此卡可确定的主呼号为 ${fixedRecipient}，与当前组 ${target.recipientCallsign} 不同。请换选对应主呼号组或新建另一组；当前选择保持。`,
+        error: `此卡的收件呼号为 ${fixedRecipient}，当前组为 ${target.recipientCallsign}。请换选对应收件组或新建另一组。`,
       }
     }
     return {
@@ -89,7 +91,7 @@ export function packingErrors(groups: PackingGroupDraft[], contact?: ParcelConta
   const errors: string[] = []
   if (!active.length) errors.push('请至少选择一张卡片。')
   if (active.some((group) => !group.recipientCallsign.trim()))
-    errors.push('请为每个确认组填写最终接收主呼号。')
+    errors.push('请为每个确认组填写收件呼号。')
   if (contact) {
     if (!contact.recipient.trim() || !contact.address.trim())
       errors.push('请填写物理包裹收件人和完整通信地址。')

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { MigrationReceivedLink } from './migration-api'
-import { chooseFirstMigrationCards, unresolvedMigrationLinks } from './migration-selection'
+import {
+  chooseFirstMigrationCards,
+  unresolvedMigrationLinks,
+  selectedMigrationCards,
+} from './migration-selection'
 
 const row = (id: string, designs = ['earlier', 'later']): MigrationReceivedLink => ({
   sourceReceivedId: id,
@@ -107,4 +111,18 @@ it('Halo省略initialChoice空字段时仍计为待选并支持快捷绑定，�
   expect(result).toEqual({ ...choices, pending: { cardId: 'pending-0' } })
   expect(unresolvedMigrationLinks(rows, result)).toEqual([])
   expect(rows[0]).not.toHaveProperty('initialChoice')
+})
+
+it('keeps multiple reviewed edges and reads published single selections', () => {
+  const choices = { one: { cardIds: ['one-0', 'one-1'] }, none: { cardIds: [] } }
+  expect(
+    chooseFirstMigrationCards([row('one'), row('none')], choices, new Set(['one', 'none']), {
+      earlier: 1,
+      later: 2,
+    }),
+  ).toEqual(choices)
+  expect(unresolvedMigrationLinks([row('one'), row('none')], choices)).toEqual([])
+  expect(selectedMigrationCards(choices.one)).toEqual(['one-0', 'one-1'])
+  expect(selectedMigrationCards({ cardId: 'old-card' })).toEqual(['old-card'])
+  expect(selectedMigrationCards({ cardId: null })).toEqual([])
 })

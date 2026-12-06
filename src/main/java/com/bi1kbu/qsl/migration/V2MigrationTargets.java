@@ -172,16 +172,23 @@ public final class V2MigrationTargets {
         for (var row : preview.receivedLinks()) {
             var choice = choices.receivedLinks().getOrDefault(row.sourceReceivedId(), row.initialChoice());
             if (choice == null && !row.candidates().isEmpty()) { throw InputText.invalid("来物拆卡关联尚未核对完成"); }
-            if (choice == null || choice.cardId() == null) { continue; }
-            if (row.candidates().stream().noneMatch(value -> value.previewKey().equals(choice.cardId()))) {
-                throw InputText.invalid("所选卡片不属于这件来物的原关联候选");
+            if (choice == null) { continue; }
+            var selected = choice.selectedCardIds();
+            if (selected.size() != new java.util.HashSet<>(selected).size()) {
+                throw InputText.invalid("同一来物不能重复选择相同卡片");
             }
-            var item = received.get(row.sourceReceivedId());
-            var card = cardsByPreviewKey.get(choice.cardId());
-            var links = new ArrayList<>(card.getReceivedLinks());
-            links.add(new Card.ReceivedLink(id(scope, "link", row.sourceReceivedId()), item.getMetadata().getName(),
-                ReceivedItem.number(item.getSpec().sequence()), null, null, "迁移核对确认", owner, choices.confirmedAt(), null));
-            card.setReceivedLinks(links);
+            for (var cardId : selected) {
+                if (row.candidates().stream().noneMatch(value -> value.previewKey().equals(cardId))) {
+                    throw InputText.invalid("所选卡片不属于这件来物的原关联候选");
+                }
+                var item = received.get(row.sourceReceivedId());
+                var card = cardsByPreviewKey.get(cardId);
+                var links = new ArrayList<>(card.getReceivedLinks());
+                links.add(new Card.ReceivedLink(id(scope, "link", row.sourceReceivedId() + ":" + cardId),
+                    item.getMetadata().getName(), ReceivedItem.number(item.getSpec().sequence()),
+                    null, null, "迁移核对确认", owner, choices.confirmedAt(), null));
+                card.setReceivedLinks(links);
+            }
         }
         var deliverySources = new V2ApplicationDelivery.Sources(sourceIndex.getOrDefault("AddressBookEntry", Map.of()),
             sourceIndex.getOrDefault("BureauEntry", Map.of()), sourceIndex.getOrDefault("CardRecord", Map.of()), bureauIds);

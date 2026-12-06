@@ -23,7 +23,11 @@ import {
   sampleMigrationWrite,
   type MigrationWriteSamples,
 } from '../migration-progress'
-import { chooseFirstMigrationCards, unresolvedMigrationLinks } from '../migration-selection'
+import {
+  selectedMigrationCards,
+  chooseFirstMigrationCards,
+  unresolvedMigrationLinks,
+} from '../migration-selection'
 import { cardUsageOptions } from '../card-design-usages'
 import type { CardUsages } from '../card-api'
 import { stockQuantity } from '../stock-form'
@@ -132,7 +136,7 @@ const currentInstructions = computed(
         '可选盘点只填剩余空白卡数（含已预占部分），不是总量。保存后请核对库存。若调整了卡款排序，请再核对来物关联。',
       ],
       [
-        '唯一原关联直接保留。多卡候选逐件选择一张，或明确不关联。快捷操作只处理已勾选且尚未决定的项。',
+        '唯一原关联直接保留。多卡候选逐件勾选要保留的卡片，或明确不关联。快捷操作只处理已勾选且尚未决定的项。',
         '更改卡款顺序不会自动改绑已有选择；请核对现有关系后确认。这里只选择原数据中的候选，不按相同呼号猜测对应关系。',
       ],
       [
@@ -177,7 +181,9 @@ const unresolved = computed(() =>
   unresolvedMigrationLinks(preview.value?.receivedLinks ?? [], choices.value),
 )
 const fixedLinkCount = computed(
-  () => preview.value?.receivedLinks.filter((row) => row.initialChoice?.cardId).length ?? 0,
+  () =>
+    preview.value?.receivedLinks.filter((row) => selectedMigrationCards(row.initialChoice).length)
+      .length ?? 0,
 )
 const activeJob = computed(() =>
   overview.value?.jobs.some((job) => ['PREVIEWING', 'RUNNING', 'PAUSED'].includes(job.state)),
@@ -461,17 +467,20 @@ function chooseFirst() {
   shortcutMessage.value = `本次已为 ${changed} 件勾选且未决定的来物选择卡片。已有选择保持；并列或缺少顺序的项仍待手选。`
 }
 
-function chooseLink(id: string, value: string) {
-  if (value === '') {
-    const next = { ...choices.value }
-    delete next[id]
-    choices.value = next
-  } else choices.value = { ...choices.value, [id]: { cardId: value === '__none__' ? null : value } }
+function chooseLink(id: string, value: unknown) {
+  if (!Array.isArray(value) || !value.every((item): item is string => typeof item === 'string'))
+    return
+  choices.value = { ...choices.value, [id]: { cardIds: value } }
+}
+
+function resetLinkChoice(id: string) {
+  const next = { ...choices.value }
+  delete next[id]
+  choices.value = next
 }
 
 function selectionValue(id: string) {
-  const choice = choices.value[id]
-  return choice === undefined ? '' : (choice.cardId ?? '__none__')
+  return selectedMigrationCards(choices.value[id])
 }
 
 function candidateLabel(card: MigrationCard) {
@@ -1215,7 +1224,7 @@ const linkOrder = useTableSort(() => manualLinks.value, {
               已保持 {{ fixedLinkCount }} 件唯一原关联；{{
                 manualLinks.length
               }}
-              件有多个实体候选，须明确选择一张卡或不关联。当前待选 {{ unresolved.length }} 件。
+              件有多个实体候选，可勾选多张卡或明确不关联。当前待选 {{ unresolved.length }} 件。
             </p>
             <p>
               候选只来自原件实际关联；旧卡日期时间按原文展示，不受页头时区切换影响。快捷操作只处理当前勾选且尚未决定的项，不覆盖手选；最靠前仍有多个候选时保留待选。
@@ -1279,21 +1288,36 @@ const linkOrder = useTableSort(() => manualLinks.value, {
                   </td>
                   <td>
                     <FormKit
-                      type="select"
+                      type="checkbox"
                       :label="`来物 ${detail?.receivedInfo[row.sourceReceivedId]?.number || row.sourceReceivedId} 的关联卡片`"
                       :model-value="selectionValue(row.sourceReceivedId)"
-                      :options="[
-                        { label: '待选择', value: '' },
-                        { label: '明确不关联', value: '__none__' },
-                        ...sortedCandidates(row.candidates).map((card) => ({
+                      :options="
+                        sortedCandidates(row.candidates).map((card) => ({
                           label: candidateLabel(card),
                           value: card.previewKey,
-                        })),
-                      ]"
+                        }))
+                      "
                       :disabled="disabled"
                       :delay="0"
-                      @update:model-value="chooseLink(row.sourceReceivedId, String($event))"
+                      @update:model-value="chooseLink(row.sourceReceivedId, $event)"
                     />
+                    <p class="qsl-text-xs qsl-text-gray-500">
+                      {{
+                        choices[row.sourceReceivedId] === undefined
+                          ? '待选择'
+                          : selectionValue(row.sourceReceivedId).length
+                            ? `已选 ${selectionValue(row.sourceReceivedId).length} 张`
+                            : '已明确不关联'
+                      }}
+                    </p>
+                    <div class="qsl-mt-2 qsl-flex qsl-gap-2">
+                      <VButton :disabled="disabled" @click="chooseLink(row.sourceReceivedId, [])"
+                        >明确不关联</VButton
+                      >
+                      <VButton :disabled="disabled" @click="resetLinkChoice(row.sourceReceivedId)"
+                        >恢复待选</VButton
+                      >
+                    </div>
                   </td>
                 </tr>
               </tbody>

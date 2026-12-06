@@ -8,10 +8,10 @@ import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignService;
+import com.bi1kbu.qsl.qso.CallsignSubject;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
 import java.util.List;
-import java.util.Locale;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -55,9 +55,9 @@ public class ApplicationReadService {
                 var options = ListOptions.builder().andQuery(equal("spec.callsignId", scope));
                 if (kind != null) { options.andQuery(equal("spec.kind", kind.name())); }
                 if (state != null) { options.andQuery(equal("state", state.name())); }
-                String normalizedCall = InputText.optional(call, "对方完整呼号", 64);
+                String normalizedCall = CallsignSubject.query(InputText.optional(call, "对方呼号", 64));
                 if (normalizedCall != null) {
-                    options.andQuery(equal("spec.call", normalizedCall.toUpperCase(Locale.ROOT)));
+                    options.andQuery(equal("callSubject", normalizedCall));
                 }
                 return client.listBy(CardApplication.class, options.build(), PageRequestImpl.of(page, size,
                         TableOrder.by("spec.submittedAt", TableOrder.direction(order))))

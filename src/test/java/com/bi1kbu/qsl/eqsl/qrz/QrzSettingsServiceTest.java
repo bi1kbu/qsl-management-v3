@@ -120,7 +120,7 @@ class QrzSettingsServiceTest {
             assertThat(value.value).isEqualTo("never-expose-password");
             return Mono.just(candidates());
         });
-        assertThat(service.lookup(ALICE, new QrzSettingsModels.Query("aa1aa")).block().method()).isEqualTo(XML);
+        assertThat(service.lookup(ALICE, new QrzSettingsModels.Query(" aa1aa/p ")).block().method()).isEqualTo(XML);
         verify(web, never()).lookup(anyString(), any());
         assertThat(JsonUtils.objectToJson(saved)).doesNotContain("never-expose-password", "CredentialRef");
         assertThat(JsonUtils.objectToJson(events)).doesNotContain("never-expose-password", "qsl-eqsl-qrz-");

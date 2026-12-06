@@ -11,6 +11,10 @@ import run.halo.app.extension.GVK;
 public class ApplicationSettings extends AbstractExtension {
     private Spec spec;
     private AuditEvent pendingAudit;
+    private Boolean publicQueryEnabled;
+
+    public Boolean getPublicQueryEnabled() { return publicQueryEnabled; }
+    public void setPublicQueryEnabled(Boolean value) { publicQueryEnabled = value; }
 
     public Spec getSpec() { return spec; }
     public void setSpec(Spec value) { spec = value; }

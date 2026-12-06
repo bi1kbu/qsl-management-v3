@@ -43,7 +43,9 @@ export interface MigrationCard {
 }
 
 export interface MigrationLinkChoice {
-  cardId: string | null
+  /** Saved reviews before multiple linking used a single cardId. */
+  cardId?: string | null
+  cardIds?: string[] | null
 }
 
 export interface MigrationReceivedLink {

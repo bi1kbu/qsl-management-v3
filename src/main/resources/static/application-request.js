@@ -21,11 +21,13 @@
   let qsoCall = ''
   let qsoLoading = false
   let qsoRequest = 0
+  let onlineCallCheck
   let bureausLoading = false
   let bureauPage = 1
   let bureauTotal = 0
   let bureauQuery = ''
   let selectedBureau = ''
+  let choiceReadRevision = 0
   let identity
   let proof
   let submittedFingerprint
@@ -34,7 +36,7 @@
   let pageGeneration = 0
   const textValue = (id) => el(id).value.trim()
   const optional = (id) => textValue(id) || null
-  const call = () => textValue('call').toUpperCase()
+  const call = () => textValue('call')
   const words = (zh, en) => online ? zh : `${zh}\n${en}`
 
   function text(tag, value, className) {
@@ -97,7 +99,7 @@
       el('qso-search').disabled = qsoLoading
       el('qso-previous').disabled = qsoLoading || qsoPage <= 1
       el('qso-next').disabled = qsoLoading || qsoPage * 20 >= qsoTotal
-      el('qso-sort-date').disabled = qsoLoading
+      el('qso-sort-date').disabled = qsoLoading || !qsoCall
       const available = qsos.filter(item => item.canApply)
       const chosen = available.filter(item => selections.has(item.ref)).length
       const selectPage = el('qso-select-page')
@@ -153,6 +155,7 @@
       if (typeof result?.callsignId !== 'string' || !result.callsignId || typeof result.call !== 'string'
         || typeof result.verificationRequired !== 'boolean') throw new Error('Invalid entry response')
       entry = result
+      if (online) resetOnlineCall()
       selections.clear()
       selectedBureau = ''
       qsos = []
@@ -233,6 +236,7 @@
     })) return
     if (!entry || designsLoading || (busy && !initial) || pendingCommand || done) return
     designsLoading = true
+    choiceReadRevision++
     const generation = pageGeneration
     updateControls()
     status('design-status', words('正在读取可选卡款…', 'Loading card designs...'))
@@ -314,8 +318,8 @@
   }
   async function loadQsos(page = 1, fresh = false, order = qsoOrder) {
     if (!entry || busy || qsoLoading || pendingCommand) return
-    const targetCall = call()
-    if (!targetCall) { status('qso-status', words('请填写完整呼号。', 'Enter your full call sign.'), true); return }
+    const targetCall = fresh ? call() : qsoCall
+    if (!targetCall) { status('qso-status', words('请填写呼号。', 'Enter your call sign.'), true); return }
     const current = ++qsoRequest
     qsoLoading = true
     updateControls()
@@ -323,9 +327,11 @@
     try {
       const result = await request(order === 'ASC' ? 'qsos?order=ASC' : 'qsos', { callsignId: entry.callsignId, call: targetCall, page, size: 20 })
       if (current !== qsoRequest || targetCall !== call()) return
-      if (!Array.isArray(result?.items) || result.page !== page || result.size !== 20 || !Number.isSafeInteger(result.total)) throw new Error('Invalid QSO page')
+      if (typeof result?.call !== 'string' || !result.call.trim() || !Array.isArray(result.items)
+        || result.page !== page || result.size !== 20 || !Number.isSafeInteger(result.total)) throw new Error('Invalid QSO page')
       if (fresh) selections.clear()
-      qsoCall = targetCall
+      qsoCall = result.call
+      el('call').value = qsoCall
       qsoPage = result.page
       qsoOrder = order
       qsoTotal = result.total
@@ -348,6 +354,7 @@
   async function loadBureaus(page = 1) {
     if (!entry || busy || bureausLoading || pendingCommand) return
     bureausLoading = true
+    choiceReadRevision++
     const generation = pageGeneration
     updateControls()
     status('bureau-status', words('正在查询正式卡片局…', 'Searching QSL bureaus...'))
@@ -386,8 +393,46 @@
     if (route === 'BUREAU') return { route, contact: null, bureauId: selectedBureau, proposedBureau: null }
     return { route, contact: null, bureauId: null, proposedBureau: { name: textValue('proposal-name'), country: textValue('proposal-country'), recipient: textValue('proposal-recipient'), address: textValue('proposal-address'), postalCode: optional('proposal-postal-code'), phone: optional('proposal-phone'), email: optional('proposal-email'), instructions: optional('proposal-instructions') } }
   }
+  function onlineCallStatus(message, error = false) {
+    el('call-status').hidden = !message
+    status('call-status', message, error)
+  }
+  function resetOnlineCall() {
+    onlineCallCheck = undefined
+    el('call-subject-field').hidden = true
+    el('call-subject').disabled = true
+    el('call-subject').value = ''
+    onlineCallStatus('')
+  }
+  function checkOnlineCall() {
+    const targetCall = call()
+    if (!entry || !targetCall) return
+    if (onlineCallCheck?.call === targetCall) return onlineCallCheck.result
+    const check = { call: targetCall, result: undefined }
+    onlineCallCheck = check
+    onlineCallStatus('正在核对呼号…')
+    check.result = request('online-callsign', { callsignId: entry.callsignId, call: targetCall })
+      .then(result => {
+        if (onlineCallCheck !== check || call() !== targetCall) return
+        if (typeof result?.requiresSubject !== 'boolean') throw new Error('Invalid online callsign check')
+        el('call-subject-field').hidden = !result.requiresSubject
+        el('call-subject').disabled = !result.requiresSubject
+        onlineCallStatus('')
+        return result
+      }).catch(error => {
+        if (onlineCallCheck !== check) return
+        onlineCallCheck = undefined
+        onlineCallStatus(failure(error), true)
+      })
+    return check.result
+  }
   function application() {
-    return { kind, call: call(), selections: Array.from(selections.values(), item => ({ qsoRef: item.qsoRef, designRef: item.designRef })), delivery: delivery(), email: textValue('email'), message: optional('message') }
+    return {
+      kind, call: online ? call() : qsoCall || call(),
+      ...(online && !el('call-subject-field').hidden ? { callSubject: optional('call-subject') } : {}),
+      selections: Array.from(selections.values(), item => ({ qsoRef: item.qsoRef, designRef: item.designRef })),
+      delivery: delivery(), email: textValue('email'), message: optional('message'),
+    }
   }
   function fingerprint() { return JSON.stringify(application()) }
   async function verifyEmail(action) {
@@ -459,6 +504,23 @@
   async function submit(event) {
     event.preventDefault()
     if (!entry || busy || pendingCommand || done || designsLoading || qsoLoading || bureausLoading || !el('request-form').reportValidity()) return
+    if (online) {
+      const targetCall = call()
+      const selectionRevision = choiceReadRevision
+      const check = await checkOnlineCall()
+      if (!check || targetCall !== call() || !entry || busy || pendingCommand || done) return
+      if (selectionRevision !== choiceReadRevision || designsLoading || bureausLoading) {
+        status('submit-status', '卡款或卡片局正在读取或已重新读取，请核对当前选择后重新提交。', true)
+        return
+      }
+      if (check.requiresSubject && !textValue('call-subject')) {
+        onlineCallStatus('请填写执照呼号。', true)
+        el('call-subject').reportValidity()
+        return
+      }
+      onlineCallStatus('')
+      if (!el('request-form').reportValidity()) return
+    }
     onActualInput()
     if (!selections.size || Array.from(selections.values()).some(item => !item.designRef)) { status('submit-status', words('请选择卡款，并为每条已选通联指定卡款。', 'Select card designs for all chosen QSO records.'), true); return }
     if (!online && qsoCall !== call()) { status('submit-status', words('呼号已修改，请重新查询通联。', 'The call sign changed. Search QSO records again.'), true); return }
@@ -471,7 +533,8 @@
     pendingCommand = { callsignId: entry.callsignId, application: { ...input, requestId: current.requestId, progressToken: current.progressToken }, verificationProof: proof?.value || null }
     await sendOriginal()
   }
-  el('call').value = (params.get('callSign') || params.get('cs') || '').trim().slice(0, 64)
+  const prefillCall = params.get('callSign')?.trim() || params.get('cs')?.trim() || ''
+  if (prefillCall.length <= 64) el('call').value = prefillCall
   el('message').value = (online ? params.get('remarks') || params.get('r') || '' : '').slice(0, 2000)
   el('request-form').addEventListener('input', (event) => { if (event.target !== el('email-code') && event.target !== el('bureau-query')) onActualInput() })
   el('request-form').addEventListener('change', (event) => { if (event.target !== el('email-code') && event.target !== el('bureau-query')) onActualInput() })
@@ -486,13 +549,22 @@
   el('bureau-query').addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); bureauQuery = textValue('bureau-query'); void loadBureaus() } })
   el('bureau-previous').addEventListener('click', () => void loadBureaus(bureauPage - 1))
   el('bureau-next').addEventListener('click', () => void loadBureaus(bureauPage + 1))
-  if (!online) {
+  if (online) {
+    el('call').addEventListener('input', () => {
+      if (onlineCallCheck?.call !== call()) resetOnlineCall()
+    })
+    el('call').addEventListener('change', () => { if (!busy && !pendingCommand && !done) void checkOnlineCall() })
+    el('call-subject').addEventListener('input', () => {
+      if (textValue('call-subject')) onlineCallStatus('')
+    })
+  } else {
     el('qso-search').addEventListener('click', () => void loadQsos(1, true))
     el('call').addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); void loadQsos(1, true) } })
     el('call').addEventListener('input', () => {
       if (call() === qsoCall) return
       qsoRequest++
       qsoLoading = false
+      qsoCall = ''
       selections.clear()
       qsos = []
       qsoTotal = 0

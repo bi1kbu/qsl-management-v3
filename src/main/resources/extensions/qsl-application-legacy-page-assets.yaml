@@ -1,0 +1,13 @@
+apiVersion: plugin.halo.run/v1alpha1
+kind: ReverseProxy
+metadata:
+  name: qsl-management-application-legacy-page-assets
+rules:
+  - path: /application-legacy-page.css
+    file:
+      directory: static
+      filename: application-legacy-page.css
+  - path: /application-legacy-page.js
+    file:
+      directory: static
+      filename: application-legacy-page.js

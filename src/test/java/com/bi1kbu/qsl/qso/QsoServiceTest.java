@@ -196,7 +196,7 @@ class QsoServiceTest {
         when(client.listAll(eq(Qso.class), any(run.halo.app.extension.ListOptions.class), eq(QsoQuery.sort())))
             .thenReturn(Flux.just(exact), Flux.just(prefix, prefix), Flux.just(partial));
         assertThat(service.callsignSuggestions(alice, "instance-a", " bg4abc ").block())
-            .containsExactly("BG4ABC", "BG4ABC/P", "ABG4ABC");
+            .containsExactly("BG4ABC", "ABG4ABC");
         assertThat(service.callsignSuggestions(alice, "instance-a", "").block()).isEmpty();
         assertStatus(403, () -> service.callsignSuggestions(alice, "foreign", "BG4ABC").block());
     }

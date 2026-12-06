@@ -9,28 +9,48 @@ public final class CardDelivery {
 
     public static CardQuery.Delivery current(Card card, CardQuery.Delivery parcelDelivery) {
         if (card.voided()) { return CardQuery.Delivery.VOIDED; }
-        if (card.type() == Card.Type.EYEBALL_OFFLINE) {
-            return switch (card.getHandover().status()) {
-                case NOT_HANDED_OVER -> CardQuery.Delivery.OFFLINE_PENDING;
-                case HANDED_OVER -> CardQuery.Delivery.HANDED_OVER;
-                case UNKNOWN -> CardQuery.Delivery.OFFLINE_UNKNOWN;
-            };
-        }
-        if (parcelDelivery != null) { return parcelDelivery; }
+        if (parcelDelivery != null && parcelDelivery != CardQuery.Delivery.WAITING_RESEND) { return parcelDelivery; }
         var delivery = card.getPostalDelivery();
-        if (delivery == null) { return CardQuery.Delivery.UNPACKED; }
-        if (card.getPendingAudit() != null && switch (card.getPendingAudit().action()) {
+        if (delivery != null && card.getPendingAudit() != null && switch (card.getPendingAudit().action()) {
             case "CONFIRM_POSTAL_RECEIPT", "RECALL_POSTAL_DELIVERY", "CANCEL_POSTAL_RECALL" -> true;
             default -> false;
         }) { return CardQuery.Delivery.OPERATION_PENDING; }
-        if (delivery.activeRecall() != null) { return CardQuery.Delivery.WAITING_RESEND; }
-        return delivery.receipt() == null ? CardQuery.Delivery.DISPATCHED : CardQuery.Delivery.RECEIVED;
+        if (!postalInHand(card)) {
+            return delivery.receipt() == null ? CardQuery.Delivery.DISPATCHED : CardQuery.Delivery.RECEIVED;
+        }
+        if (card.handoverLocksContent()) {
+            return handedOver(card) ? CardQuery.Delivery.HANDED_OVER : CardQuery.Delivery.OFFLINE_UNKNOWN;
+        }
+        if (parcelDelivery != null || delivery != null) { return CardQuery.Delivery.WAITING_RESEND; }
+        return CardQuery.Delivery.UNPACKED;
+    }
+
+    public static boolean canPack(Card card) {
+        var spec = card.getSpec();
+        return spec.stage() == Card.Stage.MADE && card.getProduction() != null && !card.voided()
+            && !spec.released() && !spec.deleted() && card.getPendingAudit() == null
+            && !card.handoverLocksContent() && postalInHand(card);
+    }
+
+    public static boolean handedOver(Card card) {
+        return card.getHandover() != null && card.getHandover().status() == Card.HandoverStatus.HANDED_OVER;
+    }
+
+    public static boolean postalInHand(Card card) {
+        var delivery = card.getPostalDelivery();
+        return delivery == null || delivery.activeRecall() != null;
     }
 
     public static void requireInHand(Card card) {
-        var delivery = card.getPostalDelivery();
-        if (delivery != null && delivery.activeRecall() == null) {
-            throw conflict("此卡已有寄出事实；须先登记实际取回，才能再次入包或释放");
+        if (card.handoverLocksContent()) {
+            throw conflict("已面交或面交情况未知的卡片不能入包或释放");
+        }
+        requirePostalInHand(card);
+    }
+
+    public static void requirePostalInHand(Card card) {
+        if (!postalInHand(card)) {
+            throw conflict("此卡已有寄出事实；后续交付或释放前须登记实际取回");
         }
     }
 

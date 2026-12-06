@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.backup;
 
+import com.bi1kbu.qsl.application.CardApplication;
 import com.bi1kbu.qsl.callsign.Activity;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignProfile;
@@ -158,6 +159,13 @@ public final class BackupInventory {
                 String previous = callsignOwners.putIfAbsent(key, record.name());
                 if (previous != null) {
                     throw invalid("备份中主呼号重复: " + key + " (" + previous + ", " + record.name() + ")");
+                }
+            }
+            if (value instanceof CardApplication application && application.getConfirmedCallSubject() != null) {
+                if (application.getSpec() == null) { throw invalid("备份中的申请资料缺失: " + record.name()); }
+                try { application.requireValidConfirmedCallSubject(); }
+                catch (ResponseStatusException badSubject) {
+                    throw invalid("备份中的申请呼号主体无效: " + record.name());
                 }
             }
             if (value instanceof EqslFont font) {

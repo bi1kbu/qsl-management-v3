@@ -164,11 +164,13 @@ function page(
     if (action === 'designs') return response({ items: [design(), design('e'.repeat(64))] })
     if (action === 'qsos')
       return response({
+        call: 'BG1ABC',
         items: [qso(input.page === 1 ? 'a'.repeat(64) : 'b'.repeat(64))],
         page: input.page,
         size: 20,
         total: 21,
       })
+    if (action === 'online-callsign') return response({ requiresSubject: false })
     if (action === 'bureaus')
       return response({
         items: [
@@ -280,6 +282,7 @@ it('眼球申请使用新引用与安全32字节token，成功只展示专属链
   const submitted = view.requests('submit')[0]
   expect(submitted.callsignId).toBe('resolved-scope')
   expect(submitted.verificationProof).toBeNull()
+  expect(submitted.application).not.toHaveProperty('callSubject')
   expect(submitted.application).toMatchObject({
     kind: 'EYEBALL',
     call: 'BG1ABC',
@@ -310,6 +313,125 @@ it('眼球申请使用新引用与安全32字节token，成功只展示专属链
       .map((node) => node.text),
   ).toEqual(['中文收件资料', '英文收件资料'])
 })
+
+it('服务端无法推导线上换卡呼号时显示执照呼号并同时提交实际呼号', async () => {
+  const view = page('EYEBALL', false, (action) =>
+    action === 'online-callsign' ? response({ requiresSubject: true }) : undefined,
+  )
+  await settle()
+  view.fill()
+  view.element('call').value = 'EA8/BI1KBU/P'
+  await view.chooseOnline()
+
+  expect(view.element('call-subject-field').hidden).toBe(true)
+  await view.fire('request-form', 'submit')
+  expect(view.requests('online-callsign')).toEqual([
+    { callsignId: 'resolved-scope', call: 'EA8/BI1KBU/P' },
+  ])
+  expect(view.element('call-subject-field').hidden).toBe(false)
+  expect(view.element('call-subject').disabled).toBe(false)
+  expect(view.requests('submit')).toEqual([])
+
+  view.element('call-subject').value = 'BI1KBU'
+  await view.fire('request-form', 'submit')
+  expect(view.requests('online-callsign')).toHaveLength(1)
+  expect(view.requests('submit')[0].application).toMatchObject({
+    call: 'EA8/BI1KBU/P',
+    callSubject: 'BI1KBU',
+  })
+})
+
+it('更正线上换卡呼号后，旧核对响应不会显示执照呼号输入', async () => {
+  let finish: ((value: unknown) => void) | undefined
+  const view = page('EYEBALL', false, (action, input) => {
+    if (action === 'online-callsign' && input.call === 'EA8/BI1KBU/P') {
+      return new Promise((resolve) => {
+        finish = resolve
+      })
+    }
+  })
+  await settle()
+  view.fill()
+  view.element('call').value = 'EA8/BI1KBU/P'
+  await view.fire('call', 'change')
+  view.element('call').value = 'BG1ABC/P'
+  await view.fire('call', 'input')
+  await view.fire('call', 'change')
+  finish?.(response({ requiresSubject: true }))
+  await settle()
+  expect(view.element('call-subject-field').hidden).toBe(true)
+  await view.chooseOnline()
+  await view.fire('request-form', 'submit')
+  expect(view.requests('submit')[0].application.call).toBe('BG1ABC/P')
+  expect(view.requests('submit')[0].application).not.toHaveProperty('callSubject')
+})
+
+it('补填执照呼号后清除必填提示，再显示独立的卡款校验', async () => {
+  const view = page('EYEBALL', false, (action) =>
+    action === 'online-callsign' ? response({ requiresSubject: true }) : undefined,
+  )
+  await settle()
+  view.fill()
+  view.element('call').value = 'EA8/BI1KBU/P'
+  await view.fire('request-form', 'submit')
+  expect(view.element('call-status').text).toBe('请填写执照呼号。')
+  view.element('call-subject').value = 'BI1KBU'
+  await view.fire('call-subject', 'input')
+  expect(view.element('call-status').hidden).toBe(true)
+  await view.fire('request-form', 'submit')
+  expect(view.element('submit-status').text).toContain('请选择卡款')
+  expect(view.requests('submit')).toEqual([])
+})
+
+it.each(['卡款仍在重读', '卡片局已经重读'])(
+  '呼号核对期间%s时暂停提交并允许再次提交',
+  async (scenario) => {
+    const reloadDesigns = scenario === '卡款仍在重读'
+    let finishCall: ((value: unknown) => void) | undefined
+    let finishDesigns: ((value: unknown) => void) | undefined
+    let designReads = 0
+    const view = page('EYEBALL', false, (action) => {
+      if (action === 'online-callsign')
+        return new Promise((resolve) => {
+          finishCall = resolve
+        })
+      if (reloadDesigns && action === 'designs' && ++designReads > 1) {
+        return new Promise((resolve) => {
+          finishDesigns = resolve
+        })
+      }
+    })
+    await settle()
+    view.fill()
+    await view.chooseOnline()
+    if (!reloadDesigns) {
+      view.element('route').value = 'BUREAU'
+      await view.fire('route', 'change')
+      await view.fire('bureau-search')
+      await view.fireNode(view.element('bureau-options').all('input')[0], 'change')
+    }
+
+    const firstSubmit = view.fire('request-form', 'submit')
+    await settle()
+    expect(finishCall).toBeDefined()
+    await view.fire(reloadDesigns ? 'reload-designs' : 'bureau-search')
+    finishCall?.(response({ requiresSubject: false }))
+    await firstSubmit
+    expect(view.requests('submit')).toEqual([])
+    expect(view.element('submit-status').text).toContain('请核对当前选择后重新提交')
+
+    if (reloadDesigns) {
+      finishDesigns?.(response({ items: [design('e'.repeat(64))] }))
+      await settle()
+      await view.chooseOnline()
+    }
+    await view.fire('request-form', 'submit')
+    expect(view.requests('submit')).toHaveLength(1)
+    if (reloadDesigns) {
+      expect(view.requests('submit')[0].application.selections[0].designRef).toBe('e'.repeat(64))
+    }
+  },
+)
 
 it('验证码默认开关由entry决定，发送与验证绑定同一申请身份且不发送sourceIp', async () => {
   const view = page('EYEBALL', true)
@@ -550,11 +672,14 @@ it('未知提交核对遇到429时保留原命令与邮箱验证，等待后仍�
   expect(view.element('request-form').hidden).toBe(true)
 })
 
-it('QSL跨页选择保持公开引用，修改查询呼号则清除选择', async () => {
+it('QSL使用服务端呼号翻页和提交，并保留逐条通联的公开引用', async () => {
   const view = page('QSL')
   await settle()
   view.fill()
+  view.element('call').value = 'bg1abc/p'
   await view.fire('qso-search')
+  expect(view.requests('qsos')[0].call).toBe('bg1abc/p')
+  expect(view.element('call').value).toBe('BG1ABC')
   await view.fireNode(
     view
       .element('qso-rows')
@@ -586,6 +711,7 @@ it('QSL跨页选择保持公开引用，修改查询呼号则清除选择', asyn
   )
   expect(view.element('selection-summary').text).toContain('2 条通联')
   await view.fire('request-form', 'submit')
+  expect(view.requests('submit')[0].application.call).toBe('BG1ABC')
   expect(view.requests('submit')[0].application.selections).toEqual([
     { qsoRef: 'a'.repeat(64), designRef: 'd'.repeat(64) },
     { qsoRef: 'b'.repeat(64), designRef: 'd'.repeat(64) },
@@ -649,7 +775,7 @@ it.each(['14.250', null])(
     const fields = { ...item.fields, stationCallsign: 'BI1KBU/P', call: 'BG1ABC/P', freq }
     const view = page('QSL', false, (action) =>
       action === 'qsos'
-        ? response({ items: [{ ...item, fields }], page: 1, size: 20, total: 1 })
+        ? response({ call: 'BG1ABC', items: [{ ...item, fields }], page: 1, size: 20, total: 1 })
         : undefined,
     )
     await settle()
@@ -679,7 +805,7 @@ it('输入新呼号后旧QSO查询响应不能写回表单', async () => {
   await view.fire('qso-search')
   view.element('call').value = 'NEW1CALL'
   await view.fire('call', 'input')
-  finish?.(response({ items: [qso('old-ref')], page: 1, size: 20, total: 1 }))
+  finish?.(response({ call: 'BG1ABC', items: [qso('old-ref')], page: 1, size: 20, total: 1 }))
   await settle()
   expect(view.element('qso-rows').children).toHaveLength(0)
   expect(view.element('qso-search').disabled).toBe(false)

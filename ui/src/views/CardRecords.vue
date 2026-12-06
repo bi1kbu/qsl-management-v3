@@ -20,12 +20,22 @@ import ListPagination from '../components/ListPagination.vue'
 import RequestState from '../components/RequestState.vue'
 import { useScopedRequest } from '../use-scoped-request'
 
-const props = defineProps<{ instance: CallsignInstance; deliveryForm: 'PAPER' | 'ELECTRONIC' }>()
+const props = defineProps<{
+  instance: CallsignInstance
+  deliveryForm: 'PAPER' | 'ELECTRONIC'
+  eyeballOnly?: boolean
+}>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const route = useRoute()
 const { timeZone } = useTimeDisplay()
 const electronic = computed(() => props.deliveryForm === 'ELECTRONIC')
-const listRoute = computed(() => (electronic.value ? 'QslEqslRecords' : 'QslCardRecords'))
+const listRoute = computed(() =>
+  electronic.value
+    ? 'QslEqslRecords'
+    : props.eyeballOnly
+      ? 'QslEyeballProduction'
+      : 'QslCardRecords',
+)
 const router = useRouter()
 const page = computed(() => {
   const value = Number(route.query.page || 1)
@@ -39,13 +49,20 @@ const deleted = computed(() => !electronic.value && route.query.deleted === 'tru
 const pending = computed(() => !deleted.value && route.query.pending === 'true')
 const filters = computed<CardFilters>(() => {
   const value = cardFiltersFromQuery(route.query)
+  if (props.eyeballOnly) {
+    return { ...value, type: value.type === 'QSL' ? undefined : value.type, eyeballOnly: true }
+  }
   if (!electronic.value) return value
   return {
     ...(value.keyword ? { keyword: value.keyword } : {}),
     ...(value.delivery === 'VOIDED' ? { delivery: value.delivery } : {}),
   }
 })
-const filtered = computed(() => Object.keys(filters.value).length > 0)
+const filtered = computed(() =>
+  Object.entries(filters.value).some(
+    ([key, value]) => key !== 'eyeballOnly' && value !== undefined,
+  ),
+)
 const draft = ref({
   keyword: '',
   type: '',
@@ -146,14 +163,14 @@ const clearFilters = () =>
   <VCard :body-class="['!qsl-p-0']">
     <template #header>
       <ListCardHeader
-        :title="`${instance.callsign} · ${deleted ? '已删除卡片' : pending ? '待补审计卡片' : electronic ? '电子卡记录' : '卡片记录'}`"
+        :title="`${instance.callsign} · ${deleted ? '已删除卡片' : pending ? '待补审计卡片' : electronic ? '电子卡记录' : eyeballOnly ? '眼球卡制卡签发' : '卡片记录'}`"
       >
         <form class="qsl-list-toolbar" @submit.prevent="submitFilters">
           <ListFilterToggle
             v-if="!electronic && instance.permissions.viewDeletedCards"
             :active="deleted"
             :route="{
-              name: 'QslCardRecords',
+              name: listRoute,
               query: modeQuery(deleted ? 'all' : 'deleted'),
             }"
             >已删除</ListFilterToggle
@@ -169,8 +186,11 @@ const clearFilters = () =>
           <VButton
             v-if="!electronic && instance.permissions.p03Operate"
             type="secondary"
-            :route="{ name: 'QslCardCreate', query: { callsignId: instance.callsignId } }"
-            >创建纸质 QSL 卡</VButton
+            :route="{
+              name: eyeballOnly ? 'QslEyeballCreate' : 'QslCardCreate',
+              query: { callsignId: instance.callsignId },
+            }"
+            >{{ eyeballOnly ? '创建眼球卡' : '创建纸质 QSL 卡' }}</VButton
           >
           <VButton
             v-if="
@@ -205,7 +225,7 @@ const clearFilters = () =>
             label="卡片类型"
             :options="[
               { label: '全部类型', value: '' },
-              { label: 'QSL 卡', value: 'QSL' },
+              ...(eyeballOnly ? [] : [{ label: 'QSL 卡', value: 'QSL' }]),
               { label: '线上眼球卡', value: 'EYEBALL_ONLINE' },
               { label: '线下眼球卡', value: 'EYEBALL_OFFLINE' },
             ]"
@@ -250,7 +270,6 @@ const clearFilters = () =>
               { label: '包裹操作待补审计', value: 'OPERATION_PENDING' },
               { label: '已取回待重寄', value: 'WAITING_RESEND' },
               { label: '已作废', value: 'VOIDED' },
-              { label: '待面交', value: 'OFFLINE_PENDING' },
               { label: '面交状态未知', value: 'OFFLINE_UNKNOWN' },
               { label: '已面交', value: 'HANDED_OVER' },
             ]"
@@ -327,6 +346,7 @@ const clearFilters = () =>
         </template>
       </VEmpty>
       <CardTable
+        :detail-route="eyeballOnly ? 'QslEyeballCardDetail' : undefined"
         v-else
         :items="data.items"
         :page="page"

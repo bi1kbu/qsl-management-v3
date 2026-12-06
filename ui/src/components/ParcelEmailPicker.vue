@@ -28,7 +28,7 @@ async function load() {
   if (props.disabled || !props.recipientCallsign.trim()) return
   await profile.run(async () => {
     try {
-      return await referenceApi.lookupProfile(props.recipientCallsign.trim().toUpperCase())
+      return await referenceApi.lookupProfile(props.recipientCallsign.trim())
     } catch (cause) {
       if (requestFailure(cause).status === 404) return null
       throw cause
@@ -54,7 +54,7 @@ async function load() {
   >
   <RequestState :loading="profile.loading.value" :failure="profile.failure.value" @retry="load" />
   <p v-if="profile.data.value === null" class="qsl-text-xs qsl-text-gray-500">
-    没有此主体档案，可手填或留空。
+    没有此呼号的共享档案，可手填或留空。
   </p>
   <div
     v-for="(candidate, index) in candidates"

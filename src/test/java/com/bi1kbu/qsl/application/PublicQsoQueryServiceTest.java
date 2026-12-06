@@ -85,7 +85,7 @@ class PublicQsoQueryServiceTest {
             .thenReturn(Mono.just(new ApplicationSettingsService.OpenInstance(mock(CallsignInstance.class), 2, false)));
         when(client.listBy(eq(Qso.class), any(ListOptions.class), any(PageRequest.class))).thenAnswer(call -> {
             assertQuery(call.getArgument(1), ListOptions.builder().andQuery(equal("spec.callsignId", SCOPE))
-                .andQuery(equal("call", CALL)).andQuery(equal("deleted", "false")).build());
+                .andQuery(equal("callSubject", "JA1ABC")).andQuery(equal("deleted", "false")).build());
             PageRequest request = call.getArgument(2);
             assertThat(request.getSort()).isEqualTo(Sort.by(Sort.Order.desc("occurredAt"), Sort.Order.asc("metadata.name")));
             return Mono.just(new ListResult<>(request.getPageNumber(), request.getPageSize(), total, List.copyOf(pageItems)));
@@ -114,12 +114,13 @@ class PublicQsoQueryServiceTest {
     }
 
     @Test
-    void pagesAnExactFullCallAndExposesOnlyReferenceAndConfirmedPublicFields() {
+    void pagesBySubjectAndExposesOnlyReferenceAndConfirmedPublicFields() {
         var result = service.query(SCOPE, " ja1abc/qrp ", 3, 20).block();
 
         assertThat(result.page()).isEqualTo(3);
         assertThat(result.size()).isEqualTo(20);
         assertThat(result.total()).isEqualTo(123);
+        assertThat(result.call()).isEqualTo("JA1ABC");
         assertThat(result.items()).singleElement().satisfies(item -> {
             assertThat(item.ref()).isEqualTo(PublicReferences.qso(SCOPE, "PRIVATE_QSO_1", "PRIVATE_REVISION"));
             assertThat(item.canApply()).isTrue();
@@ -135,6 +136,18 @@ class PublicQsoQueryServiceTest {
         verify(client, times(1)).listAll(eq(Card.class), any(ListOptions.class), any(Sort.class));
         verify(client, times(1)).listAll(eq(CardApplication.class), any(ListOptions.class), any(Sort.class));
         verify(client, never()).fetch(eq(Qso.class), anyString());
+    }
+
+    @Test
+    void mixedSuffixesAndAnExplicitComplexSubjectKeepTheOriginalCallInEachRow() {
+        addCall("plain", "JA1ABC", null);
+        addCall("mobile", "JA1ABC/MM", null);
+        addCall("complex", "EA8/JA1ABC/P", "JA1ABC");
+
+        var result = service.query(SCOPE, "JA1ABC", 1, 20).block();
+
+        assertThat(result.items()).extracting(item -> item.fields().call())
+            .containsExactly(CALL, "JA1ABC", "JA1ABC/MM", "EA8/JA1ABC/P");
     }
 
     @Test
@@ -208,17 +221,25 @@ class PublicQsoQueryServiceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"scope", "suffix", "deleted"})
-    void unexpectedRowsCannotLeakAcrossInstanceOrExactCallBoundaries(String change) {
+    @ValueSource(strings = {"scope", "subject", "deleted"})
+    void unexpectedRowsCannotLeakAcrossInstanceOrSubjectBoundaries(String change) {
         var original = pageItems.getFirst();
         if (change.equals("deleted")) { original.setDeleted(true); }
         else {
             var spec = original.getSpec();
             original.setSpec(new Qso.Spec(change.equals("scope") ? "PRIVATE_OTHER_INSTANCE" : SCOPE,
-                spec.activityId(), fields(change.equals("suffix") ? "JA1ABC" : CALL), spec.createdBy(),
+                spec.activityId(), fields(change.equals("subject") ? "JA1ABCD/P" : CALL), spec.createdBy(),
                 spec.createdAt(), spec.updatedBy(), spec.updatedAt()));
         }
         status(503, () -> service.query(SCOPE, CALL, 1, 20).block());
+    }
+
+    private void addCall(String id, String call, String subject) {
+        var value = qso(id);
+        var spec = value.getSpec();
+        value.setSpec(new Qso.Spec(SCOPE, spec.activityId(), fields(call, subject), spec.createdBy(),
+            spec.createdAt(), spec.updatedBy(), spec.updatedAt()));
+        pageItems.add(value);
     }
 
     @ParameterizedTest
@@ -343,9 +364,13 @@ class PublicQsoQueryServiceTest {
     }
 
     private static QsoFields fields(String call) {
+        return fields(call, null);
+    }
+
+    private static QsoFields fields(String call, String subject) {
         return new QsoFields(LocalDate.of(2026, 11, 11), "12:34:56.123456789", "BI1ABC/P", call, "CW", "20m",
             new BigDecimal("14.050"), "PRIVATE_MY_CITY", "PRIVATE_MY_GRID", "上海", "PRIVATE_ADDRESS", "PRIVATE_GRID",
-            "PRIVATE_SUBJECT", "PRIVATE_RIG", null, null, null, null, null, null, null);
+            subject, "PRIVATE_RIG", null, null, null, null, null, null, null);
     }
 
     private static Card card(String qsoId, boolean deleted) {

@@ -5,7 +5,9 @@ import com.bi1kbu.qsl.application.CardApplication.Contact;
 import com.bi1kbu.qsl.application.CardApplication.Delivery;
 import com.bi1kbu.qsl.application.CardApplication.Kind;
 import com.bi1kbu.qsl.application.CardApplication.Route;
+import com.bi1kbu.qsl.qso.CallsignSubject;
 import com.bi1kbu.qsl.reference.ReferenceText;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.Base64;
 import java.util.HashSet;
 import java.util.List;
@@ -14,8 +16,26 @@ import java.util.Locale;
 /** Validated internal command; public lookup keys must be resolved by the HTTP boundary. */
 public record ApplicationSubmission(String requestId, String progressToken, Kind kind, String call,
                                     List<Selection> selections, Delivery delivery, String email,
-                                    String message) {
+                                    String message, @JsonInclude(JsonInclude.Include.NON_NULL) String callSubject) {
+    public ApplicationSubmission(String requestId, String progressToken, Kind kind, String call,
+                                 List<Selection> selections, Delivery delivery, String email, String message) {
+        this(requestId, progressToken, kind, call, selections, delivery, email, message, null);
+    }
+
     public record Selection(String qsoId, String designId) { }
+
+    static String requiredSubject(String call) {
+        String subject = CallsignSubject.suggestion(InputText.required(call, "对方呼号", 64));
+        if (subject == null) { throw InputText.invalid("请输入对方呼号，例如 BG4TEST"); }
+        return subject;
+    }
+
+    String requiredEyeballSubject() {
+        if (callSubject != null) { return callSubject; }
+        String suggested = CallsignSubject.suggestion(call);
+        if (suggested == null) { throw InputText.invalid("此完整呼号无法自动识别，请填写呼号主体"); }
+        return suggested;
+    }
 
     public static ApplicationSubmission validate(ApplicationSubmission input, int maxEyeballDesigns) {
         if (input == null || input.kind() == null) { throw InputText.invalid("须明确申请类型"); }
@@ -25,7 +45,9 @@ public record ApplicationSubmission(String requestId, String progressToken, Kind
                 .equals(token)) {
             throw InputText.invalid("申请查询凭据无效，请重新打开申请表单");
         }
-        String call = InputText.required(input.call(), "对方完整呼号", 64).toUpperCase(Locale.ROOT);
+        String label = input.kind() == Kind.EYEBALL ? "本次换卡使用的呼号" : "对方呼号";
+        String call = InputText.required(input.call(), label, 64).toUpperCase(Locale.ROOT);
+        String subject = CardApplication.normalizeConfirmedCallSubject(input.kind(), call, input.callSubject());
         int limit = input.kind() == Kind.EYEBALL ? maxEyeballDesigns : 20;
         if (input.selections() == null || input.selections().isEmpty() || input.selections().size() > limit) {
             throw InputText.invalid(input.kind() == Kind.EYEBALL
@@ -48,7 +70,7 @@ public record ApplicationSubmission(String requestId, String progressToken, Kind
         if (email == null) { throw InputText.invalid("通知邮箱不能为空"); }
         return new ApplicationSubmission(input.requestId(), token, input.kind(), call, selections,
             delivery(input.delivery()), email,
-            InputText.optional(input.message(), "申请留言", 2000));
+            InputText.optional(input.message(), "申请留言", 2000), subject);
     }
 
     static Delivery delivery(Delivery input) {

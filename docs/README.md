@@ -1,5 +1,14 @@
 # QSL Management System 3.0.0 文档导航
 
+2026-12-05 用户批准[全项目呼号主体统一整改](design/callsign-subject-unification.md)及待确认建议：查询、联想、收发匹配、眼球申请去重、寄送和公开地图统一使用主体，保留日志/卡面事实。复杂线上眼球申请允许人工确认主体。已完成整改，3.0.18 部署至本会话 8091；全量构建、真实业务与重启回读、浏览器验证见[交付验证](delivery/3.0.18-callsign-subject-verification.md)。
+
+2026-12-05 用户统一[呼号使用约定](design/implementation-contracts.md)：带后缀的完整呼号仅用于日志记录、卡面快照等事实保留场景；所有查询、设置等场景均使用呼号主体，简称“呼号”。已写入根目录 [AGENTS.md](../AGENTS.md)，优先于冲突的历史要求。独立 QSL 前台查询已按该口径调整并在 8091 验证通过，见 [3.0.16 验证记录](delivery/3.0.16-public-query-subject-verification.md)；其他入口按[全项目统一整改](design/callsign-subject-unification.md)推进。
+
+2026-12-05 用户要求开发 [QSL 前台查询与旧长地址](design/public-query-and-legacy-pages.md)。用户已确认独立查询默认开放、负责人可开关；处理长短地址与编号后缀，公开线下业务暂缓，旧二维码仅显示升级说明。已实现，完整构建与 8091 真实 Halo 验证通过，见 [3.0.14 交付验证](delivery/3.0.14-public-query-verification.md)。
+
+2026-12-04 用户确认并授权[眼球换卡活动、交付与收发关联调整](design/eyeball-workflow-and-received-links.md)：多对多、双向自动匹配、关系迁移、六个眼球子菜单及所有眼球卡可邮寄或面交。已实现并完成构建、真实 Halo、重启及备份恢复验证。
+验证结果见 [3.0.12 交付验证](delivery/3.0.12-eyeball-and-received-verification.md)。
+
 2026-12-04 [2.x 数据迁移](operations/installation-and-maintenance.md#2x迁移向导)补充收听卡停用提示和[执行前回退到 2.x 的方案](operations/installation-and-maintenance.md#迁移执行前回退到-2x)。
 
 2026-12-04 [3.0.10 Docker 联调](delivery/fut-06-workflow-verification.md#2026-12-04-3010-docker-联调)已核对 ADIF 联想与保存、QRZ 批量回填和 SMTP 接受结果。

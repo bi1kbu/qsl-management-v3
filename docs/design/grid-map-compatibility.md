@@ -1,5 +1,7 @@
 # 网格插件兼容与呼号短路径
 
+2026-12-05 当前呼号查询、匹配与眼球申请去重按[全项目呼号主体统一口径](callsign-subject-unification.md)。日志和卡面保留完整值；以下旧版完整呼号查询及去重要求已被该确认替代。
+
 2026-11-17用户确认；候选包已构建，双版本联调进行中，实际结果见[专项核验](../delivery/grid-map-compatibility-verification.md)。
 
 [文档导航](../README.md) · [业务约束](implementation-contracts.md)

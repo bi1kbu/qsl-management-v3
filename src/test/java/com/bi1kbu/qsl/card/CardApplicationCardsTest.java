@@ -31,6 +31,7 @@ import com.bi1kbu.qsl.parcel.Parcel;
 import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.qso.QsoFields;
 import com.bi1kbu.qsl.qso.QsoOperations;
+import com.bi1kbu.qsl.received.ReceivedItem;
 import com.bi1kbu.qsl.received.ReceivedOperations;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.math.BigDecimal;
@@ -110,6 +111,7 @@ class CardApplicationCardsTest {
         when(client.fetch(eq(Card.class), anyString())).thenAnswer(call -> Mono.defer(() ->
             Mono.justOrEmpty(cards.get(call.getArgument(1))).map(value -> copy(value, Card.class))));
         when(client.listAll(eq(Parcel.class), any(ListOptions.class), any(Sort.class))).thenReturn(Flux.empty());
+        when(client.listAll(eq(ReceivedItem.class), any(ListOptions.class), any(Sort.class))).thenReturn(Flux.empty());
         when(client.listAll(eq(CardApplication.class), any(ListOptions.class), any(Sort.class)))
             .thenAnswer(call -> Flux.defer(() -> {
                 var expected = ListOptions.builder().andQuery(equal("spec.callsignId", SCOPE))
@@ -205,10 +207,29 @@ class CardApplicationCardsTest {
             assertThat(stored.type()).isEqualTo(Card.Type.EYEBALL_ONLINE);
             assertThat(stored.getEyeball().exchangeId()).isNull();
             assertThat(stored.getEyeball().fields()).isEqualTo(new EyeballFields("BI1ABC/P", "BG1ABC/QRP",
-                "2026-11-11", "23:59:58", null, "来自申请的留言"));
+                "2026-11-11", "23:59:58", null, "来自申请的留言", "线上", "online"));
             assertThat(stored.getSpec().qsoSnapshots()).isEmpty();
             verify(client, never()).fetch(eq(EyeballExchange.class), anyString());
         }
+    }
+
+    @Test
+    void complexEyeballApplicationRetainsItsConfirmedSubjectAndOriginalCallOnTheCard() {
+        application = application(CardApplication.Kind.EYEBALL);
+        var before = application.getSpec();
+        application.setSpec(new CardApplication.Spec(before.callsignId(), before.kind(), before.stationCallsign(),
+            "F/BG1ABC/P", before.submittedAt(), before.selections(), before.delivery(), before.email(),
+            before.message(), before.submissionDigest()));
+        application.setConfirmedCallSubject("BG1ABC");
+
+        var result = create();
+        var card = cards.get(result.cardId());
+
+        assertThat(card.getEyeball().fields().call()).isEqualTo("F/BG1ABC/P");
+        assertThat(card.getEyeball().fields().callSubject()).isEqualTo("BG1ABC");
+        assertThat(card.counterpartSubjects()).containsExactly("BG1ABC");
+        assertThat(create().cardId()).isEqualTo(result.cardId());
+        assertThat(creates).isEqualTo(1);
     }
 
     @Test

@@ -363,7 +363,8 @@ public class QslEndpoint implements CustomEndpoint {
             number(request, "page", 1), number(request, "size", 20),
             request.queryParam("type").orElse(null), request.queryParam("exchangeId").orElse(null),
             request.queryParam("keyword").orElse(null))
-            .orderedById(request.queryParam("idOrder").orElse(null));
+            .orderedById(request.queryParam("idOrder").orElse(null))
+            .eyeballOnly(flag(request, "eyeballOnly"));
     }
 
     private static <T> Mono<T> body(ServerRequest request, Class<T> type) {

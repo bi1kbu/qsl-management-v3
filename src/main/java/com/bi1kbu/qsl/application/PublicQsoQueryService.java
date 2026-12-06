@@ -11,14 +11,15 @@ import com.bi1kbu.qsl.card.CardDesign;
 import com.bi1kbu.qsl.card.CardDesignOrdering;
 import com.bi1kbu.qsl.card.CardImageService;
 import com.bi1kbu.qsl.card.StockService;
+import com.bi1kbu.qsl.qso.CallsignSubject;
 import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.qso.QsoOperations;
-import com.bi1kbu.qsl.qso.QsoQuery;
 import java.util.HashSet;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -56,15 +57,15 @@ public class PublicQsoQueryService {
     public Mono<PublicModels.Qsos> query(String callsignId, String call, int page, int size, String order) {
         return operations.run(() -> {
             String scope = InputText.required(callsignId, "实例编号", 128);
-            String exactCall = QsoQuery.key(InputText.required(call, "对方完整呼号", 64));
+            String subject = ApplicationSubmission.requiredSubject(call);
             if (page < 1 || size < 1 || size > 100) { throw InputText.invalid("页码须大于0，每页条数须为1–100"); }
             return settings.openWithinOperation(scope, ApplicationSettingsService.Kind.QSL).then(qsos.run(() ->
                 client.listBy(Qso.class, ListOptions.builder().andQuery(equal("spec.callsignId", scope))
-                        .andQuery(equal("call", exactCall)).andQuery(equal("deleted", "false")).build(),
+                        .andQuery(equal("callSubject", subject)).andQuery(equal("deleted", "false")).build(),
                     PageRequestImpl.of(page, size, TableOrder.by("occurredAt", TableOrder.direction(order))))
                     .switchIfEmpty(Mono.error(unavailable("通联查询未返回结果")))
-                    .flatMap(result -> page(scope, exactCall, result.getItems())
-                        .map(items -> new PublicModels.Qsos(items, page, size, result.getTotal())))));
+                    .flatMap(result -> page(scope, subject, result.getItems())
+                        .map(items -> new PublicModels.Qsos(subject, items, page, size, result.getTotal())))));
         });
     }
 
@@ -73,7 +74,7 @@ public class PublicQsoQueryService {
         var ids = new HashSet<String>();
         for (var qso : values) {
             if (!scope.equals(qso.getSpec().callsignId()) || qso.getDeleted()
-                || !call.equals(QsoQuery.key(qso.getSpec().fields().call()))
+                || !call.equals(CallsignSubject.recorded(qso.getSpec().fields()))
                 || !ids.add(qso.getMetadata().getName())) { return Mono.error(unavailable("暂时无法查询通联，请稍后重试")); }
         }
         var keys = ids.stream().map(id -> CardApplication.qsoKey(scope, id)).collect(Collectors.toSet());
@@ -109,8 +110,9 @@ public class PublicQsoQueryService {
         if (qso.getPendingAudit() != null || qso.getPendingReference() != null) { return "此通联资料正在核对，暂不可申请"; }
         if (qso.getCardSuppressed()) { return "此通联暂不发纸质卡，不接受纸质卡申请"; }
         if (ref == null) { return "此通联业务修订待核对，暂不可申请"; }
-        String station = qso.getSpec().fields().stationCallsign();
-        if (station == null || station.isBlank()) { return "此通联缺少我方完整呼号，暂不可申请"; }
+        var fields = qso.getSpec().fields();
+        if (!StringUtils.hasText(fields.stationCallsign())) { return "此通联缺少我方完整呼号，暂不可申请"; }
+        if (!StringUtils.hasText(fields.call())) { return "此通联缺少对方完整呼号，暂不可申请"; }
         if (occupied) { return "此通联已有有效卡片，不能重复申请"; }
         if (reserved) { return "此通联已有待审核或待办理的申请"; }
         return null;

@@ -12,10 +12,12 @@ import com.bi1kbu.qsl.application.PublicApplicationEntryService;
 import com.bi1kbu.qsl.reference.PublicBureauDirectory;
 import com.bi1kbu.qsl.application.PublicModels;
 import com.bi1kbu.qsl.application.PublicQsoQueryService;
+import com.bi1kbu.qsl.callsign.CallsignInstance;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -32,7 +34,7 @@ class ApplicationPublicQueryEndpointTest {
         new ApplicationPublicQueryEndpoint(entry, qsos, bureaus, settings).endpoint()).build();
 
     @ParameterizedTest
-    @ValueSource(strings = {"entry", "qsos", "designs", "bureaus"})
+    @ValueSource(strings = {"entry", "online-callsign", "qsos", "designs", "bureaus"})
     void malformedRequestCannotStartAQuery(String route) {
         http.post().uri("/public-applications/" + route).contentType(MediaType.APPLICATION_JSON)
             .bodyValue("{").exchange().expectStatus().isBadRequest()
@@ -53,12 +55,36 @@ class ApplicationPublicQueryEndpointTest {
     @Test
     void qsoQueryPassesExplicitScopeAndUsesBoundedPaginationWithoutDefaultResolution() {
         when(qsos.query("instance", "BG1ABC/P", 1, 20))
-            .thenReturn(Mono.just(new PublicModels.Qsos(List.of(), 1, 20, 0)));
+            .thenReturn(Mono.just(new PublicModels.Qsos("BG1ABC", List.of(), 1, 20, 0)));
         http.post().uri("/public-applications/qsos").contentType(MediaType.APPLICATION_JSON)
             .bodyValue(Map.of("callsignId", "instance", "call", "BG1ABC/P"))
-            .exchange().expectStatus().isOk().expectBody().jsonPath("total").isEqualTo(0);
+            .exchange().expectStatus().isOk().expectBody().jsonPath("call").isEqualTo("BG1ABC")
+            .jsonPath("total").isEqualTo(0);
         verify(qsos).query("instance", "BG1ABC/P", 1, 20);
         verifyNoInteractions(entry);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"BG1ABC/P,false", "EA8/BG1ABC/P,true"})
+    void onlineCallsignOnlyAsksForASubjectWhenTheOpenEntryCannotInferOne(String call, boolean needed) {
+        when(settings.requireOpen("open", ApplicationSettingsService.Kind.EYEBALL))
+            .thenReturn(Mono.just(new ApplicationSettingsService.OpenInstance(mock(CallsignInstance.class), 2, false)));
+
+        http.post().uri("/public-applications/online-callsign").contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(Map.of("callsignId", "open", "call", call)).exchange().expectStatus().isOk()
+            .expectBody().jsonPath("requiresSubject").isEqualTo(needed);
+        verifyNoInteractions(entry, qsos, bureaus);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"closed", "unknown"})
+    void onlineCallsignCheckDoesNotResolveAnotherInstance(String scope) {
+        when(settings.requireOpen(scope, ApplicationSettingsService.Kind.EYEBALL))
+            .thenReturn(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND)));
+
+        http.post().uri("/public-applications/online-callsign").contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(Map.of("callsignId", scope, "call", "BG1ABC")).exchange().expectStatus().isNotFound();
+        verifyNoInteractions(entry, qsos, bureaus);
     }
 
     @Test

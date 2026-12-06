@@ -82,7 +82,9 @@ async function selectInstance(event: Event) {
       : route.name === 'QslEqslBuildTask'
         ? 'QslEqslBuild'
         : route.params.applicationId
-          ? 'QslApplications'
+          ? props.module === 'eyeball'
+            ? 'QslEyeballApplications'
+            : 'QslApplications'
           : route.params.receivedId
             ? 'QslReceivedItems'
             : route.params.activityId
@@ -102,9 +104,13 @@ async function selectInstance(event: Event) {
                         : route.params.cardId
                           ? route.name === 'QslEqslCardDetail'
                             ? 'QslEqslRecords'
-                            : 'QslCardRecords'
+                            : props.module === 'eyeball'
+                              ? 'QslEyeballProduction'
+                              : 'QslCardRecords'
                           : route.params.parcelId
-                            ? 'QslParcels'
+                            ? props.module === 'eyeball'
+                              ? 'QslEyeballParcels'
+                              : 'QslParcels'
                             : route.params.designId
                               ? 'QslStock'
                               : route.params.templateId

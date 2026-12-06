@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.application;
 
+import static run.halo.app.extension.index.query.Queries.equal;
 import static run.halo.app.extension.index.query.Queries.in;
 
 import com.bi1kbu.qsl.api.InputText;
@@ -142,15 +143,20 @@ public class ApplicationSubmissionService {
                     value.setSpec(new CardApplication.Spec(scope, normalized.kind(),
                         open.instance().getSpec().callsign(), normalized.call(), Instant.now(), choices,
                         normalized.delivery(), normalized.email(), normalized.message(), digest(normalized)));
+                    value.setConfirmedCallSubject(normalized.callSubject());
                     value.setProgressToken(normalized.progressToken());
                     value.setPreparationPending(normalized.delivery().route() == Route.PROPOSED_BUREAU);
-                    value.setPendingAudit(new AuditEvent(id + ":submit", value.getSpec().submittedAt(),
-                        "anonymous", scope, "CardApplication", id, "SUBMIT", List.of(
+                    var changes = new ArrayList<>(List.of(
                             new AuditEvent.Change("kind", null, normalized.kind().name()),
                             new AuditEvent.Change("call", null, normalized.call()),
                             new AuditEvent.Change("selections", null, JSON.writeValueAsString(choices)),
                             new AuditEvent.Change("allocations", null, JSON.writeValueAsString(allocations)),
-                            new AuditEvent.Change("route", null, normalized.delivery().route().name()))));
+                            new AuditEvent.Change("route", null, normalized.delivery().route().name())));
+                    if (normalized.callSubject() != null) {
+                        changes.add(new AuditEvent.Change("callSubject", null, normalized.callSubject()));
+                    }
+                    value.setPendingAudit(new AuditEvent(id + ":submit", value.getSpec().submittedAt(),
+                        "anonymous", scope, "CardApplication", id, "SUBMIT", changes));
                     notifications.plan(value);
                     return operations.write(client.create(value)).flatMap(saved -> completeSaved(saved, attempt));
                 }));
@@ -167,15 +173,23 @@ public class ApplicationSubmissionService {
     }
 
     private Mono<Void> requireNoDuplicate(String callsignId, ApplicationSubmission input) {
-        Set<String> keys = input.kind() == Kind.EYEBALL
-            ? Set.of(CardApplication.eyeballKey(callsignId, input.call()))
-            : input.selections().stream().map(choice -> CardApplication.qsoKey(callsignId, choice.qsoId()))
-                .collect(Collectors.toSet());
+        if (input.kind() == Kind.EYEBALL) {
+            String subject = input.requiredEyeballSubject();
+            // ApplicationOperations serializes this check through creation. The subject index is non-unique so
+            // existing applications for different suffixes can retain their independent reservations.
+            return client.listAll(CardApplication.class, ListOptions.builder()
+                    .andQuery(equal("spec.callsignId", callsignId)).andQuery(equal("spec.kind", Kind.EYEBALL.name()))
+                    .andQuery(equal("callSubject", subject)).build(), Sort.unsorted())
+                .any(CardApplication::retainsRequestKey)
+                .flatMap(duplicate -> duplicate ? Mono.error(conflict("此呼号已有待审核或待办理的眼球申请"))
+                    : Mono.empty());
+        }
+        Set<String> keys = input.selections().stream().map(choice -> CardApplication.qsoKey(callsignId, choice.qsoId()))
+            .collect(Collectors.toSet());
         return client.listAll(CardApplication.class, ListOptions.builder()
                 .andQuery(in("currentRequestKeys", new ArrayList<>(keys)))
                 .build(), Sort.unsorted()).hasElements().flatMap(duplicate -> duplicate
-                ? Mono.error(conflict(input.kind() == Kind.EYEBALL ? "此呼号已有待审核或待办理的眼球申请"
-                    : "所选通联已有待审核或待办理的申请")) : Mono.empty());
+                ? Mono.error(conflict("所选通联已有待审核或待办理的申请")) : Mono.empty());
     }
 
     private Mono<Void> requireBureau(ApplicationSubmission input) {

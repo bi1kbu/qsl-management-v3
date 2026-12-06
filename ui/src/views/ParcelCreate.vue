@@ -22,6 +22,7 @@ const props = defineProps<{
   instance?: CallsignInstance
   instances?: CallsignInstance[]
   crossInstance?: boolean
+  eyeballOnly?: boolean
 }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const route = useRoute()
@@ -85,7 +86,13 @@ async function refreshCards() {
       groups.value.map(async (group) => ({
         ...group,
         cards: await Promise.all(
-          group.cards.map((card) => cardApi.card(group.callsignId, card.cardId)),
+          group.cards.map(async (card) => {
+            const [latest, delivery] = await Promise.all([
+              cardApi.card(group.callsignId, card.cardId),
+              parcelApi.forCard(group.callsignId, card.cardId),
+            ])
+            return { ...latest, packingRecipientCallsign: delivery.recipientCallsign }
+          }),
         ),
       })),
     )
@@ -120,7 +127,11 @@ async function save() {
     saved.value = true
     saving.value = false
     await router.push({
-      name: props.crossInstance ? 'QslCrossParcelDetail' : 'QslParcelDetail',
+      name: props.crossInstance
+        ? 'QslCrossParcelDetail'
+        : props.eyeballOnly
+          ? 'QslEyeballParcelDetail'
+          : 'QslParcelDetail',
       params: { parcelId: parcel.parcelId },
       query: scopeId.value ? { callsignId: scopeId.value } : {},
     })
@@ -167,6 +178,7 @@ async function save() {
         v-model="groups"
         :instances="instances"
         :scope-id="scopeId"
+        :eyeball-only="eyeballOnly"
         :disabled="locked"
         @busy="checking = $event"
         @access-denied="accessDenied"

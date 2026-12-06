@@ -21,6 +21,7 @@ import com.bi1kbu.qsl.eyeball.EyeballFields;
 import com.bi1kbu.qsl.parcel.Parcel;
 import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.qso.QsoOperations;
+import com.bi1kbu.qsl.received.ReceivedItem;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
 import java.util.HashMap;
@@ -102,6 +103,7 @@ class EyeballCardServiceTest {
             Mono.fromSupplier(() -> copy(cards.get(call.getArgument(1)), Card.class)));
         when(client.listAll(eq(Parcel.class), any(ListOptions.class), any(Sort.class)))
             .thenReturn(Flux.empty());
+        when(client.listAll(eq(ReceivedItem.class), any(ListOptions.class), any(Sort.class))).thenReturn(Flux.empty());
         var design = new CardDesign();
         design.setMetadata(RequestIdentity.metadata("design-a"));
         design.getMetadata().setVersion(11L);
@@ -151,16 +153,18 @@ class EyeballCardServiceTest {
     }
 
     @Test
-    void publishedOnlineSnapshotWithoutKindOrOccasionStillEditsCompletesAndPacksNormally() {
+    void publishedOnlineSnapshotKeepsEditingProductionAndBothDeliveryOptions() {
         var created = service.createEyeball(alice, INSTANCE, request()).block();
         var storedJson = JsonUtils.jsonToObject(JsonUtils.objectToJson(cards.get(created.cardId())), Map.class);
         var eye = (Map<?, ?>) storedJson.get("eyeball");
         eye.remove("kind");
         eye.remove("occasion");
+        storedJson.remove("handover");
         cards.put(created.cardId(), JsonUtils.jsonToObject(JsonUtils.objectToJson(storedJson), Card.class));
         var historical = service.get(alice, INSTANCE, created.cardId()).block();
         assertThat(historical.type()).isEqualTo(Card.Type.EYEBALL_ONLINE);
         assertThat(historical.eyeball().fields()).isEqualTo(initial);
+        assertThat(historical.handover()).isNull();
         var fields = new EyeballFields(initial.stationCallsign(), initial.call(), initial.exchangeDate(),
             initial.exchangeTime(), initial.location(), "旧线上卡更正");
         var edited = service.editEyeball(alice, INSTANCE, historical.cardId(),
@@ -170,9 +174,10 @@ class EyeballCardServiceTest {
         new com.bi1kbu.qsl.parcel.CardPacking(client).requirePackable(INSTANCE, made.cardId(), made.version(), "BG4ABC").block();
         assertThat(made.eyeball().fields()).isEqualTo(fields);
         assertThat(exchanges.get(EXCHANGE).getSpec().fields()).isEqualTo(initial);
-        assertStatus(409, () -> service.recordHandover(alice, INSTANCE, made.cardId(),
+        var handed = service.recordHandover(alice, INSTANCE, made.cardId(),
             new CardModels.ChangeHandover(made.version(), Card.HandoverStatus.HANDED_OVER,
-                "2026-10-27", "01:02")).block());
+                "2026-10-27", "01:02")).block();
+        assertThat(handed.handover().status()).isEqualTo(Card.HandoverStatus.HANDED_OVER);
         assertStatus(400, () -> service.eyeballSummary(alice, INSTANCE, EXCHANGE).block());
     }
 

@@ -6,9 +6,9 @@ import com.bi1kbu.qsl.application.CardApplication.Kind;
 import com.bi1kbu.qsl.application.CardApplication.Selection;
 import com.bi1kbu.qsl.card.Card;
 import com.bi1kbu.qsl.card.CardDesign;
+import com.bi1kbu.qsl.qso.CallsignSubject;
 import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.qso.QsoOperations;
-import com.bi1kbu.qsl.qso.QsoQuery;
 import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -41,21 +42,24 @@ public class ApplicationSelectionReader {
     /** The public resolver's revisions are rechecked inside this QSO gate, never silently replaced. */
     Mono<List<Selection>> read(String callsignId, ApplicationSubmission input, Map<String, String> expectedRevisions) {
         // The submission caller holds CardOperations through the later reservation write.
-        return qsos.run(() -> Flux.fromIterable(input.selections())
-            .concatMap(choice -> design(callsignId, input.kind(), choice.designId()).flatMap(design -> {
-                var spec = design.getSpec();
-                if (input.kind() == Kind.EYEBALL) {
-                    return Mono.just(new Selection(null, null, null, choice.designId(), spec.name(), spec.designVersion()));
-                }
-                return qso(callsignId, input.call(), choice.qsoId()).map(qso -> {
-                    if (!expectedRevisions.isEmpty()
-                        && !java.util.Objects.equals(expectedRevisions.get(choice.qsoId()), qso.getBusinessRevision())) {
-                        throw unavailable("所选通联已变化，请刷新查询结果后重新选择");
+        return qsos.run(() -> {
+            String subject = input.kind() == Kind.QSL ? ApplicationSubmission.requiredSubject(input.call()) : null;
+            return Flux.fromIterable(input.selections())
+                .concatMap(choice -> design(callsignId, input.kind(), choice.designId()).flatMap(design -> {
+                    var spec = design.getSpec();
+                    if (input.kind() == Kind.EYEBALL) {
+                        return Mono.just(new Selection(null, null, null, choice.designId(), spec.name(), spec.designVersion()));
                     }
-                    return new Selection(choice.qsoId(), qso.getBusinessRevision(),
-                        PublicQsoFields.from(qso.getSpec().fields()), choice.designId(), spec.name(), spec.designVersion());
-                });
-            })).collectList());
+                    return qso(callsignId, subject, choice.qsoId()).map(qso -> {
+                        if (!expectedRevisions.isEmpty()
+                            && !java.util.Objects.equals(expectedRevisions.get(choice.qsoId()), qso.getBusinessRevision())) {
+                            throw unavailable("所选通联已变化，请刷新查询结果后重新选择");
+                        }
+                        return new Selection(choice.qsoId(), qso.getBusinessRevision(),
+                            PublicQsoFields.from(qso.getSpec().fields()), choice.designId(), spec.name(), spec.designVersion());
+                    });
+                })).collectList();
+        });
     }
 
     record Resolved(ApplicationSubmission command, Map<String, String> revisions) { }
@@ -63,6 +67,7 @@ public class ApplicationSelectionReader {
     /** Caller holds Application then Card operations; release this QSO gate before the normal read takes it again. */
     Mono<Resolved> resolvePublic(String scope, PublicModels.Submission input) {
         return qsos.run(() -> {
+            String subject = input.kind() == Kind.QSL ? ApplicationSubmission.requiredSubject(input.call()) : null;
             Set<String> requestedDesigns = input.selections().stream().map(PublicModels.Selection::designRef)
                 .collect(Collectors.toSet());
             var designs = client.listAll(CardDesign.class, ListOptions.builder()
@@ -77,12 +82,12 @@ public class ApplicationSelectionReader {
                 .filter(java.util.Objects::nonNull).collect(Collectors.toSet());
             Mono<Map<String, Qso>> foundQsos = input.kind() == Kind.EYEBALL ? Mono.just(Map.of())
                 : client.listAll(Qso.class, ListOptions.builder().andQuery(equal("spec.callsignId", scope))
-                        .andQuery(equal("call", input.call())).andQuery(equal("deleted", "false")).build(), Sort.unsorted())
+                        .andQuery(equal("callSubject", subject)).andQuery(equal("deleted", "false")).build(), Sort.unsorted())
                     .filter(qso -> requestedQsos.contains(PublicReferences.qso(scope, qso.getMetadata().getName(),
                         qso.getBusinessRevision())))
                     .collect(() -> (Map<String, Qso>) new HashMap<String, Qso>(), (found, qso) -> {
                         if (!scope.equals(qso.getSpec().callsignId()) || qso.getDeleted()
-                            || !input.call().equals(QsoQuery.key(qso.getSpec().fields().call()))
+                            || !subject.equals(CallsignSubject.recorded(qso.getSpec().fields()))
                             || found.putIfAbsent(PublicReferences.qso(scope, qso.getMetadata().getName(),
                                 qso.getBusinessRevision()), qso) != null) { throw inconsistent(); }
                     });
@@ -117,12 +122,12 @@ public class ApplicationSelectionReader {
         }).switchIfEmpty(Mono.error(unavailable("所选卡款当前不可用于此申请，请刷新后重新选择")));
     }
 
-    private Mono<Qso> qso(String callsignId, String call, String id) {
+    private Mono<Qso> qso(String callsignId, String subject, String id) {
         return client.fetch(Qso.class, id).filter(qso -> callsignId.equals(qso.getSpec().callsignId())
                 && !qso.getDeleted() && !qso.getCardSuppressed() && qso.getPendingAudit() == null && qso.getPendingReference() == null
-                && call.equals(QsoQuery.key(qso.getSpec().fields().call()))
-                && qso.getSpec().fields().stationCallsign() != null
-                && !qso.getSpec().fields().stationCallsign().isBlank())
+                && subject.equals(CallsignSubject.recorded(qso.getSpec().fields()))
+                && StringUtils.hasText(qso.getSpec().fields().call())
+                && StringUtils.hasText(qso.getSpec().fields().stationCallsign()))
             .switchIfEmpty(Mono.error(unavailable("所选通联当前不可申请，请刷新查询结果")))
             .flatMap(qso -> client.listAll(Card.class, ListOptions.builder()
                     .andQuery(equal("spec.callsignId", callsignId))

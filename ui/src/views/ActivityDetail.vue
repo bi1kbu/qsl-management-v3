@@ -511,7 +511,7 @@ function state() {
                   label-class="qsl-sr-only"
                   v-model="suffixChoice"
                   type="select"
-                  label="我方呼号后缀"
+                  label="预填通联的我方呼号后缀"
                   :options="suffixOptions"
                   :disabled="disabled"
                   :delay="0"
@@ -523,7 +523,7 @@ function state() {
                 v-model="form.callsignSuffix"
                 type="text"
                 label="自定义后缀"
-                help="只填写后缀，例如 P/QRP，不含主呼号；留空表示无后缀。"
+                help="填写后缀，例如 P 或 QRP，用于预填本次实际通联呼号。"
                 :disabled="disabled"
                 :delay="0"
               />

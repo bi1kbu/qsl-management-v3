@@ -215,7 +215,7 @@ function turnPage(value: number) {
     </template>
     <ListFilterBar>
       <form class="qsl-list-toolbar" @submit.prevent="applyFilters">
-        <FormKit v-model="filters.call" type="text" label="对方完整呼号（精确）" :delay="0" />
+        <FormKit v-model="filters.call" type="text" label="对方呼号（精确）" :delay="0" />
         <FormKit v-model="filters.from" type="date" label="UTC 起始日期（含）" :delay="0" />
         <FormKit v-model="filters.to" type="date" label="UTC 结束日期（含）" :delay="0" />
         <span class="qsl-text-xs qsl-text-gray-500">活动</span>

@@ -161,10 +161,10 @@ class CardRecordsQueryTest {
     }
 
     @Test void keywordIsAppliedByElectronicIndexBeforeWindowAndCount() {
-        var filter = CardQuery.of(null, null, null, null, 2, 1, "QSL", null, "bg1");
+        var filter = CardQuery.of(null, null, null, null, 2, 1, "QSL", null, "bg1abc/mm");
         when(client.listBy(eq(EqslCard.class), any(ListOptions.class), any(PageRequest.class))).thenAnswer(call -> {
             var expected = ListOptions.builder().andQuery(equal("spec.callsignId", "scope"))
-                .andQuery(or(contains("metadata.name", "bg1"), contains("snapshotCallsigns", "bg1"))).build();
+                .andQuery(or(contains("metadata.name", "bg1abc/mm"), contains("snapshotCallSubjectSearch", "BG1ABC"))).build();
             assertThat(call.<ListOptions>getArgument(1).getFieldSelector().query()).isEqualTo(expected.getFieldSelector().query());
             return Mono.just(new ListResult<>(1, 2, 101, List.of(card)));
         });
@@ -172,7 +172,26 @@ class CardRecordsQueryTest {
         assertThat(result.total()).isEqualTo(101); assertThat(result.items()).isEmpty();
         verify(client, never()).listAll(eq(EqslSendAttempt.class), any(), any());
         verifyNoInteractions(paper);
-        assertThat(CardRecordsQuery.snapshotCallsigns(card)).isEqualTo("BG1ABC\0BI1KBU");
+        assertThat(CardRecordsQuery.snapshotCallSubjectSearch(card)).isEqualTo("BG1ABC\0BI1KBU");
+    }
+
+    @Test void pendingElectronicSearchUsesConfirmedSnapshotSubjectsAndKeepsStoredCallForDisplay() {
+        var complex = electronic("complex", "scope", "qso-complex", "F/BG1ABC/P");
+        when(complex.getCurrentSnapshot().qso().data().callSubject()).thenReturn("BG1ABC");
+        when(complex.getCurrentSnapshot().qso().data().stationCallsign()).thenReturn("BI1KBU/MM");
+        complex.setPendingAudit(new com.bi1kbu.qsl.audit.AuditEvent("audit", Instant.EPOCH, "actor", "scope",
+            "EqslCard", "complex", "CREATE", List.of()));
+        var expected = ListOptions.builder().andQuery(equal("spec.callsignId", "scope"))
+            .andQuery(or(contains("metadata.name", "bg1abc/p"), contains("snapshotCallSubjectSearch", "BG1ABC"))).build();
+        when(client.listAll(eq(EqslCard.class), eq(expected), any(Sort.class))).thenReturn(Flux.just(complex));
+        var filter = CardQuery.of(null, null, null, null, 1, 20, null, null, "bg1abc/p");
+
+        var result = query.list(actor, "scope", filter, CardRecordsQuery.Form.ELECTRONIC, false, true).block();
+
+        assertThat(CardRecordsQuery.snapshotCallSubjectSearch(complex)).isEqualTo("BG1ABC\0BI1KBU");
+        assertThat(result.total()).isEqualTo(1);
+        assertThat(result.items()).singleElement().satisfies(value ->
+            assertThat(((CardRecordsQuery.ElectronicRecord) value).identity().calls()).containsExactly("F/BG1ABC/P"));
     }
 
     @Test void pendingFallbackIncludesPendingAttemptAndKeepsAccurateFilteredCount() {

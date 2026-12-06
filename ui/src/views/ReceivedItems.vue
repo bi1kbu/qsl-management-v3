@@ -164,7 +164,7 @@ async function clearFilters() {
           :delay="0"
         />
         <FormKit v-model="draft.number" type="text" label="准确实物编号" :delay="0" />
-        <FormKit v-model="draft.call" type="text" label="对方完整呼号（精确）" :delay="0" />
+        <FormKit v-model="draft.call" type="text" label="对方呼号（精确）" :delay="0" />
         <FormKit v-model="draft.from" type="date" label="收到日期从（UTC）" :delay="0" />
         <FormKit v-model="draft.to" type="date" label="收到日期至（UTC）" :delay="0" />
         <button type="submit" hidden></button>

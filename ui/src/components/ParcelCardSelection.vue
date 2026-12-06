@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import { VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
-import { computed, onScopeDispose, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import type { CallsignInstance, RequestFailure } from '../api'
 import { cardApi, type CardListItem, type Page } from '../card-api'
 import { parcelApi, type ConfirmationGroup } from '../parcel-api'
 import { cardActionAllowed, cardTypeText } from '../card-presentation'
-import { packingFixedRecipient, selectPackingCard, type PackingGroupDraft } from '../parcel-packing'
+import {
+  packingFixedRecipient,
+  selectPackingCard,
+  type PackingCard,
+  type PackingGroupDraft,
+} from '../parcel-packing'
 import { requestFailure } from '../request-failure'
 import { useScopedRequest } from '../use-scoped-request'
 import ParcelPackingCard from './ParcelPackingCard.vue'
@@ -16,6 +21,7 @@ const props = defineProps<{
   instances: CallsignInstance[]
   scopeId?: string
   disabled: boolean
+  eyeballOnly?: boolean
   existingGroups?: ConfirmationGroup[]
   excludedCardIds?: string[]
 }>()
@@ -27,6 +33,7 @@ const targetKey = ref('')
 const cards = useScopedRequest<Page<CardListItem>>()
 const checking = ref(false)
 const error = ref('')
+const recipientConfirmation = shallowRef<{ card: PackingCard; recipient: string }>()
 const locked = computed(() => props.disabled || checking.value)
 const selectedIds = computed(
   () =>
@@ -42,17 +49,32 @@ onScopeDispose(() => {
   revision++
   emit('busy', false)
 })
-const load = () =>
-  scope.value
+function clearRecipientConfirmation() {
+  recipientConfirmation.value = undefined
+}
+const load = () => {
+  clearRecipientConfirmation()
+  return scope.value
     ? cards.run(() =>
         cardApi.cards(scope.value, page.value, {
           stage: 'MADE',
           released: false,
           delivery: 'UNPACKED',
+          eyeballOnly: props.eyeballOnly,
         }),
       )
     : cards.clear()
-watch([scope, page], load, { immediate: true })
+}
+watch([scope, page, () => props.eyeballOnly], load, { immediate: true })
+watch(
+  [
+    scope,
+    targetKey,
+    () => scopeGroups.value.find((group) => group.key === targetKey.value)?.recipientCallsign,
+  ],
+  clearRecipientConfirmation,
+  { flush: 'sync' },
+)
 watch(scope, () => {
   page.value = 1
   targetKey.value = scopeGroups.value[0]?.key || ''
@@ -90,6 +112,7 @@ function fromExisting(group: ConfirmationGroup) {
 }
 async function add(cardId: string) {
   if (locked.value || selectedIds.value.has(cardId)) return
+  clearRecipientConfirmation()
   const current = revision
   const source = scope.value
   checking.value = true
@@ -100,18 +123,19 @@ async function add(cardId: string) {
       cardApi.actions(source, cardId),
       parcelApi.forCard(source, cardId),
     ])
-    if (current !== revision) return
+    if (current !== revision || scope.value !== source) return
+    if (props.eyeballOnly && !card.eyeball) {
+      error.value = '请选择眼球卡。'
+      return
+    }
     if (!cardActionAllowed(actions, 'PACK', card.version) || delivery.parcel) {
       error.value = actions.blocking || '所选卡片已入包或当前不可打包，请重新读取并核对。'
       return
     }
-    const next = selectPackingCard(groups.value, source, targetKey.value, card)
-    if (next.error) {
-      error.value = next.error
-      return
-    }
-    groups.value = next.groups
-    targetKey.value = next.targetKey
+    pickCard({
+      ...card,
+      packingRecipientCallsign: delivery.recipientCallsign,
+    })
   } catch (cause) {
     if (current !== revision) return
     const failure = requestFailure(cause)
@@ -119,6 +143,32 @@ async function add(cardId: string) {
     if (failure.forbidden) emit('access-denied', failure)
   } finally {
     if (current === revision) checking.value = false
+  }
+}
+function pickCard(card: PackingCard, confirmedRecipient?: string) {
+  const next = selectPackingCard(
+    groups.value,
+    scope.value,
+    targetKey.value,
+    card,
+    confirmedRecipient,
+  )
+  if (next.error) {
+    error.value = next.error
+    return
+  }
+  if (next.confirmRecipient) {
+    recipientConfirmation.value = { card, recipient: next.confirmRecipient }
+    return
+  }
+  groups.value = next.groups
+  targetKey.value = next.targetKey
+}
+function confirmRecipient() {
+  const confirmation = recipientConfirmation.value
+  clearRecipientConfirmation()
+  if (!locked.value && confirmation && !selectedIds.value.has(confirmation.card.cardId)) {
+    pickCard(confirmation.card, confirmation.recipient)
   }
 }
 function removeCard(key: string, id: string) {
@@ -146,8 +196,7 @@ defineExpose({
 <template>
   <VCard title="选择已完成制卡的卡片与最终收卡组">
     <p class="qsl-mb-3 qsl-text-xs qsl-text-gray-500">
-      每组由同一个我方呼号寄给同一个对方主呼号，可包含 QSL
-      卡和线上眼球卡。请核对最终收卡人的主呼号，卡面上的完整呼号会保留。
+      每组使用同一个寄件实例和同一个收件呼号。请核对收件呼号和卡面记录。
     </p>
     <FormKit
       v-if="!scopeId"
@@ -171,6 +220,19 @@ defineExpose({
       title="所选卡片未加入，请核对"
       :description="error"
     />
+    <div v-if="recipientConfirmation" class="qsl-space-y-2">
+      <VAlert
+        type="warning"
+        :closable="false"
+        title="请核对此卡的收件呼号"
+        :description="`此卡的收件呼号未知。请确认应将这张卡寄给 ${recipientConfirmation.recipient}。`"
+      />
+      <ParcelPackingCard :card="recipientConfirmation.card" />
+      <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
+        <VButton :disabled="locked" @click="confirmRecipient">确认并选入</VButton>
+        <VButton :disabled="locked" @click="clearRecipientConfirmation">取消</VButton>
+      </div>
+    </div>
     <div v-if="scope" class="qsl-space-y-3">
       <FormKit
         v-model="targetKey"
@@ -179,7 +241,7 @@ defineExpose({
         :options="[
           { label: '按首张卡提示新建一组', value: '' },
           ...scopeGroups.map((group) => ({
-            label: `${group.recipientCallsign || '待填写主呼号'} · 已选 ${group.cards.length} 张`,
+            label: `${group.recipientCallsign || '待填写收件呼号'} · 已选 ${group.cards.length} 张`,
             value: group.key,
           })),
         ]"
@@ -238,11 +300,11 @@ defineExpose({
     <FormKit
       v-model="group.recipientCallsign"
       type="text"
-      label="最终接收主呼号 *"
+      label="收件呼号 *"
       :help="
         packingFixedRecipient(group)
-          ? '系统已识别本组的对方主呼号。曾打包的卡片沿用首次打包时确定的收卡呼号。'
-          : '复杂完整呼号请人工指定最终主呼号。已打包过的同一张卡须沿用首次确认结果；更正时须退回、释放并修正来源后重新建卡。'
+          ? '本组使用已核对的收件呼号。曾打包的卡片沿用首次打包时确定的收件呼号。'
+          : '请核对卡面后填写收件呼号。'
       "
       maxlength="64"
       :readonly="!!packingFixedRecipient(group)"

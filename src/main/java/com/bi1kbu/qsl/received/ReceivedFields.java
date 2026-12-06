@@ -1,6 +1,7 @@
 package com.bi1kbu.qsl.received;
 
 import com.bi1kbu.qsl.api.InputText;
+import com.bi1kbu.qsl.qso.CallsignSubject;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDate;
@@ -15,6 +16,9 @@ public record ReceivedFields(ReceivedItem.Kind kind, @Schema(nullable = true) St
     public ReceivedFields(ReceivedItem.Kind kind, String call, String receivedDate, String name, String note) {
         this(kind, call, receivedDate, name, note, null);
     }
+
+    public String callSubject() { return CallsignSubject.suggestion(call); }
+
     public static String source(String value) {
         String source = InputText.optional(value, "收到实物来源", 32);
         if (source != null && !java.util.Set.of("QSO", "ONLINE_EYEBALL", "OFFLINE_EYEBALL").contains(source)) {

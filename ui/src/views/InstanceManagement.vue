@@ -230,7 +230,7 @@ function createdAt(value: string) {
               <FormKit
                 v-model="callsign"
                 type="text"
-                label="主呼号 *"
+                label="呼号 *"
                 input-class="qsl-uppercase"
                 outer-class="!qsl-m-0 !qsl-py-0"
                 required

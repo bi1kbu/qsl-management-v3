@@ -12,6 +12,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static run.halo.app.extension.index.query.Queries.contains;
 import static run.halo.app.extension.index.query.Queries.equal;
+import static run.halo.app.extension.index.query.Queries.in;
+import static run.halo.app.extension.index.query.Queries.not;
 import static run.halo.app.extension.index.query.Queries.or;
 
 import com.bi1kbu.qsl.api.ApiModels;
@@ -36,6 +38,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -107,10 +110,40 @@ class ReceivedCardServiceTest {
             return copy(value, ReceivedItem.class);
         }));
         when(client.listAll(eq(Parcel.class), any(ListOptions.class), any(Sort.class))).thenReturn(Flux.empty());
+        when(client.listAll(eq(ReceivedItem.class), any(ListOptions.class), any(Sort.class))).thenAnswer(call -> Flux.defer(() -> {
+            ListOptions query = call.getArgument(1);
+            for (String id : cards.keySet()) {
+                var expected = ListOptions.builder().andQuery(equal("spec.callsignId", "scope"))
+                    .andQuery(equal("pendingReceivedMoveCards", id)).build();
+                if (query.equals(expected)) {
+                    return Flux.fromIterable(items.values()).filter(item -> item.pendingMoveCards().contains(id))
+                        .map(item -> copy(item, ReceivedItem.class));
+                }
+            }
+            var expected = ListOptions.builder().andQuery(equal("spec.callsignId", "scope"))
+                .andQuery(equal("softDeleted", "false")).andQuery(equal("spec.fields.kind", "EYEBALL"))
+                .andQuery(equal("callSubject", "BG1ABC")).build();
+            if (query.equals(expected)) {
+                return Flux.fromIterable(items.values()).filter(item -> !item.isSoftDeleted()
+                    && item.getSpec().fields().kind() == ReceivedItem.Kind.EYEBALL
+                    && "BG1ABC".equals(item.callSubject()))
+                    .map(item -> copy(item, ReceivedItem.class));
+            }
+            return Flux.error(new AssertionError("Unexpected receipt query: " + query));
+        }));
         when(client.listAll(eq(Card.class), any(ListOptions.class), any(Sort.class))).thenAnswer(call -> Flux.defer(() -> {
             assertThat((Sort) call.getArgument(2)).isEqualTo(Sort.by(
                 Sort.Order.desc("metadata.creationTimestamp"), Sort.Order.asc("metadata.name")));
             ListOptions query = call.getArgument(1);
+            var exact = ListOptions.builder().andQuery(equal("spec.callsignId", "scope"))
+                .andQuery(equal("voided", "false")).andQuery(equal("spec.released", "false"))
+                .andQuery(equal("spec.deleted", "false")).andQuery(equal("auditPending", "false"))
+                .andQuery(equal("snapshotCallSubjects", "BG1ABC")).build();
+            if (query.equals(exact)) {
+                return Flux.fromIterable(cards.values()).filter(card -> "scope".equals(card.getSpec().callsignId())
+                    && card.ownsCurrentRelations() && !card.getSpec().deleted() && card.getPendingAudit() == null
+                    && card.counterpartSubjects().contains("BG1ABC")).map(card -> copy(card, Card.class));
+            }
             for (String id : items.keySet()) {
                 for (boolean current : List.of(true, false)) {
                     var expected = ListOptions.builder().andQuery(equal("spec.callsignId", "scope"))
@@ -170,12 +203,14 @@ class ReceivedCardServiceTest {
     }
 
     @Test
-    void currentUniquenessScopeVersionsAndPendingAuditAreEnforced() {
+    void currentPairUniquenessScopeVersionsAndPendingAuditAreEnforced() {
         service.link(operator, "scope", "received-a", command("card-a", "received-a", null)).block();
-        assertStatus(409, () -> service.link(operator, "scope", "received-a", command("card-b", "received-a", null)).block());
+        service.link(operator, "scope", "received-a", command("card-b", "received-a", null)).block();
+        assertThat(links.forReceived("scope", "received-a", true).block()).hasSize(2);
+        assertStatus(409, () -> service.link(operator, "scope", "received-a", command("card-a", "received-a", null)).block());
         var command = command("card-b", "received-b", null);
         assertStatus(409, () -> service.link(operator, "scope", "received-b", new ReceivedCardModels.Link(command.requestId(), "card-b", 0L, 4L, null)).block());
-        assertStatus(409, () -> service.link(operator, "scope", "received-b", new ReceivedCardModels.Link(command.requestId(), "card-b", 1L, 0L, null)).block());
+        assertStatus(409, () -> service.link(operator, "scope", "received-b", new ReceivedCardModels.Link(command.requestId(), "card-b", command.cardVersion(), 0L, null)).block());
         items.get("received-b").setPendingAudit(event("pending", "ReceivedItem"));
         assertStatus(409, () -> service.link(operator, "scope", "received-b", command).block());
         items.get("received-b").setPendingAudit(null);
@@ -189,16 +224,144 @@ class ReceivedCardServiceTest {
     }
 
     @Test
-    void differencesRequireReasonAndFullCallsignSuffixIsNeverRemoved() {
+    void historicalRematchOffersAmbiguousCandidatesAndAllowsSelectingSeveralCards() {
+        cards.put("card-b", card("card-b", "BG1ABC"));
         var item = items.get("received-a");
-        fields(item, new ReceivedFields(ReceivedItem.Kind.QSL, "bg1abc", "2026-10-28", null, null));
+        fields(item, new ReceivedFields(ReceivedItem.Kind.EYEBALL, " bg1abc/p ", null, null, null));
+        var result = service.rematch(operator, "scope", "received-a",
+            new ReceivedCardModels.MatchRequest(item.getMetadata().getVersion())).block();
+        assertThat(result.status()).isEqualTo(ReceivedCardModels.MatchStatus.CANDIDATES);
+        assertThat(result.candidates()).extracting(ReceivedCardModels.Candidate::cardId).containsExactly("card-a", "card-b");
+        assertThat(links.forReceived("scope", "received-a", true).block()).isEmpty();
+        for (var card : result.candidates()) {
+            service.link(operator, "scope", "received-a", new ReceivedCardModels.Link(UUID.randomUUID().toString(),
+                card.cardId(), card.cardVersion(), result.receivedVersion(), null)).block();
+        }
+        assertThat(links.forReceived("scope", "received-a", true).block()).hasSize(2);
+        assertThat(items.get("received-a").getSpec()).isEqualTo(item.getSpec());
+    }
+
+    @Test
+    void automaticMatchRecoversItsAuditWithoutRepeatingTheAssociation() {
+        cards.put("card-b", card("card-b", "BG1ABCD/P"));
+        var item = items.get("received-a");
+        fields(item, new ReceivedFields(ReceivedItem.Kind.EYEBALL, "BG1ABC/MM", null, null, null));
+        var snapshot = cards.get("card-a").getEyeball();
+        auditFailure.set(true);
+        assertStatus(503, () -> service.rematch(operator, "scope", "received-a",
+            new ReceivedCardModels.MatchRequest(item.getMetadata().getVersion())).block());
+        assertThat(items.get("received-a").isMatchPending()).isTrue();
+        assertThat(cards.get("card-a").currentReceivedIds()).containsExactly("received-a");
+        assertThat(cards.get("card-b").currentReceivedIds()).isEmpty();
+        auditFailure.set(false);
+        var ready = service.rematch(manager, "scope", "received-a", new ReceivedCardModels.MatchRequest(
+            items.get("received-a").getMetadata().getVersion())).block();
+        assertThat(ready.status()).isEqualTo(ReceivedCardModels.MatchStatus.LINKED);
+        assertThat(items.get("received-a").isMatchPending()).isFalse();
+        assertThat(cards.get("card-a").getEyeball()).isEqualTo(snapshot);
+        assertThat(cards.get("card-a").getReceivedLinks()).singleElement().satisfies(link ->
+            assertThat(link.actor()).isEqualTo(operator.username()));
+        assertThat(events.values()).filteredOn(event -> event.action().equals("AUTO_LINK_RECEIVED")).hasSize(1);
+    }
+
+    @Test
+    void newCardMatchingSkipsAssociatedReceiptsAndNeverRevivesAnUnlinkedPair() {
+        service.link(operator, "scope", "received-a", command("card-a", "received-a", null)).block();
+        service.unlink(manager, "scope", "received-a", "card-a", new ReceivedCardModels.Unlink(UUID.randomUUID().toString(),
+            cards.get("card-a").getMetadata().getVersion(), "已人工更正")).block();
+        service.link(operator, "scope", "received-b", command("card-b", "received-b", null)).block();
+        cards.get("card-b").setSpec(cards.get("card-b").getSpec().deletedBy("manager", AT.plusSeconds(60)));
+        var unlinkedReceipt = item("received-c", 3);
+        fields(unlinkedReceipt, new ReceivedFields(ReceivedItem.Kind.EYEBALL, "BG1ABC/MM", null, null, null));
+        items.put("received-c", unlinkedReceipt);
+        var other = item("received-other", 4);
+        fields(other, new ReceivedFields(ReceivedItem.Kind.OTHER, "BG1ABC/P", null, "纪念物", null, "ONLINE_EYEBALL"));
+        items.put("received-other", other);
+        cards.get("card-a").setReceivedMatchPending(true);
+        service.resumeCardMatching(operator, "scope", "card-a").block();
+        service.resumeCardMatching(operator, "scope", "card-a").block();
+        assertThat(cards.get("card-a").isReceivedMatchPending()).isFalse();
+        assertThat(cards.get("card-a").currentReceivedIds()).containsExactly("received-c");
+        assertThat(cards.get("card-b").currentReceivedIds()).containsExactly("received-b");
+        assertThat(cards.get("card-a").getReceivedLinks()).hasSize(2);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void moveResumesAfterUnknownTargetWriteAndPreservesOtherCurrentEdges(boolean committed) {
+        service.link(operator, "scope", "received-a", command("card-a", "received-a", null)).block();
+        service.link(operator, "scope", "received-a", command("card-b", "received-a", null)).block();
+        cards.put("card-c", card("card-c", "BG1ABC/P"));
+        var command = new ReceivedCardModels.Move(UUID.randomUUID().toString(),
+            cards.get("card-a").getMetadata().getVersion(), "card-c", 1L, 4L, "移至正确卡片");
+        assertStatus(403, () -> service.move(operator, "scope", "received-a", "card-a", command).block());
+        var alreadyLinked = new ReceivedCardModels.Move(UUID.randomUUID().toString(), command.sourceCardVersion(),
+            "card-b", cards.get("card-b").getMetadata().getVersion(), 4L, command.reason());
+        assertStatus(409, () -> service.move(manager, "scope", "received-a", "card-a", alreadyLinked).block());
+        assertThat(cards.get("card-a").currentReceivedIds()).containsExactly("received-a");
+        var failed = new AtomicBoolean();
+        when(client.update(any(Card.class))).thenAnswer(call -> Mono.defer(() -> {
+            Card value = call.getArgument(0);
+            if ("card-c".equals(value.getMetadata().getName()) && failed.compareAndSet(false, true)) {
+                if (committed) { persistCard(value); }
+                return Mono.error(new IllegalStateException("unknown target write outcome"));
+            }
+            return Mono.just(persistCard(value));
+        }));
+        assertStatus(503, () -> service.move(manager, "scope", "received-a", "card-a", command).block());
+        assertThat(cards.get("card-a").currentReceivedIds()).isEmpty();
+        assertThat(cards.get("card-b").currentReceivedIds()).containsExactly("received-a");
+        assertThat(items.get("received-a").pendingMoveCards()).containsExactlyInAnyOrder("card-a", "card-c");
+        var rebuilt = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
+        rebuilt.indexesReady();
+        var resumed = new ReceivedCardService(client, callsigns, rebuilt, receivedOperations, audit, links);
+        assertStatus(409, () -> links.requireNoPendingMove("scope", "card-c").block());
+        var result = resumed.resumeMove(manager, "scope", "received-a",
+            new ReceivedCardModels.ResumeMove(command.requestId())).block();
+        assertThat(result.completedAt()).isNotNull();
+        assertThat(resumed.move(manager, "scope", "received-a", "card-a", command).block()).isEqualTo(result);
+        assertThat(items.get("received-a").pendingMoveCards()).isEmpty();
+        assertThat(cards.get("card-a").getReceivedLinks()).singleElement().satisfies(link ->
+            assertThat(link.unlink().requestId()).isEqualTo(command.requestId()));
+        assertThat(cards.get("card-b").currentReceivedIds()).containsExactly("received-a");
+        assertThat(cards.get("card-c").currentReceivedIds()).containsExactly("received-a");
+        assertThat(events.values()).filteredOn(event -> event.action().startsWith("MOVE_RECEIVED_")).hasSize(2);
+    }
+
+    @Test
+    void differencesRequireReasonWhileSameSubjectWithAnotherSuffixKeepsTheOriginalFacts() {
+        var item = items.get("received-a");
+        fields(item, new ReceivedFields(ReceivedItem.Kind.QSL, "bg2abc", "2026-10-28", null, null));
         assertStatus(400, () -> service.link(operator, "scope", "received-a", command("card-a", "received-a", null)).block());
-        var mismatch = command("card-a", "received-a", "已人工核对卡型及后缀");
+        var mismatch = command("card-a", "received-a", "已人工核对卡型及呼号");
         assertThat(service.link(operator, "scope", "received-a", mismatch).block().current()).isTrue();
         assertThat(events.values().stream().filter(event -> event.action().equals("LINK_RECEIVED")).findFirst().orElseThrow().changes())
-            .anySatisfy(change -> { assertThat(change.field()).isEqualTo("differences"); assertThat(change.after()).contains("BG1ABC/P", "BG1ABC", "type"); });
-        fields(items.get("received-b"), new ReceivedFields(ReceivedItem.Kind.OTHER, " bg1abc/p ", "2026-10-28", "纪念章", null));
+            .anySatisfy(change -> { assertThat(change.field()).isEqualTo("differences"); assertThat(change.after()).contains("BG2ABC", "BG1ABC", "type"); });
+        fields(items.get("received-b"), new ReceivedFields(ReceivedItem.Kind.EYEBALL, "BG1ABC/MM", "2026-10-28", null, null));
         assertThat(service.link(operator, "scope", "received-b", command("card-a", "received-b", null)).block().current()).isTrue();
+        assertThat(items.get("received-b").getSpec().fields().call()).isEqualTo("BG1ABC/MM");
+        assertThat(cards.get("card-a").getEyeball().fields().call()).isEqualTo("BG1ABC/P");
+    }
+
+    @Test
+    void unresolvedSubjectsRequireManualConfirmationEvenWhenTheRawCallsCoincide() {
+        cards.put("card-a", card("card-a", "F/BG1ABC/P"));
+        var item = items.get("received-a");
+        fields(item, new ReceivedFields(ReceivedItem.Kind.EYEBALL, "F/BG1ABC/P", "2026-10-28", null, null));
+
+        var result = service.rematch(operator, "scope", "received-a",
+            new ReceivedCardModels.MatchRequest(item.getMetadata().getVersion())).block();
+
+        assertThat(result.status()).isEqualTo(ReceivedCardModels.MatchStatus.MANUAL);
+        assertThat(result.candidates()).isEmpty();
+        assertStatus(400, () -> service.link(operator, "scope", "received-a", command("card-a", "received-a", null)).block());
+        assertThat(service.link(operator, "scope", "received-a",
+            command("card-a", "received-a", "人工核对来卡原值")).block().current()).isTrue();
+        assertThat(events.values()).filteredOn(event -> event.action().equals("LINK_RECEIVED")).singleElement()
+            .satisfies(event -> assertThat(event.changes()).anySatisfy(change -> {
+                assertThat(change.field()).isEqualTo("differences");
+                assertThat(change.after()).contains("F/BG1ABC/P（呼号主体未知）");
+            }));
     }
 
     @Test
@@ -233,7 +396,10 @@ class ReceivedCardServiceTest {
             cards.get("card-a").getMetadata().getVersion(), "人工修正第一次关联")).block();
         service.link(manager, "scope", "received-a", command("card-b", "received-a", "管理员建立新的对应关系")).block();
         var latest = cards.get("card-b");
-        latest.setSpec(latest.getSpec().releasedBy("manager", Instant.now()));
+        Instant unlinkAt = cards.get("card-a").getReceivedLinks().getFirst().unlink().at();
+        Instant linkAt = latest.getReceivedLinks().getFirst().at();
+        Instant releaseAt = (linkAt.isAfter(unlinkAt) ? linkAt : unlinkAt).plusSeconds(1);
+        latest.setSpec(latest.getSpec().releasedBy("manager", releaseAt));
         assertThat(links.managementRequired("scope", "received-a").block()).isFalse();
         assertThat(service.link(operator, "scope", "received-a", command("card-a", "received-a", null)).block().current()).isTrue();
         assertThat(cards.get("card-a").getReceivedLinks()).hasSize(2);
@@ -330,14 +496,14 @@ class ReceivedCardServiceTest {
         receipts.edit(operator, "scope", "received-a", edit(items.get("received-a"), ReceivedItem.Kind.QSL, "BG1ABC/P", "修正为一致呼号")).block();
         assertStatus(409, () -> receipts.edit(operator, "scope", "received-a",
             edit(items.get("received-a"), ReceivedItem.Kind.QSL, "BG3NEW", "产生新差异")).block());
-        receipts.edit(operator, "scope", "received-a", edit(items.get("received-a"), ReceivedItem.Kind.EYEBALL, "BG1ABC/P", null)).block();
+        receipts.edit(operator, "scope", "received-a", edit(items.get("received-a"), ReceivedItem.Kind.EYEBALL, "BG1ABC/MM", null)).block();
         assertStatus(409, () -> receipts.edit(operator, "scope", "received-a",
             edit(items.get("received-a"), ReceivedItem.Kind.QSL, "BG1ABC/P", null)).block());
         var before = copy(cards.get("card-a"), Card.class);
         var proposed = copy(before, Card.class);
         proposed.setEyeball(new Card.EyeballSnapshot("exchange", new EyeballFields("BI1KBU", "BG4NEW", "2026-10-28", "12:34", null, null)));
         assertStatus(409, () -> links.requireCardEdit(before, proposed).block());
-        assertThat(items.get("received-a").getSpec().fields().call()).isEqualTo("BG1ABC/P");
+        assertThat(items.get("received-a").getSpec().fields().call()).isEqualTo("BG1ABC/MM");
     }
 
     @Test
@@ -387,7 +553,7 @@ class ReceivedCardServiceTest {
         assertStatus(503, () -> service.link(operator, "scope", "received-a", command("card-a", "received-a", null)).block());
         assertStatus(503, () -> service.forReceived(operator, "scope", "received-a").block());
         var duplicate = new Card.ReceivedLink(UUID.randomUUID().toString(), "received-a", "R-000001", 1L, 4L, null, "operator", AT, null);
-        cards.get("card-a").setReceivedLinks(List.of(duplicate));
+        cards.get("card-a").setReceivedLinks(List.of(duplicate, duplicate));
         cards.get("card-b").setReceivedLinks(List.of(duplicate));
         when(client.listAll(eq(Card.class), any(ListOptions.class), any(Sort.class)))
             .thenReturn(Flux.fromIterable(cards.values()));
@@ -395,13 +561,13 @@ class ReceivedCardServiceTest {
     }
 
     @Test
-    void uniqueIndexRaceRejectsSecondLinkWithoutPausingTheCardGate() {
+    void repeatedPairRejectedWithoutPausingTheCardGate() {
         service.link(operator, "scope", "received-a", command("card-a", "received-a", null)).block();
         var currentQuery = ListOptions.builder().andQuery(equal("spec.callsignId", "scope"))
             .andQuery(equal("currentReceivedIds", "received-a")).build();
         when(client.listAll(eq(Card.class), eq(currentQuery), any(Sort.class))).thenReturn(Flux.empty());
-        assertStatus(409, () -> service.link(operator, "scope", "received-a", command("card-b", "received-a", null)).block());
-        assertThat(cards.get("card-b").getReceivedLinks()).isEmpty();
+        assertStatus(409, () -> service.link(operator, "scope", "received-a", command("card-a", "received-a", null)).block());
+        assertThat(cards.get("card-a").getReceivedLinks()).hasSize(1);
         assertThat(cardOperations.run(() -> Mono.just("available")).block()).isEqualTo("available");
     }
 
@@ -423,12 +589,13 @@ class ReceivedCardServiceTest {
     }
 
     @Test
-    void candidateSearchUsesExactSnapshotCallTypeAndInstanceBeforePagingAndExposesDifferences() {
+    void candidateSearchUsesExactSnapshotSubjectTypeAndInstanceBeforePagingAndExposesDifferences() {
         var expected = ListOptions.builder().andQuery(equal("spec.callsignId", "scope"))
             .andQuery(equal("voided", "false")).andQuery(equal("spec.released", "false")).andQuery(equal("spec.deleted", "false"))
-            .andQuery(equal("auditPending", "false")).andQuery(equal("type", "EYEBALL_ONLINE"))
-            .andQuery(equal("receivedLinkCalls", "BG1ABC/P")).andQuery(equal("metadata.name", "card-a"))
-            .andQuery(or(contains("metadata.name", "1ab"), contains("receivedLinkCallSearch", "1AB"))).build();
+            .andQuery(equal("auditPending", "false"))
+            .andQuery(equal("type", "EYEBALL_ONLINE"))
+            .andQuery(equal("snapshotCallSubjects", "BG1ABC")).andQuery(equal("metadata.name", "card-a"))
+            .andQuery(or(contains("metadata.name", "1ab"), contains("counterpartCallSubjectSearch", "1AB"))).build();
         when(client.listBy(eq(Card.class), eq(expected), any(PageRequest.class)))
             .thenAnswer(call -> {
                 assertThat(((PageRequest) call.getArgument(2)).getSort()).isEqualTo(Sort.by(
@@ -454,6 +621,23 @@ class ReceivedCardServiceTest {
     }
 
     @Test
+    void candidatePaginationExcludesAllAlreadyLinkedCardsByTheirNames() {
+        service.link(operator, "scope", "received-a", command("card-a", "received-a", null)).block();
+        service.link(operator, "scope", "received-b", command("card-a", "received-b", null)).block();
+        service.link(operator, "scope", "received-a", command("card-b", "received-a", null)).block();
+        cards.put("card-c", card("card-c", "BG1ABC/P"));
+        var query = ListOptions.builder().andQuery(equal("spec.callsignId", "scope"))
+            .andQuery(equal("voided", "false")).andQuery(equal("spec.released", "false"))
+            .andQuery(equal("spec.deleted", "false")).andQuery(equal("auditPending", "false"))
+            .andQuery(not(in("metadata.name", Set.of("card-a", "card-b")))).build();
+        when(client.listBy(eq(Card.class), eq(query), any(PageRequest.class)))
+            .thenReturn(Mono.just(new ListResult<>(1, 20, 1, List.of(cards.get("card-c")))));
+        var result = service.candidates(operator, "scope", "received-a", 1, 20, null, null, null, null).block();
+        assertThat(result.items()).extracting(ReceivedCardModels.Candidate::cardId).containsExactly("card-c");
+        assertThat(result.total()).isEqualTo(1);
+    }
+
+    @Test
     void blockedSuperuserCanReadButCannotLinkOrUnlinkEvenWhenPermissionMockWouldAllowIt() {
         service.link(operator, "scope", "received-a", command("card-a", "received-a", null)).block();
         var s = instance.getSpec();
@@ -472,12 +656,6 @@ class ReceivedCardServiceTest {
     private Card persistCard(Card value) {
         var old = cards.get(value.getMetadata().getName());
         if (!old.getMetadata().getVersion().equals(value.getMetadata().getVersion())) { throw new OptimisticLockingFailureException("stale card"); }
-        for (var other : cards.values()) {
-            if (!other.getMetadata().getName().equals(value.getMetadata().getName())
-                && other.currentReceivedIds().stream().anyMatch(value.currentReceivedIds()::contains)) {
-                throw new org.springframework.dao.DuplicateKeyException("currentReceivedIds");
-            }
-        }
         value.getMetadata().setVersion(value.getMetadata().getVersion() + 1);
         cards.put(value.getMetadata().getName(), copy(value, Card.class));
         return copy(value, Card.class);

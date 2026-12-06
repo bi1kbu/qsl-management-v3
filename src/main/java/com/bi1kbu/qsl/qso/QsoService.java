@@ -247,14 +247,14 @@ public class QsoService {
     public Mono<List<String>> callsignSuggestions(Actor actor, String callsignId, String input) {
         return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P02)
             .flatMap(instance -> {
-                String key = QsoQuery.key(InputText.optional(input, "呼号片段", 64));
+                String key = CallsignSubject.searchTerm(InputText.optional(input, "呼号片段", 64));
                 if (key == null) { return Mono.just(List.of()); }
-                Condition exact = equal("call", key);
-                Condition prefix = startsWith("call", key);
+                Condition exact = equal("callSubject", key);
+                Condition prefix = startsWith("callSubject", key);
                 return Flux.concat(
                         recentCalls(callsignId, exact).take(1),
                         recentCalls(callsignId, prefix, not(exact)),
-                        recentCalls(callsignId, contains("call", key), not(prefix)))
+                        recentCalls(callsignId, contains("callSubject", key), not(prefix)))
                     .distinct(QsoQuery::key).take(8).collectList();
             }));
     }
@@ -264,7 +264,7 @@ public class QsoService {
         for (Condition condition : other) { options.andQuery(condition); }
         return Flux.defer(() -> client.listAll(Qso.class, options.build(), QsoQuery.sort()))
             .filter(qso -> callsignId.equals(qso.getSpec().callsignId()) && !qso.getDeleted())
-            .mapNotNull(qso -> qso.getSpec().fields().call());
+            .mapNotNull(qso -> CallsignSubject.recorded(qso.getSpec().fields()));
     }
 
     /** Returns contact subjects only, without disclosing their source QSOs. */
@@ -279,14 +279,13 @@ public class QsoService {
     public Mono<Boolean> hasCounterpartSubject(Actor actor, String callsignId, String subject) {
         return operations.run(() -> callsigns.requireAccessible(actor, callsignId).flatMap(instance ->
             client.listAll(Qso.class, QsoQuery.scopeOptions(callsignId, false)
-                    .andQuery(contains("call", subject)).build(), Sort.by("metadata.name"))
+                    .andQuery(equal("callSubject", subject)).build(), Sort.by("metadata.name"))
                 .any(qso -> callsignId.equals(qso.getSpec().callsignId()) && !qso.getDeleted()
                     && subject.equals(counterpartSubject(qso)))));
     }
 
     private static String counterpartSubject(Qso qso) {
-        var fields = qso.getSpec().fields();
-        return fields.callSubject() != null ? fields.callSubject() : CallsignSubject.suggestion(fields.call());
+        return CallsignSubject.recorded(qso.getSpec().fields());
     }
 
     public Mono<ApiModels.QsoView> changeActivity(Actor actor, String callsignId, String qsoId,

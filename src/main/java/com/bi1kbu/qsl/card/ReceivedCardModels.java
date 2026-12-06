@@ -1,6 +1,7 @@
 package com.bi1kbu.qsl.card;
 
 import com.bi1kbu.qsl.api.IntegerInput;
+import com.bi1kbu.qsl.received.ReceivedCardMove;
 import com.bi1kbu.qsl.received.ReceivedItem;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
@@ -15,6 +16,19 @@ public final class ReceivedCardModels {
                        @JsonDeserialize(using = IntegerInput.class) Long receivedVersion, String reason) { }
     public record Unlink(String requestId, @JsonDeserialize(using = IntegerInput.class) Long cardVersion,
                          String reason) { }
+    public record MatchRequest(@JsonDeserialize(using = IntegerInput.class) Long receivedVersion) { }
+    public enum MatchStatus { PENDING, LINKED, UNMATCHED, CANDIDATES, MANUAL, UNAVAILABLE }
+    public record Matching(MatchStatus status, Long receivedVersion, List<Candidate> candidates) { }
+    public record Move(String requestId, @JsonDeserialize(using = IntegerInput.class) Long sourceCardVersion,
+                       String targetCardId, @JsonDeserialize(using = IntegerInput.class) Long targetCardVersion,
+                       @JsonDeserialize(using = IntegerInput.class) Long receivedVersion, String reason) { }
+    public record ResumeMove(String requestId) { }
+    public record MoveResult(String requestId, String sourceCardId, String targetCardId, Instant completedAt) {
+        static MoveResult from(ReceivedCardMove move) {
+            return new MoveResult(move.requestId(), move.sourceCardId(), move.targetCardId(), move.completedAt());
+        }
+    }
+    public record PendingMove(String requestId) { }
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record Difference(String field, String receivedValue, String cardValue) { }
     public record Candidate(String cardId, Long cardVersion, Long receivedVersion, Card.Type type,
@@ -42,7 +56,9 @@ public final class ReceivedCardModels {
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record ReplySource(boolean viewable, String receivedItemId, String receivedNumber,
                               ReceivedItem.Kind kind, String call, Boolean softDeleted) { }
-    public record ReceivedHistory(String receivedItemId, Long receivedVersion, List<LinkView> items) { }
+    public record ReceivedHistory(String receivedItemId, Long receivedVersion, List<LinkView> items,
+                                  PendingMove pendingMove) { }
     @JsonInclude(JsonInclude.Include.ALWAYS)
-    public record CardHistory(String cardId, Long cardVersion, List<LinkView> items, ReplySource source) { }
+    public record CardHistory(String cardId, Long cardVersion, List<LinkView> items, ReplySource source,
+                              boolean matchPending) { }
 }

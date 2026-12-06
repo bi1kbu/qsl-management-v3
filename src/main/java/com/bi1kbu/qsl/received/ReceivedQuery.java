@@ -6,6 +6,7 @@ import static run.halo.app.extension.index.query.Queries.equal;
 import static run.halo.app.extension.index.query.Queries.or;
 
 import com.bi1kbu.qsl.api.InputText;
+import com.bi1kbu.qsl.qso.CallsignSubject;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Locale;
@@ -25,8 +26,7 @@ public record ReceivedQuery(ReceivedItem.Kind kind, Long sequence, String call, 
             throw InputText.invalid("须提供有效且起始日不晚于结束日的 UTC 收到日期范围");
         }
         if (sequence != null && sequence < 1) { throw InputText.invalid("实物编号无效"); }
-        call = InputText.optional(call, "对方完整呼号", 64);
-        if (call != null) { call = call.toUpperCase(Locale.ROOT); }
+        call = CallsignSubject.query(call);
         keyword = InputText.optional(keyword, "搜索关键词", 253);
         if (keyword != null) { keyword = keyword.toUpperCase(Locale.ROOT); }
     }
@@ -41,13 +41,13 @@ public record ReceivedQuery(ReceivedItem.Kind kind, Long sequence, String call, 
             .andQuery(equal("softDeleted", Boolean.toString(deleted)));
         if (kind != null) { options.andQuery(equal("spec.fields.kind", kind.name())); }
         if (sequence != null) { options.andQuery(equal("spec.sequence", sequence.toString())); }
-        if (call != null) { options.andQuery(equal("spec.fields.call", call)); }
+        if (call != null) { options.andQuery(equal("callSubject", call)); }
         if (from != null || to != null) {
             options.andQuery(between("spec.fields.receivedDate", from == null ? "0001-01-01" : from.toString(), true,
                 to == null ? "9999-12-31" : to.toString(), true));
         }
         if (keyword != null) {
-            options.andQuery(or(contains("displayNumber", keyword), contains("spec.fields.call", keyword)));
+            options.andQuery(or(contains("displayNumber", keyword), contains("callSubject", CallsignSubject.searchTerm(keyword))));
         }
         return options.build();
     }

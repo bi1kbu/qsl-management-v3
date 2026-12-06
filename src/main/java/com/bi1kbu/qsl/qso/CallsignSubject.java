@@ -15,6 +15,31 @@ public final class CallsignSubject {
     private CallsignSubject() {
     }
 
+    /** The saved subject can identify a complex call that has no automatic suggestion. */
+    public static String recorded(QsoFields fields) {
+        return fields.callSubject() != null ? fields.callSubject() : suggestion(fields.call());
+    }
+
+    /** Normalize a dedicated callsign filter without guessing complex recorded facts. */
+    public static String query(String input) {
+        String value = optional(input, "呼号", 64);
+        if (value == null) { return null; }
+        String subject = suggestion(value);
+        if (subject != null) { return subject; }
+        if (value.contains("/") || value.chars().anyMatch(Character::isISOControl)) {
+            throw invalid("无法确定呼号主体，请输入不带前后缀的呼号");
+        }
+        return value.toUpperCase(Locale.ROOT);
+    }
+
+    /** Mixed searches still accept fragments, card numbers and non-callsign keywords. */
+    public static String searchTerm(String input) {
+        if (input == null || input.isBlank()) { return null; }
+        String value = input.strip().toUpperCase(Locale.ROOT);
+        String subject = value.length() <= 64 ? suggestion(value) : null;
+        return subject == null ? value : subject;
+    }
+
     public static String resolve(String fullCall, String supplied) {
         String call = required(fullCall, "对方完整呼号", 64).toUpperCase(Locale.ROOT);
         String subject = optional(supplied, "对方档案主体", 64);

@@ -11,6 +11,7 @@ import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.card.CardOperations;
 import com.bi1kbu.qsl.card.Card;
+import com.bi1kbu.qsl.qso.CallsignSubject;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -22,6 +23,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.apache.commons.lang3.Strings;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -139,14 +141,22 @@ public class ParcelService {
                                           String senderId, String recipientCallsign, String route,
                                           Boolean dispatched, String received, String from, String to,
                                           String keyword, boolean pendingOnly, String idOrder) {
+        return list(actor, scope, page, size, senderId, recipientCallsign, route, dispatched, received, from, to,
+            keyword, pendingOnly, idOrder, false);
+    }
+
+    public Mono<ParcelModels.Parcels> list(Actor actor, String scope, int page, int size,
+                                          String senderId, String recipientCallsign, String route,
+                                          Boolean dispatched, String received, String from, String to,
+                                          String keyword, boolean pendingOnly, String idOrder, boolean eyeballOnly) {
         var sort = idOrder == null ? TableOrder.by("metadata.creationTimestamp", Sort.Direction.DESC)
             : TableOrder.by("metadata.name", TableOrder.direction(idOrder));
         if (page < 1 || size < 1 || size > 100) { return Mono.error(InputText.invalid("页码须大于0，每页条数须为1–100")); }
         return operations.run(() -> Mono.defer(() -> {
             if (scope != null && senderId != null && !scope.equals(senderId)) { throw ParcelPacking.forbidden(); }
             String sender = scope == null ? InputText.optional(senderId, "发起实例", 253) : scope;
-            String recipient = recipientCallsign == null ? null : recipientCallsign(recipientCallsign);
-            String search = InputText.optional(keyword, "搜索关键词", 253);
+            String recipient = CallsignSubject.query(InputText.optional(recipientCallsign, "最终接收呼号", 64));
+            String search = CallsignSubject.searchTerm(InputText.optional(keyword, "搜索关键词", 253));
             Parcel.Route selectedRoute = route == null ? null : route(route);
             if (received != null && !List.of("NONE", "PARTIAL", "ALL").contains(received)) {
                 throw InputText.invalid("收件筛选须为NONE、PARTIAL或ALL");
@@ -174,13 +184,24 @@ public class ParcelService {
                     var date = parcel.getSpec().createdAt().atOffset(java.time.ZoneOffset.UTC).toLocalDate();
                     return (received == null || received.equals(state)) && (start == null || !date.isBefore(start))
                         && (end == null || !date.isAfter(end));
-                }).collectList().flatMap(items -> {
+                }).collectList().flatMap(items -> eyeballOnly ? eyeballParcels(items, sender) : Mono.just(items))
+                .flatMap(items -> {
                     int first = (int) Math.min((long) (page - 1) * size, items.size());
                     int last = Math.min(first + size, items.size());
                     return Flux.fromIterable(items.subList(first, last)).concatMap(parcel -> authorization.summary(actor, scope, parcel))
                         .collectList().map(values -> new ParcelModels.Parcels(values, page, size, items.size()));
                 });
         }));
+    }
+
+    private Mono<List<Parcel>> eyeballParcels(List<Parcel> parcels, String sender) {
+        var cardIds = parcels.stream().flatMap(parcel -> parcel.allCardIds().stream()
+            .filter(id -> sender == null || sender.equals(parcel.cardScope(id)))).collect(Collectors.toSet());
+        return cards.eyeballOwners(cardIds).map(owners -> parcels.stream().filter(parcel ->
+            parcel.allCardIds().stream().anyMatch(id -> {
+                String owner = owners.get(id);
+                return owner != null && (sender == null || sender.equals(owner)) && owner.equals(parcel.cardScope(id));
+            })).toList());
     }
 
     public Mono<ParcelModels.ParcelView> edit(Actor actor, String scope, String parcelId,
@@ -354,13 +375,16 @@ public class ParcelService {
                 ? callsigns.cardPermissions(actor, instance).flatMap(permissions -> permissions.viewDeletedCards()
                     ? Mono.just(card) : Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN,
                         "无权查看已删除卡片的寄送信息"))) : Mono.just(card))
-                .then(resending.history(scope, cardId)).flatMap(items -> {
+                .flatMap(card -> resending.history(scope, cardId).flatMap(items -> {
                     var current = items.stream().filter(parcel -> parcel.relatedCardIds().contains(cardId)).toList();
                     if (current.size() > 1) { return Mono.error(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "卡片包裹关系异常，请人工核对")); }
+                    String previous = ParcelAssignments.recipient(scope, cardId, items);
+                    String recipient = previous == null ? CardPacking.recipientCallsign(card) : previous;
                     return Flux.fromIterable(items).concatMap(parcel -> authorization.summary(actor, scope, parcel)).collectList()
                         .map(history -> new ParcelModels.DeliveryView(current.isEmpty() ? null : history.stream()
-                            .filter(item -> item.parcelId().equals(current.getFirst().getMetadata().getName())).findFirst().orElseThrow(), history));
-                })));
+                            .filter(item -> item.parcelId().equals(current.getFirst().getMetadata().getName())).findFirst().orElseThrow(),
+                            history, recipient));
+                }))));
     }
 
     public Mono<ParcelModels.PublicReceipt> publicView(ParcelModels.PublicAccess input) {
@@ -466,9 +490,12 @@ public class ParcelService {
     private Mono<List<Parcel.ConfirmationGroup>> checkedGroups(Actor actor, List<ParcelPacking.Selection> selections) {
         return Flux.fromIterable(selections).concatMap(selection ->
             callsigns.requireCardContinuation(actor, selection.callsignId()).flatMap(instance ->
-                Flux.fromIterable(selection.cards()).concatMap(card -> cards.requirePackable(selection.callsignId(), card.cardId(), card.cardVersion(), selection.recipientCallsign())
-                    .then(assignments.requireRecipient(selection.callsignId(), card.cardId(), selection.recipientCallsign()))
-                    .then(currentParcelCount(card.cardId())).doOnNext(count -> {
+                Flux.fromIterable(selection.cards()).concatMap(reference ->
+                    cards.packableCard(selection.callsignId(), reference.cardId(), reference.cardVersion())
+                        .flatMap(card -> assignments.recipient(selection.callsignId(), reference.cardId())
+                            .doOnNext(previous -> ParcelAssignments.requireSameRecipient(previous, selection.recipientCallsign()))
+                            .switchIfEmpty(Mono.fromRunnable(() -> CardPacking.requireRecipient(card, selection.recipientCallsign()))))
+                        .then(currentParcelCount(reference.cardId())).doOnNext(count -> {
                         if (count != 0) { throw conflict("此卡片已加入当前包裹，不能重复打包"); }
                     })).then(Mono.fromSupplier(() -> new Parcel.ConfirmationGroup(UUID.randomUUID().toString(), selection.callsignId(),
                         instance.getSpec().callsign(), selection.recipientCallsign(), selection.cards().stream()

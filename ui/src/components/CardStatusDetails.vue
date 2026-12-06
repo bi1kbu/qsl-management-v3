@@ -18,7 +18,7 @@ const { timeZone } = useTimeDisplay()
     <VDescriptionItem label="卡款编号" :content="card.cardDesignId" />
     <VDescriptionItem label="状态" :content="cardStageText(card)" />
     <VDescriptionItem
-      v-if="card.type === 'EYEBALL_OFFLINE' && card.handover"
+      v-if="card.handover"
       label="面交状态"
       :content="handoverStatusText(card.handover.status)"
     />

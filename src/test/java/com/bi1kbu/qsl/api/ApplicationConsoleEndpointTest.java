@@ -151,7 +151,7 @@ class ApplicationConsoleEndpointTest {
 
     @Test
     void settingsReadUpdateAndAuditRetryStayInThePathInstance() {
-        var view = new ApplicationSettingsService.View("instance-a", 7, true, false, 2, false, false);
+        var view = new ApplicationSettingsService.View("instance-a", 7, true, false, 2, false, false, true);
         var edit = new ApplicationSettingsService.Edit(7L, true, false, 2L, false);
         when(settings.get(actor, "instance-a")).thenReturn(Mono.just(view));
         when(settings.save(actor, "instance-a", edit)).thenReturn(Mono.just(view));

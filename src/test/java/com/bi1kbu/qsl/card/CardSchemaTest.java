@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.bi1kbu.qsl.api.RequestIdentity;
+import com.bi1kbu.qsl.eyeball.EyeballActivity;
 import com.bi1kbu.qsl.eyeball.EyeballExchange;
 import com.bi1kbu.qsl.eyeball.EyeballFields;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -49,6 +50,27 @@ class CardSchemaTest {
         JsonNode eyeball = resolve(schema, resolve(schema, schema).path("properties").path("eyeball"));
         assertThat(stored.path("eyeball").path("kind").asText()).isEqualTo("ONLINE");
         assertExplicitNullAllowed(stored.path("eyeball"), eyeball, "occasion");
+    }
+
+    @Test
+    void externalPrintContentReadsStoredActivityAndQthThroughTheCardDetailJson() throws Exception {
+        var card = card(EyeballExchange.Kind.OFFLINE, "上午交流");
+        var activity = new EyeballActivity.Snapshot("eyeball-activity-test", "周末换卡");
+        var fields = new EyeballFields("BI1ABC", "BG1ABC", "2026-10-26", "12:34",
+            "交换地点原文", "卡面留言", "北京", "Beijing");
+        card.setEyeball(new Card.EyeballSnapshot("exchange", fields, EyeballExchange.Kind.OFFLINE,
+            "上午交流", activity));
+        var stored = Unstructured.OBJECT_MAPPER.valueToTree(card);
+        assertNativeStorageAccepts(stored);
+        var restored = Unstructured.OBJECT_MAPPER.treeToValue(stored, Card.class);
+        JsonNode read = Unstructured.OBJECT_MAPPER.valueToTree(CardModels.CardView.from(restored, null));
+        assertThat(read.at("/eyeball/activity/id").asText()).isEqualTo(activity.id());
+        assertThat(read.at("/eyeball/activity/name").asText()).isEqualTo(activity.name());
+        assertThat(read.at("/eyeball/fields/myCity").asText()).isEqualTo("北京");
+        assertThat(read.at("/eyeball/fields/myCityIntl").asText()).isEqualTo("Beijing");
+        assertThat(read.at("/eyeball/fields/location").asText()).isEqualTo("交换地点原文");
+        assertThat(read.at("/eyeball/occasion").asText()).isEqualTo("上午交流");
+        assertThat(read.path("qsoSnapshots").isEmpty()).isTrue();
     }
 
     @Test
@@ -144,7 +166,7 @@ class CardSchemaTest {
         assertThat(restored.handoverLocksContent()).isTrue();
         assertThat(CardModels.CardView.from(restored, null).createdAt()).isNull();
         assertThat(CardModels.CardListItem.from(restored, CardQuery.Delivery.OFFLINE_UNKNOWN).identity().stationCallsigns()).isEmpty();
-        assertThat(CardQuery.snapshotCallsigns(restored)).isEmpty();
+        assertThat(CardQuery.snapshotCallSubjectSearch(restored)).isEmpty();
         assertThat(ReceivedCardLinks.calls(restored)).isEmpty();
         assertNativeStorageAccepts(stored);
     }
@@ -160,6 +182,23 @@ class CardSchemaTest {
         assertNativeStorageAccepts(stored);
         assertThat(Unstructured.OBJECT_MAPPER.treeToValue(stored, Card.class).getProduction().method())
             .isEqualTo(method);
+    }
+
+    @Test
+    void nativeEyeballSnapshotKeepsOptionalSubjectThroughBackupSerialization() throws Exception {
+        var card = card(EyeballExchange.Kind.ONLINE, null);
+        JsonNode old = Unstructured.OBJECT_MAPPER.valueToTree(card);
+        assertNativeStorageAccepts(old);
+        assertThat(old.at("/eyeball/fields").has("callSubject")).isFalse();
+        assertThat(Unstructured.OBJECT_MAPPER.treeToValue(old, Card.class).getEyeball().fields().callSubject()).isNull();
+
+        card.setEyeball(new Card.EyeballSnapshot(null,
+            new EyeballFields("BI1ABC", "F/BG1ABC/P", "2026-10-26", "12:34", null, null, null, null, "BG1ABC")));
+        JsonNode stored = Unstructured.OBJECT_MAPPER.valueToTree(card);
+        assertNativeStorageAccepts(stored);
+        var restored = JsonUtils.jsonToObject(JsonUtils.objectToJson(card), Card.class);
+        assertThat(restored.getEyeball()).isEqualTo(card.getEyeball());
+        assertThat(restored.counterpartSubjects()).containsExactly("BG1ABC");
     }
 
     @Test

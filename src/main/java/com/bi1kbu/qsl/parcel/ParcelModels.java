@@ -122,7 +122,7 @@ public final class ParcelModels {
     }
     public record Parcels(List<ParcelSummary> items, int page, int size, long total) { }
     @JsonInclude(JsonInclude.Include.ALWAYS)
-    public record DeliveryView(ParcelSummary parcel, List<ParcelSummary> history) { }
+    public record DeliveryView(ParcelSummary parcel, List<ParcelSummary> history, String recipientCallsign) { }
     public record ReceiptLink(String path) { }
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record PublicQso(String qsoDate, String mode, String band) { }

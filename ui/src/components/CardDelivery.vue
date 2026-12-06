@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { VButton, VCard } from '@halo-dev/components'
-import { watch } from 'vue'
+import { computed, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import type { CallsignInstance, RequestFailure } from '../api'
 import type { CardActions, CardSummary } from '../card-api'
 import { parcelApi } from '../parcel-api'
@@ -23,18 +24,33 @@ const emit = defineEmits<{
   'access-denied': [failure: RequestFailure]
 }>()
 const delivery = useScopedRequest<Awaited<ReturnType<typeof parcelApi.forCard>>>()
-const load = () => {
-  if (props.card.type === 'EYEBALL_OFFLINE') {
-    delivery.clear()
-    return
-  }
-  return delivery.run(() => parcelApi.forCard(props.instance.callsignId, props.card.cardId))
-}
+const route = useRoute()
+const eyePage = computed(() => route.name === 'QslEyeballCardDetail')
+const parcelDetailName = computed(() =>
+  eyePage.value ? 'QslEyeballParcelDetail' : 'QslParcelDetail',
+)
+const postalStatus = computed(() => {
+  const card = props.card
+  if (card.voiding) return '此卡已作废，寄送历史保留。'
+  if (card.auditPending && card.postalDelivery) return '原次寄送记录已保存，卡片操作审计待完成'
+  const history = delivery.data.value?.history ?? []
+  if (card.handover?.status === 'HANDED_OVER')
+    return card.postalDelivery || history.length ? '此前的寄送记录见下方。' : '暂无寄送记录。'
+  if (
+    history.some((parcel) =>
+      parcel.recalls.some((item) => item.cardId === card.cardId && !item.cancellation),
+    )
+  )
+    return '已取回待重寄'
+  return card.postalDelivery ? postalDeliveryText(card.postalDelivery) : '当前尚未入包'
+})
+const load = () =>
+  delivery.run(() => parcelApi.forCard(props.instance.callsignId, props.card.cardId))
 watch(() => [props.card.cardId, props.card.version, props.refreshToken], load, { immediate: true })
 </script>
 
 <template>
-  <VCard v-if="card.type !== 'EYEBALL_OFFLINE'" title="寄送与收件">
+  <VCard title="寄送与收件">
     <RequestState
       :loading="delivery.loading.value"
       :failure="delivery.failure.value"
@@ -48,7 +64,7 @@ watch(() => [props.card.cardId, props.card.version, props.refreshToken], load, {
         </p>
         <VButton
           :route="{
-            name: 'QslParcelDetail',
+            name: parcelDetailName,
             params: { parcelId: delivery.data.value.parcel.parcelId },
             query: { callsignId: instance.callsignId },
           }"
@@ -56,28 +72,12 @@ watch(() => [props.card.cardId, props.card.version, props.refreshToken], load, {
         >
       </template>
       <template v-else>
-        <p class="qsl-mb-3 qsl-text-sm qsl-text-gray-600">
-          {{
-            card.voiding
-              ? '此卡已作废，寄送历史保留。'
-              : card.auditPending && card.postalDelivery
-                ? '原次寄送记录已保存，卡片操作审计待完成'
-                : delivery.data.value.history.some((parcel) =>
-                      parcel.recalls.some(
-                        (recall) => recall.cardId === card.cardId && !recall.cancellation,
-                      ),
-                    )
-                  ? '已取回待重寄'
-                  : card.postalDelivery
-                    ? postalDeliveryText(card.postalDelivery)
-                    : '当前尚未入包'
-          }}
-        </p>
+        <p class="qsl-mb-3 qsl-text-sm qsl-text-gray-600">{{ postalStatus }}</p>
         <VButton
           v-if="cardActionVisible(instance.permissions, actions, 'PACK', card.version)"
           :disabled="disabled"
           :route="{
-            name: 'QslParcelCreate',
+            name: eyePage ? 'QslEyeballPacking' : 'QslParcelCreate',
             query: { callsignId: instance.callsignId, cardId: card.cardId },
           }"
           >打包此卡片</VButton
@@ -100,7 +100,7 @@ watch(() => [props.card.cardId, props.card.version, props.refreshToken], load, {
             <VButton
               size="sm"
               :route="{
-                name: 'QslParcelDetail',
+                name: parcelDetailName,
                 params: { parcelId: parcel.parcelId },
                 query: { callsignId: instance.callsignId },
               }"

@@ -70,7 +70,8 @@ it('眼球换卡和收卡管理直接打开登记列表，旧地址保留实例�
       qslInstance: paper.meta!.qslInstance,
       permissions: paper.meta!.permissions,
     })
-    expect(router.resolve(section.path).name).toBe(list)
+    await router.push(section.path)
+    expect(router.currentRoute.value.name).toBe(list)
     const query = '?callsignId=radio-a&page=2'
     for (const [suffix, target] of [
       ['', list],
@@ -79,7 +80,9 @@ it('眼球换卡和收卡管理直接打开登记列表，旧地址保留实例�
     ]) {
       await router.push(`/qsl-cards/${oldPath}${suffix}${query}`)
       expect(router.currentRoute.value.name).toBe(target)
-      expect(router.currentRoute.value.fullPath).toBe(`${section.path}${suffix}${query}`)
+      expect(router.currentRoute.value.fullPath).toBe(
+        `${section.path}${section === eyeball ? '/create' : ''}${suffix}${query}`,
+      )
       expect(router.currentRoute.value.matched[0]?.name).toBe(section.name)
     }
   }
@@ -163,4 +166,28 @@ it('团队与电子卡的旧设置链接跳转到系统设置，保留查询参�
       'plugin:qsl-management:site-governance',
     ])
   }
+})
+
+it('眼球换卡六个子菜单复用卡片、申请和包裹页面并限制眼球列表范围', () => {
+  const menuRoutes = eyeball.children!.filter((entry) => entry.meta?.menu)
+  expect(menuRoutes.map((entry) => entry.meta?.menu)).toMatchObject([
+    { name: '换卡活动' },
+    { name: '线上换卡审核' },
+    { name: '创建眼球卡' },
+    { name: '制卡签发' },
+    { name: '卡片打包' },
+    { name: '包裹投递' },
+  ])
+  for (const name of [
+    'QslEyeballApplicationsSection',
+    'QslEyeballProductionSection',
+    'QslEyeballParcelsSection',
+  ]) {
+    expect(menuRoutes.find((entry) => entry.name === name)?.children?.[0].props).toMatchObject({
+      eyeballOnly: true,
+    })
+  }
+  expect(menuRoutes.find((entry) => entry.name === 'QslEyeballPacking')?.props).toEqual({
+    eyeballOnly: true,
+  })
 })

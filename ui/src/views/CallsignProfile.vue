@@ -184,7 +184,7 @@ async function retryAudit() {
           <FormKit
             v-model="form.callsign"
             type="text"
-            label="主呼号 *"
+            label="呼号 *"
             input-class="qsl-uppercase"
             required
             maxlength="64"

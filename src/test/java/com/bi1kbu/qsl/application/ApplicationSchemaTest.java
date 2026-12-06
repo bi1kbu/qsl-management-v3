@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -11,6 +12,31 @@ import run.halo.app.extension.Scheme;
 import run.halo.app.infra.utils.JsonUtils;
 
 class ApplicationSchemaTest {
+    @Test
+    @SuppressWarnings({"removal", "deprecation"})
+    void explicitlyConfirmedEyeSubjectRoundTripsAndOldMissingValueStaysUnknown() {
+        var application = application(new PublicQsoFields(null, null, null, null, null, null, null, null));
+        var spec = application.getSpec();
+        application.setSpec(new CardApplication.Spec(spec.callsignId(), CardApplication.Kind.EYEBALL,
+            spec.stationCallsign(), "EA8/BI1KBU/P", spec.submittedAt(), spec.selections(), spec.delivery(),
+            spec.email(), spec.message(), spec.submissionDigest()));
+        application.setConfirmedCallSubject("BI1KBU");
+
+        var restored = JsonUtils.jsonToObject(JsonUtils.objectToJson(application), CardApplication.class);
+        assertThat(restored.getSpec().call()).isEqualTo("EA8/BI1KBU/P");
+        assertThat(restored.callSubject()).isEqualTo("BI1KBU");
+        var old = (ObjectNode) JsonUtils.mapper().valueToTree(application);
+        old.remove("confirmedCallSubject");
+        var historical = JsonUtils.jsonToObject(old.toString(), CardApplication.class);
+        assertThat(historical.getSpec().call()).isEqualTo("EA8/BI1KBU/P");
+        assertThat(historical.callSubject()).isNull();
+
+        JsonNode schema = Scheme.buildFromType(CardApplication.class).openApiSchema();
+        var property = resolve(schema, schema).path("properties").path("confirmedCallSubject");
+        assertThat(property.path("type").asText()).isEqualTo("string");
+        assertThat(property.path("nullable").asBoolean()).isTrue();
+    }
+
     @Test
     void legalUnknownQthIsExplicitNullAndAcceptedByTheApplicationStorageSchema() {
         var application = application(new PublicQsoFields("BI1KBU", "BG1TEST/P", "2026-11-11", "12:00:00",

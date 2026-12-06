@@ -153,8 +153,13 @@ rules:
       - "instances/received-items/card-candidates"
       - "instances/received-items/card-links"
       - "instances/received-items/card-links/unlink"
+      - "instances/received-items/matching"
+      - "instances/received-items/card-links/move"
+      - "instances/received-items/card-links/resume-move"
       - "instances/received-items/reply-qsl"
       - "instances/received-items/reply-eyeball"
+      - "instances/eyeball-activities"
+      - "instances/eyeball-activities/retry-audit"
       - "instances/eyeball-exchanges"
       - "instances/eyeball-exchanges/status"
       - "instances/eyeball-exchanges/retry-audit"
@@ -180,6 +185,7 @@ rules:
       - "instances/cards/retry-audit"
       - "instances/cards/delivery"
       - "instances/cards/received-links"
+      - "instances/cards/received-matching"
       - "instances/parcels"
       - "instances/parcels/audit-pending"
       - "instances/parcels/status"
@@ -192,7 +198,7 @@ rules:
       - "instances/parcels/receipt-link"
     verbs: ["get", "list", "create"]
   - apiGroups: ["console.api.qsl.halo.run"]
-    resources: ["instances/profile", "instances/qsos", "instances/cards", "instances/cards/qsos", "instances/cards/eyeball", "instances/eyeball-exchanges", "instances/received-items", "instances/cards/note", "instances/parcels", "instances/activities", "instances/carddesigns", "instances/carddesign-order"]
+    resources: ["instances/profile", "instances/qsos", "instances/cards", "instances/cards/qsos", "instances/cards/eyeball", "instances/eyeball-activities", "instances/eyeball-exchanges", "instances/received-items", "instances/cards/note", "instances/parcels", "instances/activities", "instances/carddesigns", "instances/carddesign-order"]
     verbs: ["update"]
   - apiGroups: ["console.api.qsl.halo.run"]
     resources: ["shared-profiles", "shared-profiles/lookup", "shared-profiles/contact-follow-ups", "equipment-brands", "equipment-models", "equipment-entry-options", "equipment-proposals", "reference-suggestions", "qso-field-options", "contest-field-catalog", "activity-preset-default", "bureaus", "bureaus/choices"]
@@ -273,6 +279,7 @@ rules:
       - "/apis/api.qsl.halo.run/v1alpha1/application-correction/submit"
       - "/apis/api.qsl.halo.run/v1alpha1/application-correction/bureaus"
       - "/apis/api.qsl.halo.run/v1alpha1/public-applications/entry"
+      - "/apis/api.qsl.halo.run/v1alpha1/public-applications/online-callsign"
       - "/apis/api.qsl.halo.run/v1alpha1/public-applications/qsos"
       - "/apis/api.qsl.halo.run/v1alpha1/public-applications/designs"
       - "/apis/api.qsl.halo.run/v1alpha1/public-applications/bureaus"
@@ -343,4 +350,29 @@ rules:
       - "/apis/api.qsl.halo.run/v1alpha1/registration-invitation/context"
       - "/apis/api.qsl.halo.run/v1alpha1/registration-invitation/signup"
       - "/apis/api.qsl.halo.run/v1alpha1/registration-invitation/status"
+    verbs: ["create"]
+
+---
+apiVersion: v1alpha1
+kind: Role
+metadata:
+  name: qsl-management-public-card-query
+  labels:
+    halo.run/hidden: "true"
+    halo.run/role-template: "true"
+    rbac.authorization.halo.run/aggregate-to-anonymous: "true"
+  annotations:
+    rbac.authorization.halo.run/module: "QSL 前台查询"
+    rbac.authorization.halo.run/display-name: "公开查询与旧链接说明"
+rules:
+  - apiGroups: ["api.qsl.halo.run"]
+    resources: ["cards"]
+    resourceNames: ["page"]
+    verbs: ["get"]
+  - apiGroups: ["api.qsl.halo.run"]
+    resources: ["legacy-page"]
+    verbs: ["get", "list"]
+  - nonResourceURLs:
+      - "/apis/api.qsl.halo.run/v1alpha1/public-card-query/entry"
+      - "/apis/api.qsl.halo.run/v1alpha1/public-card-query/records"
     verbs: ["create"]

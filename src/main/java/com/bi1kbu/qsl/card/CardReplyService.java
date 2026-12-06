@@ -63,7 +63,7 @@ public class CardReplyService {
                         cards.draftQslCard(actor, scope, id, command)
                             .flatMap(card -> attach(actor, scope, card, receivedId, input.receivedVersion(),
                                 command.requestId(), reason, digest))
-                            .flatMap(cards::saveNewCard))))
+                            .flatMap(cards::saveNewCardWithinReceivedOperation))))
                     .flatMap(cards::cardView);
             })));
     }
@@ -93,7 +93,7 @@ public class CardReplyService {
                         new Card.EyeballSnapshot(null, fields, input.kind(), occasion))
                         .flatMap(card -> attach(actor, scope, card, receivedId, input.receivedVersion(),
                             input.requestId(), reason, digest))
-                        .flatMap(cards::saveNewCard)))
+                        .flatMap(cards::saveNewCardWithinReceivedOperation)))
                     .flatMap(cards::cardView);
             })));
     }
@@ -106,7 +106,7 @@ public class CardReplyService {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "此请求编号已用于其他回卡内容，请重新发起");
             }
             // Source edits, unlinking and release never turn a replay into a fresh card or association.
-            return cards.replayCreation(actor, card);
+            return cards.replayCreationWithinReceivedOperation(actor, card);
         });
     }
 

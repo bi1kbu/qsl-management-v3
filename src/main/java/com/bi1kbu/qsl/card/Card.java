@@ -1,13 +1,16 @@
 package com.bi1kbu.qsl.card;
 
 import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.eyeball.EyeballActivity;
 import com.bi1kbu.qsl.eyeball.EyeballFields;
 import com.bi1kbu.qsl.eyeball.EyeballExchange;
+import com.bi1kbu.qsl.qso.CallsignSubject;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import com.bi1kbu.qsl.qso.QsoFields;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import run.halo.app.extension.AbstractExtension;
@@ -47,10 +50,14 @@ public class Card extends AbstractExtension {
 
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record EyeballSnapshot(@Schema(nullable = true) String exchangeId, EyeballFields fields,
-                                  EyeballExchange.Kind kind, @Schema(nullable = true) String occasion) {
+                                  EyeballExchange.Kind kind, @Schema(nullable = true) String occasion,
+                                  @Schema(nullable = true) EyeballActivity.Snapshot activity) {
         public EyeballSnapshot {
             // Published M5-01 snapshots predate the kind field and are all online exchanges.
             kind = kind == null ? EyeballExchange.Kind.ONLINE : kind;
+        }
+        public EyeballSnapshot(String exchangeId, EyeballFields fields, EyeballExchange.Kind kind, String occasion) {
+            this(exchangeId, fields, kind, occasion, null);
         }
         public EyeballSnapshot(String exchangeId, EyeballFields fields) {
             this(exchangeId, fields, EyeballExchange.Kind.ONLINE, null);
@@ -69,7 +76,8 @@ public class Card extends AbstractExtension {
     public void setHandover(Handover value) { handover = value; }
 
     public boolean handoverLocksContent() {
-        return type() == Type.EYEBALL_OFFLINE && handover.status() != HandoverStatus.NOT_HANDED_OVER;
+        return eyeball != null && (handover == null ? type() == Type.EYEBALL_OFFLINE
+            : handover.status() != HandoverStatus.NOT_HANDED_OVER);
     }
 
     public EyeballSnapshot getEyeball() { return eyeball; }
@@ -81,12 +89,35 @@ public class Card extends AbstractExtension {
             ? Type.EYEBALL_OFFLINE : Type.EYEBALL_ONLINE;
     }
 
+    /** Subject search uses the card's own snapshot, which may differ from today's QSO. */
+    public Set<String> counterpartSubjects() {
+        return counterparts().stream().map(Counterpart::subject).filter(Objects::nonNull)
+            .collect(Collectors.toUnmodifiableSet());
+    }
+
+    List<Counterpart> counterparts() {
+        if (eyeball != null) {
+            var fields = eyeball.fields();
+            return List.of(fields == null ? new Counterpart(null, null)
+                : new Counterpart(fields.call(), fields.counterpartSubject()));
+        }
+        return spec.qsoSnapshots().stream().map(QsoSnapshot::fields).map(fields -> fields == null
+            ? new Counterpart(null, null) : new Counterpart(fields.call(), CallsignSubject.recorded(fields))).toList();
+    }
+
+    record Counterpart(String call, String subject) { }
+
     public String currentExchangeId() {
         return eyeball == null || !ownsCurrentRelations() ? null : eyeball.exchangeId();
     }
 
     private List<ReceivedLink> receivedLinks;
     private ReceivedReply receivedReply;
+    // Durable work marker for normal creation; historic cards are never silently rematched.
+    private boolean receivedMatchPending;
+
+    public boolean isReceivedMatchPending() { return receivedMatchPending; }
+    public void setReceivedMatchPending(boolean value) { receivedMatchPending = value; }
 
     public List<ReceivedLink> getReceivedLinks() { return receivedLinks == null ? List.of() : receivedLinks; }
     public void setReceivedLinks(List<ReceivedLink> value) { receivedLinks = List.copyOf(value); }

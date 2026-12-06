@@ -22,6 +22,7 @@ const props = defineProps<{
   instance?: CallsignInstance
   instances?: CallsignInstance[]
   crossInstance?: boolean
+  eyeballOnly?: boolean
 }>()
 const route = useRoute()
 const router = useRouter()
@@ -40,7 +41,23 @@ const filters = reactive({
   from: '',
   to: '',
 })
-const listName = computed(() => (props.crossInstance ? 'QslCrossParcels' : 'QslParcels'))
+const listName = computed(() =>
+  props.crossInstance ? 'QslCrossParcels' : props.eyeballOnly ? 'QslEyeballParcels' : 'QslParcels',
+)
+const createName = computed(() =>
+  props.crossInstance
+    ? 'QslCrossParcelCreate'
+    : props.eyeballOnly
+      ? 'QslEyeballPacking'
+      : 'QslParcelCreate',
+)
+const detailName = computed(() =>
+  props.crossInstance
+    ? 'QslCrossParcelDetail'
+    : props.eyeballOnly
+      ? 'QslEyeballParcelDetail'
+      : 'QslParcelDetail',
+)
 function filter() {
   router.push({
     query: {
@@ -72,11 +89,11 @@ const load = () =>
       scopeId.value,
       page.value,
       pending.value,
-      parcelFilters(route.query, props.crossInstance),
+      { ...parcelFilters(route.query, props.crossInstance), eyeballOnly: props.eyeballOnly },
       order.value,
     ),
   )
-watch(() => [scopeId.value, route.query], load, { immediate: true })
+watch(() => [scopeId.value, props.eyeballOnly, route.query], load, { immediate: true })
 watch(parcels.failure, (failure) => {
   if (failure?.forbidden) emit('access-denied', failure)
 })
@@ -88,15 +105,15 @@ function turnPage(value: number) {
 <template>
   <VCard :body-class="['!qsl-p-0']">
     <template #header>
-      <ListCardHeader :title="pending ? '待处理包裹' : '包裹投递'">
+      <ListCardHeader :title="pending ? '待处理包裹' : eyeballOnly ? '眼球卡包裹投递' : '包裹投递'">
         <form class="qsl-list-toolbar" @submit.prevent="filter">
-          <HeaderSearchField v-model="filters.keyword" label="搜索接收主呼号" maxlength="253" />
+          <HeaderSearchField v-model="filters.keyword" label="搜索收件呼号" maxlength="253" />
           <VButton @click="filter">查询</VButton>
           <VButton
             v-if="crossInstance || instance?.permissions.canContinueCards"
             type="secondary"
             :route="{
-              name: crossInstance ? 'QslCrossParcelCreate' : 'QslParcelCreate',
+              name: createName,
               query: scopeId ? { callsignId: scopeId } : {},
             }"
             >卡片打包</VButton
@@ -109,7 +126,7 @@ function turnPage(value: number) {
         <FormKit
           v-model="filters.recipientCallsign"
           type="text"
-          label="接收主呼号（精确）"
+          label="收件呼号（精确）"
           :delay="0"
         />
         <FormKit
@@ -192,7 +209,7 @@ function turnPage(value: number) {
         <table class="qsl-data-table qsl-min-w-[680px]">
           <thead>
             <tr>
-              <TableSortHeader label="包裹编号 / 接收主呼号" :direction="order" @sort="sortRows" />
+              <TableSortHeader label="包裹编号 / 收件呼号" :direction="order" @sort="sortRows" />
               <th>投递</th>
               <th>收件确认</th>
               <th>操作</th>
@@ -222,7 +239,7 @@ function turnPage(value: number) {
                 <RouterLink
                   class="qsl-underline"
                   :to="{
-                    name: crossInstance ? 'QslCrossParcelDetail' : 'QslParcelDetail',
+                    name: detailName,
                     params: { parcelId: parcel.parcelId },
                     query: parcelListQuery(route.query, scopeId),
                   }"

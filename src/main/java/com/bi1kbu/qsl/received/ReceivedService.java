@@ -6,6 +6,7 @@ import static run.halo.app.extension.index.query.Queries.equal;
 import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.card.CardOperations;
 import com.bi1kbu.qsl.card.ReceivedCardLinks;
+import com.bi1kbu.qsl.card.ReceivedCardMatching;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
@@ -18,6 +19,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -29,6 +32,7 @@ import run.halo.app.extension.ReactiveExtensionClient;
 
 @Component
 public class ReceivedService {
+    private static final Logger LOG = LoggerFactory.getLogger(ReceivedService.class);
     private final ReactiveExtensionClient client;
     private final CallsignService callsigns;
     private final ReceivedOperations operations;
@@ -36,6 +40,7 @@ public class ReceivedService {
     private final ReceivedImages images;
     private final CardOperations cardOperations;
     private final ReceivedCardLinks cardLinks;
+    private final ReceivedCardMatching matching;
 
     public ReceivedService(ReactiveExtensionClient client, CallsignService callsigns,
                            ReceivedOperations operations, AuditWriter audit, ReceivedImages images,
@@ -47,6 +52,7 @@ public class ReceivedService {
         this.images = images;
         this.cardOperations = cardOperations;
         this.cardLinks = cardLinks;
+        this.matching = new ReceivedCardMatching(client, cardOperations, operations, cardLinks, audit);
     }
 
     public Mono<ReceivedModels.Page> list(Actor actor, String callsignId, int page, int size,
@@ -61,7 +67,7 @@ public class ReceivedService {
         String field = switch (sortBy == null ? "NUMBER" : sortBy) {
             case "NUMBER" -> "spec.sequence";
             case "DATE" -> "spec.fields.receivedDate";
-            case "CALL" -> "spec.fields.call";
+            case "CALL" -> "callSubject";
             default -> throw InputText.invalid("未知的收卡排序列");
         };
         var order = sortBy == null && direction == null ? ReceivedQuery.sort() : TableOrder.by(field, TableOrder.direction(direction));
@@ -88,7 +94,7 @@ public class ReceivedService {
     }
 
     public Mono<ReceivedModels.View> create(Actor actor, String callsignId, ReceivedModels.Create input) {
-        return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
+        return cardOperations.run(() -> operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
             .flatMap(instance -> {
                 var fields = ReceivedFields.validate(input.fields());
                 var selected = ReceivedImages.normalize(input.images());
@@ -113,15 +119,32 @@ public class ReceivedService {
                             actor.username(), now, actor.username(), now));
                         value.setImages(references);
                         value.setCreationDigest(digest);
+                        value.setMatchPending(ReceivedCardMatching.hasMatchKey(fields));
                         return save(value, null, actor, now, "CREATE", "create");
-                    })))).flatMap(this::view);
-            }));
+                    })))).flatMap(this::createdView);
+            })));
     }
+
+    private Mono<ReceivedModels.View> createdView(ReceivedItem value) {
+        return Mono.defer(() -> matching.afterReceivedCreatedWithinOperations(value))
+            .map(current -> new CreationResult(current, null))
+            .onErrorResume(error -> {
+                LOG.warn("Automatic matching remains pending for received item {} ({})",
+                    value.getMetadata().getName(), error.getClass().getSimpleName());
+                String reason = error instanceof ResponseStatusException status && status.getReason() != null
+                    ? status.getReason() : "自动匹配未能完成";
+                return Mono.just(new CreationResult(value, reason));
+            }).flatMap(result -> view(result.item()).map(detail -> result.matchFailure() == null
+                ? detail : detail.withMatchFailure(result.matchFailure())));
+    }
+
+    private record CreationResult(ReceivedItem item, String matchFailure) { }
 
     public Mono<ReceivedModels.View> edit(Actor actor, String callsignId, String id, ReceivedModels.Edit input) {
         return cardOperations.run(() -> operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
             .then(Mono.defer(() -> fetch(callsignId, id))).flatMap(value -> visible(actor, value)).flatMap(value -> {
                 version(value, input.version());
+                ReceivedCardLinks.requireNoPendingMove(value);
                 if (value.isSoftDeleted()) { throw conflict("已删除的收到实物不能更正"); }
                 var fields = ReceivedFields.validate(input.fields());
                 var selected = ReceivedImages.normalize(input.images());
@@ -146,6 +169,7 @@ public class ReceivedService {
         return operations.run(() -> callsigns.requireManagement(actor, callsignId, PermissionNode.P03)
             .then(Mono.defer(() -> fetch(callsignId, id))).flatMap(value -> {
                 version(value, input.version());
+                ReceivedCardLinks.requireNoPendingMove(value);
                 if (value.isSoftDeleted()) { return Mono.just(value); }
                 var before = Data.from(value);
                 Instant now = Instant.now();

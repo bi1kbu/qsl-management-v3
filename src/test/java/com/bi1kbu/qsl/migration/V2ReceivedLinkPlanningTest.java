@@ -26,6 +26,30 @@ class V2ReceivedLinkPlanningTest {
     private static final Candidate CARD_B = card("card-b", B);
 
     @Test
+    void reviewedMultipleCandidatesPreserveOnePhysicalItemAndRejectDuplicateEdges() {
+        var multiple = Choice.multiple(List.of("card-a", "card-b"));
+        var result = V2ReceivedLinkPlanning.initialize(SCOPE,
+            List.of(row("received", multiple, CARD_A, CARD_B))).getFirst();
+        assertThat(result.selection().selectedCardIds()).containsExactly("card-a", "card-b");
+        assertThat(result.problems()).isEmpty();
+        assertThat(result.pendingReason()).isNull();
+        var duplicate = V2ReceivedLinkPlanning.initialize(SCOPE,
+            List.of(row("received", Choice.multiple(List.of("card-a", "card-a")), CARD_A))).getFirst();
+        assertThat(duplicate.problems()).containsExactly(new Problem(ProblemCode.DUPLICATE_SELECTION, "card-a"));
+    }
+
+    @Test
+    void publishedSingleChoiceAndNewMultipleChoiceDeserializeWithoutGuessing() throws Exception {
+        var mapper = run.halo.app.infra.utils.JsonUtils.mapper();
+        assertThat(mapper.readValue("{\"cardId\":\"card-a\"}", Choice.class).selectedCardIds()).containsExactly("card-a");
+        assertThat(mapper.readValue("{\"cardId\":null}", Choice.class).selectedCardIds()).isEmpty();
+        assertThat(mapper.readValue("{\"cardIds\":[\"card-a\",\"card-b\"]}", Choice.class).selectedCardIds())
+            .containsExactly("card-a", "card-b");
+        assertThatThrownBy(() -> new Choice("card-a", List.of("card-b")))
+            .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void initializationPreservesOnlyARealUniqueOriginalLinkAndNeverSplitsTheReceivedItem() {
         var rows = List.of(row("unique", null, CARD_A), row("split", null, CARD_A, CARD_B), row("nonphysical", null));
 

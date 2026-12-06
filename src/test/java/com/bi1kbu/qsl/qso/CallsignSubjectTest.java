@@ -38,6 +38,21 @@ class CallsignSubjectTest {
     }
 
     @Test
+    void queryAndMixedSearchNormalizeKnownSuffixesWithoutGuessingComplexSubjects() {
+        assertThat(CallsignSubject.query(" bg4abc/mm ")).isEqualTo("BG4ABC");
+        assertThat(CallsignSubject.query(" bg4 ")).isEqualTo("BG4");
+        assertThat(CallsignSubject.query(" ")).isNull();
+        assertThatThrownBy(() -> CallsignSubject.query("EA8/BG4ABC/P"))
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("呼号主体");
+        assertThatThrownBy(() -> CallsignSubject.query("BG4ABC\nX"))
+            .isInstanceOf(ResponseStatusException.class);
+        assertThat(CallsignSubject.searchTerm("bg4abc/p")).isEqualTo("BG4ABC");
+        assertThat(CallsignSubject.searchTerm(" r-000042 ")).isEqualTo("R-000042");
+        assertThat(CallsignSubject.searchTerm("EA8/BG4ABC/P")).isEqualTo("EA8/BG4ABC/P");
+        assertThat(CallsignSubject.searchTerm("x".repeat(253))).hasSize(253);
+    }
+
+    @Test
     void doesNotGuessRegistrationCountryOrHistoricalIdentity() {
         assertThat(CallsignSubject.resolve(" A1 ", null)).isEqualTo("A1");
         assertThat(CallsignSubject.suggestion(null)).isNull();

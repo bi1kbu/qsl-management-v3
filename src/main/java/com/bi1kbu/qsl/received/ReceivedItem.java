@@ -4,6 +4,7 @@ import com.bi1kbu.qsl.audit.AuditEvent;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 import tools.jackson.databind.annotation.JsonDeserialize;
@@ -17,6 +18,8 @@ public class ReceivedItem extends AbstractExtension {
     private AuditEvent pendingAudit;
     private List<ReceivedImage> images = List.of();
     private List<ReceivedImage> imageHistory = List.of();
+    private boolean matchPending;
+    private List<ReceivedCardMove> cardMoves = List.of();
 
     @JsonDeserialize(using = ReceivedKindInput.class)
     public enum Kind { QSL, EYEBALL, OTHER }
@@ -33,6 +36,21 @@ public class ReceivedItem extends AbstractExtension {
     public void setImages(List<ReceivedImage> images) { this.images = images; }
     public List<ReceivedImage> getImageHistory() { return imageHistory; }
     public void setImageHistory(List<ReceivedImage> imageHistory) { this.imageHistory = imageHistory; }
+    public boolean isMatchPending() { return matchPending; }
+    public void setMatchPending(boolean matchPending) { this.matchPending = matchPending; }
+    public List<ReceivedCardMove> getCardMoves() { return cardMoves; }
+    public void setCardMoves(List<ReceivedCardMove> cardMoves) { this.cardMoves = List.copyOf(cardMoves); }
+
+    public String callSubject() { return spec.fields().callSubject(); }
+
+    public ReceivedCardMove pendingMove() {
+        return cardMoves.stream().filter(ReceivedCardMove::pending).findFirst().orElse(null);
+    }
+
+    public Set<String> pendingMoveCards() {
+        var move = pendingMove();
+        return move == null ? Set.of() : Set.of(move.sourceCardId(), move.targetCardId());
+    }
 
     public static String number(long sequence) {
         if (sequence < 1) { throw new IllegalArgumentException("Received sequence must be positive"); }

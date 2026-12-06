@@ -25,14 +25,32 @@ class ApplicationEmbedTransformerTest {
 
     @Test
     void offlineUnknownAndOrdinaryContentRemainUnchanged() {
-        String content = "[qsl-offline-exchange-card] [qsl-online-exchange-card-extra] [qsl-card] 普通内容";
+        String content = "[qsl-offline-exchange-card] [qsl-online-exchange-card-extra] [qsl-card-extra] 普通内容";
         assertThat(transformer.transform(content)).isEqualTo(content);
         assertThat(transformer.transform(null)).isNull();
     }
 
     @Test
+    void plainQueryShortcodeUsesTheDefaultEntryInExistingContent() {
+        String result = transformer.transform("前文 <p>[qsl-card]</p> 后文");
+        assertThat(result).startsWith("前文 ").endsWith(" 后文")
+            .contains("/apis/api.qsl.halo.run/v1alpha1/cards/page?embed=1&amp;eid=",
+                "title=\"QSL 卡片查询\"", "application-embed.js", "application-embed.css", "loading=\"lazy\"")
+            .doesNotContain("callsignId=", "cs=", "<script>", "style=");
+    }
+
+    @Test
+    void queryShortcodeSeparatesScopeAndFullCallsignAndIgnoresOtherAttributes() {
+        String result = transformer.transform("[QSL-CARD callsignId='scope-a' callSign=&quot; bg1abc/p &quot; remarks=x]");
+        assertThat(result).contains("/cards/page?callsignId=scope-a&amp;cs=BG1ABC/P&amp;embed=1&amp;eid=")
+            .doesNotContain("&amp;r=x");
+        assertThat(transformer.transform("[qsl-card data-callsignId=a callSign='A\" onload=bad']"))
+            .contains("/cards/page?embed=1&amp;eid=").doesNotContain("callsignId=", "cs=", "onload=");
+    }
+
+    @Test
     void eachEmbedGetsItsOwnIdentifier() {
-        String result = transformer.transform("[qsl-online-exchange-card] [qsl-online-exchange-card]");
+        String result = transformer.transform("[qsl-online-exchange-card] [qsl-card]");
         var matcher = java.util.regex.Pattern.compile("data-qsl-embed-id=\"([^\"]+)\"").matcher(result);
         assertThat(matcher.find()).isTrue();
         String first = matcher.group(1);

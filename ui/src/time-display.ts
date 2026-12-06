@@ -32,7 +32,8 @@ function formatTime(instant: Date, seconds: boolean, timeZone: string): DisplayT
   return {
     date: `${values.year.padStart(4, '0')}-${values.month}-${values.day}`,
     time: `${values.hour}:${values.minute}${seconds ? `:${values.second}` : ''}`,
-    offset: values.timeZoneName.replace('GMT', 'UTC'),
+    // ICU versions spell zero offset as either GMT or GMT+00:00.
+    offset: values.timeZoneName.replace(/^GMT(?:[+-]00:00)?$/, 'UTC').replace('GMT', 'UTC'),
   }
 }
 

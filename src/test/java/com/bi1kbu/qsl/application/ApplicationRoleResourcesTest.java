@@ -74,7 +74,22 @@ class ApplicationRoleResourcesTest {
             .get("rbac.authorization.halo.run/aggregate-to-anonymous"))).toList();
         assertThat(anonymous).extracting(role -> (String) map(role, "metadata").get("name"))
             .containsExactlyInAnyOrder("qsl-management-public-receipt", "qsl-management-public-applications",
-                "qsl-management-public-grid-map", "qsl-management-public-registration");
+                "qsl-management-public-grid-map", "qsl-management-public-registration",
+                "qsl-management-public-card-query");
+        var query = role(anonymous, "qsl-management-public-card-query");
+        assertThat(resourceGrants(query)).containsExactlyInAnyOrder(
+            new Grant("api.qsl.halo.run", "cards", "get"),
+            new Grant("api.qsl.halo.run", "legacy-page", "get"),
+            new Grant("api.qsl.halo.run", "legacy-page", "list"));
+        rules(query).stream().filter(rule -> strings(rule, "resources").contains("cards"))
+            .forEach(rule -> assertThat(strings(rule, "resourceNames")).containsExactly("page"));
+        assertThat(rules(query).stream().filter(rule -> rule.containsKey("nonResourceURLs")).toList())
+            .singleElement().satisfies(rule -> {
+                assertThat(strings(rule, "nonResourceURLs")).containsExactlyInAnyOrder(
+                    "/apis/api.qsl.halo.run/v1alpha1/public-card-query/entry",
+                    "/apis/api.qsl.halo.run/v1alpha1/public-card-query/records");
+                assertThat(strings(rule, "verbs")).containsExactly("create");
+            });
         var gridMap = role(anonymous, "qsl-management-public-grid-map");
         assertThat(resourceGrants(gridMap)).containsExactlyInAnyOrder(
             new Grant("api.qsl.halo.run", "public-grid-map", "get"),
@@ -115,6 +130,7 @@ class ApplicationRoleResourcesTest {
                 "/apis/api.qsl.halo.run/v1alpha1/application-correction/submit",
                 "/apis/api.qsl.halo.run/v1alpha1/application-correction/bureaus",
                 "/apis/api.qsl.halo.run/v1alpha1/public-applications/entry",
+                "/apis/api.qsl.halo.run/v1alpha1/public-applications/online-callsign",
                 "/apis/api.qsl.halo.run/v1alpha1/public-applications/qsos",
                 "/apis/api.qsl.halo.run/v1alpha1/public-applications/designs",
                 "/apis/api.qsl.halo.run/v1alpha1/public-applications/bureaus",

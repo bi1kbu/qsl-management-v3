@@ -34,7 +34,7 @@ class CardRecordsEndpointTest {
     @ValueSource(strings = {
         "deliveryForm=EMAIL", "deliveryForm=paper", "deliveryForm=",
         "page=bad", "page=1.5", "page=2147483648", "page=0", "size=0", "size=101",
-        "deleted=1", "pending=TRUE", "released=0"
+        "deleted=1", "pending=TRUE", "released=0", "eyeballOnly=1"
     })
     void invalidFormPaginationOrBooleanNeverReachesQuery(String query) {
         http.get().uri("/instances/Scope-A/card-records?" + query).exchange()
@@ -75,6 +75,17 @@ class CardRecordsEndpointTest {
             .expectBody().jsonPath("items").isEmpty();
 
         verify(service).forQso(actor, "Scope-A", "Qso-A");
+    }
+
+    @Test
+    void eyeballRecordsPassBothKindsFilterToTheScopedPaperQuery() {
+        var query = CardQuery.page(1, 20).eyeballOnly(true);
+        when(service.list(actor, "Scope-A", query, CardRecordsQuery.Form.PAPER, false, false))
+            .thenReturn(Mono.just(new CardRecordsQuery.Records(List.of(), 1, 20, 0)));
+
+        http.get().uri("/instances/Scope-A/card-records?deliveryForm=PAPER&eyeballOnly=true")
+            .exchange().expectStatus().isOk().expectBody().jsonPath("total").isEqualTo(0);
+        verify(service).list(actor, "Scope-A", query, CardRecordsQuery.Form.PAPER, false, false);
     }
 
     @ParameterizedTest

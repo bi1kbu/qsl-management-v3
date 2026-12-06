@@ -13,6 +13,7 @@ import static run.halo.app.extension.index.query.Queries.equal;
 
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.application.CardApplication.Kind;
+import com.bi1kbu.qsl.qso.CallsignSubject;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.backup.QslMaintenance;
 import com.bi1kbu.qsl.card.Card;
@@ -202,12 +203,13 @@ class ApplicationSelectionReaderTest {
 
     @ParameterizedTest
     @CsvSource({"JA1ABC/QRP,JA1ABC", "JA1ABC,JA1ABC/QRP", "JA1ABC/QRP,JA1ABC/P"})
-    void counterpartMatchingNeverDropsOrSubstitutesTheFullCallsignSuffix(String requested, String stored) {
+    void matchesTheCounterpartSubjectWithoutRewritingTheFullCallsign(String requested, String stored) {
         qsos.put("qso-a", qso("qso-a", INSTANCE, "BI1KBU/P", stored));
 
-        conflict(() -> reader.read(INSTANCE, input(Kind.QSL, requested, "qso-a")).block());
+        var selections = reader.read(INSTANCE, input(Kind.QSL, requested, "qso-a")).block();
 
-        assertThat(occupancyQueries).isEmpty();
+        assertThat(selections).singleElement().satisfies(selected -> assertThat(selected.qso().call()).isEqualTo(stored));
+        assertThat(occupancyQueries).containsExactly(occupancy("qso-a"));
     }
 
     @Test
@@ -304,7 +306,7 @@ class ApplicationSelectionReaderTest {
         publicSources();
         var input = publicInput();
         if (change.equals("scope")) { qsos.put("qso-a", qso("qso-a", "another-instance", "BI1KBU/P", CALL)); }
-        if (change.equals("call")) { qsos.put("qso-a", qso("qso-a", INSTANCE, "BI1KBU/P", "JA1ABC")); }
+        if (change.equals("call")) { qsos.put("qso-a", qso("qso-a", INSTANCE, "BI1KBU/P", "JA1ABCD")); }
         if (change.equals("deleted")) { qsos.get("qso-a").setDeleted(true); }
         if (change.equals("revision")) { qsos.get("qso-a").setBusinessRevision(null); }
 
@@ -345,10 +347,10 @@ class ApplicationSelectionReaderTest {
         });
         when(client.listAll(eq(Qso.class), any(ListOptions.class), any(Sort.class))).thenAnswer(call -> {
             assertThat((ListOptions) call.getArgument(1)).isEqualTo(ListOptions.builder()
-                .andQuery(equal("spec.callsignId", INSTANCE)).andQuery(equal("call", CALL))
+                .andQuery(equal("spec.callsignId", INSTANCE)).andQuery(equal("callSubject", "JA1ABC"))
                 .andQuery(equal("deleted", "false")).build());
             return Flux.fromIterable(qsos.values()).filter(value -> INSTANCE.equals(value.getSpec().callsignId())
-                && CALL.equals(value.getSpec().fields().call()) && !value.getDeleted());
+                && "JA1ABC".equals(CallsignSubject.recorded(value.getSpec().fields())) && !value.getDeleted());
         });
     }
 
@@ -392,7 +394,7 @@ class ApplicationSelectionReaderTest {
     private static QsoFields fields(String stationCall, String call) {
         return new QsoFields(LocalDate.parse("2026-11-10"), "23:59:01", stationCall, call,
             "SSB", "20m", new BigDecimal("14.250"), "PRIVATE_MY_CITY", "PRIVATE_MY_GRID", "上海",
-            "PRIVATE_POSTAL_ADDRESS", "PRIVATE_GRID", "PRIVATE_SUBJECT", "PRIVATE_RIG", null,
+            "PRIVATE_POSTAL_ADDRESS", "PRIVATE_GRID", null, "PRIVATE_RIG", null,
             null, null, null, null, null, null);
     }
 

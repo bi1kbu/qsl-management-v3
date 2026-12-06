@@ -92,6 +92,20 @@ class EqslImagesTest {
     }
 
     @Test
+    void attachmentNamesUseConfirmedSubjectsOrRetainEveryUnresolvedCallSegment() {
+        var data = mock(ApiModels.QsoView.class);
+        when(data.stationCallsign()).thenReturn("EA/BI1KBU/2");
+        when(data.call()).thenReturn("F/BG1TEST/P");
+        var complex = new EqslCard.QsoSnapshot("qso-id", "revision", data);
+
+        assertThat(EqslImages.fileName(complex)).isEqualTo("F_BG1TEST_P-EA_BI1KBU_2-eQSL.png");
+        when(data.callSubject()).thenReturn("BG1TEST");
+        assertThat(EqslImages.fileName(complex)).isEqualTo("BG1TEST-EA_BI1KBU_2-eQSL.png");
+        when(data.stationCallsign()).thenReturn("BI1KBU/MM");
+        assertThat(EqslImages.fileName(complex)).isEqualTo("BG1TEST-BI1KBU-eQSL.png");
+    }
+
+    @Test
     void readsExactLocalBytesAndReplaysRestoredAttachmentOwnedByAdministrator() {
         attachment.getSpec().setOwnerName("restoring-admin");
         assertThat(images.read(png).block()).isEqualTo(bytes);

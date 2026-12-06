@@ -16,7 +16,7 @@ const profile = useScopedRequest<SharedProfile | null>()
 const checking = ref(false)
 const error = ref('')
 const applied = ref('')
-const subject = computed(() => props.recipientCallsign.trim().toUpperCase())
+const callsign = computed(() => props.recipientCallsign.trim())
 const addresses = computed(
   () => profile.data.value?.addresses.filter((address) => !address.deleted) || [],
 )
@@ -43,16 +43,13 @@ onScopeDispose(() => {
 })
 
 async function load() {
-  if (props.disabled || checking.value || !subject.value) return
+  if (props.disabled || checking.value || !callsign.value) return
   error.value = ''
   applied.value = ''
-  const targetSubject = subject.value
+  const targetCallsign = callsign.value
   await profile.run(async () => {
     try {
-      const found = await referenceApi.lookupProfile(targetSubject)
-      if (found.subject !== targetSubject)
-        throw new Error('档案主体与当前接收主呼号不一致，请重新核对。')
-      return found
+      return await referenceApi.lookupProfile(targetCallsign)
     } catch (cause) {
       if (requestFailure(cause).status === 404) return null
       throw cause
@@ -100,7 +97,6 @@ async function choose(displayed: ProfileAddress) {
   const currentProfile = profile.data.value
   if (props.disabled || checking.value || !currentProfile || currentProfile.deleted) return
   const current = revision
-  const targetSubject = subject.value
   checking.value = true
   error.value = ''
   applied.value = ''
@@ -108,7 +104,7 @@ async function choose(displayed: ProfileAddress) {
     const latest = await referenceApi.profile(currentProfile.id)
     if (current !== revision) return
     profile.data.value = latest
-    if (latest.deleted || latest.subject !== targetSubject) {
+    if (latest.deleted || latest.subject !== currentProfile.subject) {
       error.value = '该档案已删除或主体不符，未更改当前收件资料。'
       return
     }
@@ -162,13 +158,13 @@ async function choose(displayed: ProfileAddress) {
       ><VButton
         size="sm"
         :loading="profile.loading.value"
-        :disabled="disabled || checking || profile.loading.value || !subject"
+        :disabled="disabled || checking || profile.loading.value || !callsign"
         @click="load"
-        >查询此主呼号的共享地址</VButton
+        >按收件呼号查询共享地址</VButton
       >
     </div>
     <p class="qsl-text-xs qsl-text-gray-500">
-      仅查询当前最终接收主呼号的准确主体档案；默认地址只作标记，仍须主动选择。手填资料和卡面单个ADDRESS候选不会创建共享地址组。
+      请主动选择要使用的地址组，包括标为默认的地址。手填地址与卡面地址仅用于本次寄送。
     </p>
     <RequestState
       :loading="profile.loading.value || checking"
@@ -185,7 +181,7 @@ async function choose(displayed: ProfileAddress) {
     <p v-if="applied" class="qsl-text-sm qsl-text-gray-600" role="status">{{ applied }}</p>
     <VEmpty
       v-if="profile.data.value === null"
-      title="没有此主体的共享档案"
+      title="没有此呼号的共享档案"
       message="可继续人工填写本次收件资料，或先到公共资料维护完整地址组。"
     />
     <VAlert

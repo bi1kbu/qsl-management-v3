@@ -38,25 +38,25 @@ class CardQueryTest {
     }
 
     @Test
-    void keywordCanFindEitherCallOnEverySnapshotWithoutCrossingFieldBoundaries() {
+    void keywordIndexesBothSubjectsWithoutIndexingUnknownOrRewritingOriginalCalls() {
         var card = new Card();
         card.setSpec(new Card.Spec("instance", "design", "设计",
-            List.of(snapshot("first", "BI1FIRST/P", "BG1FIRST"), snapshot("next", "BI1NEXT", "BG1NEXT/Q"),
-                snapshot("historical", null, "BG1NEXT/Q")), Card.Stage.CREATION, false, false,
+            List.of(snapshot("first", "BI1FIRST/P", "BG1FIRST", null),
+                snapshot("next", "BI1NEXT", "F/BG1NEXT/Q", "BG1NEXT"),
+                snapshot("historical", null, "F/BG1UNKNOWN/P", null)), Card.Stage.CREATION, false, false,
             null, null, null, null, null, null));
-        assertThat(CardQuery.snapshotCallsigns(card)).contains("BI1FIRST/P", "BG1FIRST", "BI1NEXT", "BG1NEXT/Q")
-            .doesNotContain("FIRST/PBG1FIRST", "FIRSTBI1NEXT", "NEXTBG1NEXT", "null");
-        assertThat(ReceivedCardLinks.searchableCalls(card)).isEqualTo("BG1FIRST\0BG1NEXT/Q");
+        assertThat(CardQuery.snapshotCallSubjectSearch(card)).isEqualTo("BG1FIRST\0BG1NEXT\0BI1FIRST\0BI1NEXT");
+        assertThat(ReceivedCardLinks.searchableSubjects(card)).isEqualTo("BG1FIRST\0BG1NEXT");
+        assertThat(ReceivedCardLinks.calls(card)).contains("F/BG1NEXT/Q", "F/BG1UNKNOWN/P");
         card.setEyeball(new Card.EyeballSnapshot("exchange", new EyeballFields("BI1EYE/P", "BG1EYE",
             "2026-11-05", "12:00", null, null)));
-        assertThat(CardQuery.snapshotCallsigns(card)).contains("BI1EYE/P", "BG1EYE")
-            .doesNotContain("EYE/PBG1EYE", "BI1FIRST");
-        assertThat(ReceivedCardLinks.searchableCalls(card)).isEqualTo("BG1EYE");
+        assertThat(CardQuery.snapshotCallSubjectSearch(card)).isEqualTo("BG1EYE\0BI1EYE");
+        assertThat(ReceivedCardLinks.searchableSubjects(card)).isEqualTo("BG1EYE");
     }
 
-    private static Card.QsoSnapshot snapshot(String id, String station, String call) {
+    private static Card.QsoSnapshot snapshot(String id, String station, String call, String subject) {
         return new Card.QsoSnapshot(id, null, new QsoFields(null, null, station, call, null, null, null,
-            null, null, null, null, null, null, null, null, null, null, null, null, null, null), null);
+            null, null, null, null, null, subject, null, null, null, null, null, null, null, null), null);
     }
 
     @ParameterizedTest

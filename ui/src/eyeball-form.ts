@@ -1,4 +1,9 @@
-import type { EyeballFields, EyeballKind, OfflineExchange } from './eyeball-api'
+import type {
+  EyeballActivityDefaults,
+  EyeballFields,
+  EyeballKind,
+  OfflineExchange,
+} from './eyeball-api'
 import { displayQsoTime } from './time-display'
 
 export const emptyEyeballFields = (stationCallsign = ''): EyeballFields => ({
@@ -8,7 +13,45 @@ export const emptyEyeballFields = (stationCallsign = ''): EyeballFields => ({
   exchangeTime: '',
   location: '',
   message: '',
+  myCity: '',
+  myCityIntl: '',
 })
+export const emptyEyeballActivityDefaults = (): EyeballActivityDefaults => ({
+  exchangeDate: '',
+  exchangeTime: '',
+  myCity: '',
+  myCityIntl: '',
+  message: '',
+})
+
+export const eyeballDefaultLabels = {
+  exchangeDate: '交换日期（UTC）',
+  exchangeTime: '交换时间（UTC）',
+  myCity: '我方 QTH（中文）',
+  myCityIntl: '我方 QTH（英文）',
+  message: '卡面留言',
+} satisfies Record<keyof EyeballActivityDefaults, string>
+
+export interface EyeballDefaultChange {
+  field: keyof EyeballActivityDefaults
+  label: string
+  before: string
+  after: string
+}
+export function eyeballDefaultChanges(fields: EyeballFields, defaults: EyeballActivityDefaults) {
+  const empty: EyeballDefaultChange[] = []
+  const conflicts: EyeballDefaultChange[] = []
+  for (const field of Object.keys(eyeballDefaultLabels) as (keyof EyeballActivityDefaults)[]) {
+    const before = fields[field] ?? ''
+    const after = defaults[field]?.trim()
+    if (after && before.trim() !== after) {
+      const change = { field, label: eyeballDefaultLabels[field], before, after }
+      if (before.trim()) conflicts.push(change)
+      else empty.push(change)
+    }
+  }
+  return { empty, conflicts }
+}
 export function eyeballFormErrors(fields: EyeballFields): string[] {
   const errors: string[] = []
   if (!fields.stationCallsign?.trim()) errors.push('请填写我方完整呼号。')

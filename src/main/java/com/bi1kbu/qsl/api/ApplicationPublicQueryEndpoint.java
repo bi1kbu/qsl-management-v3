@@ -3,6 +3,7 @@ package com.bi1kbu.qsl.api;
 import com.bi1kbu.qsl.application.ApplicationSettingsService;
 import com.bi1kbu.qsl.application.CardApplication;
 import com.bi1kbu.qsl.application.PublicApplicationEntryService;
+import com.bi1kbu.qsl.qso.CallsignSubject;
 import com.bi1kbu.qsl.reference.PublicBureauDirectory;
 import com.bi1kbu.qsl.application.PublicQsoQueryService;
 import org.springframework.http.MediaType;
@@ -35,6 +36,8 @@ public class ApplicationPublicQueryEndpoint implements CustomEndpoint {
     }
 
     public record Entry(String callsignId, CardApplication.Kind kind) { }
+    public record OnlineCallsign(String callsignId, String call) { }
+    public record OnlineCallsignView(boolean requiresSubject) { }
     public record Qsos(String callsignId, String call,
                        @JsonDeserialize(using = IntegerInput.class) Long page,
                        @JsonDeserialize(using = IntegerInput.class) Long size) { }
@@ -50,6 +53,13 @@ public class ApplicationPublicQueryEndpoint implements CustomEndpoint {
         return RouterFunctions.route()
             .POST("/public-applications/entry", request -> json(body(request, Entry.class)
                 .flatMap(input -> entry.entry(input.callsignId(), input.kind()))))
+            .POST("/public-applications/online-callsign", request -> json(body(request, OnlineCallsign.class)
+                .flatMap(input -> {
+                    String scope = InputText.required(input.callsignId(), "实例编号", 128);
+                    String call = InputText.required(input.call(), "本次换卡使用的呼号", 64);
+                    return settings.requireOpen(scope, ApplicationSettingsService.Kind.EYEBALL)
+                        .map(open -> new OnlineCallsignView(CallsignSubject.suggestion(call) == null));
+                })))
             .POST("/public-applications/qsos", request -> json(body(request, Qsos.class)
                 .flatMap(input -> {
                     int page = number(input.page(), 1, Integer.MAX_VALUE), size = number(input.size(), 20, 100);

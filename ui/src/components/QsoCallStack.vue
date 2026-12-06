@@ -82,6 +82,7 @@ function select(index: number, call?: string) {
                   v-if="draft.trim()"
                   type="button"
                   class="qsl-stack-choice"
+                  :aria-label="`按原样填入 ${draft}`"
                   @click="select(index, draft)"
                 >
                   {{ draft }}
@@ -94,6 +95,7 @@ function select(index: number, call?: string) {
                   v-if="calls[row - 1]"
                   type="button"
                   class="qsl-stack-choice"
+                  :aria-label="`填入历史呼号 ${calls[row - 1]}`"
                   @click="select(index, calls[row - 1])"
                 >
                   {{ calls[row - 1] }}

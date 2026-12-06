@@ -1,10 +1,14 @@
 package com.bi1kbu.qsl.parcel;
 
 import static run.halo.app.extension.index.query.Queries.equal;
+import static run.halo.app.extension.index.query.Queries.in;
 
 import com.bi1kbu.qsl.card.CardQuery;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -38,18 +42,31 @@ public final class ParcelCardRelations {
 
     /** Reads all Parcel facts for one instance once; receipt belongs to the card's group. */
     public Mono<Map<String, CardQuery.Delivery>> deliveries(String callsignId) {
-        return client.listAll(Parcel.class, ListOptions.builder()
-                .andQuery(equal("callsignIds", callsignId)).build(), Sort.unsorted())
+        return deliveries(callsignId, ListOptions.builder().andQuery(equal("callsignIds", callsignId)).build(),
+            cardId -> true);
+    }
+
+    /** Limits a paginated read to parcels that have held one of the requested cards. */
+    public Mono<Map<String, CardQuery.Delivery>> deliveries(String callsignId, Set<String> cardIds) {
+        if (cardIds.isEmpty()) { return Mono.just(Map.of()); }
+        var options = ListOptions.builder().andQuery(equal("callsignIds", callsignId))
+            .andQuery(in("allCardIds", cardIds.stream().sorted().toList())).build();
+        return deliveries(callsignId, options, cardIds::contains);
+    }
+
+    private Mono<Map<String, CardQuery.Delivery>> deliveries(String callsignId, ListOptions options,
+                                                             Predicate<String> includesCard) {
+        return client.listAll(Parcel.class, options, Sort.unsorted())
             .collectList().map(items -> {
                 var deliveries = new HashMap<String, CardQuery.Delivery>();
                 var owners = new HashMap<String, String>();
-                var recalled = new java.util.HashSet<String>();
+                var recalled = new HashSet<String>();
                 for (var parcel : items) {
                     if (!parcel.callsignIds().contains(callsignId)) { throw unavailable("包裹实例归属异常，请人工核对"); }
-                    parcel.getRecalls().stream().filter(recall -> recall.cancellation() == null
+                    parcel.getRecalls().stream().filter(recall -> includesCard.test(recall.cardId()) && recall.cancellation() == null
                         && callsignId.equals(parcel.cardScope(recall.cardId()))).forEach(recall -> recalled.add(recall.cardId()));
                     for (String cardId : parcel.relatedCardIds()) {
-                        if (!callsignId.equals(parcel.cardScope(cardId))) { continue; }
+                        if (!includesCard.test(cardId) || !callsignId.equals(parcel.cardScope(cardId))) { continue; }
                         putOwner(owners, cardId, parcel.getMetadata().getName());
                         if (parcel.getSpec().groups().stream().filter(value -> value.cardIds().contains(cardId)).count() > 1) {
                             throw unavailable("卡片在同一包裹中重复归组，请人工核对");

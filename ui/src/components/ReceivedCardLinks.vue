@@ -7,6 +7,7 @@ import {
   receivedCardApi,
   commandMustKeepOriginal,
   type ReceivedCardLinks,
+  type ReceivedMatching,
   type ReceivedLinkView,
   type ReceivedUnlinkInput,
 } from '../received-card-api'
@@ -32,18 +33,55 @@ const emit = defineEmits<{
   available: [value: boolean]
 }>()
 const links = useScopedRequest<ReceivedCardLinks>()
+const matching = useScopedRequest<ReceivedMatching>()
 const { timeZone } = useTimeDisplay()
 const reason = ref('')
 const error = ref('')
 const unlinking = ref(false)
+const matchingBusy = ref(false)
+const resumingMove = ref(false)
 const editorBusy = ref(false)
 const editorDirty = ref(false)
 const pending = ref<{ cardId: string; input: ReceivedUnlinkInput }>()
 const uncertain = ref(false)
 const submission = createSubmission()
-const current = computed(() => links.data.value?.items.find((item) => item.current))
-const busy = computed(() => unlinking.value || editorBusy.value)
+const current = computed(() => links.data.value?.items.filter((item) => item.current) ?? [])
+const unlinkSource = ref<ReceivedLinkView>()
+const moveSource = ref<ReceivedLinkView>()
+const activeMove = computed(() => links.data.value?.pendingMove)
+const busy = computed(
+  () => unlinking.value || editorBusy.value || matchingBusy.value || resumingMove.value,
+)
 const dirty = computed(() => editorDirty.value || !!reason.value || !!pending.value)
+const matchLabel = computed(() => {
+  switch (matching.data.value?.status) {
+    case 'LINKED':
+      return '已有当前关联'
+    case 'UNMATCHED':
+      return '没有符合条件的匹配候选'
+    case 'CANDIDATES':
+      return '有匹配候选可供选择'
+    case 'MANUAL':
+      return '请人工选择关联卡片'
+    case 'PENDING':
+      return '收卡匹配待继续'
+  }
+})
+const available = computed(
+  () =>
+    !!links.data.value &&
+    !links.loading.value &&
+    !links.failure.value &&
+    !!matching.data.value &&
+    matching.data.value.status !== 'UNAVAILABLE' &&
+    !activeMove.value,
+)
+const canRematch = computed(
+  () =>
+    props.instance.permissions.p03Operate &&
+    available.value &&
+    ['UNMATCHED', 'CANDIDATES', 'PENDING'].includes(matching.data.value?.status ?? ''),
+)
 watch(busy, (value) => emit('busy', value))
 watch(dirty, (value) => emit('dirty', value))
 onScopeDispose(() => {
@@ -51,23 +89,80 @@ onScopeDispose(() => {
   emit('dirty', false)
   emit('available', false)
 })
-watch([links.data, links.loading, links.failure], () =>
-  emit(
-    'available',
-    !!links.data.value && !current.value && !links.loading.value && !links.failure.value,
-  ),
-)
-watch(links.failure, (failure) => {
-  if (failure?.forbidden) emit('access-denied', failure)
+watch(available, (value) => emit('available', value))
+watch([links.failure, matching.failure], (failures) => {
+  for (const failure of failures) if (failure?.forbidden) emit('access-denied', failure)
 })
 const load = () =>
-  links.run(() => receivedCardApi.forReceived(props.instance.callsignId, props.receivedId))
+  Promise.all([
+    links.run(() => receivedCardApi.forReceived(props.instance.callsignId, props.receivedId)),
+    matching.run(() => receivedCardApi.matching(props.instance.callsignId, props.receivedId)),
+  ])
 watch([() => props.instance.callsignId, () => props.receivedId, () => props.refreshToken], load, {
   immediate: true,
 })
 async function changed() {
+  moveSource.value = undefined
   await load()
   emit('changed')
+}
+async function rematch() {
+  if (props.disabled || busy.value || dirty.value || !canRematch.value || !matching.data.value)
+    return
+  matchingBusy.value = true
+  error.value = ''
+  try {
+    await receivedCardApi.rematch(
+      props.instance.callsignId,
+      props.receivedId,
+      matching.data.value.receivedVersion,
+    )
+    await changed()
+  } catch (cause) {
+    const failure = writeFailure(cause)
+    error.value = failure.message
+    await load()
+    if (failure.forbidden) emit('access-denied', failure)
+  } finally {
+    matchingBusy.value = false
+  }
+}
+async function resumeMove() {
+  if (props.disabled || busy.value || !activeMove.value) return
+  resumingMove.value = true
+  error.value = ''
+  try {
+    await receivedCardApi.resumeMove(
+      props.instance.callsignId,
+      props.receivedId,
+      activeMove.value.requestId,
+    )
+    Toast.success('关联已移动')
+    await changed()
+  } catch (cause) {
+    const failure = writeFailure(cause)
+    error.value = failure.message
+    await load()
+    if (failure.forbidden) emit('access-denied', failure)
+  } finally {
+    resumingMove.value = false
+  }
+}
+function beginUnlink(link: ReceivedLinkView) {
+  moveSource.value = undefined
+  unlinkSource.value = link
+  reason.value = ''
+  error.value = ''
+}
+function cancelUnlink() {
+  unlinkSource.value = undefined
+  reason.value = ''
+}
+function beginMove(link: ReceivedLinkView) {
+  unlinkSource.value = undefined
+  moveSource.value = link
+  reason.value = ''
+  error.value = ''
 }
 async function unlink(link: ReceivedLinkView) {
   if (
@@ -98,8 +193,9 @@ async function unlink(link: ReceivedLinkView) {
     pending.value = undefined
     uncertain.value = false
     reason.value = ''
+    unlinkSource.value = undefined
     submission.reset()
-    Toast.success('当前关联已解除，历史保留。需要改关联时请再选择另一张卡。')
+    Toast.success('当前关联已解除')
     await changed()
   } catch (cause) {
     const failure = writeFailure(cause)
@@ -125,7 +221,7 @@ async function unlink(link: ReceivedLinkView) {
       v-if="error"
       type="error"
       :closable="false"
-      title="解除关联未完成，请核对"
+      title="操作未完成，请核对"
       :description="error"
     />
     <VAlert
@@ -135,12 +231,33 @@ async function unlink(link: ReceivedLinkView) {
       title="原解除请求已保留"
       description="已保留填写的解除原因。恢复操作后，请先核对原解除结果。"
     />
+    <VAlert v-if="activeMove" type="warning" :closable="false" title="有一条卡片迁移待续办" />
+    <VButton
+      v-if="activeMove"
+      :disabled="disabled || busy"
+      :loading="resumingMove"
+      @click="resumeMove"
+    >
+      继续迁移卡片
+    </VButton>
+    <RequestState
+      :loading="matching.loading.value"
+      :failure="matching.failure.value"
+      @retry="load"
+    />
+    <div v-if="matchLabel" class="qsl-my-3 qsl-space-y-2 qsl-text-sm">
+      <p>{{ matchLabel }}</p>
+      <VButton
+        v-if="canRematch"
+        :disabled="disabled || busy || dirty || !!moveSource || !!unlinkSource"
+        :loading="matchingBusy"
+        @click="rematch"
+      >
+        {{ matching.data.value?.status === 'PENDING' ? '继续匹配' : '重新匹配' }}
+      </VButton>
+    </div>
     <template v-if="links.data.value">
-      <p v-if="!current" class="qsl-mb-3 qsl-text-sm qsl-text-gray-600">当前未关联我方卡片。</p>
-      <div v-if="!current && reason" class="qsl-space-y-2 qsl-text-sm">
-        <p class="qsl-whitespace-pre-wrap">原解除原因输入已保留：{{ reason }}</p>
-        <VButton :disabled="busy || !!pending" @click="reason = ''">放弃解除原因输入</VButton>
-      </div>
+      <p class="qsl-mb-3 qsl-text-sm qsl-text-gray-600">当前关联 {{ current.length }} 张我方卡片</p>
       <div
         v-for="(link, index) in links.data.value.items"
         :key="index"
@@ -177,38 +294,49 @@ async function unlink(link: ReceivedLinkView) {
             }"
             >查看我方卡片</VButton
           >
-          <template v-if="link.current && instance.permissions.p03Manage">
-            <FormKit
-              v-model="reason"
-              type="textarea"
-              label="解除关联原因 *"
-              maxlength="2000"
-              :disabled="disabled || busy || !!pending"
-              :delay="0"
-            />
-            <VButton
-              type="danger"
-              :loading="unlinking"
-              :disabled="disabled || busy || (!pending && !reason.trim())"
-              @click="unlink(link)"
-              >{{ pending ? '重试原解除请求' : '确认解除当前关联' }}</VButton
+          <template v-if="link.current && instance.permissions.p03Manage && !activeMove">
+            <VButton :disabled="disabled || busy || dirty" @click="beginUnlink(link)"
+              >解除关联</VButton
+            >
+            <VButton :disabled="disabled || softDeleted || busy || dirty" @click="beginMove(link)"
+              >迁移卡片</VButton
             >
           </template>
         </template>
       </div>
-      <p class="qsl-mt-3 qsl-text-xs qsl-text-gray-500">
-        删除保留当前关系。释放我方卡片会解除当前关系并保留历史。更正资料产生差异时，须先解除关联。
-      </p>
     </template>
+    <div v-if="unlinkSource" class="qsl-mt-3 qsl-space-y-2 qsl-text-sm">
+      <p>解除关联：{{ unlinkSource.designName }} · {{ unlinkSource.cardId }}</p>
+      <FormKit
+        v-model="reason"
+        type="textarea"
+        label="解除关联原因 *"
+        maxlength="2000"
+        :disabled="disabled || busy || !!pending"
+        :delay="0"
+      />
+      <VButton
+        type="danger"
+        :loading="unlinking"
+        :disabled="disabled || busy || (!pending && !reason.trim())"
+        @click="unlink(unlinkSource)"
+        >{{ pending ? '重试原解除请求' : '确认解除当前关联' }}</VButton
+      >
+      <VButton :disabled="busy || !!pending" @click="cancelUnlink">取消</VButton>
+    </div>
   </VCard>
   <ReceivedCardLinkEditor
-    v-if="links.data.value && !current && !softDeleted && instance.permissions.p03Operate"
+    v-if="available && !softDeleted && !unlinkSource && instance.permissions.p03Operate"
+    :key="moveSource?.cardId ?? 'link'"
     :instance="instance"
     :received-id="receivedId"
-    :disabled="disabled || unlinking"
+    :disabled="disabled || unlinking || matchingBusy || resumingMove"
+    :matched-candidates="matching.data.value?.candidates"
+    :move-source="moveSource"
     @changed="changed"
     @busy="editorBusy = $event"
     @dirty="editorDirty = $event"
+    @cancel="moveSource = undefined"
     @access-denied="emit('access-denied', $event)"
   />
 </template>

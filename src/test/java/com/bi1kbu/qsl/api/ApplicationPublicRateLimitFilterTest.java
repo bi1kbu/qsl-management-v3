@@ -43,6 +43,7 @@ class ApplicationPublicRateLimitFilterTest {
                 "192.0.2.1", null).getResponse().getStatusCode().value()).isEqualTo(204);
         }
         assertThat(run("application-correction/view", "192.0.2.1", null).getResponse().getStatusCode().value()).isEqualTo(429);
+        assertThat(run("public-applications/online-callsign", "192.0.2.1", null).getResponse().getStatusCode().value()).isEqualTo(429);
         assertThat(run("public-applications/submit", "192.0.2.1", null).getResponse().getStatusCode().value()).isEqualTo(204);
         assertThat(run("instances/a/applications/b/approve", "192.0.2.1", null).getResponse().getStatusCode().value()).isEqualTo(204);
     }

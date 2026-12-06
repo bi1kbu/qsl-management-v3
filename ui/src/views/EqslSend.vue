@@ -198,7 +198,7 @@ function openRecipientProfile(item: SelectedCard) {
     ? { name: 'QslSharedProfileDetail', params: { profileId: recipientProfileId } }
     : {
         name: 'QslSharedProfiles',
-        query: { subject: recipientSubject || item.card.identity.calls[0] },
+        query: recipientSubject ? { subject: recipientSubject } : {},
       }
   window.open(router.resolve(route).href, '_blank', 'noopener')
 }

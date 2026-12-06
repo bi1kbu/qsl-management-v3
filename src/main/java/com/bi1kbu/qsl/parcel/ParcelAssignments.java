@@ -18,23 +18,38 @@ final class ParcelAssignments {
     private final ReactiveExtensionClient client;
     ParcelAssignments(ReactiveExtensionClient client) { this.client = client; }
 
-    Mono<Void> requireRecipient(String owner, String cardId, String recipient) {
+    Mono<String> recipient(String owner, String cardId) {
         return client.listAll(Parcel.class, ListOptions.builder().andQuery(equal("allCardIds", cardId)).build(), Sort.by("metadata.name"))
-            .concatMap(parcel -> Mono.fromRunnable(() -> {
-                var groupIds = new HashSet<String>();
-                parcel.getAssignments().stream().filter(value -> value.cardId().equals(cardId)).forEach(value -> groupIds.add(value.groupId()));
-                parcel.getSpec().groups().stream().filter(group -> group.cardIds().contains(cardId)).forEach(group -> groupIds.add(group.groupId()));
-                if (groupIds.isEmpty()) { throw unavailable("卡片历史包裹索引与成员事实不一致"); }
-                for (String groupId : groupIds) {
-                    var group = parcel.getSpec().groups().stream().filter(value -> value.groupId().equals(groupId)).findFirst()
-                        .orElseThrow(() -> unavailable("卡片历史确认组缺失，不能重新选择主呼号"));
-                    if (!Objects.equals(owner, group.callsignId())) { throw unavailable("卡片历史包裹实例不一致"); }
-                    if (!recipient.equals(group.recipientCallsign())) {
-                        throw ParcelPacking.conflict("此卡已选定其他最终接收主呼号；须作废旧实物、修正来源后重新建卡，不能重新分组绕过");
-                    }
-                }
-            })).then().onErrorMap(error -> error instanceof ResponseStatusException ? error
+            .collectList().flatMap(history -> Mono.justOrEmpty(recipient(owner, cardId, history)))
+            .onErrorMap(error -> error instanceof ResponseStatusException ? error
                 : new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "卡片寄送历史索引不可用，不能打包", error));
+    }
+
+    static String recipient(String owner, String cardId, List<Parcel> history) {
+        String recipient = null;
+        for (var parcel : history) {
+            var groupIds = new HashSet<String>();
+            parcel.getAssignments().stream().filter(value -> value.cardId().equals(cardId)).forEach(value -> groupIds.add(value.groupId()));
+            parcel.getSpec().groups().stream().filter(group -> group.cardIds().contains(cardId)).forEach(group -> groupIds.add(group.groupId()));
+            if (groupIds.isEmpty()) { throw unavailable("卡片历史包裹索引与成员事实不一致"); }
+            for (String groupId : groupIds) {
+                var group = parcel.getSpec().groups().stream().filter(value -> value.groupId().equals(groupId)).findFirst()
+                    .orElseThrow(() -> unavailable("卡片历史确认组缺失，不能重新选择主呼号"));
+                if (!Objects.equals(owner, group.callsignId())) { throw unavailable("卡片历史包裹实例不一致"); }
+                String chosen = group.recipientCallsign();
+                if (chosen == null || chosen.isBlank() || (recipient != null && !recipient.equals(chosen))) {
+                    throw unavailable("卡片历史确认组接收呼号不一致，请人工核对");
+                }
+                recipient = chosen;
+            }
+        }
+        return recipient;
+    }
+
+    static void requireSameRecipient(String previous, String recipient) {
+        if (!previous.equals(recipient)) {
+            throw ParcelPacking.conflict("此卡已选定其他最终接收主呼号；须作废旧实物、修正来源后重新建卡，不能重新分组绕过");
+        }
     }
 
     static List<Parcel.Assignment> capture(Parcel parcel) {

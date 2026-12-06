@@ -230,7 +230,11 @@ async function save() {
       })
     }
     accept(value)
-    Toast.success('收到实物已保存，编号保持固定；不会占用库存。')
+    if (value.matchFailure) {
+      Toast.warning('收到实物已登记。自动匹配未完成，请在关联区继续匹配。')
+    } else {
+      Toast.success('收到实物已保存')
+    }
     saving.value = false
     if (creating)
       await router.replace({

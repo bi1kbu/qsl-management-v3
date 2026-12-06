@@ -29,10 +29,12 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import org.springframework.web.server.ResponseStatusException;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import run.halo.app.extension.ReactiveExtensionClient;
 import run.halo.app.extension.ListOptions;
@@ -46,10 +48,12 @@ class EyeballServiceTest {
     private final CallsignService callsigns = mock(CallsignService.class);
     private final CardOperations operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
     private final AuditWriter audit = mock(AuditWriter.class);
-    private final EyeballService service = new EyeballService(client, callsigns, operations, audit);
+    private final EyeballActivityService activities = new EyeballActivityService(client, callsigns, operations, audit);
+    private final EyeballService service = new EyeballService(client, callsigns, operations, audit, activities);
     private final EyeballSources sources = new EyeballSources(client);
     private final Actor actor = new Actor("alice", false, true, true);
     private final Map<String, EyeballExchange> records = new LinkedHashMap<>();
+    private final Map<String, EyeballActivity> activityRecords = new LinkedHashMap<>();
     private final Map<String, AuditEvent> events = new LinkedHashMap<>();
 
     @BeforeEach
@@ -68,7 +72,87 @@ class EyeballServiceTest {
             Mono.fromSupplier(() -> persist(call.getArgument(0), true)));
         when(client.update(any(EyeballExchange.class))).thenAnswer(call ->
             Mono.fromSupplier(() -> persist(call.getArgument(0), false)));
+        when(client.fetch(eq(EyeballActivity.class), anyString())).thenAnswer(call ->
+            Mono.fromSupplier(() -> copyActivity(activityRecords.get(call.getArgument(1)))));
+        when(client.create(any(EyeballActivity.class))).thenAnswer(call ->
+            Mono.fromSupplier(() -> persistActivity(call.getArgument(0), true)));
+        when(client.update(any(EyeballActivity.class))).thenAnswer(call ->
+            Mono.fromSupplier(() -> persistActivity(call.getArgument(0), false)));
+        when(client.listAll(eq(EyeballActivity.class), any(ListOptions.class), any(Sort.class)))
+            .thenAnswer(call -> Flux.fromIterable(activityRecords.values())
+                .filter(value -> value.getSpec().callsignId().equals("a")).map(EyeballServiceTest::copyActivity));
         auditWorks();
+    }
+
+    @Test
+    void defaultAndOnlineActivitiesAreScopedAndOnlyOnlineQthIsPreset() {
+        var views = activities.list(actor, "a").block();
+        assertThat(views).extracting(EyeballActivityService.View::name).containsExactly("默认活动", "线上换卡");
+        assertThat(views).allMatch(EyeballActivityService.View::builtIn);
+        assertThat(views.getFirst().defaults()).isEqualTo(new EyeballActivity.Defaults(null, null, null, null, null));
+        var online = EyeballActivity.onlineSnapshot("a");
+        assertThat(views.getLast().id()).isEqualTo(online.id());
+        assertThat(online.id()).isNotEqualTo(EyeballActivity.onlineSnapshot("b").id());
+        assertThat(views.getLast().defaults()).isEqualTo(new EyeballActivity.Defaults(null, null, "线上", "online", null));
+        var input = input();
+        assertStatus(404, () -> service.create(actor, "a", new EyeballModels.Create(input.requestId(),
+            input.source(), input.fields(), Kind.ONLINE, null, EyeballActivity.onlineSnapshot("b").id())).block());
+        assertStatus(409, () -> activities.edit(actor, "a", views.getFirst().id(),
+            new EyeballActivityService.Edit(0L, "改名", null)).block());
+        assertThat(records).isEmpty();
+    }
+
+    @Test
+    void activityChangesNeverRewriteActualFactsOrTheSavedActivityName() {
+        var command = new EyeballActivityService.Create(UUID.randomUUID().toString(), " 周末换卡 ",
+            new EyeballActivity.Defaults("2028-02-29", "23:59:59", "预设", "Preset", "活动留言"));
+        var activity = activities.create(actor, "a", command).block();
+        assertThat(activity.name()).isEqualTo("周末换卡");
+        assertThat(activity.defaults()).isEqualTo(command.defaults());
+        var actual = new EyeballFields("BI1KBU/P", "JA1ABC", "2028-03-01", "00:00",
+            null, "现场版本", "实填地点", null);
+        var registration = new EyeballModels.Create(UUID.randomUUID().toString(), null, actual,
+            Kind.ONLINE, null, activity.id());
+        var created = service.create(actor, "a", registration).block();
+        assertThat(created.activity()).isEqualTo(new EyeballActivity.Snapshot(activity.id(), "周末换卡"));
+        assertThat(created.fields()).isEqualTo(actual);
+
+        var renamed = activities.edit(actor, "a", activity.id(),
+            new EyeballActivityService.Edit(activity.version(), "新的场次名称", null)).block();
+        assertThat(renamed.defaults()).isEqualTo(EyeballActivity.EMPTY_DEFAULTS);
+        assertThat(activities.create(actor, "a", command).block()).isEqualTo(renamed);
+        assertThat(service.create(actor, "a", registration).block()).isEqualTo(created);
+        var edited = service.edit(actor, "a", created.id(),
+            new EyeballModels.Edit(created.version(), "补录", actual)).block();
+        assertThat(edited.activity()).isEqualTo(created.activity());
+        assertThat(edited.fields()).isEqualTo(actual);
+    }
+
+    @Test
+    void activityWritesCheckP03AndRejectInvalidPresetsAndForeignActivities() {
+        var valid = new EyeballActivityService.Create(UUID.randomUUID().toString(), "活动", null);
+        for (var defaults : List.of(
+                new EyeballActivity.Defaults("2026-02-29", null, null, null, null),
+                new EyeballActivity.Defaults(null, "24:00", null, null, null),
+                new EyeballActivity.Defaults(null, null, null, "x".repeat(501), null))) {
+            assertStatus(400, () -> activities.create(actor, "a",
+                new EyeballActivityService.Create(valid.requestId(), valid.name(), defaults)).block());
+        }
+
+        var foreign = new EyeballActivity();
+        foreign.setMetadata(RequestIdentity.metadata("other-activity"));
+        foreign.setSpec(new EyeballActivity.Spec("b", "其他实例活动", EyeballActivity.EMPTY_DEFAULTS));
+        activityRecords.put("other-activity", foreign);
+        assertStatus(404, () -> activities.edit(actor, "a", "other-activity",
+            new EyeballActivityService.Edit(1L, "改名", null)).block());
+        var registration = input();
+        assertStatus(404, () -> service.create(actor, "a", new EyeballModels.Create(registration.requestId(),
+            null, registration.fields(), Kind.ONLINE, null, "other-activity")).block());
+        when(callsigns.requireOperation(actor, "a", PermissionNode.P03)).thenReturn(Mono.error(
+            new ResponseStatusException(HttpStatus.FORBIDDEN)));
+        assertStatus(403, () -> activities.create(actor, "a", valid).block());
+        assertThat(activities.list(actor, "a").block()).hasSize(2);
+        assertThat(records).isEmpty();
     }
 
     @Test
@@ -443,6 +527,27 @@ class EyeballServiceTest {
         }
         records.put(value.getMetadata().getName(), copy(value));
         return copy(value);
+    }
+
+    private EyeballActivity persistActivity(EyeballActivity source, boolean create) {
+        var value = copyActivity(source);
+        String id = value.getMetadata().getName();
+        var before = activityRecords.get(id);
+        if (create) {
+            assertThat(before).isNull();
+            value.getMetadata().setVersion(1L);
+        } else {
+            if (before == null || !before.getMetadata().getVersion().equals(value.getMetadata().getVersion())) {
+                throw new OptimisticLockingFailureException("stale");
+            }
+            value.getMetadata().setVersion(before.getMetadata().getVersion() + 1);
+        }
+        activityRecords.put(id, copyActivity(value));
+        return value;
+    }
+
+    private static EyeballActivity copyActivity(EyeballActivity value) {
+        return value == null ? null : JSON.readValue(JSON.writeValueAsString(value), EyeballActivity.class);
     }
 
     private void auditWorks() {

@@ -39,9 +39,16 @@ public class ApplicationSettingsService {
 
     public record Edit(@JsonDeserialize(using = IntegerInput.class) Long version,
                        Boolean eyeballEnabled, Boolean qslEnabled,
-                       @JsonDeserialize(using = IntegerInput.class) Long maxEyeballDesigns, Boolean verifyEmailEnabled) { }
+                       @JsonDeserialize(using = IntegerInput.class) Long maxEyeballDesigns, Boolean verifyEmailEnabled,
+                       Boolean publicQueryEnabled) {
+        public Edit(Long version, Boolean eyeballEnabled, Boolean qslEnabled,
+                    Long maxEyeballDesigns, Boolean verifyEmailEnabled) {
+            this(version, eyeballEnabled, qslEnabled, maxEyeballDesigns, verifyEmailEnabled, null);
+        }
+    }
     public record View(String callsignId, long version, boolean eyeballEnabled, boolean qslEnabled,
-                       int maxEyeballDesigns, boolean auditPending, boolean verifyEmailEnabled) { }
+                       int maxEyeballDesigns, boolean auditPending, boolean verifyEmailEnabled,
+                       boolean publicQueryEnabled) { }
     public enum Kind { EYEBALL, QSL }
     public record OpenInstance(CallsignInstance instance, int maxEyeballDesigns, boolean verifyEmailEnabled) { }
 
@@ -68,11 +75,17 @@ public class ApplicationSettingsService {
                 if (value.getPendingAudit() != null) { throw conflict("申请设置审计待补记，请先完成补记"); }
                 var before = value.getSpec();
                 var changes = changes(before, input);
+                if (input.publicQueryEnabled() != null && queryEnabled(value) != input.publicQueryEnabled()) {
+                    changes.add(new AuditEvent.Change("publicQueryEnabled", Boolean.toString(queryEnabled(value)),
+                        input.publicQueryEnabled().toString()));
+                }
                 if (changes.isEmpty()) { return Mono.just(value); }
                 Mono<Void> ready = input.verifyEmailEnabled() && !before.verifyEmailEnabled()
                     ? emailConfiguration.requireReady() : Mono.empty();
                 return ready.then(Mono.defer(() -> {
                     Instant at = Instant.now();
+                    // An older settings client omitting the new field must not reopen a closed query page.
+                    if (input.publicQueryEnabled() != null) { value.setPublicQueryEnabled(input.publicQueryEnabled()); }
                     value.setSpec(new ApplicationSettings.Spec(callsignId, input.eyeballEnabled(),
                         input.qslEnabled(), input.maxEyeballDesigns().intValue(), actor.username(), at,
                         input.verifyEmailEnabled()));
@@ -108,6 +121,27 @@ public class ApplicationSettingsService {
                 if (!enabled || settings.getPendingAudit() != null) { return Mono.error(unavailable()); }
                 return Mono.just(new OpenInstance(instance, spec.maxEyeballDesigns(), spec.verifyEmailEnabled()));
             }));
+    }
+
+    /** Caller holds ApplicationOperations. Public queries are independent of application switches. */
+    public Mono<CallsignInstance> requireQueryOpenWithinOperation(String callsignId) {
+        return client.fetch(CallsignInstance.class, callsignId)
+            .filter(instance -> instance.getSpec().ready() && !instance.getSpec().blocked()
+                && instance.getMetadata().getDeletionTimestamp() == null && instance.getPendingAudit() == null)
+            .switchIfEmpty(Mono.error(queryUnavailable()))
+            .flatMap(instance -> current(callsignId)
+                .filter(value -> callsignId.equals(value.getSpec().callsignId()) && queryEnabled(value)
+                    && value.getPendingAudit() == null)
+                .switchIfEmpty(Mono.error(queryUnavailable())).map(value -> instance));
+    }
+
+    private static boolean queryEnabled(ApplicationSettings value) {
+        // Existing settings have no flag; normal instances are open by the confirmed default.
+        return !Boolean.FALSE.equals(value.getPublicQueryEnabled());
+    }
+
+    private static ResponseStatusException queryUnavailable() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "此呼号的公开查询暂不可用");
     }
 
     private Mono<ApplicationSettings> current(String callsignId) {
@@ -147,7 +181,7 @@ public class ApplicationSettingsService {
             changes.add(new AuditEvent.Change("verifyEmailEnabled", Boolean.toString(before.verifyEmailEnabled()),
                 Boolean.toString(input.verifyEmailEnabled())));
         }
-        return List.copyOf(changes);
+        return changes;
     }
 
     private static long version(ApplicationSettings value) {
@@ -157,7 +191,7 @@ public class ApplicationSettingsService {
     private static View view(ApplicationSettings value) {
         var s = value.getSpec();
         return new View(s.callsignId(), version(value), s.eyeballEnabled(), s.qslEnabled(),
-            s.maxEyeballDesigns(), value.getPendingAudit() != null, s.verifyEmailEnabled());
+            s.maxEyeballDesigns(), value.getPendingAudit() != null, s.verifyEmailEnabled(), queryEnabled(value));
     }
 
     private static ResponseStatusException conflict(String message) {

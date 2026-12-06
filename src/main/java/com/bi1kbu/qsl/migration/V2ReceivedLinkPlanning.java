@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Plans one current Card link per old ReceiveRecord, without creating or splitting physical items. */
+/** Plans reviewed Card links without creating or splitting physical received items. */
 public final class V2ReceivedLinkPlanning {
     private V2ReceivedLinkPlanning() { }
 
@@ -15,7 +15,20 @@ public final class V2ReceivedLinkPlanning {
     public record Candidate(String callsignId, String cardId, String cardDesignId) { }
 
     /** A null Choice means undecided; Choice(null) preserves an explicit decision to leave the item unlinked. */
-    public record Choice(String cardId) { }
+    public record Choice(String cardId, List<String> cardIds) {
+        public Choice {
+            if (cardId != null && cardIds != null) {
+                throw new IllegalArgumentException("单张与多张关联选择不能同时提交");
+            }
+            cardIds = cardIds == null ? null : List.copyOf(cardIds);
+        }
+        /** Published saved reviews used cardId; retain that shape at the migration boundary. */
+        public Choice(String cardId) { this(cardId, null); }
+        public static Choice multiple(List<String> values) { return new Choice(null, values); }
+        public List<String> selectedCardIds() {
+            return cardIds != null ? cardIds : cardId == null ? List.of() : List.of(cardId);
+        }
+    }
 
     public record Row(String receivedId, String callsignId, List<Candidate> candidates, Choice selection) {
         public Row { candidates = List.copyOf(candidates); }
@@ -23,7 +36,7 @@ public final class V2ReceivedLinkPlanning {
 
     public enum ProblemCode {
         INVALID_RECEIVED_ID, DUPLICATE_RECEIVED_ID, CROSS_INSTANCE,
-        INVALID_CANDIDATE, DUPLICATE_CANDIDATE, SELECTION_NOT_CANDIDATE
+        INVALID_CANDIDATE, DUPLICATE_CANDIDATE, DUPLICATE_SELECTION, SELECTION_NOT_CANDIDATE
     }
 
     /** A structural source/selection problem; cardId is null when the whole row is affected. */
@@ -115,9 +128,16 @@ public final class V2ReceivedLinkPlanning {
                     problems.add(new Problem(ProblemCode.DUPLICATE_CANDIDATE, candidate.cardId()));
                 }
             }
-            if (row.selection() != null && row.selection().cardId() != null
-                && (blank(row.selection().cardId()) || !cardIds.contains(row.selection().cardId()))) {
-                problems.add(new Problem(ProblemCode.SELECTION_NOT_CANDIDATE, row.selection().cardId()));
+            if (row.selection() != null) {
+                var selected = new HashSet<String>();
+                for (var cardId : row.selection().selectedCardIds()) {
+                    if (blank(cardId) || !cardIds.contains(cardId)) {
+                        problems.add(new Problem(ProblemCode.SELECTION_NOT_CANDIDATE, cardId));
+                    }
+                    if (!selected.add(cardId)) {
+                        problems.add(new Problem(ProblemCode.DUPLICATE_SELECTION, cardId));
+                    }
+                }
             }
             results.add(new Result(row.receivedId(), row.selection(), problems.isEmpty() && row.selection() == null
                 && !row.candidates().isEmpty() ? PendingReason.CHOICE_REQUIRED : null, problems));

@@ -83,7 +83,7 @@ async function begin() {
 async function apply() {
   if (saving.value) return
   if (!pending.value && !form.value.subject.trim()) {
-    error.value = '请填写要认领的主体呼号。'
+    error.value = '请填写要认领的呼号。'
     return
   }
   pending.value ??= {
@@ -157,7 +157,7 @@ onMounted(() => {
             <FormKit
               v-model="form.subject"
               type="text"
-              label="主体呼号 *"
+              label="呼号 *"
               help="填写执照对应的主体呼号，不包含便携等斜杠后缀。"
               :delay="0"
             />

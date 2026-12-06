@@ -14,6 +14,7 @@ const saved = useScopedRequest<ApplicationSettings>()
 const form = ref({
   eyeballEnabled: false,
   qslEnabled: false,
+  publicQueryEnabled: true,
   maxEyeballDesigns: '2',
   verifyEmailEnabled: false,
 })
@@ -35,15 +36,16 @@ useUnsavedForm(
   dirty,
   computed(() => busy.value || saved.loading.value),
 )
-function publicLink(kind: 'eyeball' | 'qsl') {
-  const url = new URL(kind === 'eyeball' ? '/online_eyeball' : '/qsl_card', window.location.origin)
+function publicLink(kind: 'eyeball' | 'qsl' | 'query') {
+  const paths = { eyeball: '/online_eyeball', qsl: '/qsl_card', query: '/cards/page' }
+  const url = new URL(paths[kind], window.location.origin)
   url.searchParams.set('callsignId', props.instance.callsignId)
   return url.toString()
 }
-async function copyLink(kind: 'eyeball' | 'qsl') {
+async function copyLink(kind: 'eyeball' | 'qsl' | 'query') {
   try {
     await navigator.clipboard.writeText(publicLink(kind))
-    Toast.success('申请链接已复制')
+    Toast.success('链接已复制')
   } catch {
     error.value = '无法复制链接，请从下方链接手动复制。'
   }
@@ -53,6 +55,7 @@ function accept(value: ApplicationSettings) {
   form.value = {
     eyeballEnabled: value.eyeballEnabled,
     qslEnabled: value.qslEnabled,
+    publicQueryEnabled: value.publicQueryEnabled,
     maxEyeballDesigns: String(value.maxEyeballDesigns),
     verifyEmailEnabled: value.verifyEmailEnabled,
   }
@@ -137,9 +140,16 @@ watch(
       <RequestState :loading="saved.loading.value" :failure="saved.failure.value" @retry="reload" />
       <VAlert v-if="error" type="error" :title="error" :closable="false" />
       <VAlert v-if="success" type="success" :title="success" :closable="false" />
-      <VCard v-if="saved.data.value" title="对外申请">
+      <VCard v-if="saved.data.value" title="公开查询与卡片申请">
         <form class="qsl-space-y-4" @submit.prevent="write(false)">
           <fieldset :disabled="disabled" class="qsl-space-y-4">
+            <FormKit
+              outer-class="!qsl-py-0"
+              v-model="form.publicQueryEnabled"
+              type="checkbox"
+              label="开放 QSL 前台查询"
+              help="正常实例默认开放。访客可按呼号查看通联和卡片收发状态。公开查询与卡片申请分别设置。"
+            />
             <FormKit
               outer-class="!qsl-py-0"
               v-model="form.eyeballEnabled"
@@ -172,7 +182,7 @@ watch(
             />
           </fieldset>
           <p class="qsl-text-sm qsl-text-gray-600">
-            开放后，访客可查看本呼号基本资料中的收件人、通信地址、国家／地区、邮编、电话和邮箱。请先核对可公开内容。
+            开放卡片申请后，申请页会显示本呼号基本资料中的收件人、通信地址、国家／地区、邮编、电话和邮箱。前台查询不展示这些联系资料。
           </p>
           <VButton
             :route="{ name: 'QslCallsignProfile', query: { callsignId: instance.callsignId } }"
@@ -195,12 +205,20 @@ watch(
           </div>
         </form>
       </VCard>
-      <VCard v-if="saved.data.value" title="申请链接">
+      <VCard v-if="saved.data.value" title="公开入口链接">
         <div class="qsl-space-y-4">
-          <div v-for="kind in ['eyeball', 'qsl'] as const" :key="kind" class="qsl-space-y-2">
+          <div
+            v-for="kind in ['query', 'eyeball', 'qsl'] as const"
+            :key="kind"
+            class="qsl-space-y-2"
+          >
             <div class="qsl-flex qsl-flex-wrap qsl-items-center qsl-justify-between qsl-gap-2">
               <span class="qsl-font-medium">{{
-                kind === 'eyeball' ? '线上眼球换卡' : '实体 QSL 卡申请'
+                kind === 'query'
+                  ? 'QSL 前台查询'
+                  : kind === 'eyeball'
+                    ? '线上眼球换卡'
+                    : '实体 QSL 卡申请'
               }}</span>
               <VButton @click="copyLink(kind)">复制链接</VButton>
             </div>
@@ -213,13 +231,15 @@ watch(
             >
             <p
               v-if="
-                !(kind === 'eyeball'
-                  ? saved.data.value.eyeballEnabled
-                  : saved.data.value.qslEnabled)
+                !(kind === 'query'
+                  ? saved.data.value.publicQueryEnabled
+                  : kind === 'eyeball'
+                    ? saved.data.value.eyeballEnabled
+                    : saved.data.value.qslEnabled)
               "
               class="qsl-text-sm qsl-text-gray-500"
             >
-              尚未开放，访客打开后会显示暂不可申请。
+              {{ kind === 'query' ? '已关闭公开查询。' : '尚未开放，访客打开后会显示暂不可申请。' }}
             </p>
           </div>
         </div>

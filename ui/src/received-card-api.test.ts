@@ -59,7 +59,7 @@ it('普通校验和版本冲突允许核对修改，未知结果后持续保留�
   for (const status of [400, 401, 403, 409, 500, undefined])
     expect(commandMustKeepOriginal(true, status)).toBe(true)
 })
-it('候选查询按原实例和准确来物编号，保留完整呼号后缀与筛选', async () => {
+it('候选查询按原实例和准确来物编号，将呼号及其他筛选交给服务端', async () => {
   const value = { items: [], page: 2, size: 20, total: 0 }
   get.mockResolvedValue({ data: value })
   await expect(
@@ -105,4 +105,31 @@ it('人工关联与解除分别传递原请求、卡版本、来物版本和中�
     '/apis/console.api.qsl.halo.run/v1alpha1/instances/station%2Fa/received-items/received%2F1/card-links/card%2F1/unlink',
     unlink,
   )
+})
+it('历史匹配与迁移续办保留当前版本和原请求身份', async () => {
+  const scope = '/apis/console.api.qsl.halo.run/v1alpha1/instances/station%2Fa'
+  const receive = scope + '/received-items/received%2F1'
+  get.mockResolvedValue({ data: { status: 'CANDIDATES', receivedVersion: 5, candidates: [] } })
+  await expect(receivedCardApi.matching('station/a', 'received/1')).resolves.toMatchObject({
+    status: 'CANDIDATES',
+    receivedVersion: 5,
+  })
+  expect(get).toHaveBeenLastCalledWith(receive + '/matching')
+  post.mockResolvedValue({ data: {} })
+  await receivedCardApi.rematch('station/a', 'received/1', 5)
+  expect(post).toHaveBeenLastCalledWith(receive + '/matching', { receivedVersion: 5 })
+  const move = {
+    requestId: 'move',
+    sourceCardVersion: 3,
+    targetCardId: 'card/2',
+    targetCardVersion: 12,
+    receivedVersion: 5,
+    reason: '人工核对选错',
+  }
+  await receivedCardApi.move('station/a', 'received/1', 'card/1', move)
+  expect(post).toHaveBeenLastCalledWith(receive + '/card-links/card%2F1/move', move)
+  await receivedCardApi.resumeMove('station/a', 'received/1', move.requestId)
+  expect(post).toHaveBeenLastCalledWith(receive + '/card-links/resume-move', { requestId: 'move' })
+  await receivedCardApi.resumeCardMatching('station/a', 'card/2')
+  expect(post).toHaveBeenLastCalledWith(scope + '/cards/card%2F2/received-matching')
 })

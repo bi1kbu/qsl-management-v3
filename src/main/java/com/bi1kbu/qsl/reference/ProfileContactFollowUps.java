@@ -6,7 +6,6 @@ import com.bi1kbu.qsl.eqsl.qrz.QrzEmailCandidates.Location;
 import com.bi1kbu.qsl.eqsl.qrz.QrzSettingsModels;
 import com.bi1kbu.qsl.eqsl.qrz.QrzSettingsService;
 import com.bi1kbu.qsl.qso.CallsignSubject;
-import com.bi1kbu.qsl.qso.QsoQuery;
 import com.bi1kbu.qsl.qso.QsoService;
 import com.bi1kbu.qsl.reference.ReferenceModels.BasicContactResult;
 import com.bi1kbu.qsl.reference.ReferenceModels.BasicContactStatus;
@@ -40,7 +39,7 @@ public class ProfileContactFollowUps {
         if (page < 1 || size < 1 || size > 100) {
             return Mono.error(InputText.invalid("页码须大于 0，每页条数须为 1–100"));
         }
-        String filter = QsoQuery.key(InputText.optional(query, "对方主体呼号", 64));
+        String filter = CallsignSubject.searchTerm(InputText.optional(query, "对方呼号", 64));
         return callsigns.list(actor).flatMap(visible -> Flux.fromIterable(visible.items())
                 .concatMap(instance -> qsos.counterpartSubjects(actor, instance.callsignId(), filter))
                 .collect(() -> new HashSet<String>(), HashSet::addAll)

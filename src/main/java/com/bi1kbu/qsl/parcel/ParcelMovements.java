@@ -6,6 +6,7 @@ import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.card.Card;
+import com.bi1kbu.qsl.card.CardDelivery;
 import com.bi1kbu.qsl.card.CardOperations;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
@@ -111,6 +112,9 @@ final class ParcelMovements {
             }).then(cards.requireOwned(owner, recall.cardId())).flatMap(card -> {
                 if (card.voided() || card.getSpec().released() || card.getPendingAudit() != null) {
                     throw conflict("原卡已作废、释放或有待补审计，不能撤销取回");
+                }
+                if (CardDelivery.handedOver(card)) {
+                    throw conflict("原卡已面交，不能撤销此前的取回登记");
                 }
                 Instant now = Instant.now();
                 var cancellation = new Parcel.RecallCancellation(input.requestId(), input.version(), reason, actor.username(), now);

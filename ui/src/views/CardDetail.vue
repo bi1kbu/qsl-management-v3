@@ -29,6 +29,7 @@ const props = defineProps<{ instance: CallsignInstance }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const route = useRoute()
 const cardId = computed(() => String(route.params.cardId))
+const eyeballPage = computed(() => route.name === 'QslEyeballCardDetail')
 const content = useScopedRequest<Card>()
 const status = useScopedRequest<CardSummary>()
 const actions = useScopedRequest<CardActions>()
@@ -261,6 +262,8 @@ async function complete() {
         :card-id="cardId"
         :refresh-token="deliveryRevision"
         :disabled="busy || noteDirty || handoverDirty"
+        :can-match="instance.permissions.p03Operate && !instance.blocked"
+        @changed="load"
       />
       <div
         v-if="
@@ -340,7 +343,7 @@ async function complete() {
       @access-denied="emit('access-denied', $event)"
     />
     <CardHandoverPanel
-      v-if="content.data.value?.type === 'EYEBALL_OFFLINE'"
+      v-if="content.data.value?.eyeball"
       :instance="instance"
       :card="content.data.value"
       :actions="actions.data.value"
@@ -351,12 +354,12 @@ async function complete() {
       @access-denied="emit('access-denied', $event)"
     />
     <CardDelivery
-      v-if="status.data.value && status.data.value.type !== 'EYEBALL_OFFLINE'"
+      v-if="status.data.value"
       :instance="instance"
       :card="status.data.value"
       :actions="actions.data.value"
       :refresh-token="deliveryRevision"
-      :disabled="!canAct"
+      :disabled="!canAct || handoverDirty"
       @refresh="refreshLifecycle"
       @busy="postalBusy = $event"
       @access-denied="emit('access-denied', $event)"
@@ -371,10 +374,10 @@ async function complete() {
     <VButton
       :disabled="busy"
       :route="{
-        name: 'QslCardRecords',
+        name: eyeballPage ? 'QslEyeballProduction' : 'QslCardRecords',
         query: { callsignId: instance.callsignId, ...cardListQuery(route.query) },
       }"
-      >返回卡片记录</VButton
+      >{{ eyeballPage ? '返回眼球卡制卡' : '返回卡片记录' }}</VButton
     >
     <VModal
       v-if="confirmVisible && content.data.value"
