@@ -3,6 +3,7 @@ package com.bi1kbu.qsl.backup;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.telemetry.TelemetryCredentials;
 import com.bi1kbu.qsl.telemetry.TelemetrySettings;
+import com.bi1kbu.qsl.telemetry.TelemetryModels;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -109,6 +110,10 @@ final class TelemetryBackup {
             || settings.getLastResult() == null || settings.getLastResult().outcome() == null) {
             throw invalid("统计参与设置缺少有效身份、网址或状态");
         }
+        Integer consent = settings.getConsentProtocolVersion();
+        if (consent != null && consent != TelemetryModels.PROTOCOL_VERSION) {
+            throw invalid("统计授权的协议版本无效");
+        }
         var report = settings.getPendingReport();
         if (report != null && settings.getPendingReportTrigger() == null
             || settings.getReportToCancel() != null && !uuid(settings.getReportToCancel())) {
@@ -126,10 +131,12 @@ final class TelemetryBackup {
         if (report != null) { validateReport(report, spec.revision()); }
     }
 
-    static void validateReport(com.bi1kbu.qsl.telemetry.TelemetryModels.Report report, long revision) {
+    static void validateReport(TelemetryModels.Report report, long revision) {
         if (report == null) { throw invalid("统计报告内容缺失"); }
         var counts = report.counts();
-        if (report.protocolVersion() != 1 || !uuid(report.reportId()) || report.revision() != revision || revision < 1
+        // 旧报告仅供恢复和查阅，不从恢复时的运行环境推断采样版本。
+        boolean historical = report.protocolVersion() == 1 && report.pluginVersion() == null;
+        if ((!historical && !TelemetryModels.sendable(report)) || !uuid(report.reportId()) || report.revision() != revision || revision < 1
             || report.startedAt() == null || report.completedAt() == null
             || report.completedAt().isBefore(report.startedAt()) || counts == null
             || counts.qsoTotal() < 0 || counts.paperTotal() < 0 || counts.eqslTotal() < 0

@@ -3,7 +3,7 @@ import { ModuleKind, ScriptTarget, transpileModule } from 'typescript'
 import { afterEach, expect, it, vi } from 'vitest'
 import * as vue from 'vue'
 import { compileScript, parse } from 'vue/compiler-sfc'
-import type { TelemetryLogPage, TelemetryReportLog } from './telemetry-api'
+import type { TelemetryLogPage, TelemetryReportDetail, TelemetryReportLog } from './telemetry-api'
 import { useScopedRequest } from './use-scoped-request'
 import { requestFailure } from './request-failure'
 
@@ -13,7 +13,8 @@ const entry = (reportId = 'report-1'): TelemetryReportLog => ({
   siteUrl: 'https://station.example.test',
   receiverUrl: 'https://stats.example.test',
   report: {
-    protocolVersion: 1,
+    protocolVersion: 2,
+    pluginVersion: '3.0.47',
     reportId,
     revision: 3,
     startedAt: '2026-12-07T12:00:00Z',
@@ -37,6 +38,10 @@ const entry = (reportId = 'report-1'): TelemetryReportLog => ({
   lastAttemptAt: '2026-12-07T12:00:02Z',
   nextRetryAt: null,
 })
+const reportDetail = (id: string): TelemetryReportDetail => ({
+  ...entry(id),
+  requestBody: '{ "reportId": "' + id + '", "revision":3 }',
+})
 const pageResult = (page = 1): TelemetryLogPage => ({
   items: [entry(`report-${page}`)],
   page,
@@ -54,7 +59,7 @@ const compiled = transpileModule(script.content, {
 }).outputText
 interface State {
   records: ReturnType<typeof useScopedRequest<TelemetryLogPage>>
-  detail: ReturnType<typeof useScopedRequest<TelemetryReportLog>>
+  detail: ReturnType<typeof useScopedRequest<TelemetryReportDetail>>
   page: vue.Ref<number>
   selectedId: vue.Ref<string | undefined>
   load: () => Promise<void>
@@ -77,7 +82,7 @@ function setup() {
   const props = vue.reactive({ revision: 3 })
   const api = {
     logs: vi.fn(async (page: number) => pageResult(page)),
-    log: vi.fn(async (id: string) => entry(id)),
+    log: vi.fn(async (id: string) => reportDetail(id)),
   }
   const dependencies: Record<string, unknown> = {
     vue,
@@ -143,6 +148,8 @@ it('重试在同一报告行更新结果，报告编号和全部上报内容保�
   expect(state.detail.data.value?.reportId).toBe('report-1')
   expect(state.detail.data.value?.report).toEqual(entry().report)
   expect(state.detail.data.value?.outcome).toBe('SUCCEEDED')
+  expect(state.detail.data.value?.requestBody).toBe(reportDetail('report-1').requestBody)
+  expect(state.records.data.value?.items[0]).not.toHaveProperty('requestBody')
   expect(state.detail.data.value?.receiverUrl).toBe('https://stats.example.test')
   expect(state.detail.data.value?.siteUrl).toBe('https://station.example.test')
   expect(state.status(state.detail.data.value!)).toBe('成功')
@@ -207,18 +214,19 @@ it('排队的启动报告显示等待上报，不表示失败或启动新的重�
 it('关闭详情或切换记录后，旧请求回执不能重新打开旧报告', async () => {
   const { state, api } = setup()
   await flush()
-  let finish!: (value: TelemetryReportLog) => void
+  let finish!: (value: TelemetryReportDetail) => void
   api.log.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)))
   const previous = state.inspect('report-1')
   await state.inspect('report-2')
-  finish(entry('report-1'))
+  finish(reportDetail('report-1'))
   await previous
   expect(state.selectedId.value).toBe('report-2')
   expect(state.detail.data.value?.reportId).toBe('report-2')
+  expect(state.detail.data.value?.requestBody).toBe(reportDetail('report-2').requestBody)
   api.log.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)))
   const closing = state.inspect('report-3')
   state.close()
-  finish(entry('report-3'))
+  finish(reportDetail('report-3'))
   await closing
   expect(state.selectedId.value).toBeUndefined()
   expect(state.detail.data.value).toBeUndefined()
@@ -242,4 +250,18 @@ it('读取详情时失去超管权限，清空已读取日志并通知父页面�
   expect(state.detail.data.value).toBeUndefined()
   expect(state.selectedId.value).toBeUndefined()
   expect(emit).toHaveBeenCalledWith('access-denied', expect.objectContaining({ forbidden: true }))
+})
+
+it('详情不在当前页时，轮询迟到的报文不能覆盖新选记录', async () => {
+  const { state, api } = setup()
+  await flush()
+  await state.inspect('report-2')
+  let finish!: (value: TelemetryReportDetail) => void
+  api.log.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)))
+  const updating = state.refresh()
+  await flush()
+  await state.inspect('report-3')
+  finish(reportDetail('report-2'))
+  await updating
+  expect(state.detail.data.value).toEqual(reportDetail('report-3'))
 })

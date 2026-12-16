@@ -41,7 +41,7 @@ class TelemetryBackupTest {
         value.setLastScheduledDate("2026-12-07");
         value.setPendingReportTrigger(com.bi1kbu.qsl.telemetry.TelemetryReportLog.Trigger.AUTOMATIC);
         value.setPendingReport(new TelemetryModels.Report(1, "d0000000-0000-4000-8000-000000000001", 1,
-            Instant.EPOCH, Instant.EPOCH, new TelemetryModels.Counts(100, 5, 5, 3, 4, 7, 2)));
+            Instant.EPOCH, Instant.EPOCH, new TelemetryModels.Counts(100, 5, 5, 3, 4, 7, 2), null));
         return value;
     }
 
@@ -116,6 +116,28 @@ class TelemetryBackupTest {
     }
 
     @Test
+    void restorePreservesSamplingVersionAndValidatesConsentWithoutUpgradingHistoricalReports() throws Exception {
+        var settings = settings();
+        var old = settings.getPendingReport();
+        TelemetryBackup.validateSettings(settings);
+        assertThat(settings.requiresConsent()).isTrue();
+        assertThat(old.pluginVersion()).isNull();
+        settings.setConsentProtocolVersion(2);
+        settings.setPendingReport(new TelemetryModels.Report(2, old.reportId(), 1, old.startedAt(),
+            old.completedAt(), old.counts(), "2.3.37"));
+        TelemetryBackup.validateSettings(settings);
+        BackupJson.write(stage.resolve("settings.json"), settings);
+        var restored = BackupJson.read(stage.resolve("settings.json"), TelemetrySettings.class);
+        assertThat(restored.getConsentProtocolVersion()).isEqualTo(2);
+        assertThat(restored.getPendingReport().pluginVersion()).isEqualTo("2.3.37");
+        restored.setConsentProtocolVersion(3);
+        assertThatThrownBy(() -> TelemetryBackup.validateSettings(restored)).hasMessageContaining("协议版本");
+        settings.setPendingReport(new TelemetryModels.Report(2, old.reportId(), 1, old.startedAt(),
+            old.completedAt(), old.counts(), null));
+        assertThatThrownBy(() -> TelemetryBackup.validateSettings(settings)).hasMessageContaining("报告内容无效");
+    }
+
+    @Test
     void acceptsOldArchiveWithoutTelemetryAndRejectsUnpairedIdentity() throws Exception {
         TelemetryBackup.validate(stage, null, null, new HashSet<>());
         assertThatThrownBy(() -> TelemetryBackup.validate(stage, null, settings(), new HashSet<>()))
@@ -143,7 +165,7 @@ class TelemetryBackupTest {
         var invalid = settings();
         var report = invalid.getPendingReport();
         invalid.setPendingReport(new TelemetryModels.Report(1, report.reportId(), 1, Instant.EPOCH, Instant.EPOCH,
-            new TelemetryModels.Counts(1, 2, 0, 0, 0, 0, 0)));
+            new TelemetryModels.Counts(1, 2, 0, 0, 0, 0, 0), null));
         assertThatThrownBy(() -> TelemetryBackup.validateSettings(invalid)).hasMessageContaining("报告内容无效");
     }
 

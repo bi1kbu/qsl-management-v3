@@ -13,6 +13,8 @@ export interface TelemetryCounts {
 }
 
 export interface TelemetryPreview {
+  requestBody: string
+  pluginVersion: string
   siteUrl: string
   startedAt: string
   completedAt: string
@@ -28,6 +30,7 @@ export type TelemetryOutcome =
   | 'CANCELLED'
 
 export interface TelemetrySettings {
+  consentProtocolVersion: number | null
   version: number
   receiverUrl: string | null
   receiverConfigured: boolean
@@ -57,6 +60,7 @@ export interface TelemetrySettings {
 }
 
 export interface TelemetryParticipation {
+  consentProtocolVersion?: 2
   version: number
   enabled: boolean
   included: boolean
@@ -70,6 +74,7 @@ export interface TelemetryReportLog {
   siteUrl: string
   report: {
     protocolVersion: number
+    pluginVersion: string
     reportId: string
     revision: number
     startedAt: string
@@ -84,6 +89,10 @@ export interface TelemetryReportLog {
   attemptCount: number
   lastAttemptAt: string | null
   nextRetryAt: string | null
+}
+
+export interface TelemetryReportDetail extends TelemetryReportLog {
+  requestBody: string
 }
 
 export interface TelemetryLogPage {
@@ -131,7 +140,7 @@ export const telemetryApi = {
   },
   async log(reportId: string) {
     return (
-      await axiosInstance.get<TelemetryReportLog>(`${base}/logs/${encodeURIComponent(reportId)}`)
+      await axiosInstance.get<TelemetryReportDetail>(`${base}/logs/${encodeURIComponent(reportId)}`)
     ).data
   },
 }

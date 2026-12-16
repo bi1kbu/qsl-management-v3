@@ -7,6 +7,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.bi1kbu.qsl.api.RequestIdentity;
+import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.audit.AuditWriter;
+import com.bi1kbu.qsl.audit.DailyAudit;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.ContestPreset;
 import com.bi1kbu.qsl.callsign.SharedContestPreset;
@@ -225,6 +228,52 @@ class BackupInventoryTest {
         value.setSpec(new CallsignInstance.Spec(callsign, "owner", "default-" + id, true, false,
             "owner", Instant.EPOCH, "owner", Instant.EPOCH, Instant.EPOCH, 0));
         return value;
+    }
+
+    @Test
+    void migrationOnlyIgnoresSharedTelemetryAndRestoreStillProtectsIt() {
+        when(client.listAll(any(), any(), any())).thenReturn(Flux.empty());
+        when(client.listAll(org.mockito.ArgumentMatchers.eq(com.bi1kbu.qsl.telemetry.TelemetryReportLog.class), any(), any()))
+            .thenReturn(Flux.just(TelemetryBackupTest.log()));
+        inventory.requireEmptyBusiness();
+        assertThatThrownBy(inventory::requireEmpty).hasMessageContaining("TelemetryReportLog");
+        when(client.listAll(org.mockito.ArgumentMatchers.eq(com.bi1kbu.qsl.telemetry.TelemetrySettings.class), any(), any()))
+            .thenReturn(Flux.just(TelemetryBackupTest.settings()));
+        inventory.requireEmptyBusiness();
+        assertThatThrownBy(inventory::requireEmpty).hasMessageContaining("TelemetrySettings");
+        when(client.listAll(org.mockito.ArgumentMatchers.eq(com.bi1kbu.qsl.audit.DailyAudit.class), any(), any()))
+            .thenReturn(Flux.just(new com.bi1kbu.qsl.audit.DailyAudit()));
+        assertThatThrownBy(inventory::requireEmptyBusiness).hasMessageContaining("DailyAudit");
+    }
+
+    @Test
+    void everyAuditEntryMustBeACompleteSiteTelemetryDecisionToAllowMigration() {
+        when(client.listAll(any(), any(), any())).thenReturn(Flux.empty());
+        var changes = List.of(new AuditEvent.Change("enabled", "false", "true"),
+            new AuditEvent.Change("included", "false", "true"),
+            new AuditEvent.Change("siteUrl", null, "https://site.example"));
+        var allowed = new AuditEvent("telemetry:" + java.util.UUID.randomUUID(), Instant.EPOCH, "admin", null,
+            "TelemetrySettings", "telemetry", "UPDATE", changes, Instant.EPOCH);
+        var versioned = new ArrayList<>(changes);
+        versioned.add(new AuditEvent.Change("consentProtocolVersion", null, "2"));
+        var newer = new AuditEvent("telemetry:" + java.util.UUID.randomUUID(), Instant.EPOCH, "admin", null,
+            "TelemetrySettings", "telemetry", "UPDATE", versioned, Instant.EPOCH);
+        var business = new AuditEvent("qso:one", Instant.EPOCH, "admin", "instance",
+            "Qso", "one", "UPDATE", List.of(), Instant.EPOCH);
+        var incomplete = new AuditEvent(allowed.id(), Instant.EPOCH, "admin", null,
+            "TelemetrySettings", "telemetry", "UPDATE", List.of(), Instant.EPOCH);
+        var day = new DailyAudit();
+        var date = AuditWriter.dayOf(Instant.EPOCH);
+        day.setMetadata(RequestIdentity.metadata(AuditWriter.dayName(date) + "-0000000001"));
+        day.setSpec(new DailyAudit.Spec(date, List.of(allowed, newer)));
+        when(client.listAll(org.mockito.ArgumentMatchers.eq(DailyAudit.class), any(), any())).thenReturn(Flux.just(day));
+        inventory.requireEmptyBusiness();
+        assertThat(day.getSpec().entries()).containsExactly(allowed, newer);
+        assertThatThrownBy(inventory::requireEmpty).hasMessageContaining("DailyAudit");
+        for (var entries : List.of(List.of(allowed, business), List.of(incomplete), List.of(business), List.<AuditEvent>of())) {
+            day.setSpec(new DailyAudit.Spec(date, entries));
+            assertThatThrownBy(inventory::requireEmptyBusiness).hasMessageContaining("DailyAudit");
+        }
     }
 
     @Test

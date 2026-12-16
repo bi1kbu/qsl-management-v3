@@ -6,6 +6,7 @@ import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.security.AccessControl;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -30,7 +31,8 @@ public class TelemetryLogService {
     public record View(String reportId, String siteId, String receiverUrl, String siteUrl,
                        TelemetryModels.Report report, TelemetryReportLog.Trigger trigger, Instant createdAt,
                        TelemetryModels.Outcome outcome, Instant finishedAt, String message,
-                       int attemptCount, Instant lastAttemptAt, Instant nextRetryAt) { }
+                       int attemptCount, Instant lastAttemptAt, Instant nextRetryAt,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) String requestBody) { }
     public record Page(List<View> items, int page, int size, long total, boolean hasNext, boolean hasPrevious) { }
 
     public Mono<Page> list(Actor actor, int page, int size) {
@@ -38,7 +40,7 @@ public class TelemetryLogService {
             if (page < 1 || size < 1 || size > 100) { throw InputText.invalid("页码须大于零，每页数量须为1至100"); }
             return client.listBy(TelemetryReportLog.class, ListOptions.builder().build(),
                 PageRequestImpl.of(page, size, Sort.by(Sort.Order.desc("spec.createdAt"), Sort.Order.asc("metadata.name"))))
-                .map(result -> new Page(result.getItems().stream().map(TelemetryLogService::view).toList(),
+                .map(result -> new Page(result.getItems().stream().map(log -> view(log, false)).toList(),
                     page, size, result.getTotal(), (long) page * size < result.getTotal(), page > 1));
         })));
     }
@@ -48,7 +50,7 @@ public class TelemetryLogService {
             try {
                 if (!UUID.fromString(id).toString().equals(id)) { throw new IllegalArgumentException(); }
             } catch (IllegalArgumentException error) { throw InputText.invalid("上报记录编号无效"); }
-            return required(id).map(TelemetryLogService::view);
+            return required(id).map(log -> view(log, true));
         })));
     }
 
@@ -155,11 +157,12 @@ public class TelemetryLogService {
         return log.getOutcome() == TelemetryModels.Outcome.SUCCEEDED || log.getOutcome() == TelemetryModels.Outcome.CANCELLED
             || log.getOutcome() == TelemetryModels.Outcome.FAILED && log.getAttemptCount() >= MAX_ATTEMPTS;
     }
-    private static View view(TelemetryReportLog log) {
+    private static View view(TelemetryReportLog log, boolean detail) {
         var spec = log.getSpec();
         return new View(spec.report().reportId(), spec.siteId(), spec.receiverUrl(), spec.siteUrl(), spec.report(),
             spec.trigger(), spec.createdAt(), log.getOutcome(), log.getFinishedAt(), log.getMessage(),
-            log.getAttemptCount(), log.getLastAttemptAt(), log.getNextRetryAt());
+            log.getAttemptCount(), log.getLastAttemptAt(), log.getNextRetryAt(),
+            detail ? TelemetryReportBody.encode(spec.report()) : null);
     }
     private static ResponseStatusException conflict(String reason) { return new ResponseStatusException(HttpStatus.CONFLICT, reason); }
 }

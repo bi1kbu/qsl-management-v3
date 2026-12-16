@@ -70,7 +70,7 @@ class TelemetryServiceTest {
         when(access.requireSuperuser(admin)).thenReturn(Mono.just(admin));
         when(urls.getRaw()).thenReturn(URI.create(SITE + "/").toURL());
         when(counts.collect(anyString())).thenAnswer(call -> Mono.fromSupplier(() -> new TelemetryModels.Preview(
-            SITE, clock.instant(), clock.instant(), new TelemetryModels.Counts(100, 5, 40, 3, 8, 20, 2))));
+            SITE, clock.instant(), clock.instant(), new TelemetryModels.Counts(100, 5, 40, 3, 8, 20, 2), "3.0.47")));
         when(audit.append(any())).thenReturn(Mono.empty());
         when(client.fetch(TelemetrySettings.class, TelemetrySettings.NAME)).thenAnswer(call ->
             Mono.defer(() -> Mono.justOrEmpty(stored).map(TelemetryServiceTest::copy)));
@@ -106,8 +106,94 @@ class TelemetryServiceTest {
 
     @Test void disabledReadPreviewAndStartupNeverRegisterOrReport() {
         assertThat(service.get(admin).block().enabled()).isFalse();
-        assertThat(service.preview(admin).block().counts().qsoTotal()).isEqualTo(100);
+        var preview = service.preview(admin).block();
+        assertThat(preview.counts().qsoTotal()).isEqualTo(100);
+        var report = JSON.readValue(preview.requestBody(), TelemetryModels.Report.class);
+        assertThat(report.revision()).isEqualTo(1);
+        assertThat(java.util.UUID.fromString(report.reportId()).toString()).isEqualTo(report.reportId());
+        assertThat(report.counts()).isEqualTo(preview.counts());
+        assertThat(report.startedAt()).isEqualTo(preview.startedAt());
+        assertThat(report.completedAt()).isEqualTo(preview.completedAt());
+        assertThat(report.pluginVersion()).isEqualTo(preview.pluginVersion());
+        assertThat(preview.requestBody()).isEqualTo(TelemetryReportBody.encode(report))
+            .doesNotContain(SITE, "X-QSL-Telemetry-Key", "registrationId", "siteId", "receiverUrl");
+        assertThat(logs).isEmpty();
         startup(); assertThat(stored).isNull(); assertThat(secrets).isEmpty(); assertThat(receiver.requests).isEmpty();
+    }
+
+    @Test void previewUsesTheApplicableRevisionWithoutSavingOrContactingTheReceiver() {
+        join();
+        receiver.requests.clear();
+        var before = version();
+        var active = service.preview(admin).block();
+        var report = JSON.readValue(active.requestBody(), TelemetryModels.Report.class);
+        assertThat(report.revision()).isEqualTo(stored.getSpec().revision());
+        assertThat(version()).isEqualTo(before);
+        assertThat(receiver.requests).isEmpty();
+        participation(false, false);
+        receiver.requests.clear();
+        var stopped = service.preview(admin).block();
+        var example = JSON.readValue(stopped.requestBody(), TelemetryModels.Report.class);
+        assertThat(example.revision()).isEqualTo(stored.getSpec().revision() + 1);
+        assertThat(example.reportId()).isNotEqualTo(report.reportId());
+        assertThat(receiver.requests).isEmpty();
+        assertThat(logs).isEmpty();
+        assertThat(stored.getSpec().enabled()).isFalse();
+    }
+
+    @Test void initialParticipationMustMatchTheAddressExplicitlyConfirmedByTheAdministrator() {
+        for (String address : new String[] {null, "", "https://stale.example"}) {
+            assertThatThrownBy(() -> service.participate(admin, new TelemetryModels.ParticipationInput(
+                0L, true, true, address, 2L)).block()).hasMessageContaining("明确确认当前网址");
+        }
+        assertThat(stored).isNull();
+        assertThat(secrets).isEmpty();
+        assertThat(receiver.requests).isEmpty();
+    }
+
+    @Test void changeBetweenConfirmationAndDispatchKeepsOnlyTheConfirmedAddressAndPreventsTraffic() throws Exception {
+        when(urls.getRaw()).thenReturn(URI.create(SITE).toURL(), URI.create("https://moved.example").toURL());
+        var saved = service.participate(admin, new TelemetryModels.ParticipationInput(
+            0L, true, true, SITE, 2L)).block();
+        assertThat(saved.siteUrl()).isEqualTo(SITE);
+        assertThat(saved.urlChanged()).isTrue();
+        assertThat(saved.lastResult().outcome()).isEqualTo(TelemetryModels.Outcome.PAUSED);
+        assertThat(receiver.requests).isEmpty();
+    }
+
+    @Test void oldConsentBlocksSamplingRetryAndTrafficUntilRenewedButAllowsExit() {
+        join();
+        stored.setConsentProtocolVersion(null);
+        stored.setParticipationPending(true);
+        receiver.requests.clear();
+        assertThat(startup().nextScheduledAt()).isNull();
+        midnight();
+        assertThatThrownBy(() -> service.retry(admin, version()).block()).hasMessageContaining("重新同意");
+        assertThatThrownBy(() -> service.participate(admin, new TelemetryModels.ParticipationInput(
+            version().version(), true, true, SITE, null)).block()).hasMessageContaining("明确同意");
+        assertThat(receiver.requests).isEmpty();
+        assertThat(logs).isEmpty();
+        verify(counts, org.mockito.Mockito.never()).collect(anyString());
+        assertThat(service.participate(admin, new TelemetryModels.ParticipationInput(
+            version().version(), false, false, null, null)).block().enabled()).isFalse();
+        assertThat(stored.getConsentProtocolVersion()).isNull();
+        assertThat(receiver.requests).isNotEmpty();
+    }
+
+    @Test void explicitRenewalKeepsIdentityAndOnlySendsNewlySampledVersionedReports() {
+        join();
+        String site = stored.getSpec().siteId();
+        stored.setConsentProtocolVersion(null);
+        startup();
+        join();
+        assertThat(stored.getSpec().siteId()).isEqualTo(site);
+        assertThat(stored.getConsentProtocolVersion()).isEqualTo(2);
+        assertThat(receiver.reports).isEmpty();
+        midnight();
+        assertThat(receiver.reports).singleElement().satisfies(report -> {
+            assertThat(report.protocolVersion()).isEqualTo(2);
+            assertThat(report.pluginVersion()).isEqualTo("3.0.47");
+        });
     }
 
     @Test void firstEnableRegistersButWaitsForNextServerMidnightToSample() {
@@ -157,6 +243,28 @@ class TelemetryServiceTest {
         startup(); assertThat(receiver.reports).hasSize(1);
     }
 
+    @Test void switchingMajorVersionsKeepsTheOriginalVersionOnAnInFlightRetry() {
+        join();
+        var siteId = stored.getSpec().siteId();
+        var original = new TelemetryModels.Preview(SITE, clock.instant(), clock.instant(),
+            new TelemetryModels.Counts(5, 0, 3, 0, 0, 0, 0), "2.3.37");
+        when(counts.collect(anyString())).thenReturn(Mono.just(original));
+        receiver.loseReportReply = true;
+        startup();
+        var first = receiver.reports.getFirst();
+        when(counts.collect(anyString())).thenReturn(Mono.just(new TelemetryModels.Preview(
+            SITE, clock.instant(), clock.instant(), original.counts(), "3.0.47")));
+        startup();
+        clock.advance(60);
+        service.automatic().block();
+        service.automatic().block();
+        assertThat(stored.getSpec().siteId()).isEqualTo(siteId);
+        assertThat(receiver.reports).hasSize(3);
+        assertThat(receiver.reports.get(1)).isEqualTo(first);
+        assertThat(first.pluginVersion()).isEqualTo("2.3.37");
+        assertThat(receiver.reports.getLast().pluginVersion()).isEqualTo("3.0.47");
+    }
+
     @Test void eachPluginStartupCreatesExactlyOneExtraReportEvenAfterDailySucceeded() {
         join(); midnight(); startup(); service.automatic().block(); startup();
         assertThat(receiver.reports).hasSize(3); assertThat(logs).hasSize(3);
@@ -185,6 +293,9 @@ class TelemetryServiceTest {
         clock.advance(59); service.automatic().block(); assertThat(receiver.reports).hasSize(1);
         clock.advance(1); service.automatic().block();
         assertThat(receiver.reports).containsExactly(report, report); assertThat(logs).hasSize(1);
+        var detail = new TelemetryLogService(client, access, operations).get(admin, report.reportId()).block();
+        assertThat(detail.requestBody()).isEqualTo(TelemetryReportBody.encode(receiver.reports.getFirst()))
+            .isEqualTo(TelemetryReportBody.encode(receiver.reports.getLast()));
         var log = logs.get(report.reportId()); assertThat(log.getAttemptCount()).isEqualTo(2);
         assertThat(log.getOutcome()).isEqualTo(TelemetryModels.Outcome.SUCCEEDED); assertThat(log.getNextRetryAt()).isNull();
         assertThat(stored.getPendingReport()).isNull();
@@ -272,9 +383,9 @@ class TelemetryServiceTest {
         when(urls.getRaw()).thenReturn(URI.create("https://moved.example").toURL()); service.automatic().block();
         assertThat(logs.get(report.reportId()).getOutcome()).isEqualTo(TelemetryModels.Outcome.CANCELLED);
         assertThat(service.get(admin).block().urlChanged()).isTrue();
-        assertThatThrownBy(() -> service.participate(admin, new TelemetryModels.ParticipationInput(version().version(), true, true, null)).block())
+        assertThatThrownBy(() -> service.participate(admin, new TelemetryModels.ParticipationInput(version().version(), true, true, null, 2L)).block())
             .isInstanceOf(ResponseStatusException.class);
-        assertThat(service.participate(admin, new TelemetryModels.ParticipationInput(version().version(), true, true, "https://moved.example")).block().urlChanged()).isFalse();
+        assertThat(service.participate(admin, new TelemetryModels.ParticipationInput(version().version(), true, true, "https://moved.example", 2L)).block().urlChanged()).isFalse();
     }
 
     @Test void lateSuccessCompletesHistoryButCannotUndoNewerLocalExit() {
@@ -320,6 +431,27 @@ class TelemetryServiceTest {
         assertThat(participation(true, true).remoteState()).isEqualTo(TelemetryModels.RemoteState.ENABLED);
     }
 
+    @Test void newerStoppedButIncludedDecisionStillNeedsExplicitExclusionWithoutRejoining() {
+        join();
+        var old = stored.getSpec();
+        receiver.remote = new TelemetryModels.RemoteStatus(old.siteId(), old.registrationId(), old.revision() + 2,
+            old.siteUrl(), false, true);
+        receiver.requests.clear();
+        var paused = participation(false, false);
+        assertThat(paused.enabled()).isFalse();
+        assertThat(paused.included()).isFalse();
+        assertThat(paused.participationPending()).isTrue();
+        assertThat(paused.remoteState()).isEqualTo(TelemetryModels.RemoteState.STOPPED);
+        assertThat(paused.lastResult().outcome()).isEqualTo(TelemetryModels.Outcome.PAUSED);
+        assertThat(receiver.requests).containsExactly("GET");
+        var excluded = participation(false, false);
+        assertThat(excluded.remoteState()).isEqualTo(TelemetryModels.RemoteState.EXCLUDED);
+        assertThat(excluded.participationPending()).isFalse();
+        assertThat(receiver.requests).containsExactly("GET", "GET", "PUT");
+        assertThat(receiver.remote.enabled()).isFalse();
+        assertThat(receiver.remote.included()).isFalse();
+    }
+
     @Test void staleStopStaysVisibleUntilAnExplicitNewDecision() {
         join(); var old = stored.getSpec();
         stored.setSpec(new TelemetrySettings.Spec(old.siteId(), old.registrationId(), old.credentialRef(), old.receiverUrl(), old.siteUrl(),
@@ -330,7 +462,7 @@ class TelemetryServiceTest {
     }
 
     @Test void authorityRevocationAndVersionConflictsRejectChanges() {
-        join(); assertThatThrownBy(() -> service.participate(admin, new TelemetryModels.ParticipationInput(0L, false, false, null)).block())
+        join(); assertThatThrownBy(() -> service.participate(admin, new TelemetryModels.ParticipationInput(0L, false, false, null, null)).block())
             .isInstanceOf(ResponseStatusException.class);
         when(access.requireSuperuser(admin)).thenReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN)));
         assertThatThrownBy(() -> service.get(admin).block()).isInstanceOf(ResponseStatusException.class);
@@ -363,7 +495,7 @@ class TelemetryServiceTest {
 
     private TelemetryModels.View join() { return participation(true, true); }
     private TelemetryModels.View participation(boolean enabled, boolean included) {
-        return service.participate(admin, new TelemetryModels.ParticipationInput(version().version(), enabled, included, SITE)).block();
+        return service.participate(admin, new TelemetryModels.ParticipationInput(version().version(), enabled, included, SITE, enabled ? 2L : null)).block();
     }
     private TelemetryModels.VersionInput version() {
         return new TelemetryModels.VersionInput(stored == null ? 0L : stored.getMetadata().getVersion());

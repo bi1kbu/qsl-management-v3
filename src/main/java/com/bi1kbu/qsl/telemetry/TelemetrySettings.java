@@ -14,6 +14,12 @@ public class TelemetrySettings extends AbstractExtension {
                        String siteUrl, boolean enabled, boolean included, long revision,
                        String updatedBy, Instant updatedAt) { }
     private Spec spec;
+    private Integer consentProtocolVersion;
+    public Integer getConsentProtocolVersion() { return consentProtocolVersion; }
+    public void setConsentProtocolVersion(Integer version) { consentProtocolVersion = version; }
+    public boolean requiresConsent() {
+        return spec.enabled() && !Integer.valueOf(TelemetryModels.PROTOCOL_VERSION).equals(consentProtocolVersion);
+    }
     private boolean participationPending;
     private boolean restoredIdentity;
     private TelemetryModels.RemoteState remoteState = TelemetryModels.RemoteState.UNKNOWN;

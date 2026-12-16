@@ -18,10 +18,10 @@ import tools.jackson.databind.json.JsonMapper;
 class TelemetryReceiverTest {
     @Test void realHttpUsesDedicatedCredentialHeaderAndOnlyTheDeclaredCountsPayload() throws Exception {
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        var body = new AtomicReference<String>(); var key = new AtomicReference<String>(); var nativeAuth = new AtomicReference<String>();
+        var body = new AtomicReference<byte[]>(); var key = new AtomicReference<String>(); var nativeAuth = new AtomicReference<String>();
         var site = UUID.randomUUID().toString(); var registration = UUID.randomUUID().toString(); var reportId = UUID.randomUUID().toString();
         server.createContext("/apis/telemetry.qsl.halo.run/v1alpha1/sites/" + site + "/reports", exchange -> {
-            body.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            body.set(exchange.getRequestBody().readAllBytes());
             key.set(exchange.getRequestHeaders().getFirst("X-QSL-Telemetry-Key"));
             nativeAuth.set(exchange.getRequestHeaders().getFirst("Authorization"));
             var bytes = ("{\"siteId\":\"" + site + "\",\"reportId\":\"" + reportId + "\",\"revision\":1,\"accepted\":true}")
@@ -35,16 +35,58 @@ class TelemetryReceiverTest {
             var receiver = new TelemetryReceiver(base, true);
             var spec = new TelemetrySettings.Spec(site, registration, "secret", base, "https://site.example", true, true, 1, "admin", Instant.now());
             var credential = new TelemetryCredentials.Credential("secret", site, registration, "A".repeat(43));
-            var report = new TelemetryModels.Report(1, reportId, 1, Instant.parse("2026-12-07T12:00:00Z"),
-                Instant.parse("2026-12-07T12:00:01Z"), new TelemetryModels.Counts(100, 5, 10, 2, 3, 20, 1));
+            var report = new TelemetryModels.Report(2, reportId, 1, Instant.parse("2026-12-07T12:00:00Z"),
+                Instant.parse("2026-12-07T12:00:01Z"), new TelemetryModels.Counts(100, 5, 10, 2, 3, 20, 1), "2.3.37");
+            var old = new TelemetryModels.Report(1, reportId, 1, report.startedAt(), report.completedAt(), report.counts(), null);
+            assertThatThrownBy(() -> receiver.report(spec, credential, old).block()).isInstanceOf(IllegalArgumentException.class);
+            assertThat(body.get()).isNull();
             assertThat(receiver.report(spec, credential, report).block().accepted()).isTrue();
             assertThat(key.get()).isEqualTo(credential.value());
             assertThat(nativeAuth.get()).isNull();
+            assertThat(body.get()).containsExactly(TelemetryReportBody.encode(report).getBytes(StandardCharsets.UTF_8));
             var json = JsonMapper.builder().build().readTree(body.get());
-            assertThat(json.properties()).hasSize(6);
-            assertThat(json.get("reportId").asText()).isEqualTo(reportId);
-            assertThat(json.get("counts").properties()).hasSize(7);
-            assertThat(body.get()).doesNotContain("secret", credential.value(), "site.example");
+            assertThat(json.propertyNames()).containsExactlyInAnyOrder("protocolVersion", "pluginVersion", "reportId",
+                "revision", "startedAt", "completedAt", "counts");
+            assertThat(json.get("protocolVersion").intValue()).isEqualTo(2);
+            assertThat(json.get("pluginVersion").stringValue()).isEqualTo("2.3.37");
+            assertThat(json.get("reportId").stringValue()).isEqualTo(reportId);
+            assertThat(Instant.parse(json.get("startedAt").stringValue())).isEqualTo(report.startedAt());
+            assertThat(Instant.parse(json.get("completedAt").stringValue())).isEqualTo(report.completedAt());
+            assertThat(json.get("counts").propertyNames()).containsExactlyInAnyOrder("qsoTotal", "qsoDeleted",
+                "paperTotal", "paperDeleted", "paperVoided", "eqslTotal", "eqslVoided");
+            assertThat(new String(body.get(), StandardCharsets.UTF_8))
+                .doesNotContain("secret", credential.value(), "site.example", "requestBody", "X-QSL-Telemetry-Key");
+        } finally { server.stop(0); }
+    }
+
+    @Test void registrationUsesProtocolTwoWithoutExposingTheVersionOrLocalConsentMetadata() throws Exception {
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        var site = UUID.randomUUID().toString();
+        var registration = UUID.randomUUID().toString();
+        var body = new AtomicReference<String>();
+        var method = new AtomicReference<String>();
+        server.createContext("/apis/telemetry.qsl.halo.run/v1alpha1/sites/" + site + "/participation", exchange -> {
+            method.set(exchange.getRequestMethod());
+            body.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            byte[] response = JsonMapper.builder().build().writeValueAsBytes(
+                new TelemetryModels.RemoteStatus(site, registration, 1L, "https://site.example", true, true));
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, response.length);
+            exchange.getResponseBody().write(response);
+            exchange.close();
+        });
+        server.start();
+        try {
+            String base = "http://127.0.0.1:" + server.getAddress().getPort();
+            var spec = new TelemetrySettings.Spec(site, registration, "secret", base,
+                "https://site.example", true, true, 1, "admin", Instant.now());
+            var key = new TelemetryCredentials.Credential("secret", site, registration, "A".repeat(43));
+            assertThat(new TelemetryReceiver(base, true).participate(spec, key).block().siteId()).isEqualTo(site);
+            var json = JsonMapper.builder().build().readTree(body.get());
+            assertThat(method.get()).isEqualTo("PUT");
+            assertThat(json.get("protocolVersion").intValue()).isEqualTo(2);
+            assertThat(json.propertyNames()).containsExactlyInAnyOrder("protocolVersion", "registrationId",
+                "revision", "siteUrl", "enabled", "included");
         } finally { server.stop(0); }
     }
 

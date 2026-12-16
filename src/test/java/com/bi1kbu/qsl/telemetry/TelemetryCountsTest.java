@@ -24,7 +24,7 @@ import run.halo.app.extension.ReactiveExtensionClient;
 class TelemetryCountsTest {
     private static final Instant NOW = Instant.parse("2026-12-07T12:00:00Z");
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
-    private final TelemetryCounts counts = new TelemetryCounts(client, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final TelemetryCounts counts = new TelemetryCounts(client, Clock.fixed(NOW, ZoneOffset.UTC), "3.0.47");
 
     @BeforeEach void empty() {
         when(client.listAll(eq(Qso.class), any(ListOptions.class), any(Sort.class))).thenReturn(Flux.empty());
@@ -42,6 +42,7 @@ class TelemetryCountsTest {
         when(client.listAll(eq(EqslCard.class), any(ListOptions.class), any(Sort.class)))
             .thenReturn(Flux.just(new EqslCard(), voidedEqsl));
         var preview = counts.collect("https://site.example").block();
+        assertThat(preview.pluginVersion()).isEqualTo("3.0.47");
         assertThat(preview.counts()).isEqualTo(new TelemetryModels.Counts(3, 1, 5, 3, 4, 2, 1));
         assertThat(preview.startedAt()).isEqualTo(NOW);
         assertThat(preview.completedAt()).isEqualTo(NOW);

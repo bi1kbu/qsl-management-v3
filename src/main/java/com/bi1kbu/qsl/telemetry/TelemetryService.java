@@ -72,8 +72,18 @@ public class TelemetryService {
         return operations.run(() -> access.requireSuperuser(actor).then(current()).flatMap(this::view));
     }
 
-    public Mono<TelemetryModels.Preview> preview(Actor actor) {
-        return operations.run(() -> access.requireSuperuser(actor).then(Mono.defer(() -> counts.collect(siteUrl()))));
+    public Mono<TelemetryModels.PreviewView> preview(Actor actor) {
+        return operations.run(() -> access.requireSuperuser(actor).then(current()).flatMap(settings ->
+            counts.collect(siteUrl()).map(sample -> {
+                var spec = settings.getSpec();
+                boolean participating = spec.enabled() && !settings.requiresConsent()
+                    && Objects.equals(spec.siteUrl(), sample.siteUrl());
+                long revision = participating ? spec.revision() : Math.incrementExact(spec.revision());
+                // 预览只生成本地示例，不创建参与身份、上报记录或发送任务。
+                var report = sample.report(UUID.randomUUID().toString(), Math.max(1L, revision));
+                return new TelemetryModels.PreviewView(sample.siteUrl(), sample.startedAt(), sample.completedAt(),
+                    sample.counts(), sample.pluginVersion(), TelemetryReportBody.encode(report));
+            })));
     }
 
     public Mono<TelemetryModels.View> participate(Actor actor, TelemetryModels.ParticipationInput input) {
@@ -87,14 +97,17 @@ public class TelemetryService {
             if (!input.enabled() && !before.included() && input.included()) {
                 throw conflict("已排除的站点须明确重新参与后才能重新纳入统计");
             }
+            String confirmedSiteUrl = input.enabled() ? siteUrl() : before.siteUrl();
             if (input.enabled()) {
-                if (siteUrl().isBlank()) { throw conflict("请先在 Halo 配置有效的站点外部网址"); }
+                if (!Long.valueOf(TelemetryModels.PROTOCOL_VERSION).equals(input.consentProtocolVersion())) {
+                    throw InputText.invalid("请明确同意 2.x 和 3.x 的统计范围，包含采样时运行的插件版本");
+                }
+                if (confirmedSiteUrl.isBlank()) { throw conflict("请先在 Halo 配置有效的站点外部网址"); }
                 if (!receiver.configured()) { throw conflict("尚未配置统计接收方，暂不能参与"); }
                 if (before.receiverUrl() != null && !receiver.configuredUrl().equals(before.receiverUrl())) {
                     throw conflict("接收方配置与原参与记录不一致，请联系维护者核对");
                 }
-                if (before.siteUrl() != null && !before.siteUrl().equals(siteUrl())
-                    && !siteUrl().equals(input.confirmSiteUrl())) {
+                if (!confirmedSiteUrl.equals(input.confirmSiteUrl())) {
                     throw InputText.invalid("网址已变化，请明确确认当前网址后继续");
                 }
             }
@@ -108,8 +121,10 @@ public class TelemetryService {
                 Instant now = clock.instant();
                 value.setSpec(new TelemetrySettings.Spec(siteId, registrationId, secret,
                     before.receiverUrl() == null ? receiver.configuredUrl() : before.receiverUrl(),
-                    input.enabled() ? siteUrl() : before.siteUrl(), input.enabled(), input.included(),
+                    confirmedSiteUrl, input.enabled(), input.included(),
                     Math.incrementExact(before.revision()), authorized.username(), now));
+                Integer previousConsent = value.getConsentProtocolVersion();
+                if (input.enabled()) { value.setConsentProtocolVersion(TelemetryModels.PROTOCOL_VERSION); }
                 value.setParticipationPending(true);
                 value.setRestoredIdentity(false);
                 value.setScheduleTimeZone(zones.get().getId());
@@ -118,6 +133,8 @@ public class TelemetryService {
                 value.setLastResult(result("PARTICIPATION", UNKNOWN, "本站决定已保存，接收端尚未确认", null));
                 value.setPendingAudit(new AuditEvent("telemetry:" + UUID.randomUUID(), now, authorized.username(),
                     null, "TelemetrySettings", TelemetrySettings.NAME, "UPDATE", List.of(
+                        new AuditEvent.Change("consentProtocolVersion", Objects.toString(previousConsent, null),
+                            Objects.toString(value.getConsentProtocolVersion(), null)),
                         new AuditEvent.Change("enabled", Boolean.toString(before.enabled()), input.enabled().toString()),
                         new AuditEvent.Change("included", Boolean.toString(before.included()), input.included().toString()),
                         new AuditEvent.Change("siteUrl", before.siteUrl(), value.getSpec().siteUrl()))));
@@ -130,6 +147,7 @@ public class TelemetryService {
 
     public Mono<TelemetryModels.View> retry(Actor actor, TelemetryModels.VersionInput input) {
         return authorizeAction(actor, input).flatMap(value -> {
+            if (value.requiresConsent()) { throw conflict("上报范围已有变化，请重新同意后继续参与"); }
             if (!value.getParticipationPending()) { throw conflict("统计报告由系统按计划自动重试，不能手动续办；当前没有待确认的参与决定"); }
             return execute(value.getSpec().revision(), Mode.PARTICIPATION);
         });
@@ -157,9 +175,9 @@ public class TelemetryService {
             }
             if (!sending.compareAndSet(false, true)) { return Mono.empty(); }
             long generation = operations.generation();
-            return operations.run(() -> current().flatMap(this::finishCancellation).flatMap(this::refreshSchedule))
+            return operations.run(() -> current().flatMap(this::finishCancellation).filter(value -> !value.requiresConsent()).flatMap(this::refreshSchedule))
                 .flatMap(this::checkStartupAuthorization)
-                .flatMap(ignored -> operations.run(() -> current().flatMap(this::queueStartup).flatMap(this::queueDaily).flatMap(this::scheduledWork)))
+                .flatMap(ignored -> operations.run(() -> current().filter(value -> !value.requiresConsent()).flatMap(this::queueStartup).flatMap(this::queueDaily).flatMap(this::scheduledWork)))
                 .flatMap(value -> executeLocked(value.getSpec().revision(), Mode.RETRY_REPORT))
                 .then().doFinally(signal -> sending.set(false))
                 .contextWrite(context -> context.put(TelemetryOperations.GENERATION, generation)).cache();
@@ -169,7 +187,7 @@ public class TelemetryService {
     private Mono<TelemetrySettings> scheduledWork(TelemetrySettings value) {
         if (value.getPendingAudit() != null || value.getSpec().siteId() == null) { return Mono.empty(); }
         if (value.getPendingReport() != null) {
-            if (!value.getSpec().enabled() || value.getParticipationPending()
+            if (!TelemetryModels.sendable(value.getPendingReport()) || !value.getSpec().enabled() || value.getParticipationPending()
                 || !Objects.equals(siteUrl(), value.getSpec().siteUrl())
                 || value.getPendingReport().revision() != value.getSpec().revision()) {
                 markReportCancellation(value);
@@ -206,8 +224,7 @@ public class TelemetryService {
         value.setNextScheduledAt(TelemetrySchedule.nextMidnight(clock.instant(), zones.get()));
         String reportId = UUID.randomUUID().toString();
         return save(value).flatMap(saved -> counts.collect(siteUrl())
-            .flatMap(preview -> logs.create(saved.getSpec(), new TelemetryModels.Report(1, reportId, saved.getSpec().revision(),
-                preview.startedAt(), preview.completedAt(), preview.counts()), TelemetryReportLog.Trigger.AUTOMATIC, preview.completedAt()))
+            .flatMap(preview -> logs.create(saved.getSpec(), preview.report(reportId, saved.getSpec().revision()), TelemetryReportLog.Trigger.AUTOMATIC, preview.completedAt()))
             .thenReturn(saved).onErrorResume(error -> {
                 saved.setLastResult(result("REPORT", FAILED, "定时采样或上报记录保存失败，本次未开始发送；未将失败计数替换为零", reportId));
                 return save(saved);
@@ -215,7 +232,7 @@ public class TelemetryService {
     }
 
     private boolean validQueued(TelemetrySettings value, TelemetryReportLog log) {
-        return value.getSpec().enabled() && log.getSpec().siteId().equals(value.getSpec().siteId())
+        return TelemetryModels.sendable(log.getSpec().report()) && value.getSpec().enabled() && log.getSpec().siteId().equals(value.getSpec().siteId())
             && log.getSpec().report().revision() == value.getSpec().revision()
             && log.getSpec().siteUrl().equals(value.getSpec().siteUrl())
             && Objects.equals(siteUrl(), value.getSpec().siteUrl())
@@ -247,8 +264,7 @@ public class TelemetryService {
             || nextStartupSampleAt != null && clock.instant().isBefore(nextStartupSampleAt)) { return Mono.just(value); }
         if (startupReport != null && startupReport.revision() != value.getSpec().revision()) { startupPending = false; return Mono.just(value); }
         Mono<TelemetryModels.Report> sample = startupReport == null
-            ? counts.collect(siteUrl()).map(preview -> new TelemetryModels.Report(1, startupReportId,
-                value.getSpec().revision(), preview.startedAt(), preview.completedAt(), preview.counts()))
+            ? counts.collect(siteUrl()).map(preview -> preview.report(startupReportId, value.getSpec().revision()))
             : Mono.just(startupReport);
         startupSampleAttempts++;
         return sample.flatMap(report -> {
@@ -372,8 +388,9 @@ public class TelemetryService {
             boolean included = old.included() && remote.included();
             value.setSpec(new TelemetrySettings.Spec(old.siteId(), old.registrationId(), old.credentialRef(),
                 old.receiverUrl(), remote.siteUrl(), enabled, included, remote.revision(), old.updatedBy(), old.updatedAt()));
-            // Keep the unresolved local stop visible. Only a new explicit decision may advance past it.
-            value.setParticipationPending(hadPendingDecision && !old.enabled() && remote.enabled());
+            // 远端虽已停报但仍纳入统计时，保留本站未完成的排除决定，允许超管再次确认。
+            value.setParticipationPending(hadPendingDecision && !old.enabled()
+                && (remote.enabled() || !old.included() && remote.included()));
             if (!enabled) { value.setNextScheduledAt(null); }
             markReportCancellation(value);
             value.setRemoteState(remoteState(remote));
@@ -452,6 +469,7 @@ public class TelemetryService {
     private Mono<Void> guardNetwork(long revision) {
         return operations.run(() -> current().map(value -> {
             requireCurrent(value, revision); requireAudit(value);
+            if (value.requiresConsent()) { throw conflict("上报范围已有变化，请重新同意后继续参与"); }
             if (value.getSpec().enabled() && !Objects.equals(siteUrl(), value.getSpec().siteUrl())) {
                 throw conflict("站点网址已变化，上报已暂停，请确认当前网址");
             }
@@ -520,7 +538,8 @@ public class TelemetryService {
             value.getPendingAudit() != null || value.getReportToCancel() != null || value.getCancelQueuedReports(),
             value.getPendingReport() == null ? null : value.getPendingReport().reportId(),
             log == null ? 0 : log.getAttemptCount(), log == null ? null : log.getNextRetryAt(),
-            value.getScheduleTimeZone() == null ? zones.get().getId() : value.getScheduleTimeZone(), value.getNextScheduledAt(), value.getLastScheduledDate(), value.getLastResult(), value.getRemoteState());
+            value.getScheduleTimeZone() == null ? zones.get().getId() : value.getScheduleTimeZone(), value.requiresConsent() ? null : value.getNextScheduledAt(), value.getLastScheduledDate(), value.getLastResult(),
+            value.getRemoteState(), value.getConsentProtocolVersion());
     }
 
     private String siteUrl() {

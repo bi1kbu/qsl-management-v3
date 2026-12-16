@@ -15,6 +15,7 @@ const defaults = (): TelemetrySettings => ({
   currentSiteUrl: 'https://station.example.test',
   siteId: null,
   enabled: false,
+  consentProtocolVersion: null,
   included: false,
   revision: 0,
   participationPending: false,
@@ -41,6 +42,7 @@ const participating = (): TelemetrySettings => ({
   siteId: 'site-a',
   siteUrl: 'https://station.example.test',
   enabled: true,
+  consentProtocolVersion: 2,
   included: true,
   revision: 1,
   remoteState: 'ENABLED',
@@ -53,6 +55,8 @@ const participating = (): TelemetrySettings => ({
   },
 })
 const sample: TelemetryPreview = {
+  requestBody: '{ "reportId":"preview", "revision":1 }',
+  pluginVersion: '3.0.47',
   siteUrl: 'https://station.example.test',
   startedAt: '2026-12-07T12:00:00Z',
   completedAt: '2026-12-07T12:00:01Z',
@@ -134,6 +138,23 @@ function setup(initial = defaults()) {
   return { state, api, confirm, mount: () => mounted(), dispose: () => scope.stop() }
 }
 
+it('旧授权暂停补办，明确重新同意时提交新范围', async () => {
+  const { state, api, mount } = setup({
+    ...participating(),
+    consentProtocolVersion: null,
+    participationPending: true,
+  })
+  await mount()
+  expect(state.canRetry.value).toBe(false)
+  expect(state.canParticipate.value).toBe(false)
+  state.consent.value = true
+  expect(state.canParticipate.value).toBe(true)
+  await state.participate()
+  expect(api.participation).toHaveBeenCalledWith(
+    expect.objectContaining({ consentProtocolVersion: 2, enabled: true, included: true }),
+  )
+})
+
 it('默认仅读取状态；预览保留删除与作废交叉数量，不触发登记或上报', async () => {
   const { state, api, mount } = setup()
   await mount()
@@ -143,6 +164,7 @@ it('默认仅读取状态；预览保留删除与作废交叉数量，不触发�
   expect(api.participation).not.toHaveBeenCalled()
   await state.inspect()
   expect(state.preview.data.value?.counts).toEqual(sample.counts)
+  expect(state.preview.data.value?.requestBody).toBe(sample.requestBody)
   expect(api.preview).toHaveBeenCalledTimes(1)
   expect(api.participation).not.toHaveBeenCalled()
 })
@@ -169,6 +191,7 @@ it('明确同意后带当前版本和当前网址参与，成功后清除同意�
   expect(api.participation).toHaveBeenCalledWith({
     version: 0,
     enabled: true,
+    consentProtocolVersion: 2,
     included: true,
     confirmSiteUrl: 'https://station.example.test',
   })
@@ -194,6 +217,7 @@ it('网址变化时不允许人工补办旧报告；重新同意后明确确认�
   expect(api.participation).toHaveBeenCalledWith({
     version: 8,
     enabled: true,
+    consentProtocolVersion: 2,
     included: true,
     confirmSiteUrl: 'https://new.example.test',
   })
@@ -221,6 +245,9 @@ it.each([true, false])(
     state.stop(included)
     expect(api.participation).not.toHaveBeenCalled()
     expect(confirm.mock.calls[0][0].description).toContain('保留历史数据')
+    expect(confirm.mock.calls[0][0].description).toContain(
+      included ? '继续计入公开统计' : '公开统计将不再包含本站',
+    )
     await confirm.mock.calls[0][0].onConfirm()
     expect(api.participation).toHaveBeenCalledWith({ version: 8, enabled: false, included })
     expect(state.saved.data.value?.enabled).toBe(false)
@@ -316,6 +343,20 @@ it('报告等待自动重试时不允许手动补办；参与状态仍可补办'
   expect(api.retry).toHaveBeenCalledTimes(1)
   await state.retryAudit()
   expect(api.retryAudit).toHaveBeenCalledWith(8)
+})
+
+it('轮询发现网址变化后清除原勾选，不用旧同意登记新网址', async () => {
+  vi.useFakeTimers()
+  const previous = { ...participating(), consentProtocolVersion: null }
+  const { state, api, mount } = setup(previous)
+  await mount()
+  state.consent.value = true
+  expect(state.canParticipate.value).toBe(true)
+  api.get.mockResolvedValueOnce({ ...previous, currentSiteUrl: 'https://moved.example.test' })
+  await vi.advanceTimersByTimeAsync(5000)
+  expect(state.consent.value).toBe(false)
+  await state.participate()
+  expect(api.participation).not.toHaveBeenCalled()
 })
 
 it('报告自动重试结束后刷新当前状态，不主动提交任何报告', async () => {

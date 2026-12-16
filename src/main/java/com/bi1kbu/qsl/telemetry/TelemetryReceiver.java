@@ -1,6 +1,7 @@
 package com.bi1kbu.qsl.telemetry;
 
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -40,7 +41,7 @@ public class TelemetryReceiver {
 
     public Mono<TelemetryModels.RemoteStatus> participate(TelemetrySettings.Spec spec,
                                                          TelemetryCredentials.Credential credential) {
-        var body = new TelemetryModels.Participation(1, spec.registrationId(), spec.revision(), spec.siteUrl(),
+        var body = new TelemetryModels.Participation(TelemetryModels.PROTOCOL_VERSION, spec.registrationId(), spec.revision(), spec.siteUrl(),
             spec.enabled(), spec.included());
         return request(http.put().uri(uri(spec, "/participation")).contentType(MediaType.APPLICATION_JSON)
             .bodyValue(body), credential, TelemetryModels.RemoteStatus.class);
@@ -49,8 +50,12 @@ public class TelemetryReceiver {
     public Mono<TelemetryModels.Receipt> report(TelemetrySettings.Spec spec,
                                                TelemetryCredentials.Credential credential,
                                                TelemetryModels.Report report) {
+        if (!TelemetryModels.sendable(report)) {
+            return Mono.error(new IllegalArgumentException("统计报告缺少有效的协议或插件版本，不允许发送"));
+        }
         return request(http.post().uri(uri(spec, "/reports")).contentType(MediaType.APPLICATION_JSON)
-            .bodyValue(report), credential, TelemetryModels.Receipt.class);
+            .bodyValue(TelemetryReportBody.encode(report).getBytes(StandardCharsets.UTF_8)),
+            credential, TelemetryModels.Receipt.class);
     }
 
     private URI uri(TelemetrySettings.Spec spec, String path) {

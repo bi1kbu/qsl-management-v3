@@ -12,6 +12,7 @@ it('参与及两种退出传递当前版本与明确的统计选择，不访问�
   const join = {
     version: 4,
     enabled: true,
+    consentProtocolVersion: 2 as const,
     included: true,
     confirmSiteUrl: 'https://station.example.test',
   }

@@ -10,16 +10,22 @@ import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 import run.halo.app.extension.ListOptions;
 import run.halo.app.extension.ReactiveExtensionClient;
+import run.halo.app.plugin.PluginContext;
 
 /** Each retained object contributes once; deleted and voided are overlapping subsets. */
 @Component
 public class TelemetryCounts {
     private final ReactiveExtensionClient client;
     private final Clock clock;
+    private final String pluginVersion;
 
     @Autowired
-    public TelemetryCounts(ReactiveExtensionClient client) { this(client, Clock.systemUTC()); }
-    TelemetryCounts(ReactiveExtensionClient client, Clock clock) { this.client = client; this.clock = clock; }
+    public TelemetryCounts(ReactiveExtensionClient client, PluginContext context) {
+        this(client, Clock.systemUTC(), context.getVersion());
+    }
+    TelemetryCounts(ReactiveExtensionClient client, Clock clock, String pluginVersion) {
+        this.client = client; this.clock = clock; this.pluginVersion = pluginVersion;
+    }
 
     public Mono<TelemetryModels.Preview> collect(String siteUrl) {
         return Mono.defer(() -> {
@@ -47,7 +53,7 @@ public class TelemetryCounts {
                 });
             return Mono.zip(qsos, cards, eqsl).map(values -> new TelemetryModels.Preview(siteUrl,
                 started, clock.instant(), new TelemetryModels.Counts(values.getT1()[0], values.getT1()[1],
-                    values.getT2()[0], values.getT2()[1], values.getT2()[2], values.getT3()[0], values.getT3()[1])));
+                    values.getT2()[0], values.getT2()[1], values.getT2()[2], values.getT3()[0], values.getT3()[1]), pluginVersion));
         });
     }
 }

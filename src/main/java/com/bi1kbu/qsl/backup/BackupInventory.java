@@ -2,6 +2,9 @@ package com.bi1kbu.qsl.backup;
 
 import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.application.CardApplication;
+import com.bi1kbu.qsl.audit.AuditEvent;
+import com.bi1kbu.qsl.audit.AuditWriter;
+import com.bi1kbu.qsl.audit.DailyAudit;
 import com.bi1kbu.qsl.callsign.Activity;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignProfile;
@@ -12,6 +15,8 @@ import com.bi1kbu.qsl.eqsl.render.EqslFontFiles;
 import com.bi1kbu.qsl.eqsl.render.EqslFonts;
 import com.bi1kbu.qsl.eqsl.template.EqslTemplate;
 import com.bi1kbu.qsl.eqsl.template.EqslTemplateLayout;
+import com.bi1kbu.qsl.telemetry.TelemetryReportLog;
+import com.bi1kbu.qsl.telemetry.TelemetrySettings;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
 import java.net.URI;
@@ -377,7 +382,49 @@ public final class BackupInventory {
     }
 
     public void requireEmptyBusiness() {
-        requireEmpty(BackupCatalog.businessTypes());
+        // 两代插件共用站点遥测。迁移只创建独立业务对象，不能因遥测阻断，也不能覆盖其历史。
+        requireEmpty(BackupCatalog.businessTypes().stream().filter(type ->
+            type != TelemetrySettings.class && type != TelemetryReportLog.class && type != DailyAudit.class).toList());
+        if (Boolean.TRUE.equals(client.listAll(DailyAudit.class, ListOptions.builder().build(), Sort.unsorted())
+            .any(day -> !telemetryOnly(day)).block())) {
+            throw invalid("目标已有QSL业务数据，不能迁移: DailyAudit");
+        }
+    }
+
+    private static boolean telemetryOnly(DailyAudit day) {
+        var spec = day.getSpec();
+        return spec != null && spec.date() != null && !spec.entries().isEmpty()
+            && day.getMetadata() != null && day.getMetadata().getName() != null
+            && day.getMetadata().getName().matches(AuditWriter.dayName(spec.date()) + "-[0-9]{10}")
+            && spec.entries().stream().allMatch(event -> event.recordedAt() != null
+                && spec.date().equals(AuditWriter.dayOf(event.recordedAt())) && telemetryDecision(event));
+    }
+
+    private static boolean telemetryDecision(AuditEvent event) {
+        if (event.callsignId() != null || !"TelemetrySettings".equals(event.resource())
+            || !TelemetrySettings.NAME.equals(event.objectId()) || !"UPDATE".equals(event.action())
+            || event.id() == null || !event.id().startsWith("telemetry:")
+            || !TelemetryBackup.uuid(event.id().substring("telemetry:".length()))
+            || event.actor() == null || event.actor().isBlank() || event.occurredAt() == null) { return false; }
+        // 第 1 版参与审计没有授权协议字段，其他字段与第 2 版一致。
+        var fields = new HashSet<String>();
+        for (var change : event.changes()) {
+            if (change.field() == null || !fields.add(change.field())) { return false; }
+            boolean valid = switch (change.field()) {
+                case "enabled", "included" -> booleanText(change.before()) && booleanText(change.after());
+                case "siteUrl" -> (change.before() == null || TelemetryBackup.url(change.before()))
+                    && TelemetryBackup.url(change.after());
+                case "consentProtocolVersion" -> (change.before() == null || "2".equals(change.before()))
+                    && (change.after() == null || "2".equals(change.after()));
+                default -> false;
+            };
+            if (!valid) { return false; }
+        }
+        return fields.containsAll(Set.of("enabled", "included", "siteUrl"));
+    }
+
+    private static boolean booleanText(String value) {
+        return "true".equals(value) || "false".equals(value);
     }
 
     private void requireEmpty(List<Class<? extends Extension>> types) {

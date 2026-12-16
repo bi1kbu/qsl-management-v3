@@ -13,6 +13,7 @@ import { useScopedRequest } from '../use-scoped-request'
 import { useTimeDisplay } from '../use-time-display'
 import PageHeaderContext from '../components/PageHeaderContext.vue'
 import RequestState from '../components/RequestState.vue'
+import TelemetryRequestBody from '../components/TelemetryRequestBody.vue'
 import TelemetryReportLog from '../components/TelemetryReportLog.vue'
 
 const saved = useScopedRequest<TelemetrySettings>()
@@ -41,19 +42,23 @@ const needsStopConfirmation = computed(
     saved.data.value.participationPending &&
     saved.data.value.lastResult.outcome === 'PAUSED',
 )
+const needsConsent = computed(() =>
+  Boolean(saved.data.value?.enabled && saved.data.value.consentProtocolVersion !== 2),
+)
 const canParticipate = computed(
   () =>
     !commandDisabled.value &&
     saved.data.value?.receiverConfigured &&
     Boolean(saved.data.value.currentSiteUrl) &&
     consent.value &&
-    (!saved.data.value.enabled || saved.data.value.urlChanged),
+    (!saved.data.value.enabled || saved.data.value.urlChanged || needsConsent.value),
 )
 const canRetry = computed(
   () =>
     !commandDisabled.value &&
     saved.data.value?.receiverConfigured &&
-    saved.data.value.participationPending,
+    saved.data.value.participationPending &&
+    !needsConsent.value,
 )
 const remoteLabels: Record<TelemetrySettings['remoteState'], string> = {
   UNKNOWN: '尚未确认',
@@ -112,6 +117,13 @@ async function refreshStatus() {
   try {
     const value = await telemetryApi.get()
     if (!active || disabled.value || saved.data.value?.version !== before.version) return
+    if (
+      value.currentSiteUrl !== before.currentSiteUrl ||
+      value.receiverUrl !== before.receiverUrl
+    ) {
+      consent.value = false
+      preview.clear()
+    }
     saved.data.value = value
     pollError.value = ''
   } catch (cause) {
@@ -169,6 +181,7 @@ async function participate() {
       telemetryApi.participation({
         version: value.version,
         enabled: true,
+        consentProtocolVersion: 2,
         included: true,
         confirmSiteUrl: value.currentSiteUrl,
       }),
@@ -185,11 +198,11 @@ function stop(included: boolean) {
   )
     return
   Dialog.warning({
-    title: included ? '停止上报并保留统计？' : '停止上报并标记不统计？',
+    title: included ? '停止上报并保留本站统计？' : '停止上报并将本站移出统计？',
     description: included
-      ? '本站停止后续上报。接收端保留历史数据，最近一份报告继续计入公开汇总。'
-      : '本站停止后续上报。接收端保留历史数据，但不再将本站计入公开汇总。历史不会被删除。',
-    confirmText: included ? '停止并保留统计' : '停止并不统计',
+      ? '本站将停止发送新报告。接收方会保留历史数据，并将最近一份报告继续计入公开统计。'
+      : '本站将停止发送新报告。接收方会保留历史数据，公开统计将不再包含本站。',
+    confirmText: included ? '停止并保留统计' : '停止并移出统计',
     confirmType: 'danger',
     cancelText: '取消',
     showCancel: true,
@@ -197,7 +210,7 @@ function stop(included: boolean) {
       if (!active || commandDisabled.value || saved.data.value?.version !== value.version) return
       await write(
         () => telemetryApi.participation({ version: value.version, enabled: false, included }),
-        included ? '已停止上报，接收端继续保留统计。' : '已停止上报，接收端已将本站排除统计。',
+        included ? '已停止上报，本站仍计入公开统计。' : '已停止上报，本站已移出公开统计。',
       )
     },
   })
@@ -212,7 +225,7 @@ async function retry() {
 async function retryAudit() {
   const value = saved.data.value
   if (!value?.auditPending || disabled.value) return
-  await write(() => telemetryApi.retryAudit(value.version), '审计已补记。')
+  await write(() => telemetryApi.retryAudit(value.version), '已补记操作日志。')
 }
 </script>
 
@@ -235,28 +248,21 @@ async function retryAudit() {
         v-if="pollError"
         type="warning"
         :closable="false"
-        title="最新执行状态暂未读取成功"
+        title="暂时无法获取最新状态"
         :description="pollError"
       />
       <VAlert
         v-if="needsReload && saved.data.value"
         type="warning"
         :closable="false"
-        title="请先重新读取当前状态"
-        description="请求可能已在服务器执行。核对当前参与状态后，再决定是否继续。"
+        title="请先刷新参与状态"
+        description="上一次操作可能已经生效。请先刷新页面，核对参与状态后再继续。"
       />
       <template v-if="saved.data.value">
         <VCard title="参与说明">
           <div class="qsl-space-y-3 qsl-text-sm">
             <p>
-              本计划默认关闭，仅由本站超级管理员自愿启用或退出。启用后自动登记，于每日当地时间零点上报。首次启用后等待下一个零点或插件再次启动；本站数量可随时预览。
-            </p>
-            <p>
-              上报时间采用 Halo
-              服务器时区。停机期间错过零点时不补报，等待下一个零点。零点时如有报告正在重试，仍会采样，等原报告处理完毕后再发送。
-            </p>
-            <p>
-              已参与的站点在每次插件启动或更新完成后额外上报一次。已有报告仍按原计划重试，不会因重启而重置次数；启动报告等待原报告处理完毕后再提交。
+              您的参与有助于我们了解各版本的使用情况，改进通联记录和卡片管理功能。本计划默认关闭。本站超级管理员可以自愿参加，也可以随时退出。
             </p>
             <dl class="qsl-space-y-2">
               <div>
@@ -268,20 +274,42 @@ async function retryAudit() {
                 <dd class="qsl-break-all">{{ saved.data.value.currentSiteUrl || '尚未配置' }}</dd>
               </div>
             </dl>
-            <p>
-              上报站点网址、通联记录数、纸卡记录数和电子卡记录数，并单列已有的删除、作废数量；不上传通联明细、呼号、卡片内容、通信地址或联系方式。请求另含站点随机标识、报告标识和采集时间，用于识别和去重。
-            </p>
-            <p>
-              统计包含所有保留记录。接收端每天保留一份，历史长期保存；公开页面和统计图片只展示整体汇总，不展示各站网址和明细。退出可保留统计或标记不统计，两种方式均不删除历史。重新参与会重新纳入统计。
-            </p>
+            <div>
+              <p><strong>会发送哪些信息？</strong></p>
+              <p>
+                每份报告包含插件版本、通联记录数、纸卡数和电子卡数，并单列其中已删除、已作废的数量。为避免重复统计，报告还包含随机生成的站点编号、报告编号和统计时间。
+              </p>
+              <p>
+                插件不会发送呼号、通联明细、卡片内容、通信地址或联系方式。您可以先在下方预览，预览时不会发送任何信息。
+              </p>
+            </div>
+            <div>
+              <p><strong>何时发送？</strong></p>
+              <p>
+                首次参与时，插件只登记本站网址，不会立即发送统计报告。此后，插件每天零点（按服务器时间）和每次成功启动后各发送一次报告。停机期间错过的报告不会补发。
+              </p>
+            </div>
+            <div>
+              <p><strong>谁能查看这些信息？</strong></p>
+              <p>
+                接收方只公开总体统计和按主版本（2.x、3.x）汇总的数据。本站网址、具体插件版本和本站统计记录仅供接收站超级管理员查看。
+              </p>
+            </div>
+            <div>
+              <p><strong>如何退出？</strong></p>
+              <p>
+                在“参与状态”中停止上报时，您可以选择是否将本站最后一份报告继续计入公开统计。无论您如何选择，接收方都会长期保留历史记录。
+              </p>
+            </div>
+            <p>在 2.x 和 3.x 之间切换时，本站会保留您的选择和上报记录，仍按一个站点统计。</p>
           </div>
           <VAlert
             v-if="!saved.data.value.receiverConfigured"
             class="qsl-mt-4"
             type="warning"
             :closable="false"
-            title="统计接收方尚未配置"
-            description="当前可以预览本站数量，暂不能启用上报。"
+            title="暂时无法向接收方发送数据"
+            description="请联系站点维护人员核对接收地址。您仍可预览本站数据。"
           />
         </VCard>
 
@@ -291,16 +319,18 @@ async function retryAudit() {
               <dt class="qsl-font-medium">本站上报</dt>
               <dd>
                 {{
-                  saved.data.value.enabled
-                    ? saved.data.value.urlChanged
-                      ? '网址变化，已暂停'
-                      : '已启用'
-                    : '已停止'
+                  needsConsent
+                    ? '已暂停，等待您确认上报内容'
+                    : saved.data.value.enabled
+                      ? saved.data.value.urlChanged
+                        ? '已暂停，等待您确认本站网址'
+                        : '已启用'
+                      : '已停止'
                 }}
               </dd>
             </div>
             <div class="qsl-flex qsl-flex-wrap qsl-gap-x-4">
-              <dt class="qsl-font-medium">本站统计选择</dt>
+              <dt class="qsl-font-medium">是否计入公开统计</dt>
               <dd>
                 {{
                   saved.data.value.siteId
@@ -312,15 +342,15 @@ async function retryAudit() {
               </dd>
             </div>
             <div class="qsl-flex qsl-flex-wrap qsl-gap-x-4">
-              <dt class="qsl-font-medium">最近确认的接收端状态</dt>
+              <dt class="qsl-font-medium">接收方上次确认的状态</dt>
               <dd>{{ remoteLabels[saved.data.value.remoteState] }}</dd>
             </div>
             <div class="qsl-flex qsl-flex-wrap qsl-gap-x-4">
-              <dt class="qsl-font-medium">上报时区（Halo 服务器）</dt>
+              <dt class="qsl-font-medium">服务器时区</dt>
               <dd>{{ saved.data.value.scheduleTimeZone }}</dd>
             </div>
             <div class="qsl-flex qsl-flex-wrap qsl-gap-x-4">
-              <dt class="qsl-font-medium">下一次自动上报</dt>
+              <dt class="qsl-font-medium">下次定时上报</dt>
               <dd>
                 {{
                   saved.data.value.nextScheduledAt
@@ -330,73 +360,83 @@ async function retryAudit() {
               </dd>
             </div>
             <div class="qsl-flex qsl-flex-wrap qsl-gap-x-4">
-              <dt class="qsl-font-medium">最近零点采样日期（服务器时区）</dt>
+              <dt class="qsl-font-medium">上次定时统计日期</dt>
               <dd>{{ saved.data.value.lastScheduledDate || '尚无记录' }}</dd>
             </div>
           </dl>
           <VAlert
-            v-if="saved.data.value.participationPending"
+            v-if="saved.data.value.participationPending && !needsConsent"
             class="qsl-mb-4"
             type="warning"
             :closable="false"
             :title="
               saved.data.value.enabled
-                ? '参与决定已保存，接收端尚未确认'
-                : '本站已停止上报，接收端尚未确认'
+                ? '已保存您的选择，正在等待接收方确认'
+                : '本站已停止上报，正在等待接收方确认'
             "
-            description="可补办状态同步；接收端确认前，公开汇总可能仍保留原状态。"
+            description="您可以点击“重新同步参与状态”。接收方确认前，公开统计可能仍按您之前的选择显示。"
           />
           <VAlert
             v-if="needsStopConfirmation"
             class="qsl-mb-4"
             type="warning"
             :closable="false"
-            title="请再次确认停止决定"
-            description="接收端记录与本站待处理决定存在差异。本站保持停止；核对下方结果后，可再次确认停止及统计选择。补办不会自动覆盖接收端较新的决定。"
+            title="请再次确认是否保留统计"
+            description="本站已停止上报，但接收方记录的选择与本站不同。请查看下方的操作结果，再确认是否将本站计入公开统计。"
           />
           <VAlert
             v-if="saved.data.value.urlChanged"
             class="qsl-mb-4"
             type="warning"
             :closable="false"
-            title="本站网址已变化"
-            :description="`原登记网址：${saved.data.value.siteUrl}。请核对当前网址后确认继续。`"
+            title="本站网址已更改"
+            :description="`原登记网址：${saved.data.value.siteUrl}。请核对新网址，确认后再继续上报。`"
           />
           <VAlert
             v-if="saved.data.value.auditPending"
             class="qsl-mb-4"
             type="warning"
             :closable="false"
-            title="参与设置审计待补记"
-            description="补记完成后可继续操作。"
+            title="上次更改尚未记入操作日志"
+            description="请点击“补记操作日志”，完成后即可继续。"
+          />
+          <VAlert
+            v-if="needsConsent"
+            class="qsl-mb-4"
+            type="warning"
+            :closable="false"
+            title="上报内容新增了插件版本，请重新确认"
+            description="插件已暂停自动统计和上报。请阅读新的参与说明，再决定是否继续参与。您也可以直接停止上报。"
           />
           <FormKit
-            v-if="!saved.data.value.enabled || saved.data.value.urlChanged"
+            v-if="!saved.data.value.enabled || saved.data.value.urlChanged || needsConsent"
             v-model="consent"
             type="checkbox"
-            label="我已核对接收方、本站网址和上报范围，同意参与并纳入整体统计"
+            label="我已核对接收方和本站网址，同意按上述说明发送本站网址、插件版本和统计数据，并将本站计入公开统计。此选择适用于 2.x 和 3.x。"
             :disabled="commandDisabled || !saved.data.value.receiverConfigured"
             :delay="0"
           />
           <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
             <VButton
-              v-if="!saved.data.value.enabled || saved.data.value.urlChanged"
+              v-if="!saved.data.value.enabled || saved.data.value.urlChanged || needsConsent"
               type="primary"
               :disabled="!canParticipate"
               @click="participate"
               >{{
                 saved.data.value.urlChanged
                   ? '确认当前网址并继续'
-                  : saved.data.value.siteId
-                    ? '重新参与'
-                    : '同意并参与'
+                  : needsConsent
+                    ? '同意并继续参与'
+                    : saved.data.value.siteId
+                      ? '重新参与'
+                      : '同意并参与'
               }}</VButton
             >
             <VButton
-              v-if="saved.data.value.participationPending"
+              v-if="saved.data.value.participationPending && !needsConsent"
               :disabled="!canRetry"
               @click="retry"
-              >补办参与状态同步</VButton
+              >重新同步参与状态</VButton
             >
             <VButton
               v-if="
@@ -416,16 +456,16 @@ async function retryAudit() {
               type="danger"
               :disabled="commandDisabled"
               @click="stop(false)"
-              >{{ needsStopConfirmation ? '再次确认停止并不统计' : '停止并不统计' }}</VButton
+              >{{ needsStopConfirmation ? '再次确认停止并移出统计' : '停止并移出统计' }}</VButton
             >
             <VButton v-if="saved.data.value.auditPending" :disabled="disabled" @click="retryAudit"
-              >补记审计</VButton
+              >补记操作日志</VButton
             >
-            <VButton :disabled="busy || saved.loading.value" @click="load">重新读取</VButton>
+            <VButton :disabled="busy || saved.loading.value" @click="load">刷新状态</VButton>
           </div>
         </VCard>
 
-        <VCard title="最近执行结果">
+        <VCard title="最近一次操作结果">
           <dl class="qsl-space-y-2 qsl-text-sm" aria-live="polite">
             <div class="qsl-flex qsl-flex-wrap qsl-gap-x-4">
               <dt class="qsl-font-medium">结果</dt>
@@ -440,20 +480,22 @@ async function retryAudit() {
               <dd>{{ saved.data.value.lastResult.message }}</dd>
             </div>
           </dl>
-          <p v-if="saved.data.value.pendingReportId" class="qsl-mt-3 qsl-text-sm qsl-text-gray-600">
-            当前报告尚未处理完毕。失败后依次间隔 60、180、600 秒自动重试，最多重试 3
-            次；期间不再新建报告。倒计时和结果见下方上报记录。
+          <p
+            v-if="saved.data.value.pendingReportId && !needsConsent"
+            class="qsl-mt-3 qsl-text-sm qsl-text-gray-600"
+          >
+            这份报告还在处理中。您可以在下方的“上报记录”中查看进度和重试时间。
           </p>
         </VCard>
 
         <VCard title="本站上报预览">
           <template #actions
             ><VButton :disabled="disabled || preview.loading.value" @click="inspect"
-              >读取本站数量</VButton
+              >预览上报内容</VButton
             ></template
           >
           <p class="qsl-mb-3 qsl-text-sm qsl-text-gray-600">
-            预览只在本站读取数量，不向接收端发送。删除和作废可能重叠，不能相加计算有效数。
+            预览只在本站进行，不会发送数据。总数包含本站仍保留的已删除或已作废记录。同一张纸卡可能既已删除又已作废，请勿将这两项数量相加。
           </p>
           <RequestState
             :loading="preview.loading.value"
@@ -461,7 +503,10 @@ async function retryAudit() {
             @retry="inspect"
           />
           <template v-if="preview.data.value">
-            <p class="qsl-mb-3 qsl-break-all qsl-text-sm">网址：{{ preview.data.value.siteUrl }}</p>
+            <p class="qsl-mb-3 qsl-text-sm">插件版本：{{ preview.data.value.pluginVersion }}</p>
+            <p class="qsl-mb-3 qsl-break-all qsl-text-sm">
+              本站网址：{{ preview.data.value.siteUrl }}
+            </p>
             <div class="qsl-overflow-x-auto">
               <table class="qsl-data-table qsl-w-full">
                 <thead>
@@ -498,12 +543,13 @@ async function retryAudit() {
               采集时间：{{ time(preview.data.value.startedAt) }} 至
               {{ time(preview.data.value.completedAt) }}
             </p>
+            <TelemetryRequestBody :data="preview.data.value" />
           </template>
           <p
             v-else-if="!preview.loading.value && !preview.failure.value"
             class="qsl-text-sm qsl-text-gray-600"
           >
-            尚未读取本站数量。
+            点击“预览上报内容”即可查看本站当前的统计数据。
           </p>
         </VCard>
         <TelemetryReportLog :revision="saved.data.value.version" @access-denied="accessDenied" />

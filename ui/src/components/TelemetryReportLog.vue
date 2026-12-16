@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { VAlert, VButton, VCard, VEmpty, VModal } from '@halo-dev/components'
 import { onScopeDispose, ref, watch } from 'vue'
+import TelemetryRequestBody from './TelemetryRequestBody.vue'
 import { requestFailure, type RequestFailure } from '../request-failure'
 import {
   telemetryApi,
   telemetryTriggerLabels,
   type TelemetryLogPage,
+  type TelemetryReportDetail,
   type TelemetryReportLog,
 } from '../telemetry-api'
 import { displayInstant, displayTimeText } from '../time-display'
@@ -18,7 +20,7 @@ import RequestState from './RequestState.vue'
 const props = defineProps<{ revision: number }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const records = useScopedRequest<TelemetryLogPage>()
-const detail = useScopedRequest<TelemetryReportLog>()
+const detail = useScopedRequest<TelemetryReportDetail>()
 const page = ref(1)
 const selectedId = ref<string>()
 const { timeZone } = useTimeDisplay()
@@ -62,10 +64,22 @@ function time(value: string | null) {
   return value ? displayTimeText(displayInstant(value, timeZone.value)) : '尚未确认'
 }
 
+// 列表不含报文。只更新本次请求开始时仍在查看的同一份报告。
+function syncListedDetail(selected: TelemetryReportDetail | undefined) {
+  if (!selected || detail.data.value !== selected) return false
+  const listed = records.data.value?.items.find((item) => item.reportId === selected.reportId)
+  if (!listed) return false
+  detail.data.value = { ...listed, requestBody: selected.requestBody }
+  return true
+}
+
 async function load() {
-  generation++
+  const current = ++generation
+  const selected = detail.data.value
   await records.run(() => telemetryApi.logs(page.value))
+  if (!active || generation !== current) return
   refreshError.value = ''
+  syncListedDetail(selected)
   if (records.failure.value?.forbidden) {
     close()
     emit('access-denied', records.failure.value)
@@ -93,23 +107,21 @@ async function refresh() {
     return
   refreshing = true
   const current = generation
-  const selected = selectedId.value
+  const selected = detail.data.value
   try {
     const value = await telemetryApi.logs(page.value)
     if (!active || current !== generation) return
     records.data.value = value
     records.failure.value = undefined
     refreshError.value = ''
-    const listed = value.items.find((item) => item.reportId === selected)
-    if (listed && selectedId.value === selected) detail.data.value = listed
-    else if (
+    if (
       selected &&
-      selectedId.value === selected &&
-      detail.data.value &&
-      unresolved(detail.data.value)
+      detail.data.value === selected &&
+      !syncListedDetail(selected) &&
+      unresolved(selected)
     ) {
-      const updated = await telemetryApi.log(selected)
-      if (active && current === generation && selectedId.value === selected)
+      const updated = await telemetryApi.log(selected.reportId)
+      if (active && current === generation && detail.data.value === selected)
         detail.data.value = updated
     }
   } catch (cause) {
@@ -139,21 +151,21 @@ function close() {
       </ListCardHeader>
     </template>
     <p class="qsl-mb-3 qsl-text-sm qsl-text-gray-600">
-      每份报告只保留一条记录，重试沿用原报告内容并更新同一条结果。失败后依次间隔 60、180、600
-      秒自动重试，最多重试 3 次；历史长期保留。
+      发送失败后，插件会依次等待 1 分钟、3 分钟和 10 分钟再试，最多重试 3
+      次。重试结果会更新在原记录中。
     </p>
     <RequestState :loading="records.loading.value" :failure="records.failure.value" @retry="load" />
     <VAlert
       v-if="refreshError"
       type="warning"
       :closable="false"
-      title="最新上报结果暂未读取成功"
+      title="暂时无法获取最新上报结果"
       :description="refreshError"
     />
     <VEmpty
       v-if="records.data.value?.total === 0"
       title="暂无上报记录"
-      message="尚无统计报告提交记录。"
+      message="参与后，您可以在这里查看每次上报的内容和结果。"
     />
     <div v-if="records.data.value?.items.length" class="qsl-overflow-x-auto">
       <table class="qsl-data-table qsl-w-full">
@@ -162,6 +174,7 @@ function close() {
             <th scope="col">报告生成时间</th>
             <th scope="col">方式</th>
             <th scope="col">采集完成时间</th>
+            <th scope="col">插件版本</th>
             <th scope="col">通联／纸卡／电子卡</th>
             <th scope="col">结果</th>
             <th scope="col">操作</th>
@@ -172,6 +185,7 @@ function close() {
             <td>{{ time(item.createdAt) }}</td>
             <td>{{ telemetryTriggerLabels[item.trigger] }}</td>
             <td>{{ time(item.report.completedAt) }}</td>
+            <td>{{ item.report.pluginVersion }}</td>
             <td>
               {{ item.report.counts.qsoTotal }}／{{ item.report.counts.paperTotal }}／{{
                 item.report.counts.eqslTotal
@@ -185,7 +199,9 @@ function close() {
               <p v-if="item.attemptCount > 0" class="qsl-text-xs qsl-text-gray-600">
                 {{ retryCount(item) }}
               </p>
-              <p v-if="item.nextRetryAt" class="qsl-text-xs">{{ retryWait(item) }}</p>
+              <p v-if="item.nextRetryAt" class="qsl-text-xs">
+                {{ retryWait(item) }}
+              </p>
             </td>
             <td><VButton size="xs" @click="inspect(item.reportId)">查看上报内容</VButton></td>
           </tr>
@@ -232,6 +248,10 @@ function close() {
           <div>
             <dt class="qsl-text-gray-500">提交方式</dt>
             <dd>{{ telemetryTriggerLabels[detail.data.value.trigger] }}</dd>
+          </div>
+          <div>
+            <dt class="qsl-text-gray-500">插件版本</dt>
+            <dd>{{ detail.data.value.report.pluginVersion }}</dd>
           </div>
           <div>
             <dt class="qsl-text-gray-500">报告生成时间</dt>
@@ -306,15 +326,15 @@ function close() {
           </table>
         </div>
         <p class="qsl-text-sm qsl-text-gray-600">
-          删除与作废可能重叠。以上是本次提交时保存的内容，不随当前业务数量变化。
+          这里显示的是生成报告时的数据。同一张纸卡可能既已删除又已作废。
         </p>
         <details class="qsl-text-sm">
-          <summary class="qsl-cursor-pointer">查看报告原文</summary>
+          <summary class="qsl-cursor-pointer">查看编号和版本信息</summary>
           <p class="qsl-mt-2 qsl-break-all">站点编号：{{ detail.data.value.siteId }}</p>
-          <pre class="qsl-mt-3 qsl-overflow-x-auto qsl-whitespace-pre-wrap qsl-break-all">{{
-            JSON.stringify(detail.data.value.report, null, 2)
-          }}</pre>
+          <p>上报协议版本：{{ detail.data.value.report.protocolVersion }}</p>
+          <p>参与设置版本：{{ detail.data.value.report.revision }}</p>
         </details>
+        <TelemetryRequestBody :key="detail.data.value.reportId" :data="detail.data.value" />
       </template>
     </div>
     <template #footer>
