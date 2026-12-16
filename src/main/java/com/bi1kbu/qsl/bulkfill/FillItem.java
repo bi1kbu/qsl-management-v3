@@ -1,12 +1,13 @@
 package com.bi1kbu.qsl.bulkfill;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.qso.QsoFieldMerge;
 import java.time.Instant;
 import java.util.List;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "QsoFillItem",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "QsoFillItem",
     plural = "qsofillitems", singular = "qsofillitem")
 public class FillItem extends AbstractExtension {
     public enum State { READY, NO_CHANGE, INVALID, APPLIED, SKIPPED, FAILED }

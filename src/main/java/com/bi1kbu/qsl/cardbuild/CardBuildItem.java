@@ -1,9 +1,10 @@
 package com.bi1kbu.qsl.cardbuild;
 
+import com.bi1kbu.qsl.QslStorage;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "CardBuildItem",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "CardBuildItem",
     plural = "cardbuilditems", singular = "cardbuilditem")
 public class CardBuildItem extends AbstractExtension {
     public enum State { CREATED, SKIPPED }

@@ -21,7 +21,7 @@ import yaml
 import fut07_migration_live as live
 import fut07_native_restore as native
 
-NEW_PREFIX = '/registry/qsl.halo.run/'
+NEW_PREFIX = '/registry/qsl-management-v3.bi1kbu.com/'
 NOTICE_PREFIX = '/registry/notification.halo.run/'
 CONTROL_KINDS = {'V2MigrationJob', 'V2MigrationItem', 'V2MigrationSourceRecord'}
 TARGET_COUNTS = {'CallsignInstance': 1, 'Activity': 1, 'SharedProfile': 200, 'Bureau': 4,
@@ -125,7 +125,7 @@ def notification_evidence(current, before, application_ids):
     def application_reason(reason):
         subject = reason.get('subject') or {}
         return (reason.get('reasonType') in application_reason_types
-                or subject.get('apiVersion', '').split('/')[0] == 'qsl.halo.run'
+                or subject.get('apiVersion', '').split('/')[0] == 'qsl-management-v3.bi1kbu.com'
                 or subject.get('name') in application_ids)
 
     subscriptions = [value for value in objects.values() if value['kind'] == 'Subscription']

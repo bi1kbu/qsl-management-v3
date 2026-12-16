@@ -23,7 +23,7 @@ STATE = ROOT / ".dev" / "m0-state.json"
 BASE = "http://127.0.0.1:8091"
 API = "/apis/console.api.qsl.halo.run/v1alpha1"
 CONSOLE = "/apis/api.console.halo.run/v1alpha1"
-STORE = "/apis/qsl.halo.run/v1alpha1"
+STORE = "/apis/qsl-management-v3.bi1kbu.com/v1alpha1"
 SESSIONS = {}
 
 
@@ -165,7 +165,7 @@ def initialize():
 
 def install(state, jar):
     admin = state["admin"]
-    plugin_path = "/apis/plugin.halo.run/v1alpha1/plugins/qsl-management"
+    plugin_path = "/apis/plugin.halo.run/v1alpha1/plugins/qsl-management-v3"
     status, previous = request("GET", plugin_path, user=admin)
     if status not in [200, 404]:
         raise AssertionError(f"plugin lookup failed: {status}")
@@ -173,7 +173,7 @@ def install(state, jar):
     with zipfile.ZipFile(jar) as archive:
         descriptor = archive.read("plugin.yaml").decode("utf-8")
     version = re.search(r"(?m)^  version:\s*(\S+)", descriptor).group(1).strip('"')
-    action = "/plugins/qsl-management/upgrade" if status == 200 else "/plugins/install"
+    action = "/plugins/qsl-management-v3/upgrade" if status == 200 else "/plugins/install"
     boundary = "qsl-m0-" + secrets.token_hex(16)
     payload = (
         f"--{boundary}\r\nContent-Disposition: form-data; name=\"source\"\r\n\r\nFILE\r\n"
@@ -186,7 +186,7 @@ def install(state, jar):
     # Upgrading an enabled plugin already starts it. A redundant state update can interrupt
     # Halo's in-progress startup and leave partially initialized routes until a process restart.
     if not current["spec"].get("enabled"):
-        expect(request("PUT", CONSOLE + "/plugins/qsl-management/plugin-state", {"enable": True}, admin),
+        expect(request("PUT", CONSOLE + "/plugins/qsl-management-v3/plugin-state", {"enable": True}, admin),
                [200], "enable plugin")
     deadline = time.monotonic() + 40
     while time.monotonic() < deadline:

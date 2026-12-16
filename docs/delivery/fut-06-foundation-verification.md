@@ -55,7 +55,7 @@ $env:GRADLE_USER_HOME='C:\Users\bi1kbu\.gradle'
 
 ### QRZ
 
-[XML解析](../../src/main/java/com/bi1kbu/qsl/eqsl/qrz/QrzXmlEmailParser.java)接受有文档证据的www namespace响应，以及官方现行1.34无namespace示例；其他空namespace版本不猜测支持。[1.27说明](https://www.qrz.com/docs/xml/QRZXML_Spec_1.27.html)、[现行接口说明](https://www.qrz.com/docs/xml/current_spec.html)
+[XML解析](../../src/main/java/com/bi1kbu/qsl/eqsl/qrz/QrzXmlParser.java)接受有文档证据的www namespace响应，以及官方现行1.34无namespace示例；其他空namespace版本不猜测支持。[1.27说明](https://www.qrz.com/docs/xml/QRZXML_Spec_1.27.html)、[现行接口说明](https://www.qrz.com/docs/xml/current_spec.html)
 
 [HTML提取](../../src/main/java/com/bi1kbu/qsl/eqsl/qrz/QrzHtmlEmailExtractor.java)只处理调用方已经取得的内容：
 

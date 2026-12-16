@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.application;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
@@ -14,17 +15,21 @@ import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
 /** A visitor's request. Approval and request reservations never consume physical stock. */
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "CardApplication",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "CardApplication",
     plural = "cardapplications", singular = "cardapplication")
 public class CardApplication extends AbstractExtension {
     private List<ApplicationNotification> notifications = List.of();
     @io.swagger.v3.oas.annotations.media.Schema(nullable = true)
     private ApplicationNotification.Subscription notificationSubscription;
+    @Schema(nullable = true)
+    private ApplicationStationNotification stationNotification;
 
     public List<ApplicationNotification> getNotifications() { return notifications; }
     public void setNotifications(List<ApplicationNotification> value) { notifications = List.copyOf(value); }
     public ApplicationNotification.Subscription getNotificationSubscription() { return notificationSubscription; }
     public void setNotificationSubscription(ApplicationNotification.Subscription value) { notificationSubscription = value; }
+    public ApplicationStationNotification getStationNotification() { return stationNotification; }
+    public void setStationNotification(ApplicationStationNotification value) { stationNotification = value; }
     public enum Kind { EYEBALL, QSL }
     public enum State { PENDING, WAITING_CORRECTION, APPROVED, REJECTED, COMPLETED }
     public enum Route { DIRECT, BUREAU, PROPOSED_BUREAU }

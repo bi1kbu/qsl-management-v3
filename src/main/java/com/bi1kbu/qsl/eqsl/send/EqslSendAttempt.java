@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.eqsl.send;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.card.CardImage;
 import com.bi1kbu.qsl.eqsl.card.EqslCard;
@@ -9,7 +10,7 @@ import java.util.List;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "EqslSendAttempt", plural = "eqslsendattempts", singular = "eqslsendattempt")
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "EqslSendAttempt", plural = "eqslsendattempts", singular = "eqslsendattempt")
 public class EqslSendAttempt extends AbstractExtension {
     public enum State { SENDING, ACCEPTED, FAILED, UNKNOWN }
     public record Spec(String callsignId, String cardId, String taskId, int itemNumber, EqslCard.Snapshot cardSnapshot,

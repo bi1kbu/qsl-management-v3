@@ -34,7 +34,7 @@ def prepare(archive, browser_zone, server_zone=None):
         for store in stores:
             data = json.loads(base64.b64decode(store['data'], validate=True).decode('utf-8'))
             group = data.get('apiVersion', '').split('/')[0]
-            if group == 'qsl.halo.run':
+            if group == 'qsl-management-v3.bi1kbu.com':
                 target_counts[data['kind']] += 1
             if data.get('kind') == 'Plugin' and data.get('metadata', {}).get('name') == 'qsl-management':
                 versions.append(data['spec']['version'])

@@ -43,7 +43,7 @@
 | `Activity` | 默认活动 ID 由实例 ID 确定，固定关联该实例；当前没有新增普通活动、复制或删除默认活动的入口 |
 | `Qso` | 固定 callsignId 和默认 activityId，保存通联事实、服务端操作者及时间；当前只提供创建和查询，没有迁移、编辑和删除入口 |
 
-存储组为 `qsl.halo.run/v1alpha1`。实例按所有者／ready／blocked 建索引，活动与 QSO 按 callsignId 建索引；列表用服务端分页，不把其他实例数据传到浏览器再过滤。
+存储组为 `qsl-management-v3.bi1kbu.com/v1alpha1`。实例按所有者／ready／blocked 建索引，活动与 QSO 按 callsignId 建索引；列表用服务端分页，不把其他实例数据传到浏览器再过滤。
 
 QSO 当前切片支持双方完整呼号、UTC 日期和开始时间、模式、波段、MHz 频率及双方位置资料。日期存储为 `LocalDate`，频率为 `BigDecimal`，API 用十进制字符串传输频率，避免 JavaScript 数字精度丢失。频率采用规范数值表示：`14.074000` 返回 `14.074`，相同数值的不同尾零不导致重复请求冲突，不把尾零解释为另一个测量精度字段。开始时间保留 `HH:mm` 或 `HH:mm:ss`，长度表达实际精度，不把未知秒补成已知秒。文本使用原始 Unicode，不生成重复的拼音数据。
 
@@ -61,7 +61,7 @@ QSO 当前切片支持双方完整呼号、UTC 日期和开始时间、模式、
 | `GET /instances/{callsignId}/qsos?page=1&size=20` | 实例内分页读取；服务端返回 total |
 | `POST /instances/{callsignId}/qsos` | `{requestId,...通联字段}` 保存本实例默认活动下的 QSO |
 
-M0 开放所有者及超管，完整共享授权在 M2。Halo 原生角色中勾选“QSL 管理 → 呼号管理员”模板可赋予本次能力。模板只授权受控 API 和 `plugin:qsl-management:use` 菜单权限，不授予存储组读取或写入权限。每次请求查询当前 Halo 角色与对象所有者，不把前端按钮状态当授权。
+M0 开放所有者及超管，完整共享授权在 M2。Halo 原生角色中勾选“QSL 管理 → 呼号管理员”模板可赋予本次能力。模板只授权受控 API 和 `plugin:qsl-management-v3:use` 菜单权限，不授予存储组读取或写入权限。每次请求查询当前 Halo 角色与对象所有者，不把前端按钮状态当授权。
 
 `StorageWriteGuard` 通过 Halo 官方 `AdditionalWebFilter` 阻止对存储组的直接 HTTP 写入，包括超管；合法业务写入通过服务端 ExtensionClient 完成。M0-04进一步阻断所有身份的通用Card读取，完整内容统一通过受控接口留痕；其他类型的超管通用读取仍由平台权限控制，普通用户不可读取。当前最小备份方案见[恢复契约](m0-recovery.md)；HTTP限制不保证拥有服务器文件权限的人无法修改数据库。
 

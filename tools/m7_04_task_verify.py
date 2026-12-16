@@ -16,7 +16,7 @@ from m0_smoke import API
 import m7_04_env as env
 import m7_04_native_backup as native
 
-RAW = '/apis/qsl.halo.run/v1alpha1'
+RAW = '/apis/qsl-management-v3.bi1kbu.com/v1alpha1'
 RAW_KINDS = {'importbatches': 'ImportBatch', 'importentries': 'ImportEntry',
              'qsofilltasks': 'QsoFillTask', 'qsofillitems': 'QsoFillItem',
              'cardbuildtasks': 'CardBuildTask', 'cardbuilditems': 'CardBuildItem',

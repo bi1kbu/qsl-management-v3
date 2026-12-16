@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.application;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
@@ -7,7 +8,7 @@ import java.time.Instant;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "BureauProposal",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "BureauProposal",
     plural = "bureauproposals", singular = "bureauproposal")
 public class BureauProposal extends AbstractExtension {
     public enum State { PENDING, APPROVING_NEW, APPROVED, REJECTED }

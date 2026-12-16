@@ -8,8 +8,20 @@ metadata:
     rbac.authorization.halo.run/dependencies: '["qsl-management-operator"]'
     rbac.authorization.halo.run/module: "QSL 管理"
     rbac.authorization.halo.run/display-name: "呼号管理员"
-    rbac.authorization.halo.run/ui-permissions: '["plugin:qsl-management:use", "plugin:qsl-management:claim-review"]'
+    rbac.authorization.halo.run/ui-permissions: '["plugin:qsl-management-v3:use", "plugin:qsl-management-v3:claim-review", "plugin:qsl-management-v3:mail-send"]'
 rules:
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["team-mail", "team-mail-templates", "team-mail-messages", "team-mail-requests"]
+    verbs: ["get", "list"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["team-mail-templates", "team-mail-messages", "team-mail-templates/retry-audit", "team-mail-messages/retry-audit"]
+    verbs: ["create"]
+  # Halo treats POST /resource/name without a subresource as a non-resource request.
+  - nonResourceURLs: ["/apis/console.api.qsl.halo.run/v1alpha1/team-mail/preview"]
+    verbs: ["create"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["team-mail-templates"]
+    verbs: ["update"]
   - apiGroups: ["console.api.qsl.halo.run"]
     resources: ["instances", "instances/complete"]
     verbs: ["create"]
@@ -59,16 +71,34 @@ metadata:
   annotations:
     rbac.authorization.halo.run/module: "QSL 管理"
     rbac.authorization.halo.run/display-name: "操作员"
-    rbac.authorization.halo.run/ui-permissions: '["plugin:qsl-management:use"]'
+    rbac.authorization.halo.run/ui-permissions: '["plugin:qsl-management-v3:use"]'
 rules:
   - apiGroups: ["console.api.qsl.halo.run"]
     resources: ["instances", "card-instances"]
     verbs: ["get", "list"]
   - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/record-exports"]
+    verbs: ["get"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/preissued-cards", "instances/preissued-cards/activity-match"]
+    verbs: ["get", "list"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/preissued-cards", "instances/preissued-cards/issue", "instances/preissued-cards/inspect-batch"]
+    verbs: ["create"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/card-flow-report"]
+    verbs: ["get"]
+  - apiGroups: ["console.api.qsl.halo.run"]
     resources: ["instances/grid-map-settings"]
     verbs: ["get", "list", "update"]
   - apiGroups: ["console.api.qsl.halo.run"]
     resources: ["instances/grid-map-settings/retry-audit"]
+    verbs: ["create"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/paper-mail"]
+    verbs: ["get", "list", "create", "update"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["instances/paper-mail/send", "instances/paper-mail/skip", "instances/paper-mail/retry-audit"]
     verbs: ["create"]
   - apiGroups: ["console.api.qsl.halo.run"]
     resources: ["instances/eqsl-templates", "instances/eqsl-mail-templates"]
@@ -207,6 +237,7 @@ rules:
     resources:
       - "shared-profiles"
       - "shared-profile-basic-contacts"
+      - "shared-profile-complete-contacts"
       - "shared-profiles/state"
       - "shared-profiles/retry-audit"
       - "shared-profiles/candidates"
@@ -242,7 +273,7 @@ metadata:
     rbac.authorization.halo.run/aggregate-to-anonymous: "true"
   annotations:
     rbac.authorization.halo.run/module: "QSL 收件确认"
-    rbac.authorization.halo.run/display-name: "专属链接收件确认"
+    rbac.authorization.halo.run/display-name: "公开收件确认"
 rules:
   - apiGroups: ["api.qsl.halo.run"]
     resources: ["receipt"]
@@ -251,6 +282,9 @@ rules:
   - nonResourceURLs:
       - "/apis/api.qsl.halo.run/v1alpha1/receipt/view"
       - "/apis/api.qsl.halo.run/v1alpha1/receipt/confirm"
+      - "/apis/api.qsl.halo.run/v1alpha1/receipt/entry"
+      - "/apis/api.qsl.halo.run/v1alpha1/receipt/lookup"
+      - "/apis/api.qsl.halo.run/v1alpha1/receipt/confirm-by-number"
     verbs: ["create"]
 ---
 apiVersion: v1alpha1

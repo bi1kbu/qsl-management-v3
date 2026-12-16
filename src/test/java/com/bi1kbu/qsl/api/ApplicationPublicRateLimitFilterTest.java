@@ -98,4 +98,30 @@ class ApplicationPublicRateLimitFilterTest {
         filter.filter(exchange, next -> { next.getResponse().setStatusCode(HttpStatus.NO_CONTENT); return Mono.empty(); }).block();
         return exchange;
     }
+
+    @Test
+    void receiptNumberRoutesShareExistingReadAndWriteBudgetsWithoutChangingTokenRoutes() {
+        for (int i = 0; i < 30; i++) {
+            var route = switch (i % 4) {
+                case 0 -> "receipt/entry";
+                case 1 -> "receipt/lookup";
+                case 2 -> "public-applications/entry";
+                default -> "application-progress/view";
+            };
+            assertThat(run(route, "192.0.2.9", null).getResponse().getStatusCode().value()).isEqualTo(204);
+        }
+        for (var route : java.util.List.of("receipt/entry", "receipt/lookup")) {
+            assertThat(run(route, "192.0.2.9", null).getResponse().getStatusCode().value()).isEqualTo(429);
+        }
+        for (int i = 0; i < 5; i++) {
+            assertThat(run(i % 2 == 0 ? "receipt/confirm-by-number" : "public-applications/submit", "192.0.2.9", null)
+                .getResponse().getStatusCode().value()).isEqualTo(204);
+        }
+        for (var route : java.util.List.of("receipt/confirm-by-number", "public-applications/submit")) {
+            assertThat(run(route, "192.0.2.9", null).getResponse().getStatusCode().value()).isEqualTo(429);
+        }
+        assertThat(run("receipt/lookup", null, "192.0.2.9").getResponse().getStatusCode().value()).isEqualTo(503);
+        assertThat(run("receipt/view", "192.0.2.9", null).getResponse().getStatusCode().value()).isEqualTo(204);
+        assertThat(run("receipt/confirm", "192.0.2.9", null).getResponse().getStatusCode().value()).isEqualTo(204);
+    }
 }

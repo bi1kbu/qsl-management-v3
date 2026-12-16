@@ -64,7 +64,8 @@ class V2ReceivedConversionTest {
         var stored = JsonUtils.mapper().valueToTree(item);
         assertThat(stored.at("/spec/fields/receivedDate").isNull()).isTrue();
         var schema = Scheme.buildFromType(ReceivedItem.class).openApiSchema();
-        assertThat(schema.findValues("receivedDate")).singleElement().satisfies(property ->
+        assertThat(item.getPaperMailEvent()).isNull();
+        assertThat(schema.findValues("receivedDate")).isNotEmpty().allSatisfy(property ->
             assertThat(property.path("nullable").asBoolean()).isTrue());
         assertThatThrownBy(() -> ReceivedFields.validate(item.getSpec().fields()))
             .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);

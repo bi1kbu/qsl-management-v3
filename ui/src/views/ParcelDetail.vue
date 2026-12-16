@@ -19,6 +19,7 @@ import { emptyPostalContact } from '../parcel-form'
 import AuditPendingNotice from '../components/AuditPendingNotice.vue'
 import ParcelRouteContact from '../components/ParcelRouteContact.vue'
 import ParcelEmailPicker from '../components/ParcelEmailPicker.vue'
+import PaperMailPanel from '../components/PaperMailPanel.vue'
 import ParcelAddCards from '../components/ParcelAddCards.vue'
 import { parcelListQuery } from '../parcel-navigation'
 import { packingContact } from '../parcel-packing'
@@ -39,6 +40,14 @@ const parcelId = computed(() => String(route.params.parcelId))
 const scopeId = computed(() => (props.crossInstance ? undefined : props.instance?.callsignId))
 const instances = computed(() => props.instances || (props.instance ? [props.instance] : []))
 const content = useScopedRequest<Parcel>()
+const mailRevision = ref(0)
+const mailInstances = computed(() =>
+  instances.value.filter(
+    (item) =>
+      item.permissions.canContinueCards &&
+      content.data.value?.groups.some((group) => group.callsignId === item.callsignId),
+  ),
+)
 const status = useScopedRequest<ParcelSummary>()
 const { timeZone } = useTimeDisplay()
 const busy = ref(false)
@@ -88,6 +97,12 @@ const canAct = computed(
     content.data.value.version === status.data.value.version &&
     parcelCanOperate(status.data.value),
 )
+const canDisplayReceiptNumbers = computed(
+  () =>
+    !!status.data.value?.dispatch &&
+    (props.crossInstance || !!props.instance?.permissions.readReceiptLink) &&
+    parcelCanOperate(status.data.value),
+)
 const canReadLink = computed(
   () =>
     (props.crossInstance || !!props.instance?.permissions.readReceiptLink) &&
@@ -110,6 +125,7 @@ function accept(parcel: Parcel) {
   content.data.value = parcel
   status.data.value = parcel
   lastParcel.value = parcel
+  mailRevision.value++
   contact.value = { ...emptyPostalContact(), ...parcel, email: '' }
   postalRoute.value = parcel.route
   bureau.value =
@@ -273,6 +289,16 @@ async function copyLink(groupId: string) {
     Toast.warning('浏览器未允许复制，请从下方文本框手动复制链接。')
   }
 }
+async function copyVirtualParcelNumber(groupId: string) {
+  const group = status.data.value?.groups.find((item) => item.groupId === groupId)
+  if (!canReadLink.value || !status.data.value?.dispatch || !group?.active) return
+  try {
+    await navigator.clipboard.writeText(group.groupId)
+    Toast.success('虚拟包裹编号已复制。')
+  } catch {
+    Toast.warning('浏览器未允许复制，请手动复制页面显示的虚拟包裹编号。')
+  }
+}
 function cancelAdd() {
   if (anyBusy.value || addFrozen.value) return
   if (addDirty.value)
@@ -334,7 +360,7 @@ function added() {
       />
       <VCard title="包裹状态">
         <VDescription>
-          <VDescriptionItem label="包裹编号" :content="parcelId" />
+          <VDescriptionItem label="物理包裹编号" :content="parcelId" />
           <VDescriptionItem label="投递状态" :content="parcelStageText(status.data.value)" />
           <VDescriptionItem
             label="路线"
@@ -347,7 +373,7 @@ function added() {
           <template v-if="status.data.value.dispatch">
             <VDescriptionItem label="投递方式" :content="status.data.value.dispatch.method" />
             <VDescriptionItem
-              label="单号"
+              label="物流单号"
               :content="status.data.value.dispatch.trackingNumber || '未记录'"
             />
             <VDescriptionItem label="确认投递人员" :content="status.data.value.dispatch.actor" />
@@ -408,6 +434,9 @@ function added() {
         <VDescription>
           <VDescriptionItem label="发起呼号" :content="group.senderCallsign" />
           <VDescriptionItem label="最终接收主呼号" :content="group.recipientCallsign" />
+          <VDescriptionItem v-if="canDisplayReceiptNumbers && group.active" label="虚拟包裹编号">
+            <span class="qsl-break-all qsl-font-mono">{{ group.groupId }}</span>
+          </VDescriptionItem>
           <VDescriptionItem
             label="收件结果"
             :content="
@@ -424,6 +453,18 @@ function added() {
             :content="displayTimeText(displayInstant(group.receipt.at, timeZone))"
           />
         </VDescription>
+        <div v-if="canDisplayReceiptNumbers && group.active" class="qsl-mt-3 qsl-space-y-2">
+          <p class="qsl-text-sm qsl-text-gray-600">
+            请将此编号提供给本组收卡人，由对方在本台签收页填写自己的呼号和此编号，核对本组卡片后确认收到。
+            物理包裹编号和物流单号分别见上方包裹状态。
+          </p>
+          <VButton
+            size="sm"
+            :disabled="!canReadLink || editing || adding"
+            @click="copyVirtualParcelNumber(group.groupId)"
+            >复制虚拟包裹编号</VButton
+          >
+        </div>
         <div class="qsl-mt-3 qsl-flex qsl-flex-wrap qsl-gap-2">
           <VButton
             v-for="cardId in group.cardIds"
@@ -589,6 +630,15 @@ function added() {
         >
       </div>
     </VCard>
+    <PaperMailPanel
+      v-for="mailInstance in mailInstances"
+      :key="mailInstance.callsignId"
+      :callsign-id="mailInstance.callsignId"
+      :source-id="parcelId"
+      :refresh-token="mailRevision"
+      :disabled="anyBusy || editing || adding"
+      @access-denied="emit('access-denied', $event)"
+    />
     <VButton
       :disabled="anyBusy"
       :route="{
@@ -625,7 +675,7 @@ function added() {
       <FormKit
         v-model="trackingNumber"
         type="text"
-        label="单号（选填）"
+        label="物流单号（选填）"
         maxlength="200"
         :delay="0"
         :disabled="anyBusy"

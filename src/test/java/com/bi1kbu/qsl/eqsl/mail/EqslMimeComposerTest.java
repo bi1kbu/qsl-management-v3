@@ -59,6 +59,23 @@ class EqslMimeComposerTest {
     }
 
     @Test
+    void serializesPlainNotificationWithUtf8AndNoAttachment() throws Exception {
+        var message = composer.composeText(session, "sender@example.test", "业余无线电台",
+            "recipient@example.test", "收卡回执：BI1KBU", "已收到您的来卡。\r\n编号：R-000007");
+        var parsed = roundTrip(message);
+        assertThat(parsed.isMimeType("text/plain")).isTrue();
+        assertThat(new ContentType(parsed.getContentType()).getParameter("charset")).isEqualToIgnoringCase("UTF-8");
+        assertThat(parsed.getContent()).isEqualTo("已收到您的来卡。\r\n编号：R-000007");
+        assertThat(parsed.getSubject()).isEqualTo("收卡回执：BI1KBU");
+        assertThat(parsed.getAllRecipients()).hasSize(1);
+        assertThat(((InternetAddress) parsed.getAllRecipients()[0]).getAddress()).isEqualTo("recipient@example.test");
+        assertThat(((InternetAddress) parsed.getFrom()[0]).getPersonal()).isEqualTo("业余无线电台");
+        assertThat(parsed.getRecipients(Message.RecipientType.CC)).isNull();
+        assertThat(parsed.getRecipients(Message.RecipientType.BCC)).isNull();
+        assertThat(parsed.getDisposition()).isNull();
+    }
+
+    @Test
     void keepsAnEmptyBodyAndDoesNotRequireADisplayName() throws Exception {
         var parsed = roundTrip(compose("sender@example.test", null, "recipient@example.test",
             "eQSL", "", "card.png", PNG));
@@ -89,6 +106,10 @@ class EqslMimeComposerTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageNotContaining("private@example.test")
                 .hasNoCause();
+            if (field < 4) {
+                assertThatThrownBy(() -> composer.composeText(session, values[0], values[1], values[2], values[3], "73"))
+                    .isInstanceOf(IllegalArgumentException.class).hasMessageNotContaining("private@example.test").hasNoCause();
+            }
         }
     }
 
@@ -99,6 +120,10 @@ class EqslMimeComposerTest {
         assertThatThrownBy(() -> compose(address, "Station", "recipient@example.test", "eQSL", "", "card.png", PNG))
             .isInstanceOf(IllegalArgumentException.class).hasNoCause();
         assertThatThrownBy(() -> compose("sender@example.test", "Station", address, "eQSL", "", "card.png", PNG))
+            .isInstanceOf(IllegalArgumentException.class).hasNoCause();
+        assertThatThrownBy(() -> composer.composeText(session, address, "Station", "recipient@example.test", "纸卡", ""))
+            .isInstanceOf(IllegalArgumentException.class).hasNoCause();
+        assertThatThrownBy(() -> composer.composeText(session, "sender@example.test", "Station", address, "纸卡", ""))
             .isInstanceOf(IllegalArgumentException.class).hasNoCause();
     }
 

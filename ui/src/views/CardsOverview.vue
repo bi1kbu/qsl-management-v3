@@ -5,6 +5,7 @@ import { RouterLink } from 'vue-router'
 import type { CallsignInstance, RequestFailure } from '../api'
 import { cardApi, type CardListItem, type Page } from '../card-api'
 import CardTable from '../components/CardTable.vue'
+import CardFlowReportPanel from '../components/CardFlowReportPanel.vue'
 import RequestState from '../components/RequestState.vue'
 import { useScopedRequest } from '../use-scoped-request'
 
@@ -39,6 +40,7 @@ watch(failure, (value) => {
         >包裹投递</VButton
       >
     </div>
+    <CardFlowReportPanel :instance="instance" />
     <VCard title="近期卡片" :body-class="['!qsl-p-0']">
       <RequestState :loading="loading" :failure="failure" @retry="load" />
       <template v-if="data"

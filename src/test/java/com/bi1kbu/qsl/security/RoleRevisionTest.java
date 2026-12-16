@@ -70,7 +70,7 @@ class RoleRevisionTest {
     @Test
     void managedPluginTemplateRecreationPreservesGrantButPermissionChangeInvalidatesIt() {
         operator.getMetadata().setLabels(new HashMap<>());
-        operator.getMetadata().getLabels().put("plugin.halo.run/plugin-name", "qsl-management");
+        operator.getMetadata().getLabels().put("plugin.halo.run/plugin-name", "qsl-management-v3");
         var original = revision();
         operator.getMetadata().setCreationTimestamp(Instant.parse("2026-10-20T05:00:00Z"));
         operator.getMetadata().setVersion(0L);
@@ -83,7 +83,7 @@ class RoleRevisionTest {
     @Test
     void pluginLabelDoesNotExemptArbitraryCustomRoleRecreation() {
         direct.getMetadata().setLabels(new HashMap<>());
-        direct.getMetadata().getLabels().put("plugin.halo.run/plugin-name", "qsl-management");
+        direct.getMetadata().getLabels().put("plugin.halo.run/plugin-name", "qsl-management-v3");
         var original = revision();
         direct.getMetadata().setCreationTimestamp(Instant.parse("2026-10-20T05:00:00Z"));
         assertThat(revision()).isNotEqualTo(original);

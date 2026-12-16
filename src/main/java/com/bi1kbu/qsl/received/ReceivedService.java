@@ -4,6 +4,8 @@ import com.bi1kbu.qsl.api.TableOrder;
 import static run.halo.app.extension.index.query.Queries.equal;
 
 import com.bi1kbu.qsl.api.InputText;
+import com.bi1kbu.qsl.papermail.PaperMailRecorder;
+import com.bi1kbu.qsl.papermail.PaperMailSourceEvents;
 import com.bi1kbu.qsl.card.CardOperations;
 import com.bi1kbu.qsl.card.ReceivedCardLinks;
 import com.bi1kbu.qsl.card.ReceivedCardMatching;
@@ -13,6 +15,7 @@ import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.PermissionNode;
+import com.bi1kbu.qsl.exportcsv.CsvExports;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -34,6 +37,7 @@ import run.halo.app.extension.ReactiveExtensionClient;
 public class ReceivedService {
     private static final Logger LOG = LoggerFactory.getLogger(ReceivedService.class);
     private final ReactiveExtensionClient client;
+    private final PaperMailRecorder paperMail;
     private final CallsignService callsigns;
     private final ReceivedOperations operations;
     private final AuditWriter audit;
@@ -44,8 +48,9 @@ public class ReceivedService {
 
     public ReceivedService(ReactiveExtensionClient client, CallsignService callsigns,
                            ReceivedOperations operations, AuditWriter audit, ReceivedImages images,
-                           CardOperations cardOperations, ReceivedCardLinks cardLinks) {
+                           CardOperations cardOperations, ReceivedCardLinks cardLinks, PaperMailRecorder paperMail) {
         this.client = client;
+        this.paperMail = paperMail;
         this.callsigns = callsigns;
         this.operations = operations;
         this.audit = audit;
@@ -64,13 +69,7 @@ public class ReceivedService {
     public Mono<ReceivedModels.Page> list(Actor actor, String callsignId, int page, int size,
                                          boolean deleted, ReceivedItem.Kind kind, String number,
                                          String call, String from, String to, String keyword, String sortBy, String direction) {
-        String field = switch (sortBy == null ? "NUMBER" : sortBy) {
-            case "NUMBER" -> "spec.sequence";
-            case "DATE" -> "spec.fields.receivedDate";
-            case "CALL" -> "callSubject";
-            default -> throw InputText.invalid("未知的收卡排序列");
-        };
-        var order = sortBy == null && direction == null ? ReceivedQuery.sort() : TableOrder.by(field, TableOrder.direction(direction));
+        var order = order(sortBy, direction);
         return operations.run(() -> (deleted ? requireHiddenRead(actor, callsignId)
             : callsigns.requireAccessible(actor, callsignId)).flatMap(instance -> {
                 var query = ReceivedQuery.of(kind, number, call, from, to, keyword, page, size);
@@ -79,6 +78,36 @@ public class ReceivedService {
                     .map(result -> new ReceivedModels.Page(result.getItems().stream()
                         .map(ReceivedModels.Summary::from).toList(), page, size, result.getTotal()));
             }));
+    }
+
+    public Mono<List<ReceivedModels.Summary>> selectForExport(Actor actor, String callsignId,
+            ReceivedQuery query, boolean deleted, String sortBy, String direction) {
+        var order = order(sortBy, direction);
+        return operations.run(() -> requireExportRead(actor, callsignId, deleted).then(Mono.defer(() ->
+                client.listAll(ReceivedItem.class, query.options(callsignId, deleted), order)
+                    .take(CsvExports.LIMIT + 1L).collectList().map(values -> {
+                        CsvExports.requireCount(values.size());
+                        return values.stream().map(value -> {
+                            if (!callsignId.equals(value.getSpec().callsignId()) || value.isSoftDeleted() != deleted) {
+                                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "收卡索引与实例或删除状态不一致，请重新核对");
+                            }
+                            return ReceivedModels.Summary.from(value);
+                        }).toList();
+                    }))));
+    }
+
+    public Mono<Void> requireExportRead(Actor actor, String callsignId, boolean deleted) {
+        return (deleted ? requireHiddenRead(actor, callsignId) : callsigns.requireAccessible(actor, callsignId)).then();
+    }
+
+    private static Sort order(String sortBy, String direction) {
+        String field = switch (sortBy == null ? "NUMBER" : sortBy) {
+            case "NUMBER" -> "spec.sequence";
+            case "DATE" -> "spec.fields.receivedDate";
+            case "CALL" -> "callSubject";
+            default -> throw InputText.invalid("未知的收卡排序列");
+        };
+        return sortBy == null && direction == null ? ReceivedQuery.sort() : TableOrder.by(field, TableOrder.direction(direction));
     }
 
     public Mono<ReceivedModels.View> get(Actor actor, String callsignId, String id) {
@@ -97,13 +126,15 @@ public class ReceivedService {
         return cardOperations.run(() -> operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
             .flatMap(instance -> {
                 var fields = ReceivedFields.validate(input.fields());
+                String email = PaperMailSourceEvents.receivedEmail(fields, input.notificationEmail());
                 var selected = ReceivedImages.normalize(input.images());
                 String digest = digest(fields, selected);
                 String id = RequestIdentity.name("received-item", callsignId + ":" + actor.username(), input.requestId());
                 return client.fetch(ReceivedItem.class, id).flatMap(value -> {
                     if (!value.getSpec().callsignId().equals(callsignId)
                         || !value.getSpec().createdBy().equals(actor.username())
-                        || !digest.equals(value.getCreationDigest())) {
+                        || !digest.equals(value.getCreationDigest())
+                        || !Objects.equals(email, value.getPaperMailEvent() == null ? null : value.getPaperMailEvent().email())) {
                         return Mono.error(conflict("请求编号已用于其他收到实物内容，请重新发起"));
                     }
                     // Replays use original command identity, never current attachment availability or later edit audit.
@@ -117,11 +148,13 @@ public class ReceivedService {
                         value.setMetadata(RequestIdentity.metadata(id));
                         value.setSpec(new ReceivedItem.Spec(callsignId, sequence, fields,
                             actor.username(), now, actor.username(), now));
+                        value.setPaperMailEvent(PaperMailSourceEvents.received(value, instance.getSpec().callsign(), email));
                         value.setImages(references);
                         value.setCreationDigest(digest);
                         value.setMatchPending(ReceivedCardMatching.hasMatchKey(fields));
                         return save(value, null, actor, now, "CREATE", "create");
-                    })))).flatMap(this::createdView);
+                    })))).delayUntil(value -> value.getPendingAudit() == null && value.getPaperMailEvent() != null
+                        ? paperMail.recordEvent(actor, value.getPaperMailEvent()) : Mono.empty()).flatMap(this::createdView);
             })));
     }
 
@@ -165,6 +198,28 @@ public class ReceivedService {
             }).flatMap(this::view)));
     }
 
+    public Mono<ReceivedModels.Summary> changeDate(Actor actor, String callsignId, String id, ReceivedModels.ChangeDate input) {
+        return cardOperations.run(() -> operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
+            .then(Mono.defer(() -> fetch(callsignId, id))).flatMap(value -> visible(actor, value)).flatMap(value -> {
+                version(value, input.version());
+                ReceivedCardLinks.requireNoPendingMove(value);
+                if (value.isSoftDeleted()) { throw conflict("已删除的收到实物不能更正"); }
+                var s = value.getSpec();
+                var fields = s.fields();
+                var validated = ReceivedFields.validate(new ReceivedFields(fields.kind(), fields.call(),
+                    input.receivedDate(), fields.name(), fields.note(), fields.source()));
+                if (Objects.equals(fields.receivedDate(), validated.receivedDate())) { return Mono.just(value); }
+                var before = Data.from(value);
+                Instant now = Instant.now();
+                // A date-only correction keeps unrelated original text, associations and mail-event snapshots.
+                var changed = new ReceivedFields(fields.kind(), fields.call(), validated.receivedDate(),
+                    fields.name(), fields.note(), fields.source());
+                value.setSpec(new ReceivedItem.Spec(callsignId, s.sequence(), changed,
+                    s.createdBy(), s.createdAt(), actor.username(), now));
+                return save(value, before, actor, now, "UPDATE", "received-date:" + UUID.randomUUID());
+            }).map(ReceivedModels.Summary::from)));
+    }
+
     public Mono<ReceivedModels.Summary> softDelete(Actor actor, String callsignId, String id, ReceivedModels.Delete input) {
         return operations.run(() -> callsigns.requireManagement(actor, callsignId, PermissionNode.P03)
             .then(Mono.defer(() -> fetch(callsignId, id))).flatMap(value -> {
@@ -184,7 +239,8 @@ public class ReceivedService {
     public Mono<ReceivedModels.Summary> retryAudit(Actor actor, String callsignId, String id) {
         return operations.run(() -> callsigns.requireAuditRecovery(actor, callsignId, PermissionNode.P03)
             .then(Mono.defer(() -> fetch(callsignId, id))).flatMap(value -> visible(actor, value))
-            .flatMap(this::finishAudit).map(ReceivedModels.Summary::from));
+            .flatMap(this::finishAudit).delayUntil(value -> value.getPendingAudit() == null && value.getPaperMailEvent() != null
+                ? paperMail.recordEvent(actor, value.getPaperMailEvent()) : Mono.empty()).map(ReceivedModels.Summary::from));
     }
 
     private Mono<Long> nextSequence(String callsignId, Long floor) {

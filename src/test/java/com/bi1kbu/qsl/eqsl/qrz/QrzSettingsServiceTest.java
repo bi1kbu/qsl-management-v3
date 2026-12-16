@@ -118,9 +118,13 @@ class QrzSettingsServiceTest {
         when(xml.lookup(eq("AA1AA"), any())).thenAnswer(invocation -> {
             QrzCredentials.Credential value = invocation.getArgument(1);
             assertThat(value.value).isEqualTo("never-expose-password");
-            return Mono.just(candidates());
+            return Mono.just(new QrzLookup(candidates(), xmlProfile()));
         });
-        assertThat(service.lookup(ALICE, new QrzSettingsModels.Query(" aa1aa/p ")).block().method()).isEqualTo(XML);
+        var result = service.lookup(ALICE, new QrzSettingsModels.Query(" aa1aa/p ")).block();
+        assertThat(result.method()).isEqualTo(XML);
+        assertThat(result.profile()).isEqualTo(xmlProfile());
+        assertThat(JsonUtils.objectToJson(result)).contains("\"profile\"").doesNotContain("webProfile");
+        assertThat(events.values()).anyMatch(event -> event.action().equals("LOOKUP_PROFILE"));
         verify(web, never()).lookup(anyString(), any());
         assertThat(JsonUtils.objectToJson(saved)).doesNotContain("never-expose-password", "CredentialRef");
         assertThat(JsonUtils.objectToJson(events)).doesNotContain("never-expose-password", "qsl-eqsl-qrz-");
@@ -132,7 +136,8 @@ class QrzSettingsServiceTest {
         saveCookie(BOB, "session=bob-cookie");
         when(web.lookup(eq("AA1AA"), any())).thenAnswer(invocation -> {
             QrzCredentials.Credential value = invocation.getArgument(1);
-            return Mono.just(new QrzEmailCandidates(QrzEmailCandidates.Source.PROVIDED_HTML, List.of(), List.of(value.value)));
+            return Mono.just(new QrzLookup(
+                new QrzEmailCandidates(QrzEmailCandidates.Source.PROVIDED_HTML, List.of(), List.of(value.value)), null));
         });
         var query = new QrzSettingsModels.Query("AA1AA");
         assertThat(service.lookup(ALICE, query).block().candidates().notices()).containsExactly("session=alice-cookie");
@@ -218,16 +223,16 @@ class QrzSettingsServiceTest {
     void modeChangesOrAccessRevocationDuringLookupDiscardTheRemoteResult() {
         var saved = saveXml(service.get(ADMIN).block());
         saveCookie(ALICE, "session=own");
-        var remote = Sinks.<QrzEmailCandidates>one();
+        var remote = Sinks.<QrzLookup>one();
         when(xml.lookup(eq("AA1AA"), any())).thenReturn(remote.asMono());
         var query = new QrzSettingsModels.Query("AA1AA");
         var inFlight = service.lookup(ALICE, query).toFuture();
         service.update(ADMIN, new QrzSettingsModels.Update(saved.version(), saved.businessRevision(), WEB, keepXml())).block();
-        remote.tryEmitValue(candidates());
+        remote.tryEmitValue(new QrzLookup(candidates(), xmlProfile()));
         assertThatThrownBy(inFlight::join).hasCauseInstanceOf(ResponseStatusException.class).hasMessageContaining("QRZ 设置已变化");
         when(web.lookup(eq("AA1AA"), any())).thenAnswer(invocation -> {
             when(access.actorFor(ALICE.username())).thenReturn(Mono.just(new Actor(ALICE.username(), false, false, false)));
-            return Mono.just(candidates());
+            return Mono.just(new QrzLookup(candidates(), null));
         });
         fails(403, () -> service.lookup(ALICE, query).block());
     }
@@ -267,6 +272,11 @@ class QrzSettingsServiceTest {
 
     private static QrzSettingsModels.XmlChange keepXml() {
         return new QrzSettingsModels.XmlChange(QrzSettingsModels.Action.KEEP, null, null);
+    }
+
+    private static QrzProfileDetails xmlProfile() {
+        return new QrzProfileDetails("Test Operator", "China", "123 Test Road", "100000", null,
+            null, "QRZ.COM XML: https://www.qrz.com/db/AA1AA", "name_fmt: Test Operator\naddr1: 123 Test Road", List.of());
     }
 
     private static QrzEmailCandidates candidates() { return new QrzEmailCandidates(QrzEmailCandidates.Source.PROVIDED_HTML, List.of(), List.of()); }

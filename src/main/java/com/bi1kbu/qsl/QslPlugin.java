@@ -60,6 +60,13 @@ import com.bi1kbu.qsl.bulkfill.FillItem;
 import com.bi1kbu.qsl.bulkfill.FillService;
 import com.bi1kbu.qsl.qso.QsoImportMutations;
 import com.bi1kbu.qsl.parcel.Parcel;
+import com.bi1kbu.qsl.papermail.PaperMailNotice;
+import com.bi1kbu.qsl.papermail.PaperMailSettings;
+import com.bi1kbu.qsl.papermail.PaperMailSiteSettings;
+import com.bi1kbu.qsl.papermail.PaperMailOperations;
+import com.bi1kbu.qsl.teammail.TeamMailMessage;
+import com.bi1kbu.qsl.teammail.TeamMailTemplate;
+import com.bi1kbu.qsl.teammail.TeamMailOperations;
 import com.bi1kbu.qsl.reference.Bureau;
 import com.bi1kbu.qsl.reference.BureauService;
 import com.bi1kbu.qsl.reference.EquipmentBrand;
@@ -75,11 +82,17 @@ import com.bi1kbu.qsl.invitation.InvitationRegistration;
 import com.bi1kbu.qsl.invitation.InvitationRevocationCommand;
 import com.bi1kbu.qsl.invitation.InvitationAccountLifecycle;
 import com.bi1kbu.qsl.security.QslDefaultRoles;
+import com.bi1kbu.qsl.telemetry.TelemetrySettings;
+import com.bi1kbu.qsl.telemetry.TelemetryReportLog;
+import com.bi1kbu.qsl.telemetry.TelemetryOperations;
+import com.bi1kbu.qsl.telemetry.TelemetryScheduler;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
 import java.util.Objects;
 import org.springframework.stereotype.Component;
+import run.halo.app.core.extension.Plugin;
 import run.halo.app.extension.Extension;
+import run.halo.app.extension.ExtensionClient;
 import run.halo.app.extension.GroupVersionKind;
 import run.halo.app.extension.SchemeManager;
 import run.halo.app.extension.index.IndexSpecs;
@@ -98,7 +111,14 @@ public class QslPlugin extends BasePlugin {
     static String cardDesignCreationIndex(java.time.Instant createdAt) {
         return createdAt == null ? null : createdAt.toString();
     }
+
+    static String teamMailTimeIndex(java.time.Instant at) {
+        return APPLICATION_TIME_INDEX.format(at);
+    }
     private final SchemeManager schemes;
+    private final ExtensionClient client;
+    private final TelemetryOperations telemetryOperations;
+    private final TelemetryScheduler telemetryScheduler;
     private final ApplicationOperations applicationOperations;
     private final ApplicationEmailVerification applicationEmailVerification;
     private final ApplicationPublicRateLimits applicationRateLimits;
@@ -107,6 +127,8 @@ public class QslPlugin extends BasePlugin {
     private final AuditRetentionService auditRetention;
     private final CardOperations cardOperations;
     private final EqslOperations eqslOperations;
+    private final PaperMailOperations paperMailOperations;
+    private final TeamMailOperations teamMailOperations;
     private final EqslSendService eqslSends;
     private final ReceivedOperations receivedOperations;
     private final CallsignOperations callsignOperations;
@@ -120,16 +142,22 @@ public class QslPlugin extends BasePlugin {
     private final InvitationAccountLifecycle invitationAccounts;
     private final QslDefaultRoles defaultRoles;
 
-    public QslPlugin(PluginContext context, SchemeManager schemes, CardOperations cardOperations,
+    public QslPlugin(PluginContext context, SchemeManager schemes, ExtensionClient client,
+                     CardOperations cardOperations,
                      CallsignOperations callsignOperations, QsoOperations qsoOperations,
                      ReferenceOperations referenceOperations, ImportService imports, FillService fills,
                      CardBuildService cardBuilds, ReceivedOperations receivedOperations, AuditRetentionService auditRetention,
                      BackupService backups, V2MigrationService migrations, ApplicationOperations applicationOperations, ApplicationDeadlineService applicationDeadlines,
                      ApplicationFulfilmentService applicationFulfilment, ApplicationEmailVerification applicationEmailVerification,
                      ApplicationPublicRateLimits applicationRateLimits, EqslOperations eqslOperations,
-                     EqslSendService eqslSends, InvitationAccountLifecycle invitationAccounts, QslDefaultRoles defaultRoles) {
+                     EqslSendService eqslSends, InvitationAccountLifecycle invitationAccounts, QslDefaultRoles defaultRoles,
+                     PaperMailOperations paperMailOperations, TeamMailOperations teamMailOperations,
+                     TelemetryOperations telemetryOperations, TelemetryScheduler telemetryScheduler) {
         super(context);
+        this.client = client;
         this.schemes = schemes;
+        this.telemetryOperations = telemetryOperations;
+        this.telemetryScheduler = telemetryScheduler;
         this.applicationOperations = applicationOperations;
         this.applicationEmailVerification = applicationEmailVerification;
         this.applicationRateLimits = applicationRateLimits;
@@ -138,6 +166,8 @@ public class QslPlugin extends BasePlugin {
         this.auditRetention = auditRetention;
         this.cardOperations = cardOperations;
         this.eqslOperations = eqslOperations;
+        this.paperMailOperations = paperMailOperations;
+        this.teamMailOperations = teamMailOperations;
         this.eqslSends = eqslSends;
         this.receivedOperations = receivedOperations;
         this.callsignOperations = callsignOperations;
@@ -154,12 +184,31 @@ public class QslPlugin extends BasePlugin {
 
     @Override
     public void start() {
+        client.fetch(Plugin.class, "qsl-management").ifPresent(peer -> {
+            var phase = peer.getStatus() == null ? null : peer.getStatus().getPhase();
+            if (!Boolean.FALSE.equals(peer.getSpec().getEnabled())
+                || (phase != Plugin.Phase.DISABLED && phase != Plugin.Phase.STOPPED)) {
+                throw new IllegalStateException("请先停用旧插件（qsl-management），等待停止后再启用 v3。");
+            }
+        });
+        // Both plugins use the host class lock to claim the same source GVKs atomically.
+        synchronized (SchemeManager.class) {
+            V2SourceCatalog.register(schemes);
+        }
         defaultRoles.ensureCreated();
         schemes.register(BackupJob.class);
+        schemes.register(TelemetrySettings.class);
+        schemes.register(TelemetryReportLog.class, indexes -> {
+            indexes.add(IndexSpecs.<TelemetryReportLog, String>single("spec.createdAt", String.class)
+                .indexFunc(value -> APPLICATION_TIME_INDEX.format(value.getSpec().createdAt())));
+            indexes.add(IndexSpecs.<TelemetryReportLog, Integer>single("attemptCount", Integer.class)
+                .indexFunc(TelemetryReportLog::getAttemptCount));
+            indexes.add(IndexSpecs.<TelemetryReportLog, String>single("outcome", String.class)
+                .indexFunc(value -> value.getOutcome().name()));
+        });
         schemes.register(V2MigrationJob.class);
         schemes.register(V2MigrationSourceRecord.class);
         schemes.register(V2MigrationItem.class);
-        V2SourceCatalog.register(schemes);
         schemes.register(ApplicationSettings.class);
         schemes.register(ApplicationSiteSettings.class);
         schemes.register(CardApplication.class, indexes -> {
@@ -394,7 +443,35 @@ public class QslPlugin extends BasePlugin {
                 .indexFunc(qso -> Boolean.toString(qso.getPendingReference() != null)));
         });
         schemes.register(CardDesignOrder.class);
+        schemes.register(PaperMailSiteSettings.class);
+        schemes.register(PaperMailSettings.class, indexes -> indexes.add(
+            IndexSpecs.<PaperMailSettings, String>single("spec.callsignId", String.class)
+                .unique(true).indexFunc(value -> value.getSpec().callsignId())));
+        schemes.register(PaperMailNotice.class, indexes -> {
+            indexes.add(IndexSpecs.<PaperMailNotice, String>single("spec.event.callsignId", String.class)
+                .indexFunc(value -> value.getSpec().event().callsignId()));
+            indexes.add(IndexSpecs.<PaperMailNotice, String>single("spec.event.sourceId", String.class)
+                .indexFunc(value -> value.getSpec().event().sourceId()));
+            indexes.add(IndexSpecs.<PaperMailNotice, String>single("spec.event.occurredAt", String.class)
+                .indexFunc(value -> applicationSubmissionIndex(value.getSpec().event().occurredAt())));
+        });
         schemes.register(EqslFont.class);
+        schemes.register(TeamMailTemplate.class, indexes -> {
+            indexes.add(IndexSpecs.<TeamMailTemplate, String>single("spec.enabled", String.class)
+                .indexFunc(value -> Boolean.toString(value.getSpec().enabled())));
+            indexes.add(IndexSpecs.<TeamMailTemplate, String>single("spec.updatedAt", String.class)
+                .indexFunc(value -> teamMailTimeIndex(value.getSpec().updatedAt())));
+        });
+        schemes.register(TeamMailMessage.class, indexes -> {
+            indexes.add(IndexSpecs.<TeamMailMessage, String>single("spec.creator.username", String.class)
+                .indexFunc(value -> value.getSpec().creator().username()));
+            indexes.add(IndexSpecs.<TeamMailMessage, String>single("spec.creator.createdAt", String.class)
+                .indexFunc(value -> value.getSpec().creator().createdAt().toString()));
+            indexes.add(IndexSpecs.<TeamMailMessage, String>single("spec.createdAt", String.class)
+                .indexFunc(value -> teamMailTimeIndex(value.getSpec().createdAt())));
+            indexes.add(IndexSpecs.<TeamMailMessage, String>single("state", String.class)
+                .indexFunc(value -> value.getState().name()));
+        });
         schemes.register(EqslTemplate.class, indexes -> {
             indexes.add(IndexSpecs.<EqslTemplate, String>single("spec.callsignId", String.class)
                 .indexFunc(value -> value.getSpec().callsignId()));
@@ -521,6 +598,8 @@ public class QslPlugin extends BasePlugin {
                 .indexFunc(Card::allReceivedIds));
             indexes.add(IndexSpecs.<Card, String>single("counterpartCallSubjectSearch", String.class)
                 .indexFunc(com.bi1kbu.qsl.card.ReceivedCardLinks::searchableSubjects));
+            indexes.add(IndexSpecs.<Card, String>single("preissuedBlank", String.class)
+                .indexFunc(card -> Boolean.toString(card.isPreissuedBlank())));
             indexes.add(IndexSpecs.<Card, String>single("handoverStatus", String.class)
                 .indexFunc(card -> card.getHandover() == null ? null : card.getHandover().status().name()));
             indexes.add(IndexSpecs.<Card, String>single("type", String.class)
@@ -547,6 +626,9 @@ public class QslPlugin extends BasePlugin {
                 .unique(true).indexFunc(card -> card.currentQsoIds()));
         });
         schemes.register(Parcel.class, indexes -> {
+            indexes.add(IndexSpecs.<Parcel, String>multi("confirmationGroupIds", String.class)
+                .indexFunc(parcel -> parcel.getSpec().groups().stream().map(Parcel.ConfirmationGroup::groupId)
+                    .collect(java.util.stream.Collectors.toUnmodifiableSet())));
             indexes.add(IndexSpecs.<Parcel, String>single("operationPending", String.class)
                 .indexFunc(parcel -> Boolean.toString(parcel.auditPending())));
             indexes.add(IndexSpecs.<Parcel, String>multi("relatedCardIds", String.class)
@@ -568,11 +650,15 @@ public class QslPlugin extends BasePlugin {
         migrations.start();
         cardOperations.indexesReady();
         eqslOperations.indexesReady();
+        paperMailOperations.indexesReady();
+        teamMailOperations.indexesReady();
         receivedOperations.indexesReady();
         callsignOperations.indexesReady();
         qsoOperations.indexesReady();
         referenceOperations.indexesReady();
         applicationOperations.indexesReady();
+        telemetryOperations.indexesReady();
+        telemetryScheduler.start();
         invitationAccounts.start();
         eqslSends.start();
         applicationDeadlines.start();
@@ -585,6 +671,8 @@ public class QslPlugin extends BasePlugin {
 
     @Override
     public void stop() {
+        telemetryOperations.indexesStopped();
+        telemetryScheduler.stop();
         invitationAccounts.stop();
         eqslSends.stop();
         applicationDeadlines.stop();
@@ -597,6 +685,8 @@ public class QslPlugin extends BasePlugin {
         imports.stop();
         cardOperations.indexesStopped();
         eqslOperations.indexesStopped();
+        paperMailOperations.indexesStopped();
+        teamMailOperations.indexesStopped();
         receivedOperations.indexesStopped();
         callsignOperations.indexesStopped();
         qsoOperations.indexesStopped();
@@ -618,6 +708,11 @@ public class QslPlugin extends BasePlugin {
         unregisterIfRegistered(CardDesign.class);
         unregisterIfRegistered(EqslTemplate.class);
         unregisterIfRegistered(EqslFont.class);
+        unregisterIfRegistered(PaperMailNotice.class);
+        unregisterIfRegistered(PaperMailSettings.class);
+        unregisterIfRegistered(PaperMailSiteSettings.class);
+        unregisterIfRegistered(TeamMailMessage.class);
+        unregisterIfRegistered(TeamMailTemplate.class);
         unregisterIfRegistered(EqslMailTemplate.class);
         unregisterIfRegistered(QrzSettings.class);
         unregisterIfRegistered(EqslCard.class);
@@ -645,17 +740,22 @@ public class QslPlugin extends BasePlugin {
         unregisterIfRegistered(FillTask.class);
         unregisterIfRegistered(CardBuildItem.class);
         unregisterIfRegistered(CardBuildTask.class);
+        unregisterIfRegistered(TelemetryReportLog.class);
+        unregisterIfRegistered(TelemetrySettings.class);
         unregisterIfRegistered(BackupJob.class);
         unregisterIfRegistered(V2MigrationJob.class);
         unregisterIfRegistered(V2MigrationSourceRecord.class);
         unregisterIfRegistered(V2MigrationItem.class);
-        for (var source : V2SourceCatalog.entries()) {
-            schemes.fetch(source.gvk()).filter(scheme -> scheme.type() == source.type()).ifPresent(schemes::unregister);
+        synchronized (SchemeManager.class) {
+            for (var source : V2SourceCatalog.entries()) {
+                unregisterIfRegistered(source.type());
+            }
         }
     }
 
     private void unregisterIfRegistered(Class<? extends Extension> type) {
         // Halo calls stop even when index initialization interrupted start before all schemes registered.
-        schemes.fetch(GroupVersionKind.fromExtension(type)).ifPresent(schemes::unregister);
+        schemes.fetch(GroupVersionKind.fromExtension(type))
+            .filter(scheme -> scheme.type() == type).ifPresent(schemes::unregister);
     }
 }

@@ -1,6 +1,5 @@
 package com.bi1kbu.qsl.importlog;
 
-import com.bi1kbu.qsl.adif.AdifParser;
 import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.security.AccessControl;
@@ -61,9 +60,9 @@ public class ImportEndpoint implements CustomEndpoint {
                     .bodyValue(new ApiModels.Error(error.getStatusCode().value(), error.getReason()))))
             .build();
     }
-    private static AdifParser.Format format(String value) {
-        try { return AdifParser.Format.valueOf(value); }
-        catch (IllegalArgumentException error) { throw InputText.invalid("文件格式须为 ADI、ADI_UTF8 或 ADX"); }
+    private static ImportFormat format(String value) {
+        try { return ImportFormat.valueOf(value); }
+        catch (IllegalArgumentException error) { throw InputText.invalid("请选择 ADI、ADI_UTF8、ADX 或明确的 Cabrillo 布局"); }
     }
     private static int integer(ServerRequest request, String name, int fallback) {
         try { return Integer.parseInt(request.queryParam(name).orElse(Integer.toString(fallback))); }

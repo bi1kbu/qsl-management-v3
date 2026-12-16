@@ -1,4 +1,5 @@
 import { axiosInstance } from '@halo-dev/api-client'
+import type { QrzProfileDetails } from './reference-api'
 
 const base = '/apis/console.api.qsl.halo.run/v1alpha1'
 const settingsPath = `${base}/qrz-settings`
@@ -52,6 +53,7 @@ export interface EqslEmailCandidate {
 }
 
 export interface EqslEmailCandidates {
+  profile?: QrzProfileDetails | null
   callsign: string
   method: 'XML' | 'WEB'
   candidates: {

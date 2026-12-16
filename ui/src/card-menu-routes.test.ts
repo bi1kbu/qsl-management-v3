@@ -39,6 +39,7 @@ it('实体卡片和电子卡片是同组一级入口，二级菜单分别归入�
     'QslCardCreate',
     'QslParcelCreate',
     'QslParcelsSection',
+    'QslPaperMail',
   ])
   expect(electronic.children!.flatMap((route) => (route.meta?.menu ? [route.name] : []))).toEqual([
     'QslEqslRecordsSection',
@@ -112,7 +113,7 @@ it('电子卡旧书签解析到电子分组，保留实例、资源和列表页�
 })
 
 it('全站设置集中在控制台的系统设置，并沿用站点治理权限', () => {
-  const permissions = ['plugin:qsl-management:site-governance']
+  const permissions = ['plugin:qsl-management-v3:site-governance']
   expect(plugin.routes).toContainEqual({ parentName: 'Root', route: systemSettings })
   expect(systemSettings.meta).toMatchObject({
     permissions,
@@ -124,12 +125,15 @@ it('全站设置集中在控制台的系统设置，并沿用站点治理权限'
     { name: 'QslV2Migration', meta: { permissions, menu: { name: '2.x 数据迁移' } } },
     { name: 'QslQrzSettings', meta: { permissions, menu: { name: 'QRZ邮箱查询设置' } } },
     { name: 'QslEqslFonts', meta: { permissions, menu: { name: '电子卡字体' } } },
+    { name: 'QslPaperMailSiteSettings', meta: { permissions, menu: { name: '纸卡自动通知' } } },
+    { name: 'QslTelemetrySettings', meta: { permissions, menu: { name: '用户体验改善计划' } } },
     { name: 'QslSharedContestPresets', meta: { permissions, menu: { name: '共享竞赛预设' } } },
   ])
   expect(team.children?.filter(({ meta }) => meta?.menu).map(({ name }) => name)).toEqual([
     'QslInstanceManagement',
     'QslTeamGrants',
     'QslProfileClaimReviews',
+    'QslTeamMail',
   ])
   const router = createRouter({
     history: createMemoryHistory(),
@@ -144,7 +148,18 @@ it('全站设置集中在控制台的系统设置，并沿用站点治理权限'
   const fonts = router.resolve('/qsl-system-settings/eqsl-fonts')
   expect(fonts.name).toBe('QslEqslFonts')
   expect(fonts.meta.permissions).toEqual(permissions)
+  const paperMail = router.resolve('/qsl-system-settings/paper-mail')
+  expect(paperMail.name).toBe('QslPaperMailSiteSettings')
+  expect(paperMail.meta.permissions).toEqual(permissions)
   expect(router.resolve('/qsl-team/assignment').name).toBe('QslCallsignAssignment')
+  expect(router.resolve('/qsl-team/mail')).toMatchObject({
+    name: 'QslTeamMail',
+    meta: {
+      permissions: ['plugin:qsl-management-v3:mail-send'],
+      qslInstance: false,
+      menu: { name: '邮件发送', priority: 40 },
+    },
+  })
 })
 
 it('团队与电子卡的旧设置链接跳转到系统设置，保留查询参数和锚点', async () => {
@@ -163,17 +178,18 @@ it('团队与电子卡的旧设置链接跳转到系统设置，保留查询参�
     await router.push(`${path}${suffix}`)
     expect(router.currentRoute.value.fullPath).toBe(`/qsl-system-settings/${destination}${suffix}`)
     expect(router.currentRoute.value.meta.permissions).toEqual([
-      'plugin:qsl-management:site-governance',
+      'plugin:qsl-management-v3:site-governance',
     ])
   }
 })
 
-it('眼球换卡六个子菜单复用卡片、申请和包裹页面并限制眼球列表范围', () => {
+it('眼球换卡提供预制发卡并复用卡片、申请和包裹页面', () => {
   const menuRoutes = eyeball.children!.filter((entry) => entry.meta?.menu)
   expect(menuRoutes.map((entry) => entry.meta?.menu)).toMatchObject([
     { name: '换卡活动' },
     { name: '线上换卡审核' },
     { name: '创建眼球卡' },
+    { name: '预制与发卡' },
     { name: '制卡签发' },
     { name: '卡片打包' },
     { name: '包裹投递' },

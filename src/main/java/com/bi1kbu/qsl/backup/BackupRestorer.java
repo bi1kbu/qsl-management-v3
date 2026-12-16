@@ -84,6 +84,8 @@ public final class BackupRestorer {
         requirePolicy(job.getPolicyName());
         String id = job.getMetadata().getName();
         int done = 0;
+        checkRunning.run();
+        new TelemetryBackup(client).restore(stage, manifest.telemetryCredential(), id);
         for (var attachment : manifest.attachments()) {
             checkRunning.run();
             files.restoreAttachment(attachment, stage, id, job.getSpec().actor(), job.getPolicyName());
@@ -93,12 +95,21 @@ public final class BackupRestorer {
         for (var record : manifest.records()) {
             checkRunning.run();
             var original = inventory.read(stage, record);
+            if (original instanceof com.bi1kbu.qsl.telemetry.TelemetrySettings settings) {
+                settings.setRestoredIdentity(true);
+            }
             if (original instanceof EqslFont font) { files.restoreFont(font, stage); }
             if (original instanceof com.bi1kbu.qsl.eqsl.qrz.QrzSettings settings) {
                 settings.clearCredentialReferences();
             }
             if (original instanceof com.bi1kbu.qsl.eqsl.send.EqslSendTask task) {
                 com.bi1kbu.qsl.eqsl.send.EqslSendService.normalizeRestored(task);
+            }
+            PaperMailRestore.normalize(original, job);
+            if (original instanceof com.bi1kbu.qsl.teammail.TeamMailMessage message
+                && message.getState() == com.bi1kbu.qsl.teammail.TeamMailMessage.State.STARTED) {
+                // Historical uncertainty must never become another SMTP submission.
+                message.setState(com.bi1kbu.qsl.teammail.TeamMailMessage.State.UNKNOWN);
             }
             InvitationRestore.normalize(original, job);
             if (Boolean.TRUE.equals(job.getDetachAccounts())) { detach(original, job); }

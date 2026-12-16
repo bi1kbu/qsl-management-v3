@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.application;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.reference.ReferenceText;
 import java.net.URI;
@@ -16,7 +17,7 @@ import run.halo.app.notification.UserIdentity;
 @Component
 public class ApplicationMailGateway {
     public static final String REASON_TYPE = "qsl-application-status";
-    private static final String APPLICATION_API_VERSION = "qsl.halo.run/v1alpha1";
+    private static final String APPLICATION_API_VERSION = QslStorage.API_VERSION;
     private static final String APPLICATION_KIND = "CardApplication";
 
     private final NotificationCenter notificationCenter;

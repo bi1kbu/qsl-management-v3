@@ -3,6 +3,7 @@ package com.bi1kbu.qsl.eqsl.mail;
 import jakarta.mail.MessagingException;
 import jakarta.mail.Session;
 import jakarta.mail.Transport;
+import jakarta.mail.internet.MimeMessage;
 import java.time.Instant;
 import java.util.Objects;
 
@@ -15,14 +16,23 @@ public final class EqslSmtpSender {
     EqslSmtpSender(TransportFactory transports) { this.transports = Objects.requireNonNull(transports); }
 
     public Result send(EqslMailConfiguration.Configuration configuration, Delivery delivery) {
+        return sendOnce(configuration, session -> composer.compose(session, configuration.senderAddress(), configuration.displayName(),
+            delivery.recipientAddress, delivery.subject, delivery.body, delivery.fileName, delivery.png));
+    }
+
+    public Result sendText(EqslMailConfiguration.Configuration configuration, PlainTextDelivery delivery) {
+        return sendOnce(configuration, session -> composer.composeText(session, configuration.senderAddress(), configuration.displayName(),
+            delivery.recipientAddress, delivery.subject, delivery.body));
+    }
+
+    private Result sendOnce(EqslMailConfiguration.Configuration configuration, MessagePreparation preparation) {
         Transport transport = null;
         Phase phase = Phase.PREPARATION;
         Result result;
         boolean closeFailed = false;
         try {
             Session session = configuration.session();
-            var message = composer.compose(session, configuration.senderAddress(), configuration.displayName(),
-                delivery.recipientAddress, delivery.subject, delivery.body, delivery.fileName, delivery.png);
+            var message = preparation.compose(session);
             var recipients = message.getAllRecipients();
             transport = transports.create(session);
             phase = Phase.CONNECTION;
@@ -72,6 +82,22 @@ public final class EqslSmtpSender {
 
         @Override public String toString() { return "EqslDelivery[redacted]"; }
     }
+
+    /** Plain business notifications intentionally carry neither attachments nor printable private fields. */
+    public static final class PlainTextDelivery {
+        private final String recipientAddress;
+        private final String subject;
+        private final String body;
+
+        public PlainTextDelivery(String recipientAddress, String subject, String body) {
+            this.recipientAddress = recipientAddress; this.subject = subject; this.body = body;
+        }
+
+        @Override public String toString() { return "PlainTextDelivery[redacted]"; }
+    }
+
+    @FunctionalInterface
+    private interface MessagePreparation { MimeMessage compose(Session session) throws Exception; }
 
     @FunctionalInterface
     interface TransportFactory { Transport create(Session session) throws MessagingException; }

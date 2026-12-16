@@ -39,7 +39,7 @@ const busy = computed(() => !!imports.value?.busy || !!exports.value?.busy)
           :aria-pressed="mode === 'import'"
           :disabled="busy"
           @click="mode = 'import'"
-          >导入 ADIF</VButton
+          >导入日志</VButton
         >
         <VButton
           :type="mode === 'export' ? 'primary' : 'secondary'"

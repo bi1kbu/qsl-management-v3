@@ -69,7 +69,7 @@ def parse_archive(path):
         assert isinstance(store, dict) and isinstance(store['name'], str)
         data = json.loads(base64.b64decode(store['data'], validate=True).decode('utf-8'))
         assert isinstance(data, dict), 'extension object required'
-        if data.get('apiVersion', '').split('/')[0] != 'qsl.halo.run':
+        if data.get('apiVersion', '').split('/')[0] != 'qsl-management-v3.bi1kbu.com':
             continue
         assert isinstance(store['version'], int), 'persisted store version required'
         kind, name = data['kind'], data['metadata']['name']

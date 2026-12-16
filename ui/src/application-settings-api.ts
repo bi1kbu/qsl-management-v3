@@ -2,6 +2,8 @@ import { axiosInstance } from '@halo-dev/api-client'
 
 const base = '/apis/console.api.qsl.halo.run/v1alpha1'
 const path = (id: string) => `${base}/instances/${encodeURIComponent(id)}/application-settings`
+export type ApplicationReviewMode = 'MANUAL' | 'AUTO_APPROVE'
+
 export interface ApplicationSettings {
   callsignId: string
   version: number
@@ -10,6 +12,10 @@ export interface ApplicationSettings {
   publicQueryEnabled: boolean
   maxEyeballDesigns: number
   verifyEmailEnabled: boolean
+  eyeballReviewMode: ApplicationReviewMode
+  qslReviewMode: ApplicationReviewMode
+  cooldownMinutes: number
+  notifyStationOnAutoApproval: boolean
   auditPending: boolean
 }
 export interface ApplicationSiteSettings {
@@ -33,6 +39,10 @@ export const applicationSettingsApi = {
       | 'maxEyeballDesigns'
       | 'verifyEmailEnabled'
       | 'publicQueryEnabled'
+      | 'eyeballReviewMode'
+      | 'qslReviewMode'
+      | 'cooldownMinutes'
+      | 'notifyStationOnAutoApproval'
     >,
   ) {
     return (await axiosInstance.put<ApplicationSettings>(path(id), input)).data

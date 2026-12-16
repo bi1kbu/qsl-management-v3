@@ -40,7 +40,15 @@ public class ApplicationSettingsService {
     public record Edit(@JsonDeserialize(using = IntegerInput.class) Long version,
                        Boolean eyeballEnabled, Boolean qslEnabled,
                        @JsonDeserialize(using = IntegerInput.class) Long maxEyeballDesigns, Boolean verifyEmailEnabled,
-                       Boolean publicQueryEnabled) {
+                       Boolean publicQueryEnabled, @JsonDeserialize(using = ApplicationReviewModeInput.class) ApplicationSettings.ReviewMode eyeballReviewMode,
+                       @JsonDeserialize(using = ApplicationReviewModeInput.class) ApplicationSettings.ReviewMode qslReviewMode,
+                       @JsonDeserialize(using = IntegerInput.class) Long cooldownMinutes,
+                       Boolean notifyStationOnAutoApproval) {
+        public Edit(Long version, Boolean eyeballEnabled, Boolean qslEnabled,
+                    Long maxEyeballDesigns, Boolean verifyEmailEnabled, Boolean publicQueryEnabled) {
+            this(version, eyeballEnabled, qslEnabled, maxEyeballDesigns, verifyEmailEnabled,
+                publicQueryEnabled, null, null, null, null);
+        }
         public Edit(Long version, Boolean eyeballEnabled, Boolean qslEnabled,
                     Long maxEyeballDesigns, Boolean verifyEmailEnabled) {
             this(version, eyeballEnabled, qslEnabled, maxEyeballDesigns, verifyEmailEnabled, null);
@@ -48,9 +56,28 @@ public class ApplicationSettingsService {
     }
     public record View(String callsignId, long version, boolean eyeballEnabled, boolean qslEnabled,
                        int maxEyeballDesigns, boolean auditPending, boolean verifyEmailEnabled,
-                       boolean publicQueryEnabled) { }
+                       boolean publicQueryEnabled, ApplicationSettings.ReviewMode eyeballReviewMode,
+                       ApplicationSettings.ReviewMode qslReviewMode, int cooldownMinutes,
+                       boolean notifyStationOnAutoApproval) {
+        public View(String callsignId, long version, boolean eyeballEnabled, boolean qslEnabled,
+                    int maxEyeballDesigns, boolean auditPending, boolean verifyEmailEnabled, boolean publicQueryEnabled) {
+            this(callsignId, version, eyeballEnabled, qslEnabled, maxEyeballDesigns, auditPending,
+                verifyEmailEnabled, publicQueryEnabled, ApplicationSettings.ReviewMode.MANUAL,
+                ApplicationSettings.ReviewMode.MANUAL, 5, false);
+        }
+    }
     public enum Kind { EYEBALL, QSL }
-    public record OpenInstance(CallsignInstance instance, int maxEyeballDesigns, boolean verifyEmailEnabled) { }
+    public record OpenInstance(CallsignInstance instance, int maxEyeballDesigns, boolean verifyEmailEnabled,
+                                ApplicationSettings.ReviewMode eyeballReviewMode, ApplicationSettings.ReviewMode qslReviewMode,
+                                int cooldownMinutes, boolean notifyStationOnAutoApproval) {
+        public OpenInstance(CallsignInstance instance, int maxEyeballDesigns, boolean verifyEmailEnabled) {
+            this(instance, maxEyeballDesigns, verifyEmailEnabled, ApplicationSettings.ReviewMode.MANUAL,
+                ApplicationSettings.ReviewMode.MANUAL, 5, false);
+        }
+        public ApplicationSettings.ReviewMode reviewMode(CardApplication.Kind kind) {
+            return kind == CardApplication.Kind.EYEBALL ? eyeballReviewMode : qslReviewMode;
+        }
+    }
 
     public Mono<View> get(Actor actor, String callsignId) {
         return operations.run(() -> callsigns.requireGrantManager(actor, callsignId)
@@ -70,6 +97,9 @@ public class ApplicationSettingsService {
                 || input.maxEyeballDesigns() > Integer.MAX_VALUE) {
                 throw InputText.invalid("眼球申请最多卡款种数须为有效正整数");
             }
+            if (input.cooldownMinutes() != null && (input.cooldownMinutes() < 0 || input.cooldownMinutes() > 1440)) {
+                throw InputText.invalid("申请冷却时间须为 0–1440 分钟的整数");
+            }
             return current(callsignId).flatMap(value -> {
                 if (input.version() != version(value)) { throw conflict("申请设置已变化，请重新读取"); }
                 if (value.getPendingAudit() != null) { throw conflict("申请设置审计待补记，请先完成补记"); }
@@ -79,6 +109,7 @@ public class ApplicationSettingsService {
                     changes.add(new AuditEvent.Change("publicQueryEnabled", Boolean.toString(queryEnabled(value)),
                         input.publicQueryEnabled().toString()));
                 }
+                reviewChanges(changes, value, input);
                 if (changes.isEmpty()) { return Mono.just(value); }
                 Mono<Void> ready = input.verifyEmailEnabled() && !before.verifyEmailEnabled()
                     ? emailConfiguration.requireReady() : Mono.empty();
@@ -86,6 +117,10 @@ public class ApplicationSettingsService {
                     Instant at = Instant.now();
                     // An older settings client omitting the new field must not reopen a closed query page.
                     if (input.publicQueryEnabled() != null) { value.setPublicQueryEnabled(input.publicQueryEnabled()); }
+                    if (input.eyeballReviewMode() != null) { value.setEyeballReviewMode(input.eyeballReviewMode()); }
+                    if (input.qslReviewMode() != null) { value.setQslReviewMode(input.qslReviewMode()); }
+                    if (input.cooldownMinutes() != null) { value.setCooldownMinutes(input.cooldownMinutes().intValue()); }
+                    if (input.notifyStationOnAutoApproval() != null) { value.setNotifyStationOnAutoApproval(input.notifyStationOnAutoApproval()); }
                     value.setSpec(new ApplicationSettings.Spec(callsignId, input.eyeballEnabled(),
                         input.qslEnabled(), input.maxEyeballDesigns().intValue(), actor.username(), at,
                         input.verifyEmailEnabled()));
@@ -119,8 +154,26 @@ public class ApplicationSettingsService {
                 var spec = settings.getSpec();
                 boolean enabled = kind == Kind.EYEBALL ? spec.eyeballEnabled() : spec.qslEnabled();
                 if (!enabled || settings.getPendingAudit() != null) { return Mono.error(unavailable()); }
-                return Mono.just(new OpenInstance(instance, spec.maxEyeballDesigns(), spec.verifyEmailEnabled()));
+                return Mono.just(open(instance, settings));
             }));
+    }
+
+    /** A saved new request may finish its acceptance notice after the current policy was changed. */
+    Mono<OpenInstance> automaticWithinOperation(String callsignId, CardApplication.Kind kind) {
+        return client.fetch(CallsignInstance.class, callsignId)
+            .filter(instance -> instance.getSpec().ready() && !instance.getSpec().blocked()
+                && instance.getMetadata().getDeletionTimestamp() == null && instance.getPendingAudit() == null)
+            .flatMap(instance -> current(callsignId)
+                .filter(value -> value.getPendingAudit() == null
+                    && value.reviewMode(kind) == ApplicationSettings.ReviewMode.AUTO_APPROVE
+                    && (kind == CardApplication.Kind.EYEBALL ? value.getSpec().eyeballEnabled() : value.getSpec().qslEnabled()))
+                .map(value -> open(instance, value)));
+    }
+
+    private static OpenInstance open(CallsignInstance instance, ApplicationSettings value) {
+        return new OpenInstance(instance, value.getSpec().maxEyeballDesigns(), value.getSpec().verifyEmailEnabled(),
+            value.reviewMode(CardApplication.Kind.EYEBALL), value.reviewMode(CardApplication.Kind.QSL),
+            value.cooldownMinutes(), value.notifyStationOnAutoApproval());
     }
 
     /** Caller holds ApplicationOperations. Public queries are independent of application switches. */
@@ -184,6 +237,21 @@ public class ApplicationSettingsService {
         return changes;
     }
 
+    private static void reviewChanges(List<AuditEvent.Change> changes, ApplicationSettings value, Edit input) {
+        if (input.eyeballReviewMode() != null && input.eyeballReviewMode() != value.reviewMode(CardApplication.Kind.EYEBALL)) {
+            changes.add(new AuditEvent.Change("eyeballReviewMode", value.reviewMode(CardApplication.Kind.EYEBALL).name(), input.eyeballReviewMode().name()));
+        }
+        if (input.qslReviewMode() != null && input.qslReviewMode() != value.reviewMode(CardApplication.Kind.QSL)) {
+            changes.add(new AuditEvent.Change("qslReviewMode", value.reviewMode(CardApplication.Kind.QSL).name(), input.qslReviewMode().name()));
+        }
+        if (input.cooldownMinutes() != null && input.cooldownMinutes() != value.cooldownMinutes()) {
+            changes.add(new AuditEvent.Change("cooldownMinutes", Integer.toString(value.cooldownMinutes()), input.cooldownMinutes().toString()));
+        }
+        if (input.notifyStationOnAutoApproval() != null && input.notifyStationOnAutoApproval() != value.notifyStationOnAutoApproval()) {
+            changes.add(new AuditEvent.Change("notifyStationOnAutoApproval", Boolean.toString(value.notifyStationOnAutoApproval()), input.notifyStationOnAutoApproval().toString()));
+        }
+    }
+
     private static long version(ApplicationSettings value) {
         return value.getMetadata().getVersion() == null ? 0 : value.getMetadata().getVersion();
     }
@@ -191,7 +259,9 @@ public class ApplicationSettingsService {
     private static View view(ApplicationSettings value) {
         var s = value.getSpec();
         return new View(s.callsignId(), version(value), s.eyeballEnabled(), s.qslEnabled(),
-            s.maxEyeballDesigns(), value.getPendingAudit() != null, s.verifyEmailEnabled(), queryEnabled(value));
+            s.maxEyeballDesigns(), value.getPendingAudit() != null, s.verifyEmailEnabled(), queryEnabled(value),
+            value.reviewMode(CardApplication.Kind.EYEBALL), value.reviewMode(CardApplication.Kind.QSL),
+            value.cooldownMinutes(), value.notifyStationOnAutoApproval());
     }
 
     private static ResponseStatusException conflict(String message) {

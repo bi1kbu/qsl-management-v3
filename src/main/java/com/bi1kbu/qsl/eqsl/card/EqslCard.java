@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.eqsl.card;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.card.CardImage;
@@ -12,7 +13,7 @@ import java.util.List;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "EqslCard", plural = "eqslcards", singular = "eqslcard")
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "EqslCard", plural = "eqslcards", singular = "eqslcard")
 public class EqslCard extends AbstractExtension {
     public record Spec(String callsignId, String qsoId, String createdBy, Instant createdAt) { }
     public record QsoSnapshot(String qsoId, String businessRevision, ApiModels.QsoView data) {

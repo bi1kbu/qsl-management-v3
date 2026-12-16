@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.eyeball;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -8,7 +9,7 @@ import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 import tools.jackson.databind.annotation.JsonDeserialize;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "EyeballExchange",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "EyeballExchange",
     plural = "eyeballexchanges", singular = "eyeballexchange")
 public class EyeballExchange extends AbstractExtension {
     private Spec spec;

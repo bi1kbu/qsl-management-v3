@@ -116,8 +116,9 @@ class InvitationAccountLifecycleTest {
     }
 
     @Test void stopWaitsForAdmittedCaptureAndStartCannotCreateAnotherSessionWhileItDrains() throws Exception {
-        lifecycle.start(); var watcher = watchers.getFirst(); var entered = new CountDownLatch(1); var writing = Sinks.<Void>one();
+        var entered = new CountDownLatch(1); var writing = Sinks.<Void>one();
         when(commands.captureAccountEvent(any(), any(), anyString(), any())).thenReturn(writing.asMono().doOnSubscribe(subscription -> entered.countDown()));
+        lifecycle.start(); var watcher = watchers.getFirst();
         try (var executor = Executors.newFixedThreadPool(2)) {
             try {
                 var callback = executor.submit(() -> watcher.onDelete(user("owner", false, 2)));

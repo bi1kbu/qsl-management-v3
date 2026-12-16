@@ -131,19 +131,19 @@ public class QrzSettingsService {
         return operations.run(() -> lookupScope(actor, input)).flatMap(request -> {
             var result = request.method() == XML ? xml.lookup(request.callsign(), request.credential())
                 : web.lookup(request.callsign(), request.credential());
-            return result.flatMap(candidates -> operations.run(() -> lookupScope(actor, input).flatMap(current -> {
+            return result.flatMap(found -> operations.run(() -> lookupScope(actor, input).flatMap(current -> {
                 if (current.method() != request.method() || !current.owner().equals(request.owner())
                     || !Objects.equals(current.siteRevision(), request.siteRevision())
                     || !Objects.equals(current.credential().reference, request.credential().reference)) {
                     throw conflict("查询期间 QRZ 设置已变化，请重新查询");
                 }
                 var event = new AuditEvent("qrz-lookup:" + UUID.randomUUID(), Instant.now(), actor.username(), null,
-                    "QrzSettings", name(request.owner()), "LOOKUP_EMAIL", List.of(
+                    "QrzSettings", name(request.owner()), "LOOKUP_PROFILE", List.of(
                         new AuditEvent.Change("callsign", null, request.callsign()),
                         new AuditEvent.Change("method", null, request.method().name()),
-                        new AuditEvent.Change("candidateCount", null, Integer.toString(candidates.candidates().size()))));
+                        new AuditEvent.Change("candidateCount", null, Integer.toString(found.candidates().candidates().size()))));
                 return audit.append(event).thenReturn(new QrzSettingsModels.QueryResult(
-                    request.callsign(), request.method(), candidates));
+                    request.callsign(), request.method(), found.candidates(), found.profile()));
             })));
         });
     }

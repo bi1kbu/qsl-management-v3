@@ -406,6 +406,7 @@ async function save() {
           :editor-busy="editorBusy"
           :draft-dirty="dirty"
           :qrz-ready="Boolean(canQueryQrz)"
+          :qrz-method="qrzSession?.method"
           :web-batch-interval-seconds="
             qrzSession?.method === 'WEB' ? qrzSession.batchIntervalSeconds : 0
           "
@@ -423,6 +424,7 @@ async function save() {
                 { value: '', label: '全部状态' },
                 { value: 'MISSING_PROFILE', label: '未建档' },
                 { value: 'MISSING_EMAIL', label: '缺少邮箱' },
+                { value: 'MISSING_ADDRESS', label: '缺少地址' },
                 { value: 'DELETED', label: '档案已删除' },
               ]"
               :disabled="batchRunning"

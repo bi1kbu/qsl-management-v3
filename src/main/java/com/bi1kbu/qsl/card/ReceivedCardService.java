@@ -140,7 +140,7 @@ public class ReceivedCardService {
                 if (page < 1 || size < 1 || size > 100) { throw InputText.invalid("页码或每页数量无效"); }
                 var query = ListOptions.builder().andQuery(equal("spec.callsignId", scope))
                     .andQuery(equal("voided", "false")).andQuery(equal("spec.released", "false")).andQuery(equal("spec.deleted", "false"))
-                    .andQuery(equal("auditPending", "false"));
+                    .andQuery(equal("auditPending", "false")).andQuery(equal("preissuedBlank", "false"));
                 if (type != null) { query.andQuery(equal("type", type.name())); }
                 String subject = CallsignSubject.query(call);
                 if (subject != null) { query.andQuery(equal("snapshotCallSubjects", subject)); }

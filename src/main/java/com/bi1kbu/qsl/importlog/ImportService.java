@@ -4,7 +4,6 @@ import static run.halo.app.extension.index.query.Queries.equal;
 
 import com.bi1kbu.qsl.adif.AdifDocument;
 import com.bi1kbu.qsl.adif.AdifMapper;
-import com.bi1kbu.qsl.adif.AdifParser;
 import com.bi1kbu.qsl.adif.AdifRetainedValues;
 import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.api.RequestIdentity;
@@ -52,7 +51,6 @@ public class ImportService {
     private final ImportOriginals originals;
     private final ImportOperations operations;
     private final AuditWriter audit;
-    private final AdifParser parser = new AdifParser();
     private final AdifMapper mapper = new AdifMapper();
     private final Set<String> jobs = ConcurrentHashMap.newKeySet();
     private final String session = UUID.randomUUID().toString();
@@ -83,7 +81,7 @@ public class ImportService {
     }
 
     public Mono<ImportModels.Batch> upload(Actor actor, String callsignId, FilePart part,
-                                           AdifParser.Format format) {
+                                           ImportFormat format) {
         return callsigns.requireOperation(actor, callsignId, PermissionNode.P02)
             .then(DataBufferUtils.join(part.content(), ImportFiles.MAX_BYTES)
                 .onErrorMap(DataBufferLimitException.class, error -> ImportFiles.tooLarge()).map(buffer -> {
@@ -93,7 +91,10 @@ public class ImportService {
             .flatMap(bytes -> operations.run(() -> {
                 if (bytes.length == 0) { return Mono.error(InputText.invalid("导入文件不能为空")); }
                 String hash = ImportFiles.sha256(bytes);
-                String id = ImportFiles.name("import", callsignId + ":" + hash);
+                // A wrong Cabrillo layout can be corrected by re-uploading the original bytes.
+                // Within one layout repeated uploads still reuse the same durable task.
+                String identity = callsignId + ":" + hash + (format.cabrillo() ? ":" + format.name() : "");
+                String id = ImportFiles.name("import", identity);
                 return client.fetch(ImportBatch.class, id).flatMap(batch -> {
                     if (batch.getState() != ImportBatch.State.UPLOADING) { return Mono.just(batch); }
                     if (batch.getFormat() != format) {
@@ -116,9 +117,9 @@ public class ImportService {
             }));
     }
 
-    private Mono<DraftInput> parseUpload(byte[] bytes, AdifParser.Format format) {
+    private Mono<DraftInput> parseUpload(byte[] bytes, ImportFormat format) {
         return Mono.fromCallable(() -> {
-            var document = parser.parse(bytes, format);
+            var document = format.parse(bytes);
             if (!document.issues().isEmpty()) {
                 throw InputText.invalid("文件无法按所选格式解析：" + document.issues().getFirst().message());
             }
@@ -132,7 +133,7 @@ public class ImportService {
             return Mono.error(conflict("重新解析的条数与中断批次不一致，请核对上传文件"));
         }
         var document = input.document();
-        var retained = mapper.retainedValuesAll(document, batch.getFormat());
+        var retained = mapper.retainedValuesAll(document, batch.getFormat().mappingFormat());
         // The batch remains unconfirmable until every row exists. Re-upload can fill a partial write.
         return Flux.range(0, input.rows().size()).concatMap(index ->
             saveEntry(batch, input.rows().get(index), retained.get(index), null))
@@ -161,7 +162,7 @@ public class ImportService {
     }
 
     public Mono<ImportModels.Preview> preview(Actor actor, String callsignId, String id,
-                                              AdifParser.Format format, int page, int size) {
+                                              ImportFormat format, int page, int size) {
         page(page, size);
         return readable(actor, callsignId, id).flatMap(batch -> {
             if (batch.getState() != ImportBatch.State.DRAFT) {
@@ -294,7 +295,7 @@ public class ImportService {
                 throw conflict("原件解析结果与已确认预览不一致，请核对批次");
             }
             var preparedRows = rows(document, initial.getFormat(), initial.getDeriveBands());
-            var retainedRows = mapper.retainedValuesAll(document, initial.getFormat());
+            var retainedRows = mapper.retainedValuesAll(document, initial.getFormat().mappingFormat());
             for (int index = 0; index < preparedRows.size(); index++) {
                 if (!started) { return; }
                 var row = preparedRows.get(index);
@@ -411,19 +412,19 @@ public class ImportService {
             .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "发起账号不存在或已停用")));
     }
 
-    private Mono<AdifDocument> readDocument(ImportBatch batch, AdifParser.Format format) {
+    private Mono<AdifDocument> readDocument(ImportBatch batch, ImportFormat format) {
         return originals.read(batch.getSpec().attachmentName()).publishOn(Schedulers.boundedElastic()).map(bytes -> {
             if (!ImportFiles.sha256(bytes).equals(batch.getSpec().sha256())) {
                 throw conflict("原件字节与上传时校验值不同，已停止导入，请由超管核对附件");
             }
-            return parser.parse(bytes, format);
+            return format.parse(bytes);
         });
     }
 
     private record PreparedRow(int number, AdifMapper.Mapping mapping, boolean cannotCheckDuplicates) { }
     private record DraftInput(AdifDocument document, List<PreparedRow> rows) { }
 
-    private Mono<DraftInput> draftInput(ImportBatch batch, AdifParser.Format format) {
+    private Mono<DraftInput> draftInput(ImportBatch batch, ImportFormat format) {
         if (batch.getSpec().attachmentName() != null) {
             return readDocument(batch, format).map(document -> new DraftInput(document, rows(document, format, true)));
         }
@@ -447,8 +448,8 @@ public class ImportService {
             });
     }
 
-    private List<PreparedRow> rows(AdifDocument document, AdifParser.Format format, boolean deriveBands) {
-        var mappings = mapper.mapAll(document, format, deriveBands);
+    private List<PreparedRow> rows(AdifDocument document, ImportFormat format, boolean deriveBands) {
+        var mappings = mapper.mapAll(document, format.mappingFormat(), deriveBands);
         return java.util.stream.IntStream.range(0, document.records().size())
             .mapToObj(index -> preparedRow(document.records().get(index).number(), mappings.get(index))).toList();
     }

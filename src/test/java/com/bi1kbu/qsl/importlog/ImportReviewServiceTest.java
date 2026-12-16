@@ -16,7 +16,6 @@ import static org.mockito.Mockito.clearInvocations;
 
 import com.bi1kbu.qsl.adif.AdifDocument;
 import com.bi1kbu.qsl.adif.AdifMapper;
-import com.bi1kbu.qsl.adif.AdifParser;
 import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
@@ -391,7 +390,7 @@ class ImportReviewServiceTest {
         batch.getMetadata().setVersion(1L);
         batch.setSpec(new ImportBatch.Spec(CALLSIGN, "attachment", "a".repeat(64), "log.adi", "alice", NOW));
         batch.setPrepared(true);
-        batch.setFormat(AdifParser.Format.ADI);
+        batch.setFormat(ImportFormat.ADI);
         batch.setActivityId("activity-a");
         batches.put(BATCH_ID, batch);
         return batch;

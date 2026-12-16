@@ -102,7 +102,7 @@ def permission_changes(base, owner, target, admin, role_path, additional_depende
     original_dependencies = original["metadata"].get("annotations", {}).get(dependency_key)
     try:
         changed = deepcopy(original)
-        changed["rules"] = original_rules + [{"apiGroups": ["qsl.halo.run"],
+        changed["rules"] = original_rules + [{"apiGroups": ["qsl-management-v3.bi1kbu.com"],
             "resources": ["callsigninstances"], "verbs": ["get"]}]
         call("PUT", role_path, changed, admin, label="adjust dedicated Role declared policy rule")
         stable_role(role_path, admin)

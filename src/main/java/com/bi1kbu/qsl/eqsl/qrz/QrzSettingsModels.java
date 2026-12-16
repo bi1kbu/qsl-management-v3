@@ -29,5 +29,6 @@ public final class QrzSettingsModels {
     public record WebView(Long version, String businessRevision, Method method, boolean webConfigured,
                           boolean xmlAvailable, Instant updatedAt, boolean auditPending, long batchIntervalSeconds) { }
     public record Query(String callsign) { }
-    public record QueryResult(String callsign, Method method, QrzEmailCandidates candidates) { }
+    public record QueryResult(String callsign, Method method, QrzEmailCandidates candidates,
+                              QrzProfileDetails profile) { }
 }

@@ -1,12 +1,13 @@
 package com.bi1kbu.qsl.callsign;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import java.time.Instant;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "CallsignGrant",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "CallsignGrant",
     plural = "callsigngrants", singular = "callsigngrant")
 public class CallsignGrant extends AbstractExtension {
     private Spec spec;

@@ -1,0 +1,19 @@
+apiVersion: plugin.halo.run/v1alpha1
+kind: ExtensionPointDefinition
+metadata:
+  name: qsl-management-profile-addresses
+spec:
+  className: com.bi1kbu.qsl.spi.ProfileAddressService
+  displayName: 共享档案地址服务
+  description: 以当前操作员身份读取通信地址及确认新增地址副本，保留主插件权限、版本和审计规则。
+  type: MULTI_INSTANCE
+---
+apiVersion: plugin.halo.run/v1alpha1
+kind: ExtensionDefinition
+metadata:
+  name: qsl-management-profile-address-service
+spec:
+  className: com.bi1kbu.qsl.reference.ProfileAddressServiceProvider
+  extensionPointName: qsl-management-profile-addresses
+  displayName: QSL 共享档案地址服务
+  description: 由 QSL 主插件执行共享档案地址的受控读取和写入。

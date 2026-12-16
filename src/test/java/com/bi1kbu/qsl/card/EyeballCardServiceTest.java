@@ -58,7 +58,7 @@ class EyeballCardServiceTest {
     private final AuditWriter audit = mock(AuditWriter.class);
     private final CardImageService images = mock(CardImageService.class);
     private final CardService service = new CardService(client, callsigns, stock, operations,
-        audit, images, qsoOperations, com.bi1kbu.qsl.received.ReceivedTestSupport.readyOperations());
+        audit, images, qsoOperations, com.bi1kbu.qsl.received.ReceivedTestSupport.readyOperations(), (mailActor, mailEvent) -> reactor.core.publisher.Mono.empty());
     private final Actor alice = new Actor("alice", false, true, true);
     private final Map<String, Card> cards = new HashMap<>();
     private final Map<String, EyeballExchange> exchanges = new HashMap<>();

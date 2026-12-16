@@ -1,0 +1,219 @@
+{
+  "date": "2026-12-07",
+  "build": {
+    "version": "3.0.32",
+    "artifact": "E:\\Documents\\halo\\qsl-management 3.0.0\\build\\libs\\qsl-management-3.0.32.jar",
+    "bytes": 20866666,
+    "sha256": "b22c2334e7b4fc174e43b28f1cfa1e67e3b202446f38be8de3035d34f8e4aed5",
+    "java": {
+      "tests": 4843,
+      "skipped": 8,
+      "failures": 0,
+      "errors": 0
+    },
+    "ui": {
+      "files": 97,
+      "tests": 732
+    },
+    "sourceSnapshot": "E:\\Documents\\halo\\qsl-management 3.0.0\\.dev\\preissued-8093\\source-3.0.31",
+    "duration": "3m 2s"
+  },
+  "http": {
+    "base": "http://127.0.0.1:8093",
+    "checks": [
+      "operator batch allocates six distinct durable card numbers",
+      "preissued cards retain blank recipient/activity and explicit pending state",
+      "same batch request replays without new allocation",
+      "batch and replay occupy exactly six stock units",
+      "normal card list can project new blank snapshots without errors",
+      "read-only batch inspection finds every allocated card",
+      "insufficient inventory rejects the batch before allocating cards",
+      "anonymous cannot read preissued cards",
+      "read-only grant cannot precreate",
+      "card lookup remains isolated by instance",
+      "reject invalid batch quantity 0",
+      "reject invalid batch quantity -1",
+      "reject invalid batch quantity 101",
+      "reject invalid batch quantity 1.5",
+      "pending blank card rejects normal /complete bypass",
+      "pending blank card rejects normal /handover bypass",
+      "one submit binds, confirms production and records actual handover",
+      "unique preset date matches and manual UTC time is retained",
+      "card snapshot retains used suffix while storing subject for lookup",
+      "real subject index finds issued suffix card using another suffix",
+      "issue replay retains original actor, time and version",
+      "issued card cannot be reassigned",
+      "multiple date matches require manual activity selection",
+      "explicit activity resolves ambiguity",
+      "no matching preset uses daily exchange",
+      "automatic submission uses current server UTC time for snapshot and delivery",
+      "read-only grant cannot issue",
+      "invalid version rejected",
+      "stale version rejected",
+      "invalid calendar date rejected",
+      "empty recipient rejected",
+      "foreign activity cannot be bound",
+      "pending list updates through real Halo indexes",
+      "issuing existing cards never consumes inventory twice",
+      "monthly report counts each handover once by actual UTC date and excludes pending blanks"
+    ],
+    "count": 35
+  },
+  "backup": {
+    "job": {
+      "id": "backup-fdd09c5e-d116-4394-9ad9-1bc5d4a22f97",
+      "kind": "BACKUP",
+      "state": "READY",
+      "actor": "admin",
+      "createdAt": "2026-12-07T13:17:19.343817084Z",
+      "finishedAt": "2026-12-07T13:17:19.899510029Z",
+      "size": 17734,
+      "sha256": "c35ce55ec3fec3ea67687da418cd1336f8b90c4d4adefdf4a0e038840ed5c375",
+      "completed": 18,
+      "total": 18
+    },
+    "checks": [
+      "native backup includes all six cards with preissue provenance",
+      "native backup distinguishes four issued and two blank cards"
+    ]
+  },
+  "restart": {
+    "checks": [
+      "independent Halo initialized with admin/admin; no SMTP configured",
+      "restart preserves card snapshot and issue identity eye-blank-99947ead-597b-38d8-875a-6c5eb2d8c4d5",
+      "restart preserves card snapshot and issue identity eye-blank-fa7b9f9e-1956-32f0-acdd-70eb7cf60d58",
+      "restart preserves card snapshot and issue identity eye-blank-1c3eabc4-b8ed-3069-9c12-41e7de9c3200",
+      "restart preserves card snapshot and issue identity eye-blank-cfe56962-f6ba-3f33-84bb-2f16de532cf6",
+      "restart preserves card snapshot and issue identity eye-blank-1d0eb1c4-f091-3753-bc2f-335aafd886d8",
+      "restart preserves card snapshot and issue identity eye-blank-b9819f58-8daf-3d78-84c7-535f012e8b4a"
+    ],
+    "count": 7
+  },
+  "restore": {
+    "job": {
+      "id": "backup-0c1135eb-cf2d-424d-af21-75546f32810f",
+      "kind": "RESTORE",
+      "state": "COMPLETED",
+      "actor": "admin",
+      "createdAt": "2026-12-07T13:17:53.995114566Z",
+      "finishedAt": "2026-12-07T13:17:57.223856522Z",
+      "size": 17734,
+      "sha256": "c35ce55ec3fec3ea67687da418cd1336f8b90c4d4adefdf4a0e038840ed5c375",
+      "completed": 18,
+      "total": 18,
+      "detachAccounts": true,
+      "policyName": "default-policy"
+    },
+    "checks": [
+      "native restore preserves preissue and handover facts eye-blank-99947ead-597b-38d8-875a-6c5eb2d8c4d5",
+      "native restore preserves preissue and handover facts eye-blank-fa7b9f9e-1956-32f0-acdd-70eb7cf60d58",
+      "native restore preserves preissue and handover facts eye-blank-1c3eabc4-b8ed-3069-9c12-41e7de9c3200",
+      "native restore preserves preissue and handover facts eye-blank-cfe56962-f6ba-3f33-84bb-2f16de532cf6",
+      "native restore preserves preissue and handover facts eye-blank-1d0eb1c4-f091-3753-bc2f-335aafd886d8",
+      "native restore preserves preissue and handover facts eye-blank-b9819f58-8daf-3d78-84c7-535f012e8b4a",
+      "restored indexes retain exactly two pending blank cards"
+    ]
+  },
+  "browser": {
+    "cardNumbers": [
+      "eye-blank-fa23b2fd-04d1-31cb-b8b4-0c3032e393d1",
+      "eye-blank-aaa51c75-1e89-3d30-a385-6b40e0615bea"
+    ],
+    "issued": {
+      "cardId": "eye-blank-aaa51c75-1e89-3d30-a385-6b40e0615bea",
+      "version": 4,
+      "callsignId": "instance-a49ee33d-46e0-3c41-97a1-d1fb08bfb548",
+      "cardDesignId": "card-design-25b91ea3-095d-3928-bde1-41e3a99a31db",
+      "designName": "现场预制合成测试卡",
+      "stage": "MADE",
+      "released": false,
+      "deleted": false,
+      "currentQsoIds": [],
+      "qsoSnapshots": [],
+      "release": null,
+      "deletion": null,
+      "createdBy": "admin",
+      "createdAt": "2026-12-07T13:19:10.849030195Z",
+      "updatedBy": "admin",
+      "updatedAt": "2026-12-07T13:20:25.614245416Z",
+      "auditPending": false,
+      "image": null,
+      "production": {
+        "method": "HANDWRITTEN",
+        "actor": "admin",
+        "at": "2026-12-07T13:20:25.614245416Z"
+      },
+      "type": "EYEBALL_OFFLINE",
+      "eyeball": {
+        "exchangeId": null,
+        "fields": {
+          "stationCallsign": "ZZ9RPT",
+          "call": "ZZ9UIA/P",
+          "exchangeDate": "2026-11-02",
+          "exchangeTime": "14:25:50",
+          "location": null,
+          "message": null,
+          "myCity": null,
+          "myCityIntl": null,
+          "callSubject": "ZZ9UIA"
+        },
+        "kind": "OFFLINE",
+        "occasion": "same-day-b",
+        "activity": {
+          "id": "eyeball-activity-7ccb0ab9-e5e2-33dd-b2c8-a5bab92cb23d",
+          "name": "same-day-b"
+        }
+      },
+      "currentExchangeId": null,
+      "handover": {
+        "status": "HANDED_OVER",
+        "date": "2026-11-02",
+        "time": "14:25:50",
+        "actor": "admin",
+        "at": "2026-12-07T13:20:25.614245416Z"
+      },
+      "voiding": null,
+      "postalDelivery": null,
+      "preissue": {
+        "requestId": "a8d5156c-5f4f-4ab5-a459-1ca608c0e80a",
+        "digest": "c15c8838128990878df6dcaf3a50a6728c1e4dbcd355e2abed55385f562fc54b",
+        "quantity": 2,
+        "index": 2,
+        "issue": {
+          "requestId": "46193616-9c88-412c-bb38-750836998e8b",
+          "digest": "9e6fe534abf90194f0ef6cca12b1359888728490d39e9ada1d0c8fc4bf2aabb5",
+          "actor": "admin",
+          "at": "2026-12-07T13:20:25.614245416Z"
+        }
+      }
+    },
+    "stock": {
+      "cardDesignId": "card-design-25b91ea3-095d-3928-bde1-41e3a99a31db",
+      "totalQuantity": 12,
+      "occupied": 8,
+      "qslOccupied": 0,
+      "onlineEyeballOccupied": 0,
+      "offlineEyeballOccupied": 8,
+      "reserved": 0,
+      "available": 4,
+      "creatable": 4,
+      "anomaly": false
+    },
+    "observed": [
+      "forced refresh after plugin installation and restart",
+      "browser batch of two",
+      "card number input and Enter lookup",
+      "changing card number invalidates previous recipient form",
+      "default server-submission UTC mode and daily activity preview",
+      "manual date and time",
+      "multiple matching activities prompt manual selection",
+      "manual same-day-b selection",
+      "production method and actual handover confirmation",
+      "one submit shows immutable issued result",
+      "pending list drops from four to three",
+      "browser reports camera recognition unsupported"
+    ],
+    "physicalCameraTested": false,
+    "physicalScannerTested": false
+  }
+}

@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.migration;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -158,7 +159,7 @@ public final class V2MigrationSources {
             throw invalid("ARCHIVE_ORDINAL_INVALID");
         }
         var metadata = record.getMetadata();
-        if (!"qsl.halo.run/v1alpha1".equals(record.getApiVersion())
+        if (!QslStorage.API_VERSION.equals(record.getApiVersion())
             || !"V2MigrationSourceRecord".equals(record.getKind()) || metadata == null
             || !name(descriptor.taskId(), spec.ordinal()).equals(metadata.getName())
             || metadata.getDeletionTimestamp() != null) {

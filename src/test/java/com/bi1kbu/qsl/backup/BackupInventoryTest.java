@@ -47,9 +47,24 @@ class BackupInventoryTest {
         for (var type : BackupCatalog.types()) {
             Extension object = eqsl.all().stream().filter(type::isInstance).findFirst().orElse(null);
             if (object == null) { object = profiles.all().stream().filter(type::isInstance).findFirst().orElse(null); }
+            if (object == null) { object = PaperMailBackupFixtures.all("sample").stream().filter(type::isInstance).findFirst().orElse(null); }
+            if (object == null) { object = TeamMailBackupFixtures.all().stream().filter(type::isInstance).findFirst().orElse(null); }
             if (object == null) { object = type.getDeclaredConstructor().newInstance(); }
             String kind = BackupCatalog.kind(type);
             String name = object instanceof com.bi1kbu.qsl.reference.SelfProfileSettings ? com.bi1kbu.qsl.reference.SelfProfileSettings.NAME : "sample";
+            if (object instanceof com.bi1kbu.qsl.papermail.PaperMailSettings
+                || object instanceof com.bi1kbu.qsl.papermail.PaperMailSiteSettings
+                || object instanceof com.bi1kbu.qsl.teammail.TeamMailMessage) {
+                name = object.getMetadata().getName();
+            }
+            if (object instanceof com.bi1kbu.qsl.telemetry.TelemetrySettings) {
+                object = TelemetryBackupTest.settings();
+                name = com.bi1kbu.qsl.telemetry.TelemetrySettings.NAME;
+            }
+            if (object instanceof com.bi1kbu.qsl.telemetry.TelemetryReportLog) {
+                object = TelemetryBackupTest.log();
+                name = object.getMetadata().getName();
+            }
             if (object instanceof EqslFont) {
                 object = EqslTestFonts.record();
                 name = EqslTestFonts.ID;
@@ -83,13 +98,31 @@ class BackupInventoryTest {
         }
         var missing = new BackupManifest.AttachmentFile("missing-original", null, null, null, null, null,
             0, null, "原件缺失");
-        var manifest = new BackupManifest(BackupManifest.FORMAT, Instant.EPOCH, "2.23.2", records, List.of(missing, missing("generated")));
+        var manifest = new BackupManifest(BackupManifest.FORMAT, Instant.EPOCH, "2.23.2", records, List.of(missing, missing("generated")), TelemetryBackupTest.credential(stage));
         BackupJson.write(stage.resolve("manifest.json"), manifest);
 
         assertThat(inventory.validate(stage).records()).hasSize(BackupCatalog.types().size());
         Files.writeString(stage.resolve("unlisted.txt"), "unexpected");
         assertThatThrownBy(() -> inventory.validate(stage)).isInstanceOf(ResponseStatusException.class)
             .hasMessageContaining("未列入清单");
+    }
+
+    @Test
+    void rejectsOldTestGroupEvenWithAValidChecksumAndCurrentManifest() throws Exception {
+        String path = "data/CallsignInstance/sample.json";
+        Path target = stage.resolve(path);
+        Files.createDirectories(target.getParent());
+        com.fasterxml.jackson.databind.node.ObjectNode old =
+            run.halo.app.infra.utils.JsonUtils.mapper().valueToTree(instance("sample", "BI1KBU"));
+        old.put("apiVersion", "qsl.halo.run/v1alpha1");
+        BackupJson.write(target, old);
+        var record = new BackupManifest.RecordFile("CallsignInstance", "sample", path, Files.size(target),
+            BackupArchive.sha256(target));
+        BackupJson.write(stage.resolve("manifest.json"), new BackupManifest(BackupManifest.FORMAT,
+            Instant.EPOCH, "2.23.2", List.of(record), List.of()));
+
+        assertThatThrownBy(() -> inventory.validate(stage)).isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("备份记录的数据分组、版本或类型不匹配");
     }
 
     @org.junit.jupiter.params.ParameterizedTest

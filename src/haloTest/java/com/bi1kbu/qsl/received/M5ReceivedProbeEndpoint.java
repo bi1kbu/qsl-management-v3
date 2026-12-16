@@ -298,7 +298,7 @@ public class M5ReceivedProbeEndpoint implements CustomEndpoint {
         cardGate.indexesReady();
         return new Services(new ReceivedService(target, callsigns, gate, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())),
             new ReceivedImages(target, new CardImageService(target)), cardGate,
-            new ReceivedCardLinks(target, callsigns)), gate);
+            new ReceivedCardLinks(target, callsigns), (mailActor, mailEvent) -> reactor.core.publisher.Mono.empty()), gate);
     }
 
     private static ReceivedItem raw(Fixture fixture, long sequence) {

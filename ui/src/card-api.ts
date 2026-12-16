@@ -209,7 +209,16 @@ export interface CardHandover {
   actor: string
   at: string
 }
+export interface CardPreissue {
+  requestId: string
+  digest: string
+  quantity: number
+  index: number
+  issue: { requestId: string; digest: string; actor: string; at: string } | null
+}
+
 export interface Card extends Omit<CardSummary, 'qsoCount'> {
+  preissue?: CardPreissue | null
   image: CardImage | null
   eyeball?: {
     exchangeId: string | null
@@ -489,7 +498,7 @@ export const cardApi = {
   async completeCard(
     callsignId: string,
     cardId: string,
-    input: { version: number; method: ProductionMethod },
+    input: { version: number; method: ProductionMethod; notificationEmail?: string | null },
   ) {
     return (
       await axiosInstance.post<Card>(

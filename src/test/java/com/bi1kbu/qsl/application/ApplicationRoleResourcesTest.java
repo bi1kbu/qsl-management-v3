@@ -103,7 +103,10 @@ class ApplicationRoleResourcesTest {
             assertThat(nonResourceRules).singleElement().satisfies(rule -> {
                 assertThat(strings(rule, "nonResourceURLs")).containsExactlyInAnyOrder(
                     "/apis/api.qsl.halo.run/v1alpha1/receipt/view",
-                    "/apis/api.qsl.halo.run/v1alpha1/receipt/confirm");
+                    "/apis/api.qsl.halo.run/v1alpha1/receipt/confirm",
+                    "/apis/api.qsl.halo.run/v1alpha1/receipt/entry",
+                    "/apis/api.qsl.halo.run/v1alpha1/receipt/lookup",
+                    "/apis/api.qsl.halo.run/v1alpha1/receipt/confirm-by-number");
                 assertThat(strings(rule, "verbs")).containsExactly("create");
             });
             assertThat(map(map(role, "metadata"), "annotations").containsKey("rbac.authorization.halo.run/dependencies"))
@@ -144,10 +147,10 @@ class ApplicationRoleResourcesTest {
         for (var role : roles()) {
             String name = String.valueOf(map(role, "metadata").get("name"));
             for (var rule : rules(role)) {
-                assertThat(strings(rule, "apiGroups")).as(name).doesNotContain("qsl.halo.run", "*");
+                assertThat(strings(rule, "apiGroups")).as(name).doesNotContain("qsl-management-v3.bi1kbu.com", "*");
                 assertThat(strings(rule, "resources")).as(name).noneMatch(resource -> resource.contains("*"));
                 assertThat(strings(rule, "nonResourceURLs")).as(name)
-                    .noneMatch(path -> path.contains("/apis/qsl.halo.run/") || path.contains("*"));
+                    .noneMatch(path -> path.contains("/apis/qsl-management-v3.bi1kbu.com/") || path.contains("*"));
             }
         }
     }

@@ -50,7 +50,7 @@ public class ImportSources {
                     var origin = qso.getImportOrigin();
                     var context = contexts.computeIfAbsent(origin.batchId(), id ->
                         client.get(ImportBatch.class, id).flatMap(batch -> appTypes(batch)
-                            .map(types -> new SourceContext(batch.getFormat(), types))).cache());
+                            .map(types -> new SourceContext(batch.getFormat().mappingFormat(), types))).cache());
                     values = context.map(source -> mapper.retainedValues(origin.fields(),
                         origin.definitions(), source.types(), source.format()));
                 }
@@ -63,7 +63,7 @@ public class ImportSources {
 
     private Mono<List<AdifRetainedValues.Value>> reconstruct(ImportBatch batch,
             List<AdifDocument.Field> fields, List<AdifDocument.Definition> definitions) {
-        return appTypes(batch).map(types -> mapper.retainedValues(fields, definitions, types, batch.getFormat()));
+        return appTypes(batch).map(types -> mapper.retainedValues(fields, definitions, types, batch.getFormat().mappingFormat()));
     }
 
     private Mono<Map<String, String>> appTypes(ImportBatch batch) {

@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { Dialog, Toast, VAlert, VButton, VCard } from '@halo-dev/components'
-import { computed, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import type { CallsignInstance, RequestFailure } from '../api'
-import { applicationSettingsApi, type ApplicationSettings } from '../application-settings-api'
+import {
+  applicationSettingsApi,
+  type ApplicationSettings,
+  type ApplicationReviewMode,
+} from '../application-settings-api'
 import { writeFailure } from '../request-failure'
 import { useScopedRequest } from '../use-scoped-request'
 import { useUnsavedForm } from '../use-unsaved-form'
@@ -17,7 +21,17 @@ const form = ref({
   publicQueryEnabled: true,
   maxEyeballDesigns: '2',
   verifyEmailEnabled: false,
+  eyeballReviewMode: 'MANUAL' as ApplicationReviewMode,
+  qslReviewMode: 'MANUAL' as ApplicationReviewMode,
+  cooldownMinutes: '5',
+  notifyStationOnAutoApproval: false,
 })
+const reviewModes = [
+  { label: '人工审核', value: 'MANUAL' },
+  { label: '自动批准符合条件的新申请', value: 'AUTO_APPROVE' },
+]
+let revision = 0
+onScopeDispose(() => revision++)
 const baseline = ref(JSON.stringify(form.value))
 const dirty = computed(() => JSON.stringify(form.value) !== baseline.value)
 const busy = ref(false)
@@ -58,6 +72,10 @@ function accept(value: ApplicationSettings) {
     publicQueryEnabled: value.publicQueryEnabled,
     maxEyeballDesigns: String(value.maxEyeballDesigns),
     verifyEmailEnabled: value.verifyEmailEnabled,
+    eyeballReviewMode: value.eyeballReviewMode,
+    qslReviewMode: value.qslReviewMode,
+    cooldownMinutes: String(value.cooldownMinutes),
+    notifyStationOnAutoApproval: value.notifyStationOnAutoApproval,
   }
   baseline.value = JSON.stringify(form.value)
 }
@@ -83,8 +101,16 @@ function reload() {
 }
 async function write(retry: boolean) {
   const current = saved.data.value
-  if (!current || busy.value || saved.loading.value || !canManage.value) return
+  if (
+    !current ||
+    busy.value ||
+    saved.loading.value ||
+    !canManage.value ||
+    (!retry && disabled.value)
+  )
+    return
   const count = Number(form.value.maxEyeballDesigns)
+  const cooldown = Number(form.value.cooldownMinutes)
   if (
     !retry &&
     (!/^\d+$/.test(form.value.maxEyeballDesigns) ||
@@ -95,31 +121,47 @@ async function write(retry: boolean) {
     error.value = '最多卡款种数须为有效正整数。'
     return
   }
+  if (
+    !retry &&
+    (!/^\d+$/.test(form.value.cooldownMinutes) ||
+      !Number.isSafeInteger(cooldown) ||
+      cooldown < 0 ||
+      cooldown > 1440)
+  ) {
+    error.value = '再次申请间隔须为 0 至 1440 的整数分钟，0 表示不设间隔。'
+    return
+  }
+  const currentRevision = revision
+  const callsignId = props.instance.callsignId
   busy.value = true
   error.value = ''
   success.value = ''
   try {
-    accept(
-      await (retry
-        ? applicationSettingsApi.retry(props.instance.callsignId)
-        : applicationSettingsApi.save(props.instance.callsignId, {
-            ...form.value,
-            maxEyeballDesigns: count,
-            version: current.version,
-          })),
-    )
+    const result = await (retry
+      ? applicationSettingsApi.retry(callsignId)
+      : applicationSettingsApi.save(callsignId, {
+          ...form.value,
+          maxEyeballDesigns: count,
+          cooldownMinutes: cooldown,
+          version: current.version,
+        }))
+    if (currentRevision !== revision) return
+    accept(result)
     success.value = retry ? '审计已补记。' : '卡片申请设置已保存。'
   } catch (cause) {
+    if (currentRevision !== revision) return
     const failure = writeFailure(cause)
     error.value = failure.message
     if (failure.forbidden) emit('access-denied', failure)
   } finally {
-    busy.value = false
+    if (currentRevision === revision) busy.value = false
   }
 }
 watch(
   () => props.instance.callsignId,
   () => {
+    revision++
+    busy.value = false
     saved.clear()
     error.value = ''
     success.value = ''
@@ -161,6 +203,45 @@ watch(
               v-model="form.qslEnabled"
               type="checkbox"
               label="开放实体 QSL 卡申请"
+            />
+            <div class="qsl-grid qsl-gap-4 sm:qsl-grid-cols-2">
+              <FormKit
+                outer-class="!qsl-py-0"
+                v-model="form.eyeballReviewMode"
+                type="select"
+                label="线上眼球申请审批方式"
+                :options="reviewModes"
+                :delay="0"
+              />
+              <FormKit
+                outer-class="!qsl-py-0"
+                v-model="form.qslReviewMode"
+                type="select"
+                label="实体 QSL 申请审批方式"
+                :options="reviewModes"
+                :delay="0"
+              />
+            </div>
+            <p class="qsl-text-sm qsl-text-gray-600">
+              自动批准只处理设置生效后的新提交，不自动建卡。已有待审申请、补正后重新待审的申请，以及新卡片局尚待审核的申请仍由人工办理。
+            </p>
+            <FormKit
+              outer-class="!qsl-py-0"
+              v-model="form.cooldownMinutes"
+              type="number"
+              label="同一呼号再次申请间隔（分钟）"
+              min="0"
+              max="1440"
+              step="1"
+              :delay="0"
+              help="两类申请使用相同的间隔分钟数，但按同一呼号、同一类型分别计时，互不影响。0 表示不设间隔；成功受理后开始计时，申请结束或拒绝不提前解除。"
+            />
+            <FormKit
+              outer-class="!qsl-py-0"
+              v-model="form.notifyStationOnAutoApproval"
+              type="checkbox"
+              label="自动批准后通知本台"
+              help="发送到本台基本资料中“中文收件资料”的邮箱，仅通知新发生的自动批准；申请人的状态通知照常处理，不补发历史通知。"
             />
             <FormKit
               outer-class="!qsl-py-0"

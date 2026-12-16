@@ -13,6 +13,7 @@ import com.bi1kbu.qsl.reference.ReferenceModels.AddressInput;
 import com.bi1kbu.qsl.reference.ReferenceModels.BasicContactResult;
 import com.bi1kbu.qsl.reference.ReferenceModels.BasicContactStatus;
 import com.bi1kbu.qsl.reference.ReferenceModels.CandidateInput;
+import com.bi1kbu.qsl.reference.ReferenceModels.CompleteContactInput;
 import com.bi1kbu.qsl.reference.ReferenceModels.ContactFollowUp;
 import com.bi1kbu.qsl.reference.ReferenceModels.ContactFollowUpStatus;
 import com.bi1kbu.qsl.reference.ReferenceModels.DefaultAddress;
@@ -22,8 +23,13 @@ import com.bi1kbu.qsl.reference.ReferenceModels.ProfileView;
 import com.bi1kbu.qsl.reference.ReferenceModels.State;
 import com.bi1kbu.qsl.security.AccessControl;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
+import com.bi1kbu.qsl.spi.ProfileAddressService;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Base64;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -109,6 +115,23 @@ public class SharedProfileService {
         return authorized(actor, current -> require(id).flatMap(value -> view(value, current)));
     }
 
+    static ProfileAddressService.Profile addressProfile(ProfileView profile) {
+        return new ProfileAddressService.Profile(profile.id(), profile.version(), profile.subject(),
+            profile.addresses().stream().filter(address -> !address.deleted())
+                .map(SharedProfileService::addressView).toList(), profile.defaultAddressId(), profile.auditPending());
+    }
+
+    static ProfileAddressService.Address addressView(SharedProfile.Address address) {
+        return new ProfileAddressService.Address(address.id(), new ProfileAddressService.AddressFields(
+            address.recipient(), address.country(), address.address(), address.postalCode(), address.phone(),
+            address.email(), address.instructions(), address.source()), address.verifiedAt());
+    }
+
+    static AddressInput addressInput(Long version, ProfileAddressService.AddressFields fields) {
+        return new AddressInput(version, fields.recipient(), fields.country(), fields.address(), fields.postalCode(),
+            fields.phone(), fields.email(), fields.instructions(), fields.source(), null);
+    }
+
     Mono<Page<ContactFollowUp>> contactFollowUps(Actor actor, Set<String> subjects,
                                                   ContactFollowUpStatus status, int page, int size) {
         return authorized(actor, current -> Flux.fromIterable(subjects).sort().buffer(100)
@@ -118,13 +141,23 @@ public class SharedProfileService {
                 .flatMapMany(profiles -> Flux.fromIterable(batch).<ContactFollowUp>handle((subject, sink) -> {
                     var profile = profiles.get(subject);
                     if (profile == null) {
-                        sink.next(new ContactFollowUp(subject, null, false));
-                    } else if (profile.getSpec().deleted() || !hasContactEmail(profile.getSpec())) {
-                        sink.next(new ContactFollowUp(subject, profile.getMetadata().getName(), profile.getSpec().deleted()));
+                        sink.next(new ContactFollowUp(subject, null, false, true, true));
+                    } else {
+                        var spec = profile.getSpec();
+                        boolean missingEmail = !hasContactEmail(spec);
+                        boolean missingAddress = !hasMailingAddress(spec);
+                        if (spec.deleted() || missingEmail || missingAddress) {
+                            sink.next(new ContactFollowUp(subject, profile.getMetadata().getName(), spec.deleted(),
+                                missingEmail, missingAddress));
+                        }
                     }
                 })))
-            .filter(item -> status == null || status == (item.deleted() ? ContactFollowUpStatus.DELETED
-                : item.profileId() == null ? ContactFollowUpStatus.MISSING_PROFILE : ContactFollowUpStatus.MISSING_EMAIL))
+            .filter(item -> status == null || switch (status) {
+                case MISSING_PROFILE -> item.profileId() == null;
+                case MISSING_EMAIL -> !item.deleted() && item.profileId() != null && item.missingEmail();
+                case MISSING_ADDRESS -> !item.deleted() && item.profileId() != null && item.missingAddress();
+                case DELETED -> item.deleted();
+            })
             .collectList().map(items -> {
                 int start = (int) Math.min((long) (page - 1) * size, items.size());
                 int end = start + Math.min(size, items.size() - start);
@@ -132,21 +165,28 @@ public class SharedProfileService {
             }));
     }
 
-    Mono<BasicContactResult> basicContactBlock(Actor actor, String subject) {
-        return authorized(actor, current -> bySubject(subject).mapNotNull(SharedProfileService::basicContactBlock));
+    Mono<BasicContactResult> contactLookupBlock(Actor actor, String subject) {
+        return authorized(actor, current -> bySubject(subject).mapNotNull(SharedProfileService::contactLookupBlock));
+    }
+
+    private static BasicContactResult contactLookupBlock(SharedProfile profile) {
+        BasicContactStatus status = profile.getSpec().deleted() ? BasicContactStatus.DELETED
+            : profile.getPendingAudit() != null ? BasicContactStatus.AUDIT_PENDING : null;
+        return status == null ? null : new BasicContactResult(status, profile.getMetadata().getName(), null);
     }
 
     private static BasicContactResult basicContactBlock(SharedProfile profile) {
+        var blocked = contactLookupBlock(profile);
+        if (blocked != null) { return blocked; }
         var spec = profile.getSpec();
-        BasicContactStatus status = spec.deleted() ? BasicContactStatus.DELETED
-            : profile.getPendingAudit() != null ? BasicContactStatus.AUDIT_PENDING
-            : hasContactEmail(spec) ? BasicContactStatus.ALREADY_HAS_EMAIL : null;
+        BasicContactStatus status = hasContactEmail(spec) ? BasicContactStatus.ALREADY_HAS_EMAIL : null;
         return status == null ? null : new BasicContactResult(status, profile.getMetadata().getName(),
             status == BasicContactStatus.ALREADY_HAS_EMAIL && hasEmail(spec.email()) ? spec.email() : null);
     }
 
-    Mono<BasicContactResult> saveBasicContact(Actor actor, String subject, String address) {
-        return authorized(actor, current -> {
+    Mono<BasicContactResult> saveBasicContact(Actor actor, String subject, String address,
+                                             Mono<Void> requireReadableContactBeforeWrite) {
+        return authorized(actor, current -> requireReadableContactBeforeWrite.then(Mono.defer(() -> {
             String email = ReferenceText.email(address);
             if (email == null) { return Mono.error(InputText.invalid("须提供 QRZ 联系邮箱")); }
             return bySubject(subject).flatMap(profile -> {
@@ -166,12 +206,268 @@ public class SharedProfileService {
                 return save(profile, null, current, now, "QRZ_BASIC_CREATE", "create")
                     .map(saved -> new BasicContactResult(BasicContactStatus.CREATED, saved.getMetadata().getName(), email));
             }));
+        })));
+    }
+
+    public Mono<ProfileView> completeContact(Actor actor, CompleteContactInput input,
+                                              Mono<Void> requireReadableContactBeforeWrite) {
+        return authorized(actor, current -> requireReadableContactBeforeWrite.then(Mono.defer(() -> {
+            if (input.address() == null) { return Mono.error(InputText.invalid("须提供已核对的完整地址")); }
+            String subject = CallsignSubject.resolve(input.subject(), input.subject());
+            String profileId = InputText.optional(input.profileId(), "档案编号", 128);
+            String addressId = RequestIdentity.name("qrz-address", current.username(), input.requestId());
+            Instant now = Instant.now();
+            var address = confirmedContactAddress(current.username(), addressId, input.address(), now, now);
+            String command = "qrz-complete:" + addressId;
+            if (profileId != null) {
+                return require(profileId).flatMap(profile -> {
+                    if (!subject.equals(profile.getSpec().subject())) {
+                        return Mono.error(InputText.invalid("核对呼号与当前档案不一致"));
+                    }
+                    if (profile.getSpec().deleted()) {
+                        return Mono.error(ReferenceAudit.conflict("此档案已删除，请先人工恢复"));
+                    }
+                    var previous = profile.getSpec().addresses().stream()
+                        .filter(item -> item.id().equals(addressId)).findFirst();
+                    if (previous.isPresent()) {
+                        var saved = previous.get();
+                        var replay = confirmedContactAddress(current.username(), addressId, input.address(),
+                            saved.verifiedAt(), now);
+                        if (saved.deleted() || !sameAddress(saved, replay)) {
+                            return Mono.error(ReferenceAudit.conflict("此请求已保存的地址发生变化，请重新核对"));
+                        }
+                        return finishCompleteContact(profile, command);
+                    }
+                    editable(profile, input.address().version());
+                    var before = profile.getSpec();
+                    // Unverified entries remain historical facts; this confirmation creates its own verified address.
+                    boolean alreadySaved = before.addresses().stream()
+                        .filter(item -> !item.deleted() && item.verifiedAt() != null)
+                        .anyMatch(item -> sameAddress(item, confirmedContactAddress(current.username(), addressId,
+                            input.address(), item.verifiedAt(), now)));
+                    if (alreadySaved) { return Mono.just(profile); }
+                    var addresses = new ArrayList<>(before.addresses());
+                    addresses.add(address);
+                    profile.setSpec(spec(before, before.note(), before.email(), false, before.candidates(),
+                        addresses, before.defaultAddressId(), current, now));
+                    return save(profile, before, current, now, "QRZ_COMPLETE_ADDRESS", command);
+                }).flatMap(value -> view(value, current));
+            }
+            if (input.address().version() != null) {
+                return Mono.error(InputText.invalid("新建档案不能提供既有资料版本"));
+            }
+            String id = RequestIdentity.name("profile-complete", current.username(), input.requestId());
+            String digest = RequestIdentity.digest(subject, address.recipient(), address.country(), address.address(),
+                address.postalCode(), address.phone(), address.email(), address.instructions(), address.source());
+            return fetch(id).flatMap(existing -> {
+                if (!digest.equals(existing.getCreationDigest())) {
+                    return Mono.error(ReferenceAudit.conflict("此请求编号已用于其他建档内容，请重新发起"));
+                }
+                if (existing.getSpec().deleted() || existing.getSpec().addresses().stream()
+                    .noneMatch(item -> item.id().equals(addressId) && !item.deleted())) {
+                    return Mono.error(ReferenceAudit.conflict("原建档资料或地址已删除，请重新读取核对"));
+                }
+                return finishCompleteContact(existing, command);
+            }).switchIfEmpty(Mono.defer(() -> bySubject(subject)
+                .flatMap(existing -> Mono.<SharedProfile>error(ReferenceAudit.conflict(
+                    existing.getSpec().deleted() ? "同主体档案已删除，请人工恢复原档案" : "此呼号已有档案，请重新读取核对后追加地址")))
+                .switchIfEmpty(Mono.defer(() -> {
+                    var profile = newProfile(subject, id, current, now);
+                    profile.setCreationDigest(digest);
+                    profile.setSpec(spec(profile.getSpec(), null, null, false, List.of(), List.of(address), null, current, now));
+                    return save(profile, null, current, now, "QRZ_COMPLETE_CREATE", command);
+                })))).flatMap(value -> view(value, current));
+        })));
+    }
+
+    Mono<ProfileAddressService.ApplyResult> addConfirmedCopies(Actor actor, ProfileAddressService.CopyInput input) {
+        return authorized(actor, current -> {
+            if (input == null || input.items() == null || input.items().isEmpty() || input.items().size() > 100) {
+                throw InputText.invalid("每次须确认 1–100 组地址副本");
+            }
+            String profileId = InputText.required(input.profileId(), "档案编号", 128);
+            String requestKey = RequestIdentity.name("copy", current.username() + ":" + profileId, input.requestId());
+            String command = "ai-copy:" + requestKey;
+            return require(profileId).flatMap(profile -> {
+                if (profile.getSpec().deleted()) { throw ReferenceAudit.conflict("此档案已删除，请先恢复档案"); }
+                var before = profile.getSpec();
+                Instant now = Instant.now();
+                var candidates = new LinkedHashMap<String, SharedProfile.Address>();
+                for (var item : input.items()) {
+                    if (item == null || item.fields() == null) { throw InputText.invalid("须提供已核对的完整地址"); }
+                    String sourceId = InputText.required(item.sourceAddressId(), "来源地址编号", 128);
+                    if (candidates.containsKey(sourceId)) { throw InputText.invalid("不能重复提交同一组来源地址"); }
+                    editableAddress(profile, sourceId);
+                    String id = copyAddressId(requestKey, sourceId);
+                    candidates.put(sourceId, confirmedContactAddress(current.username(), id,
+                        addressInput(input.reviewedVersion(), item.fields()), now, now));
+                }
+                var priorCopies = before.addresses().stream().filter(item -> item.id().startsWith(requestKey + "-")).toList();
+                var proposedIds = candidates.values().stream().map(SharedProfile.Address::id)
+                    .collect(java.util.stream.Collectors.toSet());
+                if (priorCopies.stream().anyMatch(item -> !proposedIds.contains(item.id()))) {
+                    throw ReferenceAudit.conflict("此请求已保存的地址副本与本次确认项不一致，请重新发起");
+                }
+                var addresses = new ArrayList<>(before.addresses());
+                var results = new ArrayList<ProfileAddressService.CopyResult>();
+                for (var entry : candidates.entrySet()) {
+                    var candidate = entry.getValue();
+                    var replay = before.addresses().stream().filter(item -> item.id().equals(candidate.id())).findFirst();
+                    if (replay.isPresent()) {
+                        requireUnchangedCopy(replay.get(), candidate);
+                        results.add(new ProfileAddressService.CopyResult(entry.getKey(), candidate.id(),
+                            ProfileAddressService.CopyStatus.ADDED));
+                        continue;
+                    }
+                    var duplicate = matchingAiAddress(addresses, candidate);
+                    if (duplicate != null) {
+                        results.add(new ProfileAddressService.CopyResult(entry.getKey(), duplicate.id(),
+                            ProfileAddressService.CopyStatus.DUPLICATE));
+                        continue;
+                    }
+                    if (!priorCopies.isEmpty()) {
+                        throw ReferenceAudit.conflict("此请求已执行，不能加入新的地址副本，请重新发起");
+                    }
+                    addresses.add(candidate);
+                    results.add(new ProfileAddressService.CopyResult(entry.getKey(), candidate.id(),
+                        ProfileAddressService.CopyStatus.ADDED));
+                }
+                Mono<SharedProfile> saved;
+                if (addresses.size() == before.addresses().size()) {
+                    // A no-op needs no stale-version write, but may only finish this request's pending audit.
+                    saved = finishCompleteContact(profile, command);
+                } else {
+                    editable(profile, input.reviewedVersion());
+                    profile.setSpec(spec(before, before.note(), before.email(), false, before.candidates(), addresses,
+                        before.defaultAddressId(), current, now));
+                    saved = save(profile, before, current, now, "AI_ADDRESS_COPY", command);
+                }
+                return saved.flatMap(value -> view(value, current)).map(value ->
+                    new ProfileAddressService.ApplyResult(addressProfile(value), List.copyOf(results)));
+            });
         });
+    }
+
+    Mono<ProfileAddressService.WebApplyResult> completeAiContact(Actor actor, ProfileAddressService.WebAddressInput input,
+                                                                Mono<Void> requireReadableContactBeforeWrite) {
+        return authorized(actor, current -> requireReadableContactBeforeWrite.then(Mono.defer(() -> {
+            if (input == null || input.fields() == null) { throw InputText.invalid("须提供已核对的完整地址"); }
+            String subject = CallsignSubject.resolve(CallsignSubject.query(input.subject()), null);
+            String profileId = InputText.optional(input.profileId(), "档案编号", 128);
+            String addressId = RequestIdentity.name("ai-web-address", current.username(), input.requestId());
+            String newProfileId = RequestIdentity.name("profile-ai-web", current.username(), input.requestId());
+            String command = "ai-web:" + addressId;
+            Instant now = Instant.now();
+            var address = confirmedContactAddress(current.username(), addressId,
+                addressInput(input.reviewedVersion(), input.fields()), now, now);
+            String digest = RequestIdentity.digest(subject, address.recipient(), address.country(), address.address(),
+                address.postalCode(), address.phone(), address.email(), address.instructions(), address.source());
+            if (profileId == null && input.reviewedVersion() != null) {
+                throw InputText.invalid("新建档案不能提供既有资料版本");
+            }
+            Mono<SharedProfile> existing = profileId == null ? fetch(newProfileId).map(profile -> {
+                if (!digest.equals(profile.getCreationDigest())) {
+                    throw ReferenceAudit.conflict("此请求编号已用于其他建档内容，请重新发起");
+                }
+                return profile;
+            }).switchIfEmpty(Mono.defer(() -> bySubject(subject))) : require(profileId);
+            return existing.flatMap(profile -> {
+                if (!subject.equals(profile.getSpec().subject())) { throw InputText.invalid("核对呼号与当前档案不一致"); }
+                if (profile.getSpec().deleted()) { throw ReferenceAudit.conflict("此档案已删除，请先人工恢复"); }
+                var before = profile.getSpec();
+                var replay = before.addresses().stream().filter(item -> item.id().equals(addressId)).findFirst();
+                if (replay.isPresent()) {
+                    requireUnchangedCopy(replay.get(), address);
+                    return finishCompleteContact(profile, command).flatMap(value -> aiWebResult(value, current,
+                        addressId, ProfileAddressService.CopyStatus.ADDED));
+                }
+                if (profile.getMetadata().getName().equals(newProfileId)) {
+                    throw ReferenceAudit.conflict("原建档地址已不存在，请重新读取核对");
+                }
+                if (profile.getPendingAudit() != null) { throw ReferenceAudit.conflict("资料尚有审计待补记，请先补记"); }
+                var duplicate = matchingAiAddress(before.addresses(), address);
+                if (duplicate != null) {
+                    return aiWebResult(profile, current, duplicate.id(), ProfileAddressService.CopyStatus.DUPLICATE);
+                }
+                if (profileId == null) { throw ReferenceAudit.conflict("此呼号已有档案，请重新读取核对后追加地址"); }
+                editable(profile, input.reviewedVersion());
+                var addresses = new ArrayList<>(before.addresses());
+                addresses.add(address);
+                profile.setSpec(spec(before, before.note(), before.email(), false, before.candidates(), addresses,
+                    before.defaultAddressId(), current, now));
+                return save(profile, before, current, now, "AI_WEB_ADDRESS", command)
+                    .flatMap(value -> aiWebResult(value, current, addressId, ProfileAddressService.CopyStatus.ADDED));
+            }).switchIfEmpty(Mono.defer(() -> {
+                var profile = newProfile(subject, newProfileId, current, now);
+                profile.setCreationDigest(digest);
+                profile.setSpec(spec(profile.getSpec(), null, null, false, List.of(), List.of(address), null, current, now));
+                return save(profile, null, current, now, "AI_WEB_CREATE", command)
+                    .flatMap(value -> aiWebResult(value, current, addressId, ProfileAddressService.CopyStatus.ADDED));
+            }));
+        })));
+    }
+
+    private Mono<ProfileAddressService.WebApplyResult> aiWebResult(SharedProfile profile, Actor actor, String addressId,
+                                                                  ProfileAddressService.CopyStatus status) {
+        return view(profile, actor).map(value -> new ProfileAddressService.WebApplyResult(addressProfile(value), addressId, status));
+    }
+
+    private static void requireUnchangedCopy(SharedProfile.Address saved, SharedProfile.Address submitted) {
+        if (saved.deleted() || !sameAiAddress(saved, submitted) || !Objects.equals(addressText(saved.source()), submitted.source())) {
+            throw ReferenceAudit.conflict("此请求已保存的地址发生变化，请重新核对");
+        }
+    }
+
+    private static SharedProfile.Address matchingAiAddress(List<SharedProfile.Address> addresses, SharedProfile.Address candidate) {
+        return addresses.stream().filter(item -> !item.deleted() && sameAiAddress(item, candidate)).findFirst().orElse(null);
+    }
+
+    private static boolean sameAiAddress(SharedProfile.Address left, SharedProfile.Address right) {
+        return Objects.equals(addressText(left.recipient()), addressText(right.recipient()))
+            && Objects.equals(addressText(left.country()), addressText(right.country()))
+            && Objects.equals(addressText(left.address()), addressText(right.address()))
+            && Objects.equals(addressText(left.postalCode()), addressText(right.postalCode()))
+            && Objects.equals(addressText(left.phone()), addressText(right.phone()))
+            && Objects.equals(addressText(left.email()), addressText(right.email()))
+            && Objects.equals(addressText(left.instructions()), addressText(right.instructions()));
+    }
+
+    private static String addressText(String value) { return value == null || value.isBlank() ? null : value.strip(); }
+
+    private static String copyAddressId(String requestKey, String sourceId) {
+        var sourceKey = UUID.nameUUIDFromBytes(sourceId.getBytes(StandardCharsets.UTF_8));
+        // Preserve both 128-bit identities within the existing 64-character address-ID contract.
+        byte[] bytes = ByteBuffer.allocate(16).putLong(sourceKey.getMostSignificantBits())
+            .putLong(sourceKey.getLeastSignificantBits()).array();
+        return requestKey + "-" + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    private Mono<SharedProfile> finishCompleteContact(SharedProfile profile, String command) {
+        var pending = profile.getPendingAudit();
+        if (pending == null) { return Mono.just(profile); }
+        if (!pending.id().equals(profile.getMetadata().getName() + ":" + command)) {
+            return Mono.error(ReferenceAudit.conflict("档案尚有其他审计待补记，请先完成原操作"));
+        }
+        return audit.finish(profile);
+    }
+
+    private static SharedProfile.Address confirmedContactAddress(String username, String id, AddressInput input,
+                                                                 Instant verifiedAt, Instant now) {
+        var value = addressValue(username, null, input, InputText.optional(input.source(), "资料来源", 500), verifiedAt, now);
+        return new SharedProfile.Address(id, value.recipient(), value.country(), value.address(), value.postalCode(),
+            value.phone(), value.email(), value.instructions(), value.source(), value.verifiedAt(), false,
+            username, now, username, now);
     }
 
     private static boolean hasContactEmail(SharedProfile.Spec profile) {
         return hasEmail(profile.email()) || profile.addresses().stream()
             .anyMatch(address -> !address.deleted() && hasEmail(address.email()));
+    }
+
+    private static boolean hasMailingAddress(SharedProfile.Spec profile) {
+        return profile.addresses().stream().anyMatch(address -> !address.deleted()
+            && address.recipient() != null && !address.recipient().isBlank()
+            && address.address() != null && !address.address().isBlank());
     }
 
     private static boolean hasEmail(String value) {

@@ -1,11 +1,12 @@
 package com.bi1kbu.qsl.callsign;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import java.time.Instant;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "SharedContestPreset",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "SharedContestPreset",
     plural = "sharedcontestpresets", singular = "sharedcontestpreset")
 public class SharedContestPreset extends AbstractExtension {
     private Spec spec;

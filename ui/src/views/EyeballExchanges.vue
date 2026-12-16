@@ -11,6 +11,7 @@ import { eyeballApi, type EyeballKind } from '../eyeball-api'
 import { eyeballKindText, givingFactText } from '../eyeball-presentation'
 import ListPagination from '../components/ListPagination.vue'
 import RequestState from '../components/RequestState.vue'
+import RecordExportButton from '../components/RecordExportButton.vue'
 import { useScopedRequest } from '../use-scoped-request'
 import { displayQsoTime, displayTimeText } from '../time-display'
 import { useTimeDisplay } from '../use-time-display'
@@ -55,6 +56,14 @@ watch(records.failure, (value) => {
   <VCard>
     <template #header>
       <ListCardHeader :title="`${instance.callsign} · 眼球登记`">
+        <RecordExportButton
+          :callsign-id="instance.callsignId"
+          kind="eyeball-exchanges"
+          :query="{ kind, idOrder: order }"
+          :total="records.data.value?.total"
+          :disabled="records.loading.value || !!records.failure.value"
+          @access-denied="(value) => emit('access-denied', value)"
+        />
         <VButton
           v-if="instance.permissions.p03Operate"
           type="secondary"

@@ -6,6 +6,9 @@ import com.bi1kbu.qsl.adif.AdifWriter;
 import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
+import com.bi1kbu.qsl.cabrillo.CabrilloExport;
+import com.bi1kbu.qsl.cabrillo.CabrilloLayout;
+import com.bi1kbu.qsl.cabrillo.CabrilloWriter;
 import com.bi1kbu.qsl.importlog.ImportSources;
 import com.bi1kbu.qsl.qso.QsoSelection;
 import com.bi1kbu.qsl.qso.QsoQuery;
@@ -33,6 +36,7 @@ public class ExportService {
     private final ImportSources sources;
     private final AuditWriter audit;
     private final AdifWriter writer = new AdifWriter();
+    private final CabrilloWriter cabrilloWriter = new CabrilloWriter();
 
     public ExportService(QsoSelection selection, ImportSources sources, AuditWriter audit) {
         this.selection = selection;
@@ -65,13 +69,21 @@ public class ExportService {
                 field("CREATED_TIMESTAMP", STAMP.format(now)));
             final byte[] bytes;
             try {
-                bytes = writer.write(request.format(), new AdifDocument(header, document.definitions(),
-                    document.records(), List.of()));
+                bytes = switch (request.format()) {
+                    case ADI, ADX -> writer.write(AdifWriter.Format.valueOf(request.format().name()),
+                        new AdifDocument(header, document.definitions(), document.records(), List.of()));
+                    case CABRILLO_RST -> cabrilloWriter.write(document, CabrilloLayout.RST_EXCHANGE);
+                    case CABRILLO_GRID -> cabrilloWriter.write(document, CabrilloLayout.GRID);
+                };
             } catch (IllegalArgumentException invalid) {
                 return Mono.error(InputText.invalid("无法生成合规文件：" + invalid.getMessage()));
             }
             String filename = "qsl-" + FILENAME.format(now) + "-utc."
-                + (request.format() == AdifWriter.Format.ADI ? "adi" : "adx");
+                + switch (request.format()) {
+                    case ADI -> "adi";
+                    case ADX -> "adx";
+                    case CABRILLO_RST, CABRILLO_GRID -> "log";
+                };
             return recordRead(actor, callsignId, request, preview, "DOWNLOAD_QSO_EXPORT")
                 .thenReturn(new ExportModels.File(filename, bytes));
         });
@@ -80,7 +92,7 @@ public class ExportService {
     private Mono<AdifExport.Result> prepare(Actor actor, String callsignId, ExportModels.Request request) {
         return Mono.defer(() -> {
             if (request == null || request.scope() == null || request.format() == null) {
-                return Mono.error(InputText.invalid("请选择导出范围和 ADI／ADX 格式"));
+                return Mono.error(InputText.invalid("请选择导出范围和文件格式"));
             }
             var filter = request.filters() == null
                 ? new ExportModels.Filters(null, null, null, null, null, null, null, false) : request.filters();
@@ -110,7 +122,11 @@ public class ExportService {
                         qso.getMetadata().getVersion(), qso.getSpec().fields(),
                         retained.get(qso.getMetadata().getName()))).toList();
                     try {
-                        return AdifExport.project(request.format(), rows, corrections);
+                        return switch (request.format()) {
+                            case ADI, ADX -> AdifExport.project(AdifWriter.Format.valueOf(request.format().name()),
+                                rows, corrections);
+                            case CABRILLO_RST, CABRILLO_GRID -> CabrilloExport.project(request.format(), rows, corrections);
+                        };
                     } catch (IllegalArgumentException invalid) {
                         throw InputText.invalid("本次导出修正无效：" + invalid.getMessage());
                     }

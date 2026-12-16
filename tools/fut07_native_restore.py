@@ -105,7 +105,7 @@ def restore(run_id):
     require(not ATTEMPT.exists(), 'A restore attempt already exists; inspect it, never retry blindly')
     source = source_objects()
     require(not database_objects(p), 'Target already contains old QSL data')
-    require(sql_read(p, "SELECT COUNT(*) FROM extensions WHERE name LIKE '/registry/qsl.halo.run/%'") == '0',
+    require(sql_read(p, "SELECT COUNT(*) FROM extensions WHERE name LIKE '/registry/qsl-management-v3.bi1kbu.com/%'") == '0',
             'Target contains 3.0 QSL data')
     admin = env.Client(env.read(env.CREDENTIALS)['admin'])
     record = {'runId': run_id, 'sourceSha256': SOURCE_SHA, 'sourceBytes': ARCHIVE.stat().st_size,

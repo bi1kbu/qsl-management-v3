@@ -25,7 +25,13 @@ function loadReceipt(search: string, hash: string, status = 200) {
   const fetch = vi.fn(async () => ({
     ok: status === 200,
     status,
-    json: async () => ({ senderCallsign: 'BI1KBU', recipientCallsign: 'BG1ABC', cards: [] }),
+    json: async () => ({
+      callsignId: 'default-instance',
+      callsign: 'BI1KBU',
+      senderCallsign: 'BI1KBU',
+      recipientCallsign: 'BG1ABC',
+      cards: [],
+    }),
   }))
   runInNewContext(resource('static/receipt.js'), {
     URLSearchParams,
@@ -43,10 +49,15 @@ it.each(['?cardId=OLD-1', '?cid=OLD-1'])('旧卡号 %s 仅展示升级说明', (
   expect(fetch).not.toHaveBeenCalled()
 })
 
-it('保留普通签收入口对缺少专属链接的提示', () => {
+it('普通签收入口解析默认发卡呼号后显示编号查询表单', async () => {
   const { fetch, nodes } = loadReceipt('', '')
-  expect(nodes.get('message')?.textContent).toContain('请使用完整的专属链接')
-  expect(fetch).not.toHaveBeenCalled()
+  await vi.waitFor(() => expect(nodes.get('entry')?.hidden).toBe(false))
+  expect(nodes.get('entry-sender')?.textContent).toBe('BI1KBU')
+  expect(nodes.get('content')?.hidden).toBe(true)
+  expect(fetch).toHaveBeenCalledExactlyOnceWith(
+    '/apis/api.qsl.halo.run/v1alpha1/receipt/entry',
+    expect.objectContaining({ method: 'POST', body: '{}' }),
+  )
 })
 
 it('旧网址参数与新版片段同时存在时，只提交片段中的新版凭据', async () => {

@@ -14,6 +14,7 @@ import QsoExchangeDialog from '../components/QsoExchangeDialog.vue'
 import { canOpenCardBuild } from '../card-build-api'
 import QsoTable from '../components/QsoTable.vue'
 import RequestState from '../components/RequestState.vue'
+import RecordExportButton from '../components/RecordExportButton.vue'
 import { useScopedRequest } from '../use-scoped-request'
 import { qsoQueryApi } from '../qso-query-api'
 import {
@@ -22,6 +23,7 @@ import {
   qsoOrderFromQuery,
   qsoRangeError,
   qsoRequest,
+  qsoFilterParams,
   qsoRouteQuery,
   type QsoFilters,
   type QsoOrder,
@@ -46,6 +48,12 @@ const canEdit = computed(
     !props.instance.blocked &&
     !appliedFilters.value.deleted,
 )
+const canDelete = computed(
+  () =>
+    props.instance.permissions.p02Manage &&
+    !props.instance.blocked &&
+    !appliedFilters.value.deleted,
+)
 const canBuildCards = computed(() =>
   canOpenCardBuild(
     props.instance.permissions.p03Operate,
@@ -62,7 +70,7 @@ const canExport = computed(
 )
 const exchangeOpen = ref(false)
 const importStarted = ref(false)
-const editTargets = shallowRef<Qso[]>()
+const editTargets = shallowRef<{ records: Qso[]; initialMode: 'fill' | 'delete' }>()
 const cardBuildContext = ref<{
   callsignId: string
   filters: QsoFilters
@@ -71,7 +79,6 @@ const cardBuildContext = ref<{
 } | null>(null)
 watch([canEdit, canExport], () => {
   exchangeOpen.value = false
-  if (!canEdit.value) editTargets.value = undefined
 })
 watch(canBuildCards, (allowed) => {
   if (!allowed) cardBuildContext.value = null
@@ -122,6 +129,9 @@ function selectPage(checked: boolean) {
 }
 function acceptBatchResult(resolvedIds: string[]) {
   for (const id of resolvedIds) selected.delete(id)
+}
+function closeBatchEdit() {
+  editTargets.value = undefined
   void load()
 }
 function sortRows(next: QsoOrder) {
@@ -204,6 +214,19 @@ function turnPage(value: number) {
             placeholder="对方呼号、波段或模式"
           />
           <VButton :disabled="loading" @click="applyFilters">查询</VButton>
+          <RecordExportButton
+            v-if="canExport"
+            :callsign-id="instance.callsignId"
+            kind="qsos"
+            :query="{
+              ...qsoFilterParams(appliedFilters),
+              deleted: appliedFilters.deleted,
+              ...order,
+            }"
+            :total="data?.total"
+            :disabled="loading || !!failure"
+            @access-denied="(value) => emit('access-denied', value)"
+          />
           <VButton
             v-if="instance.permissions.p02Operate && !instance.blocked && !filters.deleted"
             type="secondary"
@@ -274,7 +297,7 @@ function turnPage(value: number) {
           >清空筛选</VButton
         >
         <div
-          v-if="selectedIds.length || canEdit || canExport || canBuildCards"
+          v-if="selectedIds.length || canEdit || canDelete || canExport || canBuildCards"
           class="qsl-ml-auto qsl-flex qsl-min-w-0 qsl-flex-wrap qsl-justify-end qsl-gap-2"
         >
           <VButton v-if="selectedIds.length" type="secondary" @click="selected.clear()"
@@ -287,9 +310,19 @@ function turnPage(value: number) {
             @click="openExchange"
             >导入导出</VButton
           >
-          <VButton v-if="canEdit" type="secondary" @click="editTargets = [...selected.values()]">{{
-            selectedIds.length ? `批量编辑（${selectedIds.length} 条）` : '批量编辑'
-          }}</VButton>
+          <VButton
+            v-if="canEdit"
+            type="secondary"
+            @click="editTargets = { records: [...selected.values()], initialMode: 'fill' }"
+            >{{ selectedIds.length ? `批量编辑（${selectedIds.length} 条）` : '批量编辑' }}</VButton
+          >
+          <VButton
+            v-if="canDelete"
+            type="danger"
+            :disabled="!selectedIds.length"
+            @click="editTargets = { records: [...selected.values()], initialMode: 'delete' }"
+            >批量删除{{ selectedIds.length ? `（${selectedIds.length} 条）` : '' }}</VButton
+          >
           <VButton
             v-if="canBuildCards"
             type="secondary"
@@ -348,7 +381,7 @@ function turnPage(value: number) {
         :page="page"
         :route-query="route.query"
         :deleted="appliedFilters.deleted"
-        :selected-ids="canEdit || canExport || canBuildCards ? selectedIds : undefined"
+        :selected-ids="canEdit || canDelete || canExport || canBuildCards ? selectedIds : undefined"
         :selectable-ids="selectableIds"
         :order="order"
         :busy="loading"
@@ -383,9 +416,10 @@ function turnPage(value: number) {
     <QsoBatchEditDialog
       v-if="editTargets"
       :instance="instance"
-      :records="editTargets"
+      :records="editTargets.records"
+      :initial-mode="editTargets.initialMode"
       :activity-filter="appliedFilters.activityId"
-      @close="editTargets = undefined"
+      @close="closeBatchEdit"
       @completed="acceptBatchResult"
       @access-denied="emit('access-denied', $event)"
     />

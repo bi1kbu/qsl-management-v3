@@ -3,6 +3,8 @@ package com.bi1kbu.qsl.card;
 import static run.halo.app.extension.index.query.Queries.equal;
 
 import com.bi1kbu.qsl.api.InputText;
+import com.bi1kbu.qsl.papermail.PaperMailRecorder;
+import com.bi1kbu.qsl.papermail.PaperMailSourceEvents;
 import com.bi1kbu.qsl.api.QsoInput;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.application.ApplicationAllocation;
@@ -51,6 +53,7 @@ public class CardService {
     private static final Sort RECORD_ORDER = Sort.by(Sort.Order.desc("recordCreatedAt"),
         Sort.Order.asc("metadata.name"));
     private final ReactiveExtensionClient client;
+    private final PaperMailRecorder paperMail;
     private final CallsignService callsigns;
     private final StockService stock;
     private final CardOperations operations;
@@ -65,8 +68,10 @@ public class CardService {
 
     public CardService(ReactiveExtensionClient client, CallsignService callsigns,
                        StockService stock, CardOperations operations, AuditWriter audit,
-                       CardImageService images, QsoOperations qsoOperations, ReceivedOperations receivedOperations) {
+                       CardImageService images, QsoOperations qsoOperations, ReceivedOperations receivedOperations,
+                       PaperMailRecorder paperMail) {
         this.client = client;
+        this.paperMail = paperMail;
         this.callsigns = callsigns;
         this.stock = stock;
         this.operations = operations;
@@ -442,6 +447,7 @@ public class CardService {
                     requireVersion(input.version());
                     requireNoPending(card);
                     requireActive(card);
+                    requireBoundPreissue(card);
                     if (card.type() == Card.Type.QSL) {
                         return Mono.error(conflict("此入口仅用于眼球卡内容"));
                     }
@@ -500,6 +506,7 @@ public class CardService {
                 parcels.forCard(callsignId, cardId).flatMap(relation -> {
                     relation.requireReady();
                     requireVersion(input.version());
+                    requireBoundPreissue(card);
                     if (card.getEyeball() == null) { throw conflict("只有眼球卡可以记录面交"); }
                     if (card.getSpec().released() || card.voided()) { throw conflict("已释放或作废卡片不能记录面交"); }
                     if (input.status() == null) { throw InputText.invalid("请选择面交状态"); }
@@ -673,6 +680,8 @@ public class CardService {
         return operations.run(() -> callsigns.requireCardAuditRecovery(actor, callsignId)
             .flatMap(instance ->
             requireCard(callsignId, cardId).flatMap(this::savePendingAudit)
+                .delayUntil(card -> card.getPendingAudit() == null && card.getPaperMailEvent() != null
+                    ? paperMail.recordEvent(actor, card.getPaperMailEvent()) : Mono.empty())
                 .map(CardModels.CardSummary::from)));
     }
 
@@ -709,17 +718,28 @@ public class CardService {
     /** Read projection used by the combined paper/electronic list; physical delivery rules stay here. */
     public Mono<List<CardModels.CardListItem>> recordProjection(Actor actor, String callsignId, CardQuery query,
                                                                boolean deleted, boolean pendingOnly) {
+        return recordExportProjection(actor, callsignId, query, deleted, pendingOnly, Long.MAX_VALUE)
+            .map(records -> records.stream().map(CardExportRecord.Paper::summary).toList());
+    }
+
+    Mono<List<CardExportRecord.Paper>> recordExportProjection(Actor actor, String callsignId, CardQuery query,
+                                                              boolean deleted, boolean pendingOnly, long limit) {
         return operations.run(() -> (deleted ? requireDeletedCardAccess(actor, callsignId)
             : callsigns.requireCardAccessible(actor, callsignId)).flatMap(instance ->
             callsigns.cardPermissions(actor, instance).flatMap(permissions -> {
                 Boolean deletedFilter = pendingOnly && permissions.viewDeletedCards() ? null : deleted;
                 return parcels.deliveries(callsignId).flatMap(deliveries ->
-                    client.listAll(Card.class, query.options(callsignId, deletedFilter, pendingOnly), CARD_ORDER)
+                    client.listAll(Card.class, query.options(callsignId, deletedFilter, pendingOnly), query.sort(CARD_ORDER))
                         .filter(card -> callsignId.equals(card.getSpec().callsignId()))
-                        .map(card -> CardModels.CardListItem.from(card, cardDelivery(card, deliveries)))
-                        .filter(card -> query.delivery() == null || card.delivery() == query.delivery())
-                        .collectList().onErrorMap(CardService::unavailableCardList));
+                        .map(card -> CardExportRecord.Paper.from(card, cardDelivery(card, deliveries)))
+                        .filter(card -> query.delivery() == null || card.summary().delivery() == query.delivery())
+                        .take(limit).collectList().onErrorMap(CardService::unavailableCardList));
             })));
+    }
+
+    Mono<Void> requireExportRead(Actor actor, String callsignId, boolean deleted) {
+        return (deleted ? requireDeletedCardAccess(actor, callsignId)
+            : callsigns.requireCardAccessible(actor, callsignId)).then();
     }
 
     public Mono<CardModels.Cards> deleted(Actor actor, String callsignId, int page, int size) {
@@ -855,8 +875,13 @@ public class CardService {
                     return Mono.error(InputText.invalid("请选择手写或外部打印的制作方式"));
                 }
                 requireActive(card);
+                requireBoundPreissue(card);
+                String email = PaperMailSourceEvents.productionEmail(card, input.notificationEmail());
                 if (card.getSpec().stage() != Card.Stage.MADE) { relation.requireUnpacked(); }
                 if (card.getSpec().stage() == Card.Stage.MADE) {
+                    if (!Objects.equals(email, card.getPaperMailEvent() == null ? null : card.getPaperMailEvent().email())) {
+                        return Mono.error(conflict("此卡已完成制卡，不能更改当次通知邮箱"));
+                    }
                     if (card.getProduction().method() != input.method()) {
                         return Mono.error(conflict("此卡已按其他方式完成制卡，不能覆盖既有完成事实"));
                     }
@@ -872,13 +897,15 @@ public class CardService {
                 Instant now = Instant.now();
                 card.setSpec(card.getSpec().completedBy(actor.username(), now));
                 card.setProduction(new Card.Production(input.method(), actor.username(), now));
+                card.setPaperMailEvent(PaperMailSourceEvents.produced(card, instance.getSpec().callsign(), email));
                 card.setPendingAudit(event(card, actor, now, "COMPLETE", "complete:" + UUID.randomUUID(), List.of(
                     new AuditEvent.Change("stage", previousStage.name(), Card.Stage.MADE.name()),
                     new AuditEvent.Change("production.method", previousProduction == null ? null : previousProduction.method().name(), input.method().name()),
                     new AuditEvent.Change("production.actor", previousProduction == null ? null : previousProduction.actor(), actor.username()),
                     new AuditEvent.Change("production.at", previousProduction == null ? null : previousProduction.at().toString(), now.toString()))));
                 return operations.write(client.update(card)).flatMap(this::savePendingAudit);
-            })).flatMap(this::cardView)));
+            })).delayUntil(card -> card.getPendingAudit() == null && card.getPaperMailEvent() != null
+                ? paperMail.recordEvent(actor, card.getPaperMailEvent()) : Mono.empty()).flatMap(this::cardView)));
     }
 
     public Mono<CardModels.NoteView> note(Actor actor, String callsignId, String cardId) {
@@ -1268,6 +1295,12 @@ public class CardService {
     private static void requireActive(Card card) {
         if (card.getSpec().released() || card.getSpec().deleted() || card.voided()) {
             throw conflict("已释放、作废或删除的卡片不能编辑或确认完成制卡");
+        }
+    }
+
+    private static void requireBoundPreissue(Card card) {
+        if (card.isPreissuedBlank()) {
+            throw conflict("预制空白卡请通过扫码发卡入口填写资料并确认实际发卡");
         }
     }
 

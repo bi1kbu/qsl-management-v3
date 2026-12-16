@@ -28,7 +28,7 @@ public final class ApplicationReadModels {
                          CardApplication.Decision decision, CardApplication.Delivery originalDelivery,
                          List<CardApplication.Decision> decisions, List<ApplicationCorrectionModels.History> corrections,
                          Subscription notificationSubscription, List<Notification> notifications,
-                         boolean publicAccessAvailable, String callSubject) {
+                         boolean publicAccessAvailable, String callSubject, StationNotification stationNotification) {
         public Detail {
             selections = List.copyOf(selections);
             corrections = List.copyOf(corrections);
@@ -43,7 +43,7 @@ public final class ApplicationReadModels {
                 value.getCorrections().stream().map(ApplicationCorrectionModels.History::from).toList(),
                 Subscription.from(value.getNotificationSubscription()),
                 value.getNotifications().stream().map(Notification::from).toList(), value.publicAccessAvailable(),
-                value.getConfirmedCallSubject());
+                value.getConfirmedCallSubject(), StationNotification.from(value.getStationNotification()));
         }
     }
 
@@ -61,6 +61,22 @@ public final class ApplicationReadModels {
                                ApplicationNotification.State state, Instant startedAt, Instant finishedAt, String failure) {
         static Notification from(ApplicationNotification value) {
             return new Notification(value.status(), value.occurredAt(), value.state(), value.startedAt(), value.finishedAt(), value.failure());
+        }
+    }
+
+    /** An intent has not called Halo; a started attempt without its result is unknown. Neither is retried. */
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record StationNotification(String recipientEmail, Instant approvedAt, String state,
+                                      Instant startedAt, Instant finishedAt, String failure) {
+        static StationNotification from(ApplicationStationNotification value) {
+            if (value == null) { return null; }
+            String state = switch (value.state()) {
+                case WAITING_BUSINESS -> "NOT_STARTED";
+                case STARTED -> "UNKNOWN";
+                default -> value.state().name();
+            };
+            return new StationNotification(value.recipientEmail(), value.approvedAt(), state,
+                value.startedAt(), value.finishedAt(), value.failure());
         }
     }
 

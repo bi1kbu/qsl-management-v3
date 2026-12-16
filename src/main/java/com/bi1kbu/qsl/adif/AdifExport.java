@@ -190,7 +190,7 @@ public final class AdifExport {
             issue(issues, null, null, "EMPTY_EXPORT", "当前范围没有可导出的通联记录", true, false);
         }
         boolean downloadable = issues.stream().noneMatch(ExportModels.Issue::blocking);
-        var preview = new ExportModels.Preview(format, List.copyOf(versions), List.copyOf(rows),
+        var preview = new ExportModels.Preview(ExportModels.Format.valueOf(format.name()), List.copyOf(versions), List.copyOf(rows),
                 List.copyOf(issues), downloadable);
         return new Result(preview, new AdifDocument(List.of(), List.copyOf(emittedDefinitions.values()),
                 List.copyOf(records), List.of()));

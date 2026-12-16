@@ -25,7 +25,7 @@
 | 本实例及对象审计 | 超管，或该实例当前所有者且仍具有效呼号管理员资格；封锁时仅超管可读 |
 | P01/P02/P03共享 | `READ`、`OPERATE`、`MANAGE`均不授予审计资格；共享者本身具有呼号管理员角色也不例外 |
 | 接续与角色变化 | 沿用M2-01/02当前身份规则；原创建人或已失去所有权的账号不能继续读实例审计，新所有者可按当前资格读取原有历史 |
-| 通用Extension入口 | 继续禁止通过`/apis/qsl.halo.run/**`绕过业务权限读取或改写日审计；受控Card完整内容仍须先记`READ_CONTENT` |
+| 通用Extension入口 | 继续禁止通过`/apis/qsl-management-v3.bi1kbu.com/**`绕过业务权限读取或改写日审计；受控Card完整内容仍须先记`READ_CONTENT` |
 
 仍使用既有`DailyAudit` Extension和UTC日归档，不复制业务对象或新建第二份审计数据。`callsignId=null`的公共事件只属于全站范围；同一日的日文档不是授权边界。准确对象筛选同时使用`resource`和`objectId`，不能只凭名称或对象ID混合不同对象类型。
 

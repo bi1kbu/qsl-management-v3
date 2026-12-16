@@ -71,8 +71,12 @@ class ApplicationReviewServiceTest {
     private final QsoOperations qsoOperations = new QsoOperations(maintenance);
     private final ApplicationSourceChanges sources = new ApplicationSourceChanges(client, operations, submissions,
         qsoOperations, ApplicationNotificationTestSupport.notifications(), Clock.fixed(NOW, ZoneOffset.UTC));
+    private final ApplicationSettingsService settings = mock(ApplicationSettingsService.class);
+    private final ApplicationStationNotificationService stationNotifications = mock(ApplicationStationNotificationService.class);
+    private final StockService stock = mock(StockService.class);
     private final ApplicationReviewService service = new ApplicationReviewService(client, operations, callsigns,
-        submissions, proposals, sources, ApplicationNotificationTestSupport.notifications(), Clock.fixed(NOW, ZoneOffset.UTC));
+        submissions, proposals, sources, ApplicationNotificationTestSupport.notifications(), settings,
+        stationNotifications, stock, Clock.fixed(NOW, ZoneOffset.UTC));
     private final Actor operator = actor("operator");
     private final Map<String, CardApplication> records = new LinkedHashMap<>();
     private final Map<String, BureauProposalModels.Status> statuses = new LinkedHashMap<>();
@@ -478,6 +482,149 @@ class ApplicationReviewServiceTest {
         assertStatus(409, this::approve);
         assertThat(saved().getDecisions()).hasSize(1);
         noPhysicalWrites();
+    }
+
+    @ParameterizedTest
+    @EnumSource(CardApplication.Kind.class)
+    void automaticApprovalRecordsSystemDecisionWithoutCreatingCardsOrReallocatingStock(CardApplication.Kind kind) {
+        allowAutomatic(kind);
+        var before = saved();
+        var result = service.autoApproveNew("a", ID).block(TIMEOUT);
+        assertThat(result.getState()).isEqualTo(State.APPROVED);
+        assertThat(saved().getSpec()).isEqualTo(before.getSpec());
+        assertThat(saved().getAllocations()).isEqualTo(before.getAllocations());
+        assertThat(saved().getDecisions()).containsExactly(new CardApplication.Decision(State.APPROVED,
+            "system:qsl-applications", NOW, null));
+        assertThat(events.values()).singleElement().satisfies(event -> {
+            assertThat(event.id()).isEqualTo(ID + ":auto-approve");
+            assertThat(event.action()).isEqualTo("AUTO_APPROVE");
+            assertThat(event.actor()).isEqualTo("system:qsl-applications");
+        });
+        verifyNoInteractions(callsigns);
+        noPhysicalWrites();
+    }
+
+    @Test
+    void automaticReviewUsesTheCurrentPolicyInsteadOfThePolicyAtSubmission() {
+        allowAutomatic(CardApplication.Kind.QSL);
+        when(settings.automaticWithinOperation("a", CardApplication.Kind.QSL)).thenReturn(Mono.empty());
+        assertThat(service.autoApproveNew("a", ID).block(TIMEOUT).getState()).isEqualTo(State.PENDING);
+        unchangedPending();
+        verifyNoInteractions(stock);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"correction", "decision", "preparation", "audit"})
+    void existingReviewOrIncompleteAcceptanceNeverBecomesAnAutomaticApproval(String reason) {
+        allowAutomatic(CardApplication.Kind.QSL);
+        if (reason.equals("correction")) { correct(direct()); }
+        else if (reason.equals("decision")) {
+            records.get(ID).setDecisions(List.of(new CardApplication.Decision(State.APPROVED, "operator", NOW, null)));
+        } else if (reason.equals("preparation")) { records.get(ID).setPreparationPending(true); }
+        else { records.get(ID).setPendingAudit(event("SUBMIT")); }
+        String before = JSON.writeValueAsString(saved());
+        assertThat(service.autoApproveNew("a", ID).block(TIMEOUT).getState()).isEqualTo(State.PENDING);
+        assertThat(JSON.writeValueAsString(saved())).isEqualTo(before);
+        assertThat(writes).isZero();
+        verify(settings, never()).automaticWithinOperation(anyString(), any());
+    }
+
+    @Test
+    void pendingNewBureauStaysPendingForManualReview() {
+        allowAutomatic(CardApplication.Kind.EYEBALL);
+        useDelivery(proposed());
+        String proposal = saved().currentBureauProposalId();
+        statuses.put(proposal, status(proposal, "a", ID, BureauProposal.State.PENDING, false));
+        assertThat(service.autoApproveNew("a", ID).block(TIMEOUT).getState()).isEqualTo(State.PENDING);
+        unchangedPending();
+        verifyNoInteractions(stock);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"missing", "disabled", "deleted", "audit"})
+    void unavailableBureauDefersToManualReview(String reason) {
+        allowAutomatic(CardApplication.Kind.EYEBALL);
+        useDelivery(new Delivery(Route.BUREAU, null, "bureau-a", null));
+        if (reason.equals("missing")) { bureaus.clear(); }
+        else { bureaus.put("bureau-a", bureau(reason)); }
+        assertThat(service.autoApproveNew("a", ID).block(TIMEOUT).getState()).isEqualTo(State.PENDING);
+        unchangedPending();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"revision", "deleted", "occupied"})
+    void sourceChangeDuringAcceptanceNoticeProducesTheExistingSystemRejection(String reason) {
+        allowAutomatic(CardApplication.Kind.QSL);
+        if (reason.equals("revision")) { qsos.get("qso-a").setBusinessRevision("new-revision"); }
+        else if (reason.equals("deleted")) { qsos.get("qso-a").setDeleted(true); }
+        else { occupyingCards.add(new Card()); }
+        assertThat(service.autoApproveNew("a", ID).block(TIMEOUT).getState()).isEqualTo(State.REJECTED);
+        assertThat(saved().currentDecision().reason()).isEqualTo(ApplicationSourceChanges.REASON);
+        assertThat(events.values()).singleElement().extracting(AuditEvent::action).isEqualTo("SOURCE_CHANGED");
+        verifyNoInteractions(stock);
+        noPhysicalWrites();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"design", "inventory", "reservation"})
+    void unavailableDesignOrStockLeavesTheSavedApplicationForManualReview(String reason) {
+        allowAutomatic(CardApplication.Kind.EYEBALL);
+        if (reason.equals("design")) { when(client.fetch(CardDesign.class, "design-a")).thenReturn(Mono.empty()); }
+        else { when(stock.inventory(any(CardDesign.class))).thenReturn(Mono.just(
+            new com.bi1kbu.qsl.card.StockModels.DesignInventory("design-a", 10, 0, 0, 0, 0,
+                reason.equals("reservation") ? 0 : 2, 8, 10, reason.equals("inventory")))); }
+        assertThat(service.autoApproveNew("a", ID).block(TIMEOUT).getState()).isEqualTo(State.PENDING);
+        unchangedPending();
+    }
+
+    @Test
+    void automaticApprovalStorageFailureIsNotReportedAsManualPolicy() {
+        allowAutomatic(CardApplication.Kind.QSL);
+        when(stock.inventory(any(CardDesign.class))).thenReturn(Mono.error(new IllegalStateException("stock read failed")));
+        assertThatThrownBy(() -> service.autoApproveNew("a", ID).block(TIMEOUT)).hasMessage("stock read failed");
+        unchangedPending();
+    }
+
+    @Test
+    void automaticApprovalAuditFailureKeepsItsDecisionAndNeverApprovesItAgain() {
+        allowAutomatic(CardApplication.Kind.QSL);
+        failAudit = true;
+        assertStatus(503, () -> service.autoApproveNew("a", ID).block(TIMEOUT));
+        var original = saved().currentDecision();
+        assertThat(saved().getState()).isEqualTo(State.APPROVED);
+        assertThat(saved().getPendingAudit().action()).isEqualTo("AUTO_APPROVE");
+        assertThat(service.autoApproveNew("a", ID).block(TIMEOUT).getState()).isEqualTo(State.APPROVED);
+        assertThat(saved().getDecisions()).containsExactly(original);
+        assertThat(attempts).hasSize(1);
+        failAudit = false;
+        assertThat(submissions.resume(actor("manager"), "a", ID).block(TIMEOUT).auditPending()).isFalse();
+        assertThat(events.values()).singleElement().extracting(AuditEvent::action).isEqualTo("AUTO_APPROVE");
+        noPhysicalWrites();
+    }
+
+    private void allowAutomatic(CardApplication.Kind kind) {
+        when(stationNotifications.complete(any())).thenAnswer(call -> {
+            java.util.function.Function<ApplicationStationNotificationService.Attempt, Mono<CardApplication>> action = call.getArgument(0);
+            return Mono.defer(() -> action.apply(new ApplicationStationNotificationService.Attempt()));
+        });
+        var value = records.get(ID);
+        var spec = value.getSpec();
+        value.setSpec(new CardApplication.Spec(spec.callsignId(), kind, spec.stationCallsign(), spec.call(),
+            spec.submittedAt(), kind == CardApplication.Kind.EYEBALL
+                ? List.of(new CardApplication.Selection(null, null, null, "design-a", "眼球卡款", "初版")) : spec.selections(),
+            spec.delivery(), spec.email(), spec.message(), spec.submissionDigest()));
+        value.setAllocations(List.of(new ApplicationAllocation(1, "design-a", List.of())));
+        var instance = new CallsignInstance();
+        instance.setMetadata(RequestIdentity.metadata("a"));
+        when(settings.automaticWithinOperation("a", kind)).thenReturn(Mono.just(new ApplicationSettingsService.OpenInstance(
+            instance, 2, false, ApplicationSettings.ReviewMode.AUTO_APPROVE, ApplicationSettings.ReviewMode.AUTO_APPROVE, 5, false)));
+        var design = new CardDesign();
+        design.setMetadata(RequestIdentity.metadata("design-a"));
+        design.setSpec(new CardDesign.Spec("a", "卡款", new CardDesign.Usages(true, true, true), "初版",
+            true, false, 1L, 10, "owner", NOW, "owner", NOW));
+        when(client.fetch(CardDesign.class, "design-a")).thenReturn(Mono.just(design));
+        when(stock.inventory(any(CardDesign.class))).thenReturn(Mono.just(
+            new com.bi1kbu.qsl.card.StockModels.DesignInventory("design-a", 10, 0, 0, 0, 0, 1, 9, 10, false)));
     }
 
     private static Qso qso() {

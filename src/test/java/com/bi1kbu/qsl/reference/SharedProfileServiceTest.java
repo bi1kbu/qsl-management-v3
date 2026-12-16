@@ -18,12 +18,14 @@ import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.reference.ReferenceModels.AddressInput;
 import com.bi1kbu.qsl.reference.ReferenceModels.CandidateInput;
+import com.bi1kbu.qsl.reference.ReferenceModels.CompleteContactInput;
 import com.bi1kbu.qsl.reference.ReferenceModels.DefaultAddress;
 import com.bi1kbu.qsl.reference.ReferenceModels.ProfileInput;
 import com.bi1kbu.qsl.reference.ReferenceModels.ProfileView;
 import com.bi1kbu.qsl.reference.ReferenceModels.State;
 import com.bi1kbu.qsl.security.AccessControl;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
+import com.bi1kbu.qsl.spi.ProfileAddressService;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -31,6 +33,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -145,7 +149,7 @@ class SharedProfileServiceTest {
     }
 
     @Test
-    void followUpsExcludeProfilesWithEmailAndKeepMissingOrSoftDeletedProfilesActionable() {
+    void followUpsKeepEitherMissingContactFieldAndFilterDeletedProfilesSeparately() {
         var addressProfile = create();
         addressProfile = service.address(alice, addressProfile.id(), null, new AddressInput(addressProfile.version(),
             "收件人", null, "地址", null, null, "address@example.test", null, null, null)).block();
@@ -155,7 +159,12 @@ class SharedProfileServiceTest {
             ListOptions.builder().andQuery(in("subject", subjects)).build(), Sort.by("subject"));
 
         assertThat(service.contactFollowUps(alice, subjects, null, 1, 20).block().items())
-            .containsExactly(new ReferenceModels.ContactFollowUp("BI1ABC", null, false));
+            .containsExactly(new ReferenceModels.ContactFollowUp("BG2XYZ", contactProfile.id(), false, false, true),
+                new ReferenceModels.ContactFollowUp("BI1ABC", null, false, true, true));
+        var missingAddress = service.contactFollowUps(alice, subjects,
+            ReferenceModels.ContactFollowUpStatus.MISSING_ADDRESS, 1, 20).block();
+        assertThat(missingAddress.items()).containsExactly(
+            new ReferenceModels.ContactFollowUp("BG2XYZ", contactProfile.id(), false, false, true));
 
         service.addressState(alice, addressProfile.id(), addressProfile.addresses().getFirst().id(),
             new State(addressProfile.version(), true)).block();
@@ -164,38 +173,536 @@ class SharedProfileServiceTest {
         var result = service.contactFollowUps(alice, subjects, null, 1, 2).block();
         assertThat(result.total()).isEqualTo(3);
         assertThat(result.items()).containsExactly(
-            new ReferenceModels.ContactFollowUp("BA1ABC", addressProfile.id(), false),
-            new ReferenceModels.ContactFollowUp("BG2XYZ", contactProfile.id(), true));
+            new ReferenceModels.ContactFollowUp("BA1ABC", addressProfile.id(), false, true, true),
+            new ReferenceModels.ContactFollowUp("BG2XYZ", contactProfile.id(), true, false, true));
         assertThat(service.contactFollowUps(alice, subjects, null, 2, 2).block().items())
-            .containsExactly(new ReferenceModels.ContactFollowUp("BI1ABC", null, false));
+            .containsExactly(new ReferenceModels.ContactFollowUp("BI1ABC", null, false, true, true));
         var missingEmail = service.contactFollowUps(alice, subjects,
             ReferenceModels.ContactFollowUpStatus.MISSING_EMAIL, 1, 1).block();
         assertThat(missingEmail.total()).isEqualTo(1);
-        assertThat(missingEmail.items()).containsExactly(new ReferenceModels.ContactFollowUp("BA1ABC", addressProfile.id(), false));
+        assertThat(missingEmail.items()).containsExactly(
+            new ReferenceModels.ContactFollowUp("BA1ABC", addressProfile.id(), false, true, true));
     }
 
     @Test
     void basicContactCreatesOrFillsOnlyEmailAndRechecksCurrentProfile() {
         var existing = service.create(alice, profileInput("BA1ABC", "原说明", null)).block();
-        var updated = service.saveBasicContact(bob, existing.subject(), "first@example.test").block();
+        var updated = service.saveBasicContact(bob, existing.subject(), "first@example.test", Mono.empty()).block();
         assertThat(updated.status()).isEqualTo(ReferenceModels.BasicContactStatus.UPDATED);
         var current = service.get(alice, existing.id()).block();
         assertThat(current.note()).isEqualTo("原说明");
         assertThat(current.email()).isEqualTo("first@example.test");
-        assertThat(service.saveBasicContact(alice, existing.subject(), "second@example.test").block())
+        assertThat(service.saveBasicContact(alice, existing.subject(), "second@example.test", Mono.empty()).block())
             .isEqualTo(new ReferenceModels.BasicContactResult(
                 ReferenceModels.BasicContactStatus.ALREADY_HAS_EMAIL, existing.id(), "first@example.test"));
         assertThat(service.get(alice, existing.id()).block().email()).isEqualTo("first@example.test");
 
-        var created = service.saveBasicContact(alice, "BG2XYZ", "new@example.test").block();
+        var created = service.saveBasicContact(alice, "BG2XYZ", "new@example.test", Mono.empty()).block();
         assertThat(created.status()).isEqualTo(ReferenceModels.BasicContactStatus.CREATED);
         var basic = service.get(alice, created.profileId()).block();
         assertThat(basic.email()).isEqualTo("new@example.test");
         assertThat(basic.addresses()).isEmpty();
         assertThat(basic.receivingMethod()).isNull();
         var deleted = service.state(alice, basic.id(), new State(basic.version(), true)).block();
-        assertThat(service.saveBasicContact(alice, deleted.subject(), "second@example.test").block().status())
+        assertThat(service.saveBasicContact(alice, deleted.subject(), "second@example.test", Mono.empty()).block().status())
             .isEqualTo(ReferenceModels.BasicContactStatus.DELETED);
+    }
+
+    @Test
+    void queuedContactWritesRecheckReadableLogsAfterAcquiringTheReferenceQueue() {
+        var existing = create();
+        int previousEvents = events.size();
+        var gate = Sinks.<Void>empty();
+        var holdingQueue = operations.run(gate::asMono).toFuture();
+        var readable = new AtomicBoolean(true);
+        var checks = new AtomicInteger();
+        Mono<Void> requireReadable = Mono.defer(() -> {
+            checks.incrementAndGet();
+            return readable.get() ? Mono.empty() : Mono.error(new ResponseStatusException(
+                org.springframework.http.HttpStatus.FORBIDDEN, "当前已无可读取的相关通联"));
+        });
+        var email = service.saveBasicContact(alice, existing.subject(), "ham@example.test", requireReadable).toFuture();
+        var address = service.completeContact(alice, new CompleteContactInput(UUID.randomUUID().toString(),
+            "BG2XYZ", null, addressInput(null, "收件人", "地址")), requireReadable).toFuture();
+        assertThat(email).isNotDone();
+        assertThat(address).isNotDone();
+        assertThat(checks.get()).isZero();
+
+        readable.set(false);
+        gate.tryEmitEmpty();
+        holdingQueue.join();
+        for (var pending : List.of(email, address)) {
+            assertThatThrownBy(pending::join).hasCauseInstanceOf(ResponseStatusException.class)
+                .satisfies(error -> assertThat(((ResponseStatusException) error.getCause()).getStatusCode().value())
+                    .isEqualTo(403));
+        }
+        assertThat(checks.get()).isEqualTo(2);
+        assertThat(service.get(alice, existing.id()).block()).isEqualTo(existing);
+        assertThat(records).hasSize(1);
+        assertThat(events).hasSize(previousEvents);
+    }
+
+    @Test
+    void contactDetailsMayBeReadForExistingEmailButDeletedOrPendingProfilesStayBlocked() {
+        var profile = service.create(alice, profileInput("BA1ABC", null, "existing@example.test")).block();
+        assertThat(service.contactLookupBlock(alice, profile.subject()).block()).isNull();
+        assertThat(service.saveBasicContact(alice, profile.subject(), "new@example.test", Mono.empty()).block().status())
+            .isEqualTo(ReferenceModels.BasicContactStatus.ALREADY_HAS_EMAIL);
+        when(writer.append(any(AuditEvent.class))).thenReturn(Mono.error(new IllegalStateException("audit unavailable")));
+        assertStatus(503, () -> service.edit(alice, profile.id(),
+            new ProfileInput(null, profile.version(), null, "新说明", profile.email())).block());
+        assertThat(service.contactLookupBlock(alice, profile.subject()).block().status())
+            .isEqualTo(ReferenceModels.BasicContactStatus.AUDIT_PENDING);
+        successfulAudit();
+        var recovered = service.retryAudit(alice, profile.id()).block();
+        service.state(alice, profile.id(), new State(recovered.version(), true)).block();
+        assertThat(service.contactLookupBlock(alice, profile.subject()).block().status())
+            .isEqualTo(ReferenceModels.BasicContactStatus.DELETED);
+    }
+
+    @Test
+    void completeContactCreatesAddressWithoutEmailAndReplaysWithoutChangingConfirmedTime() {
+        var input = new CompleteContactInput(UUID.randomUUID().toString(), " ba1abc ", null,
+            addressInput(null, "收件人", "已人工核对的地址"));
+        Instant before = Instant.now();
+        var saved = service.completeContact(alice, input, Mono.empty()).block();
+        Instant after = Instant.now();
+        assertThat(saved.subject()).isEqualTo("BA1ABC");
+        assertThat(saved.email()).isNull();
+        assertThat(saved.addresses()).hasSize(1);
+        assertThat(saved.addresses().getFirst().verifiedAt()).isBetween(before, after);
+        assertThat(saved.addresses().getFirst().source()).isEqualTo("对方提供");
+        assertThat(saved.defaultAddressId()).isNull();
+        assertThat(saved.receivingMethod()).isNull();
+        assertThat(service.completeContact(alice, input, Mono.empty()).block()).isEqualTo(saved);
+        assertThat(records).hasSize(1);
+        assertThat(events).hasSize(1);
+        assertStatus(409, () -> service.completeContact(alice, new CompleteContactInput(input.requestId(), "BA1ABC", null,
+            addressInput(null, "另一收件人", "已人工核对的地址")), Mono.empty()).block());
+
+        var corrected = service.address(bob, saved.id(), saved.addresses().getFirst().id(),
+            addressInput(saved.version(), "收件人", "后续人工更正地址")).block();
+        assertThat(service.completeContact(alice, input, Mono.empty()).block()).isEqualTo(corrected);
+        assertThat(records).hasSize(1);
+        var withoutAddress = service.addressState(bob, corrected.id(), corrected.addresses().getFirst().id(),
+            new State(corrected.version(), true)).block();
+        assertStatus(409, () -> service.completeContact(alice, input, Mono.empty()).block());
+        var restoredAddress = service.addressState(bob, withoutAddress.id(), withoutAddress.addresses().getFirst().id(),
+            new State(withoutAddress.version(), false)).block();
+        service.state(bob, restoredAddress.id(), new State(restoredAddress.version(), true)).block();
+        assertStatus(409, () -> service.completeContact(alice, input, Mono.empty()).block());
+    }
+
+    @Test
+    void completeContactAppendsWithoutOverwritingExistingFactsAndUsesReviewedVersion() {
+        var profile = service.create(alice, profileInput("BA1ABC", "原说明", "existing@example.test")).block();
+        profile = service.address(alice, profile.id(), null, addressInput(profile.version(), "原收件人", "原地址")).block();
+        profile = service.defaultAddress(alice, profile.id(),
+            new DefaultAddress(profile.version(), profile.addresses().getFirst().id())).block();
+        var original = profile;
+        var input = new CompleteContactInput(UUID.randomUUID().toString(), original.subject(), original.id(),
+            new AddressInput(original.version(), "新收件人", "国家", "新地址", "100000", "12345",
+                "address@example.test", "寄送说明", "QRZ.com 网页", null));
+        var saved = service.completeContact(bob, input, Mono.empty()).block();
+        assertThat(saved.addresses()).hasSize(2);
+        assertThat(saved.addresses().getFirst()).isEqualTo(original.addresses().getFirst());
+        assertThat(saved.defaultAddressId()).isEqualTo(original.defaultAddressId());
+        assertThat(saved.receivingMethod()).isEqualTo(original.receivingMethod());
+        assertThat(saved.email()).isEqualTo(original.email());
+        assertThat(saved.note()).isEqualTo(original.note());
+        assertThat(saved.createdBy()).isEqualTo("alice");
+        assertThat(saved.addresses().getLast().createdBy()).isEqualTo("bob");
+        assertThat(service.completeContact(bob, input, Mono.empty()).block()).isEqualTo(saved);
+        assertStatus(409, () -> service.completeContact(bob, new CompleteContactInput(UUID.randomUUID().toString(),
+            original.subject(), original.id(), input.address()), Mono.empty()).block());
+        assertStatus(409, () -> service.completeContact(bob, new CompleteContactInput(input.requestId(),
+            original.subject(), original.id(), addressInput(saved.version(), "更换收件人", "另一地址")), Mono.empty()).block());
+        assertThat(service.completeContact(bob, new CompleteContactInput(UUID.randomUUID().toString(), original.subject(),
+            original.id(), new AddressInput(saved.version(), "新收件人", "国家", "新地址", "100000", "12345",
+                "address@example.test", "寄送说明", "QRZ.com 网页", null)), Mono.empty()).block()).isEqualTo(saved);
+        assertThat(service.get(alice, original.id()).block()).isEqualTo(saved);
+    }
+
+    @Test
+    void completeContactPreservesAnIdenticalUnverifiedAddressAndAddsTheFirstConfirmationOnce() {
+        var profile = create();
+        profile = service.address(alice, profile.id(), null, new AddressInput(profile.version(),
+            "收件人", null, "待核实地址", null, null, null, null, "对方提供", null)).block();
+        profile = service.defaultAddress(alice, profile.id(),
+            new DefaultAddress(profile.version(), profile.addresses().getFirst().id())).block();
+        var original = profile;
+        var input = new CompleteContactInput(UUID.randomUUID().toString(), original.subject(), original.id(),
+            addressInput(original.version(), "收件人", "待核实地址"));
+
+        Instant before = Instant.now();
+        var saved = service.completeContact(bob, input, Mono.empty()).block();
+        Instant after = Instant.now();
+        assertThat(saved.addresses()).hasSize(2);
+        assertThat(saved.addresses().getFirst()).isEqualTo(original.addresses().getFirst());
+        assertThat(saved.addresses().getFirst().verifiedAt()).isNull();
+        assertThat(saved.addresses().getLast().id()).isNotEqualTo(original.addresses().getFirst().id());
+        assertThat(saved.addresses().getLast().verifiedAt()).isBetween(before, after);
+        assertThat(saved.defaultAddressId()).isEqualTo(original.defaultAddressId());
+        int savedEvents = events.size();
+        assertThat(service.completeContact(bob, input, Mono.empty()).block()).isEqualTo(saved);
+        assertThat(events).hasSize(savedEvents);
+    }
+
+    @Test
+    void completeContactRejectsInvalidUnreviewedAndNoLongerAuthorizedRequests() {
+        var profile = create();
+        assertStatus(400, () -> service.completeContact(alice, new CompleteContactInput(UUID.randomUUID().toString(),
+            profile.subject(), profile.id(), null), Mono.empty()).block());
+        assertStatus(400, () -> service.completeContact(alice, new CompleteContactInput(UUID.randomUUID().toString(),
+            profile.subject(), profile.id(), addressInput(profile.version(), "", "地址")), Mono.empty()).block());
+        assertStatus(400, () -> service.completeContact(alice, new CompleteContactInput(UUID.randomUUID().toString(),
+            "BG2XYZ", profile.id(), addressInput(profile.version(), "收件人", "地址")), Mono.empty()).block());
+        assertStatus(400, () -> service.completeContact(alice, new CompleteContactInput(UUID.randomUUID().toString(),
+            "BG2XYZ", null, addressInput(1L, "收件人", "地址")), Mono.empty()).block());
+        assertStatus(409, () -> service.completeContact(alice, new CompleteContactInput(UUID.randomUUID().toString(),
+            profile.subject(), null, addressInput(null, "收件人", "地址")), Mono.empty()).block());
+        var input = new CompleteContactInput(UUID.randomUUID().toString(), profile.subject(), profile.id(),
+            addressInput(profile.version(), "收件人", "地址"));
+        var deferred = service.completeContact(alice, input, Mono.empty());
+        when(access.actorFor("alice")).thenReturn(Mono.just(new Actor("alice", false, false, false)));
+        assertStatus(403, deferred::block);
+        service.state(bob, profile.id(), new State(profile.version(), true)).block();
+        assertStatus(409, () -> service.completeContact(bob, input, Mono.empty()).block());
+        assertThat(service.get(bob, profile.id()).block().addresses()).isEmpty();
+    }
+
+    @Test
+    void completeContactAuditRetryFinishesOriginalWriteWithoutAddingAnotherAddress() {
+        var original = create();
+        var input = new CompleteContactInput(UUID.randomUUID().toString(), original.subject(), original.id(),
+            addressInput(original.version(), "收件人", "地址"));
+        when(writer.append(any(AuditEvent.class))).thenReturn(Mono.error(new IllegalStateException("audit unavailable")));
+        assertStatus(503, () -> service.completeContact(alice, input, Mono.empty()).block());
+        var pending = service.get(bob, original.id()).block();
+        assertThat(pending.addresses()).hasSize(1);
+        assertThat(pending.auditPending()).isTrue();
+        Instant confirmed = pending.addresses().getFirst().verifiedAt();
+        successfulAudit();
+        var recovered = service.completeContact(alice, input, Mono.empty()).block();
+        assertThat(recovered.addresses()).hasSize(1);
+        assertThat(recovered.addresses().getFirst().verifiedAt()).isEqualTo(confirmed);
+        assertThat(recovered.auditPending()).isFalse();
+        assertThat(events).hasSize(2);
+    }
+
+    @Test
+    void concurrentCompleteContactsCannotApplyAStaleAddressReview() {
+        var original = create();
+        var gate = Sinks.<Void>empty();
+        when(client.update(any(SharedProfile.class))).thenAnswer(call -> {
+            SharedProfile requested = call.getArgument(0);
+            return gate.asMono().then(Mono.fromSupplier(() -> persist(requested, false)));
+        });
+        var first = service.completeContact(alice, new CompleteContactInput(UUID.randomUUID().toString(), original.subject(),
+            original.id(), addressInput(original.version(), "第一位收件人", "第一处地址")), Mono.empty()).toFuture();
+        var second = service.completeContact(bob, new CompleteContactInput(UUID.randomUUID().toString(), original.subject(),
+            original.id(), addressInput(original.version(), "第二位收件人", "第二处地址")), Mono.empty()).toFuture();
+        assertThat(first).isNotDone();
+        assertThat(second).isNotDone();
+        gate.tryEmitEmpty();
+        assertThat(first.join().addresses()).hasSize(1);
+        assertThatThrownBy(second::join).hasCauseInstanceOf(ResponseStatusException.class)
+            .satisfies(error -> assertThat(((ResponseStatusException) error.getCause()).getStatusCode().value()).isEqualTo(409));
+        assertThat(service.get(alice, original.id()).block().addresses()).extracting(SharedProfile.Address::recipient)
+            .containsExactly("第一位收件人");
+    }
+
+    @Test
+    void confirmedAddressCopiesAppendTogetherAndPreserveSourcesAndDefault() {
+        var original = create();
+        original = service.address(alice, original.id(), null, addressInput(original.version(), "原收件人一", "原地址一")).block();
+        original = service.address(alice, original.id(), null, addressInput(original.version(), "原收件人二", "原地址二")).block();
+        original = service.defaultAddress(alice, original.id(), new DefaultAddress(original.version(),
+            original.addresses().getFirst().id())).block();
+        var first = new ProfileAddressService.CopyItem(original.addresses().getFirst().id(), copyFields("整理后地址一"));
+        var second = new ProfileAddressService.CopyItem(original.addresses().getLast().id(), copyFields("整理后地址二"));
+        var input = new ProfileAddressService.CopyInput(UUID.randomUUID().toString(), original.id(), original.version(),
+            List.of(first, second));
+        int previousEvents = events.size();
+        var applied = service.addConfirmedCopies(bob, input).block();
+        var current = service.get(alice, original.id()).block();
+        assertThat(current.addresses()).hasSize(4);
+        assertThat(current.addresses().subList(0, 2)).isEqualTo(original.addresses());
+        assertThat(current.defaultAddressId()).isEqualTo(original.defaultAddressId());
+        assertThat(current.receivingMethod()).isEqualTo(original.receivingMethod());
+        assertThat(current.email()).isEqualTo(original.email());
+        assertThat(current.version()).isEqualTo(original.version() + 2);
+        assertThat(applied.items()).extracting(ProfileAddressService.CopyResult::status)
+            .containsExactly(ProfileAddressService.CopyStatus.ADDED, ProfileAddressService.CopyStatus.ADDED);
+        assertThat(events).hasSize(previousEvents + 1);
+        assertThat(service.addConfirmedCopies(bob, input).block()).isEqualTo(applied);
+        assertThat(events).hasSize(previousEvents + 1);
+        assertThat(service.get(alice, original.id()).block().addresses()).hasSize(4);
+        String copiedId = applied.items().getFirst().addressId();
+        assertThat(service.defaultAddress(alice, original.id(), new DefaultAddress(current.version(), copiedId))
+            .block().defaultAddressId()).isEqualTo(copiedId);
+    }
+
+    @Test
+    void addressCopyValidationDoesNotPartiallyApplyOrOverwriteAChangedSourceProfile() {
+        var original = create();
+        original = service.address(alice, original.id(), null, addressInput(original.version(), "收件人", "原地址")).block();
+        var saved = original;
+        var item = new ProfileAddressService.CopyItem(saved.addresses().getFirst().id(), copyFields("新地址"));
+        var requestId = UUID.randomUUID().toString();
+        assertStatus(400, () -> service.addConfirmedCopies(alice, new ProfileAddressService.CopyInput(requestId,
+            saved.id(), saved.version(), List.of(item, item))).block());
+        assertStatus(404, () -> service.addConfirmedCopies(alice, new ProfileAddressService.CopyInput(requestId,
+            saved.id(), saved.version(), List.of(item, new ProfileAddressService.CopyItem("missing", copyFields("另一地址"))))).block());
+        assertStatus(400, () -> service.addConfirmedCopies(alice, new ProfileAddressService.CopyInput(requestId,
+            saved.id(), saved.version(), List.of(new ProfileAddressService.CopyItem(item.sourceAddressId(), copyFields(""))))).block());
+        assertThat(service.get(alice, saved.id()).block()).isEqualTo(saved);
+        var changed = service.edit(bob, saved.id(), new ProfileInput(null, saved.version(), null, "并发修改", null)).block();
+        assertStatus(409, () -> service.addConfirmedCopies(alice, new ProfileAddressService.CopyInput(requestId,
+            saved.id(), saved.version(), List.of(item))).block());
+        assertThat(service.get(bob, saved.id()).block()).isEqualTo(changed);
+        var pending = service.addConfirmedCopies(alice, new ProfileAddressService.CopyInput(requestId,
+            saved.id(), changed.version(), List.of(item)));
+        when(access.actorFor("alice")).thenReturn(Mono.just(new Actor("alice", false, false, false)));
+        assertStatus(403, pending::block);
+        assertThat(service.get(bob, saved.id()).block()).isEqualTo(changed);
+    }
+
+    @Test
+    void addressCopyAuditRecoveryReplaysOriginalCopiesAndRejectsChangedOrDeletedCopies() {
+        var original = create();
+        original = service.address(alice, original.id(), null, addressInput(original.version(), "收件人", "原地址")).block();
+        var item = new ProfileAddressService.CopyItem(original.addresses().getFirst().id(), copyFields("整理后地址"));
+        var input = new ProfileAddressService.CopyInput(UUID.randomUUID().toString(), original.id(), original.version(), List.of(item));
+        when(writer.append(any(AuditEvent.class))).thenReturn(Mono.error(new IllegalStateException("audit unavailable")));
+        assertStatus(503, () -> service.addConfirmedCopies(alice, input).block());
+        var pending = service.get(bob, original.id()).block();
+        assertThat(pending.addresses()).hasSize(2);
+        assertThat(pending.auditPending()).isTrue();
+        successfulAudit();
+        var recovered = service.addConfirmedCopies(alice, input).block();
+        assertThat(recovered.profile().auditPending()).isFalse();
+        assertThat(recovered.profile().addresses()).hasSize(2);
+        assertStatus(409, () -> service.addConfirmedCopies(alice, new ProfileAddressService.CopyInput(input.requestId(),
+            input.profileId(), recovered.profile().version(), List.of(new ProfileAddressService.CopyItem(
+                item.sourceAddressId(), copyFields("篡改原请求内容"))))).block());
+        var copiedId = recovered.items().getFirst().addressId();
+        var edited = service.address(bob, input.profileId(), copiedId,
+            addressInput(recovered.profile().version(), "收件人", "人工更正后的副本")).block();
+        assertStatus(409, () -> service.addConfirmedCopies(alice, input).block());
+        service.addressState(bob, input.profileId(), copiedId, new State(edited.version(), true)).block();
+        assertStatus(409, () -> service.addConfirmedCopies(alice, input).block());
+    }
+
+    @Test
+    void copyingADeletedSourceIsRejectedWithoutRestoringIt() {
+        var original = create();
+        original = service.address(alice, original.id(), null, addressInput(original.version(), "收件人", "原地址")).block();
+        String sourceId = original.addresses().getFirst().id();
+        var deleted = service.addressState(bob, original.id(), sourceId, new State(original.version(), true)).block();
+        var input = new ProfileAddressService.CopyInput(UUID.randomUUID().toString(), deleted.id(), deleted.version(),
+            List.of(new ProfileAddressService.CopyItem(sourceId, copyFields("整理后地址"))));
+        assertStatus(409, () -> service.addConfirmedCopies(alice, input).block());
+        assertThat(service.get(bob, deleted.id()).block()).isEqualTo(deleted);
+    }
+
+    @Test
+    void duplicateCopiesIgnoreSourceAndVerificationAndNeedNoCurrentVersionOrWrite() {
+        var original = create();
+        original = service.address(alice, original.id(), null, new AddressInput(original.version(), "收件人", null,
+            "通信地址", null, null, null, null, "旧来源", null)).block();
+        var source = original.addresses().getFirst();
+        var fields = new ProfileAddressService.AddressFields(" 收件人 ", "  ", " 通信地址 ", " ", null,
+            "  ", " ", "AI 整理来源");
+        int previousEvents = events.size();
+        var input = new ProfileAddressService.CopyInput(UUID.randomUUID().toString(), original.id(), 0L,
+            List.of(new ProfileAddressService.CopyItem(source.id(), fields)));
+        var result = service.addConfirmedCopies(bob, input).block();
+        assertThat(result.items()).containsExactly(new ProfileAddressService.CopyResult(source.id(), source.id(),
+            ProfileAddressService.CopyStatus.DUPLICATE));
+        assertThat(result.profile().version()).isEqualTo(original.version());
+        assertThat(result.profile().addresses().getFirst().verifiedAt()).isNull();
+        assertThat(service.get(alice, original.id()).block()).isEqualTo(original);
+        assertThat(events).hasSize(previousEvents);
+    }
+
+    @Test
+    void everyMailingFieldParticipatesInDuplicateComparison() {
+        var original = create();
+        original = service.address(alice, original.id(), null, new AddressInput(original.version(), "收件人", "国家",
+            "地址", "100000", "12345", "old@example.test", "说明", "来源", Instant.EPOCH)).block();
+        var sourceId = original.addresses().getFirst().id();
+        var variants = List.of(
+            new ProfileAddressService.AddressFields("另一收件人", "国家", "地址", "100000", "12345", "old@example.test", "说明", "来源"),
+            new ProfileAddressService.AddressFields("收件人", "另一国家", "地址", "100000", "12345", "old@example.test", "说明", "来源"),
+            new ProfileAddressService.AddressFields("收件人", "国家", "另一地址", "100000", "12345", "old@example.test", "说明", "来源"),
+            new ProfileAddressService.AddressFields("收件人", "国家", "地址", "200000", "12345", "old@example.test", "说明", "来源"),
+            new ProfileAddressService.AddressFields("收件人", "国家", "地址", "100000", "67890", "old@example.test", "说明", "来源"),
+            new ProfileAddressService.AddressFields("收件人", "国家", "地址", "100000", "12345", "new@example.test", "说明", "来源"),
+            new ProfileAddressService.AddressFields("收件人", "国家", "地址", "100000", "12345", "old@example.test", "另一说明", "来源"));
+        var current = SharedProfileService.addressProfile(original);
+        for (var fields : variants) {
+            var result = service.addConfirmedCopies(bob, new ProfileAddressService.CopyInput(UUID.randomUUID().toString(),
+                original.id(), current.version(), List.of(new ProfileAddressService.CopyItem(sourceId, fields)))).block();
+            assertThat(result.items().getFirst().status()).isEqualTo(ProfileAddressService.CopyStatus.ADDED);
+            current = result.profile();
+        }
+        assertThat(current.addresses()).hasSize(8);
+    }
+
+    @Test
+    void deletedAndOtherProfilesAddressesDoNotSuppressANewCopy() {
+        var original = create();
+        original = service.address(alice, original.id(), null, addressInput(original.version(), "收件人", "原地址")).block();
+        String sourceId = original.addresses().getFirst().id();
+        original = service.address(alice, original.id(), null, addressInput(original.version(), "收件人", "整理后地址")).block();
+        String deletedId = original.addresses().getLast().id();
+        original = service.addressState(alice, original.id(), deletedId, new State(original.version(), true)).block();
+        var other = service.create(alice, profileInput("BG2XYZ", null, null)).block();
+        service.address(alice, other.id(), null, addressInput(other.version(), "收件人", "整理后地址")).block();
+        var result = service.addConfirmedCopies(bob, new ProfileAddressService.CopyInput(UUID.randomUUID().toString(),
+            original.id(), original.version(), List.of(new ProfileAddressService.CopyItem(sourceId, copyFields("整理后地址"))))).block();
+        assertThat(result.items().getFirst().status()).isEqualTo(ProfileAddressService.CopyStatus.ADDED);
+        assertThat(result.items().getFirst().addressId()).isNotEqualTo(deletedId);
+        assertThat(service.get(alice, original.id()).block().addresses()).hasSize(3);
+        assertThat(service.get(alice, other.id()).block().addresses()).hasSize(1);
+    }
+
+    @Test
+    void repeatedCandidatesInOneBatchShareOneNewCopyAndReplayTheirActualResults() {
+        var original = create();
+        original = service.address(alice, original.id(), null, addressInput(original.version(), "收件人一", "原地址一")).block();
+        original = service.address(alice, original.id(), null, addressInput(original.version(), "收件人二", "原地址二")).block();
+        var input = new ProfileAddressService.CopyInput(UUID.randomUUID().toString(), original.id(), original.version(), List.of(
+            new ProfileAddressService.CopyItem(original.addresses().getFirst().id(), copyFields("同一整理地址")),
+            new ProfileAddressService.CopyItem(original.addresses().getLast().id(), copyFields("同一整理地址"))));
+        var result = service.addConfirmedCopies(alice, input).block();
+        assertThat(result.profile().addresses()).hasSize(3);
+        assertThat(result.items()).extracting(ProfileAddressService.CopyResult::status)
+            .containsExactly(ProfileAddressService.CopyStatus.ADDED, ProfileAddressService.CopyStatus.DUPLICATE);
+        assertThat(result.items().getFirst().addressId()).isEqualTo(result.items().getLast().addressId());
+        assertThat(service.addConfirmedCopies(alice, input).block()).isEqualTo(result);
+        var extended = new ProfileAddressService.CopyInput(input.requestId(), original.id(), result.profile().version(), List.of(
+            input.items().getFirst(), new ProfileAddressService.CopyItem(input.items().getLast().sourceAddressId(), copyFields("另一新地址"))));
+        assertStatus(409, () -> service.addConfirmedCopies(alice, extended).block());
+        assertThat(service.get(alice, original.id()).block().addresses()).hasSize(3);
+    }
+
+    @Test
+    void concurrentCopiesSkipTheSameResultButRejectANewResultFromAStaleReview() {
+        var original = create();
+        original = service.address(alice, original.id(), null, addressInput(original.version(), "收件人", "原地址")).block();
+        var item = new ProfileAddressService.CopyItem(original.addresses().getFirst().id(), copyFields("整理后地址"));
+        var gate = Sinks.<Void>empty();
+        when(client.update(any(SharedProfile.class))).thenAnswer(call -> {
+            SharedProfile requested = call.getArgument(0);
+            return gate.asMono().then(Mono.fromSupplier(() -> persist(requested, false)));
+        });
+        var first = service.addConfirmedCopies(alice, new ProfileAddressService.CopyInput(UUID.randomUUID().toString(),
+            original.id(), original.version(), List.of(item))).toFuture();
+        var repeated = service.addConfirmedCopies(bob, new ProfileAddressService.CopyInput(UUID.randomUUID().toString(),
+            original.id(), original.version(), List.of(item))).toFuture();
+        var changed = service.addConfirmedCopies(bob, new ProfileAddressService.CopyInput(UUID.randomUUID().toString(),
+            original.id(), original.version(), List.of(new ProfileAddressService.CopyItem(item.sourceAddressId(), copyFields("另一地址"))))).toFuture();
+        assertThat(first).isNotDone();
+        assertThat(repeated).isNotDone();
+        assertThat(changed).isNotDone();
+        gate.tryEmitEmpty();
+        assertThat(first.join().items().getFirst().status()).isEqualTo(ProfileAddressService.CopyStatus.ADDED);
+        assertThat(repeated.join().items().getFirst().status()).isEqualTo(ProfileAddressService.CopyStatus.DUPLICATE);
+        assertThatThrownBy(changed::join).hasCauseInstanceOf(ResponseStatusException.class)
+            .satisfies(error -> assertThat(((ResponseStatusException) error.getCause()).getStatusCode().value()).isEqualTo(409));
+        assertThat(service.get(alice, original.id()).block().addresses()).hasSize(2);
+    }
+
+    @Test
+    void aiWebConfirmationUsesWholeAddressDeduplicationWithoutChangingTheManualFlow() {
+        var original = create();
+        original = service.address(alice, original.id(), null, new AddressInput(original.version(), "收件人", null,
+            "通信地址", null, null, null, null, "旧来源", null)).block();
+        var input = new ProfileAddressService.WebAddressInput(UUID.randomUUID().toString(), original.subject(), original.id(),
+            0L, copyFields("通信地址"));
+        var result = service.completeAiContact(bob, input, Mono.empty()).block();
+        assertThat(result.status()).isEqualTo(ProfileAddressService.CopyStatus.DUPLICATE);
+        assertThat(result.addressId()).isEqualTo(original.addresses().getFirst().id());
+        assertThat(result.profile().version()).isEqualTo(original.version());
+        assertThat(service.get(alice, original.id()).block()).isEqualTo(original);
+        var changed = new ProfileAddressService.WebAddressInput(UUID.randomUUID().toString(), original.subject(), original.id(),
+            0L, copyFields("新的通信地址"));
+        assertStatus(409, () -> service.completeAiContact(bob, changed, Mono.empty()).block());
+        assertStatus(403, () -> service.completeAiContact(bob, input, Mono.error(new ResponseStatusException(
+            org.springframework.http.HttpStatus.FORBIDDEN))).block());
+    }
+
+    @Test
+    void aiWebConfirmationCreatesWithoutEmailAndSafelyReplaysOrRejectsChangedAndDeletedResults() {
+        var input = new ProfileAddressService.WebAddressInput(UUID.randomUUID().toString(), "BA1ABC", null, null,
+            copyFields("新的通信地址"));
+        var created = service.completeAiContact(alice, input, Mono.empty()).block();
+        assertThat(created.status()).isEqualTo(ProfileAddressService.CopyStatus.ADDED);
+        assertThat(created.profile().addresses()).hasSize(1);
+        assertThat(created.profile().defaultAddressId()).isNull();
+        assertThat(service.get(alice, created.profile().profileId()).block().email()).isNull();
+        assertThat(service.completeAiContact(alice, input, Mono.empty()).block()).isEqualTo(created);
+        assertStatus(409, () -> service.completeAiContact(alice, new ProfileAddressService.WebAddressInput(input.requestId(),
+            input.subject(), null, null, copyFields("换成其他内容")), Mono.empty()).block());
+        service.addressState(bob, created.profile().profileId(), created.addressId(), new State(created.profile().version(), true)).block();
+        assertStatus(409, () -> service.completeAiContact(alice, input, Mono.empty()).block());
+    }
+
+    @Test
+    void aiWebConfirmationNormalizesKnownQuerySuffixesAndRejectsAmbiguousCalls() {
+        var complex = new ProfileAddressService.WebAddressInput(UUID.randomUUID().toString(), "EA8/BA1ABC/P", null, null,
+            copyFields("通信地址"));
+        assertStatus(400, () -> service.completeAiContact(alice, complex, Mono.empty()).block());
+        assertThat(records).isEmpty();
+        var portable = new ProfileAddressService.WebAddressInput(UUID.randomUUID().toString(), " ba1abc/p ", null, null,
+            copyFields("通信地址"));
+        assertThat(service.completeAiContact(alice, portable, Mono.empty()).block().profile().subject()).isEqualTo("BA1ABC");
+    }
+
+    @Test
+    void aiWebConfirmationAppendsAndRecoversItsPendingAuditWithoutAddingAnotherAddress() {
+        var original = create();
+        original = service.address(alice, original.id(), null, addressInput(original.version(), "原收件人", "原地址")).block();
+        original = service.defaultAddress(alice, original.id(), new DefaultAddress(original.version(), original.addresses().getFirst().id())).block();
+        var input = new ProfileAddressService.WebAddressInput(UUID.randomUUID().toString(), original.subject(), original.id(),
+            original.version(), copyFields("新地址"));
+        when(writer.append(any(AuditEvent.class))).thenReturn(Mono.error(new IllegalStateException("audit unavailable")));
+        assertStatus(503, () -> service.completeAiContact(bob, input, Mono.empty()).block());
+        var pending = service.get(alice, original.id()).block();
+        assertThat(pending.addresses()).hasSize(2);
+        assertThat(pending.defaultAddressId()).isEqualTo(original.defaultAddressId());
+        assertThat(pending.addresses().getFirst()).isEqualTo(original.addresses().getFirst());
+        successfulAudit();
+        var recovered = service.completeAiContact(bob, input, Mono.empty()).block();
+        assertThat(recovered.status()).isEqualTo(ProfileAddressService.CopyStatus.ADDED);
+        assertThat(recovered.profile().auditPending()).isFalse();
+        assertThat(recovered.profile().addresses()).hasSize(2);
+        assertThat(recovered.profile().addresses().getLast().verifiedAt()).isEqualTo(pending.addresses().getLast().verifiedAt());
+        assertThat(service.completeAiContact(bob, input, Mono.empty()).block()).isEqualTo(recovered);
+    }
+
+    @Test
+    void queuedAddressCopiesRecheckOperatorAndDoNotSaveAfterRoleRevocation() {
+        var original = create();
+        original = service.address(alice, original.id(), null, addressInput(original.version(), "收件人", "原地址")).block();
+        var gate = Sinks.<Void>empty();
+        var holding = operations.run(gate::asMono).toFuture();
+        var pending = service.addConfirmedCopies(alice, new ProfileAddressService.CopyInput(UUID.randomUUID().toString(),
+            original.id(), original.version(), List.of(new ProfileAddressService.CopyItem(
+                original.addresses().getFirst().id(), copyFields("整理后地址"))))).toFuture();
+        assertThat(pending).isNotDone();
+        when(access.actorFor("alice")).thenReturn(Mono.just(new Actor("alice", false, false, false)));
+        gate.tryEmitEmpty();
+        holding.join();
+        assertThatThrownBy(pending::join).hasCauseInstanceOf(ResponseStatusException.class)
+            .satisfies(error -> assertThat(((ResponseStatusException) error.getCause()).getStatusCode().value()).isEqualTo(403));
+        assertThat(service.get(bob, original.id()).block()).isEqualTo(original);
+    }
+
+    private static ProfileAddressService.AddressFields copyFields(String address) {
+        return new ProfileAddressService.AddressFields("收件人", null, address, null, null, null, null, "原资料");
     }
 
     @Test

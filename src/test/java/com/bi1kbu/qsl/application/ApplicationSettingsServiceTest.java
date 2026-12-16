@@ -248,6 +248,74 @@ class ApplicationSettingsServiceTest {
         status(404, () -> service.requireQueryOpenWithinOperation("a").block());
     }
 
+    @Test
+    void reviewPoliciesAreIndependentAuditedAndOmittedNewFieldsPreserveSavedChoices() {
+        var saved = service.save(owner, "a", new ApplicationSettingsService.Edit(0L, true, true, 2L, false,
+            true, ApplicationSettings.ReviewMode.AUTO_APPROVE, ApplicationSettings.ReviewMode.MANUAL, 17L, true)).block();
+        assertThat(saved.eyeballReviewMode()).isEqualTo(ApplicationSettings.ReviewMode.AUTO_APPROVE);
+        assertThat(saved.qslReviewMode()).isEqualTo(ApplicationSettings.ReviewMode.MANUAL);
+        assertThat(saved.cooldownMinutes()).isEqualTo(17);
+        assertThat(saved.notifyStationOnAutoApproval()).isTrue();
+        assertThat(service.automaticWithinOperation("a", CardApplication.Kind.EYEBALL).block()).isNotNull();
+        assertThat(service.automaticWithinOperation("a", CardApplication.Kind.QSL).block()).isNull();
+        var event = org.mockito.ArgumentCaptor.forClass(com.bi1kbu.qsl.audit.AuditEvent.class);
+        verify(audit).append(event.capture());
+        assertThat(event.getValue().changes()).contains(
+            new com.bi1kbu.qsl.audit.AuditEvent.Change("eyeballReviewMode", "MANUAL", "AUTO_APPROVE"),
+            new com.bi1kbu.qsl.audit.AuditEvent.Change("cooldownMinutes", "5", "17"),
+            new com.bi1kbu.qsl.audit.AuditEvent.Change("notifyStationOnAutoApproval", "false", "true"));
+        var edited = service.save(owner, "a", edit(saved.version(), true, true, 3)).block();
+        assertThat(edited.eyeballReviewMode()).isEqualTo(saved.eyeballReviewMode());
+        assertThat(edited.cooldownMinutes()).isEqualTo(17);
+        assertThat(edited.notifyStationOnAutoApproval()).isTrue();
+        assertThat(service.get(owner, "b").block().eyeballReviewMode()).isEqualTo(ApplicationSettings.ReviewMode.MANUAL);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(longs = {0, 1440})
+    void cooldownAcceptsItsInclusiveBounds(long minutes) {
+        assertThat(service.save(owner, "a", new ApplicationSettingsService.Edit(0L, true, true, 2L, false,
+            null, null, null, minutes, null)).block().cooldownMinutes()).isEqualTo((int) minutes);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(longs = {-1, 1441, Long.MAX_VALUE})
+    void invalidCooldownCannotWriteSettings(long minutes) {
+        status(400, () -> service.save(owner, "a", new ApplicationSettingsService.Edit(0L, true, true, 2L, false,
+            null, null, null, minutes, null)).block());
+        assertThat(settings).isEmpty();
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"1", "\"UNKNOWN\"", "true"})
+    void reviewModeCannotBeAnOrdinalOrAnUnknownValue(String value) {
+        assertThatThrownBy(() -> JSON.readValue("{\"eyeballReviewMode\":" + value + "}",
+            ApplicationSettingsService.Edit.class)).hasMessageContaining("审核方式");
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"1.5", "\"5\""})
+    void cooldownMustBeAnExactJsonInteger(String value) {
+        assertThatThrownBy(() -> JSON.readValue("{\"cooldownMinutes\":" + value + "}",
+            ApplicationSettingsService.Edit.class)).hasMessageContaining("整数");
+    }
+
+    @Test
+    void currentPolicyAndInstanceAvailabilityAreRecheckedBeforeAutomaticReview() {
+        var saved = service.save(owner, "a", new ApplicationSettingsService.Edit(0L, true, true, 2L, false,
+            true, ApplicationSettings.ReviewMode.AUTO_APPROVE, ApplicationSettings.ReviewMode.AUTO_APPROVE, 5L, false)).block();
+        assertThat(service.automaticWithinOperation("a", CardApplication.Kind.QSL).block()).isNotNull();
+        instances.get("a").getMetadata().setDeletionTimestamp(Instant.EPOCH);
+        assertThat(service.automaticWithinOperation("a", CardApplication.Kind.QSL).block()).isNull();
+        instances.get("a").getMetadata().setDeletionTimestamp(null);
+        when(audit.append(any())).thenReturn(Mono.error(new IllegalStateException("audit unavailable")));
+        status(503, () -> service.save(owner, "a", new ApplicationSettingsService.Edit(saved.version(), true, true,
+            2L, false, true, ApplicationSettings.ReviewMode.AUTO_APPROVE, ApplicationSettings.ReviewMode.AUTO_APPROVE,
+            6L, false)).block());
+        assertThat(service.automaticWithinOperation("a", CardApplication.Kind.QSL).block()).isNull();
+        assertThat(service.automaticWithinOperation("missing", CardApplication.Kind.QSL).block()).isNull();
+    }
+
     private Mono<ApplicationSettings> store(ApplicationSettings value) {
         var stored = copy(value);
         var previous = settings.get(stored.getMetadata().getName());

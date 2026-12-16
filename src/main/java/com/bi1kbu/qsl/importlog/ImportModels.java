@@ -2,7 +2,6 @@ package com.bi1kbu.qsl.importlog;
 
 import com.bi1kbu.qsl.adif.AdifDocument;
 import com.bi1kbu.qsl.adif.AdifMapper;
-import com.bi1kbu.qsl.adif.AdifParser;
 import com.bi1kbu.qsl.qso.SourceIdentity;
 import java.time.Instant;
 import java.util.List;
@@ -12,17 +11,17 @@ import com.bi1kbu.qsl.qso.QsoDetails;
 
 public final class ImportModels {
     private ImportModels() { }
-    public record Confirm(Long version, AdifParser.Format format, String activityId,
+    public record Confirm(Long version, ImportFormat format, String activityId,
                           String sourceLabel, boolean acknowledgeMissingIdentity,
                           String sourceLibrary, String sourceIdField) {
-        public Confirm(Long version, AdifParser.Format format, String activityId,
+        public Confirm(Long version, ImportFormat format, String activityId,
                        String sourceLabel, boolean acknowledgeMissingIdentity) {
             this(version, format, activityId, sourceLabel, acknowledgeMissingIdentity, null, null);
         }
     }
     public record Continue(Long version) { }
     public record Batch(String id, Long version, String callsignId, String filename, String sha256,
-                        String attachmentName, AdifParser.Format format, String state, String reason,
+                        String attachmentName, ImportFormat format, String state, String reason,
                         String activityId, String sourceLabel, String sourceLibrary,
                         String sourceIdField, String createdBy, Instant createdAt,
                         String runner, Instant confirmedAt, int total, boolean prepared,

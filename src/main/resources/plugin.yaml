@@ -1,13 +1,13 @@
 apiVersion: plugin.halo.run/v1alpha1
 kind: Plugin
 metadata:
-  name: qsl-management
+  name: qsl-management-v3
 spec:
   enabled: true
-  version: 3.0.18
+  version: 3.0.46
   requires: ">=2.23.2"
   author:
     name: bi1kbu
   logo: logo.png
-  displayName: "业余无线电 QSL卡片管理系统 3.0"
+  displayName: "业余无线电管理系统v3"
   description: 按呼号实例管理通联日志、QSL 与眼球卡、库存、寄送、收到实物、审计及备份恢复。

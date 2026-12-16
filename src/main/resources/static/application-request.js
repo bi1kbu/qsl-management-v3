@@ -72,12 +72,26 @@
     })
     if (!response.ok) {
       let message = words('暂时无法完成，请稍后核对结果。', 'Temporarily unavailable. Please check the result later.')
-      if ([400, 404, 409, 429].includes(response.status)) {
+      let cooldown
+      let reviewPending = false
+      if ([400, 404, 409, 429, 503].includes(response.status)) {
         const result = await response.json().catch(() => undefined)
-        if (typeof result?.message === 'string') message = result.message
+        if (response.status !== 503 && typeof result?.message === 'string') message = result.message
+        reviewPending = response.status === 503 && result?.code === 'APPLICATION_REVIEW_PENDING'
+        if (response.status === 429 && result?.code === 'APPLICATION_COOLDOWN') {
+          cooldown = {
+            code: result.code,
+            retryAt: typeof result.retryAt === 'string' && result.retryAt.endsWith('Z')
+              && Number.isFinite(new Date(result.retryAt).getTime()) ? result.retryAt : null,
+            retryAfterSeconds: Number.isSafeInteger(result.retryAfterSeconds) && result.retryAfterSeconds >= 0
+              ? result.retryAfterSeconds : null,
+          }
+        }
       }
       const failure = new Error(message)
       failure.status = response.status
+      if (cooldown) Object.assign(failure, cooldown)
+      if (reviewPending) failure.code = 'APPLICATION_REVIEW_PENDING'
       throw failure
     }
     return response.json()
@@ -495,7 +509,14 @@
     catch (error) {
       const definitive = [400, 404, 409].includes(error?.status)
       if (definitive) pendingCommand = undefined
-      const message = error?.status === 429
+      const message = error?.status === 503 && error.code === 'APPLICATION_REVIEW_PENDING'
+        ? words('申请已受理，自动审核结果待核对。已保留原申请，请点击“核对原申请结果”或联系办理人员，不要另填一份重复申请。', 'Your application has been accepted, but the automatic review result needs checking. Use “Check Original Submission” or contact the station. Do not create another application.')
+        : error?.status === 429 && error.code === 'APPLICATION_COOLDOWN'
+        ? words(
+          `${error.message}${error.retryAt ? ` 可再次申请时间：${time(error.retryAt)}。` : ''} 原申请内容已保留，请在允许时间后点击“核对原申请结果”。`,
+          `This callsign is still within the application cooldown.${error.retryAt ? ` Next application time: ${time(error.retryAt)}.` : ''} Your original submission is preserved. Select “Check Original Submission” after that time.`,
+        )
+        : error?.status === 429
         ? words('操作过于频繁，已保留原申请。请稍后点击“核对原申请结果”，以免重复提交。', 'Too many attempts. Your submission is saved for this check. Please wait before selecting “Check Original Submission” to avoid a duplicate.')
         : definitive ? error.message : words('提交结果暂未确认，已锁定原申请内容。请点击“核对原申请结果”，不要另填一份重复申请。', 'The result is not yet confirmed. The original submission is preserved. Use “Check Original Submission” rather than creating a duplicate.')
       status('submit-status', message, true)

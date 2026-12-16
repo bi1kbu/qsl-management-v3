@@ -5,7 +5,7 @@ import { qsoFilterParams, type QsoFilters } from './qso-query'
 
 const base = '/apis/console.api.qsl.halo.run/v1alpha1'
 
-export type ExportFormat = 'ADI' | 'ADX'
+export type ExportFormat = 'ADI' | 'ADX' | 'CABRILLO_RST' | 'CABRILLO_GRID'
 export type ExportScope = 'SELECTED' | 'FILTERED'
 
 export interface ExportCorrection {
@@ -134,7 +134,7 @@ export const exportApi = {
       blob: response.data,
       filename: filenameFromHeader(
         response.headers['content-disposition'],
-        `qso-export.${request.format.toLowerCase()}`,
+        `qso-export.${request.format.startsWith('CABRILLO_') ? 'log' : request.format.toLowerCase()}`,
       ),
     }
   },

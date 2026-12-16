@@ -1,12 +1,13 @@
 package com.bi1kbu.qsl.invitation;
 
+import com.bi1kbu.qsl.QslStorage;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
 /** Registration identity never contains a password, verification code, or bearer invitation. */
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "InvitationRegistration",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "InvitationRegistration",
     plural = "invitationregistrations", singular = "invitationregistration")
 public class InvitationRegistration extends AbstractExtension {
     public enum State { STARTED, CLAIM_PENDING, COMPLETED, FAILED, UNKNOWN, ARCHIVED }

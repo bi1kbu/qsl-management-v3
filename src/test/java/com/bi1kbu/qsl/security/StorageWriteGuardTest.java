@@ -22,7 +22,7 @@ class StorageWriteGuardTest {
     @ValueSource(strings = {"POST", "PUT", "PATCH", "DELETE"})
     void rejectsDirectStorageWritesRegardlessOfIdentity(String method) {
         var exchange = MockServerWebExchange.from(MockServerHttpRequest
-            .method(HttpMethod.valueOf(method), "/apis/qsl.halo.run/v1alpha1/qsos/test").build());
+            .method(HttpMethod.valueOf(method), "/apis/qsl-management-v3.bi1kbu.com/v1alpha1/qsos/test").build());
         var called = new AtomicBoolean();
         guard.filter(exchange, next -> {
             called.set(true);
@@ -34,20 +34,23 @@ class StorageWriteGuardTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-        "/apis/qsl.halo.run/v1alpha1/callsigninstances",
-        "/apis/qsl.halo.run/v1alpha1/applicationsitesettings",
-        "/apis/qsl.halo.run/v1alpha1/applicationsitesettings/application-site-settings",
-        "/apis/qsl.halo.run/v1alpha1/callsigngrants/grant-id",
-        "/apis/qsl.halo.run/v1alpha1/qsos?watch=true",
-        "/apis/qsl.halo.run/v1alpha1/auditdays",
-        "/apis/qsl.halo.run/v1alpha1/carddesigns",
-        "/apis/qsl.halo.run/v1alpha1/cardbatches",
-        "/apis/qsl.halo.run/v1alpha1/cards",
-        "/apis/qsl.halo.run/v1alpha1/cards/card-id",
-        "/apis/qsl.halo.run/v1alpha1/cards?watch=true",
-        "/apis/qsl.halo.run/v1alpha1/parcels",
-        "/apis/qsl.halo.run/v1alpha1/parcels/parcel-id",
-        "/apis/qsl.halo.run/v1alpha1/parcels?watch=true"
+        "/apis/qsl-management-v3.bi1kbu.com/v1alpha1/callsigninstances",
+        "/apis/qsl-management-v3.bi1kbu.com/v1alpha1/applicationsitesettings",
+        "/apis/qsl-management-v3.bi1kbu.com/v1alpha1/applicationsitesettings/application-site-settings",
+        "/apis/qsl-management-v3.bi1kbu.com/v1alpha1/callsigngrants/grant-id",
+        "/apis/qsl-management-v3.bi1kbu.com/v1alpha1/qsos?watch=true",
+        "/apis/qsl-management-v3.bi1kbu.com/v1alpha1/auditdays",
+        "/apis/qsl-management-v3.bi1kbu.com/v1alpha1/carddesigns",
+        "/apis/qsl-management-v3.bi1kbu.com/v1alpha1/cardbatches",
+        "/apis/qsl-management-v3.bi1kbu.com/v1alpha1/cards",
+        "/apis/qsl-management-v3.bi1kbu.com/v1alpha1/cards/card-id",
+        "/apis/qsl-management-v3.bi1kbu.com/v1alpha1/cards?watch=true",
+        "/apis/qsl-management-v3.bi1kbu.com/v1alpha1/parcels",
+        "/apis/qsl-management-v3.bi1kbu.com/v1alpha1/parcels/parcel-id",
+        "/apis/qsl-management-v3.bi1kbu.com/v1alpha1/parcels?watch=true",
+        "/apis/qsl-management-v3.bi1kbu.com/v1alpha1/papermailnotices",
+        "/apis/qsl-management-v3.bi1kbu.com/v1alpha1/papermailsettings",
+        "/apis/qsl-management-v3.bi1kbu.com/v1alpha1/papermailsitesettings"
     })
     void allPrivateStorageReadsCannotBypassControlledBusiness(String path) {
         for (HttpMethod method : new HttpMethod[] {HttpMethod.GET, HttpMethod.HEAD}) {
@@ -65,7 +68,7 @@ class StorageWriteGuardTest {
     @Test
     void superuserCannotBypassStorageIsolation() {
         var exchange = MockServerWebExchange.from(MockServerHttpRequest
-            .get("/apis/qsl.halo.run/v1alpha1/callsigngrants"));
+            .get("/apis/qsl-management-v3.bi1kbu.com/v1alpha1/callsigngrants"));
         var authentication = new UsernamePasswordAuthenticationToken("site-admin", null,
             java.util.List.of(new SimpleGrantedAuthority("super-role")));
         var called = new AtomicBoolean();
@@ -133,7 +136,7 @@ class StorageWriteGuardTest {
         assertThat(called).isTrue();
         called.set(false);
         var read = MockServerWebExchange.from(MockServerHttpRequest
-            .method(HttpMethod.OPTIONS, "/apis/qsl.halo.run/v1alpha1/qsos").build());
+            .method(HttpMethod.OPTIONS, "/apis/qsl-management-v3.bi1kbu.com/v1alpha1/qsos").build());
         guard.filter(read, next -> {
             called.set(true);
             return Mono.empty();

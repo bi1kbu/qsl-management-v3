@@ -3,7 +3,7 @@ import * as vue from 'vue'
 import { compileScript, parse } from 'vue/compiler-sfc'
 import { ModuleKind, transpileModule } from 'typescript'
 import { expect, it, vi } from 'vitest'
-import type { ExportPreview, ExportScope } from './export-api'
+import type { ExportCorrection, ExportFormat, ExportPreview, ExportScope } from './export-api'
 import { qsoFiltersFromQuery, type QsoFilters } from './qso-query'
 
 const filename = 'QsoExportPanel.vue'
@@ -14,6 +14,10 @@ const compiled = transpileModule(script.content, {
 }).outputText
 
 interface Panel {
+  format: vue.Ref<ExportFormat>
+  corrections: vue.Ref<ExportCorrection[]>
+  acknowledgeOmissions: vue.Ref<boolean>
+  editField(qsoId: string, fieldName: string, value: unknown): void
   scope: vue.Ref<ExportScope | 'ACTIVITY' | 'TAG'>
   activityId: vue.Ref<string>
   tag: vue.Ref<string>
@@ -158,6 +162,98 @@ it.each([false, true])('独立按标签预览和下载同一跨页范围 %s', as
     expect(panel.canDownload.value).toBe(false)
     await panel.download()
     expect(exportApi.download).toHaveBeenCalledTimes(1)
+  } finally {
+    dispose()
+  }
+})
+
+it('Cabrillo 本次补正须重新预览和确认遗漏，切换布局后清空旧结果', async () => {
+  const { panel, exportApi, saveFile, dispose } = mountPanel(listFilters(false))
+  const initial: ExportPreview = {
+    format: 'CABRILLO_RST',
+    versions: [{ qsoId: 'picked-log', version: 3 }],
+    rows: [
+      {
+        qsoId: 'picked-log',
+        call: 'W1AW',
+        qsoDate: '2026-12-07',
+        fields: [{ name: 'STX_STRING', original: null, value: null, editable: true }],
+      },
+    ],
+    issues: [
+      {
+        qsoId: 'picked-log',
+        fieldName: 'STX_STRING',
+        code: 'REQUIRED',
+        message: '请补充发送交换内容',
+        blocking: true,
+        omitted: false,
+      },
+    ],
+    canDownload: false,
+  }
+  try {
+    panel.format.value = 'CABRILLO_RST'
+    await vue.nextTick()
+    exportApi.preview.mockResolvedValueOnce(initial)
+    await panel.loadPreview()
+    expect(panel.canDownload.value).toBe(false)
+    panel.editField('picked-log', 'STX_STRING', '001')
+    await panel.download()
+    expect(exportApi.download).not.toHaveBeenCalled()
+
+    exportApi.preview.mockResolvedValueOnce({
+      ...initial,
+      issues: [
+        {
+          qsoId: 'picked-log',
+          fieldName: 'TIME_ON',
+          code: 'PRECISION',
+          message: 'Cabrillo 仅保留分钟',
+          blocking: false,
+          omitted: true,
+        },
+      ],
+      canDownload: true,
+    })
+    await panel.loadPreview()
+    expect(exportApi.preview).toHaveBeenLastCalledWith(
+      'radio-a',
+      expect.objectContaining({
+        format: 'CABRILLO_RST',
+        corrections: [{ qsoId: 'picked-log', fieldName: 'STX_STRING', value: '001' }],
+      }),
+    )
+    expect(panel.canDownload.value).toBe(false)
+    panel.acknowledgeOmissions.value = true
+    exportApi.download.mockResolvedValueOnce({ blob: new Blob(), filename: 'contest.log' })
+    await panel.download()
+    expect(exportApi.download).toHaveBeenLastCalledWith(
+      'radio-a',
+      expect.objectContaining({
+        format: 'CABRILLO_RST',
+        versions: initial.versions,
+        acknowledgeOmissions: true,
+      }),
+    )
+    expect(saveFile).toHaveBeenCalledWith(expect.any(Blob), 'contest.log')
+
+    panel.format.value = 'CABRILLO_GRID'
+    await vue.nextTick()
+    expect(panel.preview.value).toBeNull()
+    expect(panel.corrections.value).toEqual([])
+    expect(panel.acknowledgeOmissions.value).toBe(false)
+    expect(panel.canDownload.value).toBe(false)
+    await panel.loadPreview()
+    expect(exportApi.preview).toHaveBeenLastCalledWith(
+      'radio-a',
+      expect.objectContaining({
+        format: 'CABRILLO_GRID',
+        corrections: [],
+        versions: [],
+        acknowledgeOmissions: false,
+      }),
+    )
   } finally {
     dispose()
   }

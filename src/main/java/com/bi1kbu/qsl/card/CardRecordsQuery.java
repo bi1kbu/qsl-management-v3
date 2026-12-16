@@ -11,6 +11,7 @@ import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.eqsl.EqslOperations;
 import com.bi1kbu.qsl.eqsl.card.EqslCard;
 import com.bi1kbu.qsl.eqsl.send.EqslSendAttempt;
+import com.bi1kbu.qsl.exportcsv.CsvExports;
 import com.bi1kbu.qsl.qso.CallsignSubject;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -83,6 +84,53 @@ public class CardRecordsQuery {
         String id = InputText.required(qsoId, "通联编号", 128);
         return electronic(actor, scope, id, null).map(QsoCards::new)
             .flatMap(result -> callsigns.requireCardAccessible(actor, scope).thenReturn(result));
+    }
+
+    Mono<List<CardExportRecord>> exportRecords(Actor actor, String scope, CardQuery query, Form form,
+                                              boolean deleted, boolean pendingOnly, boolean unsentOnly) {
+        if (unsentOnly && (form != Form.ELECTRONIC || deleted || pendingOnly || query.delivery() != null)) {
+            return Mono.error(InputText.invalid("仅电子卡的普通列表支持按未发卡筛选"));
+        }
+        // Deleted takes precedence over pending in the existing list endpoint.
+        Mono<List<CardExportRecord.Paper>> paper = form == Form.ELECTRONIC && !deleted
+            ? Mono.just(List.of())
+            : physical.recordExportProjection(actor, scope, query, deleted, !deleted && pendingOnly, CsvExports.LIMIT + 1L);
+        return paper.flatMap(paperCards -> {
+            var selected = new ArrayList<CardExportRecord>();
+            if (form != Form.ELECTRONIC) { selected.addAll(paperCards); }
+            if (selected.size() > CsvExports.LIMIT) { CsvExports.requireCount(selected.size()); }
+            Mono<List<CardExportRecord.Electronic>> electronic = form == Form.PAPER || deleted
+                ? Mono.just(List.of()) : electronicExport(actor, scope, query, pendingOnly, unsentOnly);
+            return electronic.map(electronicCards -> {
+                selected.addAll(electronicCards);
+                CsvExports.requireCount(selected.size());
+                if (form != Form.PAPER && !deleted) {
+                    selected.sort((left, right) -> recordOrder(query).compare(left.summary(), right.summary()));
+                }
+                return List.copyOf(selected);
+            });
+        });
+    }
+
+    Mono<Void> requireExportRead(Actor actor, String scope, boolean deleted, List<CardExportRecord> records) {
+        boolean includesDeleted = deleted || records.stream().anyMatch(record -> record instanceof CardExportRecord.Paper paper
+            && paper.summary().deleted());
+        return physical.requireExportRead(actor, scope, includesDeleted);
+    }
+
+    private Mono<List<CardExportRecord.Electronic>> electronicExport(Actor actor, String scope, CardQuery query,
+                                                                    boolean pendingOnly, boolean unsentOnly) {
+        return operations.run(() -> callsigns.requireCardAccessible(actor, scope).thenMany(Flux.defer(() -> {
+            if (!supportsElectronic(query)) { return Flux.empty(); }
+            return client.listAll(EqslCard.class, electronicOptions(scope, query, Set.of()).build(), query.sort(RECORD_ORDER))
+                .filter(card -> scope.equals(card.getSpec().callsignId()))
+                .concatMap(card -> withHistory(summary(card)).map(record ->
+                    new CardExportRecord.Electronic(record, card.getCurrentSnapshot().qso().qsoId(),
+                        card.getVoided() ? null : card.getSpec().qsoId(), card.getCurrentSnapshot().png())))
+                .filter(record -> matchesState(record.summary(), query, pendingOnly)
+                    && (!unsentOnly || !record.summary().electronic().sent()))
+                .take(CsvExports.LIMIT + 1L);
+        })).collectList());
     }
 
     public Mono<Records> listUnsent(Actor actor, String scope, CardQuery query) {

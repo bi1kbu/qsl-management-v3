@@ -4,6 +4,8 @@ import com.bi1kbu.qsl.api.TableOrder;
 import static run.halo.app.extension.index.query.Queries.equal;
 
 import com.bi1kbu.qsl.api.InputText;
+import com.bi1kbu.qsl.papermail.PaperMailRecorder;
+import com.bi1kbu.qsl.papermail.PaperMailSourceEvents;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
@@ -38,6 +40,7 @@ import run.halo.app.extension.ReactiveExtensionClient;
 public class ParcelService {
     private static final SecureRandom RANDOM = new SecureRandom();
     private final ReactiveExtensionClient client;
+    private final PaperMailRecorder paperMail;
     private final CallsignService callsigns;
     private final CardOperations operations;
     private final AuditWriter audit;
@@ -50,8 +53,9 @@ public class ParcelService {
     private final ParcelMovements movements;
 
     public ParcelService(ReactiveExtensionClient client, CallsignService callsigns,
-                         CardOperations operations, AuditWriter audit, CardPacking cards) {
+                         CardOperations operations, AuditWriter audit, CardPacking cards, PaperMailRecorder paperMail) {
         this.client = client;
+        this.paperMail = paperMail;
         this.callsigns = callsigns;
         this.operations = operations;
         this.audit = audit;
@@ -120,6 +124,8 @@ public class ParcelService {
     public Mono<ParcelModels.ParcelSummary> retryAudit(Actor actor, String scope, String parcelId) {
         return operations.run(() -> requireParcel(scope, parcelId).flatMap(parcel ->
             authorization.requireRecovery(actor, scope, parcel).then(audits.savePendingAudit(parcel))
+                .delayUntil(value -> value.auditPending() ? Mono.empty()
+                    : Flux.fromIterable(value.getPaperMailEvents()).concatMap(event -> paperMail.recordEvent(actor, event)).then())
                 .flatMap(value -> authorization.summary(actor, scope, value))));
     }
 
@@ -340,13 +346,16 @@ public class ParcelService {
                 requireNoPending(parcel); matchVersion(parcel, input.version());
                 Instant now = Instant.now();
                 parcel.setSpec(parcel.getSpec().dispatched(new Parcel.Dispatch(method, tracking, actor.username(), now)));
+                parcel.setPaperMailEvents(PaperMailSourceEvents.dispatched(parcel));
                 audits.queueAudit(parcel, actor.username(), now, "DISPATCH", "dispatch", List.of(
                     new AuditEvent.Change("dispatch.method", null, method),
                     new AuditEvent.Change("dispatch.trackingNumber", null, tracking),
                     new AuditEvent.Change("dispatch.actor", null, actor.username()),
                     new AuditEvent.Change("dispatch.at", null, now.toString())));
                 return operations.write(client.update(parcel)).flatMap(audits::savePendingAudit);
-            }))).flatMap(parcel -> audits.read(actor, parcel, "READ_CONTACT", scope))
+            }))).delayUntil(parcel -> parcel.auditPending() ? Mono.empty()
+                : Flux.fromIterable(parcel.getPaperMailEvents()).concatMap(event -> paperMail.recordEvent(actor, event)).then())
+                .flatMap(parcel -> audits.read(actor, parcel, "READ_CONTACT", scope))
                 .flatMap(parcel -> authorization.view(actor, scope, parcel)));
     }
 
@@ -388,35 +397,54 @@ public class ParcelService {
     }
 
     public Mono<ParcelModels.PublicReceipt> publicView(ParcelModels.PublicAccess input) {
-        return publicParcel(input).flatMap(parcel -> {
-            if (parcel.auditPending()) {
-                return Mono.error(unavailableLink());
-            }
-            return publicResult(parcel, input.groupId());
-        });
+        return publicParcel(input).flatMap(parcel -> publicView(parcel, input.groupId(), "LINK"));
     }
 
     public Mono<ParcelModels.PublicReceipt> confirm(ParcelModels.PublicAccess input) {
-        return operations.run(() -> publicParcel(input).flatMap(parcel -> {
-            if (!"ALL_RECEIVED".equals(input.acknowledgement())) {
-                return Mono.error(InputText.invalid("请主动确认已收到本次全部卡片"));
-            }
-            var group = group(parcel, input.groupId());
-            if (group.receipt() != null) {
-                return audits.completeConfirmation(parcel, group);
-            }
-            if (parcel.auditPending()) {
-                return Mono.error(unavailableLink());
-            }
-            Instant now = Instant.now();
-            parcel.setSpec(parcel.getSpec().received(group.groupId(), now));
-            parcel.setPendingAudit(ParcelAudits.event(parcel, group.callsignId(), "receipt-link:" + group.groupId(), now, "CONFIRM_RECEIPT",
-                "confirm:" + group.groupId(), List.of(
-                    new AuditEvent.Change("receipt.groupId", null, group.groupId()),
-                    new AuditEvent.Change("receipt.method", null, "LINK"),
-                    new AuditEvent.Change("receipt.at", null, now.toString()))));
-            return operations.write(client.update(parcel)).flatMap(audits::savePendingAudit);
-        }).flatMap(parcel -> publicResult(parcel, input.groupId())));
+        return operations.run(() -> publicParcel(input)
+            .flatMap(parcel -> confirm(parcel, input.groupId(), input.acknowledgement(), "LINK"))
+            .flatMap(parcel -> publicResult(parcel, input.groupId(), "LINK")));
+    }
+
+    public Mono<ParcelModels.PublicReceipt> lookup(ParcelModels.PublicNumberAccess input) {
+        return operations.run(() -> {
+            var checked = numberAccess(input);
+            return numberParcel(checked).flatMap(parcel -> publicView(parcel, checked.groupId(), "NUMBER"));
+        });
+    }
+
+    public Mono<ParcelModels.PublicReceipt> confirmByNumber(ParcelModels.PublicNumberAccess input) {
+        return operations.run(() -> {
+            var checked = numberAccess(input);
+            return numberParcel(checked)
+                .flatMap(parcel -> confirm(parcel, checked.groupId(), checked.acknowledgement(), "NUMBER"))
+                .flatMap(parcel -> publicResult(parcel, checked.groupId(), "NUMBER"));
+        });
+    }
+
+    private Mono<ParcelModels.PublicReceipt> publicView(Parcel parcel, String groupId, String method) {
+        return parcel.auditPending() ? Mono.error(unavailableLink()) : publicResult(parcel, groupId, method);
+    }
+
+    private Mono<Parcel> confirm(Parcel parcel, String groupId, String acknowledgement, String method) {
+        if (!"ALL_RECEIVED".equals(acknowledgement)) {
+            return Mono.error(InputText.invalid("请主动确认已收到本次全部卡片"));
+        }
+        var group = publicGroup(parcel, groupId);
+        if (group.receipt() != null) { return audits.completeConfirmation(parcel, group); }
+        if (parcel.auditPending()) { return Mono.error(unavailableLink()); }
+        // Validate historical membership before writing, including when the form was opened earlier.
+        return Flux.fromIterable(group.cardIds()).concatMap(id -> cards.requireOwned(group.callsignId(), id))
+            .then(Mono.defer(() -> {
+                Instant now = Instant.now();
+                parcel.setSpec(parcel.getSpec().received(group.groupId(), method, now));
+                parcel.setPendingAudit(ParcelAudits.event(parcel, group.callsignId(), receiptActor(method, groupId), now, "CONFIRM_RECEIPT",
+                    "confirm:" + group.groupId(), List.of(
+                        new AuditEvent.Change("receipt.groupId", null, group.groupId()),
+                        new AuditEvent.Change("receipt.method", null, method),
+                        new AuditEvent.Change("receipt.at", null, now.toString()))));
+                return operations.write(client.update(parcel)).flatMap(audits::savePendingAudit);
+            }));
     }
 
     private Mono<Parcel> publicParcel(ParcelModels.PublicAccess input) {
@@ -424,22 +452,60 @@ public class ParcelService {
             || input.parcelId().length() > 128 || input.groupId().length() > 128 || input.token().length() != 43) {
             return Mono.error(unavailableLink());
         }
-        return client.fetch(Parcel.class, input.parcelId()).filter(parcel -> {
-            var group = parcel.getSpec().groups().stream()
-                .filter(value -> value.groupId().equals(input.groupId())).findFirst();
-            return !parcel.getSpec().terminated()
-                && parcel.getSpec().dispatch() != null && group.isPresent() && !group.get().cardIds().isEmpty()
-                && MessageDigest.isEqual(group.get().token().getBytes(StandardCharsets.UTF_8),
-                    input.token().getBytes(StandardCharsets.UTF_8));
-        }).switchIfEmpty(Mono.error(unavailableLink())).flatMap(parcel ->
-            client.fetch(CallsignInstance.class, group(parcel, input.groupId()).callsignId())
-                .filter(instance -> instance.getSpec().ready())
-                .switchIfEmpty(Mono.error(unavailableLink())).thenReturn(parcel));
+        return client.fetch(Parcel.class, input.parcelId()).filter(parcel -> MessageDigest.isEqual(
+                publicGroup(parcel, input.groupId()).token().getBytes(StandardCharsets.UTF_8),
+                input.token().getBytes(StandardCharsets.UTF_8)))
+            .switchIfEmpty(Mono.error(unavailableLink()))
+            .flatMap(parcel -> publicInstance(parcel, input.groupId()));
     }
 
-    private Mono<ParcelModels.PublicReceipt> publicResult(Parcel parcel, String groupId) {
+    private static ParcelModels.PublicNumberAccess numberAccess(ParcelModels.PublicNumberAccess input) {
+        if (input == null) { throw InputText.invalid("请求内容不能为空"); }
+        String scope = InputText.required(input.callsignId(), "发卡呼号实例编号", 128);
+        String recipient = CallsignSubject.query(InputText.required(input.recipientCallsign(), "收件呼号", 64));
+        String number = InputText.required(input.groupId(), "虚拟包裹编号", 36);
+        if (!number.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")) {
+            throw InputText.invalid("虚拟包裹编号格式无效");
+        }
+        return new ParcelModels.PublicNumberAccess(scope, recipient, number.toLowerCase(Locale.ROOT), input.acknowledgement());
+    }
+
+    private Mono<Parcel> numberParcel(ParcelModels.PublicNumberAccess input) {
+        return client.listAll(Parcel.class, ListOptions.builder()
+                .andQuery(equal("confirmationGroupIds", input.groupId())).build(), Sort.unsorted())
+            .take(2).collectList().flatMap(matches -> matches.size() == 1
+                ? client.fetch(Parcel.class, matches.getFirst().getMetadata().getName())
+                : Mono.error(unavailableLink()))
+            .switchIfEmpty(Mono.error(unavailableLink()))
+            .filter(parcel -> {
+                var group = publicGroup(parcel, input.groupId());
+                return input.callsignId().equals(group.callsignId())
+                    && input.recipientCallsign().equals(CallsignSubject.query(group.recipientCallsign()));
+            }).switchIfEmpty(Mono.error(unavailableLink()))
+            .flatMap(parcel -> publicInstance(parcel, input.groupId()));
+    }
+
+    private static Parcel.ConfirmationGroup publicGroup(Parcel parcel, String groupId) {
+        var groups = parcel.getSpec().groups().stream().filter(group -> group.groupId().equals(groupId)).toList();
+        if (parcel.getMetadata().getDeletionTimestamp() != null || parcel.getSpec().terminated()
+            || parcel.getSpec().dispatch() == null || groups.size() != 1 || groups.getFirst().cardIds().isEmpty()) {
+            throw unavailableLink();
+        }
+        return groups.getFirst();
+    }
+
+    private Mono<Parcel> publicInstance(Parcel parcel, String groupId) {
+        return client.fetch(CallsignInstance.class, publicGroup(parcel, groupId).callsignId())
+            .filter(ReceiptEntryService::available).switchIfEmpty(Mono.error(unavailableLink())).thenReturn(parcel);
+    }
+
+    private static String receiptActor(String method, String groupId) {
+        return "receipt-" + method.toLowerCase(Locale.ROOT) + ":" + groupId;
+    }
+
+    private Mono<ParcelModels.PublicReceipt> publicResult(Parcel parcel, String groupId, String method) {
         var group = group(parcel, groupId);
-        return audit.append(ParcelAudits.event(parcel, group.callsignId(), "receipt-link:" + group.groupId(), Instant.now(), "READ_RECEIPT",
+        return audit.append(ParcelAudits.event(parcel, group.callsignId(), receiptActor(method, groupId), Instant.now(), "READ_RECEIPT",
                 "read:" + UUID.randomUUID(), List.of()))
             .onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                 "读取审计保存失败，本次未返回确认摘要", error))

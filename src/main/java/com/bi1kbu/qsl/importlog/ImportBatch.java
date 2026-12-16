@@ -1,7 +1,7 @@
 package com.bi1kbu.qsl.importlog;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.adif.AdifDocument;
-import com.bi1kbu.qsl.adif.AdifParser;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
@@ -9,11 +9,11 @@ import java.util.List;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "ImportBatch",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "ImportBatch",
     plural = "importbatches", singular = "importbatch")
 public class ImportBatch extends AbstractExtension {
     private Spec spec;
-    private AdifParser.Format format;
+    private ImportFormat format;
     private State state = State.DRAFT;
     private String activityId;
     private String sourceLabel;
@@ -37,8 +37,8 @@ public class ImportBatch extends AbstractExtension {
                        String createdBy, Instant createdAt) { }
     public Spec getSpec() { return spec; }
     public void setSpec(Spec value) { spec = value; }
-    public AdifParser.Format getFormat() { return format; }
-    public void setFormat(AdifParser.Format value) { format = value; }
+    public ImportFormat getFormat() { return format; }
+    public void setFormat(ImportFormat value) { format = value; }
     public State getState() { return state; }
     public void setState(State value) { state = value; }
     public String getActivityId() { return activityId; }

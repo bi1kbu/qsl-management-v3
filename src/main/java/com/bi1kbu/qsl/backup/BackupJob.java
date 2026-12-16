@@ -1,11 +1,12 @@
 package com.bi1kbu.qsl.backup;
 
+import com.bi1kbu.qsl.QslStorage;
 import java.time.Instant;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
 /** Maintenance history is separate from the business data included in an archive. */
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "BackupJob",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "BackupJob",
     plural = "backupjobs", singular = "backupjob")
 public class BackupJob extends AbstractExtension {
     public enum Kind { BACKUP, RESTORE }

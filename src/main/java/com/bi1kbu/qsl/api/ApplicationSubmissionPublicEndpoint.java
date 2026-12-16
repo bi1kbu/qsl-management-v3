@@ -1,6 +1,8 @@
 package com.bi1kbu.qsl.api;
 
-import com.bi1kbu.qsl.application.ApplicationSubmissionService;
+import com.bi1kbu.qsl.application.ApplicationIntakeService;
+import com.bi1kbu.qsl.application.ApplicationCooldownException;
+import java.time.Instant;
 import com.bi1kbu.qsl.application.PublicModels;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -16,8 +18,11 @@ import run.halo.app.extension.GroupVersion;
 
 @Component
 public class ApplicationSubmissionPublicEndpoint implements CustomEndpoint {
-    private final ApplicationSubmissionService submissions;
-    public ApplicationSubmissionPublicEndpoint(ApplicationSubmissionService submissions) { this.submissions = submissions; }
+    private final ApplicationIntakeService submissions;
+    public ApplicationSubmissionPublicEndpoint(ApplicationIntakeService submissions) { this.submissions = submissions; }
+
+    public record ReviewPendingError(int status, String message, String code) { }
+    public record CooldownError(int status, String message, String code, Instant retryAt, long retryAfterSeconds) { }
 
     public record Submit(String callsignId, PublicModels.Submission application, String verificationProof) { }
 
@@ -35,6 +40,14 @@ public class ApplicationSubmissionPublicEndpoint implements CustomEndpoint {
     private static Mono<ServerResponse> json(Mono<?> result) {
         return result.switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)))
             .flatMap(value -> response(200).bodyValue(value)).onErrorResume(error -> {
+            if (error instanceof ApplicationIntakeService.ReviewPending pending) {
+                return response(503).bodyValue(new ReviewPendingError(503, pending.getReason(), "APPLICATION_REVIEW_PENDING"));
+            }
+            if (error instanceof ApplicationCooldownException cooldown) {
+                return response(429).header("Retry-After", Long.toString(cooldown.retryAfterSeconds()))
+                    .bodyValue(new CooldownError(429, cooldown.getReason(), "APPLICATION_COOLDOWN",
+                        cooldown.retryAt(), cooldown.retryAfterSeconds()));
+            }
             int status = error instanceof ResponseStatusException e ? e.getStatusCode().value() : 503;
             String message = error instanceof ResponseStatusException e && status >= 400 && status < 500
                 && e.getReason() != null ? e.getReason() : "暂时无法确认提交结果，请保留本页并核对原申请";

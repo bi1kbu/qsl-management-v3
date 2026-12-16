@@ -13,7 +13,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.bi1kbu.qsl.adif.AdifParser;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.callsign.Activity;
@@ -35,6 +34,8 @@ import java.util.function.Function;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.core.io.buffer.DefaultDataBufferFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -111,13 +112,13 @@ class ImportServiceTest {
         FilePart file = filePart("contacts.adi", SAMPLE_ADI);
         String hash = ImportFiles.sha256(SAMPLE_ADI);
 
-        var first = service.upload(alice, CALLSIGN_ID, file, AdifParser.Format.ADI).block();
-        var preview = service.preview(alice, CALLSIGN_ID, first.id(), AdifParser.Format.ADI, 1, 20).block();
-        var second = service.upload(alice, CALLSIGN_ID, file, AdifParser.Format.ADI_UTF8).block();
+        var first = service.upload(alice, CALLSIGN_ID, file, ImportFormat.ADI).block();
+        var preview = service.preview(alice, CALLSIGN_ID, first.id(), ImportFormat.ADI, 1, 20).block();
+        var second = service.upload(alice, CALLSIGN_ID, file, ImportFormat.ADI_UTF8).block();
 
         assertThat(first.id()).isEqualTo(ImportFiles.name("import", CALLSIGN_ID + ":" + hash));
         assertThat(second.id()).isEqualTo(first.id());
-        assertThat(second.format()).isEqualTo(AdifParser.Format.ADI);
+        assertThat(second.format()).isEqualTo(ImportFormat.ADI);
         assertThat(first.attachmentName()).isNull();
         assertThat(first.state()).isEqualTo("DRAFT");
         assertThat(preview.items()).singleElement().satisfies(row -> {
@@ -145,14 +146,14 @@ class ImportServiceTest {
             .getBytes(StandardCharsets.US_ASCII);
         FilePart file = filePart("contacts.adi", bytes);
         String id = ImportFiles.name("import", CALLSIGN_ID + ":" + ImportFiles.sha256(bytes));
-        assertThatThrownBy(() -> service.upload(alice, CALLSIGN_ID, file, AdifParser.Format.ADI).block())
+        assertThatThrownBy(() -> service.upload(alice, CALLSIGN_ID, file, ImportFormat.ADI).block())
             .isInstanceOf(ResponseStatusException.class);
         assertThat(service.get(alice, CALLSIGN_ID, id).block().state()).isEqualTo("UPLOADING");
-        assertThatThrownBy(() -> service.preview(alice, CALLSIGN_ID, id, AdifParser.Format.ADI, 1, 20).block())
+        assertThatThrownBy(() -> service.preview(alice, CALLSIGN_ID, id, ImportFormat.ADI, 1, 20).block())
             .isInstanceOf(ResponseStatusException.class);
         assertThat(uploadedEntries).hasSize(1);
 
-        var result = service.upload(alice, CALLSIGN_ID, file, AdifParser.Format.ADI).block();
+        var result = service.upload(alice, CALLSIGN_ID, file, ImportFormat.ADI).block();
 
         assertThat(result.state()).isEqualTo("DRAFT");
         assertThat(result.total()).isEqualTo(2);
@@ -161,11 +162,74 @@ class ImportServiceTest {
         verifyNoInteractions(originals);
     }
 
+    @ParameterizedTest
+    @EnumSource(value = ImportFormat.class, names = {"CABRILLO_RST", "CABRILLO_GRID"})
+    void cabrilloUploadKeepsExchangeSourcesAndCanPreviewAfterRestart(ImportFormat format) {
+        stubUploadedEntries();
+        boolean grid = format == ImportFormat.CABRILLO_GRID;
+        String line = grid ? "QSO: 144 DG 2026-12-07 0917 BI1KBU/P OM89 W1AW FN31"
+            : "QSO: 14025 CW 2026-12-07 0917 BI1KBU/P 599 001 W1AW 599 007";
+        byte[] bytes = ("START-OF-LOG: 3.0\nCALLSIGN: BI1KBU/P\nCONTEST: TEST-CONTEST\n"
+            + "SOAPBOX: original header\n" + line + "\nEND-OF-LOG:\n").getBytes(StandardCharsets.US_ASCII);
+        var uploaded = service.upload(alice, CALLSIGN_ID, filePart("contest.log", bytes), format).block();
+        service.stop();
+        service = new ImportService(client, callsigns, activities, access, reviews, originals, operations, audit);
+        service.start();
+
+        var preview = service.preview(alice, CALLSIGN_ID, uploaded.id(), format, 1, 20).block();
+
+        assertThat(uploaded.sha256()).isEqualTo(ImportFiles.sha256(bytes));
+        assertThat(uploaded.format()).isEqualTo(format);
+        assertThat(preview.invalid()).isZero();
+        assertThat(preview.headerFields()).anyMatch(field -> field.name().equals("SOAPBOX")
+            && field.value().equals("original header"));
+        assertThat(preview.items()).singleElement().satisfies(row -> {
+            assertThat(row.mapping().fields()).containsEntry("call", "W1AW")
+                .containsEntry("stationCallsign", "BI1KBU/P");
+            assertThat(row.mapping().sourceFields()).anyMatch(field -> field.value().equals(line));
+        });
+        assertThat(uploadedEntries.values()).singleElement().satisfies(entry -> {
+            assertThat(entry.getRetainedValues()).anyMatch(value -> value.name().equals("STX_STRING")
+                && value.field().value().equals(grid ? "OM89" : "001"));
+            assertThat(entry.getRetainedValues()).anyMatch(value -> value.name().equals("SRX_STRING")
+                && value.field().value().equals(grid ? "FN31" : "007"));
+            assertThat(entry.getSpec().mapping().fields().details().stx()).isNull();
+            if (grid) {
+                assertThat(entry.getSpec().mapping().fields().freq()).isNull();
+                assertThat(entry.getSpec().mapping().fields().band()).isEqualTo("2m");
+                assertThat(entry.getSpec().mapping().fields().mode()).isNull();
+            }
+        });
+        verifyNoInteractions(originals);
+    }
+
+    @Test
+    void reuploadWithCorrectCabrilloLayoutCreatesSeparateFixedLayoutBatch() {
+        stubUploadedEntries();
+        byte[] bytes = ("START-OF-LOG: 3.0\nCALLSIGN: BI1KBU\nCONTEST: TEST\n"
+            + "QSO: 14025 CW 2026-12-07 0917 BI1KBU 599 001 W1AW 599 007\nEND-OF-LOG:\n")
+            .getBytes(StandardCharsets.US_ASCII);
+        FilePart file = filePart("contest.log", bytes);
+        var wrong = service.upload(alice, CALLSIGN_ID, file, ImportFormat.CABRILLO_GRID).block();
+        assertThat(service.preview(alice, CALLSIGN_ID, wrong.id(), ImportFormat.CABRILLO_GRID, 1, 20)
+            .block().invalid()).isEqualTo(1);
+        var corrected = service.upload(alice, CALLSIGN_ID, file, ImportFormat.CABRILLO_RST).block();
+        var repeated = service.upload(alice, CALLSIGN_ID, file, ImportFormat.CABRILLO_RST).block();
+
+        assertThat(corrected.id()).isNotEqualTo(wrong.id());
+        assertThat(repeated.id()).isEqualTo(corrected.id());
+        assertThat(batches).hasSize(2);
+        assertThat(uploadedEntries).hasSize(2);
+        assertThatThrownBy(() -> service.preview(alice, CALLSIGN_ID, wrong.id(),
+            ImportFormat.CABRILLO_RST, 1, 20).block()).isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("按上传时所选格式");
+    }
+
     @Test
     void parserRejectsInvalidInputBeforeCreatingBatchOrEntry() {
         var bytes = "<CALL:32>ABC<EOR>".getBytes(StandardCharsets.US_ASCII);
         assertThatThrownBy(() -> service.upload(alice, CALLSIGN_ID, filePart("bad.adi", bytes),
-            AdifParser.Format.ADI).block()).isInstanceOf(ResponseStatusException.class)
+            ImportFormat.ADI).block()).isInstanceOf(ResponseStatusException.class)
             .hasMessageContaining("文件无法按所选格式解析");
         verify(client, never()).create(any(ImportBatch.class));
         verify(client, never()).create(any(ImportEntry.class));
@@ -177,7 +241,7 @@ class ImportServiceTest {
         stubUploadedEntries();
         byte[] bytes = (new String(SAMPLE_ADI, StandardCharsets.US_ASCII).replace("<EOR>", "<APP_TEST_ID:3>one<EOR>"))
             .getBytes(StandardCharsets.US_ASCII);
-        var uploaded = service.upload(alice, CALLSIGN_ID, filePart("contacts.adi", bytes), AdifParser.Format.ADI).block();
+        var uploaded = service.upload(alice, CALLSIGN_ID, filePart("contacts.adi", bytes), ImportFormat.ADI).block();
         var paused = new CountDownLatch(1);
         var completed = new CountDownLatch(1);
         when(client.update(any(ImportBatch.class))).thenAnswer(call -> Mono.fromSupplier(() -> {
@@ -204,7 +268,7 @@ class ImportServiceTest {
             });
 
         service.confirm(alice, CALLSIGN_ID, uploaded.id(), new ImportModels.Confirm(uploaded.version(),
-            AdifParser.Format.ADI, null, null, true, "Main log", "APP_TEST_ID")).block();
+            ImportFormat.ADI, null, null, true, "Main log", "APP_TEST_ID")).block();
         assertThat(paused.await(3, TimeUnit.SECONDS)).isTrue();
         service.stop();
         service = new ImportService(client, callsigns, activities, access, reviews, originals, operations, audit);
@@ -232,7 +296,7 @@ class ImportServiceTest {
         System.arraycopy(SAMPLE_ADI, 0, bytes, 0, SAMPLE_ADI.length);
 
         var result = service.upload(alice, CALLSIGN_ID, filePart("boundary.adi", bytes),
-            AdifParser.Format.ADI).block();
+            ImportFormat.ADI).block();
 
         assertThat(result.sha256()).isEqualTo(ImportFiles.sha256(bytes));
         assertThat(result.total()).isEqualTo(1);
@@ -261,7 +325,7 @@ class ImportServiceTest {
             DefaultDataBufferFactory.sharedInstance.wrap(new byte[16 * 1024 * 1024]),
             DefaultDataBufferFactory.sharedInstance.wrap(new byte[] {1})));
 
-        assertThatThrownBy(() -> service.upload(alice, CALLSIGN_ID, file, AdifParser.Format.ADI).block())
+        assertThatThrownBy(() -> service.upload(alice, CALLSIGN_ID, file, ImportFormat.ADI).block())
             .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
                 assertThat(error.getStatusCode()).isEqualTo(HttpStatus.PAYLOAD_TOO_LARGE);
                 assertThat(error.getReason()).contains("16 MiB", "拆分");
@@ -286,7 +350,7 @@ class ImportServiceTest {
         }).when(activities).useForQso(eq(alice), eq(CALLSIGN_ID), eq(ACTIVITY_ID), any());
 
         assertThatThrownBy(() -> service.confirm(alice, CALLSIGN_ID, BATCH_ID,
-            new ImportModels.Confirm(1L, AdifParser.Format.ADI, null, null, false)).block())
+            new ImportModels.Confirm(1L, ImportFormat.ADI, null, null, false)).block())
             .isInstanceOf(ResponseStatusException.class)
             .satisfies(error -> assertThat(((ResponseStatusException) error).getStatusCode())
                 .isEqualTo(HttpStatus.BAD_REQUEST));
@@ -304,7 +368,7 @@ class ImportServiceTest {
         batches.put(BATCH_ID, batch);
         when(originals.read(batch.getSpec().attachmentName())).thenReturn(Mono.just(bytes));
 
-        var preview = service.preview(alice, CALLSIGN_ID, BATCH_ID, AdifParser.Format.ADI, 1, 20).block();
+        var preview = service.preview(alice, CALLSIGN_ID, BATCH_ID, ImportFormat.ADI, 1, 20).block();
 
         assertThat(preview.sourceFieldNames()).contains("APP_TEST_ID", "APP_OTHER_ID", "CALL");
     }
@@ -328,7 +392,7 @@ class ImportServiceTest {
         }).when(activities).useForQso(eq(alice), eq(CALLSIGN_ID), eq(ACTIVITY_ID), any());
 
         assertThatThrownBy(() -> service.confirm(alice, CALLSIGN_ID, BATCH_ID,
-            new ImportModels.Confirm(1L, AdifParser.Format.ADI, null, null, true,
+            new ImportModels.Confirm(1L, ImportFormat.ADI, null, null, true,
                 "Main log", "app_test_id")).block())
             .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
                 assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
@@ -355,7 +419,7 @@ class ImportServiceTest {
         }).when(activities).useForQso(eq(alice), eq(CALLSIGN_ID), eq(ACTIVITY_ID), any());
 
         assertThatThrownBy(() -> service.confirm(alice, CALLSIGN_ID, BATCH_ID,
-            new ImportModels.Confirm(1L, AdifParser.Format.ADI, null, null, true,
+            new ImportModels.Confirm(1L, ImportFormat.ADI, null, null, true,
                 "Main log", "APP_TEST_ID")).block())
             .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
                 assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
@@ -505,13 +569,13 @@ class ImportServiceTest {
             return updated;
         }));
 
-        var preview = service.preview(alice, CALLSIGN_ID, BATCH_ID, AdifParser.Format.ADI, 1, 20).block();
+        var preview = service.preview(alice, CALLSIGN_ID, BATCH_ID, ImportFormat.ADI, 1, 20).block();
         assertThat(preview.items()).singleElement().satisfies(row -> assertThat(row.mapping().fields())
             .containsEntry("myCity", "Beijing").containsEntry("myGridsquare", "OM89dc")
             .containsEntry("qth", "Shanghai").containsEntry("gridsquare", "PM01"));
 
         service.confirm(alice, CALLSIGN_ID, BATCH_ID,
-            new ImportModels.Confirm(1L, AdifParser.Format.ADI, null, null, true)).block();
+            new ImportModels.Confirm(1L, ImportFormat.ADI, null, null, true)).block();
 
         assertThat(batch.getRunner()).isEqualTo("alice");
         assertThat(batch.getRunnerIdentity()).isEqualTo(ACCOUNT_CREATED);

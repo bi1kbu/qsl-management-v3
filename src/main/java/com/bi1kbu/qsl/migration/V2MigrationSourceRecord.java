@@ -1,10 +1,11 @@
 package com.bi1kbu.qsl.migration;
 
+import com.bi1kbu.qsl.QslStorage;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
 /** Private migration archive, separate from both old sources and normal business objects. */
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "V2MigrationSourceRecord",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "V2MigrationSourceRecord",
     plural = "v2migrationsourcerecords", singular = "v2migrationsourcerecord")
 public class V2MigrationSourceRecord extends AbstractExtension {
     private Spec spec;

@@ -1,0 +1,175 @@
+{
+  "date": "2026-12-06",
+  "task": "QRZ.COM 网页地址获取与人工完整建档",
+  "validationScope": "Git 基线及本任务变更的隔离副本；保留主工作区并行纸卡邮件改动，不将其纳入本次构建。",
+  "build": {
+    "command": ".\\gradlew.bat -p .dev/qrz-profile-isolated build --console=plain -x :ui:pnpmInstall -x :ui:pnpmSetup",
+    "result": "passed",
+    "dependencies": "复用现有锁定依赖及 pnpm 10.13.1，跳过重复安装。",
+    "java": {
+      "tests": 4534,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 8
+    },
+    "ui": {
+      "files": 89,
+      "tests": 650,
+      "failures": 0
+    },
+    "formatAndTypeCheck": "passed",
+    "sourceComparisonCount": 32
+  },
+  "halo": {
+    "version": "2.27.2",
+    "database": "H2",
+    "artifact": "qsl-management-3.0.18-halo-test.jar",
+    "report": {
+      "base": "http://127.0.0.1:8091",
+      "at": "2026-12-07T05:11:00.531667+00:00",
+      "completed": true,
+      "checks": [
+        {
+          "check": "readable QSO subjects normalize suffixes and include missing email and address",
+          "pass": true,
+          "subjects": [
+            "BA1QZA",
+            "BA1QZT",
+            "BD3QZA",
+            "BD3QZT",
+            "BG2QZA",
+            "BG2QZT",
+            "BH4QZA",
+            "BH4QZT"
+          ]
+        },
+        {
+          "check": "complete an empty profile with confirmed address and no email; stable request replay",
+          "pass": true,
+          "profileId": "profile-9b3a79a7-6562-3d4e-8875-04719ab24ed7",
+          "version": 3,
+          "addressId": "qrz-address-a1105bd3-78ba-3c12-b90d-601e9ce19351",
+          "verifiedAt": "2026-12-07T05:08:11.225763584Z"
+        },
+        {
+          "check": "existing email with missing address remains eligible and preserves the contact email",
+          "pass": true,
+          "profileId": "profile-ed83c597-62ec-3b7e-a912-69690d8456d9",
+          "beforeVersion": 3,
+          "savedVersion": 5
+        },
+        {
+          "check": "append preserves existing address and default; stale reviewed version conflicts",
+          "pass": true,
+          "profileId": "profile-ed83c597-62ec-3b7e-a912-69690d8456d9",
+          "beforeVersion": 7,
+          "savedVersion": 9,
+          "staleStatus": 409
+        },
+        {
+          "check": "unverified history stays unchanged; first confirmation is added once and later deduplicated",
+          "pass": true,
+          "profileId": "profile-8a062812-8113-3f82-8d89-9b4d92b4cd50",
+          "historicalAddressId": "0eabe718-f875-4b90-b24f-38f9e151f902",
+          "confirmedAddressId": "qrz-address-6ca419a8-80d5-31ef-8eb3-72e8c9949fe3",
+          "version": 7
+        },
+        {
+          "check": "two concurrent reviews of the same version save exactly one address",
+          "pass": true,
+          "statuses": [
+            200,
+            409
+          ],
+          "profileId": "profile-3a46aa1d-8eba-360c-9c26-508dbf6810af",
+          "version": 3
+        },
+        {
+          "check": "nested address version rejects fraction and string; recipient and address are required",
+          "pass": true,
+          "cases": [
+            {
+              "field": "version",
+              "type": "float",
+              "status": 400
+            },
+            {
+              "field": "version",
+              "type": "str",
+              "status": 400
+            },
+            {
+              "field": "recipient",
+              "type": "str",
+              "status": 400
+            },
+            {
+              "field": "address",
+              "type": "str",
+              "status": 400
+            }
+          ]
+        },
+        {
+          "check": "subject without readable QSO is forbidden",
+          "pass": true,
+          "status": 403
+        },
+        {
+          "check": "non-operator is forbidden",
+          "pass": true,
+          "status": 403
+        },
+        {
+          "check": "generic Extension storage remains protected",
+          "pass": true,
+          "status": 403
+        },
+        {
+          "check": "operator losing the relevant instance grant cannot confirm another address",
+          "pass": true,
+          "status": 403
+        },
+        {
+          "check": "real Halo restart preserves Extension versions, addresses, confirmation times and defaults",
+          "pass": true,
+          "profileVersions": {
+            "profile-9b3a79a7-6562-3d4e-8875-04719ab24ed7": 3,
+            "profile-ed83c597-62ec-3b7e-a912-69690d8456d9": 9,
+            "profile-8a062812-8113-3f82-8d89-9b4d92b4cd50": 7,
+            "profile-3a46aa1d-8eba-360c-9c26-508dbf6810af": 3
+          }
+        }
+      ],
+      "smtpConfigured": false,
+      "qrZNetworkRequests": 0,
+      "halo": "2.27.2",
+      "storage": "H2",
+      "deployment": {
+        "version": "3.0.18",
+        "sha256": "4a1cf0fab5bacecefc22c212a40dfbcf62e2c4a31d610ef175c5ec51d75932a8",
+        "at": "2026-12-07T05:05:57.842110+00:00",
+        "phase": "STARTED",
+        "base": "http://127.0.0.1:8091",
+        "jar": "E:\\Documents\\halo\\qsl-management 3.0.0\\.dev\\qrz-profile-isolated\\build\\libs\\qsl-management-3.0.18-halo-test.jar"
+      }
+    },
+    "containerStopped": true
+  },
+  "browser": {
+    "origin": "http://localhost:8091",
+    "passed": [
+      "刷新后加载本次页面资源",
+      "缺少地址筛选返回合成待办",
+      "勾选后批量完整建档按钮启用",
+      "未配置 QRZ 会话时明确提示",
+      "原生待办布局检查"
+    ],
+    "note": "127.0.0.1 的旧同版本资源缓存使初次导航失败；使用 localhost 独立来源并刷新后通过。"
+  },
+  "limits": [
+    "解析结构以本轮取得的已登录 QRZ 网页样本核对，自动化解析测试使用匿名样本；隔离 Halo 未配置 QRZ 凭据，未做在线获取到人工保存的整体实测。",
+    "正常 QSO 自动产生最小共享档案；真实无邮箱场景验证补充空档案，profileId=null 新建分支由单元测试覆盖。",
+    "未向现有环境部署普通插件包，未配置 SMTP 或发送邮件。"
+  ]
+}

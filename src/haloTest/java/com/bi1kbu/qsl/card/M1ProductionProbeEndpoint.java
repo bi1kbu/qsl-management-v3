@@ -292,7 +292,7 @@ public class M1ProductionProbeEndpoint implements CustomEndpoint {
         var audit = new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance()));
         var images = new CardImageService(target);
         return new CardService(target, callsigns, new StockService(target, callsigns, operations, audit, images, new com.bi1kbu.qsl.application.ApplicationReservations(target)),
-            operations, audit, images, com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations());
+            operations, audit, images, com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations(), (mailActor, mailEvent) -> reactor.core.publisher.Mono.empty());
     }
 
     private ReactiveExtensionClient failing(Predicate<Object> match, boolean afterCommit) {

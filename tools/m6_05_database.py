@@ -58,7 +58,7 @@ def inspect(archive, output):
             value = json.loads(payload)
             records[row['NAME']] = {'version': row['VERSION'], 'sha256': hashlib.sha256(payload).hexdigest(),
                                      'kind': value['kind'], 'apiVersion': value['apiVersion']}
-            if value['apiVersion'].startswith('qsl.halo.run/'):
+            if value['apiVersion'].startswith('qsl-management-v3.bi1kbu.com/'):
                 counts[value['kind']] = counts.get(value['kind'], 0) + 1
     write(output / 'inventory.json', {'databaseSha256': hashlib.sha256(data).hexdigest(),
                                       'records': records, 'businessCounts': counts}, exclusive=True)
@@ -70,7 +70,7 @@ def compare(baseline, restored):
     original, current = read(baseline / 'inventory.json'), read(restored / 'inventory.json')
     assert len(original['businessCounts']) == 22 and original['businessCounts'] == current['businessCounts']
     business = {name: value for name, value in original['records'].items()
-                if value['apiVersion'].startswith('qsl.halo.run/') and value['kind'] != 'DailyAudit'}
+                if value['apiVersion'].startswith('qsl-management-v3.bi1kbu.com/') and value['kind'] != 'DailyAudit'}
     assert all(current['records'].get(name) == value for name, value in business.items()), 'business bytes/version changed'
 
     def documents(directory):

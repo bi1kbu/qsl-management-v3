@@ -2,12 +2,15 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { axiosInstance } from '@halo-dev/api-client'
 import {
   applicationApi,
+  applicationDecisionActor,
   applicationFilters,
   buildConfirmation,
   buildPresentation,
   correctionDeadline,
   correctionPageUrl,
   notificationFailure,
+  stationNotificationFailure,
+  stationNotificationStates,
   type ApplicationBuild,
   type ApplicationDelivery,
 } from './application-api'
@@ -300,4 +303,28 @@ it('读取和保存失败原样暴露，不能当作空列表或成功', async (
       deadline: null,
     }),
   ).rejects.toBe(error)
+})
+
+it('系统批准与系统拒绝分别展示，人工审批保留操作者', () => {
+  expect(applicationDecisionActor({ result: 'APPROVED', actor: 'system:qsl-applications' })).toBe(
+    '系统自动批准',
+  )
+  expect(applicationDecisionActor({ result: 'REJECTED', actor: 'system:qsl-applications' })).toBe(
+    '系统自动处理',
+  )
+  expect(applicationDecisionActor({ result: 'APPROVED', actor: 'operator-a' })).toBe('operator-a')
+})
+
+it('本台通知区分策略跳过、邮箱缺项和未知提交，未知原因不泄露存储内容', () => {
+  expect(stationNotificationFailure('POLICY_DISABLED')).toContain('未启用本台通知')
+  expect(stationNotificationFailure('NO_STATION_EMAIL')).toContain('基本资料未填写邮箱')
+  expect(stationNotificationFailure('HALO_SUBMISSION_FAILED')).toContain('结果可能未知')
+  expect(stationNotificationFailure('unknown-private-value')).toBe(
+    '未记录详细原因，请核对通知状态。',
+  )
+})
+
+it('本台通知未开始与已开始但结果未知分别呈现', () => {
+  expect(stationNotificationStates.NOT_STARTED).toBe('未提交（不自动补发）')
+  expect(stationNotificationStates.UNKNOWN).toBe('结果未知')
 })

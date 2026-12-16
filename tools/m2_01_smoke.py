@@ -55,7 +55,7 @@ def provision(admin):
     custom, raw = "m201-custom-" + suffix, "m201-raw-" + suffix
     for name, dependencies, rules in (
         (custom, [OPERATOR_ROLE], []),
-        (raw, [OPERATOR_ROLE], [{"apiGroups": ["qsl.halo.run"],
+        (raw, [OPERATOR_ROLE], [{"apiGroups": ["qsl-management-v3.bi1kbu.com"],
                                 "resources": ["*"], "verbs": ["get", "list", "watch"]}]),
     ):
         call("POST", "/api/v1alpha1/roles", {

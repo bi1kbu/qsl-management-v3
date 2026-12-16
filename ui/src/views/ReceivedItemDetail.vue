@@ -41,6 +41,8 @@ import AuditObjectPanel from '../components/AuditObjectPanel.vue'
 import AuditPendingNotice from '../components/AuditPendingNotice.vue'
 import ReceivedFacts from '../components/ReceivedFacts.vue'
 import ReceivedFieldsForm from '../components/ReceivedFieldsForm.vue'
+import PaperMailEmailField from '../components/PaperMailEmailField.vue'
+import PaperMailPanel from '../components/PaperMailPanel.vue'
 import LiveUtcFieldsSwitch from '../components/LiveUtcFieldsSwitch.vue'
 import ReceivedImageDetails from '../components/ReceivedImageDetails.vue'
 import ReceivedImagesEditor from '../components/ReceivedImagesEditor.vue'
@@ -63,6 +65,20 @@ const id = computed(() =>
 const content = useScopedRequest<ReceivedItem>()
 const status = useScopedRequest<ReceivedSummary>()
 const form = ref(emptyReceivedForm())
+const notificationEmail = ref('')
+const emailConfirmed = ref(false)
+const emailLookupBusy = ref(false)
+const notificationEligible = computed(
+  () =>
+    (form.value.kind === 'QSL' && form.value.source !== 'OFFLINE_EYEBALL') ||
+    (form.value.kind === 'EYEBALL' && form.value.source === 'ONLINE_EYEBALL'),
+)
+const emailReady = computed(
+  () =>
+    !!id.value ||
+    (!emailLookupBusy.value &&
+      (!notificationEligible.value || !notificationEmail.value.trim() || emailConfirmed.value)),
+)
 const images = ref<ReceivedImageDraft[]>([])
 const body = computed(() => ({
   fields: receivedFields(form.value),
@@ -114,6 +130,9 @@ const liveTime = useLiveUtcFields(
 const draftBody = () =>
   JSON.stringify({
     ...body.value,
+    ...(!id.value && notificationEligible.value
+      ? { notificationEmail: notificationEmail.value.trim() || null }
+      : {}),
     fields: receivedFields({ ...form.value, receivedDate: liveTime.draftFields().date ?? '' }),
   })
 const baseline = ref(draftBody())
@@ -148,6 +167,8 @@ async function load() {
   status.clear()
   if (!receivedId) {
     form.value = emptyReceivedForm()
+    notificationEmail.value = ''
+    emailConfirmed.value = false
     images.value = []
     pendingCreate.value = undefined
     uncertainCreate.value = false
@@ -198,7 +219,7 @@ async function handleFailure(cause: unknown, creating = false) {
     await status.run(() => receivedApi.status(props.instance.callsignId, id.value))
 }
 async function save() {
-  if (!canWrite.value) return
+  if (!canWrite.value || !emailReady.value) return
   if (!pendingCreate.value) {
     liveTime.update()
     const errors = receivedFormErrors(form.value)
@@ -218,6 +239,9 @@ async function save() {
         const input = {
           fields: { ...body.value.fields },
           images: body.value.images.map((image) => ({ ...image })),
+          notificationEmail: notificationEligible.value
+            ? notificationEmail.value.trim() || null
+            : null,
         }
         pendingCreate.value = { ...input, requestId: submission.forBody(input) }
       }
@@ -476,6 +500,15 @@ function cancelEyeReply() {
           @change="liveTime.setFollowing"
         />
         <ReceivedFieldsForm v-model="form" :disabled="fieldsDisabled" />
+        <PaperMailEmailField
+          v-if="!id && notificationEligible"
+          v-model="notificationEmail"
+          v-model:confirmed="emailConfirmed"
+          :recipient-callsign="form.call"
+          @busy="emailLookupBusy = $event"
+          :disabled="fieldsDisabled"
+          @access-denied="emit('access-denied', $event)"
+        />
       </VCard>
       <ReceivedImagesEditor
         v-model="images"
@@ -487,7 +520,7 @@ function cancelEyeReply() {
           v-if="instance.permissions.p03Operate"
           type="secondary"
           :loading="saving"
-          :disabled="!canWrite || (!dirty && !!id)"
+          :disabled="!canWrite || (!dirty && !!id) || !emailReady"
           @click="save"
           >{{ pendingCreate ? '重试原创建请求' : id ? '保存实物更正' : '保存收到实物' }}</VButton
         >
@@ -519,6 +552,14 @@ function cancelEyeReply() {
       v-if="content.data.value"
       :images="content.data.value.imageHistory"
       :history="true"
+    />
+    <PaperMailPanel
+      v-if="content.data.value && !editing && instance.permissions.p03Operate && !instance.blocked"
+      :callsign-id="instance.callsignId"
+      :source-id="id"
+      :refresh-token="associationRevision"
+      :disabled="busy"
+      @access-denied="emit('access-denied', $event)"
     />
     <ReceivedCardLinks
       v-if="content.data.value && !editing"

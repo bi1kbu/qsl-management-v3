@@ -33,6 +33,10 @@ function setupList() {
         selectSubjects: (subjects: string[], checked: boolean) => void
         basicDisabled: vue.ComputedRef<boolean>
         confirmBasic: () => void
+        closeComplete: () => void
+        openComplete: (subjects?: string[]) => void
+        completeSubjects: vue.Ref<string[] | undefined>
+        followUpLabel: (item: ProfileContactFollowUps['items'][number]) => string
         qrzWarning: vue.Ref<boolean>
         selected: vue.Ref<string[]>
         pageSubjects: vue.ComputedRef<string[]>
@@ -49,6 +53,7 @@ function setupList() {
   const props = vue.reactive({
     data: undefined as ProfileContactFollowUps | undefined,
     qrzReady: false,
+    qrzMethod: 'WEB' as 'WEB' | 'XML',
     webBatchIntervalSeconds: 5,
     editorBusy: false,
     draftDirty: false,
@@ -113,13 +118,30 @@ it('当页全选跳过本次 QRZ 未找到或无邮箱的呼号，也可单独�
     subject,
     profileId: null,
     deleted: false,
+    missingEmail: true,
+    missingAddress: true,
   }))
   props.data = { items, page: 1, size: 20, total: 3 }
   props.qrzReady = true
   props.webBatchIntervalSeconds = 0
   saveBasicProfileContact
     .mockResolvedValueOnce({ status: 'QRZ_NOT_FOUND', profileId: null, email: null })
-    .mockResolvedValueOnce({ status: 'NO_EMAIL', profileId: null, email: null })
+    .mockResolvedValueOnce({
+      status: 'NO_EMAIL',
+      profileId: null,
+      email: null,
+      profile: {
+        recipient: null,
+        address: null,
+        country: null,
+        postalCode: null,
+        phone: null,
+        instructions: null,
+        source: 'QRZ.COM',
+        rawText: 'No mailing address provided',
+        notices: [],
+      },
+    })
     .mockResolvedValue({ status: 'CREATED', profileId: 'profile-1', email: 'ham@example.test' })
 
   vi.useFakeTimers()
@@ -146,6 +168,59 @@ it('当页全选跳过本次 QRZ 未找到或无邮箱的呼号，也可单独�
     confirm.mock.lastCall![0].onConfirm()
     await vi.advanceTimersByTimeAsync(0)
     expect(saveBasicProfileContact).toHaveBeenLastCalledWith(noEmail)
+  } finally {
+    scope.stop()
+    vi.useRealTimers()
+  }
+})
+
+it('有地址无邮箱或已有邮箱缺地址都可选中完整建档，XML 渠道也可人工核对', async () => {
+  const { page, props, saveBasicProfileContact, confirm, scope } = setupList()
+  props.qrzReady = true
+  props.webBatchIntervalSeconds = 0
+  const item = {
+    subject: 'BI1ABC',
+    profileId: 'profile-1',
+    deleted: false,
+    missingEmail: false,
+    missingAddress: true,
+  }
+  props.data = { items: [item], page: 1, size: 20, total: 1 }
+  saveBasicProfileContact.mockResolvedValue({
+    status: 'NO_EMAIL',
+    profileId: null,
+    email: null,
+    profile: {
+      recipient: null,
+      address: 'Test Road',
+      country: null,
+      postalCode: null,
+      phone: null,
+      instructions: null,
+      source: 'QRZ.COM',
+      rawText: 'Operator\nTest Road',
+      notices: [],
+    },
+  })
+  vi.useFakeTimers()
+  try {
+    expect(page.followUpLabel(item)).toBe('缺少地址')
+    page.selectSubjects(page.pageSubjects.value, true)
+    page.confirmBasic()
+    confirm.mock.lastCall![0].onConfirm()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(page.pageSubjects.value).toEqual(['BI1ABC'])
+    page.selectSubjects(page.pageSubjects.value, true)
+    props.qrzMethod = 'XML'
+    page.openComplete()
+    expect(page.completeSubjects.value).toEqual(['BI1ABC'])
+    page.closeComplete()
+    page.selectSubjects(['BI1ABC'], true)
+    props.qrzMethod = 'WEB'
+    props.qrzReady = false
+    page.openComplete()
+    expect(page.completeSubjects.value).toEqual(['BI1ABC'])
+    expect(saveBasicProfileContact).toHaveBeenCalledOnce()
   } finally {
     scope.stop()
     vi.useRealTimers()

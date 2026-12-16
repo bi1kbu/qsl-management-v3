@@ -59,7 +59,7 @@ def main():
                                          ('POST', '/cleanup', {'version': before['version']}),
                                          ('POST', '/retry-audit', None)]:
                 call(method, path + suffix, body, expected=403, user=owner)
-            call('GET', '/apis/qsl.halo.run/v1alpha1/auditretentions/audit-retention', expected=403)
+            call('GET', '/apis/qsl-management-v3.bi1kbu.com/v1alpha1/auditretentions/audit-retention', expected=403)
             call('GET', API + '/audit?from=0000-01-01&to=9999-12-31&page=1&size=1')
             check(call('GET', path) == before, 'invalid and unauthorized requests did not change live policy')
         passed = True

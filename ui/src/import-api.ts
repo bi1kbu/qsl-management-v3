@@ -3,7 +3,7 @@ import type { Qso } from './api'
 
 const base = '/apis/console.api.qsl.halo.run/v1alpha1'
 
-export type ImportFormat = 'ADI' | 'ADI_UTF8' | 'ADX'
+export type ImportFormat = 'ADI' | 'ADI_UTF8' | 'ADX' | 'CABRILLO_RST' | 'CABRILLO_GRID'
 
 export interface AdifField {
   name: string

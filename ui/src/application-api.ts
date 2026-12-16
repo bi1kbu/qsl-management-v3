@@ -93,6 +93,16 @@ export interface ApplicationDecision {
   at: string | null
   reason: string | null
 }
+// This system actor's APPROVED decision is the server's automatic-approval contract.
+export function applicationDecisionActor(
+  decision: Pick<ApplicationDecision, 'result' | 'actor'>,
+): string {
+  if (decision.actor === 'system:qsl-applications') {
+    return decision.result === 'APPROVED' ? '系统自动批准' : '系统自动处理'
+  }
+  return decision.actor || '未记录'
+}
+
 export interface ApplicationCorrection {
   id: string
   requestedBy: string
@@ -153,6 +163,35 @@ export interface ApplicationNotification {
   finishedAt: string | null
   failure: string | null
 }
+export interface ApplicationStationNotification {
+  recipientEmail: string | null
+  approvedAt: string
+  state: 'NOT_STARTED' | 'UNKNOWN' | 'SUBMITTED_TO_HALO' | 'FAILED' | 'SKIPPED'
+  startedAt: string | null
+  finishedAt: string | null
+  failure: string | null
+}
+export const stationNotificationStates: Record<ApplicationStationNotification['state'], string> = {
+  NOT_STARTED: '未提交（不自动补发）',
+  UNKNOWN: '结果未知',
+  SUBMITTED_TO_HALO: '已提交 Halo',
+  FAILED: '提交失败',
+  SKIPPED: '未提交',
+}
+export function stationNotificationFailure(reason: string): string {
+  const explanations: Record<string, string> = {
+    POLICY_DISABLED: '本次自动批准未启用本台通知。',
+    NO_STATION_EMAIL: '自动批准时本台基本资料未填写邮箱，本次未提交且不补发。',
+    NOTIFICATION_AUTHOR_UNAVAILABLE: '本台通知主体不可用，本次未提交且不补发。',
+    CONSOLE_LINK_UNAVAILABLE: '后台申请链接未就绪，本次未提交且不补发。',
+    HALO_SUBSCRIPTION_FAILED: '本台邮箱订阅未确认完成，本次不再提交。',
+    HALO_SUBMISSION_FAILED: '向 Halo 提交本台通知失败，结果可能未知，不再提交。',
+  }
+  return Object.prototype.hasOwnProperty.call(explanations, reason)
+    ? explanations[reason]
+    : '未记录详细原因，请核对通知状态。'
+}
+
 export interface ApplicationDetail {
   summary: ApplicationSummary
   callSubject: string | null
@@ -166,6 +205,7 @@ export interface ApplicationDetail {
   corrections: ApplicationCorrection[]
   notificationSubscription: ApplicationSubscription | null
   notifications: ApplicationNotification[]
+  stationNotification: ApplicationStationNotification | null
   publicAccessAvailable: boolean
 }
 export interface ApplicationBuild {

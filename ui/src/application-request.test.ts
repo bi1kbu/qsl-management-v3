@@ -931,3 +931,124 @@ it('入口读取失败明确显示，不能当作可用空结果继续提交', a
   expect(view.element('page-status').text).not.toContain('PRIVATE_STORAGE_ERROR')
   expect(view.requests('designs')).toHaveLength(0)
 })
+
+it.each(['EYEBALL', 'QSL'] as const)(
+  '%s 冷却显示服务端允许时间并以原请求核对自动批准结果',
+  async (kind) => {
+    let attempts = 0
+    const view = page(kind, false, (action) => {
+      if (action !== 'submit') return undefined
+      attempts++
+      if (attempts === 1)
+        return response(
+          {
+            status: 429,
+            code: 'APPLICATION_COOLDOWN',
+            message: '此呼号仍在再次申请间隔内。',
+            retryAt: '2026-12-08T08:45:00Z',
+            retryAfterSeconds: 300,
+          },
+          429,
+        )
+      return response({ ...receipt, state: 'APPROVED' })
+    })
+    await settle()
+    view.fill()
+    if (kind === 'EYEBALL') await view.chooseOnline()
+    else {
+      await view.fire('qso-search')
+      await view.fireNode(
+        view
+          .element('qso-rows')
+          .all('input')
+          .find((node) => node.type === 'checkbox')!,
+        'change',
+      )
+      await view.fireNode(
+        view
+          .element('qso-rows')
+          .all('input')
+          .find((node) => node.type === 'radio')!,
+        'change',
+      )
+    }
+    await view.fire('request-form', 'submit')
+    const original = view.requests('submit')[0]
+    expect(view.element('submit-status').text).toContain('再次申请间隔')
+    expect(view.element('submit-status').text).toContain('2026-12-08 08:45:00 UTC')
+    expect(view.element('submit-status').text).not.toContain('操作过于频繁')
+    expect(view.element('fields').disabled).toBe(true)
+    await view.fire('request-form', 'submit')
+    expect(view.requests('submit')).toHaveLength(1)
+    await view.fire('verify-submission')
+    expect(view.requests('submit')).toEqual([original, original])
+    expect(view.randomUUID).toHaveBeenCalledTimes(1)
+    expect(view.element('success').text).toContain('审核通过')
+    expect(view.element('success').text).not.toContain('待审核')
+  },
+)
+
+it('专用冷却错误的无效时间不伪造截止，仍保留原申请内容', async () => {
+  const view = page('EYEBALL', false, (action) =>
+    action === 'submit'
+      ? response(
+          {
+            status: 429,
+            code: 'APPLICATION_COOLDOWN',
+            message: '尚在申请间隔内。',
+            retryAt: 'invalid-private-content',
+            retryAfterSeconds: 'unknown',
+          },
+          429,
+        )
+      : undefined,
+  )
+  await settle()
+  view.fill()
+  await view.chooseOnline()
+  await view.fire('request-form', 'submit')
+  expect(view.element('submit-status').text).toContain('尚在申请间隔内')
+  expect(view.element('submit-status').text).not.toContain('invalid-private-content')
+  expect(view.element('submit-status').text).not.toContain('可再次申请时间')
+  expect(view.element('fields').disabled).toBe(true)
+  expect(view.element('verify-submission').hidden).toBe(false)
+})
+
+it('自动审核待核对只显示白名单提示，并保留原请求身份供核对', async () => {
+  let attempts = 0
+  const view = page('EYEBALL', false, (action) => {
+    if (action !== 'submit') return undefined
+    attempts++
+    return attempts === 1
+      ? response({ code: 'APPLICATION_REVIEW_PENDING', message: 'PRIVATE_INTERNAL_DETAIL' }, 503)
+      : response({ ...receipt, state: 'APPROVED' })
+  })
+  await settle()
+  view.fill()
+  await view.chooseOnline()
+  await view.fire('request-form', 'submit')
+  const original = view.requests('submit')[0]
+  expect(view.element('submit-status').text).toContain('申请已受理，自动审核结果待核对')
+  expect(view.element('submit-status').text).not.toContain('PRIVATE_INTERNAL_DETAIL')
+  expect(view.element('fields').disabled).toBe(true)
+  await view.fire('verify-submission')
+  expect(view.requests('submit')).toEqual([original, original])
+  expect(view.randomUUID).toHaveBeenCalledTimes(1)
+  expect(view.element('success').text).toContain('审核通过')
+})
+
+it('普通 503 不显示任意底层消息，也不推断已经受理', async () => {
+  const view = page('EYEBALL', false, (action) =>
+    action === 'submit'
+      ? response({ code: 'PRIVATE_INTERNAL_CODE', message: 'PRIVATE_INTERNAL_DETAIL' }, 503)
+      : undefined,
+  )
+  await settle()
+  view.fill()
+  await view.chooseOnline()
+  await view.fire('request-form', 'submit')
+  expect(view.element('submit-status').text).toContain('提交结果暂未确认')
+  expect(view.element('submit-status').text).not.toContain('申请已受理')
+  expect(view.element('submit-status').text).not.toContain('PRIVATE_INTERNAL')
+  expect(view.element('fields').disabled).toBe(true)
+})

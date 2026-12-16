@@ -45,19 +45,19 @@ class QrzQmailTest {
             .header(HttpHeaders.CONTENT_TYPE, "text/html").body(body).build()));
 
         var signedIn = client.lookup("AA1AA", new QrzCredentials.Credential("ref", null, "login=synthetic")).block();
-        assertThat(signedIn.candidates()).singleElement().satisfies(candidate -> {
+        assertThat(signedIn.candidates().candidates()).singleElement().satisfies(candidate -> {
             assertThat(candidate.address()).isEqualTo(EMAIL);
             assertThat(candidate.evidence()).extracting(QrzEmailCandidates.Evidence::location).containsExactly(
                 QrzEmailCandidates.Location.HTML_MAILTO, QrzEmailCandidates.Location.HTML_VISIBLE_TEXT,
                 QrzEmailCandidates.Location.HTML_QRZ_QMAIL);
         });
-        assertThat(signedIn.notices()).isEmpty();
+        assertThat(signedIn.candidates().notices()).isEmpty();
 
         var publicResult = client.lookup("AA1AA", new QrzCredentials.Credential(null, null, null)).block();
-        assertThat(publicResult.candidates()).singleElement().satisfies(candidate ->
+        assertThat(publicResult.candidates().candidates()).singleElement().satisfies(candidate ->
             assertThat(candidate.evidence()).extracting(QrzEmailCandidates.Evidence::location)
                 .containsExactly(QrzEmailCandidates.Location.HTML_MAILTO, QrzEmailCandidates.Location.HTML_VISIBLE_TEXT));
-        assertThat(publicResult.notices()).singleElement().asString().contains("悬停");
+        assertThat(publicResult.candidates().notices()).singleElement().asString().contains("悬停");
     }
 
     private static String encode(String address) {

@@ -1,0 +1,119 @@
+{
+  "version": "3.0.33",
+  "date": "2026-12-07",
+  "halo": "2.27.2",
+  "sourcePort": 8096,
+  "restorePort": 8097,
+  "smtpEnabled": false,
+  "artifact": {
+    "version": "3.0.33",
+    "bytes": 20910685,
+    "sha256": "711cb51ac0cb0393ebb423a8acd9f9c9c830427ffa0a5a81040329a58e026fa7"
+  },
+  "build": {
+    "duration": "3m 56s",
+    "java": {
+      "tests": 4923,
+      "skipped": 8,
+      "failures": 0,
+      "errors": 0
+    },
+    "ui": {
+      "files": 98,
+      "tests": 754
+    },
+    "setup": "Reuse unchanged installed Node/pnpm dependencies; only pnpmSetup/pnpmInstall excluded"
+  },
+  "http": {
+    "count": 37,
+    "checks": [
+      "new instance defaults to manual review, five minutes and no station notice",
+      "EYEBALL new application automatically approved",
+      "EYEBALL review records explicit system actor",
+      "EYEBALL acceptance then approval submitted to Halo",
+      "EYEBALL initial applicant subscription confirmed",
+      "EYEBALL station notice separately submitted to the saved station email",
+      "EYEBALL original request replay leaves version and notifications unchanged",
+      "QSL new application automatically approved",
+      "QSL review records explicit system actor",
+      "QSL acceptance then approval submitted to Halo",
+      "QSL initial applicant subscription confirmed",
+      "QSL station notice separately submitted to the saved station email",
+      "QSL original request replay leaves version and notifications unchanged",
+      "automatic approval creates no physical cards",
+      "automatic approval retains exactly two application reservations without actual card consumption",
+      "EYEBALL rejected application still cools down by subject across suffixes",
+      "QSL rejected application still cools down by subject across suffixes",
+      "EYEBALL zero cooldown permits completed prior request to reapply",
+      "QSL zero cooldown permits completed prior request to reapply",
+      "manual policy keeps new application pending",
+      "enabling automatic policy and replay does not approve an existing pending request",
+      "disabled station policy records skipped while applicant approval notification remains automatic",
+      "reject invalid setting without mutation cooldownMinutes=-1",
+      "reject invalid setting without mutation cooldownMinutes=1441",
+      "reject invalid setting without mutation cooldownMinutes=1.5",
+      "reject invalid setting without mutation eyeballReviewMode=AUTO",
+      "older settings client omission preserves current automation policy",
+      "recent QSL submission does not impose the separate eyeball cooldown",
+      "card operation grant does not permit changing automation settings",
+      "read-only card grant cannot inspect private application or station email",
+      "anonymous caller cannot inspect private application notifications",
+      "application lookup rechecks current instance permission",
+      "unapproved proposed bureau stays pending for human review without losing acceptance",
+      "correction returns to manual pending and does not issue another station approval notice",
+      "missing primary station email skips only station notice without guessing an English or applicant address",
+      "persisting an older settings shape retains manual defaults and round-trips through real Halo schema",
+      "same callsign subject in another instance has independent cooldown and request keys"
+    ]
+  },
+  "browser": [
+    "8096 deployment followed by Control+Shift+R before verification",
+    "Settings show independent EYEBALL/QSL auto approval, shared minutes and separate type cooldown",
+    "Station notification setting explicitly identifies the Chinese receiving email",
+    "Application detail separates ACCEPTED/APPROVED/REJECTED applicant notices from station notice",
+    "Review history identifies system automatic approval",
+    "Public QSL submission displays the actual UTC cooldown deadline and retains the original input",
+    "Checking the original submission retains the same cooldown deadline without a new application",
+    "8097 restore deployment followed by Control+Shift+R; restored AUTO policies, 1440 minutes and station switch visible"
+  ],
+  "restart": {
+    "checks": [
+      "application business and notification states preserved application-99013ab3-3a9d-324c-a9a8-386342f2944a",
+      "application business and notification states preserved application-6042dca6-9741-3a69-9c2c-8dd8b3b8593b",
+      "application business and notification states preserved application-8b67f64a-7e2c-3626-82b7-a1e5c94070d9",
+      "application business and notification states preserved application-e962f9bb-1cee-3fa4-94d5-058824ba4099",
+      "application business and notification states preserved application-219e5f66-1827-3fd0-aae7-d9b1904f8943",
+      "application business and notification states preserved application-c74b1c67-8384-3e41-b0f3-a4119c0ed077",
+      "application business and notification states preserved application-6dd10c01-bbb9-3c40-8f6d-869edf0fee92",
+      "application business and notification states preserved application-68417f71-2d75-355c-8b8b-cec209dc182c",
+      "application business and notification states preserved application-0b97db8b-b71c-33ba-bdad-89fa0a18d61b",
+      "settings persisted with both policies, cooldown and station switch"
+    ],
+    "applicationCount": 9
+  },
+  "backup": {
+    "applications": 10,
+    "stationNotifications": 8,
+    "settings": 2,
+    "jobId": "backup-31da6df9-c47c-4ef2-8a9d-7492fdf5ea1e"
+  },
+  "restore": {
+    "checks": [
+      "application business and notification states preserved application-99013ab3-3a9d-324c-a9a8-386342f2944a",
+      "application business and notification states preserved application-6042dca6-9741-3a69-9c2c-8dd8b3b8593b",
+      "application business and notification states preserved application-8b67f64a-7e2c-3626-82b7-a1e5c94070d9",
+      "application business and notification states preserved application-e962f9bb-1cee-3fa4-94d5-058824ba4099",
+      "application business and notification states preserved application-219e5f66-1827-3fd0-aae7-d9b1904f8943",
+      "application business and notification states preserved application-c74b1c67-8384-3e41-b0f3-a4119c0ed077",
+      "application business and notification states preserved application-6dd10c01-bbb9-3c40-8f6d-869edf0fee92",
+      "application business and notification states preserved application-68417f71-2d75-355c-8b8b-cec209dc182c",
+      "application business and notification states preserved application-0b97db8b-b71c-33ba-bdad-89fa0a18d61b",
+      "settings persisted with both policies, cooldown and station switch"
+    ],
+    "applicationCount": 9
+  },
+  "limits": [
+    "No real SMTP acceptance or email delivery was tested",
+    "Four symlink and four real legacy-sample Java tests were skipped"
+  ]
+}

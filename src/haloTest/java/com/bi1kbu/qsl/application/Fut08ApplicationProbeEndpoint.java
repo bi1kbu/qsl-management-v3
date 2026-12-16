@@ -58,7 +58,7 @@ public class Fut08ApplicationProbeEndpoint implements CustomEndpoint {
     private final QsoService qsos;
     private final StockService stock;
     private final ApplicationSettingsService settings;
-    private final ApplicationSubmissionService submissions;
+    private final ApplicationIntakeService submissions;
     private final ApplicationReviewService reviews;
     private final ApplicationSourceChanges sources;
     private final ApplicationFulfilmentService fulfilment;
@@ -67,7 +67,7 @@ public class Fut08ApplicationProbeEndpoint implements CustomEndpoint {
 
     public Fut08ApplicationProbeEndpoint(AccessControl access, ReactiveExtensionClient client,
         CallsignService callsigns, QsoService qsos, StockService stock, ApplicationSettingsService settings,
-        ApplicationSubmissionService submissions, ApplicationReviewService reviews, ApplicationSourceChanges sources,
+        ApplicationIntakeService submissions, ApplicationReviewService reviews, ApplicationSourceChanges sources,
         ApplicationFulfilmentService fulfilment) {
         this.access = access;
         this.client = client;

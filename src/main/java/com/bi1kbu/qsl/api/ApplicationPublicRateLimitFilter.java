@@ -24,8 +24,10 @@ public class ApplicationPublicRateLimitFilter implements AdditionalWebFilter {
     private static final List<PathPattern> READS = patterns("public-applications/entry", "public-applications/qsos",
         "public-applications/online-callsign",
         "public-applications/designs", "public-applications/bureaus", "public-applications/email/verify",
-        "application-progress/view", "application-correction/view", "application-correction/bureaus");
-    private static final List<PathPattern> WRITES = patterns("public-applications/submit", "application-correction/submit");
+        "application-progress/view", "application-correction/view", "application-correction/bureaus",
+        "receipt/entry", "receipt/lookup");
+    private static final List<PathPattern> WRITES = patterns("public-applications/submit", "application-correction/submit",
+        "receipt/confirm-by-number");
     private final ApplicationPublicRateLimits limits;
 
     public ApplicationPublicRateLimitFilter(ApplicationPublicRateLimits limits) { this.limits = limits; }

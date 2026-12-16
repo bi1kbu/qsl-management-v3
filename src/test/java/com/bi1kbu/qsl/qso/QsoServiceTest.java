@@ -718,9 +718,27 @@ class QsoServiceTest {
         assertStatus(403, () -> service.resumeReference(alice, "private-instance", "qso").block());
         assertStatus(403, () -> service.list(alice, "private-instance", 1, 20).block());
         assertStatus(403, () -> service.pending(alice, "private-instance", 1, 20).block());
+        assertStatus(403, () -> service.hasCounterpartSubject(alice, "private-instance", "BG4ABC").block());
         verify(client, never()).fetch(eq(Qso.class), anyString());
+        verify(client, never()).listAll(eq(Qso.class), any(run.halo.app.extension.ListOptions.class), any(Sort.class));
         verify(client, never()).create(any(Qso.class));
         verify(client, never()).update(any(Qso.class));
+    }
+
+    @Test
+    void contactEligibilityUsesOnlyCurrentNonDeletedQsosOfTheAccessibleInstance() {
+        var matching = service.create(alice, "instance-a", request(UUID.randomUUID().toString(), "BG4ABC/P")).block();
+        service.create(alice, "instance-a", request(UUID.randomUUID().toString(), "BG5XYZ")).block();
+        service.create(alice, "instance-b", request(UUID.randomUUID().toString(), "BG4ABC")).block();
+        when(client.listAll(eq(Qso.class), any(run.halo.app.extension.ListOptions.class), any(Sort.class)))
+            .thenAnswer(call -> Flux.fromIterable(records.values()));
+        assertThat(service.hasCounterpartSubject(alice, "instance-a", "BG4ABC").block()).isTrue();
+        records.get(matching.qsoId()).setDeleted(true);
+        assertThat(service.hasCounterpartSubject(alice, "instance-a", "BG4ABC").block()).isFalse();
+        assertThat(service.hasCounterpartSubject(alice, "instance-b", "BG4ABC").block()).isTrue();
+        when(callsigns.requireAccessible(alice, "instance-a")).thenReturn(
+            Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "已撤销访问权限")));
+        assertStatus(403, () -> service.hasCounterpartSubject(alice, "instance-a", "BG4ABC").block());
     }
 
     @Test

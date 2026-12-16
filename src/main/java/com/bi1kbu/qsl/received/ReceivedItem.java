@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.received;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import java.time.Instant;
 import java.util.List;
@@ -9,10 +10,13 @@ import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 import tools.jackson.databind.annotation.JsonDeserialize;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "ReceivedItem",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "ReceivedItem",
     plural = "receiveditems", singular = "receiveditem")
 public class ReceivedItem extends AbstractExtension {
     private Spec spec;
+    private com.bi1kbu.qsl.papermail.PaperMailEvent paperMailEvent;
+    public com.bi1kbu.qsl.papermail.PaperMailEvent getPaperMailEvent() { return paperMailEvent; }
+    public void setPaperMailEvent(com.bi1kbu.qsl.papermail.PaperMailEvent value) { paperMailEvent = value; }
     private boolean softDeleted;
     private String creationDigest;
     private AuditEvent pendingAudit;

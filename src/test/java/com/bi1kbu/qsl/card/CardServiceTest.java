@@ -68,7 +68,13 @@ class CardServiceTest {
     private final StockService stock = org.mockito.Mockito.spy(
         new StockService(client, callsigns, operations, audit, images,
             mock(com.bi1kbu.qsl.application.ApplicationReservations.class)));
-    private final CardService service = new CardService(client, callsigns, stock, operations, audit, images, qsoOperations, com.bi1kbu.qsl.received.ReceivedTestSupport.readyOperations());
+    private final List<com.bi1kbu.qsl.papermail.PaperMailEvent> mailEvents = new java.util.ArrayList<>();
+    private boolean mailRecordingFails;
+    private final CardService service = new CardService(client, callsigns, stock, operations, audit, images, qsoOperations, com.bi1kbu.qsl.received.ReceivedTestSupport.readyOperations(),
+        (mailActor, mailEvent) -> Mono.fromRunnable(() -> {
+            if (mailRecordingFails) { throw new IllegalStateException("mail storage unavailable"); }
+            mailEvents.add(mailEvent);
+        }));
     private final Actor alice = new Actor("alice", false, true, true);
     private final Map<String, Card> cards = new HashMap<>();
     private final Map<String, Qso> qsos = new HashMap<>();
@@ -140,6 +146,49 @@ class CardServiceTest {
         when(client.create(any(Card.class))).thenAnswer(invocation ->
             Mono.fromSupplier(() -> persist(invocation.getArgument(0), 1L)));
         successfulUpdates();
+    }
+
+    @Test
+    void productionMailStartsOnlyAfterCompletionAndReplayRetainsTheConfirmedEmail() {
+        var created = service.create(alice, INSTANCE, request()).block();
+        assertThat(mailEvents).isEmpty();
+        var command = new CardModels.CompleteCard(created.version(), Card.ProductionMethod.HANDWRITTEN, "recipient@example.test");
+        var completed = service.complete(alice, INSTANCE, created.cardId(), command).block();
+        var event = cards.get(created.cardId()).getPaperMailEvent();
+        assertThat(event).isNotNull();
+        assertThat(event.occurredAt()).isEqualTo(completed.production().at());
+        assertThat(event.email()).isEqualTo("recipient@example.test");
+        assertThat(mailEvents).containsExactly(event);
+        service.complete(alice, INSTANCE, created.cardId(), command).block();
+        assertThat(mailEvents).containsExactly(event, event);
+        assertStatus(409, () -> service.complete(alice, INSTANCE, created.cardId(),
+            new CardModels.CompleteCard(completed.version(), Card.ProductionMethod.HANDWRITTEN, "other@example.test")).block());
+    }
+
+    @Test
+    void mailRecordingFailureLeavesCompletedBusinessAndItsDurableEventForRecovery() {
+        var created = service.create(alice, INSTANCE, request()).block();
+        var command = new CardModels.CompleteCard(created.version(), Card.ProductionMethod.HANDWRITTEN, "recipient@example.test");
+        mailRecordingFails = true;
+        assertThatThrownBy(() -> service.complete(alice, INSTANCE, created.cardId(), command).block())
+            .isInstanceOf(IllegalStateException.class);
+        var saved = cards.get(created.cardId());
+        assertThat(saved.getSpec().stage()).isEqualTo(Card.Stage.MADE);
+        assertThat(saved.getPaperMailEvent()).isNotNull();
+        mailRecordingFails = false;
+        service.complete(alice, INSTANCE, created.cardId(), command).block();
+        assertThat(mailEvents).containsExactly(saved.getPaperMailEvent());
+    }
+
+    @Test
+    void invalidNotificationMailboxDoesNotCompleteCardAndMissingMailboxCreatesNoEvent() {
+        var created = service.create(alice, INSTANCE, request()).block();
+        assertStatus(400, () -> service.complete(alice, INSTANCE, created.cardId(),
+            new CardModels.CompleteCard(created.version(), Card.ProductionMethod.HANDWRITTEN, "one@example.test,two@example.test")).block());
+        assertThat(cards.get(created.cardId()).getSpec().stage()).isEqualTo(Card.Stage.CREATION);
+        service.complete(alice, INSTANCE, created.cardId(), new CardModels.CompleteCard(created.version(), Card.ProductionMethod.HANDWRITTEN)).block();
+        assertThat(cards.get(created.cardId()).getPaperMailEvent()).isNull();
+        assertThat(mailEvents).isEmpty();
     }
 
     @Test
@@ -1917,7 +1966,7 @@ class CardServiceTest {
     private CardService serviceAfterIndexRebuild() {
         var restarted = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
         restarted.indexesReady();
-        return new CardService(client, callsigns, stock, restarted, audit, images, qsoOperations, com.bi1kbu.qsl.received.ReceivedTestSupport.readyOperations());
+        return new CardService(client, callsigns, stock, restarted, audit, images, qsoOperations, com.bi1kbu.qsl.received.ReceivedTestSupport.readyOperations(), (mailActor, mailEvent) -> reactor.core.publisher.Mono.empty());
     }
 
     private void successfulUpdates() {

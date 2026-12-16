@@ -83,7 +83,7 @@ public class ApplicationNotificationService {
         if (audit == null) { return; }
         var status = switch (audit.action()) {
             case "SUBMIT" -> ApplicationMailGateway.Status.ACCEPTED;
-            case "APPROVE" -> ApplicationMailGateway.Status.APPROVED;
+            case "APPROVE", "AUTO_APPROVE" -> ApplicationMailGateway.Status.APPROVED;
             case "REJECT", "SOURCE_CHANGED" -> ApplicationMailGateway.Status.REJECTED;
             case "REQUEST_CORRECTION" -> ApplicationMailGateway.Status.CORRECTION_REQUIRED;
             case "CORRECTION_EXPIRED" -> ApplicationMailGateway.Status.CORRECTION_EXPIRED;

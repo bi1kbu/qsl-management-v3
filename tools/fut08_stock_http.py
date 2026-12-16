@@ -82,7 +82,7 @@ def verify():
     stock(3, 0)
     check('无额度拒绝普通建卡', admin.raw('POST', scope + '/cards', command(qsos[4:]))[0] == 409)
     check('库存批次入口已移除', admin.raw('GET', scope + '/cardbatches')[0] == 404)
-    check('禁止直接写业务存储', admin.raw('PUT', '/apis/qsl.halo.run/v1alpha1/carddesigns/'
+    check('禁止直接写业务存储', admin.raw('PUT', '/apis/qsl-management-v3.bi1kbu.com/v1alpha1/carddesigns/'
                                              + design['cardDesignId'], {})[0] == 403)
     other = admin.call('POST', API + '/instances',
                        {'requestId': key(), 'callsign': 'BI2TST'}, expected=(201,))

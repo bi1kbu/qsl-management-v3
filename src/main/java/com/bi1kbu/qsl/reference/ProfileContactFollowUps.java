@@ -13,6 +13,7 @@ import com.bi1kbu.qsl.reference.ReferenceModels.ContactFollowUp;
 import com.bi1kbu.qsl.reference.ReferenceModels.ContactFollowUpStatus;
 import com.bi1kbu.qsl.reference.ReferenceModels.Page;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
+import com.bi1kbu.qsl.spi.ProfileAddressService;
 import java.util.HashSet;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -49,8 +50,24 @@ public class ProfileContactFollowUps {
     public Mono<BasicContactResult> basicContact(Actor actor, String requestedSubject) {
         String subject = CallsignSubject.resolve(requestedSubject, requestedSubject);
         return hasReadableContact(actor, subject).flatMap(visible -> visible
-            ? profiles.basicContactBlock(actor, subject).switchIfEmpty(Mono.defer(() -> lookupAndSave(actor, subject)))
+            ? profiles.contactLookupBlock(actor, subject)
+                .switchIfEmpty(Mono.defer(() -> lookupAndSave(actor, subject)))
             : Mono.just(BasicContactResult.skipped(BasicContactStatus.NOT_ELIGIBLE)));
+    }
+
+    public Mono<ReferenceModels.ProfileView> completeContact(Actor actor, ReferenceModels.CompleteContactInput input) {
+        String subject = CallsignSubject.resolve(input.subject(), input.subject());
+        return hasReadableContact(actor, subject).flatMap(visible -> visible
+            ? profiles.completeContact(actor, input, requireReadableContactBeforeWrite(actor, subject))
+            : Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "当前已无可读取的相关通联")));
+    }
+
+    Mono<ProfileAddressService.WebApplyResult> completeAiContact(Actor actor, ProfileAddressService.WebAddressInput input) {
+        if (input == null || input.fields() == null) { return Mono.error(InputText.invalid("须提供已核对的完整地址")); }
+        String subject = CallsignSubject.resolve(CallsignSubject.query(input.subject()), null);
+        return hasReadableContact(actor, subject).flatMap(visible -> visible
+            ? profiles.completeAiContact(actor, input, requireReadableContactBeforeWrite(actor, subject))
+            : Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "当前已无可读取的相关通联")));
     }
 
     private Mono<Boolean> hasReadableContact(Actor actor, String subject) {
@@ -59,25 +76,40 @@ public class ProfileContactFollowUps {
             .any(Boolean::booleanValue));
     }
 
+    private Mono<Void> requireReadableContactBeforeWrite(Actor actor, String subject) {
+        return Mono.defer(() -> hasReadableContact(actor, subject).flatMap(visible -> visible
+            ? Mono.empty()
+            : Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "当前已无可读取的相关通联"))));
+    }
+
     private Mono<BasicContactResult> lookupAndSave(Actor actor, String subject) {
         return qrz.lookup(actor, new QrzSettingsModels.Query(subject))
             .onErrorResume(ResponseStatusException.class, error -> error.getStatusCode().value() == HttpStatus.NOT_FOUND.value()
-                ? Mono.empty() : Mono.error(error)).flatMap(found -> {
-            var candidates = found.candidates().candidates();
-            if (candidates.isEmpty()) {
-                return Mono.just(BasicContactResult.skipped(BasicContactStatus.NO_EMAIL));
-            }
-            // Personal biography text can include somebody else's email address.
-            var direct = candidates.stream().filter(candidate -> candidate.evidence().stream().anyMatch(evidence ->
-                evidence.location() == Location.XML_EMAIL_FIELD || evidence.location() == Location.HTML_QRZ_QMAIL)).toList();
-            if (direct.size() != 1) {
-                return Mono.just(BasicContactResult.skipped(BasicContactStatus.REVIEW_REQUIRED));
-            }
-            return hasReadableContact(actor, subject).flatMap(visible -> visible
-                ? profiles.saveBasicContact(actor, subject, direct.getFirst().address())
-                : Mono.just(BasicContactResult.skipped(BasicContactStatus.NOT_ELIGIBLE)));
-        }).switchIfEmpty(Mono.just(BasicContactResult.skipped(BasicContactStatus.QRZ_NOT_FOUND)))
+                ? Mono.empty() : Mono.error(error)).flatMap(found ->
+                hasReadableContact(actor, subject).flatMap(visible -> visible
+                    ? profiles.contactLookupBlock(actor, subject).switchIfEmpty(Mono.defer(() -> saveFound(actor, subject, found)))
+                    : Mono.just(BasicContactResult.skipped(BasicContactStatus.NOT_ELIGIBLE))))
+            .switchIfEmpty(Mono.just(BasicContactResult.skipped(BasicContactStatus.QRZ_NOT_FOUND)))
             .onErrorResume(QrzSettingsService::webSessionExpired,
                 error -> Mono.just(BasicContactResult.skipped(BasicContactStatus.WEB_SESSION_EXPIRED)));
+    }
+
+    private Mono<BasicContactResult> saveFound(Actor actor, String subject, QrzSettingsModels.QueryResult found) {
+        var candidates = found.candidates().candidates();
+        // Personal biography text can include somebody else's email address.
+        var direct = candidates.stream().filter(candidate -> candidate.evidence().stream().anyMatch(evidence ->
+            evidence.location() == Location.XML_EMAIL_FIELD || evidence.location() == Location.HTML_QRZ_QMAIL)).toList();
+        if (direct.size() != 1) {
+            var status = candidates.isEmpty() ? BasicContactStatus.NO_EMAIL : BasicContactStatus.REVIEW_REQUIRED;
+            return profiles.contact(actor, subject).map(contact -> new BasicContactResult(
+                    contact.email() == null ? status : BasicContactStatus.ALREADY_HAS_EMAIL,
+                    contact.profileId(), contact.email(), found.profile()))
+                .defaultIfEmpty(new BasicContactResult(status, null, null, found.profile()));
+        }
+        return profiles.saveBasicContact(actor, subject, direct.getFirst().address(),
+                requireReadableContactBeforeWrite(actor, subject))
+            .map(saved -> new BasicContactResult(saved.status(), saved.profileId(), saved.email(),
+                saved.status() == BasicContactStatus.DELETED || saved.status() == BasicContactStatus.AUDIT_PENDING
+                    ? null : found.profile()));
     }
 }

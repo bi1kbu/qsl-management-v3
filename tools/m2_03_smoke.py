@@ -102,7 +102,7 @@ def smoke(admin):
     model_path = API + "/equipment-models/" + model["id"]
     call("GET", base, user=operator, statuses=(403,), label="shared operator has no private instance access")
     for actor in (operator, viewer):
-        call("GET", "/apis/qsl.halo.run/v1alpha1/sharedprofiles", user=actor, statuses=(403,),
+        call("GET", "/apis/qsl-management-v3.bi1kbu.com/v1alpha1/sharedprofiles", user=actor, statuses=(403,),
              label="generic Extension access denied")
     for actor in (viewer, None):
         call("GET", API + "/shared-profiles", user=actor, statuses=(401, 403),

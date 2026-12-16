@@ -10,9 +10,12 @@ public final class ReceivedModels {
     private ReceivedModels() { }
 
     public record ImageInput(String attachmentName, ReceivedImage.Side side, String purpose) { }
-    public record Create(String requestId, ReceivedFields fields, List<ImageInput> images) { }
+    public record Create(String requestId, ReceivedFields fields, List<ImageInput> images, String notificationEmail) {
+        public Create(String requestId, ReceivedFields fields, List<ImageInput> images) { this(requestId, fields, images, null); }
+    }
     public record Edit(@JsonDeserialize(using = IntegerInput.class) Long version,
                        ReceivedFields fields, List<ImageInput> images) { }
+    public record ChangeDate(@JsonDeserialize(using = IntegerInput.class) Long version, String receivedDate) { }
     public record Delete(@JsonDeserialize(using = IntegerInput.class) Long version) { }
     public record Page(List<Summary> items, int page, int size, long total) { }
 

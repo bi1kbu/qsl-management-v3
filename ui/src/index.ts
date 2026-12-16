@@ -4,9 +4,9 @@ import { markRaw } from 'vue'
 import { RouterView, type RouteLocation } from 'vue-router'
 import './style.css'
 
-const permissions = ['plugin:qsl-management:use']
-const siteAuditPermissions = ['plugin:qsl-management:site-audit']
-const siteGovernancePermissions = ['plugin:qsl-management:site-governance']
+const permissions = ['plugin:qsl-management-v3:use']
+const siteAuditPermissions = ['plugin:qsl-management-v3:site-audit']
+const siteGovernancePermissions = ['plugin:qsl-management-v3:site-governance']
 
 const invitationRoute = {
   path: '/qsl-invitations',
@@ -110,7 +110,7 @@ export default definePlugin({
             component: () => import('./views/CallsignAssignment.vue'),
             meta: {
               title: '更换所有者',
-              permissions: ['plugin:qsl-management:site-governance'],
+              permissions: ['plugin:qsl-management-v3:site-governance'],
             },
           },
           {
@@ -119,7 +119,7 @@ export default definePlugin({
             component: () => import('./views/TeamGrants.vue'),
             meta: {
               title: '授权管理',
-              permissions: ['plugin:qsl-management:site-grants'],
+              permissions: ['plugin:qsl-management-v3:site-grants'],
               menu: { name: '授权管理', priority: 20 },
             },
           },
@@ -129,7 +129,7 @@ export default definePlugin({
             component: () => import('./views/ProfileClaimReviewPage.vue'),
             meta: {
               title: '呼号认领审核',
-              permissions: ['plugin:qsl-management:claim-review'],
+              permissions: ['plugin:qsl-management-v3:claim-review'],
               qslInstance: false,
               menu: { name: '呼号认领审核', priority: 30 },
             },
@@ -137,6 +137,17 @@ export default definePlugin({
           {
             path: 'qrz-settings',
             redirect: { name: 'QslQrzSettings' },
+          },
+          {
+            path: 'mail',
+            name: 'QslTeamMail',
+            component: () => import('./views/TeamMail.vue'),
+            meta: {
+              title: '邮件发送',
+              permissions: ['plugin:qsl-management-v3:mail-send'],
+              qslInstance: false,
+              menu: { name: '邮件发送', priority: 40 },
+            },
           },
         ],
         meta: {
@@ -221,6 +232,26 @@ export default definePlugin({
               title: '电子卡字体',
               permissions: siteGovernancePermissions,
               menu: { name: '电子卡字体', priority: 40 },
+            },
+          },
+          {
+            path: 'paper-mail',
+            name: 'QslPaperMailSiteSettings',
+            component: () => import('./views/PaperMailSiteSettings.vue'),
+            meta: {
+              title: '纸卡自动通知',
+              permissions: siteGovernancePermissions,
+              menu: { name: '纸卡自动通知', priority: 45 },
+            },
+          },
+          {
+            path: 'telemetry',
+            name: 'QslTelemetrySettings',
+            component: () => import('./views/TelemetrySettings.vue'),
+            meta: {
+              title: '用户体验改善计划',
+              permissions: siteGovernancePermissions,
+              menu: { name: '用户体验改善计划', priority: 47 },
             },
           },
           {
@@ -596,6 +627,12 @@ export default definePlugin({
               },
             ],
           },
+          {
+            path: 'paper-mail',
+            name: 'QslPaperMail',
+            component: () => import('./views/PaperMail.vue'),
+            meta: { title: '纸卡邮件', permissions, menu: { name: '纸卡邮件', priority: 70 } },
+          },
           // Redirect saved links to the new sections without adding aliases with duplicate menu metadata.
           ...[
             ['eqsl-cards/:cardId', 'QslEqslCardDetail'],
@@ -816,6 +853,12 @@ export default definePlugin({
             ],
           },
           {
+            path: 'preissued',
+            name: 'QslPreissuedCards',
+            component: () => import('./views/PreissuedCards.vue'),
+            meta: { title: '预制与发卡', permissions, menu: { name: '预制与发卡', priority: 35 } },
+          },
+          {
             path: 'production',
             name: 'QslEyeballProductionSection',
             component: RouterView,
@@ -912,7 +955,7 @@ export default definePlugin({
         component: () => import('./views/CrossParcelLayout.vue'),
         meta: {
           title: '跨呼号寄送',
-          permissions: ['plugin:qsl-management:cross-shipping'],
+          permissions: ['plugin:qsl-management-v3:cross-shipping'],
           menu: {
             name: '跨呼号寄送',
             group: '业余无线电管理系统',

@@ -1,0 +1,195 @@
+{
+  "date": "2026-12-06",
+  "timezone": "America/Los_Angeles",
+  "environment": {
+    "halo": "2.27.2",
+    "database": "H2",
+    "base": "http://127.0.0.1:8091",
+    "project": "qsl-ai-8091",
+    "foundation": "1.4.0"
+  },
+  "artifacts": [
+    {
+      "name": "qsl-management",
+      "file": "qsl-management-3.0.24.jar",
+      "version": "3.0.24",
+      "sha256": "e1f2d669744223727e08903faa2499cc980af7b2197360a85d798d4412851eb7",
+      "bytes": 20752190
+    },
+    {
+      "name": "qsl-ai-assistant",
+      "file": "qsl-ai-assistant-0.1.3.jar",
+      "version": "0.1.3",
+      "sha256": "89719366fc031eb18b85e7982234b2ca12f34bfd4e043985e44edadc448c8b76",
+      "bytes": 69688
+    },
+    {
+      "name": "profile-api",
+      "file": "qsl-management-profile-api.jar",
+      "version": "3.0.24",
+      "sha256": "34214b3cfaac839164864ee604535a52d729986c6d7034e768427508f2a3ce53",
+      "bytes": 19960
+    }
+  ],
+  "build": {
+    "command": "gradlew.bat build -x :ui:pnpmSetup --console=plain",
+    "note": "Only pnpm installation setup skipped; cached pnpm 10.13.1 used. Compilation, Java tests, frontend formatting, type checking, tests and production build all ran.",
+    "qsl": {
+      "java": {
+        "tests": 4637,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 8,
+        "passed": 4629
+      },
+      "frontendPassed": 689,
+      "uiConventionsPassed": 31
+    },
+    "ai": {
+      "java": {
+        "tests": 27,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "passed": 27
+      },
+      "frontendPassed": 14
+    },
+    "profileApiClassCount": 18,
+    "dependencyClassesBundledInAi": false
+  },
+  "dependencyMissingQsl": {
+    "missing": "qsl-management",
+    "installHttpStatus": 400,
+    "pluginPhase": null,
+    "started": false,
+    "message": "依赖“[qsl-management]”未找到。"
+  },
+  "http": {
+    "base": "http://127.0.0.1:8091",
+    "at": "2026-12-07T07:27:16.567975+00:00",
+    "completed": true,
+    "checks": [
+      {
+        "check": "three real plugins load with mandatory dependencies",
+        "pass": true,
+        "versions": {
+          "qsl-management": "3.0.24",
+          "ai-foundation": "1.4.0",
+          "qsl-ai-assistant": "0.1.3"
+        }
+      },
+      {
+        "check": "nonoperator and anonymous cannot read, generate or save; no model requests issued",
+        "pass": true
+      },
+      {
+        "check": "default model resolves independently of QRZ session",
+        "pass": true,
+        "modelReady": true,
+        "qrzReady": false
+      },
+      {
+        "check": "official SDK reaches local model fixture; preview excludes nonaddress text without writing",
+        "pass": true,
+        "model": "qsl-address-fixture"
+      },
+      {
+        "check": "nonaddress-only model response provides no savable suggestion and makes no writes",
+        "pass": true
+      },
+      {
+        "check": "official SDK rate-limit response stops remaining batch without automatic retry",
+        "pass": true
+      },
+      {
+        "check": "confirmed copy preserves original and default; repeat request is idempotent",
+        "pass": true,
+        "profileId": "profile-e4129808-0fa4-3934-8eef-b6c725059ba7",
+        "version": 7
+      },
+      {
+        "check": "duplicate ignores source and verification time, accepts stale no-op without updating profile",
+        "pass": true
+      },
+      {
+        "check": "same recipient and address with different phone remains a distinct group",
+        "pass": true
+      },
+      {
+        "check": "different callsign profiles do not deduplicate against each other",
+        "pass": true
+      },
+      {
+        "check": "same-profile batch saves once and deduplicates between newly proposed groups",
+        "pass": true
+      },
+      {
+        "check": "concurrent identical proposals produce one copy; stale distinct proposal conflicts",
+        "pass": true
+      },
+      {
+        "check": "soft-deleted addresses do not suppress new confirmed copies",
+        "pass": true
+      },
+      {
+        "check": "invalid source prevents all writes within the profile group",
+        "pass": true
+      },
+      {
+        "check": "QRZ confirmation retains readable-QSO eligibility even with operator role",
+        "pass": true
+      },
+      {
+        "check": "eligible QRZ candidate appends then skips identical fields with different source",
+        "pass": true
+      },
+      {
+        "check": "HTTP boundary rejects fractional, string and boolean review versions",
+        "pass": true
+      },
+      {
+        "check": "role revocation blocks existing session from reading and saving",
+        "pass": true,
+        "evidence": "Both 403 assertions completed before test cleanup restoration. Restoration first returned 400, then a separate restoration returned 200; restored operator status is accessible."
+      }
+    ],
+    "model": "local synthetic OpenAI-compatible fixture through official AI Foundation",
+    "paidModelCalls": 0,
+    "qrzNetworkCalls": 0
+  },
+  "browser": {
+    "passed": true,
+    "subject": "BA9AIA",
+    "checks": [
+      "cache-bypass refresh after deployment",
+      "independent menu and route visible",
+      "subject suffix search",
+      "preview initially unselected and apply disabled",
+      "manual confirmation added new copy",
+      "changed source only skipped duplicate",
+      "original address and profile email/default preserved",
+      "QRZ missing-session message and disabled generation"
+    ],
+    "profileVersion": 5,
+    "activeAddressCount": 2
+  },
+  "restart": {
+    "persistentProfilesMatch": true,
+    "count": 9,
+    "defaultModelResolved": true
+  },
+  "limitations": [
+    "No live external language model request; official AI Foundation SDK called a local OpenAI-compatible synthetic fixture.",
+    "No real QRZ.COM network calls in this AI integration environment.",
+    "Runtime integration verified on Halo 2.27.2, not all versions allowed by the descriptor."
+  ],
+  "documentationBaseline": {
+    "passed": true,
+    "chapters": 14,
+    "requirementReferences": 58,
+    "decisions": 14,
+    "scenarios": 27,
+    "jsonAndLocalLinks": true
+  }
+}

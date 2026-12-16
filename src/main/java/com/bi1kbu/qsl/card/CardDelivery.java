@@ -29,7 +29,7 @@ public final class CardDelivery {
         var spec = card.getSpec();
         return spec.stage() == Card.Stage.MADE && card.getProduction() != null && !card.voided()
             && !spec.released() && !spec.deleted() && card.getPendingAudit() == null
-            && !card.handoverLocksContent() && postalInHand(card);
+            && !card.isPreissuedBlank() && !card.handoverLocksContent() && postalInHand(card);
     }
 
     public static boolean handedOver(Card card) {

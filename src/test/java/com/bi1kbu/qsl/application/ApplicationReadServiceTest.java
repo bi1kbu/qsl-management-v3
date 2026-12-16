@@ -272,7 +272,7 @@ class ApplicationReadServiceTest {
         assertThat(JSON.valueToTree(detail).propertyNames()).containsExactlyInAnyOrder(
             "summary", "selections", "delivery", "email", "message", "decision",
             "originalDelivery", "decisions", "corrections", "notificationSubscription", "notifications", "publicAccessAvailable",
-            "callSubject");
+            "callSubject", "stationNotification");
         assertThat(JSON.writeValueAsString(detail)).doesNotContain("credential-marker", "digest-marker",
             "audit-marker", "metadata-marker", "progressToken", "submissionDigest", "pendingAudit", "spec");
         assertThat(events).hasSize(2).allSatisfy(event -> {

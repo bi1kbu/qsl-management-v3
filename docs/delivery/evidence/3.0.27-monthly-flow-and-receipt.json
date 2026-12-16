@@ -1,0 +1,157 @@
+{
+  "date": "2026-12-07",
+  "version": "3.0.27",
+  "environment": {
+    "url": "http://127.0.0.1:8092",
+    "halo": "2.27.2",
+    "syntheticOnly": true,
+    "smtpConfigured": false,
+    "pluginState": "STARTED"
+  },
+  "artifact": {
+    "file": "build/libs/qsl-management-3.0.27.jar",
+    "bytes": 20781016,
+    "sha256": "0f5c5bac6e146cdfae5b54255949b48fa4cea0bb9ab68775150750d4bd691ef4",
+    "manifestVersion": "3.0.27",
+    "probeEndpointClasses": 0
+  },
+  "build": {
+    "command": ".\\gradlew.bat build --console=plain",
+    "result": "BUILD SUCCESSFUL",
+    "duration": "1m 50s",
+    "backend": {
+      "total": 4705,
+      "passed": 4697,
+      "skipped": 8,
+      "failures": 0,
+      "errors": 0
+    },
+    "frontend": {
+      "files": 96,
+      "tests": 718,
+      "passed": 718
+    },
+    "format": true,
+    "typeCheck": true,
+    "businessTableConventions": 32
+  },
+  "docsBaseline": {
+    "chapters": 14,
+    "requirements": 58,
+    "decisions": 14,
+    "scenarios": 27,
+    "result": "PASS"
+  },
+  "http": {
+    "report": [
+      "monthly counts use actual delivery occurrences and received UTC dates, including resend and deleted/voided history",
+      "known-date fixtures do not fabricate unknown dates or count UNKNOWN handover",
+      "default report includes the latest twelve UTC months",
+      "cross-year empty months remain explicit zeros",
+      "invalid month range is rejected: ?from=2026-13&to=2026-12",
+      "invalid month range is rejected: ?from=2026-12&to=2026-01",
+      "invalid month range is rejected: ?from=2016-01&to=2026-01",
+      "omitted end month defaults to current UTC month",
+      "anonymous visitor cannot read private monthly report",
+      "native role and P03 grant enforce report-manager report access",
+      "P03 manager sees the same historic counts as superadmin",
+      "manager cannot read another instance report without a grant",
+      "native role and P03 grant enforce report-operator report access",
+      "native role and P03 grant enforce report-reader report access",
+      "other instance totals remain isolated"
+    ],
+    "headers": [
+      "anonymous receipt page available standalone",
+      "receipt frame ancestors remain restricted for standalone page",
+      "receipt page has no-store caching",
+      "receipt page has no-referrer policy",
+      "anonymous receipt page available embedded",
+      "receipt frame ancestors remain restricted for same-origin embedding",
+      "receipt page has no-store caching",
+      "receipt page has no-referrer policy",
+      "offline embed remains the confirmed not-yet-open notice"
+    ],
+    "pages": [
+      "posts render all four shortcodes through real Halo content handlers",
+      "posts include actual receipt and offline embed URLs",
+      "posts do not publish unsupported capability attributes",
+      "singlepages render all four shortcodes through real Halo content handlers",
+      "singlepages include actual receipt and offline embed URLs",
+      "singlepages do not publish unsupported capability attributes"
+    ],
+    "numberedReceiptReads": [
+      "omitted sender instance resolves the existing system default",
+      "explicit sender instance resolves its displayed callsign",
+      "explicit different sender does not fall back to system default",
+      "invalid explicit sender is rejected without default fallback",
+      "numbered lookup returns exactly the matching virtual parcel, not other physical-parcel groups",
+      "public result exposes no contact, token or internal parcel object",
+      "numbered lookup matches the recipient callsign subject across case and suffix",
+      "wrong recipient callsign cannot read a receipt",
+      "wrong sender instance cannot read a receipt",
+      "unknown virtual parcel number cannot read a receipt",
+      "removed and never-dispatched group cannot read a receipt",
+      "physical parcel ID is rejected as an invalid virtual parcel number",
+      "lookup requires the resolved sender instance rather than silently changing default",
+      "published token link and numbered lookup share the existing receipt result"
+    ],
+    "numberedReceiptConfirm": [
+      "numbered receipt requires explicit all-cards acknowledgement",
+      "numbered confirmation rejects cross-instance credentials",
+      "blocked instance retains entry for existing-card receipt continuation",
+      "numbered confirmation is idempotent and keeps its first confirmed time",
+      "normal business readback persists NUMBER receipt method and timestamp",
+      "confirming original virtual parcel preserves independently confirmed resend history"
+    ],
+    "browserReceiptPersistence": [
+      "article browser confirmation is persisted through the numbered receipt endpoint"
+    ]
+  },
+  "report": {
+    "from": "2026-10",
+    "to": "2026-12",
+    "months": [
+      {
+        "month": "2026-10",
+        "sent": 1,
+        "received": 1
+      },
+      {
+        "month": "2026-11",
+        "sent": 1,
+        "received": 1
+      },
+      {
+        "month": "2026-12",
+        "sent": 3,
+        "received": 1
+      }
+    ],
+    "unknownSentDate": 0,
+    "unknownReceivedDate": 0
+  },
+  "browser": {
+    "hardRefreshAfterInstall": true,
+    "anonymousReceipt": [
+      "default sender resolved",
+      "wrong recipient rejected without cards",
+      "known /MM suffix matched callsign subject",
+      "only one target-group card displayed",
+      "inline confirmation visible",
+      "NUMBER confirmation persisted and timestamp displayed"
+    ],
+    "console": [
+      "physical parcel, virtual parcel and shipping identifiers separately labelled",
+      "virtual parcel copy success notification",
+      "receipt status and timestamp match anonymous page",
+      "monthly October/November/December counts 1/1, 1/1, 3/1"
+    ]
+  },
+  "limits": [
+    "Unknown-date migrated data covered by unit tests, not an actual migration fixture",
+    "Pending audit and index failure covered by automated tests, not injected into live Halo",
+    "No new stress, backup/restore or cold-restart regression",
+    "Offline shortcode retains the previously confirmed not-yet-open notice"
+  ],
+  "httpCheckCount": 51
+}

@@ -86,3 +86,34 @@ it('来源查询与原决定继续使用当前实例路径和版本', async () =
     { version: 8 },
   )
 })
+
+it.each(['CABRILLO_RST', 'CABRILLO_GRID'] as const)(
+  'Cabrillo 上传、预览和确认均保留用户选择的布局 %s',
+  async (format) => {
+    post.mockResolvedValue({ data: { id: 'contest-batch' } })
+    get.mockResolvedValue({ data: { items: [] } })
+    const file = new File(['START-OF-LOG: 3.0\nEND-OF-LOG:\n'], 'contest.log', {
+      type: 'text/plain',
+    })
+    await importApi.upload('radio/a', file, format)
+    const body = post.mock.calls[0][1] as FormData
+    expect(body.get('file')).toBe(file)
+    expect(body.get('format')).toBe(format)
+
+    await importApi.preview('radio/a', 'contest-batch', format)
+    expect(get).toHaveBeenLastCalledWith(expect.any(String), {
+      params: { format, page: 1, size: 20 },
+    })
+    const confirmation = {
+      version: 1,
+      format,
+      activityId: null,
+      sourceLabel: '',
+      acknowledgeMissingIdentity: false,
+      sourceLibrary: null,
+      sourceIdField: null,
+    }
+    await importApi.confirm('radio/a', 'contest-batch', confirmation)
+    expect(post).toHaveBeenLastCalledWith(expect.any(String), confirmation)
+  },
+)

@@ -1,11 +1,12 @@
 package com.bi1kbu.qsl.migration;
 
+import com.bi1kbu.qsl.QslStorage;
 import java.time.Instant;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
 /** Durable authority for a reviewed source archive and its immutable target manifest. */
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "V2MigrationJob",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "V2MigrationJob",
     plural = "v2migrationjobs", singular = "v2migrationjob")
 public class V2MigrationJob extends AbstractExtension {
     public enum State { PREVIEWING, READY, RUNNING, PAUSED, COMPLETED, FAILED }

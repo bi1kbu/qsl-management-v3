@@ -1,12 +1,13 @@
 package com.bi1kbu.qsl.reference;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.security.SelfProfileAccounts.Account;
 import java.time.Instant;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "ProfileClaim", plural = "profileclaims", singular = "profileclaim")
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "ProfileClaim", plural = "profileclaims", singular = "profileclaim")
 public class ProfileClaim extends AbstractExtension {
     public enum State { PENDING, APPROVED, REJECTED, REVOKED }
     public record Spec(Account account, String subject, String requestDigest, String reason, Instant createdAt) { }

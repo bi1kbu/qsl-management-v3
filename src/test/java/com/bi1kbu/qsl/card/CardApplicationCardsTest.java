@@ -74,7 +74,7 @@ class CardApplicationCardsTest {
     private final CardImageService images = new CardImageService(client);
     private final ApplicationReservations reservations = new ApplicationReservations(client);
     private final StockService stock = new StockService(client, callsigns, cardsGate, audit, images, reservations);
-    private final CardService service = new CardService(client, callsigns, stock, cardsGate, audit, images, qsoGate, receivedGate);
+    private final CardService service = new CardService(client, callsigns, stock, cardsGate, audit, images, qsoGate, receivedGate, (mailActor, mailEvent) -> reactor.core.publisher.Mono.empty());
     private final Map<String, Card> cards = new LinkedHashMap<>();
     private final Map<String, Qso> qsos = new LinkedHashMap<>();
     private final Map<String, AuditEvent> events = new LinkedHashMap<>();

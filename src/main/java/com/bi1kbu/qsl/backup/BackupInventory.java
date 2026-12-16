@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.backup;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.application.CardApplication;
 import com.bi1kbu.qsl.callsign.Activity;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
@@ -51,12 +52,17 @@ public final class BackupInventory {
         var records = new ArrayList<BackupManifest.RecordFile>();
         var names = new LinkedHashSet<String>();
         long size = 0;
+        com.bi1kbu.qsl.telemetry.TelemetrySettings telemetrySettings = null;
         for (var type : BackupCatalog.types()) {
             String kind = BackupCatalog.kind(type);
             Files.createDirectory(stage.resolve("data").resolve(kind));
             for (var value : client.listAll(type, ListOptions.builder().build(),
                 Sort.by("metadata.name")).toIterable()) {
                 checkRunning.run();
+                if (value instanceof com.bi1kbu.qsl.telemetry.TelemetrySettings settings) {
+                    if (telemetrySettings != null) { throw invalid("统计参与设置应为单例"); }
+                    telemetrySettings = settings;
+                }
                 String name = name(value.getMetadata().getName());
                 String relative = "data/" + kind + "/" + name + ".json";
                 Path target = stage.resolve(relative);
@@ -86,7 +92,9 @@ public final class BackupInventory {
             size = add(size, entry.size());
             if (entry.metadataPath() != null) { size = add(size, Files.size(stage.resolve(entry.metadataPath()))); }
         }
-        var manifest = new BackupManifest(BackupManifest.FORMAT, Instant.now(), "2.23.2", records, attachments);
+        var credential = new TelemetryBackup(client).export(stage, telemetrySettings);
+        if (credential != null) { size = add(size, credential.size()); }
+        var manifest = new BackupManifest(BackupManifest.FORMAT, Instant.now(), "2.23.2", records, attachments, credential);
         BackupJson.write(stage.resolve("manifest.json"), manifest);
         add(size, Files.size(stage.resolve("manifest.json")));
         return manifest;
@@ -108,11 +116,14 @@ public final class BackupInventory {
         var eqslInstances = new HashMap<String, String>();
         var eqsl = new EqslBackupValidation(templateImages);
         var selfProfiles = new SelfProfileBackupValidation();
+        var paperMail = new PaperMailBackupValidation();
         var templateLayouts = new EqslTemplateLayout();
+        com.bi1kbu.qsl.telemetry.TelemetrySettings telemetrySettings = null;
         var fontIds = new HashSet<String>();
         var fontReferences = new HashSet<String>();
+        var telemetryLogSites = new HashSet<String>();
         for (var record : manifest.records()) {
-            BackupCatalog.byKind(record.kind());
+            var type = BackupCatalog.byKind(record.kind());
             String expected = "data/" + record.kind() + "/" + name(record.name()) + ".json";
             if (!expected.equals(record.path()) || !paths.add(expected) || record.size() < 0) {
                 throw invalid("业务清单路径重复或无效");
@@ -122,9 +133,14 @@ public final class BackupInventory {
                 || !BackupArchive.sha256(path).equals(record.sha256())) {
                 throw invalid("业务记录大小或摘要不一致: " + record.kind() + "/" + record.name());
             }
-            var value = read(stage, record);
+            // Halo derives a typed Extension's identity from @GVK, so check the original JSON first.
+            var raw = BackupJson.read(path, JsonNode.class);
+            if (!QslStorage.API_VERSION.equals(raw.path("apiVersion").textValue())
+                || !record.kind().equals(raw.path("kind").textValue())) {
+                throw invalid("备份记录的数据分组、版本或类型不匹配: " + record.kind() + "/" + record.name());
+            }
+            var value = BackupJson.convert(raw, type);
             if (value.getMetadata() == null || !record.name().equals(value.getMetadata().getName())
-                || !record.kind().equals(value.getKind()) || !"qsl.halo.run/v1alpha1".equals(value.getApiVersion())
                 || value.getMetadata().getDeletionTimestamp() != null) {
                 throw invalid("业务记录身份或删除状态无效");
             }
@@ -200,15 +216,31 @@ public final class BackupInventory {
                     throw invalid("QRZ配置缺少所属实例或读取方式: " + record.name());
                 }
             }
+            if (value instanceof com.bi1kbu.qsl.telemetry.TelemetrySettings settings) {
+                if (telemetrySettings != null) { throw invalid("统计参与设置应为单例"); }
+                telemetrySettings = settings;
+            }
+            if (value instanceof com.bi1kbu.qsl.telemetry.TelemetryReportLog log) {
+                TelemetryLogBackupValidation.validate(log);
+                telemetryLogSites.add(log.getSpec().siteId());
+            }
             eqsl.accept(value, path);
             selfProfiles.accept(value);
+            paperMail.accept(value);
+            TeamMailBackupValidation.validate(value);
             references.addAll(BackupCatalog.collectAttachmentNames(value));
+        }
+        TelemetryBackup.validate(stage, manifest.telemetryCredential(), telemetrySettings, paths);
+        if (!telemetryLogSites.isEmpty() && (telemetrySettings == null
+            || !telemetryLogSites.equals(Set.of(telemetrySettings.getSpec().siteId())))) {
+            throw invalid("上报日志与备份中的统计身份不一致");
         }
         fontReferences.addAll(eqsl.fontReferences());
         fontReferences.remove(EqslFonts.DEFAULT_ID);
         if (!fontIds.containsAll(fontReferences)) { throw invalid("备份缺少电子卡模板或快照引用的字体"); }
         eqsl.finish(instanceIds);
         selfProfiles.finish();
+        paperMail.finish(instanceIds);
         for (var template : templateInstances.entrySet()) {
             if (!instanceIds.contains(template.getValue())) {
                 throw invalid("电子卡模板所属呼号实例不在备份中: " + template.getKey());

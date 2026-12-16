@@ -1,12 +1,13 @@
 package com.bi1kbu.qsl.eqsl.mailtemplate;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "EqslMailTemplate",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "EqslMailTemplate",
     plural = "eqslmailtemplates", singular = "eqslmailtemplate")
 public class EqslMailTemplate extends AbstractExtension {
     private Spec spec;

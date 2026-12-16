@@ -71,6 +71,8 @@ class ApplicationSubmissionServiceTest {
     private final StockService stock = mock(StockService.class);
     private final ApplicationEmailVerification verification = mock(ApplicationEmailVerification.class);
     private boolean verifyEmail;
+    private int cooldownMinutes;
+    private ApplicationSettings.ReviewMode reviewMode = ApplicationSettings.ReviewMode.MANUAL;
     private final Actor operator = new Actor("operator", false, false, true);
     private final Actor viewer = new Actor("viewer", false, false, true);
     private final QslMaintenance maintenance = new QslMaintenance();
@@ -159,7 +161,8 @@ class ApplicationSubmissionServiceTest {
                 if (closed || !List.of("a", "b").contains(instanceId)) {
                     return Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "not open"));
                 }
-                return Mono.just(new ApplicationSettingsService.OpenInstance(instance(instanceId), maximum, verifyEmail));
+                return Mono.just(new ApplicationSettingsService.OpenInstance(instance(instanceId), maximum, verifyEmail,
+                    reviewMode, reviewMode, cooldownMinutes, false));
             }));
         when(selections.read(anyString(), any(ApplicationSubmission.class))).thenAnswer(call -> Mono.defer(() -> {
             String instanceId = call.getArgument(0);
@@ -377,7 +380,7 @@ class ApplicationSubmissionServiceTest {
         assertThat(submit("a", portable).block().applicationId()).isEqualTo(oldPortable);
         assertThat(submit("a", maritime).block().applicationId()).isEqualTo(oldMaritime);
         assertThat(submit("a", unknown).block().applicationId()).isEqualTo(oldUnknown);
-        assertThat(service.submitPublic("a", publicInput(unknown), null).block().applicationId()).isEqualTo(oldUnknown);
+        assertThat(publicSubmit(service, "a", publicInput(unknown), null).block().applicationId()).isEqualTo(oldUnknown);
         assertThat(JSON.writeValueAsString(records)).isEqualTo(snapshot);
         assertThat(creates).isZero();
         assertThat(auditAttempts).isZero();
@@ -628,10 +631,10 @@ class ApplicationSubmissionServiceTest {
         var publicInput = preparePublic(input);
         when(verification.assertVerifiedWithinOperation(anyString(), anyString(), anyString(), anyString(), any()))
             .thenReturn(Mono.empty());
-        var receipt = service.submitPublic("a", publicInput, "proof-value").block();
+        var receipt = publicSubmit(service, "a", publicInput, "proof-value").block();
         verify(verification).assertVerifiedWithinOperation("a", input.requestId(), input.email(), input.progressToken(), "proof-value");
         closed = true;
-        assertThat(service.submitPublic("a", publicInput, null).block()).isEqualTo(receipt);
+        assertThat(publicSubmit(service, "a", publicInput, null).block()).isEqualTo(receipt);
         verify(verification, times(1)).assertVerifiedWithinOperation(anyString(), anyString(), anyString(), anyString(), any());
     }
 
@@ -643,7 +646,7 @@ class ApplicationSubmissionServiceTest {
         when(verification.assertVerifiedWithinOperation("a", input.requestId(), input.email(), input.progressToken(), null))
             .thenReturn(Mono.error(new ResponseStatusException(HttpStatus.BAD_REQUEST, "proof required")));
 
-        assertStatus(400, () -> service.submitPublic("a", publicInput, null).block());
+        assertStatus(400, () -> publicSubmit(service, "a", publicInput, null).block());
 
         assertThat(creates).isZero();
         verify(selections, never()).resolvePublic(anyString(), any(PublicModels.Submission.class));
@@ -656,7 +659,7 @@ class ApplicationSubmissionServiceTest {
         var publicInput = preparePublic(input);
         when(verification.assertVerifiedWithinOperation("a", input.requestId(), input.email(), input.progressToken(), "proof-value"))
             .thenReturn(Mono.error(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "owner unavailable")));
-        assertStatus(503, () -> service.submitPublic("a", publicInput, "proof-value").block());
+        assertStatus(503, () -> publicSubmit(service, "a", publicInput, "proof-value").block());
         assertThat(creates).isZero();
         verify(selections, never()).resolvePublic(anyString(), any(PublicModels.Submission.class));
     }
@@ -678,7 +681,7 @@ class ApplicationSubmissionServiceTest {
         var input = qsl("BG1ABC/P", "qso-a");
         rememberLookup("a", input);
         failAudit = true;
-        assertStatus(503, () -> real.submit("a", input).block());
+        assertStatus(503, () -> submit(real, "a", input).block());
         assertThat(onlyRecord().getNotifications()).singleElement()
             .satisfies(event -> assertThat(event.state()).isEqualTo(ApplicationNotification.State.WAITING_BUSINESS));
         verify(gateway, never()).subscribeNewApplication(anyString(), anyString());
@@ -686,9 +689,104 @@ class ApplicationSubmissionServiceTest {
         var resumed = real.resume(operator, "a", onlyRecord().getMetadata().getName()).block();
         assertThat(onlyRecord().getNotifications()).singleElement()
             .satisfies(event -> assertThat(event.state()).isEqualTo(ApplicationNotification.State.SUBMITTED_TO_HALO));
-        assertThat(real.submit("a", input).block()).isEqualTo(resumed);
+        assertThat(submit(real, "a", input).block()).isEqualTo(resumed);
         verify(gateway, times(1)).subscribeNewApplication(onlyRecord().getMetadata().getName(), input.email());
         verify(gateway, times(1)).submit(any(), any(run.halo.app.notification.UserIdentity.class));
+    }
+
+    @Test
+    void concurrentDifferentQsoRequestsShareTheSavedSubjectCooldownAndReplayDoesNotRecheckIt() throws Exception {
+        enableCooldown();
+        auditCompletion = Sinks.one();
+        var firstInput = qsl("BG1ABC/P", "qso-a");
+        var nextInput = qsl("BG1ABC/MM", "qso-b");
+        var first = submit("a", firstInput).toFuture();
+        var next = submit("a", nextInput).toFuture();
+        assertThat(records).hasSize(1);
+        assertThat(first).isNotDone();
+        assertThat(next).isNotDone();
+        auditCompletion.tryEmitEmpty();
+        var accepted = first.get(2, TimeUnit.SECONDS);
+        assertThatThrownBy(() -> next.get(2, TimeUnit.SECONDS)).hasCauseInstanceOf(ApplicationCooldownException.class);
+        assertThat(records).hasSize(1);
+        assertThat(submit("a", firstInput).block()).isEqualTo(accepted);
+        assertThat(onlyRecord().getSpec().call()).isEqualTo("BG1ABC/P");
+        verify(client, times(2)).listBy(eq(CardApplication.class), any(ListOptions.class), any(run.halo.app.extension.PageRequest.class));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(value = CardApplication.State.class, names = {"REJECTED", "COMPLETED"})
+    void endedApplicationStillBlocksNewRequestsUntilTheSubmissionCooldownExpires(CardApplication.State state) {
+        enableCooldown();
+        var original = submit("a", qsl("BG1ABC/P", "qso-a")).block();
+        records.get(original.applicationId()).setState(state);
+        assertStatus(429, () -> submit("a", qsl("BG1ABC/MM", "qso-b")).block());
+        assertThat(creates).isEqualTo(1);
+    }
+
+    @Test
+    void acceptanceNoticeFinishesBeforeAutomaticApprovalNoticeAndReplayDoesNotSendEitherAgain() throws Exception {
+        reviewMode = ApplicationSettings.ReviewMode.AUTO_APPROVE;
+        var gateway = mock(ApplicationMailGateway.class);
+        var urls = mock(run.halo.app.infra.ExternalUrlSupplier.class);
+        when(urls.getRaw()).thenReturn(java.net.URI.create("https://example.test/").toURL());
+        var acceptedNotice = Sinks.<ApplicationMailGateway.SubmissionResult>one();
+        var sent = new ArrayList<ApplicationMailGateway.Status>();
+        when(gateway.subscribeNewApplication(anyString(), anyString())).thenReturn(Mono.just(
+            new ApplicationMailGateway.SubscriptionIdentity("subscription", "anonymousUser#fixed@example.test")));
+        when(gateway.submit(any(), any(run.halo.app.notification.UserIdentity.class))).thenAnswer(call -> {
+            ApplicationMailGateway.Notice notice = call.getArgument(0);
+            sent.add(notice.status());
+            return notice.status() == ApplicationMailGateway.Status.ACCEPTED ? acceptedNotice.asMono()
+                : Mono.just(ApplicationMailGateway.SubmissionResult.SUBMITTED_TO_HALO);
+        });
+        var authors = mock(ApplicationNotificationAuthor.class);
+        when(authors.resolve("a")).thenReturn(Mono.just(run.halo.app.notification.UserIdentity.of("owner")));
+        var notifications = new ApplicationNotificationService(client, operations, maintenance, gateway, urls, authors);
+        var realSubmissions = new ApplicationSubmissionService(client, operations, settings, selections, proposals, audit,
+            callsigns, reservations, stock, notifications, verification);
+        var sources = mock(ApplicationSourceChanges.class);
+        when(sources.rejectChangedInOperation(any(), any())).thenAnswer(call -> Mono.just(call.<CardApplication>getArgument(0)));
+        when(client.listAll(eq(com.bi1kbu.qsl.card.Card.class), any(ListOptions.class), any(Sort.class))).thenReturn(Flux.empty());
+        when(settings.automaticWithinOperation("a", Kind.QSL)).thenReturn(Mono.just(
+            new ApplicationSettingsService.OpenInstance(instance("a"), 2, false, reviewMode, reviewMode, 0, false)));
+        when(stock.inventory(any(CardDesign.class))).thenReturn(Mono.just(
+            new com.bi1kbu.qsl.card.StockModels.DesignInventory("qsl-design", 100, 0, 0, 0, 0, 1, 99, 100, false)));
+        var station = mock(ApplicationStationNotificationService.class);
+        when(station.complete(any())).thenAnswer(call -> {
+            java.util.function.Function<ApplicationStationNotificationService.Attempt, Mono<CardApplication>> business = call.getArgument(0);
+            return Mono.defer(() -> business.apply(new ApplicationStationNotificationService.Attempt()));
+        });
+        var reviews = new ApplicationReviewService(client, operations, callsigns, realSubmissions, proposals, sources,
+            notifications, settings, station, stock);
+        var intake = new ApplicationIntakeService(realSubmissions, reviews, maintenance);
+        var input = qsl("BG1ABC/P", "qso-a");
+        rememberLookup("a", input);
+        var result = intake.submit("a", input).toFuture();
+        assertThat(sent).containsExactly(ApplicationMailGateway.Status.ACCEPTED);
+        assertThat(onlyRecord().getState()).isEqualTo(CardApplication.State.PENDING);
+        assertThat(result).isNotDone();
+        acceptedNotice.tryEmitValue(ApplicationMailGateway.SubmissionResult.SUBMITTED_TO_HALO);
+        var approved = result.get(2, TimeUnit.SECONDS);
+        assertThat(approved.state()).isEqualTo(CardApplication.State.APPROVED);
+        assertThat(sent).containsExactly(ApplicationMailGateway.Status.ACCEPTED, ApplicationMailGateway.Status.APPROVED);
+        assertThat(onlyRecord().getNotifications()).hasSize(2).allSatisfy(notification ->
+            assertThat(notification.state()).isEqualTo(ApplicationNotification.State.SUBMITTED_TO_HALO));
+        assertThat(intake.submit("a", input).block()).isEqualTo(approved);
+        verify(gateway, times(1)).subscribeNewApplication(anyString(), anyString());
+        verify(gateway, times(2)).submit(any(), any(run.halo.app.notification.UserIdentity.class));
+        assertThat(creates).isEqualTo(1);
+    }
+
+    private void enableCooldown() {
+        cooldownMinutes = 5;
+        when(client.listBy(eq(CardApplication.class), any(ListOptions.class), any(run.halo.app.extension.PageRequest.class)))
+            .thenAnswer(call -> Mono.fromSupplier(() -> {
+                var latest = records.values().stream().filter(value -> value.getSpec().submittedAt() != null)
+                    .sorted(java.util.Comparator.comparing((CardApplication value) -> value.getSpec().submittedAt()).reversed())
+                    .limit(1).map(ApplicationSubmissionServiceTest::copy).toList();
+                return new run.halo.app.extension.ListResult<>(1, 1, latest.size(), latest);
+            }));
     }
 
     @Test
@@ -696,7 +794,7 @@ class ApplicationSubmissionServiceTest {
         var input = qsl("BG1ABC/P", "qso-a");
         var publicInput = preparePublic(input);
 
-        var receipt = service.submitPublic("a", publicInput, null).block();
+        var receipt = publicSubmit(service, "a", publicInput, null).block();
 
         assertThat(receipt.applicationId()).isEqualTo(onlyRecord().getMetadata().getName());
         assertThat(onlyRecord().getSpec().selections()).singleElement().satisfies(choice -> {
@@ -713,7 +811,7 @@ class ApplicationSubmissionServiceTest {
     void publicResponseRetryUsesOnlySavedReferencesAfterEntryClosureSourceDeletionAndPolicyChange() {
         var input = qsl("BG1ABC/P", "qso-a");
         var publicInput = preparePublic(input);
-        var original = service.submitPublic("a", publicInput, null).block();
+        var original = publicSubmit(service, "a", publicInput, null).block();
         var saved = JSON.writeValueAsString(onlyRecord());
         int originalReads = settingsReads;
         closed = true;
@@ -722,7 +820,7 @@ class ApplicationSubmissionServiceTest {
         when(selections.resolvePublic(anyString(), any(PublicModels.Submission.class)))
             .thenReturn(Mono.error(selectionFailure));
 
-        assertThat(service.submitPublic("a", publicInput, null).block()).isEqualTo(original);
+        assertThat(publicSubmit(service, "a", publicInput, null).block()).isEqualTo(original);
         assertThat(JSON.writeValueAsString(onlyRecord())).isEqualTo(saved);
         assertThat(settingsReads).isEqualTo(originalReads);
         assertThat(creates).isEqualTo(1);
@@ -736,7 +834,7 @@ class ApplicationSubmissionServiceTest {
     void publicRetryCannotReplaceTheOriginalCredentialSelectionOrData(String change) {
         var input = qsl("BG1ABC/P", "qso-a");
         var initial = preparePublic(input);
-        service.submitPublic("a", initial, null).block();
+        publicSubmit(service, "a", initial, null).block();
         var choice = initial.selections().getFirst();
         var changed = new PublicModels.Submission(initial.requestId(), change.equals("token") ? OTHER_TOKEN : TOKEN,
             initial.kind(), change.equals("call") ? "BG1ABC" : initial.call(),
@@ -745,7 +843,7 @@ class ApplicationSubmissionServiceTest {
                 change.equals("design") ? PublicReferences.design("a", "other-design") : choice.designRef())),
             initial.delivery(), change.equals("email") ? "other@example.test" : initial.email(), initial.message());
 
-        assertStatus(409, () -> service.submitPublic("a", changed, null).block());
+        assertStatus(409, () -> publicSubmit(service, "a", changed, null).block());
         assertThat(creates).isEqualTo(1);
         assertThat(auditAttempts).isEqualTo(1);
         assertThat(onlyRecord().getSpec().email()).isEqualTo(input.email());
@@ -756,7 +854,7 @@ class ApplicationSubmissionServiceTest {
         var publicInput = publicInput(qsl("BG1ABC/P", "qso-a"));
         closed = true;
 
-        assertStatus(404, () -> service.submitPublic("b", publicInput, null).block());
+        assertStatus(404, () -> publicSubmit(service, "b", publicInput, null).block());
         verify(settings).openWithinOperation("b", ApplicationSettingsService.Kind.QSL);
         verify(selections, never()).resolvePublic(anyString(), any(PublicModels.Submission.class));
         assertThat(records).isEmpty();
@@ -769,7 +867,7 @@ class ApplicationSubmissionServiceTest {
         maximum = 1;
         closed = true;
 
-        assertThat(service.submitPublic("a", publicInput(input), null).block()).isEqualTo(original);
+        assertThat(publicSubmit(service, "a", publicInput(input), null).block()).isEqualTo(original);
         assertThat(onlyRecord().getSpec().selections()).hasSize(2);
         assertThat(creates).isEqualTo(1);
         assertThat(settingsReads).isEqualTo(1);
@@ -782,12 +880,12 @@ class ApplicationSubmissionServiceTest {
         var malformed = new PublicModels.Submission(original.requestId(), TOKEN, original.kind(), original.call(),
             List.of(new PublicModels.Selection("qso-a", original.selections().getFirst().designRef())),
             original.delivery(), original.email(), original.message());
-        assertStatus(400, () -> service.submitPublic("a", malformed, null).block());
+        assertStatus(400, () -> publicSubmit(service, "a", malformed, null).block());
         var tooMany = new PublicModels.Submission(original.requestId(), TOKEN, original.kind(), original.call(),
             java.util.stream.IntStream.range(0, 21).mapToObj(index -> new PublicModels.Selection(
                 PublicReferences.qso("a", "qso-" + index, "revision"), PublicReferences.design("a", "qsl-design"))).toList(),
             original.delivery(), original.email(), original.message());
-        assertStatus(400, () -> service.submitPublic("a", tooMany, null).block());
+        assertStatus(400, () -> publicSubmit(service, "a", tooMany, null).block());
         verify(selections, never()).resolvePublic(anyString(), any(PublicModels.Submission.class));
         assertThat(records).isEmpty();
     }
@@ -799,7 +897,7 @@ class ApplicationSubmissionServiceTest {
         when(selections.read(eq("a"), eq(input), any(Map.class)))
             .thenReturn(Mono.error(new ResponseStatusException(HttpStatus.CONFLICT, "source revision changed")));
 
-        assertStatus(409, () -> service.submitPublic("a", publicInput, null).block());
+        assertStatus(409, () -> publicSubmit(service, "a", publicInput, null).block());
         assertThat(records).isEmpty();
         assertThat(auditAttempts).isZero();
     }
@@ -829,7 +927,12 @@ class ApplicationSubmissionServiceTest {
     private Mono<ApplicationSubmissionService.Receipt> submit(ApplicationSubmissionService target, String instance,
                                                               ApplicationSubmission input) {
         rememberLookup(instance, input);
-        return target.submit(instance, input);
+        return target.accept(instance, input).map(ApplicationSubmissionService.Accepted::receipt);
+    }
+
+    private Mono<ApplicationSubmissionService.Receipt> publicSubmit(ApplicationSubmissionService target, String scope,
+                                                                   PublicModels.Submission input, String proof) {
+        return target.acceptPublic(scope, input, proof).map(ApplicationSubmissionService.Accepted::receipt);
     }
 
     private void rememberLookup(String instance, ApplicationSubmission input) {

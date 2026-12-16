@@ -63,8 +63,9 @@ class ParcelServiceTest {
     private final CallsignService callsigns = mock(CallsignService.class);
     private final AuditWriter audit = mock(AuditWriter.class);
     private final CardOperations operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
+    private final List<com.bi1kbu.qsl.papermail.PaperMailEvent> mailEvents = new java.util.ArrayList<>();
     private final ParcelService service = new ParcelService(client, callsigns, operations, audit,
-        new CardPacking(client));
+        new CardPacking(client), (mailActor, mailEvent) -> Mono.fromRunnable(() -> mailEvents.add(mailEvent)));
     private final Actor alice = new Actor("alice", false, true, true);
     private final Map<String, Parcel> parcels = new HashMap<>();
     private final Map<String, AuditEvent> events = new LinkedHashMap<>();
@@ -147,6 +148,23 @@ class ParcelServiceTest {
             return copy(card, Card.class);
         }));
         successfulUpdates();
+    }
+
+    @Test
+    void dispatchPersistsOneMailEventPerContactGroupAndDoesNotCreateItOnPacking() {
+        var created = service.create(alice, INSTANCE, new ParcelModels.CreateParcel(UUID.randomUUID().toString(),
+            "card-a", 9L, "bg4abc", "接收人", "地址", null, null, null, "recipient@example.test")).block();
+        assertThat(mailEvents).isEmpty();
+        var sent = dispatch(created);
+        var parcel = parcels.get(sent.parcelId());
+        assertThat(mailEvents).hasSize(1);
+        var event = mailEvents.getFirst();
+        assertThat(parcel.getPaperMailEvents()).containsExactly(event);
+        var group = parcel.getSpec().groups().getFirst();
+        assertThat(event.email()).isEqualTo(parcel.groupEmail(group.groupId()));
+        assertThat(event.cardIds()).containsExactlyElementsOf(group.cardIds());
+        assertThat(event.receiptPath()).isEqualTo("/receipt#" + sent.parcelId() + "/" + group.groupId() + "/" + group.token());
+        assertThat(event.occurredAt()).isEqualTo(parcel.getSpec().dispatch().at());
     }
 
     @Test
@@ -505,7 +523,7 @@ class ParcelServiceTest {
         assertStatus(503, () -> service.removeCard(alice, INSTANCE, created.parcelId(), command).block());
         var saved = parcels.get(created.parcelId()).getRemovals();
         var restarted = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance()); restarted.indexesReady();
-        var recoveredService = new ParcelService(client, callsigns, restarted, audit, new CardPacking(client));
+        var recoveredService = new ParcelService(client, callsigns, restarted, audit, new CardPacking(client), (mailActor, mailEvent) -> reactor.core.publisher.Mono.empty());
         var recovered = recoveredService.removeCard(alice, INSTANCE, created.parcelId(), command).block();
         assertThat(recovered.terminated()).isTrue(); assertThat(recovered.auditPending()).isFalse();
         assertThat(recovered.removals()).hasSize(1);
@@ -667,7 +685,7 @@ class ParcelServiceTest {
 
     private CardService cardService() {
         return new CardService(client, callsigns, mock(StockService.class), operations, audit,
-            new CardImageService(client), qsoOperations, com.bi1kbu.qsl.received.ReceivedTestSupport.readyOperations());
+            new CardImageService(client), qsoOperations, com.bi1kbu.qsl.received.ReceivedTestSupport.readyOperations(), (mailActor, mailEvent) -> reactor.core.publisher.Mono.empty());
     }
 
     private void multiQsoCard() {

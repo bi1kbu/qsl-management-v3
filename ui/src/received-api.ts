@@ -61,6 +61,7 @@ export interface ReceivedInput {
 }
 export interface ReceivedCreate extends ReceivedInput {
   requestId: string
+  notificationEmail?: string | null
 }
 export interface ReceivedFilters {
   keyword?: string
@@ -98,6 +99,15 @@ export const receivedApi = {
   },
   async edit(callsignId: string, id: string, input: ReceivedInput & { version: number }) {
     return (await axiosInstance.put<ReceivedItem>(item(callsignId, id), input)).data
+  },
+  async changeDate(
+    callsignId: string,
+    id: string,
+    input: { version: number; receivedDate: string },
+  ) {
+    return (
+      await axiosInstance.post<ReceivedSummary>(`${item(callsignId, id)}/received-date`, input)
+    ).data
   },
   async softDelete(callsignId: string, id: string, version: number) {
     return (

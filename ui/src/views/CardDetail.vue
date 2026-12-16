@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Toast, VAlert, VButton, VCard, VModal } from '@halo-dev/components'
+import { Dialog, Toast, VAlert, VButton, VCard, VModal } from '@halo-dev/components'
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { writeFailure, type CallsignInstance, type RequestFailure } from '../api'
@@ -22,6 +22,8 @@ import CardSnapshotDetails from '../components/CardSnapshotDetails.vue'
 import AuditObjectPanel from '../components/AuditObjectPanel.vue'
 import RequestState from '../components/RequestState.vue'
 import CardReceivedLinks from '../components/CardReceivedLinks.vue'
+import PaperMailEmailField from '../components/PaperMailEmailField.vue'
+import PaperMailPanel from '../components/PaperMailPanel.vue'
 import { useScopedRequest } from '../use-scoped-request'
 import { useUnsavedForm } from '../use-unsaved-form'
 
@@ -31,6 +33,9 @@ const route = useRoute()
 const cardId = computed(() => String(route.params.cardId))
 const eyeballPage = computed(() => route.name === 'QslEyeballCardDetail')
 const content = useScopedRequest<Card>()
+const preissuedBlank = computed(
+  () => !!content.data.value?.preissue && !content.data.value.preissue.issue,
+)
 const status = useScopedRequest<CardSummary>()
 const actions = useScopedRequest<CardActions>()
 const lifecycleBusy = ref(false)
@@ -44,6 +49,27 @@ const retrying = ref(false)
 const completing = ref(false)
 const confirmVisible = ref(false)
 const method = ref<ProductionMethod | ''>('')
+const notificationEmail = ref('')
+const emailConfirmed = ref(false)
+const emailLookupBusy = ref(false)
+const notificationEligible = computed(
+  () => content.data.value?.type === 'QSL' || content.data.value?.type === 'EYEBALL_ONLINE',
+)
+const notificationCall = computed(() => {
+  const card = content.data.value
+  return (
+    card?.eyeball?.fields.callSubject ||
+    card?.eyeball?.fields.call ||
+    card?.qsoSnapshots[0]?.callSubject ||
+    card?.qsoSnapshots[0]?.call ||
+    ''
+  )
+})
+const emailReady = computed(
+  () =>
+    !emailLookupBusy.value &&
+    (!notificationEligible.value || !notificationEmail.value.trim() || emailConfirmed.value),
+)
 const error = ref('')
 const needsReload = ref(false)
 const busy = computed(
@@ -72,7 +98,12 @@ const canAct = computed(
     !loading.value,
 )
 useUnsavedForm(
-  computed(() => noteDirty.value || handoverDirty.value),
+  computed(
+    () =>
+      noteDirty.value ||
+      handoverDirty.value ||
+      (confirmVisible.value && !!(method.value || notificationEmail.value)),
+  ),
   busy,
 )
 
@@ -151,7 +182,25 @@ function openConfirmation() {
   )
     return
   method.value = ''
+  notificationEmail.value = ''
+  emailConfirmed.value = false
   confirmVisible.value = true
+}
+
+function closeConfirmation() {
+  if (busy.value) return
+  if (method.value || notificationEmail.value)
+    Dialog.warning({
+      title: '关闭制卡确认？',
+      description: '尚未确认完成制卡，本次制作方式和通知邮箱输入将丢弃。',
+      confirmText: '关闭',
+      cancelText: '继续核对',
+      showCancel: true,
+      onConfirm: () => {
+        confirmVisible.value = false
+      },
+    })
+  else confirmVisible.value = false
 }
 
 async function complete() {
@@ -159,6 +208,7 @@ async function complete() {
     !canAct.value ||
     !cardActionAllowed(actions.data.value, 'COMPLETE', status.data.value?.version) ||
     !method.value ||
+    !emailReady.value ||
     !content.data.value
   )
     return
@@ -169,6 +219,9 @@ async function complete() {
       await cardApi.completeCard(props.instance.callsignId, cardId.value, {
         version: content.data.value.version,
         method: method.value,
+        notificationEmail: notificationEligible.value
+          ? notificationEmail.value.trim() || null
+          : null,
       }),
     )
     confirmVisible.value = false
@@ -256,17 +309,36 @@ async function complete() {
         title="当前业务无操作权限"
         description="可以查看卡片内容，不能编辑或确认完成制卡。"
       />
+      <VAlert
+        v-if="preissuedBlank"
+        type="info"
+        :closable="false"
+        title="预制待发：尚未绑定对方资料"
+        description="此卡已分配卡号并占用库存。请在预制与发卡页面填写对方呼号和活动，实际发卡后一次提交。"
+      >
+        <template #actions>
+          <VButton
+            :disabled="!instance.permissions.canContinueCards || busy"
+            :route="{
+              name: 'QslPreissuedCards',
+              query: { callsignId: instance.callsignId, cardId },
+            }"
+            >填写发卡资料</VButton
+          >
+        </template>
+      </VAlert>
       <CardSnapshotDetails :card="content.data.value" />
       <CardReceivedLinks
         :callsign-id="instance.callsignId"
         :card-id="cardId"
         :refresh-token="deliveryRevision"
         :disabled="busy || noteDirty || handoverDirty"
-        :can-match="instance.permissions.p03Operate && !instance.blocked"
+        :can-match="!preissuedBlank && instance.permissions.p03Operate && !instance.blocked"
         @changed="load"
       />
       <div
         v-if="
+          !preissuedBlank &&
           instance.permissions.canContinueCards &&
           (cardActionAllowed(actions.data.value, 'COMPLETE', status.data.value?.version) ||
             cardActionAllowed(actions.data.value, 'EDIT', status.data.value?.version))
@@ -343,7 +415,7 @@ async function complete() {
       @access-denied="emit('access-denied', $event)"
     />
     <CardHandoverPanel
-      v-if="content.data.value?.eyeball"
+      v-if="content.data.value?.eyeball && !preissuedBlank"
       :instance="instance"
       :card="content.data.value"
       :actions="actions.data.value"
@@ -362,6 +434,14 @@ async function complete() {
       :disabled="!canAct || handoverDirty"
       @refresh="refreshLifecycle"
       @busy="postalBusy = $event"
+      @access-denied="emit('access-denied', $event)"
+    />
+    <PaperMailPanel
+      v-if="content.data.value && instance.permissions.canContinueCards"
+      :callsign-id="instance.callsignId"
+      :source-id="cardId"
+      :refresh-token="deliveryRevision"
+      :disabled="busy || noteDirty || handoverDirty"
       @access-denied="emit('access-denied', $event)"
     />
     <AuditObjectPanel
@@ -385,7 +465,7 @@ async function complete() {
       :width="540"
       :mount-to-body="true"
       :layer-closable="false"
-      @close="!busy && (confirmVisible = false)"
+      @close="closeConfirmation"
     >
       <div class="qsl-space-y-4">
         <p class="qsl-text-sm qsl-text-gray-700">
@@ -405,17 +485,26 @@ async function complete() {
           :delay="0"
           help="按已完成的实际制作方式选择。"
         />
+        <PaperMailEmailField
+          v-if="notificationEligible"
+          v-model="notificationEmail"
+          v-model:confirmed="emailConfirmed"
+          :recipient-callsign="notificationCall"
+          @busy="emailLookupBusy = $event"
+          :disabled="busy"
+          @access-denied="emit('access-denied', $event)"
+        />
       </div>
       <template #footer>
         <div class="qsl-flex qsl-gap-3">
           <VButton
             type="secondary"
             :loading="completing"
-            :disabled="!method || !canAct"
+            :disabled="!method || !canAct || !emailReady"
             @click="complete"
             >已制作，确认完成</VButton
           >
-          <VButton :disabled="busy" @click="confirmVisible = false">取消</VButton>
+          <VButton :disabled="busy" @click="closeConfirmation">取消</VButton>
         </div>
       </template>
     </VModal>

@@ -1,11 +1,12 @@
 package com.bi1kbu.qsl.reference;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import java.time.Instant;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "Bureau",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "Bureau",
     plural = "bureaus", singular = "bureau")
 public class Bureau extends AbstractExtension {
     private Spec spec;

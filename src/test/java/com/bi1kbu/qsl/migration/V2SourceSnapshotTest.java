@@ -171,7 +171,7 @@ class V2SourceSnapshotTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"storage.halo.run/v1alpha1", "qsl.halo.run/v1alpha1",
+    @ValueSource(strings = {"storage.halo.run/v1alpha1", "qsl-management-v3.bi1kbu.com/v1alpha1",
         "qsl-management.bi1kbu.com/v1beta1", "qsl-management.bi1kbu.com"})
     void rejectsSharedAttachmentsNewBusinessAndWrongOldVersions(String apiVersion) {
         var input = source("QsoRecord", "one");

@@ -29,12 +29,18 @@ class BackupCatalogTest {
 
     @Test
     void kindsAreUniqueAndMatchHaloSchemes() {
-        assertThat(BackupCatalog.types()).hasSize(44).doesNotHaveDuplicates();
-        assertThat(BackupCatalog.businessTypes()).hasSize(41).contains(com.bi1kbu.qsl.eyeball.EyeballActivity.class, EqslTemplate.class, SharedContestPreset.class,
+        assertThat(BackupCatalog.types()).hasSize(51).doesNotHaveDuplicates();
+        assertThat(BackupCatalog.businessTypes()).hasSize(48).contains(com.bi1kbu.qsl.papermail.PaperMailNotice.class,
+            com.bi1kbu.qsl.teammail.TeamMailMessage.class, com.bi1kbu.qsl.teammail.TeamMailTemplate.class,
+            com.bi1kbu.qsl.papermail.PaperMailSettings.class, com.bi1kbu.qsl.papermail.PaperMailSiteSettings.class,
+            com.bi1kbu.qsl.eyeball.EyeballActivity.class, EqslTemplate.class, SharedContestPreset.class,
             com.bi1kbu.qsl.reference.EquipmentBrand.class).doesNotContain(
             com.bi1kbu.qsl.migration.V2MigrationJob.class, com.bi1kbu.qsl.migration.V2MigrationItem.class,
             com.bi1kbu.qsl.migration.V2MigrationSourceRecord.class);
+        assertThat(BackupJob.class.getAnnotation(GVK.class).group()).isEqualTo("qsl-management-v3.bi1kbu.com");
         for (var type : BackupCatalog.types()) {
+            assertThat(type.getAnnotation(GVK.class).group()).as(type.getSimpleName())
+                .isEqualTo("qsl-management-v3.bi1kbu.com");
             String kind = BackupCatalog.kind(type);
             assertThat(type.getAnnotation(GVK.class).kind()).isEqualTo(kind);
             assertThat(BackupCatalog.byKind(kind)).isEqualTo(type);

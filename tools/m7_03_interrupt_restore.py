@@ -33,7 +33,7 @@ def main():
     paused = detail['job']
     assert 0 < paused['completed'] < paused['total']
     assert client.raw('GET', run.env.API + '/instances')[0] == 503
-    assert client.raw('GET', '/apis/qsl.halo.run/v1alpha1/callsigninstances')[0] == 403
+    assert client.raw('GET', '/apis/qsl-management-v3.bi1kbu.com/v1alpha1/callsigninstances')[0] == 403
     result = {'beforeRestart': run.safe_report(job), 'afterRestart': run.safe_report(paused),
               'businessDuringMaintenance': 503, 'rawStorageDuringMaintenance': 403,
               'profile': 'target', 'runId': p['runId']}

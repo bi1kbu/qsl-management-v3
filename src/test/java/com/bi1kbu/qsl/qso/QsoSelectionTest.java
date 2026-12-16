@@ -25,7 +25,8 @@ class QsoSelectionTest {
     private final ReactiveExtensionClient client = mock(ReactiveExtensionClient.class);
     private final CallsignService callsigns = mock(CallsignService.class);
     private final QsoOperations gate = new QsoOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
-    private final QsoSelection selection = new QsoSelection(client, callsigns, gate, mock(QsoRecordTags.class));
+    private final QsoRecordTags tags = mock(QsoRecordTags.class);
+    private final QsoSelection selection = new QsoSelection(client, callsigns, gate, tags);
     private final Actor reader = new Actor("reader", false, false, true);
     private final CallsignInstance instance = new CallsignInstance();
 
@@ -93,6 +94,27 @@ class QsoSelectionTest {
         status(() -> selection.select(reader, "instance-a", List.of("qso-a", "qso-a"),
             QsoQuery.page(1, 20), false).block(), HttpStatus.BAD_REQUEST);
         verifyNoInteractions(client);
+    }
+
+    @Test void filteredSelectionUsesTheAppliedListOrderInsteadOfReplacingItWithDateOrder() {
+        var query = QsoQuery.of("2026-01-01", "2026-12-31", "activity-a", "20m", "FT8", "BG4ABC/P", 1, 100)
+            .ordered("CALL", "ASC");
+        when(client.listAllNames(Qso.class, query.options("instance-a", false), query.order()))
+            .thenReturn(Flux.just("qso-b", "qso-a"));
+        when(client.fetch(Qso.class, "qso-b")).thenReturn(Mono.just(qso("qso-b", "instance-a", false)));
+        when(client.fetch(Qso.class, "qso-a")).thenReturn(Mono.just(qso("qso-a", "instance-a", false)));
+        assertThat(selection.select(reader, "instance-a", null, query, false).block())
+            .extracting(row -> row.getMetadata().getName()).containsExactly("qso-b", "qso-a");
+    }
+
+    @Test void tagSelectionCannotReturnAnotherInstanceOrDeletionState() {
+        var query = QsoQuery.page(1, 100).withTag("award");
+        when(tags.matching("instance-a", query, false)).thenReturn(Flux.just(
+            new QsoRecordTags.Match(qso("qso-b", "instance-b", false), List.of("award"), List.of())));
+        status(() -> selection.select(reader, "instance-a", null, query, false).block(), HttpStatus.SERVICE_UNAVAILABLE);
+        when(tags.matching("instance-a", query, false)).thenReturn(Flux.just(
+            new QsoRecordTags.Match(qso("qso-a", "instance-a", true), List.of("award"), List.of())));
+        status(() -> selection.select(reader, "instance-a", null, query, false).block(), HttpStatus.SERVICE_UNAVAILABLE);
     }
 
     private void permissions(boolean manage) {

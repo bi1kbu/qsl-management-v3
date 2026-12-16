@@ -71,7 +71,7 @@ class ReceivedCardServiceTest {
     private final ReceivedCardService service = new ReceivedCardService(client, callsigns, cardOperations,
         receivedOperations, audit, links);
     private final ReceivedService receipts = new ReceivedService(client, callsigns, receivedOperations,
-        audit, images, cardOperations, links);
+        audit, images, cardOperations, links, (mailActor, mailEvent) -> reactor.core.publisher.Mono.empty());
     private final Actor operator = new Actor("operator", false, false, true);
     private final Actor manager = new Actor("manager", false, true, true);
     private final Map<String, Card> cards = new LinkedHashMap<>();
@@ -164,6 +164,27 @@ class ReceivedCardServiceTest {
         }));
         when(images.select(any(Actor.class), anyList(), anyList())).thenReturn(Mono.just(List.of()));
         when(images.view(anyList())).thenReturn(Mono.just(List.of()));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void unissuedBlankRejectsManualReceiptLinkEvenForManagement(boolean management) {
+        var blank = cards.get("card-a");
+        blank.setPreissue(new Card.Preissue("preissue-request", "digest", 1, 1, null));
+        blank.setEyeball(new Card.EyeballSnapshot(null,
+            new EyeballFields(null, null, null, null, null, null), EyeballExchange.Kind.OFFLINE, null));
+        blank.setHandover(new Card.Handover(Card.HandoverStatus.NOT_HANDED_OVER, null, null, "manager", AT));
+
+        assertThatThrownBy(() -> service.link(management ? manager : operator, "scope", "received-a",
+            command("card-a", "received-a", "人工核对")).block())
+            .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
+                assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                assertThat(error.getReason()).contains("预制空白卡");
+            });
+        assertThat(cards.get("card-a").getReceivedLinks()).isEmpty();
+        assertThat(events).isEmpty();
+        verify(client, never()).update(any(Card.class));
+        verify(client, never()).update(any(ReceivedItem.class));
     }
 
     @Test
@@ -592,7 +613,7 @@ class ReceivedCardServiceTest {
     void candidateSearchUsesExactSnapshotSubjectTypeAndInstanceBeforePagingAndExposesDifferences() {
         var expected = ListOptions.builder().andQuery(equal("spec.callsignId", "scope"))
             .andQuery(equal("voided", "false")).andQuery(equal("spec.released", "false")).andQuery(equal("spec.deleted", "false"))
-            .andQuery(equal("auditPending", "false"))
+            .andQuery(equal("auditPending", "false")).andQuery(equal("preissuedBlank", "false"))
             .andQuery(equal("type", "EYEBALL_ONLINE"))
             .andQuery(equal("snapshotCallSubjects", "BG1ABC")).andQuery(equal("metadata.name", "card-a"))
             .andQuery(or(contains("metadata.name", "1ab"), contains("counterpartCallSubjectSearch", "1AB"))).build();
@@ -629,6 +650,7 @@ class ReceivedCardServiceTest {
         var query = ListOptions.builder().andQuery(equal("spec.callsignId", "scope"))
             .andQuery(equal("voided", "false")).andQuery(equal("spec.released", "false"))
             .andQuery(equal("spec.deleted", "false")).andQuery(equal("auditPending", "false"))
+            .andQuery(equal("preissuedBlank", "false"))
             .andQuery(not(in("metadata.name", Set.of("card-a", "card-b")))).build();
         when(client.listBy(eq(Card.class), eq(query), any(PageRequest.class)))
             .thenReturn(Mono.just(new ListResult<>(1, 20, 1, List.of(cards.get("card-c")))));

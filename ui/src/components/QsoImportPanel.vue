@@ -37,8 +37,11 @@ const formats: { value: ImportFormat; label: string }[] = [
   { value: 'ADI', label: 'ASCII ADI' },
   { value: 'ADI_UTF8', label: '非标准 UTF-8 ADI（Unicode 码点长度）' },
   { value: 'ADX', label: 'UTF-8 ADX' },
+  { value: 'CABRILLO_RST', label: 'Cabrillo（RST＋单项交换）' },
+  { value: 'CABRILLO_GRID', label: 'Cabrillo（无 RST 网格交换）' },
 ]
 const format = ref<ImportFormat>('ADI')
+const isCabrillo = computed(() => format.value.startsWith('CABRILLO_'))
 const maxOriginalFileSize = 16 * 1024 * 1024
 const file = ref<File>()
 const fileError = ref('')
@@ -426,6 +429,7 @@ async function turnPage(value: number) {
 async function previewFormat(value: ImportFormat) {
   format.value = value
   sourceIdField.value = ''
+  acknowledgeMissingIdentity.value = false
   if (!batch.value || batch.value.state !== 'DRAFT' || busy.value) return
   await loadDetail()
 }
@@ -449,17 +453,24 @@ async function previewFormat(value: ImportFormat) {
       role="alert"
     />
 
+    <VAlert
+      v-if="isCabrillo"
+      :closable="false"
+      type="info"
+      description="Cabrillo 仅支持 RST＋单项交换、无 RST 网格交换两类布局，其他布局不支持。PH／DG 保留来源模式，不推断具体模式；上传后请核对逐条预览。"
+    />
+
     <template v-if="!batchId">
-      <VCard title="导入 ADIF 文件">
+      <VCard title="导入日志文件">
         <form
           class="qsl-grid qsl-grid-cols-1 qsl-items-end qsl-gap-3 md:qsl-grid-cols-3"
           @submit.prevent="upload"
         >
           <label class="qsl-block qsl-text-sm">
-            <span class="qsl-mb-2 qsl-block qsl-font-medium">ADIF 文件</span>
+            <span class="qsl-mb-2 qsl-block qsl-font-medium">日志文件</span>
             <input
               type="file"
-              accept=".adi,.adif,.adx,application/xml,text/xml"
+              accept=".adi,.adif,.adx,.log,.cbr,.txt,application/xml,text/xml,text/plain"
               :disabled="!canWrite || busy"
               class="qsl-block qsl-h-9 qsl-w-full qsl-text-sm file:qsl-h-full"
               @change="chooseFile"
@@ -490,7 +501,7 @@ async function previewFormat(value: ImportFormat) {
           单个原始文件上限：16 MiB（16,777,216 字节）。
         </p>
         <p class="qsl-mt-3 qsl-text-xs qsl-text-gray-500">
-          请按文件编码和 ADIF 长度规则选择格式。系统会保存解析结果和逐条来源，原始文件请自行留存。
+          请按文件格式和交换布局选择。系统会保存解析结果和逐条来源，原始文件请自行留存。
         </p>
       </VCard>
       <VCard title="导入批次" :body-class="['!qsl-p-0']">
@@ -503,7 +514,7 @@ async function previewFormat(value: ImportFormat) {
         <VEmpty
           v-if="!loading && list?.items.length === 0"
           title="还没有导入批次"
-          message="上传 ADI、UTF-8 ADI 或 ADX 文件后，可在这里查看预览和处理结果。"
+          message="上传 ADI、UTF-8 ADI、ADX 或 Cabrillo 文件后，可在这里查看预览和处理结果。"
         />
         <ul v-else-if="list" class="qsl-divide-y qsl-divide-gray-100">
           <li v-for="item in list.items" :key="item.id" class="qsl-list-row">

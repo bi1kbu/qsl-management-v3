@@ -391,9 +391,15 @@ public class StockService {
 
     // Creation owns CardOperations; availability validation and the Card write stay in that gate.
     Mono<CardStock> forNewCard(String callsignId, String designId, Long designVersion, Card.Type type) {
+        return forNewCards(callsignId, designId, designVersion, type, 1);
+    }
+
+    // Batch creation owns the same gate until every successful Card write has updated the index.
+    Mono<CardStock> forNewCards(String callsignId, String designId, Long designVersion, Card.Type type, int quantity) {
+        if (quantity < 1) { throw InputText.invalid("预制数量须为正整数"); }
         return creationDesign(callsignId, designId, designVersion, type).flatMap(design ->
             creationInventory(design).map(inventory -> {
-                if (inventory.available() <= 0) {
+                if (inventory.available() < quantity) {
                     throw creationConflict(CardCreationConflict.Reason.STOCK_UNAVAILABLE,
                         "卡款可用库存不足，申请预占不可用于普通建卡");
                 }

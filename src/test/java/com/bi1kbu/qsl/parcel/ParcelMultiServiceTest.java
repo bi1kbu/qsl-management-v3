@@ -47,7 +47,7 @@ class ParcelMultiServiceTest {
     private final CallsignService callsigns = mock(CallsignService.class);
     private final AuditWriter audit = mock(AuditWriter.class);
     private final CardOperations operations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
-    private final ParcelService service = new ParcelService(client, callsigns, operations, audit, new CardPacking(client));
+    private final ParcelService service = new ParcelService(client, callsigns, operations, audit, new CardPacking(client), (mailActor, mailEvent) -> reactor.core.publisher.Mono.empty());
     private final Actor admin = new Actor("root", true, true, true);
     private final Actor alice = new Actor("alice", false, true, true);
     private final Map<String, CallsignInstance> instances = new HashMap<>();

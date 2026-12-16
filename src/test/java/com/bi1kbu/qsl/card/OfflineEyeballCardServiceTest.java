@@ -58,7 +58,7 @@ class OfflineEyeballCardServiceTest {
     private final AuditWriter audit = mock(AuditWriter.class);
     private final CardImageService images = mock(CardImageService.class);
     private final CardService service = new CardService(client, callsigns, stock, operations,
-        audit, images, new QsoOperations(new com.bi1kbu.qsl.backup.QslMaintenance()), com.bi1kbu.qsl.received.ReceivedTestSupport.readyOperations());
+        audit, images, new QsoOperations(new com.bi1kbu.qsl.backup.QslMaintenance()), com.bi1kbu.qsl.received.ReceivedTestSupport.readyOperations(), (mailActor, mailEvent) -> reactor.core.publisher.Mono.empty());
     private final Actor alice = new Actor("alice", false, true, true);
     private final Actor bob = new Actor("bob", false, true, true);
     private final Map<String, Card> cards = new HashMap<>();

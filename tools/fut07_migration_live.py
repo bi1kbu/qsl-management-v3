@@ -47,7 +47,7 @@ def upgrade():
     before = session.call('GET', PLUGIN)
     native.require(before['spec']['version'] == '2.3.35', 'Expected restored old plugin before first upgrade')
     p, _ = native.guarded(RUN)
-    native.require(native.sql_read(p, "SELECT COUNT(*) FROM extensions WHERE name LIKE '/registry/qsl.halo.run/%'") == '0',
+    native.require(native.sql_read(p, "SELECT COUNT(*) FROM extensions WHERE name LIKE '/registry/qsl-management-v3.bi1kbu.com/%'") == '0',
                    'Migration target is no longer empty')
     record('upgrade.json', {'startedAt': native.stamp(), 'runId': RUN,
                            'sha256': hashlib.sha256(payload).hexdigest(), 'beforeVersion': '2.3.35'})
@@ -99,7 +99,7 @@ def snapshot(label):
     p, _ = native.guarded(RUN)
     old = native.database_objects(p)
     rows = native.sql_read(p, "SET SESSION TRANSACTION READ ONLY; START TRANSACTION; "
-        "SELECT name, HEX(data), version FROM extensions WHERE name LIKE '/registry/qsl.halo.run/%' ORDER BY name; COMMIT;")
+        "SELECT name, HEX(data), version FROM extensions WHERE name LIKE '/registry/qsl-management-v3.bi1kbu.com/%' ORDER BY name; COMMIT;")
     new = {}
     for row in rows.splitlines():
         name, content, version = row.split('\t')

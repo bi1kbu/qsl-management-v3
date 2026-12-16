@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.importlog;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.adif.AdifMapper;
 import com.bi1kbu.qsl.adif.AdifRetainedValues;
 import com.bi1kbu.qsl.audit.AuditEvent;
@@ -9,7 +10,7 @@ import java.time.Instant;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "ImportEntry",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "ImportEntry",
     plural = "importentries", singular = "importentry")
 public class ImportEntry extends AbstractExtension {
     private Spec spec;

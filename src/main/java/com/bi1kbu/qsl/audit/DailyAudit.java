@@ -1,11 +1,12 @@
 package com.bi1kbu.qsl.audit;
 
+import com.bi1kbu.qsl.QslStorage;
 import java.time.LocalDate;
 import java.util.List;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "DailyAudit",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "DailyAudit",
     plural = "dailyaudits", singular = "dailyaudit")
 public class DailyAudit extends AbstractExtension {
     private Spec spec;

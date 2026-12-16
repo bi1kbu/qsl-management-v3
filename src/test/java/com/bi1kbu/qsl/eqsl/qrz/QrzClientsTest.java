@@ -41,7 +41,7 @@ class QrzClientsTest {
                 });
         };
         var client = new QrzXmlClient(exchange);
-        assertThat(client.lookup("AA1AA", XML).block().candidates()).extracting(QrzEmailCandidates.Candidate::address)
+        assertThat(client.lookup("AA1AA", XML).block().candidates().candidates()).extracting(QrzEmailCandidates.Candidate::address)
             .containsExactly("radio@example.test");
         client.lookup("AA1AA", XML).block();
         assertThat(requests).hasSize(3).allSatisfy(request -> {
@@ -54,6 +54,23 @@ class QrzClientsTest {
     }
 
     @Test
+    void xmlReturnsAnAddressWithoutEmailFromTheSameAuthenticatedLookup() {
+        var count = new AtomicInteger();
+        var client = new QrzXmlClient(request -> Mono.just(xml(count.getAndIncrement() == 0
+            ? session("synthetic-key")
+            : session("synthetic-key").replace("</QRZDatabase>",
+                "<Callsign><call>AA1AA</call><name>Example Club</name><addr1>12 Example Road</addr1>"
+                    + "<country>Example Country</country></Callsign></QRZDatabase>"))));
+        var result = client.lookup("AA1AA", XML).block();
+        assertThat(result.candidates().candidates()).isEmpty();
+        assertThat(result.profile().recipient()).isEqualTo("Example Club");
+        assertThat(result.profile().address()).isEqualTo("12 Example Road");
+        assertThat(result.profile().country()).isEqualTo("Example Country");
+        assertThat(result.profile().rawText()).doesNotContain("synthetic-key");
+        assertThat(count.get()).isEqualTo(2);
+    }
+
+    @Test
     void explicitSessionTimeoutRelogsOnlyOnce() {
         var count = new AtomicInteger();
         var client = new QrzXmlClient(request -> Mono.just(xml(switch (count.getAndIncrement()) {
@@ -62,7 +79,7 @@ class QrzClientsTest {
             case 2 -> session("new-key");
             default -> lookup("AA1AA", "new-key");
         })));
-        assertThat(client.lookup("AA1AA", XML).block().candidates()).hasSize(1);
+        assertThat(client.lookup("AA1AA", XML).block().candidates().candidates()).hasSize(1);
         assertThat(count.get()).isEqualTo(4);
         count.set(0);
         var expiredAgain = new QrzXmlClient(request -> Mono.just(xml(count.getAndIncrement() % 2 == 0
@@ -128,13 +145,13 @@ class QrzClientsTest {
             + "<footer>support@example.test</footer></body></html>";
         var client = new QrzWebClient(request -> { requests.add(request); return Mono.just(html(html)); });
         var result = client.lookup("AA1AA/P", WEB).block();
-        assertThat(result.candidates()).extracting(QrzEmailCandidates.Candidate::address)
+        assertThat(result.candidates().candidates()).extracting(QrzEmailCandidates.Candidate::address)
             .containsExactlyInAnyOrder("radio@example.test", "manager@example.test");
         assertThat(requests).hasSize(1);
         assertThat(requests.getFirst().url().getHost()).isEqualTo("www.qrz.com");
         assertThat(requests.getFirst().url().getRawPath()).isEqualTo("/db/AA1AA%2FP");
         assertThat(requests.getFirst().headers().getFirst("Cookie")).isEqualTo(WEB.value);
-        assertThat(result.candidates().getFirst().evidence().getFirst().context()).contains("QSL");
+        assertThat(result.candidates().candidates().getFirst().evidence().getFirst().context()).contains("QSL");
     }
 
     @ParameterizedTest
@@ -149,7 +166,7 @@ class QrzClientsTest {
             """.formatted(callsignClass);
         var client = new QrzWebClient(request -> Mono.just(html(body)));
 
-        assertThat(client.lookup("AA1AA/P", WEB).block().candidates())
+        assertThat(client.lookup("AA1AA/P", WEB).block().candidates().candidates())
             .extracting(QrzEmailCandidates.Candidate::address).containsExactly("radio@example.test");
     }
 
@@ -163,8 +180,8 @@ class QrzClientsTest {
         var client = new QrzWebClient(request -> Mono.just(html(body)));
 
         var result = client.lookup("AA1AA", WEB).block();
-        assertThat(result.candidates()).isEmpty();
-        assertThat(result.notices()).singleElement().asString().contains("悬停");
+        assertThat(result.candidates().candidates()).isEmpty();
+        assertThat(result.candidates().notices()).singleElement().asString().contains("悬停");
     }
 
     @ParameterizedTest
@@ -273,8 +290,47 @@ class QrzClientsTest {
             return Mono.just(html("<html><body><h1>AA1AA</h1>"
                 + "<div id='bio'>QSL via bureau only</div></body></html>"));
         });
-        assertThat(client.lookup("AA1AA", new QrzCredentials.Credential(null, null, null)).block().outcome())
+        assertThat(client.lookup("AA1AA", new QrzCredentials.Credential(null, null, null)).block().candidates().outcome())
             .isEqualTo(QrzEmailCandidates.Outcome.NO_EMAIL_IN_CONTENT);
+    }
+
+    @Test
+    void webReadsAddressAndEmailFromTheSameIdentifiedResponse() {
+        var requests = new AtomicInteger();
+        String body = """
+            <html><body><div id="csdata"><span class="csignmg hamcall">AA1AA</span>
+            <p class="m0" style="color: #666; font-weight: normal; font-size: 17px">Example Trustee<br>
+            <span style="color: black; font-weight: bold">Example Radio Club</span>
+            <span class="csgnl none">, AA1AA</span><br/>10 Example Street<br/>Example City 00123<br/>Example Country</p>
+            <div>Email: <a href="mailto:radio@example.test">radio@example.test</a></div></div>
+            <div id="t_bio">Send to another person's address instead.</div></body></html>
+            """;
+        var client = new QrzWebClient(request -> { requests.incrementAndGet(); return Mono.just(html(body)); });
+
+        var result = client.lookup("AA1AA", WEB).block();
+
+        assertThat(requests.get()).isEqualTo(1);
+        assertThat(result.candidates().candidates()).extracting(QrzEmailCandidates.Candidate::address)
+            .containsExactly("radio@example.test");
+        assertThat(result.profile().recipient()).isEqualTo("Example Radio Club");
+        assertThat(result.profile().address()).isEqualTo("Example Trustee\n10 Example Street\nExample City 00123\nExample Country");
+        assertThat(result.profile().rawText()).doesNotContain("AA1AA", "another person's");
+        assertThat(result.profile().postalCode()).isNull();
+    }
+
+    @Test
+    void missingEmailDoesNotDiscardAnAvailableAddressForHumanReview() {
+        var client = new QrzWebClient(request -> Mono.just(html("""
+            <html><body><div id="csdata"><span class="hamcall">AA1AA</span>
+            <p class="m0" style="font-size:17px"><span style="font-weight:bold">Example Operator</span>
+            <br/>10 Example Street</p></div></body></html>
+            """)));
+
+        var result = client.lookup("AA1AA", WEB).block();
+
+        assertThat(result.candidates().outcome()).isEqualTo(QrzEmailCandidates.Outcome.NO_EMAIL_IN_CONTENT);
+        assertThat(result.profile().recipient()).isEqualTo("Example Operator");
+        assertThat(result.profile().address()).isEqualTo("10 Example Street");
     }
 
     @ParameterizedTest

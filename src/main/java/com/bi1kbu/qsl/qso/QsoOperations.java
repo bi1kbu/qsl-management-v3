@@ -48,6 +48,12 @@ public class QsoOperations {
         }));
     }
 
+    /** Profile writes already hold the reference queue; QSO writes may be waiting for that queue. */
+    public <T> Mono<T> readContactEligibility(Supplier<Mono<T>> query) {
+        return maintenance.run(() -> Mono.defer(() -> !indexesReady || indexUncertain
+            ? Mono.error(unavailable()) : query.get()));
+    }
+
     public Mono<Qso> write(Mono<Qso> write) {
         return write.onErrorMap(error -> {
             if (error instanceof OptimisticLockingFailureException || error instanceof DuplicateKeyException) {

@@ -7,7 +7,7 @@
 
 ## 1. 实现范围与对象
 
-运行基线为 Halo 2.23.2 单实例，编译使用 Halo 2.23.0 API。三个新增对象均为 `qsl.halo.run/v1alpha1` 下的 Halo Extension；稳定 `metadata.name` 用作业务 ID。
+运行基线为 Halo 2.23.2 单实例，编译使用 Halo 2.23.0 API。三个新增对象均为 `qsl-management-v3.bi1kbu.com/v1alpha1` 下的 Halo Extension；稳定 `metadata.name` 用作业务 ID。
 
 | 对象 | 本阶段保存的事实 | 暂未实现 |
 | --- | --- | --- |

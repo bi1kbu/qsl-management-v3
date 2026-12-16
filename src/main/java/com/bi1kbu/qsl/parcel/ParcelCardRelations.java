@@ -4,8 +4,11 @@ import static run.halo.app.extension.index.query.Queries.equal;
 import static run.halo.app.extension.index.query.Queries.in;
 
 import com.bi1kbu.qsl.card.CardQuery;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -21,6 +24,39 @@ public final class ParcelCardRelations {
     private final ReactiveExtensionClient client;
 
     public ParcelCardRelations(ReactiveExtensionClient client) { this.client = client; }
+
+    /** Each retained dispatched parcel contributes one fact per card, including later recalls and resends. */
+    public Mono<List<DispatchFact>> dispatches(String callsignId) {
+        return client.listAll(Parcel.class, ListOptions.builder().andQuery(equal("callsignIds", callsignId)).build(),
+                Sort.unsorted()).collectList().map(items -> {
+                var facts = new ArrayList<DispatchFact>();
+                var parcelIds = new HashSet<String>();
+                for (var parcel : items) {
+                    String parcelId = parcel.getMetadata().getName();
+                    if (!parcel.callsignIds().contains(callsignId) || !parcelIds.add(parcelId)
+                        || parcel.getMetadata().getDeletionTimestamp() != null) {
+                        throw unavailable("包裹统计归属或记录异常，请人工核对");
+                    }
+                    if (parcel.getSpec().dispatch() == null) { continue; }
+                    if (parcel.auditPending()) {
+                        throw unavailable("包裹尚有审计待完成，补记后再读取收发趋势");
+                    }
+                    var members = new HashSet<String>();
+                    for (var group : parcel.getSpec().groups()) {
+                        for (String cardId : group.cardIds()) {
+                            if (!members.add(cardId)) { throw unavailable("卡片在同一包裹中重复归组，请人工核对"); }
+                            if (callsignId.equals(group.callsignId())) {
+                                facts.add(new DispatchFact(parcelId, cardId, parcel.getSpec().dispatch().at()));
+                            }
+                        }
+                    }
+                }
+                return List.copyOf(facts);
+            }).onErrorMap(error -> error instanceof ResponseStatusException ? error
+                : unavailable("包裹投递历史暂不可用，无法统计收发趋势", error));
+    }
+
+    public record DispatchFact(String parcelId, String cardId, Instant at) { }
 
     public Mono<Relation> forCard(String callsignId, String cardId) {
         return client.listAll(Parcel.class, ListOptions.builder()

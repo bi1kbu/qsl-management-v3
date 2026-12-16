@@ -48,6 +48,9 @@ public final class ParcelModels {
                                  String method, String trackingNumber) { }
     public record PublicAccess(String parcelId, String groupId, String token,
                                String acknowledgement) { }
+    public record ReceiptEntryInput(String callsignId) { }
+    public record PublicNumberAccess(String callsignId, String recipientCallsign, String groupId,
+                                     String acknowledgement) { }
     public record MoveCard(String requestId, @JsonDeserialize(using = IntegerInput.class) Long version,
                            String cardId, @JsonDeserialize(using = IntegerInput.class) Long cardVersion) { }
     public record RecallCard(String requestId, @JsonDeserialize(using = IntegerInput.class) Long version,

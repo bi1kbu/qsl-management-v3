@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.eqsl.qrz;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -9,7 +10,7 @@ import java.util.List;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "QrzSettings",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "QrzSettings",
     plural = "qrzsettings", singular = "qrzsetting")
 public class QrzSettings extends AbstractExtension {
     private Spec spec;

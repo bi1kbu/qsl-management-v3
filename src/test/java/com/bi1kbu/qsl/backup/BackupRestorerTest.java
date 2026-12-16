@@ -65,6 +65,116 @@ class BackupRestorerTest {
     }
 
     @Test
+    void teamMailRestoreRetainsPrivateIdentityAndFreezesInterruptedSubmissionWithoutResending() throws Exception {
+        var message = TeamMailBackupFixtures.message();
+        var originalSpec = message.getSpec();
+        message.setState(com.bi1kbu.qsl.teammail.TeamMailMessage.State.STARTED);
+        message.setFinishedAt(null);
+        var template = TeamMailBackupFixtures.template();
+        var manifest = manifest(message, template);
+        var restoreJob = job("team-mail-restore", true);
+        restorer.restore(restoreJob, manifest, stage, ignored -> { }, () -> { });
+        restorer.restore(restoreJob, manifest, stage, ignored -> { }, () -> { });
+
+        var restored = (com.bi1kbu.qsl.teammail.TeamMailMessage) stored.get("TeamMailMessage/" + message.getMetadata().getName());
+        assertThat(restored.getState()).isEqualTo(com.bi1kbu.qsl.teammail.TeamMailMessage.State.UNKNOWN);
+        assertThat(restored.getSpec()).isEqualTo(originalSpec);
+        assertThat(restored.getStartedAt()).isEqualTo(message.getStartedAt());
+        assertThat(restored.getFinishedAt()).isNull();
+        var restoredTemplate = (com.bi1kbu.qsl.teammail.TeamMailTemplate) stored.get("TeamMailTemplate/" + template.getMetadata().getName());
+        assertThat(restoredTemplate.getBusinessRevision()).isEqualTo(template.getBusinessRevision());
+        assertThat(restoredTemplate.getSpec()).isEqualTo(template.getSpec());
+    }
+
+    @Test
+    void paperMailRestoreKeepsPoliciesAndDoesNotMakeStartedSubmissionsSendable() throws Exception {
+        var notice = PaperMailBackupFixtures.notice("instance");
+        notice.setState(com.bi1kbu.qsl.papermail.PaperMailNotice.State.STARTED);
+        notice.setStartedAt(AT);
+        notice.setOriginSession("previous-session");
+        var manifest = manifest(notice, PaperMailBackupFixtures.settings("instance"), PaperMailBackupFixtures.site());
+        var job = job("paper-mail-restore", false);
+        restorer.restore(job, manifest, stage, ignored -> { }, () -> { });
+        restorer.restore(job, manifest, stage, ignored -> { }, () -> { });
+        var restored = (com.bi1kbu.qsl.papermail.PaperMailNotice) stored.get("PaperMailNotice/sample");
+        assertThat(restored.getState()).isEqualTo(com.bi1kbu.qsl.papermail.PaperMailNotice.State.UNKNOWN);
+        assertThat(restored.getStartedAt()).isEqualTo(AT);
+        assertThat(restored.getFinishedAt()).isNull();
+        var site = (com.bi1kbu.qsl.papermail.PaperMailSiteSettings) stored.get("PaperMailSiteSettings/paper-mail-site-settings");
+        assertThat(site.getSpec().autoEnabled()).isTrue();
+        var settings = (com.bi1kbu.qsl.papermail.PaperMailSettings) stored.get("PaperMailSettings/"
+            + com.bi1kbu.qsl.papermail.PaperMailSettings.idFor("instance"));
+        assertThat(settings.getSpec().dispatched()).isEqualTo(com.bi1kbu.qsl.papermail.PaperMailSettings.Policy.AUTO_SEND);
+    }
+
+    @Test
+    void sameJvmRestoreMarksAllSourceEventsAsHistoricalAndKeepsNoticeSnapshotsEqual() throws Exception {
+        var notice = PaperMailBackupFixtures.notice("instance");
+        var event = notice.getSpec().event();
+        var current = new com.bi1kbu.qsl.papermail.PaperMailEvent(event.eventId(), event.callsignId(),
+            event.scene(), event.sourceId(), event.senderCallsign(), event.recipientCallsign(), event.cardIds(),
+            event.email(), event.occurredAt(), event.receivedDate(), event.receivedNumber(), event.receiptPath(),
+            com.bi1kbu.qsl.papermail.PaperMailEvent.currentSession());
+        var spec = notice.getSpec();
+        notice.setSpec(new com.bi1kbu.qsl.papermail.PaperMailNotice.Spec(current, spec.policy(), spec.subject(),
+            spec.body(), spec.receiptUrl(), spec.createdBy(), spec.createdAt(), false));
+        var card = new com.bi1kbu.qsl.card.Card();
+        card.setMetadata(RequestIdentity.metadata("card"));
+        card.setPaperMailEvent(current);
+        var received = new com.bi1kbu.qsl.received.ReceivedItem();
+        received.setMetadata(RequestIdentity.metadata("received"));
+        received.setPaperMailEvent(current);
+        var parcel = new com.bi1kbu.qsl.parcel.Parcel();
+        parcel.setMetadata(RequestIdentity.metadata("parcel"));
+        parcel.setPaperMailEvents(List.of(current));
+        var manifest = manifest(card, received, parcel, notice);
+        var job = job("same-jvm", false);
+        restorer.restore(job, manifest, stage, ignored -> { }, () -> { });
+        restorer.restore(job, manifest, stage, ignored -> { }, () -> { });
+        var restored = ((com.bi1kbu.qsl.card.Card) stored.get("Card/card")).getPaperMailEvent();
+        assertThat(restored.originSession()).isEqualTo("restored:same-jvm")
+            .isNotEqualTo(com.bi1kbu.qsl.papermail.PaperMailEvent.currentSession());
+        assertThat(restored.eventId()).isEqualTo(current.eventId());
+        assertThat(restored.email()).isEqualTo(current.email());
+        assertThat(restored.cardIds()).isEqualTo(current.cardIds());
+        assertThat(((com.bi1kbu.qsl.received.ReceivedItem) stored.get("ReceivedItem/received")).getPaperMailEvent()).isEqualTo(restored);
+        assertThat(((com.bi1kbu.qsl.parcel.Parcel) stored.get("Parcel/parcel")).getPaperMailEvents()).containsExactly(restored);
+        var restoredNotice = (com.bi1kbu.qsl.papermail.PaperMailNotice) stored.get("PaperMailNotice/sample");
+        assertThat(restoredNotice.getSpec().event()).isEqualTo(restored);
+        assertThat(restoredNotice.getState()).isEqualTo(com.bi1kbu.qsl.papermail.PaperMailNotice.State.WAITING);
+    }
+
+    @Test
+    void restoredReceivedNoticeKeepsItsPublicNumberSeparateFromTheInternalSourceId() throws Exception {
+        var notice = PaperMailBackupFixtures.receivedNotice("instance", "R-000007");
+        var source = new com.bi1kbu.qsl.received.ReceivedItem();
+        source.setMetadata(RequestIdentity.metadata("received"));
+        source.setPaperMailEvent(notice.getSpec().event());
+        var manifest = manifest(source, notice);
+        restorer.restore(job("received-number", false), manifest, stage, ignored -> { }, () -> { });
+        var restored = (com.bi1kbu.qsl.papermail.PaperMailNotice) stored.get("PaperMailNotice/sample");
+        var event = restored.getSpec().event();
+        assertThat(event.receivedNumber()).isEqualTo("R-000007");
+        assertThat(event.cardIds()).isEmpty();
+        assertThat(event.sourceId()).isEqualTo("received");
+        assertThat(event).isEqualTo(((com.bi1kbu.qsl.received.ReceivedItem) stored.get("ReceivedItem/received")).getPaperMailEvent());
+    }
+
+    @Test
+    void paperMailRestorePreservesSmtpAcceptanceWithoutMakingItSendableAgain() throws Exception {
+        var notice = PaperMailBackupFixtures.notice("instance");
+        notice.setState(com.bi1kbu.qsl.papermail.PaperMailNotice.State.SUBMITTED_TO_SMTP);
+        notice.setStartedAt(AT);
+        notice.setFinishedAt(AT.plusSeconds(1));
+        var manifest = manifest(notice);
+        restorer.restore(job("smtp-accepted", false), manifest, stage, ignored -> { }, () -> { });
+        var restored = (com.bi1kbu.qsl.papermail.PaperMailNotice) stored.get("PaperMailNotice/sample");
+        assertThat(restored.getState()).isEqualTo(com.bi1kbu.qsl.papermail.PaperMailNotice.State.SUBMITTED_TO_SMTP);
+        assertThat(restored.getStartedAt()).isEqualTo(AT);
+        assertThat(restored.getFinishedAt()).isEqualTo(AT.plusSeconds(1));
+    }
+
+    @Test
     void oneRecreatedAccountDetachesWholePackageButHistoricalActorsAreNotBindings() throws Exception {
         var owner = instance();
         var grant = grant();

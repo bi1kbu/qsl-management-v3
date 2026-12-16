@@ -32,6 +32,7 @@ const activityName = ref('')
 const tag = ref(props.filters.tag?.trim() ?? '')
 const exportTag = computed(() => tag.value.trim())
 const format = ref<ExportFormat>('ADI')
+const isCabrillo = computed(() => format.value.startsWith('CABRILLO_'))
 const preview = ref<ExportPreview | null>(null)
 const corrections = ref<ExportCorrection[]>([])
 const draftValues = ref<Record<string, string>>({})
@@ -216,14 +217,22 @@ defineExpose({ busy, canDownload, download })
       <FormKit
         v-model="format"
         type="select"
-        label="通用格式"
+        label="文件格式"
         :options="[
           { label: '标准 ADI（中文转拼音）', value: 'ADI' },
           { label: 'ADX（UTF-8 国际字段）', value: 'ADX' },
+          { label: 'Cabrillo（RST＋单项交换）', value: 'CABRILLO_RST' },
+          { label: 'Cabrillo（无 RST 网格交换）', value: 'CABRILLO_GRID' },
         ]"
         :disabled="busy"
       />
     </div>
+    <VAlert
+      v-if="isCabrillo"
+      :closable="false"
+      type="info"
+      description="Cabrillo 仅支持 RST＋单项交换、无 RST 网格交换两类布局。每个文件须使用同一比赛标识和我方完整呼号；缺少比赛或交换内容时，可在预览中作本次修正，FREQ 修正使用 MHz。请核对未输出报告后下载。"
+    />
     <ActivityPicker
       v-if="scope === 'ACTIVITY'"
       :callsign-id="instance.callsignId"

@@ -365,7 +365,7 @@ class V2ApplicationInspectionTest {
     @Test
     void wrongSourceGroupIsRejectedAndUnrelatedSourceKindsAreIgnored() {
         var application = exchange("EX1", "待审核", false, "", "A");
-        application.getData().put("apiVersion", "qsl.halo.run/v1alpha1");
+        application.getData().put("apiVersion", "qsl-management-v3.bi1kbu.com/v1alpha1");
         var unrelated = source("StationProfile", "station", Map.of("private", "synthetic"), Map.of());
 
         var report = inspect(application, unrelated);

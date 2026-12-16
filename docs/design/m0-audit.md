@@ -16,7 +16,7 @@
 
 ## 2. 保存单位与事件
 
-`DailyAudit` 使用 `qsl.halo.run/v1alpha1` Extension 保存。每个站点每个自然日一份文档，名称为 `audit-YYYY-MM-DD`；同一天不同实例的事件保存在同一文档中。日文档不是授权范围，返回数据前仍须按实例过滤。
+`DailyAudit` 使用 `qsl-management-v3.bi1kbu.com/v1alpha1` Extension 保存。每个站点每个自然日一份文档，名称为 `audit-YYYY-MM-DD`；同一天不同实例的事件保存在同一文档中。日文档不是授权范围，返回数据前仍须按实例过滤。
 
 现行自然日日界线统一使用UTC，不依赖操作系统、浏览器或 JVM 默认时区。事件时间保存为 UTC `Instant`，按事件实际发生的UTC日期归档；失败后跨日补记仍追加到原发生日，不使用补记时间冒充原动作时间。界面切换本地显示不改变所属日文档，详见[时间约定](time-conventions.md)。
 

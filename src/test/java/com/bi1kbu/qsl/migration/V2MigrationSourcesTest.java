@@ -77,7 +77,7 @@ class V2MigrationSourcesTest {
             .matches("v2-source-[a-f0-9]{64}-[0-9]{10}").doesNotContain(TASK, "private-setting", "private-qso", "private-card"));
         assertThat(stored.values()).allSatisfy(json -> {
             var value = decode(json);
-            assertThat(value.getApiVersion()).isEqualTo("qsl.halo.run/v1alpha1");
+            assertThat(value.getApiVersion()).isEqualTo("qsl-management-v3.bi1kbu.com/v1alpha1");
             assertThat(value.getKind()).isEqualTo("V2MigrationSourceRecord");
             assertThat(value.getMetadata().getAnnotations())
                 .containsEntry(V2MigrationSources.SNAPSHOT_HASH, snapshot.sha256())
@@ -397,7 +397,7 @@ class V2MigrationSourcesTest {
     @Test
     void modelGvkIsSeparateFromTheOldCatalogAndInputValidationRunsBeforeIo() {
         var gvk = V2MigrationSourceRecord.class.getAnnotation(GVK.class);
-        assertThat(gvk.group()).isEqualTo("qsl.halo.run");
+        assertThat(gvk.group()).isEqualTo("qsl-management-v3.bi1kbu.com");
         assertThat(gvk.kind()).isEqualTo("V2MigrationSourceRecord");
         assertThat(V2SourceCatalog.entries()).noneMatch(entry -> entry.kind().equals(gvk.kind()));
         assertCode(() -> archives.prepare(" ", snapshot()).block(), "TASK_ID_INVALID");

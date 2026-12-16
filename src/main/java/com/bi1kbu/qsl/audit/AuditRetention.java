@@ -1,11 +1,12 @@
 package com.bi1kbu.qsl.audit;
 
+import com.bi1kbu.qsl.QslStorage;
 import java.time.Instant;
 import java.time.LocalDate;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "AuditRetention",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "AuditRetention",
     plural = "auditretentions", singular = "auditretention")
 public class AuditRetention extends AbstractExtension {
     public static final String NAME = "audit-retention";

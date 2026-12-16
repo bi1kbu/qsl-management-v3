@@ -1,6 +1,7 @@
 package com.bi1kbu.qsl.reference;
 
 import com.bi1kbu.qsl.api.IntegerInput;
+import com.bi1kbu.qsl.eqsl.qrz.QrzProfileDetails;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.List;
@@ -9,14 +10,19 @@ import tools.jackson.databind.annotation.JsonDeserialize;
 public final class ReferenceModels {
     private ReferenceModels() { }
     public record Page<T>(List<T> items, int page, int size, long total) { }
-    public record ContactFollowUp(String subject, String profileId, boolean deleted) { }
-    public enum ContactFollowUpStatus { MISSING_PROFILE, MISSING_EMAIL, DELETED }
+    public record ContactFollowUp(String subject, String profileId, boolean deleted,
+                                  boolean missingEmail, boolean missingAddress) { }
+    public enum ContactFollowUpStatus { MISSING_PROFILE, MISSING_EMAIL, MISSING_ADDRESS, DELETED }
     public record BasicContactInput(String subject) { }
     public enum BasicContactStatus {
         CREATED, UPDATED, ALREADY_HAS_EMAIL, DELETED, AUDIT_PENDING,
         NOT_ELIGIBLE, QRZ_NOT_FOUND, NO_EMAIL, REVIEW_REQUIRED, WEB_SESSION_EXPIRED
     }
-    public record BasicContactResult(BasicContactStatus status, String profileId, String email) {
+    public record BasicContactResult(BasicContactStatus status, String profileId, String email,
+                                     QrzProfileDetails profile) {
+        public BasicContactResult(BasicContactStatus status, String profileId, String email) {
+            this(status, profileId, email, null);
+        }
         static BasicContactResult skipped(BasicContactStatus status) {
             return new BasicContactResult(status, null, null);
         }
@@ -50,6 +56,7 @@ public final class ReferenceModels {
                                String recipient, String country, String address, String postalCode,
                                String phone, String email, String instructions, String source,
                                Instant verifiedAt) { }
+    public record CompleteContactInput(String requestId, String subject, String profileId, AddressInput address) { }
     public record DefaultAddress(@JsonDeserialize(using = IntegerInput.class) Long version, String addressId) { }
 
     @JsonInclude(JsonInclude.Include.ALWAYS)

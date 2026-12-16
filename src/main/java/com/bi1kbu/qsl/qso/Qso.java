@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.qso;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.reference.EquipmentModel;
 import com.bi1kbu.qsl.reference.ReferenceContribution;
@@ -8,7 +9,7 @@ import java.util.List;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "Qso",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "Qso",
     plural = "qsos", singular = "qso")
 public class Qso extends AbstractExtension {
     private Spec spec;

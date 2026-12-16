@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.application;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import java.time.Instant;
 import org.springframework.stereotype.Component;
@@ -32,13 +33,13 @@ public class ApplicationVerificationMailGateway {
             String subject = "application-email-" + RequestIdentity.digest(scope + "\u0000" + email);
             var interest = new Subscription.InterestReason();
             interest.setReasonType(REASON_TYPE);
-            interest.setSubject(Subscription.ReasonSubject.builder().apiVersion("qsl.halo.run/v1alpha1")
+            interest.setSubject(Subscription.ReasonSubject.builder().apiVersion(QslStorage.API_VERSION)
                 .kind("ApplicationEmailVerification").name(subject).build());
             return center.subscribe(subscriber, interest)
                 .switchIfEmpty(Mono.error(new IllegalStateException("邮箱验证订阅未返回保存结果")))
                 .then(Mono.defer(() -> emitter.emit(REASON_TYPE, builder -> builder
                     .author(author)
-                    .subject(Reason.Subject.builder().apiVersion("qsl.halo.run/v1alpha1")
+                    .subject(Reason.Subject.builder().apiVersion(QslStorage.API_VERSION)
                         .kind("ApplicationEmailVerification").name(subject).title("卡片申请邮箱验证").build())
                     .attribute("stationCallsign", stationCallsign)
                     .attribute("code", code).attribute("expiresAt", expiresAt.toString()))));

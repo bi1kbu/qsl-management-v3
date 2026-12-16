@@ -110,3 +110,29 @@ it('成功状态却返回 JSON 时拒绝当作下载文件', async () => {
   })
   await expect(exportApi.download('radio/a', request)).rejects.toThrow('文件未生成')
 })
+
+it.each(['CABRILLO_RST', 'CABRILLO_GRID'] as const)(
+  'Cabrillo 布局 %s 下载保留服务端文件名，缺少文件名时使用 log 扩展名',
+  async (format) => {
+    const blob = new Blob(['START-OF-LOG: 3.0\nEND-OF-LOG:\n'], { type: 'text/plain' })
+    post.mockResolvedValueOnce({
+      data: blob,
+      headers: { 'content-disposition': 'attachment; filename="contest.log"' },
+    })
+    expect(await exportApi.download('radio/a', { ...request, format })).toEqual({
+      blob,
+      filename: 'contest.log',
+    })
+    expect(post).toHaveBeenLastCalledWith(
+      expect.any(String),
+      { ...sentRequest, format },
+      { responseType: 'blob' },
+    )
+
+    post.mockResolvedValueOnce({ data: blob, headers: {} })
+    expect(await exportApi.download('radio/a', { ...request, format })).toEqual({
+      blob,
+      filename: 'qso-export.log',
+    })
+  },
+)

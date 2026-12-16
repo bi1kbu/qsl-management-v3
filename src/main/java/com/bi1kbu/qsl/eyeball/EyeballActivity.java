@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.eyeball;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -7,7 +8,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "EyeballActivity",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "EyeballActivity",
     plural = "eyeballactivities", singular = "eyeballactivity")
 public class EyeballActivity extends AbstractExtension {
     static final Defaults EMPTY_DEFAULTS = new Defaults(null, null, null, null, null);
@@ -35,9 +36,9 @@ public class EyeballActivity extends AbstractExtension {
     @Schema(name = "EyeballActivitySnapshot")
     public record Snapshot(String id, String name) { }
 
-    static Snapshot defaultSnapshot(String callsignId) {
+    public static Snapshot defaultSnapshot(String callsignId) {
         return new Snapshot("eyeball-activity-default-" + RequestIdentity.digest(callsignId).substring(0, 32),
-            "默认活动");
+            "日常换卡");
     }
 
     public static Snapshot onlineSnapshot(String callsignId) {

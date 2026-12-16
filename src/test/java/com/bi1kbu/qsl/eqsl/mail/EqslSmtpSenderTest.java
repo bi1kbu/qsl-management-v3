@@ -25,11 +25,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import reactor.core.publisher.Mono;
 import run.halo.app.extension.ReactiveExtensionClient;
 import run.halo.app.extension.Secret;
@@ -75,6 +77,54 @@ class EqslSmtpSenderTest {
         var content = (MimeMultipart) transport.message.getContent();
         assertThat(content.getBodyPart(0).getContent()).isEqualTo("感谢通联\n73");
         assertThat(content.getBodyPart(1).getInputStream().readAllBytes()).containsExactly(png);
+    }
+
+    @Test
+    void plainTextSubmissionIsOneAttemptAndCloseFailureCannotEraseAcceptance() throws Exception {
+        use(null, null, new MessagingException("synthetic close failure"));
+        var delivery = new EqslSmtpSender.PlainTextDelivery("to@example.invalid", "收卡回执", "已收到 R-000007\n73");
+        var result = sender.sendText(configuration, delivery);
+        assertThat(result.outcome()).isEqualTo(EqslSmtpSender.Outcome.ACCEPTED);
+        assertThat(result.reason()).isEqualTo(EqslSmtpSender.Reason.SERVER_ACCEPTED);
+        assertThat(result.acceptedAt()).isNotNull();
+        assertThat(result.closeFailed()).isTrue();
+        assertThat(transport.steps).containsExactly("connect", "send", "close");
+        assertThat(transport.message.isMimeType("text/plain")).isTrue();
+        assertThat(transport.message.getContent()).isEqualTo("已收到 R-000007\n73");
+        assertThat(transport.message.getSubject()).isEqualTo("收卡回执");
+        assertThat(transport.recipients).hasSize(1);
+        assertThat(((InternetAddress) transport.recipients[0]).getAddress()).isEqualTo("to@example.invalid");
+        assertThat(((InternetAddress) transport.message.getFrom()[0]).getAddress()).isEqualTo("from@example.invalid");
+        assertThat(delivery.toString()).isEqualTo("PlainTextDelivery[redacted]");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"CONNECTION", "REJECTION", "UNKNOWN"})
+    void plainTextFailuresNeverRetryOrCreateASecondTransport(String phase) throws Exception {
+        var attempts = new AtomicInteger();
+        Exception rejection = sendFailure("DATA", 550, null, null);
+        sender = new EqslSmtpSender(session -> {
+            attempts.incrementAndGet();
+            transport = new FakeTransport(session);
+            if (phase.equals("CONNECTION")) { transport.connectFailure = new AuthenticationFailedException("synthetic"); }
+            else { transport.sendFailure = phase.equals("REJECTION") ? rejection : new MessagingException("connection lost"); }
+            return transport;
+        });
+        var result = sender.sendText(configuration, new EqslSmtpSender.PlainTextDelivery("to@example.invalid", "纸卡通知", "73"));
+        assertThat(attempts).hasValue(1);
+        assertThat(result.outcome()).isEqualTo(phase.equals("UNKNOWN") ? EqslSmtpSender.Outcome.UNKNOWN : EqslSmtpSender.Outcome.FAILED);
+        if (phase.equals("CONNECTION")) { assertThat(transport.steps).containsExactly("connect", "close"); }
+        else { assertThat(transport.steps).containsExactly("connect", "send", "close"); }
+    }
+
+    @Test
+    void invalidPlainTextHeaderFailsBeforeAnyTransportIsCreated() {
+        var result = sender.sendText(configuration,
+            new EqslSmtpSender.PlainTextDelivery("to@example.invalid", "subject\r\nBcc: private@example.invalid", "73"));
+        assertThat(result.outcome()).isEqualTo(EqslSmtpSender.Outcome.FAILED);
+        assertThat(result.reason()).isEqualTo(EqslSmtpSender.Reason.PREPARATION_FAILED);
+        assertThat(transport).isNull();
+        assertThat(result.toString()).doesNotContain("private@example.invalid");
     }
 
     @Test

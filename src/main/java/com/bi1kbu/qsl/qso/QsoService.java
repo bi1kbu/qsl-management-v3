@@ -277,7 +277,7 @@ public class QsoService {
     }
 
     public Mono<Boolean> hasCounterpartSubject(Actor actor, String callsignId, String subject) {
-        return operations.run(() -> callsigns.requireAccessible(actor, callsignId).flatMap(instance ->
+        return operations.readContactEligibility(() -> callsigns.requireAccessible(actor, callsignId).flatMap(instance ->
             client.listAll(Qso.class, QsoQuery.scopeOptions(callsignId, false)
                     .andQuery(equal("callSubject", subject)).build(), Sort.by("metadata.name"))
                 .any(qso -> callsignId.equals(qso.getSpec().callsignId()) && !qso.getDeleted()

@@ -265,6 +265,67 @@ class CardRecordsQueryTest {
         assertThatThrownBy(() -> query.forQso(actor, "scope", "qso").block()).isSameAs(error);
     }
 
+    @Test void exportKeepsWholeFilterAcrossPagesAndTheOriginalSnapshotImage() {
+        var data = card.getCurrentSnapshot();
+        var png = new EqslCard.Png(new CardImage("png", "/files/card.png"), "digest", 10);
+        card.setCurrentSnapshot(new EqslCard.Snapshot(data.snapshotId(), data.requestDigest(), data.qso(), data.template(), png,
+            data.createdBy(), data.createdAt()));
+        var result = query.exportRecords(actor, "scope", CardQuery.page(9, 1), CardRecordsQuery.Form.ELECTRONIC,
+            false, false, false).block();
+        assertThat(result).hasSize(1);
+        var exported = (CardExportRecord.Electronic) result.getFirst();
+        assertThat(exported.summary().cardId()).isEqualTo("electronic");
+        assertThat(exported.image()).isSameAs(png);
+        verify(client, never()).listBy(eq(EqslCard.class), any(), any());
+    }
+
+    @Test void exportUnsentUsesAcceptedHistoryAndDoesNotTreatUnknownAsAccepted() {
+        when(client.listAll(eq(EqslSendAttempt.class), any(ListOptions.class), any(Sort.class)))
+            .thenReturn(Flux.just(attempt("unknown", "scope", EqslSendAttempt.State.UNKNOWN, 1)));
+        assertThat(query.exportRecords(actor, "scope", CardQuery.page(1, 20), CardRecordsQuery.Form.ELECTRONIC,
+            false, false, true).block()).hasSize(1);
+        when(client.listAll(eq(EqslSendAttempt.class), any(ListOptions.class), any(Sort.class)))
+            .thenReturn(Flux.just(attempt("accepted", "scope", EqslSendAttempt.State.ACCEPTED, 1),
+                attempt("failed", "scope", EqslSendAttempt.State.FAILED, 2)));
+        assertThatThrownBy(() -> query.exportRecords(actor, "scope", CardQuery.page(1, 20), CardRecordsQuery.Form.ELECTRONIC,
+            false, false, true).block()).isInstanceOfSatisfying(ResponseStatusException.class,
+                error -> assertThat(error.getStatusCode().value()).isEqualTo(400));
+    }
+
+    @Test void exportLimitsTheWholeCombinedSelectionInsteadOfEachSourceOrPage() {
+        var summaries = java.util.stream.IntStream.range(0, 5000)
+            .mapToObj(index -> new CardExportRecord.Paper(paperCard("paper-" + index, 1), List.of(), List.of(), null, null, List.of())).toList();
+        when(paper.recordExportProjection(eq(actor), eq("scope"), any(), eq(false), eq(false), eq(5001L)))
+            .thenReturn(Mono.just(summaries));
+        assertThat(query.exportRecords(actor, "scope", CardQuery.page(1, 20), CardRecordsQuery.Form.PAPER,
+            false, false, false).block()).hasSize(5000);
+        assertThatThrownBy(() -> query.exportRecords(actor, "scope", CardQuery.page(1, 20), null,
+            false, false, false).block()).isInstanceOfSatisfying(ResponseStatusException.class,
+                error -> assertThat(error.getStatusCode().value()).isEqualTo(400));
+    }
+
+    @Test void electronicExportStopsAtOneBeyondTheLimitAndFailsRatherThanTruncating() {
+        var seen = new java.util.concurrent.atomic.AtomicInteger();
+        when(client.listAll(eq(EqslCard.class), any(ListOptions.class), any(Sort.class)))
+            .thenReturn(Flux.range(0, 6000).map(index -> card).doOnNext(value -> seen.incrementAndGet()));
+        assertThatThrownBy(() -> query.exportRecords(actor, "scope", CardQuery.page(1, 20), CardRecordsQuery.Form.ELECTRONIC,
+            false, false, false).block()).isInstanceOfSatisfying(ResponseStatusException.class,
+                error -> assertThat(error.getStatusCode().value()).isEqualTo(400));
+        assertThat(seen.get()).isEqualTo(5001);
+    }
+
+    @Test void exportPreservesDeletedAndPendingPrecedenceAndRejectsInvalidUnsentCombinations() {
+        var filter = CardQuery.page(1, 100);
+        when(paper.recordExportProjection(actor, "scope", filter, true, false, 5001L))
+            .thenReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN)));
+        assertThatThrownBy(() -> query.exportRecords(actor, "scope", filter, CardRecordsQuery.Form.PAPER,
+            true, true, false).block()).isInstanceOfSatisfying(ResponseStatusException.class,
+                error -> assertThat(error.getStatusCode().value()).isEqualTo(403));
+        assertThatThrownBy(() -> query.exportRecords(actor, "scope", filter, CardRecordsQuery.Form.PAPER,
+            false, false, true).block()).isInstanceOfSatisfying(ResponseStatusException.class,
+                error -> assertThat(error.getStatusCode().value()).isEqualTo(400));
+    }
+
     private static EqslCard electronic(String id, String scope, String qsoId, String call) {
         var card = new EqslCard(); card.setMetadata(RequestIdentity.metadata(id));
         card.setSpec(new EqslCard.Spec(scope, qsoId, "actor", Instant.EPOCH));

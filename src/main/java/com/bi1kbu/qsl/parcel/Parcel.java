@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.parcel;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import java.time.Instant;
 import java.util.List;
@@ -8,10 +9,13 @@ import java.util.stream.Collectors;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "Parcel",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "Parcel",
     plural = "parcels", singular = "parcel")
 public class Parcel extends AbstractExtension {
     private Spec spec;
+    private List<com.bi1kbu.qsl.papermail.PaperMailEvent> paperMailEvents = List.of();
+    public List<com.bi1kbu.qsl.papermail.PaperMailEvent> getPaperMailEvents() { return paperMailEvents; }
+    public void setPaperMailEvents(List<com.bi1kbu.qsl.papermail.PaperMailEvent> value) { paperMailEvents = List.copyOf(value); }
     private AuditEvent pendingAudit;
     private Route route;
     private BureauSnapshot bureau;
@@ -129,8 +133,12 @@ public class Parcel extends AbstractExtension {
         public ConfirmationGroup { cardIds = List.copyOf(cardIds); }
 
         public ConfirmationGroup receivedAt(Instant at) {
+            return receivedAt("LINK", at);
+        }
+
+        public ConfirmationGroup receivedAt(String method, Instant at) {
             return new ConfirmationGroup(groupId, callsignId, senderCallsign, recipientCallsign,
-                cardIds, token, new Receipt("LINK", at));
+                cardIds, token, new Receipt(method, at));
         }
     }
 
@@ -161,8 +169,12 @@ public class Parcel extends AbstractExtension {
                 value.actor(), value.at());
         }
         public Spec received(String groupId, Instant at) {
+            return received(groupId, "LINK", at);
+        }
+
+        public Spec received(String groupId, String method, Instant at) {
             return new Spec(contact, creationDigest, groups.stream().map(group ->
-                group.groupId().equals(groupId) ? group.receivedAt(at) : group).toList(),
+                group.groupId().equals(groupId) ? group.receivedAt(method, at) : group).toList(),
                 dispatch, createdBy, createdAt, updatedBy, updatedAt);
         }
     }

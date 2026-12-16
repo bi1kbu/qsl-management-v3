@@ -7,6 +7,7 @@ import { useRoute } from 'vue-router'
 import { writeFailure, type CallsignInstance, type RequestFailure } from '../api'
 import {
   applicationApi,
+  applicationDecisionActor,
   applicationKinds,
   applicationRoutes,
   applicationStates,
@@ -17,6 +18,8 @@ import {
   notificationFailure,
   notificationStates,
   notificationStatuses,
+  stationNotificationStates,
+  stationNotificationFailure,
   subscriptionStates,
   type ApplicationBuild,
   type ApplicationDelivery,
@@ -1006,7 +1009,7 @@ const selectionOrder = useTableSort(() => detail.value?.selections ?? [], {
           </div>
         </template>
       </VCard>
-      <VCard title="通知状态">
+      <VCard title="申请人通知">
         <p v-if="!detail.publicAccessAvailable" class="qsl-mb-3 qsl-text-sm">
           本申请不提供公开链接，也不提交申请通知。
         </p>
@@ -1052,6 +1055,28 @@ const selectionOrder = useTableSort(() => detail.value?.selections ?? [], {
           </p>
         </div>
       </VCard>
+      <VCard v-if="detail.stationNotification" title="本台自动批准通知">
+        <div class="qsl-space-y-2 qsl-text-sm">
+          <p>
+            {{ stationNotificationStates[detail.stationNotification.state] }} · 自动批准时间：{{
+              instant(detail.stationNotification.approvedAt)
+            }}
+          </p>
+          <p>本次通知邮箱：{{ detail.stationNotification.recipientEmail || '未填写' }}</p>
+          <p v-if="detail.stationNotification.startedAt" class="qsl-text-gray-500">
+            开始：{{ instant(detail.stationNotification.startedAt) }}
+            <template v-if="detail.stationNotification.finishedAt">
+              · 完成：{{ instant(detail.stationNotification.finishedAt) }}</template
+            >
+          </p>
+          <p v-if="detail.stationNotification.failure">
+            {{ stationNotificationFailure(detail.stationNotification.failure) }}
+          </p>
+          <p class="qsl-text-gray-500">
+            邮箱取自自动批准时的本台基本资料。已提交 Halo 不表示邮件已送达；失败或结果未知不重发。
+          </p>
+        </div>
+      </VCard>
       <VCard title="审核历史">
         <p v-if="!detail.decisions.length" class="qsl-text-sm qsl-text-gray-500">尚无审核决定。</p>
         <div
@@ -1060,7 +1085,7 @@ const selectionOrder = useTableSort(() => detail.value?.selections ?? [], {
           class="qsl-border-b qsl-py-3 qsl-space-y-1 qsl-text-sm"
         >
           <p>
-            {{ applicationStates[decision.result] }} · {{ actorName(decision.actor) }} ·
+            {{ applicationStates[decision.result] }} · {{ applicationDecisionActor(decision) }} ·
             {{ instant(decision.at) }}
           </p>
           <p v-if="decision.reason" class="qsl-whitespace-pre-wrap">

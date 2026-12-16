@@ -128,7 +128,9 @@ public final class CardModels {
     public record VoidCard(@JsonDeserialize(using = IntegerInput.class) Long version, String reason) { }
 
     public record CompleteCard(@JsonDeserialize(using = IntegerInput.class) Long version,
-                               @JsonDeserialize(using = ProductionMethodInput.class) Card.ProductionMethod method) {
+                               @JsonDeserialize(using = ProductionMethodInput.class) Card.ProductionMethod method,
+                               String notificationEmail) {
+        public CompleteCard(Long version, Card.ProductionMethod method) { this(version, method, null); }
     }
 
     @JsonInclude(JsonInclude.Include.ALWAYS)
@@ -163,7 +165,7 @@ public final class CardModels {
                            CardImageService.ImageView image, Card.Production production,
                            Card.Type type,
                            Card.EyeballSnapshot eyeball, String currentExchangeId, Card.Handover handover, Card.Voiding voiding,
-                           PostalDeliveryView postalDelivery) {
+                           PostalDeliveryView postalDelivery, Card.Preissue preissue) {
         public static CardView from(Card card, CardImageService.ImageView image) {
             var spec = card.getSpec();
             return new CardView(card.getMetadata().getName(), card.getMetadata().getVersion(),
@@ -173,7 +175,7 @@ public final class CardModels {
                 spec.release(), spec.deletion(), spec.createdBy(), spec.createdAt(),
                 spec.updatedBy(), spec.updatedAt(), card.getPendingAudit() != null, image,
                 card.getProduction(), card.type(), card.getEyeball(),
-                card.currentExchangeId(), card.getHandover(), card.getVoiding(), PostalDeliveryView.from(card.getPostalDelivery()));
+                card.currentExchangeId(), card.getHandover(), card.getVoiding(), PostalDeliveryView.from(card.getPostalDelivery()), card.getPreissue());
         }
     }
 

@@ -10,6 +10,7 @@ import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.callsign.PermissionNode;
 import com.bi1kbu.qsl.card.CardOperations;
+import com.bi1kbu.qsl.exportcsv.CsvExports;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -53,19 +54,47 @@ public class EyeballService {
 
     public Mono<EyeballModels.Page> list(Actor actor, String callsignId, int page, int size,
                                         EyeballExchange.Kind kind, String idOrder) {
-        var sort = idOrder == null ? TableOrder.by("metadata.creationTimestamp", Sort.Direction.DESC)
-            : TableOrder.by("metadata.name", TableOrder.direction(idOrder));
+        var sort = order(idOrder);
         return operations.run(() -> callsigns.requireAccessible(actor, callsignId).flatMap(instance -> {
             if (page < 1 || size < 1 || size > 100) {
                 throw InputText.invalid("页码须大于0，每页条数须为1–100");
             }
-            var options = ListOptions.builder().andQuery(equal("spec.callsignId", callsignId));
-            if (kind != null) { options.andQuery(equal("kind", kind.name())); }
-            return client.listBy(EyeballExchange.class, options.build(),
+            return client.listBy(EyeballExchange.class, options(callsignId, kind),
                     PageRequestImpl.of(page, size, sort))
                 .map(result -> new EyeballModels.Page(result.getItems().stream()
                     .map(EyeballModels.Summary::from).toList(), page, size, result.getTotal()));
         }));
+    }
+
+    public Mono<List<EyeballModels.View>> selectForExport(Actor actor, String callsignId,
+            EyeballExchange.Kind kind, String idOrder) {
+        var sort = order(idOrder);
+        return operations.run(() -> requireExportRead(actor, callsignId).then(Mono.defer(() ->
+            client.listAll(EyeballExchange.class, options(callsignId, kind), sort)
+                .take(CsvExports.LIMIT + 1L).collectList().map(values -> {
+                    CsvExports.requireCount(values.size());
+                    return values.stream().map(value -> {
+                        if (!callsignId.equals(value.getSpec().callsignId()) || kind != null && value.kind() != kind) {
+                            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "眼球登记索引与实例或类型不一致，请重新核对");
+                        }
+                        return EyeballModels.View.from(value);
+                    }).toList();
+                }))));
+    }
+
+    public Mono<Void> requireExportRead(Actor actor, String callsignId) {
+        return callsigns.requireAccessible(actor, callsignId).then();
+    }
+
+    private static Sort order(String idOrder) {
+        return idOrder == null ? TableOrder.by("metadata.creationTimestamp", Sort.Direction.DESC)
+            : TableOrder.by("metadata.name", TableOrder.direction(idOrder));
+    }
+
+    private static ListOptions options(String callsignId, EyeballExchange.Kind kind) {
+        var options = ListOptions.builder().andQuery(equal("spec.callsignId", callsignId));
+        if (kind != null) { options.andQuery(equal("kind", kind.name())); }
+        return options.build();
     }
 
     public Mono<EyeballModels.View> get(Actor actor, String callsignId, String id) {

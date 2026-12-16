@@ -8,6 +8,9 @@ import com.bi1kbu.qsl.application.CardApplication.State;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.callsign.PermissionNode;
+import com.bi1kbu.qsl.card.CardDesign;
+import com.bi1kbu.qsl.card.Card;
+import com.bi1kbu.qsl.card.StockService;
 import com.bi1kbu.qsl.reference.Bureau;
 import com.bi1kbu.qsl.reference.ReferenceAudit;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
@@ -19,6 +22,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
+import reactor.core.publisher.Flux;
 import run.halo.app.extension.ReactiveExtensionClient;
 import tools.jackson.databind.annotation.JsonDeserialize;
 
@@ -34,19 +38,25 @@ public class ApplicationReviewService {
     private final ApplicationSourceChanges sources;
     private final Clock clock;
     private final ApplicationNotificationService notifications;
+    private final ApplicationSettingsService settings;
+    private final ApplicationStationNotificationService stationNotifications;
+    private final StockService stock;
 
     @Autowired
     public ApplicationReviewService(ReactiveExtensionClient client, ApplicationOperations operations,
                                     CallsignService callsigns, ApplicationSubmissionService submissions,
                                     BureauProposalService proposals, ApplicationSourceChanges sources,
-                                    ApplicationNotificationService notifications) {
-        this(client, operations, callsigns, submissions, proposals, sources, notifications, Clock.systemUTC());
+                                    ApplicationNotificationService notifications, ApplicationSettingsService settings,
+                                    ApplicationStationNotificationService stationNotifications, StockService stock) {
+        this(client, operations, callsigns, submissions, proposals, sources, notifications, settings,
+            stationNotifications, stock, Clock.systemUTC());
     }
 
     ApplicationReviewService(ReactiveExtensionClient client, ApplicationOperations operations,
                              CallsignService callsigns, ApplicationSubmissionService submissions,
                              BureauProposalService proposals, ApplicationSourceChanges sources,
-                             ApplicationNotificationService notifications, Clock clock) {
+                             ApplicationNotificationService notifications, ApplicationSettingsService settings,
+                             ApplicationStationNotificationService stationNotifications, StockService stock, Clock clock) {
         this.client = client;
         this.operations = operations;
         this.callsigns = callsigns;
@@ -56,6 +66,9 @@ public class ApplicationReviewService {
         this.cards = new ApplicationCardRelations(client);
         this.clock = clock;
         this.notifications = notifications;
+        this.settings = settings;
+        this.stationNotifications = stationNotifications;
+        this.stock = stock;
     }
 
     public record Approve(@JsonDeserialize(using = IntegerInput.class) Long version) { }
@@ -74,43 +87,96 @@ public class ApplicationReviewService {
                 if (value.getState() != State.PENDING) { throw conflict("仅待审核申请可以批准"); }
                 return cards.requireUnstarted(value).flatMap(saved -> sources.rejectChangedInOperation(saved, attempt)).flatMap(checked -> {
                     if (checked.getState() == State.REJECTED) { return Mono.error(conflict(ApplicationSourceChanges.REASON)); }
-                    return requireDeliveryReady(checked);
+                    return deliveryReadiness(checked).map(readiness -> {
+                        if (!readiness.ready()) { throw conflict(readiness.reason()); }
+                        return checked;
+                    });
                 }).flatMap(ready -> {
-                    var now = clock.instant();
-                    ready.decide(new CardApplication.Decision(State.APPROVED, actor.username(), now, null));
-                    ready.setPendingAudit(new AuditEvent(ready.getMetadata().getName() + ":approve:" + UUID.randomUUID(),
-                        now, actor.username(), callsignId, "CardApplication", ready.getMetadata().getName(), "APPROVE",
-                        List.of(new AuditEvent.Change("state", State.PENDING.name(), State.APPROVED.name()))));
+                    decideApproval(ready, actor.username(), "APPROVE");
                     notifications.plan(ready);
                     return operations.write(client.update(ready)).flatMap(saved -> submissions.completeSaved(saved, attempt));
                 });
             }))).map(ApplicationReadModels.Summary::from);
     }
 
-    private Mono<CardApplication> requireDeliveryReady(CardApplication value) {
+    /** Only ApplicationIntakeService can supply a request created in this invocation. Replays never enter here. */
+    Mono<CardApplication> autoApproveNew(String scope, String id) {
+        return stationNotifications.complete(stationAttempt -> notifications.complete(attempt -> operations.run(() ->
+            client.fetch(CardApplication.class, id).filter(value -> scope.equals(value.getSpec().callsignId()))
+                .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "本实例中不存在此申请")))
+                .flatMap(value -> {
+                    if (value.getState() != State.PENDING || value.getPreparationPending() || value.getPendingAudit() != null
+                        || !value.getCorrections().isEmpty() || !value.getDecisions().isEmpty() || value.getFulfilment() != null) {
+                        return Mono.just(value);
+                    }
+                    return settings.automaticWithinOperation(scope, value.getSpec().kind()).flatMap(policy ->
+                        cards.requireUnstarted(value).flatMap(saved -> sources.rejectChangedInOperation(saved, attempt))
+                            .flatMap(checked -> {
+                                if (checked.getState() == State.REJECTED) { return Mono.just(checked); }
+                                return deliveryReadiness(checked).flatMap(readiness -> {
+                                    if (!readiness.ready()) { return Mono.just(checked); }
+                                    return automaticStockReady(checked).flatMap(usable -> {
+                                        if (!usable) { return Mono.just(checked); }
+                                        decideApproval(checked, "system:qsl-applications", "AUTO_APPROVE");
+                                        notifications.plan(checked);
+                                        var profile = policy.instance().getProfile();
+                                        stationNotifications.plan(checked, policy.notifyStationOnAutoApproval(),
+                                            profile == null ? null : profile.email(), stationAttempt);
+                                        return operations.write(client.update(checked))
+                                            .flatMap(saved -> submissions.completeSaved(saved, attempt));
+                                    });
+                                });
+                            })).switchIfEmpty(Mono.just(value));
+                }))));
+    }
+
+    private void decideApproval(CardApplication value, String actor, String action) {
+        var now = clock.instant();
+        value.decide(new CardApplication.Decision(State.APPROVED, actor, now, null));
+        String command = "AUTO_APPROVE".equals(action) ? "auto-approve" : "approve:" + UUID.randomUUID();
+        value.setPendingAudit(new AuditEvent(value.getMetadata().getName() + ":" + command,
+            now, actor, value.getSpec().callsignId(), "CardApplication", value.getMetadata().getName(), action,
+            List.of(new AuditEvent.Change("state", State.PENDING.name(), State.APPROVED.name()))));
+    }
+
+    private Mono<Boolean> automaticStockReady(CardApplication application) {
+        if (application.getAllocations().isEmpty()) { return Mono.error(conflict("申请预占计划缺失，请人工核对")); }
+        var usage = application.getSpec().kind() == CardApplication.Kind.QSL ? Card.Type.QSL : Card.Type.EYEBALL_ONLINE;
+        return Flux.fromIterable(application.getAllocations().stream().map(ApplicationAllocation::cardDesignId).distinct().toList())
+            .concatMap(id -> client.fetch(CardDesign.class, id)
+                .filter(design -> application.getSpec().callsignId().equals(design.getSpec().callsignId())
+                    && design.getSpec().isEnabled() && !design.getSpec().isDeleted() && design.getPendingAudit() == null
+                    && design.getSpec().usages().allows(usage))
+                .flatMap(design -> stock.inventory(design).map(inventory -> !inventory.anomaly()
+                    && inventory.reserved() > 0 && inventory.totalQuantity() > inventory.occupied()))
+                .defaultIfEmpty(false)).all(Boolean::booleanValue);
+    }
+
+    private record DeliveryReadiness(boolean ready, String reason) { }
+
+    private Mono<DeliveryReadiness> deliveryReadiness(CardApplication value) {
         var delivery = value.currentDelivery();
-        if (delivery.route() == CardApplication.Route.DIRECT) { return Mono.just(value); }
-        if (delivery.route() == CardApplication.Route.BUREAU) {
-            return requireBureau(delivery.bureauId()).thenReturn(value);
-        }
+        if (delivery.route() == CardApplication.Route.DIRECT) { return Mono.just(new DeliveryReadiness(true, null)); }
+        if (delivery.route() == CardApplication.Route.BUREAU) { return bureauReadiness(delivery.bureauId()); }
+        var unavailable = new DeliveryReadiness(false, "新卡片局候选不可用，不能批准申请");
         return proposals.readStatus(value.currentBureauProposalId())
-            .onErrorMap(ResponseStatusException.class, error -> error.getStatusCode() == HttpStatus.NOT_FOUND
-                ? conflict("新卡片局候选不可用，不能批准申请") : error)
-            .switchIfEmpty(Mono.error(conflict("新卡片局候选不可用，不能批准申请")))
             .flatMap(status -> {
                 if (!value.getSpec().callsignId().equals(status.callsignId())
                     || !value.getMetadata().getName().equals(status.applicationId())
                     || status.state() != BureauProposal.State.APPROVED || status.auditPending()) {
-                    return Mono.error(conflict("本申请的新卡片局须先通过审核并完成审计"));
+                    return Mono.just(new DeliveryReadiness(false, "本申请的新卡片局须先通过审核并完成审计"));
                 }
-                return requireBureau(status.bureauId()).thenReturn(value);
-            });
+                return bureauReadiness(status.bureauId());
+            }).defaultIfEmpty(unavailable)
+            .onErrorResume(ResponseStatusException.class, error -> error.getStatusCode() == HttpStatus.NOT_FOUND
+                ? Mono.just(unavailable) : Mono.error(error));
     }
 
-    private Mono<Void> requireBureau(String id) {
-        if (id == null || id.isBlank()) { return Mono.error(conflict("正式卡片局当前不可用，不能批准申请")); }
+    private Mono<DeliveryReadiness> bureauReadiness(String id) {
+        var unavailable = new DeliveryReadiness(false, "正式卡片局当前不可用，不能批准申请");
+        if (id == null || id.isBlank()) { return Mono.just(unavailable); }
         return client.fetch(Bureau.class, id)
             .filter(value -> value.getSpec().enabled() && !value.getSpec().deleted() && value.getPendingAudit() == null)
-            .switchIfEmpty(Mono.error(conflict("正式卡片局当前不可用，不能批准申请"))).then();
+            .map(value -> new DeliveryReadiness(true, null)).defaultIfEmpty(unavailable);
     }
 }

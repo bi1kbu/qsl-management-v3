@@ -44,16 +44,15 @@ public class QsoSelection {
 
     private Mono<List<Qso>> select(Actor actor, String callsignId, List<String> ids,
                                    QsoQuery query, Mode mode) {
-        return operations.run(() -> callsigns.requireAccessible(actor, callsignId)
-            .flatMap(instance -> callsigns.permissions(actor, instance).flatMap(permissions -> {
-                if (mode == Mode.DELETED && !permissions.p02Manage()
-                    && !(instance.getSpec().blocked() && permissions.readAudit())) {
-                    return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN,
-                        "选择已删除通联须有 P02 管理权限"));
-                }
+        return operations.run(() -> requireExportRead(actor, callsignId, mode == Mode.DELETED)
+            .then(Mono.defer(() -> {
                 if (ids == null && query.tag() != null) {
                     return tags.matching(callsignId, query, mode == Mode.DELETED)
-                        .map(QsoRecordTags.Match::qso).take(LIMIT + 1L).collectList()
+                        .map(QsoRecordTags.Match::qso).doOnNext(qso -> {
+                            if (!callsignId.equals(qso.getSpec().callsignId()) || qso.getDeleted() != (mode == Mode.DELETED)) {
+                                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "通联标签索引与实例或删除状态不一致，请重新核对");
+                            }
+                        }).take(LIMIT + 1L).collectList()
                         .map(QsoSelection::requireSelection);
                 }
                 Mono<List<String>> names;
@@ -65,7 +64,7 @@ public class QsoSelection {
                     names = Mono.just(ids);
                 } else {
                     names = client.listAllNames(Qso.class,
-                            query.options(callsignId, mode == Mode.DELETED), QsoQuery.sort())
+                            query.options(callsignId, mode == Mode.DELETED), query.order())
                         .take(LIMIT + 1L).collectList();
                 }
                 return names.flatMap(selected -> {
@@ -82,6 +81,18 @@ public class QsoSelection {
                         .collectList();
                 });
             })));
+    }
+
+    public Mono<Void> requireExportRead(Actor actor, String callsignId, boolean deleted) {
+        return callsigns.requireAccessible(actor, callsignId)
+            .flatMap(instance -> callsigns.permissions(actor, instance).flatMap(permissions -> {
+                if (deleted && !permissions.p02Manage()
+                    && !(instance.getSpec().blocked() && permissions.readAudit())) {
+                    return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN,
+                        "选择已删除通联须有 P02 管理权限"));
+                }
+                return Mono.<Void>empty();
+            }));
     }
 
     private static <T> List<T> requireSelection(List<T> selected) {

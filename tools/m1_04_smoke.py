@@ -71,7 +71,7 @@ def public_assets():
         parser.feed(response.read().decode("utf-8"))
     assert len(parser.paths) == 2
     for path in parser.paths:
-        assert path.startswith("/plugins/qsl-management/assets/receipt.")
+        assert path.startswith("/plugins/qsl-management-v3/assets/receipt.")
         with urlopen(BASE + path, timeout=30) as response:
             assert response.status == 200 and response.read()
     print("PASS: anonymous receipt HTML, declared script/style assets and security headers")

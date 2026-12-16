@@ -26,7 +26,7 @@ IMAGE = 'halohub/halo:2.27.2@sha256:a804c41779c9ee8b19465dda57081d58ae0bc4d3e49b
 LABEL = 'qsl.fut10'
 CONSOLE = '/apis/api.console.halo.run/v1alpha1'
 UC = '/apis/uc.api.halo.run/v1alpha1'
-PLUGIN = '/apis/plugin.halo.run/v1alpha1/plugins/qsl-management'
+PLUGIN = '/apis/plugin.halo.run/v1alpha1/plugins/qsl-management-v3'
 
 
 def read(path):
@@ -184,7 +184,7 @@ def install(jar):
     status, plugin = client.raw('GET', PLUGIN)
     assert status in (200, 404)
     previous_start = plugin.get('status', {}).get('lastStartTime') if status == 200 else None
-    action = '/plugins/qsl-management/upgrade' if status == 200 else '/plugins/install'
+    action = '/plugins/qsl-management-v3/upgrade' if status == 200 else '/plugins/install'
     boundary = 'fut10-' + secrets.token_hex(12)
     payload = (f'--{boundary}\r\nContent-Disposition: form-data; name="source"\r\n\r\nFILE\r\n'
                f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{jar.name}"\r\n'
@@ -192,7 +192,7 @@ def install(jar):
     client.call('POST', CONSOLE + action, payload, media='multipart/form-data; boundary=' + boundary, expected=(200, 201))
     plugin = client.call('GET', PLUGIN)
     if not plugin['spec'].get('enabled'):
-        client.call('PUT', CONSOLE + '/plugins/qsl-management/plugin-state', {'enable': True})
+        client.call('PUT', CONSOLE + '/plugins/qsl-management-v3/plugin-state', {'enable': True})
     for _ in range(120):
         plugin = client.call('GET', PLUGIN)
         if (plugin['spec']['version'] == version and plugin.get('status', {}).get('phase') == 'STARTED'

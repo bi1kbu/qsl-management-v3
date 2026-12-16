@@ -1,12 +1,17 @@
 <script setup lang="ts">
 import { Dialog, VAlert, VButton, VEmpty } from '@halo-dev/components'
 import { computed, onScopeDispose, reactive, ref, watch } from 'vue'
-import type { ProfileContactFollowUp, ProfileContactFollowUps } from '../reference-api'
+import type {
+  BasicProfileContact,
+  ProfileContactFollowUp,
+  ProfileContactFollowUps,
+} from '../reference-api'
 import type { RequestFailure } from '../request-failure'
 import { useBasicProfileContactBatch } from '../use-basic-profile-contact-batch'
 import ListFilterBar from './ListFilterBar.vue'
 import PageSelectionHeader from './PageSelectionHeader.vue'
 import RequestState from './RequestState.vue'
+import ProfileContactReviewDialog from './ProfileContactReviewDialog.vue'
 
 const props = defineProps<{
   data?: ProfileContactFollowUps
@@ -17,6 +22,7 @@ const props = defineProps<{
   editorBusy: boolean
   draftDirty: boolean
   qrzReady: boolean
+  qrzMethod?: 'WEB' | 'XML'
   webBatchIntervalSeconds: number
 }>()
 const emit = defineEmits<{
@@ -27,6 +33,9 @@ const emit = defineEmits<{
 }>()
 const running = defineModel<boolean>('running', { required: true })
 const selected = ref<string[]>([])
+const completeSubjects = ref<string[]>()
+const cachedContacts = reactive(new Map<string, BasicProfileContact>())
+const reviewOpen = computed(() => Boolean(completeSubjects.value))
 const qrzUnavailable = reactive(new Map<string, string>())
 const pageSubjects = computed(
   () =>
@@ -42,6 +51,7 @@ const basicDisabled = computed(
     props.draftDirty ||
     props.loading ||
     running.value ||
+    reviewOpen.value ||
     Boolean(props.failure?.forbidden),
 )
 const { results, total, paused, saved, run } = useBasicProfileContactBatch(running)
@@ -56,7 +66,7 @@ watch(
 )
 
 function selectSubjects(subjects: string[], checked: boolean) {
-  if (running.value || props.editorBusy) return
+  if (running.value || reviewOpen.value || props.editorBusy) return
   selected.value = checked
     ? [...new Set([...selected.value, ...subjects])]
     : selected.value.filter((subject) => !subjects.includes(subject))
@@ -71,7 +81,7 @@ function confirmBasic() {
   const subjects = [...selected.value]
   Dialog.warning({
     title: `为 ${subjects.length} 个呼号批量基本建档？`,
-    description: '仅使用 QRZ 档案的正式邮箱字段。找到明确的邮箱后新建档案或补充联系邮箱。',
+    description: '正式邮箱自动保存；QRZ 返回的姓名、地址等资料，须在完整建档中人工核对后保存。',
     confirmText: '开始基本建档',
     cancelText: '取消',
     showCancel: true,
@@ -85,9 +95,13 @@ function confirmBasic() {
 async function runBasic(subjects: string[]) {
   if (!props.qrzReady || props.draftDirty || props.editorBusy || running.value) return
   await run(subjects, props.webBatchIntervalSeconds, ({ subject, contact, message, paused }) => {
+    if (contact) cachedContacts.set(subject, contact)
     if (contact?.status === 'WEB_SESSION_EXPIRED') emit('session-expired')
     if (paused) return
-    if (contact?.status === 'QRZ_NOT_FOUND' || contact?.status === 'NO_EMAIL') {
+    if (
+      contact?.status === 'QRZ_NOT_FOUND' ||
+      (contact?.status === 'NO_EMAIL' && !contact.profile?.address?.trim())
+    ) {
       qrzUnavailable.set(subject, message)
     } else if (contact) {
       qrzUnavailable.delete(subject)
@@ -95,6 +109,31 @@ async function runBasic(subjects: string[]) {
     selected.value = selected.value.filter((value) => value !== subject)
   })
   if (active) emit('completed')
+}
+function openComplete(subjects = selected.value) {
+  if (!subjects.length || running.value || reviewOpen.value || props.editorBusy || props.draftDirty)
+    return
+  if (!props.qrzReady && !subjects.every((subject) => cachedContacts.get(subject)?.profile)) {
+    qrzWarning.value = true
+    return
+  }
+  completeSubjects.value = [...subjects]
+}
+function completeSaved(subject: string) {
+  selected.value = selected.value.filter((value) => value !== subject)
+  cachedContacts.delete(subject)
+  qrzUnavailable.delete(subject)
+}
+function closeComplete() {
+  completeSubjects.value = undefined
+  emit('completed')
+}
+function followUpLabel(item: ProfileContactFollowUp) {
+  if (item.deleted) return '档案已删除'
+  if (!item.profileId) return '未建档'
+  return [item.missingEmail ? '缺少邮箱' : '', item.missingAddress ? '缺少地址' : '']
+    .filter(Boolean)
+    .join('、')
 }
 </script>
 
@@ -105,13 +144,18 @@ async function runBasic(subjects: string[]) {
       <span v-if="selected.length" class="qsl-self-center qsl-text-sm"
         >已选 {{ selected.length }} 条</span
       >
-      <VButton v-if="selected.length" :disabled="running" @click="selected = []">取消选择</VButton>
+      <VButton v-if="selected.length" :disabled="running || reviewOpen" @click="selected = []"
+        >取消选择</VButton
+      >
       <VButton type="secondary" :disabled="basicDisabled" :loading="running" @click="confirmBasic"
         >批量基本建档</VButton
       >
-      <VButton disabled title="正在开发">批量完整建档</VButton>
+      <VButton :disabled="basicDisabled" @click="openComplete()">批量完整建档</VButton>
     </template>
   </ListFilterBar>
+  <p v-if="qrzMethod === 'XML'" class="qsl-px-4 qsl-pt-3 qsl-text-sm qsl-text-gray-600">
+    XML 返回的资料范围取决于 QRZ 订阅权限，地址须人工核对后保存。
+  </p>
   <p v-if="selected.length && draftDirty" class="qsl-px-4 qsl-pt-3 qsl-text-sm qsl-text-gray-600">
     请先保存或放弃正在编辑的档案。
   </p>
@@ -147,9 +191,16 @@ async function runBasic(subjects: string[]) {
         <strong>{{ result.subject }}</strong>
         <span class="qsl-break-all">{{ result.message }}</span>
         <VButton
+          v-if="result.contact?.profile"
+          size="xs"
+          :disabled="running || reviewOpen || editorBusy || draftDirty"
+          @click="openComplete([result.subject])"
+          >核对地址资料</VButton
+        >
+        <VButton
           v-if="result.contact?.profileId"
           size="xs"
-          :disabled="running"
+          :disabled="running || reviewOpen"
           :route="{
             name: 'QslSharedProfileDetail',
             params: { profileId: result.contact.profileId },
@@ -169,7 +220,7 @@ async function runBasic(subjects: string[]) {
             <PageSelectionHeader
               :ids="pageSubjects"
               :selected="selected"
-              :disabled="running || editorBusy"
+              :disabled="running || reviewOpen || editorBusy"
               @change="(checked) => selectSubjects(pageSubjects, checked)"
             />
             <th scope="col">对方主体呼号</th>
@@ -184,7 +235,7 @@ async function runBasic(subjects: string[]) {
                 type="checkbox"
                 :aria-label="`选择 ${item.subject}`"
                 :checked="selected.includes(item.subject) && !item.deleted"
-                :disabled="item.deleted || running || editorBusy"
+                :disabled="item.deleted || running || reviewOpen || editorBusy"
                 @change="selectSubjects([item.subject], !selected.includes(item.subject))"
               />
             </td>
@@ -192,7 +243,7 @@ async function runBasic(subjects: string[]) {
               <strong class="qsl-break-all">{{ item.subject }}</strong>
             </td>
             <td>
-              {{ item.deleted ? '档案已删除' : item.profileId ? '缺少邮箱' : '未建档' }}
+              {{ followUpLabel(item) }}
               <p
                 v-if="!item.deleted && qrzUnavailable.has(item.subject)"
                 class="qsl-mt-1 qsl-text-xs qsl-text-gray-600"
@@ -205,14 +256,14 @@ async function runBasic(subjects: string[]) {
               <VButton
                 v-if="item.deleted && item.profileId"
                 size="xs"
-                :disabled="running || editorBusy"
+                :disabled="running || reviewOpen || editorBusy"
                 :route="{ name: 'QslSharedProfileDetail', params: { profileId: item.profileId } }"
                 >查看已删除档案</VButton
               >
               <VButton
                 v-else
                 size="xs"
-                :disabled="running || editorBusy || currentSubject === item.subject"
+                :disabled="running || reviewOpen || editorBusy || currentSubject === item.subject"
                 @click="emit('choose', item)"
                 >{{ item.profileId ? '补充资料' : '新建档案' }}</VButton
               >
@@ -222,4 +273,13 @@ async function runBasic(subjects: string[]) {
       </table>
     </div>
   </template>
+  <ProfileContactReviewDialog
+    v-if="completeSubjects"
+    :subjects="completeSubjects"
+    :cached="cachedContacts"
+    :interval-seconds="webBatchIntervalSeconds"
+    @saved="completeSaved"
+    @close="closeComplete"
+    @session-expired="emit('session-expired')"
+  />
 </template>

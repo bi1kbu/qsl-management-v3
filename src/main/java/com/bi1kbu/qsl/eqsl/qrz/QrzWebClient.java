@@ -15,11 +15,12 @@ public class QrzWebClient {
     private static final Pattern HOVER_PROMPT = Pattern.compile("use mouse to view\\.*", Pattern.CASE_INSENSITIVE);
     private final QrzHttp http;
     private final QrzHtmlEmailExtractor extractor = new QrzHtmlEmailExtractor();
+    private final QrzHtmlProfileExtractor profiles = new QrzHtmlProfileExtractor();
 
     public QrzWebClient() { http = new QrzHttp(); }
     QrzWebClient(ExchangeFunction exchange) { http = new QrzHttp(exchange); }
 
-    Mono<QrzEmailCandidates> lookup(String callsign, QrzCredentials.Credential credential) {
+    Mono<QrzLookup> lookup(String callsign, QrzCredentials.Credential credential) {
         return http.html(callsign, credential.value).map(html -> {
             // Let the bounded parser reject login/challenge pages before considering identity.
             var document = QrzHtmlEmailExtractor.checkedDocument(html);
@@ -35,22 +36,23 @@ public class QrzWebClient {
                 throw QrzHttp.failure(HttpStatus.BAD_GATEWAY, "无法确认QRZ资料正文区域，请人工核对");
             }
             var result = extractor.extract("<html><body>" + content.outerHtml() + "</body></html>");
+            var profile = profiles.extract(callsign, document);
             var controls = document.select("#csdata span[onmouseover]").stream()
                 .filter(marker -> HOVER_PROMPT.matcher(marker.text()).matches()).toList();
             if (controls.isEmpty()) {
-                return result;
+                return new QrzLookup(result, profile);
             }
             var control = controls.getFirst();
             if (credential.value != null && controls.size() == 1 && control.id().equals("qem")
                 && control.attr("onmouseover").contains("showqem(")) {
                 var decoded = QrzQmail.decode(html);
                 if (decoded.isPresent()) {
-                    return withProfileEmail(result, decoded.get());
+                    return new QrzLookup(withProfileEmail(result, decoded.get()), profile);
                 }
             }
             var notices = new ArrayList<>(result.notices());
             notices.add("QRZ 档案的 Email 字段需在登录后的网页中悬停查看。");
-            return new QrzEmailCandidates(result.source(), result.candidates(), notices);
+            return new QrzLookup(new QrzEmailCandidates(result.source(), result.candidates(), notices), profile);
         }).onErrorMap(QrzEmailParseException.class, error -> error.reason() == QrzEmailParseException.Reason.LOGIN_REQUIRED
             ? new QrzHttp.WebSessionExpired() : QrzHttp.parseFailure(error));
     }

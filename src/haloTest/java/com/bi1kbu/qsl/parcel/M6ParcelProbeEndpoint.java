@@ -344,9 +344,9 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
         var before = await(stock.summaries(actor, f.id(), List.of(original.getSpec().cardDesignId())).map(inventoryPage -> inventoryPage.items().getFirst()));
         var target = failing("audit", DailyAudit.class, true);
         var broken = new CardService(target, callsigns, stock, gate, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), images,
-            com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations());
+            com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations(), (mailActor, mailEvent) -> reactor.core.publisher.Mono.empty());
         var normal = new CardService(client, callsigns, stock, gate, audit, images,
-            com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations());
+            com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations(), (mailActor, mailEvent) -> reactor.core.publisher.Mono.empty());
         var command = new CardModels.VoidCard(original.getMetadata().getVersion(), "印错作废");
         expectStatus(503, () -> await(broken.voidCard(actor, f.id(), cardId, command)));
         ensure(await(client.countBy(Card.class, ListOptions.builder().andQuery(equal("spec.currentQsoIds", qsoId)).build())) == 1, "作废审计未完成却释放了QSO占用");
@@ -394,7 +394,7 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
         var exchange = await(eye.create(actor, id, new EyeballModels.Create(requestId(), "M601 isolated probe",
             new EyeballFields("BI1M601P", fullCall, "2026-10-28", "00:00", null, null))));
         var cards = new CardService(client, callsigns, stock, gate, audit, images,
-            com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations());
+            com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations(), (mailActor, mailEvent) -> reactor.core.publisher.Mono.empty());
         var ids = new ArrayList<String>();
         for (int i = 0; i < 2; i++) {
             var created = await(cards.createEyeball(actor, id, new CardModels.CreateEyeball(requestId(), design.cardDesignId(), exchange.id(), exchange.version(), design.version())));
@@ -409,7 +409,7 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
         var design = await(stock.createDesign(actor, id, new StockModels.CreateDesign(requestId(), "M601 QSL主体核对", null, new CardDesign.Usages(true, false, false), null, true, 1L, 10L)));
 
         var cards = new CardService(client, callsigns, stock, gate, audit, images,
-            com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations());
+            com.bi1kbu.qsl.qso.QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations(), (mailActor, mailEvent) -> reactor.core.publisher.Mono.empty());
         var ids = new ArrayList<String>();
         for (int i = 0; i < 2; i++) {
             var qso = await(qsos.create(actor, id, new ApiModels.CreateQso(requestId(), "2026-10-28", "00:00", "BI1M601P", fullCall, "SSB", "20m", "14.25", "北京", null, "东京", null, null, fullCall.startsWith("JA1/") ? "BI1M601" : null, null, null, null, null, null, null, null, null, null)));
@@ -420,7 +420,7 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
     }
 
     private Services services(ReactiveExtensionClient target) {
-        var gate = gate(); return new Services(new ParcelService(target, callsigns, gate, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new CardPacking(target)), gate);
+        var gate = gate(); return new Services(new ParcelService(target, callsigns, gate, new AuditWriter(target, new com.bi1kbu.qsl.audit.AuditOperations(new com.bi1kbu.qsl.backup.QslMaintenance())), new CardPacking(target), (mailActor, mailEvent) -> reactor.core.publisher.Mono.empty()), gate);
     }
     private ReactiveExtensionClient failing(String writeMethod, Class<?> type, boolean after) {
         var armed = new AtomicBoolean(true);

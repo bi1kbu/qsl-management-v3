@@ -45,20 +45,26 @@ public class CardRecordsEndpoint implements CustomEndpoint {
         return service.list(actor, scope, query, form, deleted, pending);
     }
     private static CardQuery query(ServerRequest r) {
+        return query(r, page(r, "page", 1), page(r, "size", 20));
+    }
+    static CardQuery exportQuery(ServerRequest r) {
+        return query(r, 1, 100);
+    }
+    private static CardQuery query(ServerRequest r, int page, int size) {
         return CardQuery.of(r.queryParam("cardDesignId").orElse(null), r.queryParam("stage").orElse(null),
             r.queryParam("released").orElse(null), r.queryParam("delivery").orElse(null),
-            page(r, "page", 1), page(r, "size", 20), r.queryParam("type").orElse(null),
+            page, size, r.queryParam("type").orElse(null),
             r.queryParam("exchangeId").orElse(null), r.queryParam("keyword").orElse(null))
             .orderedById(r.queryParam("idOrder").orElse(null))
             .eyeballOnly(flag(r, "eyeballOnly"));
     }
-    private static CardRecordsQuery.Form form(ServerRequest r) {
+    static CardRecordsQuery.Form form(ServerRequest r) {
         String value = r.queryParam("deliveryForm").orElse(null);
         if (value == null) { return null; }
         try { return CardRecordsQuery.Form.valueOf(value); }
         catch (IllegalArgumentException bad) { throw InputText.invalid("卡片形式须为 PAPER 或 ELECTRONIC"); }
     }
-    private static boolean flag(ServerRequest r, String key) {
+    static boolean flag(ServerRequest r, String key) {
         String value = r.queryParam(key).orElse("false");
         if (!value.equals("true") && !value.equals("false")) { throw InputText.invalid(key + "须为true或false"); }
         return value.equals("true");

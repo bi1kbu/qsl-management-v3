@@ -1,10 +1,11 @@
 package com.bi1kbu.qsl.eqsl.send;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "EqslSendItem", plural = "eqslsenditems", singular = "eqslsenditem")
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "EqslSendItem", plural = "eqslsenditems", singular = "eqslsenditem")
 public class EqslSendItem extends AbstractExtension {
     public enum State { WAITING, GENERATED, SENDING, ACCEPTED, FAILED, UNKNOWN, SKIPPED }
     public record Spec(String callsignId, String taskId, int number) { }

@@ -18,6 +18,7 @@ import CardTable from '../components/CardTable.vue'
 import CardRowPreview from '../components/CardRowPreview.vue'
 import ListPagination from '../components/ListPagination.vue'
 import RequestState from '../components/RequestState.vue'
+import RecordExportButton from '../components/RecordExportButton.vue'
 import { useScopedRequest } from '../use-scoped-request'
 
 const props = defineProps<{
@@ -183,6 +184,14 @@ const clearFilters = () =>
             placeholder="输入部分编号或呼号"
           />
           <VButton @click="submitFilters">查询卡片</VButton>
+          <RecordExportButton
+            :callsign-id="instance.callsignId"
+            kind="cards"
+            :query="{ ...filters, idOrder, deliveryForm, deleted, pending }"
+            :total="data?.total"
+            :disabled="loading || !!failure || deniedDeleted"
+            @access-denied="(value) => emit('access-denied', value)"
+          />
           <VButton
             v-if="!electronic && instance.permissions.p03Operate"
             type="secondary"

@@ -310,7 +310,7 @@ public class M4RelationsProbeEndpoint implements CustomEndpoint {
         var images = new CardImageService(target);
         var stock = new StockService(target, callsigns, operations, audit, images, new com.bi1kbu.qsl.application.ApplicationReservations(target));
         return new Services(stock, new CardService(target, callsigns, stock, operations, audit, images,
-            QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations()));
+            QsoProbeSupport.readyOperations(), com.bi1kbu.qsl.received.ReceivedProbeSupport.readyOperations(), (mailActor, mailEvent) -> reactor.core.publisher.Mono.empty()));
     }
 
     private Card rawCard(Fixture fixture, List<Qso> sources) {

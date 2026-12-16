@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.bi1kbu.qsl.application.ApplicationSubmissionService;
+import com.bi1kbu.qsl.application.ApplicationIntakeService;
 import com.bi1kbu.qsl.application.CardApplication;
 import com.bi1kbu.qsl.application.PublicModels;
 import java.time.Instant;
@@ -19,7 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
 
 class ApplicationSubmissionPublicEndpointTest {
-    private final ApplicationSubmissionService service = mock(ApplicationSubmissionService.class);
+    private final ApplicationIntakeService service = mock(ApplicationIntakeService.class);
     private final WebTestClient http = WebTestClient.bindToRouterFunction(new ApplicationSubmissionPublicEndpoint(service).endpoint()).build();
 
     @Test
@@ -44,6 +45,31 @@ class ApplicationSubmissionPublicEndpointTest {
             .bodyValue("{\"callsignId\":\"instance\",\"application\":{},\"verificationProof\":\"proof\"}")
             .exchange().expectStatus().isEqualTo(503).expectBody().jsonPath("message")
             .isEqualTo("暂时无法确认提交结果，请保留本页并核对原申请");
+    }
+
+    @Test
+    void cooldownResponseExposesOnlyItsWhitelistedTimeAndCode() {
+        Instant now = Instant.parse("2026-12-07T10:00:00Z");
+        when(service.submitPublic(any(), any(), any())).thenReturn(Mono.error(
+            new com.bi1kbu.qsl.application.ApplicationCooldownException(now.plusSeconds(12), now)));
+        http.post().uri("/public-applications/submit").contentType(MediaType.APPLICATION_JSON)
+            .bodyValue("{\"callsignId\":\"instance\",\"application\":{},\"verificationProof\":\"proof\"}")
+            .exchange().expectStatus().isEqualTo(429).expectHeader().valueEquals("Retry-After", "12")
+            .expectBody().jsonPath("code").isEqualTo("APPLICATION_COOLDOWN")
+            .jsonPath("retryAt").isEqualTo("2026-12-07T10:00:12Z").jsonPath("retryAfterSeconds").isEqualTo(12)
+            .jsonPath("cause").doesNotExist();
+    }
+
+    @Test
+    void knownAcceptedRequestHasASafeDistinctErrorWithoutExposingAutomaticReviewFailure() {
+        when(service.submitPublic(any(), any(), any())).thenReturn(Mono.error(
+            new ApplicationIntakeService.ReviewPending(new IllegalStateException("PRIVATE_STORAGE_FAILURE"))));
+        http.post().uri("/public-applications/submit").contentType(MediaType.APPLICATION_JSON)
+            .bodyValue("{\"callsignId\":\"instance\",\"application\":{},\"verificationProof\":\"proof\"}")
+            .exchange().expectStatus().isEqualTo(503).expectBody()
+            .jsonPath("code").isEqualTo("APPLICATION_REVIEW_PENDING")
+            .jsonPath("message").isEqualTo("申请已受理，自动审核结果待核对；请查询原申请或联系办理人员，勿重新申请")
+            .jsonPath("cause").doesNotExist();
     }
 
     @Test

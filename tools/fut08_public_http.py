@@ -415,7 +415,7 @@ class Run:
         self.check('full-call-suffix-preserved', self.qsos('BG0TST')['total'] == 0)
         self.call('anonymous-console-denied', 'GET', self.scope() + '/applications',
                   expected=(401, 403), public=True)
-        self.call('anonymous-raw-applications-denied', 'GET', '/apis/qsl.halo.run/v1alpha1/cardapplications',
+        self.call('anonymous-raw-applications-denied', 'GET', '/apis/qsl-management-v3.bi1kbu.com/v1alpha1/cardapplications',
                   expected=(401, 403), public=True)
         qsl_input = self.input('qsl', 'QSL', (0, 1))
         eye_input = self.input('eye', 'EYEBALL')

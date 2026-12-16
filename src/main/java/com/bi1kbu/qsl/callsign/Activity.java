@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.callsign;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -8,7 +9,7 @@ import java.util.List;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "Activity",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "Activity",
     plural = "activities", singular = "activity")
 public class Activity extends AbstractExtension {
     private Spec spec;

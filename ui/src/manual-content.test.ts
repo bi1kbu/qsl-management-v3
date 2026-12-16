@@ -20,12 +20,13 @@ describe('bundled workflow manual', () => {
     const chapters = readManual(source)
     const allChapters = [...chapters, ...readManual(licensesSource, '开源项目与许可')]
     const html = chapters.map((chapter) => chapter.html).join('\n')
-    expect(chapters).toHaveLength(20)
-    expect(allChapters).toHaveLength(21)
+    expect(chapters).toHaveLength(22)
+    expect(allChapters).toHaveLength(23)
     const ids = allChapters.flatMap((chapter) => [chapter.id, ...chapter.sectionIds])
     expect(new Set(ids).size).toBe(ids.length)
     const scenarios = [...source.matchAll(/^### (\d+\.\d+ .+)$/gm)].map((match) => match[1])
-    expect(scenarios).toHaveLength(62)
+    expect(scenarios).toHaveLength(75)
+    expect(scenarios).toContain('12.10 参与用户体验改善计划与查看上报日志')
     for (const scenario of scenarios) expect(html.split(`>${scenario}</h3>`)).toHaveLength(2)
     for (const [, hash] of html.matchAll(/href="#([^"]+)"/g)) {
       expect(ids, hash).toContain(decodeURIComponent(hash))
@@ -86,6 +87,33 @@ describe('bundled workflow manual', () => {
     ]) {
       expect(chapter?.html).toContain(instruction)
     }
+  })
+
+  it('纸卡通知章节可从快速索引进入，并区分人工确认、按组投递与不可重发结果', () => {
+    const chapters = readManual(source)
+    const chapterId = '20-纸卡邮件通知'
+    const chapter = chapters.find((item) => item.id === chapterId)
+    expect(chapter).toBeDefined()
+    expect(chapters[0].html).toContain(`<a href="#${encodeURI(chapterId)}">纸卡邮件通知</a>`)
+    expect(chapter?.sectionIds).toEqual([
+      '201-选择本呼号的通知方式',
+      '202-确认收件邮箱',
+      '203-发送跳过和测试',
+      '204-理解发送结果',
+    ])
+    for (const instruction of [
+      '实体卡片 → 纸卡邮件',
+      '首次使用均为手动发送',
+      '系统设置 → 纸卡自动通知',
+      '核对本次地址后勾选确认',
+      '按组分别通知',
+      '单封发送或选择多条批量发送',
+      'SMTP服务器已接受',
+      '不等于对方已经收到',
+      '失败和结果未知的记录仅供查询，不能重发',
+      '补记审计只补记录，不会重新发送邮件',
+    ])
+      expect(chapter?.html).toContain(instruction)
   })
 
   it('does not render embedded HTML or unsafe links', () => {

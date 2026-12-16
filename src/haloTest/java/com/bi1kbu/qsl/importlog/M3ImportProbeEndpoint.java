@@ -1,7 +1,6 @@
 package com.bi1kbu.qsl.importlog;
 
 import com.bi1kbu.qsl.audit.AuditProbeSupport;
-import com.bi1kbu.qsl.adif.AdifParser;
 import com.bi1kbu.qsl.api.ApiModels;
 import com.bi1kbu.qsl.audit.AuditWriter;
 import com.bi1kbu.qsl.callsign.ActivityService;
@@ -158,11 +157,11 @@ public class M3ImportProbeEndpoint implements CustomEndpoint {
         interruptedService.start();
         try {
             var upload = await(interruptedService.upload(owner, callsignId, filePart("m3-import-probe.adi", source),
-                AdifParser.Format.ADI));
+                ImportFormat.ADI));
             batchId = upload.id();
             originalBatch = await(client.get(ImportBatch.class, batchId));
             var preview = await(interruptedService.preview(owner, callsignId, batchId,
-                AdifParser.Format.ADI, 1, 10));
+                ImportFormat.ADI, 1, 10));
             ensure(preview.total() == (prepareBackup ? 2 : 1) && preview.invalid() == 0 && preview.missingIdentity() == 0,
                 "有效样本未得到一条可执行预览");
             ensure(preview.items().getFirst().mapping().fields().get("stationCallsign").equals("BI1KBU")
@@ -173,7 +172,7 @@ public class M3ImportProbeEndpoint implements CustomEndpoint {
             ensure(originalBatch.getSpec().attachmentName() == null && !info.attachmentExists()
                 && !info.fileExists(), "新导入批次不应保存附件");
             await(interruptedService.confirm(owner, callsignId, batchId,
-                new ImportModels.Confirm(upload.version(), AdifParser.Format.ADI, null, "M3 probe", false)));
+                new ImportModels.Confirm(upload.version(), ImportFormat.ADI, null, "M3 probe", false)));
             awaitSyntheticPause(interruptedService, owner, callsignId, batchId);
             ensure(injected.get(), "未在QSO已写入、逐条结果尚未保存时触发一次受控中断");
         } finally {
@@ -307,10 +306,10 @@ public class M3ImportProbeEndpoint implements CustomEndpoint {
         try {
             var uploaded = await(normal.upload(owner, callsignId,
                 filePart("m7-backup-merges.adi", source.toString().getBytes(StandardCharsets.US_ASCII)),
-                AdifParser.Format.ADI));
+                ImportFormat.ADI));
             batchId = uploaded.id();
             await(normal.confirm(owner, callsignId, batchId,
-                new ImportModels.Confirm(uploaded.version(), AdifParser.Format.ADI, null,
+                new ImportModels.Confirm(uploaded.version(), ImportFormat.ADI, null,
                     "M7备份MERGE断点", false)));
             awaitBatchState(batchId, ImportBatch.State.COMPLETED);
         } finally { normal.stop(); }

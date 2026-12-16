@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.eqsl.template;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.card.CardImage;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -9,7 +10,7 @@ import java.util.List;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "EqslTemplate",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "EqslTemplate",
     plural = "eqsltemplates", singular = "eqsltemplate")
 public class EqslTemplate extends AbstractExtension {
     private Spec spec;

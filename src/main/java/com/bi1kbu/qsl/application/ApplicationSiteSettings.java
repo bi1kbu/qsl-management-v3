@@ -1,12 +1,13 @@
 package com.bi1kbu.qsl.application;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import java.time.Instant;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
 /** Explicit site-wide selection; absence leaves the initial target derived from creation facts. */
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "ApplicationSiteSettings",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "ApplicationSiteSettings",
     plural = "applicationsitesettings", singular = "applicationsitesetting")
 public class ApplicationSiteSettings extends AbstractExtension {
     public static final String NAME = "application-site-settings";

@@ -54,8 +54,9 @@ class ReceivedServiceTest {
     private final AuditWriter audit = mock(AuditWriter.class);
     private final ReceivedImages images = mock(ReceivedImages.class);
     private final CardOperations cardOperations = new CardOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
+    private final List<com.bi1kbu.qsl.papermail.PaperMailEvent> mailEvents = new java.util.ArrayList<>();
     private final ReceivedService service = new ReceivedService(client, callsigns, operations, audit, images,
-        cardOperations, new ReceivedCardLinks(client, callsigns));
+        cardOperations, new ReceivedCardLinks(client, callsigns), (mailActor, mailEvent) -> Mono.fromRunnable(() -> mailEvents.add(mailEvent)));
     private final Actor actor = new Actor("alice", false, true, true);
     private final Map<String, ReceivedItem> records = new LinkedHashMap<>();
     private final Map<String, AuditEvent> events = new LinkedHashMap<>();
@@ -92,6 +93,34 @@ class ReceivedServiceTest {
         when(images.select(eq(actor), anyList(), anyList())).thenReturn(Mono.just(List.of()));
         when(images.view(anyList())).thenReturn(Mono.just(List.of()));
         auditWorks();
+    }
+
+    @Test
+    void receivedNoticeUsesOneIndependentItemAndActualReceivedDate() {
+        var original = input();
+        var command = new ReceivedModels.Create(original.requestId(), original.fields(), original.images(), "recipient@example.test");
+        var created = service.create(actor, "a", command).block();
+        var event = records.get(created.id()).getPaperMailEvent();
+        assertThat(event.email()).isEqualTo("recipient@example.test");
+        assertThat(event.receivedDate()).isEqualTo(original.fields().receivedDate());
+        assertThat(event.cardIds()).isEmpty();
+        assertThat(event.receivedNumber()).isEqualTo(created.number());
+        assertThat(mailEvents).containsExactly(event);
+        service.create(actor, "a", command).block();
+        assertThat(mailEvents).containsExactly(event, event);
+        assertStatus(409, () -> service.create(actor, "a", new ReceivedModels.Create(original.requestId(),
+            original.fields(), original.images(), "changed@example.test")).block());
+    }
+
+    @Test
+    void offlineAndUnclassifiedEyeballReceiptsCannotRequestOnlineMail() {
+        for (String source : java.util.Arrays.asList(null, "OFFLINE_EYEBALL")) {
+            var fields = new ReceivedFields(ReceivedItem.Kind.EYEBALL, "BG1ABC", "2026-12-06", null, null, source);
+            assertStatus(400, () -> service.create(actor, "a", new ReceivedModels.Create(java.util.UUID.randomUUID().toString(),
+                fields, List.of(), "recipient@example.test")).block());
+        }
+        assertThat(records).isEmpty();
+        assertThat(mailEvents).isEmpty();
     }
 
     @Test
@@ -334,6 +363,8 @@ class ReceivedServiceTest {
         var current = records.get(created.id()).getMetadata().getVersion();
         assertStatus(403, () -> service.create(superuser, "a", input()).block());
         assertStatus(403, () -> service.edit(superuser, "a", created.id(), edit(current, "改")).block());
+        assertStatus(403, () -> service.changeDate(superuser, "a", created.id(),
+            new ReceivedModels.ChangeDate(current, created.fields().receivedDate())).block());
         assertStatus(403, () -> service.softDelete(superuser, "a", created.id(), new ReceivedModels.Delete(current)).block());
         when(callsigns.permissions(superuser, blocked)).thenReturn(Mono.just(permissions(false, false)));
         assertStatus(403, () -> service.get(superuser, "a", created.id()).block());
@@ -409,6 +440,169 @@ class ReceivedServiceTest {
         assertStatus(503, () -> service.create(actor, "a", input()).block());
         assertStatus(503, () -> service.list(actor, "a", 1, 20, false, null, null, null, null, null, null).block());
         assertStatus(503, () -> service.retryAudit(actor, "a", stored.getMetadata().getName()).block());
+    }
+
+    @Test
+    void dateCorrectionSupportsEveryReceiptKindAndSourceAndKeepsOtherFacts() {
+        var fields = List.of(
+            new ReceivedFields(ReceivedItem.Kind.QSL, "JA1ABC/P", "2026-10-26", null, "原始备注", "QSO"),
+            new ReceivedFields(ReceivedItem.Kind.EYEBALL, "JA1ABC/P", "2026-10-26", null, "原始备注", "ONLINE_EYEBALL"),
+            new ReceivedFields(ReceivedItem.Kind.EYEBALL, "JA1ABC/P", "2026-10-26", null, "原始备注", "OFFLINE_EYEBALL"),
+            new ReceivedFields(ReceivedItem.Kind.EYEBALL, "JA1ABC/P", "2026-10-26", null, "原始备注", null),
+            new ReceivedFields(ReceivedItem.Kind.OTHER, null, "2026-10-26", "纪念章", "原始备注", null));
+        for (var original : fields) {
+            var created = service.create(actor, "a", new ReceivedModels.Create(UUID.randomUUID().toString(), original, null)).block();
+            var changed = service.changeDate(actor, "a", created.id(), new ReceivedModels.ChangeDate(created.version(), "2028-02-29")).block();
+            assertThat(changed.receivedDate()).isEqualTo("2028-02-29");
+            assertThat(changed.number()).isEqualTo(created.number());
+            assertThat(changed.createdBy()).isEqualTo(created.createdBy());
+            assertThat(changed.createdAt()).isEqualTo(created.createdAt());
+            assertThat(records.get(created.id()).getSpec().fields()).isEqualTo(new ReceivedFields(original.kind(),
+                original.call(), "2028-02-29", original.name(), original.note(), original.source()));
+            assertThat(lastEvent(created.id(), "UPDATE").changes())
+                .containsExactly(new AuditEvent.Change("fields.receivedDate", "2026-10-26", "2028-02-29"));
+        }
+    }
+
+    @Test
+    void dateCorrectionPreservesOriginalTextImagesRelationsAndMailSnapshotWithoutAnotherNotice() {
+        var original = input();
+        var created = service.create(actor, "a", new ReceivedModels.Create(original.requestId(), original.fields(),
+            original.images(), "recipient@example.test")).block();
+        var stored = records.get(created.id());
+        var s = stored.getSpec();
+        stored.setSpec(new ReceivedItem.Spec(s.callsignId(), s.sequence(), new ReceivedFields(s.fields().kind(),
+            "ja1abc/P", s.fields().receivedDate(), null, " 保留原文 ", s.fields().source()),
+            s.createdBy(), s.createdAt(), s.updatedBy(), s.updatedAt()));
+        stored.setImages(List.of(new ReceivedImage("current", "/current.jpg", "当前图.jpg", ReceivedImage.Side.FRONT, null)));
+        stored.setImageHistory(List.of(new ReceivedImage("history", "/history.jpg", "历史图.jpg", ReceivedImage.Side.BACK, "原文")));
+        stored.setCardMoves(List.of(new ReceivedCardMove("move", "source", 1L, "target", 2L, created.version(),
+            "更正关系", actor.username(), Instant.EPOCH, Instant.EPOCH)));
+        stored.setMatchPending(true);
+        var before = copy(stored);
+        clearInvocations(images);
+        service.changeDate(actor, "a", created.id(), new ReceivedModels.ChangeDate(created.version(), "2026-10-27")).block();
+        var after = records.get(created.id());
+        assertThat(after.getSpec().fields().call()).isEqualTo("ja1abc/P");
+        assertThat(after.getSpec().fields().note()).isEqualTo(" 保留原文 ");
+        assertThat(after.getImages()).isEqualTo(before.getImages());
+        assertThat(after.getImageHistory()).isEqualTo(before.getImageHistory());
+        assertThat(after.getCardMoves()).isEqualTo(before.getCardMoves());
+        assertThat(after.isMatchPending()).isTrue();
+        assertThat(after.getCreationDigest()).isEqualTo(before.getCreationDigest());
+        assertThat(after.getPaperMailEvent()).isEqualTo(before.getPaperMailEvent());
+        assertThat(after.getPaperMailEvent().receivedDate()).isEqualTo("2026-10-26");
+        assertThat(mailEvents).containsExactly(before.getPaperMailEvent());
+        verify(images, never()).select(any(), anyList(), anyList());
+        verify(images, never()).view(anyList());
+        assertThat(lastEvent(created.id(), "UPDATE").changes())
+            .containsExactly(new AuditEvent.Change("fields.receivedDate", "2026-10-26", "2026-10-27"));
+    }
+
+    @Test
+    void dateCorrectionValidatesCalendarAndKeepsNormalRequiredFieldsForMigratedRecords() {
+        var created = service.create(actor, "a", input()).block();
+        for (String invalid : java.util.Arrays.asList(null, "", "2026-02-29", "2026-04-31", "2026-2-03", "0000-01-01", "10000-01-01")) {
+            assertStatus(400, () -> service.changeDate(actor, "a", created.id(),
+                new ReceivedModels.ChangeDate(created.version(), invalid)).block());
+        }
+        var stored = records.get(created.id());
+        var s = stored.getSpec();
+        stored.setSpec(new ReceivedItem.Spec(s.callsignId(), s.sequence(), new ReceivedFields(ReceivedItem.Kind.QSL,
+            null, null, null, "历史缺项", null), s.createdBy(), s.createdAt(), s.updatedBy(), s.updatedAt()));
+        assertStatus(400, () -> service.changeDate(actor, "a", created.id(),
+            new ReceivedModels.ChangeDate(created.version(), "2026-10-27")).block());
+        assertThat(records.get(created.id()).getSpec().fields().receivedDate()).isNull();
+        stored.setSpec(new ReceivedItem.Spec(s.callsignId(), s.sequence(), new ReceivedFields(ReceivedItem.Kind.QSL,
+            "JA1ABC", null, null, "历史缺项", null), s.createdBy(), s.createdAt(), s.updatedBy(), s.updatedAt()));
+        assertThat(service.changeDate(actor, "a", created.id(), new ReceivedModels.ChangeDate(created.version(), "0001-01-01"))
+            .block().receivedDate()).isEqualTo("0001-01-01");
+        assertThat(lastEvent(created.id(), "UPDATE").changes())
+            .containsExactly(new AuditEvent.Change("fields.receivedDate", null, "0001-01-01"));
+    }
+
+    @Test
+    void unchangedDateIsNoOpButStillRequiresCurrentVersionPermissionAndAvailableRecord() {
+        var created = service.create(actor, "a", input()).block();
+        var command = new ReceivedModels.ChangeDate(created.version(), created.fields().receivedDate());
+        var previous = copy(records.get(created.id()));
+        int count = events.size();
+        clearInvocations(client);
+        var unchanged = service.changeDate(actor, "a", created.id(), command).block();
+        assertThat(unchanged.version()).isEqualTo(created.version());
+        assertThat(unchanged.updatedAt()).isEqualTo(created.updatedAt());
+        assertThat(events).hasSize(count);
+        verify(client, never()).update(any(ReceivedItem.class));
+        assertStatus(400, () -> service.changeDate(actor, "a", created.id(), new ReceivedModels.ChangeDate(null, command.receivedDate())).block());
+        assertStatus(400, () -> service.changeDate(actor, "a", created.id(), new ReceivedModels.ChangeDate(-1L, command.receivedDate())).block());
+        assertStatus(409, () -> service.changeDate(actor, "a", created.id(), new ReceivedModels.ChangeDate(0L, command.receivedDate())).block());
+        var stored = records.get(created.id());
+        stored.setCardMoves(List.of(new ReceivedCardMove("pending", "source", 1L, "target", 2L, created.version(),
+            "待续办", actor.username(), Instant.EPOCH, null)));
+        assertStatus(409, () -> service.changeDate(actor, "a", created.id(), command).block());
+        stored.setCardMoves(List.of());
+        stored.setPendingAudit(lastEvent(created.id(), "CREATE"));
+        assertStatus(409, () -> service.changeDate(actor, "a", created.id(), command).block());
+        stored.setPendingAudit(null);
+        stored.setSoftDeleted(true);
+        assertStatus(409, () -> service.changeDate(actor, "a", created.id(), command).block());
+        stored.setSoftDeleted(false);
+        var s = stored.getSpec();
+        stored.setSpec(new ReceivedItem.Spec("b", s.sequence(), s.fields(), s.createdBy(), s.createdAt(), s.updatedBy(), s.updatedAt()));
+        assertStatus(404, () -> service.changeDate(actor, "a", created.id(), command).block());
+        records.put(created.id(), previous);
+        when(callsigns.requireOperation(actor, "a", PermissionNode.P03)).thenReturn(denied());
+        assertStatus(403, () -> service.changeDate(actor, "a", created.id(), command).block());
+    }
+
+    @Test
+    void failedDateCorrectionAuditKeepsSavedDateAndRecoversTheSameEvent() {
+        var created = service.create(actor, "a", input()).block();
+        auditFails();
+        assertStatus(503, () -> service.changeDate(actor, "a", created.id(),
+            new ReceivedModels.ChangeDate(created.version(), "2026-10-27")).block());
+        var state = service.status(actor, "a", created.id()).block();
+        assertThat(state.receivedDate()).isEqualTo("2026-10-27");
+        assertThat(state.auditPending()).isTrue();
+        var pending = records.get(created.id()).getPendingAudit();
+        assertStatus(409, () -> service.changeDate(actor, "a", created.id(),
+            new ReceivedModels.ChangeDate(state.version(), state.receivedDate())).block());
+        auditWorks();
+        var recovered = service.retryAudit(actor, "a", created.id()).block();
+        assertThat(recovered.receivedDate()).isEqualTo("2026-10-27");
+        assertThat(recovered.auditPending()).isFalse();
+        assertThat(events.get(pending.id())).isEqualTo(pending);
+        service.retryAudit(actor, "a", created.id()).block();
+        assertThat(events.values().stream().filter(event -> event.action().equals("UPDATE"))).hasSize(1);
+        assertThat(mailEvents).isEmpty();
+    }
+
+    @Test
+    void unknownDateCorrectionOutcomePausesWritesAndDirectStatusAllowsRecoveryAfterIndexRebuild() {
+        var created = service.create(actor, "a", input()).block();
+        when(client.update(any(ReceivedItem.class))).thenAnswer(call -> Mono.fromSupplier(() -> {
+            persist(call.getArgument(0), false);
+            throw new IllegalStateException("connection lost after commit");
+        }));
+        assertStatus(503, () -> service.changeDate(actor, "a", created.id(),
+            new ReceivedModels.ChangeDate(created.version(), "2026-10-27")).block());
+        var state = service.status(actor, "a", created.id()).block();
+        assertThat(state.receivedDate()).isEqualTo("2026-10-27");
+        assertThat(state.auditPending()).isTrue();
+        var pending = records.get(created.id()).getPendingAudit();
+        assertStatus(503, () -> service.changeDate(actor, "a", created.id(),
+            new ReceivedModels.ChangeDate(state.version(), state.receivedDate())).block());
+        assertStatus(503, () -> service.retryAudit(actor, "a", created.id()).block());
+        assertStatus(503, () -> service.create(actor, "a", input()).block());
+        when(client.update(any(ReceivedItem.class))).thenAnswer(call -> Mono.fromSupplier(() -> persist(call.getArgument(0), false)));
+        operations.indexesReady();
+        var recovered = service.retryAudit(actor, "a", created.id()).block();
+        assertThat(recovered.receivedDate()).isEqualTo("2026-10-27");
+        assertThat(recovered.auditPending()).isFalse();
+        assertThat(events.get(pending.id())).isEqualTo(pending);
+        assertStatus(409, () -> service.changeDate(actor, "a", created.id(),
+            new ReceivedModels.ChangeDate(created.version(), "2026-10-28")).block());
+        assertThat(mailEvents).isEmpty();
     }
 
     private AuditEvent lastEvent(String objectId, String action) {

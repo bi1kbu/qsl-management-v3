@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.card;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.eyeball.EyeballActivity;
 import com.bi1kbu.qsl.eyeball.EyeballFields;
@@ -16,12 +17,26 @@ import java.util.stream.Collectors;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "Card",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "Card",
     plural = "cards", singular = "card")
 public class Card extends AbstractExtension {
     private Spec spec;
+    private com.bi1kbu.qsl.papermail.PaperMailEvent paperMailEvent;
+    public com.bi1kbu.qsl.papermail.PaperMailEvent getPaperMailEvent() { return paperMailEvent; }
+    public void setPaperMailEvent(com.bi1kbu.qsl.papermail.PaperMailEvent value) { paperMailEvent = value; }
     private EyeballSnapshot eyeball;
     private ApplicationSource applicationSource;
+    private Preissue preissue;
+
+    /** Only this explicit provenance permits first recipient binding; migrated missing facts do not. */
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record Preissue(String requestId, String digest, int quantity, int index,
+                            @Schema(nullable = true) PreissueIssuance issue) { }
+    public record PreissueIssuance(String requestId, String digest, String actor, Instant at) { }
+    public Preissue getPreissue() { return preissue; }
+    public void setPreissue(Preissue value) { preissue = value; }
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public boolean isPreissuedBlank() { return preissue != null && preissue.issue() == null; }
 
     /** Fixed source relation, retained after soft deletion, release or voiding. */
     public record ApplicationSource(String applicationId, String commandId, int item) { }

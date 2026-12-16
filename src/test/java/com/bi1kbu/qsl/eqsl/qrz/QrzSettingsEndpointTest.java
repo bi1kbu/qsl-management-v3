@@ -61,10 +61,13 @@ class QrzSettingsEndpointTest {
     void candidatesUseAuthenticatedActorAndReturnEvidenceContainer() {
         var input = new QrzSettingsModels.Query("AA1AA");
         when(service.lookup(actor, input)).thenReturn(Mono.just(new QrzSettingsModels.QueryResult("AA1AA",
-            QrzSettingsModels.Method.XML, new QrzEmailCandidates(QrzEmailCandidates.Source.OFFICIAL_XML, List.of(), List.of()))));
+            QrzSettingsModels.Method.XML, new QrzEmailCandidates(QrzEmailCandidates.Source.OFFICIAL_XML, List.of(), List.of()),
+            new QrzProfileDetails("Test Operator", "China", "Test Road", "100000", null, null,
+                "QRZ.COM XML", "addr1: Test Road", List.of()))));
         http.post().uri("/qrz-email-candidates?username=another-user").contentType(MediaType.APPLICATION_JSON)
             .bodyValue(input).exchange().expectStatus().isOk().expectHeader().valueEquals("Cache-Control", "no-store")
-            .expectBody().jsonPath("callsign").isEqualTo("AA1AA").jsonPath("candidates.candidates").isEmpty();
+            .expectBody().jsonPath("callsign").isEqualTo("AA1AA").jsonPath("candidates.candidates").isEmpty()
+            .jsonPath("profile.address").isEqualTo("Test Road").jsonPath("webProfile").doesNotExist();
         verify(service).lookup(actor, input);
     }
 

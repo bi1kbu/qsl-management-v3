@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.migration;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.application.CardApplication;
 import com.bi1kbu.qsl.callsign.Activity;
@@ -46,7 +47,7 @@ import run.halo.app.infra.utils.JsonUtils;
  * After restart the caller must explicitly resume the same persisted Descriptor.
  */
 public final class V2MigrationWriter {
-    private static final String API_VERSION = "qsl.halo.run/v1alpha1";
+    private static final String API_VERSION = QslStorage.API_VERSION;
     private static final String MANIFEST_HASH = "qsl-management/migration-manifest-sha256";
     private static final String MANIFEST_COUNT = "qsl-management/migration-manifest-count";
     private static final String MANIFEST_CALLSIGN = "qsl-management/migration-callsign-id";

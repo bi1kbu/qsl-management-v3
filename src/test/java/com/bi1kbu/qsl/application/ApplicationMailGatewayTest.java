@@ -51,7 +51,7 @@ class ApplicationMailGatewayTest {
         verify(center).subscribe(subscriber.capture(), interest.capture());
         assertThat(subscriber.getValue().getName()).isEqualTo("anonymousUser#applicant@example.test");
         assertThat(interest.getValue().getReasonType()).isEqualTo(ApplicationMailGateway.REASON_TYPE);
-        assertThat(interest.getValue().getSubject().getApiVersion()).isEqualTo("qsl.halo.run/v1alpha1");
+        assertThat(interest.getValue().getSubject().getApiVersion()).isEqualTo("qsl-management-v3.bi1kbu.com/v1alpha1");
         assertThat(interest.getValue().getSubject().getKind()).isEqualTo("CardApplication");
         assertThat(interest.getValue().getSubject().getName()).isEqualTo("application-a");
         assertThat(interest.getValue().getExpression()).isNull();
@@ -122,7 +122,7 @@ class ApplicationMailGatewayTest {
         assertThat(result).isEqualTo(ApplicationMailGateway.SubmissionResult.SUBMITTED_TO_HALO);
         var payload = captured.get();
         assertThat(payload.getAuthor()).isEqualTo(author);
-        assertThat(payload.getSubject().getApiVersion()).isEqualTo("qsl.halo.run/v1alpha1");
+        assertThat(payload.getSubject().getApiVersion()).isEqualTo("qsl-management-v3.bi1kbu.com/v1alpha1");
         assertThat(payload.getSubject().getKind()).isEqualTo("CardApplication");
         assertThat(payload.getSubject().getName()).isEqualTo("application-a");
         assertThat(payload.getSubject().getTitle()).isEqualTo("线上眼球换卡：" + expectedStatus);

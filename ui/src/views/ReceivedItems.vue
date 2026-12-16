@@ -6,7 +6,7 @@ import ListCardHeader from '../components/ListCardHeader.vue'
 import ListFilterBar from '../components/ListFilterBar.vue'
 import ListFilterToggle from '../components/ListFilterToggle.vue'
 import { VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
-import { computed, ref, watch } from 'vue'
+import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import type { CallsignInstance, RequestFailure } from '../api'
 import { receivedApi, type ReceivedSummary } from '../received-api'
@@ -21,6 +21,9 @@ import {
 import { useScopedRequest } from '../use-scoped-request'
 import ListPagination from '../components/ListPagination.vue'
 import RequestState from '../components/RequestState.vue'
+import RecordExportButton from '../components/RecordExportButton.vue'
+import PageSelectionHeader from '../components/PageSelectionHeader.vue'
+import ReceivedBatchDateDialog from '../components/ReceivedBatchDateDialog.vue'
 const props = defineProps<{ instance: CallsignInstance }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const route = useRoute()
@@ -61,6 +64,47 @@ watch(
   { immediate: true },
 )
 const records = useScopedRequest<Page<ReceivedSummary>>()
+const selected = reactive(new Map<string, ReceivedSummary>())
+const selectedIds = computed(() => [...selected.keys()])
+const canChangeDate = computed(
+  () => props.instance.permissions.p03Operate && !props.instance.blocked && !deleted.value,
+)
+const dateTargets = shallowRef<ReceivedSummary[]>()
+let batchRefreshPending = false
+const selectableIds = computed(
+  () => records.data.value?.items.filter((item) => !item.softDeleted).map((item) => item.id) ?? [],
+)
+function selectItem(item: ReceivedSummary, checked: boolean) {
+  if (!canChangeDate.value || item.softDeleted) return
+  if (!checked) selected.delete(item.id)
+  else if (!selected.has(item.id)) selected.set(item.id, { ...item })
+}
+function selectPage(checked: boolean) {
+  for (const item of records.data.value?.items ?? []) selectItem(item, checked)
+}
+function openBatchDate() {
+  if (canChangeDate.value && selected.size) dateTargets.value = [...selected.values()]
+}
+function acceptBatchResult(resolvedIds: string[]) {
+  for (const id of resolvedIds) selected.delete(id)
+  // 先保留完整结果；刷新遇到权限失效时，不应提前卸载结果弹窗。
+  batchRefreshPending = true
+}
+function closeBatchDate() {
+  dateTargets.value = undefined
+  if (batchRefreshPending) {
+    batchRefreshPending = false
+    void load()
+  }
+}
+watch([() => props.instance.callsignId, () => JSON.stringify(filters.value), deleted], () => {
+  selected.clear()
+  dateTargets.value = undefined
+  batchRefreshPending = false
+})
+watch(canChangeDate, (allowed) => {
+  if (!allowed) selected.clear()
+})
 const load = () => {
   if (denied.value) {
     records.clear()
@@ -140,6 +184,14 @@ async function clearFilters() {
             maxlength="253"
           />
           <VButton @click="applyFilters">搜索</VButton>
+          <RecordExportButton
+            :callsign-id="instance.callsignId"
+            kind="received-items"
+            :query="{ ...filters, deleted, sortBy, order }"
+            :total="records.data.value?.total"
+            :disabled="records.loading.value || !!records.failure.value || denied || !!validation"
+            @access-denied="(value) => emit('access-denied', value)"
+          />
           <VButton
             v-if="instance.permissions.p03Operate"
             type="secondary"
@@ -172,6 +224,20 @@ async function clearFilters() {
         <VButton @click="clearFilters">清空筛选</VButton>
       </form>
     </ListFilterBar>
+    <div v-if="canChangeDate" class="qsl-flex qsl-flex-wrap qsl-gap-2 qsl-px-4 qsl-py-2">
+      <VButton
+        type="secondary"
+        :disabled="!selectedIds.length || records.loading.value"
+        @click="openBatchDate"
+        >批量更正收卡日期{{ selectedIds.length ? `（${selectedIds.length} 条）` : '' }}</VButton
+      >
+      <VButton v-if="selectedIds.length" type="secondary" @click="selected.clear()"
+        >清空选择</VButton
+      >
+      <span v-if="selectedIds.length" class="qsl-self-center qsl-text-xs qsl-text-gray-500"
+        >已选择 {{ selectedIds.length }} 条，包含其他页的勾选记录。</span
+      >
+    </div>
     <p class="qsl-px-4 qsl-py-2 qsl-text-xs qsl-text-gray-500">
       按准确实物编号筛选时请填写完整编号，例如
       R-000001；收到日期包含开始和结束日期，可只填一边，不限制合法跨度。
@@ -198,6 +264,13 @@ async function clearFilters() {
         <table class="qsl-data-table qsl-min-w-[680px]">
           <thead>
             <tr>
+              <PageSelectionHeader
+                v-if="canChangeDate"
+                :ids="selectableIds"
+                :selected="selectedIds"
+                :disabled="records.loading.value"
+                @change="selectPage"
+              />
               <TableSortHeader
                 label="编号 / 类型"
                 :direction="direction('NUMBER')"
@@ -219,6 +292,15 @@ async function clearFilters() {
           </thead>
           <tbody>
             <tr v-for="item in records.data.value.items" :key="item.id">
+              <td v-if="canChangeDate">
+                <FormKit
+                  type="checkbox"
+                  :model-value="selected.has(item.id)"
+                  :disabled="item.softDeleted"
+                  :aria-label="`选择 ${item.number}`"
+                  @update:model-value="selectItem(item, Boolean($event))"
+                />
+              </td>
               <td>
                 <strong>{{ item.number }}</strong>
                 <p>{{ receivedTypeText(item.kind) }}</p>
@@ -262,4 +344,11 @@ async function clearFilters() {
         "
     /></template>
   </VCard>
+  <ReceivedBatchDateDialog
+    v-if="dateTargets"
+    :instance="instance"
+    :records="dateTargets"
+    @close="closeBatchDate"
+    @completed="acceptBatchResult"
+  />
 </template>

@@ -1,12 +1,13 @@
 package com.bi1kbu.qsl.reference;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import java.time.Instant;
 import java.util.List;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "SharedProfile",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "SharedProfile",
     plural = "sharedprofiles", singular = "sharedprofile")
 public class SharedProfile extends AbstractExtension {
     private Spec spec;

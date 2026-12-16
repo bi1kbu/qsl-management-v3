@@ -1,0 +1,53 @@
+apiVersion: notification.halo.run/v1alpha1
+kind: ReasonType
+metadata:
+  name: qsl-application-auto-approved-station
+spec:
+  displayName: "卡片申请自动批准本台提醒"
+  description: "自动批准卡片申请后提醒本台工作人员进入后台继续建卡；与申请人状态通知分开。"
+  properties:
+    - name: stationCallsign
+      type: string
+    - name: recipientCallsign
+      type: string
+    - name: applicationType
+      type: string
+    - name: approvedAt
+      type: string
+    - name: reviewUrl
+      type: string
+---
+apiVersion: notification.halo.run/v1alpha1
+kind: NotificationTemplate
+metadata:
+  name: qsl-application-auto-approved-station-default
+spec:
+  reasonSelector:
+    reasonType: qsl-application-auto-approved-station
+    language: default
+  template:
+    title: "[(${applicationType})]：已自动批准"
+    rawBody: |
+      我方呼号：[(${stationCallsign})]
+      对方呼号：[(${recipientCallsign})]
+      申请类型：[(${applicationType})]
+      自动批准时间（UTC）：[(${approvedAt})]
+
+      申请已自动批准，仍需工作人员在后台确认建卡并完成后续发卡流程。
+      打开后台申请详情：[(${reviewUrl})]
+    htmlBody: |
+      <!doctype html>
+      <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+        <head><meta charset="UTF-8" /><title>卡片申请自动批准本台提醒</title></head>
+        <body>
+          <h1>卡片申请已自动批准</h1>
+          <dl>
+            <dt>我方呼号</dt><dd th:text="${stationCallsign}"></dd>
+            <dt>对方呼号</dt><dd th:text="${recipientCallsign}"></dd>
+            <dt>申请类型</dt><dd th:text="${applicationType}"></dd>
+            <dt>自动批准时间（UTC）</dt><dd th:text="${approvedAt}"></dd>
+          </dl>
+          <p>申请已自动批准，仍需工作人员在后台确认建卡并完成后续发卡流程。</p>
+          <p><a th:href="${reviewUrl}">打开后台申请详情</a></p>
+        </body>
+      </html>

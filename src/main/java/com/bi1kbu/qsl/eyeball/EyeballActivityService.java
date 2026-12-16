@@ -117,6 +117,38 @@ public class EyeballActivityService {
             .then(Mono.defer(() -> writable(callsignId, id))).flatMap(this::finishAudit).map(View::custom));
     }
 
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record DateMatch(String date, Snapshot activity, List<Snapshot> candidates) { }
+
+    /** The caller owns CardOperations and has checked current card permissions. */
+    public Mono<DateMatch> matchDateWithinOperations(String callsignId, String date) {
+        String checked = EyeballFields.validatedDate(InputText.required(date, "交换日期", 10));
+        var options = ListOptions.builder().andQuery(equal("spec.callsignId", callsignId)).build();
+        return client.listAll(EyeballActivity.class, options, Sort.by("metadata.name"))
+            .filter(value -> callsignId.equals(value.getSpec().callsignId()))
+            .filter(value -> value.getSpec().defaults() != null
+                && checked.equals(value.getSpec().defaults().exchangeDate()))
+            .map(value -> {
+                if (value.getPendingAudit() != null) { throw conflict("匹配的换卡活动尚有审计待补记，请先补记"); }
+                return value.snapshot();
+            }).collectList().map(matches -> new DateMatch(checked,
+                matches.isEmpty() ? EyeballActivity.defaultSnapshot(callsignId)
+                    : matches.size() == 1 ? matches.getFirst() : null, matches));
+    }
+
+    /** Auto selection is resolved again at submission, including UTC midnight boundaries. */
+    public Mono<Snapshot> selectForIssuanceWithinOperations(String callsignId, String id, String date) {
+        String activityId = InputText.optional(id, "换卡活动ID", 100);
+        if (activityId != null) { return requireSnapshot(callsignId, activityId); }
+        return matchDateWithinOperations(callsignId, date).map(match -> {
+            if (match.activity() == null) {
+                throw conflict("此日期匹配多个换卡活动，请手动选择活动后提交："
+                    + String.join("、", match.candidates().stream().map(Snapshot::name).toList()));
+            }
+            return match.activity();
+        });
+    }
+
     /** The caller has already checked access and holds CardOperations. */
     Mono<Snapshot> requireSnapshot(String callsignId, String id) {
         return Mono.defer(() -> {

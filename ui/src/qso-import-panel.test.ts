@@ -3,7 +3,7 @@ import { ModuleKind, transpileModule } from 'typescript'
 import { afterEach, expect, it, vi } from 'vitest'
 import * as vue from 'vue'
 import { compileScript, parse } from 'vue/compiler-sfc'
-import type { ImportBatch, ImportEntry } from './import-api'
+import type { ImportBatch, ImportEntry, ImportFormat } from './import-api'
 import { requestFailure, type RequestFailure } from './request-failure'
 import { useListExpansion } from './use-list-expansion'
 import { useScopedRequest } from './use-scoped-request'
@@ -18,6 +18,9 @@ const compiled = transpileModule(script.content, {
 type ProgressRow = Pick<ImportEntry, 'number' | 'state' | 'decisionPending'>
 
 interface Panel {
+  format: vue.Ref<ImportFormat>
+  confirmImport: () => Promise<void>
+  canConfirm: vue.ComputedRef<boolean>
   batch: vue.ComputedRef<ImportBatch | undefined>
   entries: vue.ComputedRef<{ items: ProgressRow[] } | undefined>
   failure: vue.ComputedRef<RequestFailure | undefined>
@@ -43,10 +46,18 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-async function openPanel() {
+async function openPanel(state = 'RUNNING', format: ImportFormat = 'ADI') {
   vi.useFakeTimers()
   const api = {
-    get: vi.fn().mockResolvedValue(batch('RUNNING')),
+    get: vi.fn().mockResolvedValue({ ...batch(state), format, version: 1 }),
+    preview: vi.fn().mockResolvedValue({
+      items: [],
+      total: 34,
+      issues: [],
+      missingIdentity: 0,
+      sourceFieldNames: [],
+    }),
+    confirm: vi.fn().mockResolvedValue({}),
     entries: vi.fn().mockResolvedValue({ items: [pendingRow] }),
   }
   const emit = vi.fn()
@@ -67,7 +78,7 @@ async function openPanel() {
     '../use-time-display': { useTimeDisplay: () => ({ timeZone: vue.ref('UTC') }) },
     '../time-display': {},
     '../qso-details': { qsoDetailFields: [] },
-    '@halo-dev/components': {},
+    '@halo-dev/components': { Toast: { success: vi.fn() } },
   }
   const exports = {} as { default: { setup: (props: unknown, context: unknown) => Panel } }
   new Function('require', 'exports', compiled)((name: string) => {
@@ -151,3 +162,20 @@ it('刷新失败时保留最近的结果，手工重读后恢复状态', async (
   expect(panel.failure.value).toBeUndefined()
   expect(panel.entries.value?.items).toEqual([finishedRow])
 })
+
+it.each(['CABRILLO_RST', 'CABRILLO_GRID'] as const)(
+  'Cabrillo 批次按固定布局 %s 预览和确认',
+  async (format) => {
+    const { panel, api } = await openPanel('DRAFT', format)
+    expect(panel.format.value).toBe(format)
+    expect(api.preview).toHaveBeenCalledWith('radio-a', 'batch-a', format, 1, 20)
+    expect(panel.canConfirm.value).toBe(true)
+
+    await panel.confirmImport()
+    expect(api.confirm).toHaveBeenCalledWith(
+      'radio-a',
+      'batch-a',
+      expect.objectContaining({ format, version: 1, activityId: 'default' }),
+    )
+  },
+)

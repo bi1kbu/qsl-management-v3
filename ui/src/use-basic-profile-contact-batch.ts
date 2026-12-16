@@ -5,7 +5,7 @@ import { requestFailure, type RequestFailure } from './request-failure'
 const statusLabels: Record<BasicProfileContact['status'], string> = {
   CREATED: '已建档',
   UPDATED: '已补充邮箱',
-  ALREADY_HAS_EMAIL: '已有邮箱，跳过',
+  ALREADY_HAS_EMAIL: '已有邮箱，保留原值',
   DELETED: '档案已删除，需人工恢复',
   AUDIT_PENDING: '档案审计待补记',
   NOT_ELIGIBLE: '当前已无可读取的相关通联',
@@ -58,9 +58,10 @@ export function useBasicProfileContactBatch(running = ref(false)) {
     try {
       const contact = await referenceApi.saveBasicProfileContact(subject)
       const label = statusLabels[contact.status]
+      const details = contact.profile ? ' · 地址资料待人工核对' : ''
       return {
         subject,
-        message: contact.email ? `${label} · ${contact.email}` : label,
+        message: (contact.email ? `${label} · ${contact.email}` : label) + details,
         contact,
         paused: contact.status === 'WEB_SESSION_EXPIRED',
       }

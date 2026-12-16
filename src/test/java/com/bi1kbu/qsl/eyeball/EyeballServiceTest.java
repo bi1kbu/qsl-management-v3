@@ -87,7 +87,7 @@ class EyeballServiceTest {
     @Test
     void defaultAndOnlineActivitiesAreScopedAndOnlyOnlineQthIsPreset() {
         var views = activities.list(actor, "a").block();
-        assertThat(views).extracting(EyeballActivityService.View::name).containsExactly("默认活动", "线上换卡");
+        assertThat(views).extracting(EyeballActivityService.View::name).containsExactly("日常换卡", "线上换卡");
         assertThat(views).allMatch(EyeballActivityService.View::builtIn);
         assertThat(views.getFirst().defaults()).isEqualTo(new EyeballActivity.Defaults(null, null, null, null, null));
         var online = EyeballActivity.onlineSnapshot("a");

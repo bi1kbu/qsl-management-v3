@@ -6,19 +6,31 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow">
   <title>收卡确认</title>
-  <link rel="stylesheet" href="/plugins/qsl-management/assets/receipt.css?v=@qslPluginVersion@">
-  <script src="/plugins/qsl-management/assets/receipt.js?v=@qslPluginVersion@" defer></script>
+  <link rel="stylesheet" href="/plugins/qsl-management-v3/assets/receipt.css?v=@qslPluginVersion@">
+  <script src="/plugins/qsl-management-v3/assets/receipt.js?v=@qslPluginVersion@" defer></script>
 </head>
 <body>
   <main>
     <h1>收卡确认</h1>
-    <p id="message" role="status" aria-live="polite">正在读取本次卡片…</p>
+    <section id="entry" hidden aria-labelledby="entry-title">
+      <h2 id="entry-title">发卡呼号：<span id="entry-sender"></span></h2>
+      <p>请输入收件方呼号和发卡方提供的虚拟包裹编号，读取本次寄送的卡片。</p>
+      <form id="lookup-form" autocomplete="off">
+        <label for="recipient-input">收件方呼号</label>
+        <input id="recipient-input" name="recipientCallsign" type="text" required maxlength="64" autocapitalize="characters" spellcheck="false" autocomplete="off">
+        <label for="group-input">虚拟包裹编号</label>
+        <input id="group-input" name="groupId" type="text" required maxlength="128" spellcheck="false" autocomplete="off" aria-describedby="group-help">
+        <p id="group-help" class="help">请填写本次寄送的虚拟包裹编号，不是卡片编号、物理包裹编号或快递单号。</p>
+        <button id="lookup" type="submit">读取本次卡片</button>
+      </form>
+    </section>
+    <p id="message" role="status" aria-live="polite">正在读取确认入口…</p>
     <button id="retry" type="button" hidden>重新读取</button>
     <section id="content" hidden>
-      <dl><dt>来自</dt><dd id="sender"></dd><dt>收件主呼号</dt><dd id="recipient"></dd></dl>
+      <dl><dt>来自</dt><dd id="sender"></dd><dt>收件方呼号</dt><dd id="recipient"></dd></dl>
       <h2>本次卡片 <span id="count"></span></h2>
       <p id="resend-note" hidden></p>
-    <div id="cards"></div>
+      <div id="cards"></div>
       <div id="result" role="status" aria-live="polite"></div>
       <div id="time-settings" hidden>
         <label for="time-mode">确认时间显示</label>
@@ -29,15 +41,15 @@
         <button id="confirm" class="primary" type="button">我已收到以上全部卡片</button>
       </div>
     </section>
-    <dialog id="confirmation">
-      <h2>确认已收到全部卡片？</h2>
+    <section id="confirmation" hidden aria-labelledby="confirmation-title">
+      <h2 id="confirmation-title">确认已收到全部卡片？</h2>
       <p id="confirmation-summary"></p>
       <p>此次操作将记录你的收件确认。</p>
       <div class="actions">
         <button id="submit" class="primary" type="button">已全部收到，确认</button>
         <button id="cancel" type="button">返回核对</button>
       </div>
-    </dialog>
+    </section>
   </main>
 </body>
 </html>

@@ -64,6 +64,52 @@ class QsoOperationsTest {
         assertThat(operations.run(() -> Mono.just("usable")).block()).isEqualTo("usable");
     }
 
+    @Test
+    void contactEligibilityDoesNotWaitForTheQsoQueue() {
+        var operations = new QsoOperations(new com.bi1kbu.qsl.backup.QslMaintenance());
+        operations.indexesReady();
+        var gate = Sinks.<Void>empty();
+        var holdingQueue = operations.run(gate::asMono).toFuture();
+        try {
+            var eligible = operations.readContactEligibility(() -> Mono.just(true)).toFuture();
+            assertThat(eligible).isCompletedWithValue(true);
+            assertThat(holdingQueue).isNotDone();
+        } finally {
+            gate.tryEmitEmpty();
+        }
+    }
+
+    @Test
+    void contactEligibilityStillRejectsUnavailableIndexesAndMaintenance() {
+        var maintenance = new com.bi1kbu.qsl.backup.QslMaintenance();
+        var operations = new QsoOperations(maintenance);
+        var started = new AtomicBoolean();
+        java.util.function.Supplier<Mono<Boolean>> query = () -> {
+            started.set(true);
+            return Mono.just(true);
+        };
+        assertStatus(503, () -> operations.readContactEligibility(query).block());
+        assertThat(started).isFalse();
+        operations.indexesReady();
+        assertStatus(503, () -> operations.run(() -> operations.write(
+            Mono.error(new IllegalStateException("outcome unknown")))).block());
+        assertStatus(503, () -> operations.readContactEligibility(query).block());
+        assertThat(started).isFalse();
+        operations.indexesReady();
+        operations.indexesStopped();
+        assertStatus(503, () -> operations.readContactEligibility(query).block());
+        assertThat(started).isFalse();
+        operations.indexesReady();
+        maintenance.begin("backup").block();
+        try {
+            assertStatus(503, () -> operations.readContactEligibility(query).block());
+            assertThat(started).isFalse();
+        } finally {
+            maintenance.finish("backup");
+        }
+        assertThat(operations.readContactEligibility(query).block()).isTrue();
+    }
+
     private static void assertStatus(int expected, Runnable action) {
         assertThatThrownBy(action::run).isInstanceOfSatisfying(ResponseStatusException.class,
             error -> assertThat(error.getStatusCode().value()).isEqualTo(expected));

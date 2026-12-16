@@ -17,6 +17,7 @@ import com.bi1kbu.qsl.security.AccessControl.Actor;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +47,7 @@ public class ApplicationSubmissionService {
     private final StockService stock;
     private final ApplicationNotificationService notifications;
     private final ApplicationEmailVerification verification;
+    private final ApplicationCooldown cooldown;
 
     public ApplicationSubmissionService(ReactiveExtensionClient client, ApplicationOperations operations,
                                          ApplicationSettingsService settings, ApplicationSelectionReader selections,
@@ -63,6 +65,7 @@ public class ApplicationSubmissionService {
         this.stock = stock;
         this.notifications = notifications;
         this.verification = verification;
+        this.cooldown = new ApplicationCooldown(client, Clock.systemUTC());
     }
 
     public record Receipt(String applicationId, Instant submittedAt, CardApplication.State state,
@@ -73,8 +76,19 @@ public class ApplicationSubmissionService {
         }
     }
 
-    public Mono<Receipt> submit(String callsignId, ApplicationSubmission input) {
-        return notifications.complete(attempt -> operations.run(() -> {
+    record Accepted(CardApplication application, boolean newlyCreated, ApplicationSettings.ReviewMode mode) {
+        Receipt receipt() { return Receipt.from(application); }
+    }
+
+    private static final class Admission {
+        private boolean created;
+        private ApplicationSettings.ReviewMode mode = ApplicationSettings.ReviewMode.MANUAL;
+    }
+
+    Mono<Accepted> accept(String callsignId, ApplicationSubmission input) {
+        return Mono.defer(() -> {
+            var admission = new Admission();
+            return notifications.complete(attempt -> operations.run(() -> {
             String instanceId = InputText.required(callsignId, "实例编号", 128);
             if (input == null) { throw InputText.invalid("须填写申请资料"); }
             String id = RequestIdentity.name("application", instanceId, input.requestId());
@@ -84,14 +98,17 @@ public class ApplicationSubmissionService {
                 var kind = input.kind() == Kind.EYEBALL ? ApplicationSettingsService.Kind.EYEBALL
                     : ApplicationSettingsService.Kind.QSL;
                 return settings.openWithinOperation(instanceId, kind).flatMap(open -> saveNew(instanceId, id,
-                    ApplicationSubmission.validate(input, open.maxEyeballDesigns()), open, Map.of(), attempt));
+                    ApplicationSubmission.validate(input, open.maxEyeballDesigns()), open, Map.of(), attempt, admission));
             }));
-        })).map(Receipt::from);
+            })).map(value -> new Accepted(value, admission.created, admission.mode));
+        });
     }
 
     /** The page binds an explicit instance. Existing requests are resolved before any current-source lookup. */
-    public Mono<Receipt> submitPublic(String callsignId, PublicModels.Submission input, String verificationProof) {
-        return notifications.complete(attempt -> operations.run(() -> {
+    Mono<Accepted> acceptPublic(String callsignId, PublicModels.Submission input, String verificationProof) {
+        return Mono.defer(() -> {
+            var admission = new Admission();
+            return notifications.complete(attempt -> operations.run(() -> {
             String scope = InputText.required(callsignId, "实例编号", 128);
             if (input == null) { throw InputText.invalid("须填写申请资料"); }
             String id = RequestIdentity.name("application", scope, input.requestId());
@@ -111,10 +128,11 @@ public class ApplicationSubmissionService {
                         ? verification.assertVerifiedWithinOperation(scope, normalized.requestId(), normalized.email(),
                             normalized.progressToken(), verificationProof) : Mono.empty();
                     return verified.then(Mono.defer(() -> selections.resolvePublic(scope, normalized)))
-                        .flatMap(resolved -> saveNew(scope, id, resolved.command(), open, resolved.revisions(), attempt));
+                        .flatMap(resolved -> saveNew(scope, id, resolved.command(), open, resolved.revisions(), attempt, admission));
                 });
             }));
-        })).map(Receipt::from);
+            })).map(value -> new Accepted(value, admission.created, admission.mode));
+        });
     }
 
     private Mono<CardApplication> replay(String scope, ApplicationSubmission input, CardApplication saved) {
@@ -129,8 +147,9 @@ public class ApplicationSubmissionService {
 
     private Mono<CardApplication> saveNew(String scope, String id, ApplicationSubmission normalized,
                                           ApplicationSettingsService.OpenInstance open,
-                                          Map<String, String> expectedRevisions, ApplicationNotificationService.Attempt attempt) {
-        return requireNoDuplicate(scope, normalized).then(requireBureau(normalized))
+                                          Map<String, String> expectedRevisions, ApplicationNotificationService.Attempt attempt, Admission admission) {
+        return requireNoDuplicate(scope, normalized)
+            .then(cooldown.requireReady(scope, normalized, open.cooldownMinutes())).then(requireBureau(normalized))
             .then(Mono.defer(() -> expectedRevisions.isEmpty() ? selections.read(scope, normalized)
                 : selections.read(scope, normalized, expectedRevisions)))
             .flatMap(choices -> reservations.plan(scope, normalized.kind(), choices).flatMap(allocations -> {
@@ -158,7 +177,10 @@ public class ApplicationSubmissionService {
                     value.setPendingAudit(new AuditEvent(id + ":submit", value.getSpec().submittedAt(),
                         "anonymous", scope, "CardApplication", id, "SUBMIT", changes));
                     notifications.plan(value);
-                    return operations.write(client.create(value)).flatMap(saved -> completeSaved(saved, attempt));
+                    return operations.write(client.create(value)).doOnNext(saved -> {
+                        admission.created = true;
+                        admission.mode = open.reviewMode(normalized.kind());
+                    }).flatMap(saved -> completeSaved(saved, attempt));
                 }));
             }));
     }

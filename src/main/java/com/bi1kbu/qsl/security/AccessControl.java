@@ -131,7 +131,7 @@ public class AccessControl {
         // Halo deletes/recreates this plugin's fixed templates during stop/start and upgrade.
         // Only their managed identity survives deployment; custom role recreation is a change.
         boolean pluginTemplate = PLUGIN_ROLE_TEMPLATES.contains(metadata.getName())
-            && "qsl-management".equals(labels.get("plugin.halo.run/plugin-name"));
+            && "qsl-management-v3".equals(labels.get("plugin.halo.run/plugin-name"));
         return RequestIdentity.digest(metadata.getName(),
             pluginTemplate ? null : Objects.toString(metadata.getCreationTimestamp(), null), sortedValues(rules),
             annotationValues(annotations.get(Role.ROLE_DEPENDENCIES_ANNO)),

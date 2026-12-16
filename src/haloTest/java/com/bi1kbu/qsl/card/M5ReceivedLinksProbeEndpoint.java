@@ -406,7 +406,7 @@ public class M5ReceivedLinksProbeEndpoint implements CustomEndpoint {
         var stock = new StockService(target, callsigns, gate, audit, images, new com.bi1kbu.qsl.application.ApplicationReservations(target));
         var qsoGate = QsoProbeSupport.readyOperations();
         var rules = new ReceivedCardLinks(target, callsigns);
-        var cards = new CardService(target, callsigns, stock, gate, audit, images, qsoGate, receivedGate);
+        var cards = new CardService(target, callsigns, stock, gate, audit, images, qsoGate, receivedGate, (mailActor, mailEvent) -> reactor.core.publisher.Mono.empty());
         return new Services(new ReceivedCardService(target, callsigns, gate, receivedGate, audit, rules), cards,
             new CardReplyService(target, callsigns, cards, gate, receivedGate, qsoGate, rules), gate);
     }

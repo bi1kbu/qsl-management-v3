@@ -1,11 +1,12 @@
 package com.bi1kbu.qsl.eqsl.render;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import java.time.Instant;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "EqslFont",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "EqslFont",
     plural = "eqslfonts", singular = "eqslfont")
 public class EqslFont extends AbstractExtension {
     private Spec spec;

@@ -68,16 +68,16 @@ it('移除UC不可获取的权限标记不改变后台公共资料和站点治�
   const reference = exported.default.routes.find(
     (value) => value.route.name === 'QslReference',
   )!.route
-  expect(reference.meta?.permissions).toEqual(['plugin:qsl-management:use'])
+  expect(reference.meta?.permissions).toEqual(['plugin:qsl-management-v3:use'])
   expect(
     reference.children!.find((value) => value.name === 'QslSharedProfilesSection')!.meta
       ?.permissions,
-  ).toEqual(['plugin:qsl-management:use'])
+  ).toEqual(['plugin:qsl-management-v3:use'])
   const settings = exported.default.routes.find(
     (value) => value.route.name === 'QslSystemSettings',
   )!.route
   expect(settings.children!.find((value) => value.name === 'QslBackup')!.meta?.permissions).toEqual(
-    ['plugin:qsl-management:site-governance'],
+    ['plugin:qsl-management-v3:site-governance'],
   )
 })
 
@@ -85,7 +85,7 @@ it('控制台的呼号管理归入业余无线电管理系统，展示卡片申�
   const entry = exported.default.routes.find(({ route }) => route.path === '/qsl-callsign')
   expect(entry?.parentName).toBe('Root')
   expect(entry?.route.meta).toMatchObject({
-    permissions: ['plugin:qsl-management:use'],
+    permissions: ['plugin:qsl-management-v3:use'],
     menu: { name: '呼号管理', group: '业余无线电管理系统' },
   })
   expect(entry?.route.children?.filter(({ meta }) => meta?.menu).map(({ path }) => path)).toEqual([
@@ -112,7 +112,7 @@ it('认领审核是团队管理的全站子菜单，旧链接保留并继续使�
   expect(route.fullPath).toBe('/qsl-team/claim-reviews')
   expect(route.meta).toMatchObject({
     qslInstance: false,
-    permissions: ['plugin:qsl-management:claim-review'],
+    permissions: ['plugin:qsl-management-v3:claim-review'],
     menu: { name: '呼号认领审核' },
   })
   expect(router.resolve({ name: 'QslCallsignProfile' }).meta.qslInstance).toBe('station')
@@ -130,7 +130,7 @@ it('认领审核是团队管理的全站子菜单，旧链接保留并继续使�
   )
   const rolesWithReview = roles
     .split(/^---$/m)
-    .filter((role) => role.includes('plugin:qsl-management:claim-review'))
+    .filter((role) => role.includes('plugin:qsl-management-v3:claim-review'))
   expect(rolesWithReview).toHaveLength(1)
   expect(rolesWithReview[0]).toContain('name: qsl-management-callsign-admin')
 })

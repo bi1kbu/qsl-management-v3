@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.security;
 
+import com.bi1kbu.qsl.QslStorage;
 import java.nio.charset.StandardCharsets;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -20,7 +21,7 @@ public class StorageWriteGuard implements AdditionalWebFilter {
         .getBytes(StandardCharsets.UTF_8);
     private final ServerWebExchangeMatcher storage =
         ServerWebExchangeMatchers.pathMatchers(
-            "/apis/qsl.halo.run/**", "/apis/qsl-management.bi1kbu.com/**");
+            "/apis/" + QslStorage.GROUP + "/**", "/apis/qsl-management.bi1kbu.com/**");
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {

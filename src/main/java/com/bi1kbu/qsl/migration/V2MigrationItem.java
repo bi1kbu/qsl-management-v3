@@ -1,10 +1,11 @@
 package com.bi1kbu.qsl.migration;
 
+import com.bi1kbu.qsl.QslStorage;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
 /** A frozen target and its write intent; business objects carry no migration annotations. */
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "V2MigrationItem",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "V2MigrationItem",
     plural = "v2migrationitems", singular = "v2migrationitem")
 public class V2MigrationItem extends AbstractExtension {
     public enum State { PENDING, WRITING, WRITTEN }

@@ -1,6 +1,8 @@
 package com.bi1kbu.qsl.backup;
 
 import com.bi1kbu.qsl.application.ApplicationSettings;
+import com.bi1kbu.qsl.telemetry.TelemetrySettings;
+import com.bi1kbu.qsl.telemetry.TelemetryReportLog;
 import com.bi1kbu.qsl.application.ApplicationSiteSettings;
 import com.bi1kbu.qsl.application.BureauProposal;
 import com.bi1kbu.qsl.application.CardApplication;
@@ -30,6 +32,11 @@ import com.bi1kbu.qsl.eyeball.EyeballExchange;
 import com.bi1kbu.qsl.importlog.ImportBatch;
 import com.bi1kbu.qsl.importlog.ImportEntry;
 import com.bi1kbu.qsl.parcel.Parcel;
+import com.bi1kbu.qsl.papermail.PaperMailNotice;
+import com.bi1kbu.qsl.papermail.PaperMailSettings;
+import com.bi1kbu.qsl.papermail.PaperMailSiteSettings;
+import com.bi1kbu.qsl.teammail.TeamMailMessage;
+import com.bi1kbu.qsl.teammail.TeamMailTemplate;
 import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.received.ReceivedItem;
 import com.bi1kbu.qsl.reference.Bureau;
@@ -64,7 +71,8 @@ public final class BackupCatalog {
         EqslTemplate.class, EqslMailTemplate.class, QrzSettings.class,
         EqslCard.class, EqslSendTask.class, EqslSendItem.class, EqslSendAttempt.class, CardDesignOrder.class,
         CardDesign.class, ReceivedItem.class, EyeballActivity.class, EyeballExchange.class,
-        Card.class, Parcel.class);
+        Card.class, Parcel.class, PaperMailSettings.class, PaperMailSiteSettings.class, PaperMailNotice.class,
+        TeamMailTemplate.class, TeamMailMessage.class, TelemetrySettings.class, TelemetryReportLog.class);
     private static final List<Class<? extends Extension>> TYPES = java.util.stream.Stream.concat(
         BUSINESS_TYPES.stream(), java.util.stream.Stream.of(V2MigrationJob.class, V2MigrationSourceRecord.class,
             V2MigrationItem.class)).toList();
@@ -87,7 +95,7 @@ public final class BackupCatalog {
         return type.getAnnotation(GVK.class).kind();
     }
 
-    /** Credentials belong to the host, never to a portable QSL archive. */
+    /** QRZ credentials stay with the host; telemetry identity has a separate, explicitly bounded backup adapter. */
     public static Extension exportValue(Extension value) {
         if (value instanceof QrzSettings settings) {
             var copy = run.halo.app.infra.utils.JsonUtils.jsonToObject(

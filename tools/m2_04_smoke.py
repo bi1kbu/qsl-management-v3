@@ -97,7 +97,7 @@ def smoke(admin, source):
         call("GET", path, user=actor, statuses=(401, 403), label="private activity read needs instance access")
     for actor in (owner, operator):
         for plural in ("activities", "bureaus"):
-            call("GET", "/apis/qsl.halo.run/v1alpha1/" + plural, user=actor, statuses=(403,),
+            call("GET", "/apis/qsl-management-v3.bi1kbu.com/v1alpha1/" + plural, user=actor, statuses=(403,),
                  label="generic Extension path remains forbidden")
     grant = call("POST", base + "/grants", {"requestId": key(), "username": operator["name"],
                  "p01": "READ", "p02": "READ", "p03": "READ"}, owner, (201,))

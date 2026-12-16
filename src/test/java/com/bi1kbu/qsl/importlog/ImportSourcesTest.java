@@ -12,7 +12,6 @@ import static org.mockito.Mockito.when;
 
 import com.bi1kbu.qsl.adif.AdifDocument;
 import com.bi1kbu.qsl.adif.AdifMapper;
-import com.bi1kbu.qsl.adif.AdifParser;
 import com.bi1kbu.qsl.adif.AdifRetainedValues;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.qso.ImportOrigin;
@@ -54,7 +53,7 @@ class ImportSourcesTest {
 
         ImportBatch batch = new ImportBatch();
         batch.setMetadata(RequestIdentity.metadata(BATCH_ID));
-        batch.setFormat(AdifParser.Format.ADI);
+        batch.setFormat(ImportFormat.ADI);
         ImportEntry firstEntry = entry(1, List.of(field("APP_VENDOR_SCORE", "12", "N")));
         ImportEntry secondEntry = entry(2, List.of(field("APP_VENDOR_SCORE", "17", null)));
         when(client.get(ImportBatch.class, BATCH_ID)).thenReturn(Mono.just(batch));

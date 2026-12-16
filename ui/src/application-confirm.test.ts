@@ -179,10 +179,10 @@ it('无法打开时暴露错误并清理组件，允许下一次正常打开', a
 it.each(['online', 'qsl', 'correction'])('%s页按版本先加载共享确认组件再加载业务脚本', (name) => {
   const html = resource(`application-${name}.html`)
   const componentScript =
-    '<script src="/plugins/qsl-management/assets/application-confirm.js?v=@qslPluginVersion@" defer></script>'
+    '<script src="/plugins/qsl-management-v3/assets/application-confirm.js?v=@qslPluginVersion@" defer></script>'
   expect(html).toContain(componentScript)
   expect(html).toContain(
-    '<link rel="stylesheet" href="/plugins/qsl-management/assets/application-confirm.css?v=@qslPluginVersion@">',
+    '<link rel="stylesheet" href="/plugins/qsl-management-v3/assets/application-confirm.css?v=@qslPluginVersion@">',
   )
   const businessScript = name === 'correction' ? 'application-public.js' : 'application-request.js'
   expect(html.indexOf(componentScript)).toBeLessThan(html.indexOf(businessScript))

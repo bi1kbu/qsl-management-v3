@@ -212,6 +212,30 @@ class CardSchemaTest {
             .hasMessageContaining("ProductionMethod");
     }
 
+    @Test
+    void nativeStorageRetainsExplicitPreissueAndIssuanceThroughBackupRoundTrip() throws Exception {
+        var card = card(EyeballExchange.Kind.OFFLINE, null);
+        card.setEyeball(new Card.EyeballSnapshot(null, new EyeballFields(null, null, null, null, null, null),
+            EyeballExchange.Kind.OFFLINE, null, null));
+        card.setPreissue(new Card.Preissue("request", "digest", 10, 3, null));
+        var blank = Unstructured.OBJECT_MAPPER.valueToTree(card);
+        assertNativeStorageAccepts(blank);
+        assertThat(blank.at("/preissue/issue").isNull()).isTrue();
+        assertThat(blank.has("preissuedBlank")).isFalse();
+        var restored = Unstructured.OBJECT_MAPPER.treeToValue(blank, Card.class);
+        assertThat(restored.isPreissuedBlank()).isTrue();
+        assertThat(restored.getPreissue()).isEqualTo(card.getPreissue());
+        assertThat(CardModels.CardListItem.from(restored, CardQuery.Delivery.UNPACKED).identity().calls()).isEmpty();
+        card.setPreissue(new Card.Preissue("request", "digest", 10, 3,
+            new Card.PreissueIssuance("issue-request", "issue-digest", "alice", Instant.EPOCH)));
+        var issued = Unstructured.OBJECT_MAPPER.valueToTree(card);
+        assertNativeStorageAccepts(issued);
+        var issuedRestored = Unstructured.OBJECT_MAPPER.treeToValue(issued, Card.class);
+        assertThat(issuedRestored.isPreissuedBlank()).isFalse();
+        assertThat(issuedRestored.getPreissue()).isEqualTo(card.getPreissue());
+        assertThat(CardModels.CardView.from(issuedRestored, null).preissue()).isEqualTo(card.getPreissue());
+    }
+
     private static void assertNativeStorageAccepts(JsonNode input) throws Exception {
         // Use Halo's conversion order, because nullable enum schemas alone do not prove a write is accepted.
         Card converted = Unstructured.OBJECT_MAPPER.treeToValue(input, Card.class);

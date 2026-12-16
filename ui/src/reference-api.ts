@@ -125,9 +125,26 @@ export interface ProfileContactFollowUp {
   subject: string
   profileId: string | null
   deleted: boolean
+  missingEmail: boolean
+  missingAddress: boolean
 }
 export type ProfileContactFollowUps = ReferencePage<ProfileContactFollowUp>
-export type ProfileContactFollowUpStatus = 'MISSING_PROFILE' | 'MISSING_EMAIL' | 'DELETED'
+export type ProfileContactFollowUpStatus =
+  | 'MISSING_PROFILE'
+  | 'MISSING_EMAIL'
+  | 'MISSING_ADDRESS'
+  | 'DELETED'
+export interface QrzProfileDetails {
+  recipient: string | null
+  country: string | null
+  address: string | null
+  postalCode: string | null
+  phone: string | null
+  instructions: string | null
+  source: string | null
+  rawText: string | null
+  notices: string[]
+}
 export interface BasicProfileContact {
   status:
     | 'CREATED'
@@ -142,6 +159,13 @@ export interface BasicProfileContact {
     | 'WEB_SESSION_EXPIRED'
   profileId: string | null
   email: string | null
+  profile?: QrzProfileDetails | null
+}
+export interface CompleteProfileContactInput {
+  requestId: string
+  subject: string
+  profileId: string | null
+  address: AddressInput & { version: number | null }
 }
 export type ProposalStatus = 'PENDING' | 'IGNORED' | 'LINKED' | 'APPROVED'
 export interface EquipmentProposal extends ReferenceHistory {
@@ -216,6 +240,11 @@ export const referenceApi = {
       await axiosInstance.post<BasicProfileContact>(`${base}/shared-profile-basic-contacts`, {
         subject,
       })
+    ).data
+  },
+  async completeProfileContact(input: CompleteProfileContactInput) {
+    return (
+      await axiosInstance.post<SharedProfile>(`${base}/shared-profile-complete-contacts`, input)
     ).data
   },
   async createProfile(input: {

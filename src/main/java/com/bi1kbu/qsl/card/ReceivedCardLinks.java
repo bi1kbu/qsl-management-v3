@@ -114,6 +114,7 @@ public class ReceivedCardLinks {
         if (card.getSpec().released() || card.getSpec().deleted() || card.voided()) {
             throw conflict("已释放、作废或已删除的卡片不能建立新关联");
         }
+        if (card.isPreissuedBlank()) { throw conflict("预制空白卡须完成发卡绑定后才能关联收到实物"); }
         if (card.getPendingAudit() != null) { throw conflict("卡片尚有审计待补记，请先补记"); }
         if (card.currentReceivedIds().contains(receivedId)) { throw conflict("此来物和卡片已有当前关联"); }
     }

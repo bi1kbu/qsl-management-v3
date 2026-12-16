@@ -19,7 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Locale;
 
-/** Composes one eQSL message without connecting to a server or changing any delivery state. */
+/** Composes a fixed mail body, with a required PNG for eQSL, without opening a connection. */
 public final class EqslMimeComposer {
     public static final int MAX_PNG_BYTES = 20 * 1024 * 1024;
     private static final int MAX_DIMENSION = 4096;
@@ -31,22 +31,9 @@ public final class EqslMimeComposer {
                                String recipientAddress, String subject, String body,
                                String attachmentFileName, byte[] png)
         throws MessagingException, UnsupportedEncodingException {
-        if (session == null) { throw new IllegalArgumentException("Mail session is required"); }
-        InternetAddress sender = mailbox(senderAddress);
-        InternetAddress recipient = mailbox(recipientAddress);
-        header(subject);
-        if (senderDisplayName != null) {
-            header(senderDisplayName);
-            sender.setPersonal(senderDisplayName, UTF_8);
-        }
-        if (body == null) { throw new IllegalArgumentException("Mail body is required"); }
+        var message = message(session, senderAddress, senderDisplayName, recipientAddress, subject, body);
         fileName(attachmentFileName);
         byte[] image = png(png);
-
-        var message = new MimeMessage(session);
-        message.setFrom(sender);
-        message.setRecipient(Message.RecipientType.TO, recipient);
-        message.setSubject(subject, UTF_8);
 
         var text = new MimeBodyPart();
         text.setText(body, UTF_8);
@@ -60,6 +47,34 @@ public final class EqslMimeComposer {
         content.addBodyPart(attachment);
         message.setContent(content);
         message.saveChanges();
+        return message;
+    }
+
+    public MimeMessage composeText(Session session, String senderAddress, String senderDisplayName,
+                                   String recipientAddress, String subject, String body)
+        throws MessagingException, UnsupportedEncodingException {
+        var message = message(session, senderAddress, senderDisplayName, recipientAddress, subject, body);
+        message.setText(body, UTF_8);
+        message.saveChanges();
+        return message;
+    }
+
+    private static MimeMessage message(Session session, String senderAddress, String senderDisplayName,
+                                       String recipientAddress, String subject, String body)
+        throws MessagingException, UnsupportedEncodingException {
+        if (session == null) { throw new IllegalArgumentException("Mail session is required"); }
+        InternetAddress sender = mailbox(senderAddress);
+        InternetAddress recipient = mailbox(recipientAddress);
+        header(subject);
+        if (senderDisplayName != null) {
+            header(senderDisplayName);
+            sender.setPersonal(senderDisplayName, UTF_8);
+        }
+        if (body == null) { throw new IllegalArgumentException("Mail body is required"); }
+        var message = new MimeMessage(session);
+        message.setFrom(sender);
+        message.setRecipient(Message.RecipientType.TO, recipient);
+        message.setSubject(subject, UTF_8);
         return message;
     }
 

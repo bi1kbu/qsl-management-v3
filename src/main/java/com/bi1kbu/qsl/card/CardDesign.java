@@ -1,5 +1,6 @@
 package com.bi1kbu.qsl.card;
 
+import com.bi1kbu.qsl.QslStorage;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -7,7 +8,7 @@ import java.util.List;
 import run.halo.app.extension.AbstractExtension;
 import run.halo.app.extension.GVK;
 
-@GVK(group = "qsl.halo.run", version = "v1alpha1", kind = "CardDesign",
+@GVK(group = QslStorage.GROUP, version = "v1alpha1", kind = "CardDesign",
     plural = "carddesigns", singular = "carddesign")
 public class CardDesign extends AbstractExtension {
     private Spec spec;

@@ -40,7 +40,7 @@ class CardRecordWindowTest {
     private final QslMaintenance maintenance = new QslMaintenance();
     private final CardOperations operations = new CardOperations(maintenance);
     private final CardService service = new CardService(client, callsigns, mock(StockService.class), operations,
-        mock(AuditWriter.class), mock(CardImageService.class), new QsoOperations(maintenance), new ReceivedOperations(maintenance));
+        mock(AuditWriter.class), mock(CardImageService.class), new QsoOperations(maintenance), new ReceivedOperations(maintenance), (mailActor, mailEvent) -> reactor.core.publisher.Mono.empty());
     private final Actor actor = new Actor("operator", false, false, true);
     private final CallsignInstance instance = new CallsignInstance();
 
@@ -131,6 +131,35 @@ class CardRecordWindowTest {
             CardQuery.of(null, null, null, "UNPACKED", 1, 20), false, false).block();
         assertThat(result).extracting(CardModels.CardListItem::cardId).containsExactly("first");
         verify(client, never()).listBy(eq(Card.class), any(), any());
+    }
+
+    @Test
+    void exportAppliesDynamicDeliveryBeforeItsBoundAndCapturesAssociationsWithoutReadingCurrentQsos() {
+        when(callsigns.cardPermissions(actor, instance)).thenReturn(Mono.just(new ApiModels.InstancePermissions(
+            false, false, false, false, true, false, false, false, false, false, false, false, false)));
+        var dispatched = card("dispatched", "scope");
+        dispatched.setPostalDelivery(new Card.PostalDelivery(Instant.EPOCH, null, List.of()));
+        var one = card("one", "scope");
+        var fields = mock(com.bi1kbu.qsl.qso.QsoFields.class);
+        var s = one.getSpec();
+        one.setSpec(new Card.Spec(s.callsignId(), s.cardDesignId(), s.designName(), List.of(
+            new Card.QsoSnapshot("snapshot-qso", "activity", fields, "activity")), s.stage(), s.released(), s.deleted(),
+            s.release(), s.deletion(), s.createdBy(), s.createdAt(), s.updatedBy(), s.updatedAt()));
+        when(client.listAll(eq(Card.class), any(ListOptions.class), any(Sort.class)))
+            .thenReturn(Flux.just(dispatched, one, card("two", "scope"), card("three", "scope"), card("four", "scope")));
+        var filter = CardQuery.of(null, null, null, "UNPACKED", 9, 1);
+        var result = service.recordExportProjection(actor, "scope", filter, false, false, 3).block();
+        assertThat(result).extracting(value -> value.summary().cardId()).containsExactly("one", "two", "three");
+        assertThat(result.getFirst().snapshotQsoIds()).containsExactly("snapshot-qso");
+        verify(client, never()).fetch(eq(com.bi1kbu.qsl.qso.Qso.class), any());
+    }
+
+    @Test
+    void exportCannotReadHiddenCardsWithoutTheExistingDeletedCardPermission() {
+        when(callsigns.cardPermissions(actor, instance)).thenReturn(Mono.just(new ApiModels.InstancePermissions(
+            false, false, false, false, false, false, false, false, false, false, false, false, false)));
+        status(403, () -> service.recordExportProjection(actor, "scope", CardQuery.page(1, 100), true, false, 5001).block());
+        verify(client, never()).listAll(eq(Card.class), any(), any());
     }
 
     private static Card card(String id, String scope) {

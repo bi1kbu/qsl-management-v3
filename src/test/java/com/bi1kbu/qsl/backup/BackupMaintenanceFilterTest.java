@@ -50,7 +50,7 @@ class BackupMaintenanceFilterTest {
         "/apis/console.api.qsl.halo.run/v1alpha1/v2-migration",
         "/apis/console.api.qsl.halo.run/v1alpha1/v2-migration/job/continue",
         "/apis/api.console.halo.run/v1alpha1/users",
-        "/apis/qsl.halo.run/v1alpha1/qsos"})
+        "/apis/qsl-management-v3.bi1kbu.com/v1alpha1/qsos"})
     void backupControlAndUnrelatedHaloRequestsKeepTheirOwnAuthorization(String path) {
         maintenance.begin("backup").block();
         var exchange = MockServerWebExchange.from(MockServerHttpRequest.method(HttpMethod.GET, URI.create(path)));

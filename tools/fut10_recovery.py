@@ -231,7 +231,7 @@ def account_fixture(source, excluded_account=None):
         for store in stores:
             value = json.loads(base64.b64decode(store["data"], validate=True))
             group = value.get("apiVersion", "").split("/")[0]
-            if group == "qsl.halo.run":
+            if group == "qsl-management-v3.bi1kbu.com":
                 omitted.append({"kind": value["kind"], "name": value["metadata"]["name"]})
                 continue
             assert group != "qsl-management.bi1kbu.com", "Unexpected legacy data in FUT-10 fixture"

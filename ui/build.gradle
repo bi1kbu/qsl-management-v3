@@ -16,6 +16,7 @@ tasks.register('pnpmBuild', com.github.gradle.node.pnpm.task.PnpmTask) {
     dependsOn tasks.named('pnpmInstall')
     args = ['build']
     inputs.dir('src')
+    inputs.file('../src/main/resources/plugin.yaml')
     inputs.file('../docs/operations/workflow-manual.md')
     inputs.file('../docs/operations/open-source-licenses.md')
     inputs.file('../src/main/resources/eqsl/fonts/OFL-NotoSansMonoCJKsc.txt')

@@ -12,6 +12,50 @@ import org.yaml.snakeyaml.Yaml;
 
 class RoleTemplatesTest {
     @Test
+    void teamMailPreviewUsesOnlyItsExactNativeNonResourceCreateRule() throws IOException {
+        String preview = "/apis/console.api.qsl.halo.run/v1alpha1/team-mail/preview";
+        var roles = templates();
+        // Halo RequestInfoFactory classifies POST /resource/name without a subresource as
+        // non-resource. A resource=create rule cannot authorize this preview command.
+        var rules = ((List<?>) roles.getFirst().get("rules")).stream().map(value -> (Map<?, ?>) value)
+            .filter(rule -> rule.get("nonResourceURLs") instanceof List<?>).toList();
+        assertThat(rules).singleElement().satisfies(rule -> {
+            assertThat(rule.get("nonResourceURLs")).isEqualTo(List.of(preview));
+            assertThat(rule.get("verbs")).isEqualTo(List.of("create"));
+            assertThat(rule.get("resources")).isNull();
+            assertThat(rule.get("apiGroups")).isNull();
+        });
+        assertThat(allows(roles.getFirst(), "team-mail", "create")).isFalse();
+        for (int index = 1; index < roles.size(); index++) {
+            var paths = ((List<?>) roles.get(index).get("rules")).stream().map(value -> (Map<?, ?>) value)
+                .filter(rule -> rule.get("nonResourceURLs") instanceof List<?>)
+                .flatMap(rule -> ((List<?>) rule.get("nonResourceURLs")).stream()).map(Object::toString).toList();
+            assertThat(paths).doesNotContain(preview);
+            assertThat(paths).noneMatch(path -> path.contains("*"));
+        }
+    }
+
+    @Test
+    void teamMailIsLimitedToCallsignAdministratorsAndExposesNoDeleteOrResendAction() throws IOException {
+        var roles = templates();
+        var administrator = roles.get(0);
+        for (String resource : List.of("team-mail", "team-mail-templates", "team-mail-messages", "team-mail-requests")) {
+            assertThat(allows(administrator, resource, "get")).as(resource).isTrue();
+            assertThat(allows(administrator, resource, "delete")).as(resource).isFalse();
+            for (int index = 1; index < roles.size(); index++) {
+                for (String verb : List.of("get", "list", "create", "update", "delete")) {
+                    assertThat(allows(roles.get(index), resource, verb)).as(resource + "/" + verb).isFalse();
+                }
+            }
+        }
+        assertThat(allows(administrator, "team-mail-messages", "create")).isTrue();
+        assertThat(allows(administrator, "team-mail-templates", "update")).isTrue();
+        assertThat(allows(administrator, "team-mail-messages", "update")).isFalse();
+        assertThat(allows(administrator, "team-mail-messages/retry-audit", "create")).isTrue();
+        assertThat(allows(administrator, "team-mail-messages/resend", "create")).isFalse();
+    }
+
+    @Test
     void callsignAdminInheritsOperatorUsingNativeDependency() throws IOException {
         var roles = templates();
         var admin = roles.get(0);
@@ -21,7 +65,7 @@ class RoleTemplatesTest {
         assertThat(annotations.get("rbac.authorization.halo.run/dependencies"))
             .isEqualTo("[\"qsl-management-operator\"]");
         assertThat(annotations.get("rbac.authorization.halo.run/ui-permissions"))
-            .isEqualTo("[\"plugin:qsl-management:use\", \"plugin:qsl-management:claim-review\"]");
+            .isEqualTo("[\"plugin:qsl-management-v3:use\", \"plugin:qsl-management-v3:claim-review\", \"plugin:qsl-management-v3:mail-send\"]");
         assertThat(allows(admin, "profile-claims", "list")).isTrue();
         assertThat(allows(admin, "instances", "create")).isTrue();
         assertThat(allows(admin, "instances/complete", "create")).isTrue();
@@ -46,6 +90,9 @@ class RoleTemplatesTest {
         assertThat(allows(operator, "instances/stock-summary", "get")).isTrue();
         assertThat(allows(operator, "instances/stock-summary", "create")).isFalse();
         assertThat(allows(operator, "instances/qsos", "create")).isTrue();
+        assertThat(allows(operator, "instances/record-exports", "get")).isTrue();
+        assertThat(allows(operator, "instances/record-exports", "create")).isFalse();
+        assertThat(allows(templates().get(2), "instances/record-exports", "get")).isFalse();
         // Halo classifies /instances/{id}/exports/{action} as instances/exports.
         assertThat(allows(operator, "instances/exports", "create")).isTrue();
         assertThat(allows(operator, "instances/cards", "update")).isTrue();
@@ -85,6 +132,55 @@ class RoleTemplatesTest {
     }
 
     @Test
+    void preissuedCardsHaveOnlyControlledOperatorEntries() throws IOException {
+        var roles = templates();
+        var operator = roles.get(1);
+        for (String resource : List.of("instances/preissued-cards", "instances/preissued-cards/issue",
+            "instances/preissued-cards/inspect-batch")) {
+            assertThat(allows(operator, resource, "create")).as(resource).isTrue();
+            assertThat(allows(operator, resource, "delete")).as(resource).isFalse();
+            for (int index = 2; index < roles.size(); index++) {
+                assertThat(allows(roles.get(index), resource, "create")).as(resource).isFalse();
+            }
+        }
+        assertThat(allows(operator, "instances/preissued-cards", "get")).isTrue();
+        assertThat(allows(operator, "instances/preissued-cards/activity-match", "get")).isTrue();
+    }
+
+    @Test
+    void cardFlowReportHasOnlyControlledReadEntry() throws IOException {
+        var roles = templates();
+        assertThat(allows(roles.get(1), "instances/card-flow-report", "get")).isTrue();
+        for (var verb : List.of("create", "update", "delete")) {
+            assertThat(allows(roles.get(1), "instances/card-flow-report", verb)).isFalse();
+        }
+        for (int index = 2; index < roles.size(); index++) {
+            assertThat(allows(roles.get(index), "instances/card-flow-report", "get")).isFalse();
+        }
+    }
+
+    @Test
+    void paperMailUsesControlledInstanceRoutesWithoutAnonymousOrSiteSettingsGrants() throws IOException {
+        var roles = templates();
+        var operator = roles.get(1);
+        assertThat(allows(operator, "instances/paper-mail", "get")).isTrue();
+        // /settings, /test and /batch-send occupy Halo's resource-name position.
+        assertThat(allows(operator, "instances/paper-mail", "update")).isTrue();
+        assertThat(allows(operator, "instances/paper-mail", "create")).isTrue();
+        assertThat(allows(roles.get(2), "instances/paper-mail", "get")).isFalse();
+        assertThat(allows(roles.get(2), "instances/paper-mail", "create")).isFalse();
+        for (var resource : List.of("instances/paper-mail/send", "instances/paper-mail/skip",
+            "instances/paper-mail/retry-audit")) {
+            assertThat(allows(operator, resource, "create")).as(resource).isTrue();
+            assertThat(allows(roles.get(2), resource, "create")).as(resource).isFalse();
+        }
+        for (var role : roles) {
+            assertThat(allows(role, "paper-mail", "get")).isFalse();
+            assertThat(allows(role, "paper-mail", "update")).isFalse();
+        }
+    }
+
+    @Test
     void electronicTemplateEntriesDoNotExposeGenericExtensionWritesOrAnonymousAccess() throws IOException {
         var roles = templates();
         var operator = roles.get(1);
@@ -117,10 +213,21 @@ class RoleTemplatesTest {
         assertThat(labels.get("rbac.authorization.halo.run/aggregate-to-anonymous"))
             .isEqualTo("true");
         assertThat(allows(receipt, "receipt", "get")).isTrue();
+        var publicPosts = ((List<?>) receipt.get("rules")).stream().map(value -> (Map<?, ?>) value)
+            .filter(rule -> rule.get("nonResourceURLs") instanceof List<?>).toList();
+        assertThat(publicPosts).singleElement().satisfies(rule -> {
+            assertThat(rule.get("verbs")).isEqualTo(List.of("create"));
+            assertThat(rule.get("nonResourceURLs")).isEqualTo(List.of(
+                "/apis/api.qsl.halo.run/v1alpha1/receipt/view",
+                "/apis/api.qsl.halo.run/v1alpha1/receipt/confirm",
+                "/apis/api.qsl.halo.run/v1alpha1/receipt/entry",
+                "/apis/api.qsl.halo.run/v1alpha1/receipt/lookup",
+                "/apis/api.qsl.halo.run/v1alpha1/receipt/confirm-by-number"));
+        });
         for (var role : roles) {
             for (var value : (List<?>) role.get("rules")) {
                 var rule = (Map<?, ?>) value;
-                assertThat(rule.get("apiGroups")).isNotEqualTo(List.of("qsl.halo.run"));
+                assertThat(rule.get("apiGroups")).isNotEqualTo(List.of("qsl-management-v3.bi1kbu.com"));
                 if (rule.get("resources") instanceof List<?> resources) {
                     assertThat(resources.stream().map(Object::toString))
                         .noneMatch(resource -> resource.startsWith("users"));

@@ -22,7 +22,7 @@
 
 ## 2. 持久模型与关联规则
 
-寄送数据使用Halo Extension `qsl.halo.run/v1alpha1` 的 `Parcel`（plural `parcels`）。单个Parcel的`spec`保存收件资料快照、创建请求摘要、确认组、投递事实及创建/更新时间和操作者；组内保存发起实例ID、发送及接收呼号、卡片ID、确认令牌和可空的收件事实。投递事实保存方式、可选单号、操作者和服务器时间；收件事实保存方式`LINK`及服务器确认时间。审计待补事件保存在同一Parcel的`pendingAudit`中。
+寄送数据使用Halo Extension `qsl-management-v3.bi1kbu.com/v1alpha1` 的 `Parcel`（plural `parcels`）。单个Parcel的`spec`保存收件资料快照、创建请求摘要、确认组、投递事实及创建/更新时间和操作者；组内保存发起实例ID、发送及接收呼号、卡片ID、确认令牌和可空的收件事实。投递事实保存方式、可选单号、操作者和服务器时间；收件事实保存方式`LINK`及服务器确认时间。审计待补事件保存在同一Parcel的`pendingAudit`中。
 
 包裹成员关系只从确认组的卡片ID派生为`spec.currentCardIds`。Halo为该多值索引设置唯一约束，并按实例和待补审计状态建立查询索引。创建前还会检查卡片当前状态、版本、归属及包裹计数：只接受同实例、已制卡、未释放、未软删且无待补审计的卡片；唯一约束与业务检查共同防止重复入包。删除不等于释放。
 

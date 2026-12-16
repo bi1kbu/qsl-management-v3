@@ -2,6 +2,7 @@ package com.bi1kbu.qsl.backup;
 
 import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.FilterInputStream;
 import java.io.FilterOutputStream;
@@ -79,6 +80,10 @@ public final class BackupJson {
             }
             return value;
         }
+    }
+
+    static <T> T convert(JsonNode value, Class<T> type) throws IOException {
+        return MAPPER.treeToValue(value, type);
     }
 
     private static void checkLimit(long limit) {
