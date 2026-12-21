@@ -6,7 +6,7 @@ defineEmits<{ change: [page: number] }>()
 </script>
 
 <template>
-  <fieldset :disabled="disabled">
+  <fieldset class="qsl-pagination" :disabled="disabled">
     <VPagination
       :page="page"
       :size="size"

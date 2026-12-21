@@ -47,6 +47,7 @@
 
 .qsl-list-filter-bar {
     @apply qsl-flex qsl-flex-wrap qsl-items-end qsl-gap-x-4 qsl-gap-y-2 qsl-border-b qsl-border-gray-100;
+    container-type: inline-size;
 }
 
 .qsl-list-filter-bar .qsl-list-toolbar > .formkit-outer {
@@ -109,6 +110,11 @@
     @apply qsl-relative qsl-min-w-0 qsl-overflow-x-auto;
 }
 
+/* Keep multi-column records readable. Explicit widths on individual tables take precedence. */
+:where(.qsl-data-table:has(> thead > tr > :nth-child(5))) {
+    min-width: 34rem;
+}
+
 .qsl-data-table-compact {
     --qsl-list-space-x: 0.5rem;
     --qsl-list-space-y: 0.5rem;
@@ -142,9 +148,142 @@
 
 /* Use the card's available width, including when the Halo sidebar is open. */
 @container (max-width: 28rem) {
-    .qsl-list-header > .qsl-list-toolbar,
-    .qsl-list-header .qsl-list-toolbar > .qsl-header-search {
+    .qsl-list-header > .qsl-list-toolbar:has(.qsl-header-search) {
         flex-basis: 100%;
+    }
+
+    .qsl-list-header .qsl-header-search {
+        flex: 1 1 10rem;
+    }
+
+    .qsl-list-filter-bar form.qsl-list-toolbar {
+        width: 100%;
+    }
+
+    .qsl-list-filter-bar .qsl-list-toolbar > :is(.formkit-outer, .qsl-filter-activity) {
+        flex: 1 1 calc(50% - 0.25rem);
+        min-width: min(100%, 8rem);
+    }
+
+    .qsl-list-filter-bar .formkit-input[type='date'] {
+        padding-inline: 0.375rem;
+    }
+
+    .qsl-list-filter-bar .qsl-filter-activity {
+        display: grid;
+        gap: 0.25rem;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .qsl-filter-activity .btn-content {
+        min-width: 0;
+    }
+
+    .qsl-list-filter-bar .qsl-batch-actions {
+        display: grid;
+        width: 100%;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .qsl-batch-actions .btn {
+        height: auto;
+        min-height: 2.25rem;
+        padding-inline: 0.5rem;
+        white-space: normal;
+    }
+
+    .qsl-batch-actions > :last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+}
+
+/* Halo's pagination also appears inside pickers and nested cards. */
+.qsl-pagination {
+    min-width: 0;
+}
+
+.qsl-pagination :is(.pagination, .pagination__controller) {
+    flex-wrap: wrap;
+}
+
+.qsl-pagination .pagination__select-wrap {
+    white-space: nowrap;
+}
+
+@media (max-width: 639px) {
+    section.qsl-min-w-0 > .page-header + .qsl-p-4 {
+        padding: 0.5rem;
+    }
+
+    /* These layouts already supply the space between fields. */
+    :is(.qsl-grid, .qsl-space-y-3, .qsl-space-y-4) > .formkit-outer {
+        padding-block: 0;
+    }
+
+    :is(.qsl-grid, .qsl-space-y-3, .qsl-space-y-4) > .formkit-outer > .formkit-wrapper {
+        gap: 0.5rem;
+    }
+
+    .qsl-entity-list .entity-wrapper {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .qsl-entity-list .entity-end-wrapper {
+        padding-top: 0;
+    }
+
+    .qsl-entity-list .entity-end {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 0.5rem;
+    }
+
+    .qsl-entity-list .entity-field-description-body {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .qsl-list-header,
+    .qsl-list-filter-bar,
+    .qsl-list-row,
+    .qsl-list-item,
+    .qsl-data-table:not(.qsl-data-table-compact) {
+        --qsl-list-space-x: 0.75rem;
+        --qsl-list-space-y: 0.625rem;
+    }
+
+    .qsl-list-header {
+        gap: 0.5rem;
+    }
+
+    .qsl-list-header .btn-md,
+    .qsl-list-filter-bar .btn-md {
+        padding-inline: 0.625rem;
+    }
+
+    .qsl-list-row,
+    .qsl-list-item,
+    .qsl-list-header .card-header-title {
+        overflow-wrap: anywhere;
+    }
+
+    .qsl-overview-card .qsl-overview-stat {
+        height: auto;
+        min-height: 5rem;
+        gap: 0.5rem;
+        padding: 0.75rem;
+    }
+
+    .qsl-overview-card .qsl-overview-shortcut {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem;
+    }
+
+    .qsl-overview-shortcut .qsl-overview-shortcut-title {
+        margin-top: 0;
     }
 }
 

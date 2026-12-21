@@ -106,7 +106,9 @@ function select(id: string, name: string) {
       @close="open = false"
     >
       <template #[searchSlot]>
-        <div class="qsl-flex qsl-flex-wrap qsl-items-end qsl-justify-end qsl-gap-2">
+        <div
+          class="qsl-activity-search qsl-flex qsl-flex-wrap qsl-items-end qsl-justify-end qsl-gap-2"
+        >
           <ListFilterToggle
             v-if="includeHistory"
             v-model:active="deleted"
@@ -178,3 +180,21 @@ function select(id: string, name: string) {
     </component>
   </div>
 </template>
+
+<style>
+@media (max-width: 639px) {
+  :is(.modal-header, .card-header):has(.qsl-activity-search) {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+
+  :is(.modal-header-center, .card-header-actions):has(.qsl-activity-search) {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .qsl-activity-search .qsl-header-search {
+    flex: 1 1 9rem;
+  }
+}
+</style>

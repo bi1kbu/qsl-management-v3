@@ -267,7 +267,7 @@ function createdAt(value: string) {
               title="尚无呼号实例"
               message="创建实例后可在此管理。"
             />
-            <VEntityContainer v-else>
+            <VEntityContainer v-else class="qsl-entity-list">
               <VEntity v-for="instance in governance.data.value.items" :key="instance.callsignId">
                 <template #start>
                   <VEntityField>
@@ -345,7 +345,7 @@ function createdAt(value: string) {
             <p class="qsl-px-4 qsl-py-3 qsl-text-xs qsl-text-gray-500">
               继续完成原实例与默认活动，保留原 ID 和创建记录。
             </p>
-            <VEntityContainer>
+            <VEntityContainer class="qsl-entity-list">
               <VEntity v-for="instance in data.incompleteItems" :key="instance.callsignId">
                 <template #start>
                   <VEntityField>
@@ -386,7 +386,7 @@ function createdAt(value: string) {
               title="尚无可访问的呼号实例"
               :message="data.canCreate ? '创建我方呼号后即可开始录入通联。' : '请联系呼号管理员。'"
             />
-            <VEntityContainer v-else>
+            <VEntityContainer v-else class="qsl-entity-list">
               <VEntity v-for="instance in data.items" :key="instance.callsignId">
                 <template #start>
                   <VEntityField>

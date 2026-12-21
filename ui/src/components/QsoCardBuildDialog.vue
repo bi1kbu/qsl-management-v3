@@ -132,7 +132,7 @@ async function createDraft() {
         label="建卡范围"
         :options="[
           { label: `手选通联（${selectedIds.length} 条）`, value: 'SELECTED' },
-          { label: `当前全部筛选结果（${total} 条，不限当前页）`, value: 'FILTERED' },
+          { label: `跨页全部筛选结果（${total} 条）`, value: 'FILTERED' },
         ]"
         :disabled="busy"
       />

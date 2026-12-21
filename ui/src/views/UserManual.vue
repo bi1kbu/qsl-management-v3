@@ -146,10 +146,14 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.qsl-manual-toc {
+  max-height: 35dvh;
+  overflow-y: auto;
+}
+
 @screen lg {
   .qsl-manual-toc {
     max-height: max(8rem, calc(100dvh - 9rem));
-    overflow-y: auto;
   }
 }
 

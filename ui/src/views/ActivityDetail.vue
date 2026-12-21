@@ -454,7 +454,7 @@ function state() {
           </p>
         </div>
         <form class="qsl-space-y-4" @submit.prevent="save">
-          <fieldset :disabled="disabled" class="qsl-space-y-4">
+          <fieldset :disabled="disabled" class="qsl-min-w-0 qsl-space-y-4">
             <FormKit
               outer-class="!qsl-py-0"
               v-model="form.name"

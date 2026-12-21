@@ -46,13 +46,16 @@ function selectActivity(id: string) {
 </script>
 
 <template>
-  <div :hidden="!settingsOpen" class="qsl-entry-settings-bar qsl-flex qsl-items-start qsl-gap-2">
+  <div
+    class="qsl-flex qsl-items-start qsl-gap-2 max-sm:qsl-justify-end"
+    :class="{ 'qsl-entry-settings-collapsed': !settingsOpen }"
+  >
     <div
       v-if="settingsOpen"
       :id="settingsId"
       role="group"
       aria-label="录入设置"
-      class="qsl-grid qsl-min-w-0 qsl-max-w-3xl qsl-flex-1 qsl-grid-cols-[minmax(0,1.25fr)_repeat(3,minmax(0,1fr))] qsl-gap-1 sm:qsl-grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))] sm:qsl-gap-2"
+      class="qsl-grid qsl-min-w-0 qsl-max-w-3xl qsl-flex-1 qsl-grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] qsl-gap-2 sm:qsl-grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]"
     >
       <VDropdown
         v-model:shown="activityPickerOpen"
@@ -67,7 +70,9 @@ function selectActivity(id: string) {
           :aria-expanded="activityPickerOpen"
           :disabled="activityDisabled"
         >
-          <span class="qsl-min-w-0 qsl-flex-1 qsl-truncate">活动：{{ activityName }}</span>
+          <span class="qsl-min-w-0 qsl-flex-1 qsl-break-words sm:qsl-truncate"
+            >活动：{{ activityName }}</span
+          >
           <IconArrowRight aria-hidden="true" class="qsl-h-3 qsl-w-3 qsl-shrink-0 qsl-rotate-90" />
         </button>
         <template #popper>
@@ -127,46 +132,41 @@ function selectActivity(id: string) {
         }}</strong>
       </span>
     </div>
-    <Teleport to="body" :disabled="settingsOpen">
-      <VButton
-        ref="settingsToggle"
-        :class="{ 'qsl-entry-settings-floating': !settingsOpen }"
-        size="sm"
-        :type="settingsOpen ? 'default' : 'secondary'"
-        :aria-expanded="settingsOpen"
-        :aria-controls="settingsOpen ? settingsId : undefined"
-        :aria-label="settingsOpen ? '收起录入设置' : '展开录入设置'"
-        :title="settingsOpen ? '收起录入设置' : '展开录入设置'"
-        @click="toggleSettings"
-      >
-        <template v-if="settingsOpen" #icon>
-          <IconArrowRight aria-hidden="true" class="-qsl-rotate-90" />
-        </template>
-        <span v-if="!settingsOpen">展开录入设置</span>
-      </VButton>
-    </Teleport>
+    <VButton
+      ref="settingsToggle"
+      class="max-sm:!qsl-min-h-9"
+      size="sm"
+      :type="settingsOpen ? 'default' : 'secondary'"
+      :aria-expanded="settingsOpen"
+      :aria-controls="settingsOpen ? settingsId : undefined"
+      :aria-label="settingsOpen ? '收起录入设置' : '展开录入设置'"
+      :title="settingsOpen ? '收起录入设置' : '展开录入设置'"
+      @click="toggleSettings"
+    >
+      <template v-if="settingsOpen" #icon>
+        <IconArrowRight aria-hidden="true" class="-qsl-rotate-90" />
+      </template>
+      <span v-if="!settingsOpen">展开录入设置</span>
+    </VButton>
   </div>
 </template>
 
 <style scoped>
-.qsl-entry-settings-bar[hidden] {
-  display: none;
-}
+/* On phones the toggle needs its own row above the stack's clear action. */
+@screen sm {
+  .qsl-entry-settings-collapsed {
+    @apply qsl-fixed qsl-z-20 qsl-shadow-md;
+    top: calc(4rem + env(safe-area-inset-top, 0px));
+    right: max(1rem, env(safe-area-inset-right, 0px));
+  }
 
-.qsl-entry-settings-floating {
-  @apply qsl-fixed qsl-z-20 qsl-min-h-9 qsl-whitespace-nowrap qsl-px-3 qsl-shadow-md;
-  top: calc(4rem + env(safe-area-inset-top, 0px));
-  right: max(1rem, env(safe-area-inset-right, 0px));
-}
-
-@media (max-width: 639px) {
-  .qsl-entry-settings-floating {
-    top: calc(6rem + env(safe-area-inset-top, 0px));
+  .qsl-entry-settings-collapsed .btn {
+    @apply qsl-min-h-9 qsl-whitespace-nowrap qsl-px-3;
   }
 }
 
 .qsl-entry-choice {
-  @apply qsl-h-8 qsl-w-full qsl-min-w-0 qsl-rounded qsl-border qsl-border-solid qsl-border-gray-300 qsl-bg-white qsl-px-1 qsl-text-xs qsl-text-gray-700 focus:qsl-border-gray-500 focus:qsl-outline-none disabled:qsl-opacity-50 sm:qsl-px-2 sm:qsl-text-sm;
+  @apply qsl-min-h-9 qsl-w-full qsl-min-w-0 qsl-rounded qsl-border qsl-border-solid qsl-border-gray-300 qsl-bg-white qsl-px-2 qsl-text-sm qsl-text-gray-700 focus:qsl-border-gray-500 focus:qsl-outline-none disabled:qsl-opacity-50 sm:qsl-h-8 sm:qsl-min-h-0;
 }
 
 select.qsl-entry-choice {

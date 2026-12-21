@@ -235,7 +235,7 @@ function revoke(grant: GrantView) {
           title="暂无共享授权"
           message="为符合条件的账号授予此实例的业务权限。"
         />
-        <VEntityContainer v-else
+        <VEntityContainer v-else class="qsl-entity-list"
           ><VEntity v-for="grant in records.data.value.items" :key="grant.grantId">
             <template #start
               ><VEntityField

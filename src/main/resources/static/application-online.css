@@ -17,7 +17,7 @@ body.qsl-embed { background: transparent; }
 .qsl-display { border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 12px; background: #f9fafb; color: #374151; font-size: 13px; line-height: 1.6; }
 .qsl-display p { margin: 0; }
 .qsl-card-version-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.qsl-card-version-option { display: grid; grid-template-columns: auto 92px 1fr; gap: 10px; align-items: center; min-height: 112px; border: 1px solid #d1d5db; border-radius: 8px; padding: 10px; background: #fff; cursor: pointer; }
+.qsl-card-version-option { display: grid; grid-template-columns: auto 92px minmax(0, 1fr); overflow-wrap: anywhere; gap: 10px; align-items: center; min-height: 112px; border: 1px solid #d1d5db; border-radius: 8px; padding: 10px; background: #fff; cursor: pointer; }
 .qsl-card-version-option.disabled { opacity: .55; cursor: not-allowed; }
 .qsl-card-version-option input { width: 16px; height: 16px; margin: 0; }
 .qsl-card-version-image { width: 92px; height: 92px; aspect-ratio: 1 / 1; border-radius: 6px; object-fit: contain; background: #eef2f7; border: 1px solid #e5e7eb; }
@@ -35,7 +35,14 @@ body.qsl-embed { background: transparent; }
 .qsl-success p { margin: 8px 0; line-height: 1.7; }
 .qsl-success-contact { white-space: pre-line; }
 .qsl-hidden { display: none !important; }
-@media (max-width: 640px) { .qsl-grid, .qsl-subgrid, .qsl-card-version-list { grid-template-columns: 1fr; } .qsl-page { padding: 12px; } .qsl-button { width: 100%; } }
+@media (max-width: 640px) {
+  .qsl-grid, .qsl-subgrid, .qsl-card-version-list { grid-template-columns: minmax(0, 1fr); }
+  .qsl-page { padding: 12px; overflow-wrap: anywhere; }
+  .qsl-button { width: 100%; min-height: 44px; height: auto; padding-block: 8px; }
+  .qsl-input, .qsl-textarea { font-size: 16px; }
+  .qsl-card-version-option { grid-template-columns: auto 72px minmax(0, 1fr); min-height: 76px; }
+  .qsl-card-version-image { width: 72px; height: 72px; }
+}
 
 /* Fields added for the current application contract retain the original page controls. */
 [hidden] { display: none !important; }

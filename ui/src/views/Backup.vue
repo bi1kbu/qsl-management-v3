@@ -163,7 +163,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section>
+  <section class="qsl-min-w-0">
     <VPageHeader title="备份与恢复">
       <template #actions><PageHeaderContext scope="全站" /></template>
     </VPageHeader>
@@ -212,7 +212,7 @@ onUnmounted(() => {
           </p>
           <label class="qsl-block"
             >备份文件（ZIP，最大 1 GiB）<input
-              class="qsl-mt-1 qsl-block"
+              class="qsl-mt-1 qsl-block qsl-max-w-full"
               type="file"
               accept=".zip,application/zip"
               :disabled="busy"
@@ -222,7 +222,7 @@ onUnmounted(() => {
             >目标本地附件策略
             <select
               v-model="policyName"
-              class="qsl-ml-2 qsl-rounded qsl-border qsl-border-gray-300 qsl-p-2"
+              class="qsl-mt-1 qsl-block qsl-max-w-full qsl-rounded qsl-border qsl-border-gray-300 qsl-p-2 sm:qsl-ml-2 sm:qsl-mt-0 sm:qsl-inline-block"
               :disabled="busy"
             >
               <option value="">请选择</option>

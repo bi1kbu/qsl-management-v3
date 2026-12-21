@@ -15,6 +15,7 @@ function selectMode(event: Event) {
     <span class="qsl-shrink-0 qsl-text-xs qsl-text-gray-500">时区</span>
     <select
       :value="mode"
+      :class="{ 'max-sm:qsl-w-20': mode === 'utc' }"
       class="qsl-h-9 qsl-min-w-0 qsl-max-w-full qsl-rounded qsl-border qsl-border-gray-300 qsl-bg-white qsl-px-3 qsl-text-sm qsl-text-gray-700 focus:qsl-border-gray-500 focus:qsl-outline-none"
       @change="selectMode"
     >

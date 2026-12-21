@@ -241,14 +241,16 @@ function turnPage(value: number) {
         <FormKit v-model="filters.call" type="text" label="对方呼号（精确）" :delay="0" />
         <FormKit v-model="filters.from" type="date" label="UTC 起始日期（含）" :delay="0" />
         <FormKit v-model="filters.to" type="date" label="UTC 结束日期（含）" :delay="0" />
-        <span class="qsl-text-xs qsl-text-gray-500">活动</span>
-        <VButton :disabled="loading" @click="activityFilterPicker?.open()">
-          <span
-            class="qsl-block qsl-max-w-40 qsl-truncate"
-            :title="activityFilterName || filters.activityId"
-            >{{ activityFilterName || filters.activityId || '按活动筛选' }}</span
-          >
-        </VButton>
+        <div class="qsl-filter-activity qsl-flex qsl-items-center qsl-gap-2">
+          <span class="qsl-text-xs qsl-text-gray-500">活动</span>
+          <VButton :disabled="loading" @click="activityFilterPicker?.open()">
+            <span
+              class="qsl-block qsl-max-w-40 qsl-truncate"
+              :title="activityFilterName || filters.activityId"
+              >{{ activityFilterName || filters.activityId || '按活动筛选' }}</span
+            >
+          </VButton>
+        </div>
         <VButton
           v-if="filters.activityId"
           type="secondary"
@@ -277,28 +279,30 @@ function turnPage(value: number) {
           maxlength="253"
           :delay="0"
         />
-        <button type="submit" class="btn btn-md btn-default" :disabled="loading">应用筛选</button>
-        <VButton
-          type="secondary"
-          :disabled="loading"
-          @click="
-            filters = {
-              keyword: '',
-              from: '',
-              to: '',
-              activityId: '',
-              band: '',
-              mode: '',
-              call: '',
-              tag: '',
-              deleted: appliedFilters.deleted,
-            }
-          "
-          >清空筛选</VButton
-        >
+        <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
+          <button type="submit" class="btn btn-md btn-default" :disabled="loading">应用筛选</button>
+          <VButton
+            type="secondary"
+            :disabled="loading"
+            @click="
+              filters = {
+                keyword: '',
+                from: '',
+                to: '',
+                activityId: '',
+                band: '',
+                mode: '',
+                call: '',
+                tag: '',
+                deleted: appliedFilters.deleted,
+              }
+            "
+            >清空筛选</VButton
+          >
+        </div>
         <div
           v-if="selectedIds.length || canEdit || canDelete || canExport || canBuildCards"
-          class="qsl-ml-auto qsl-flex qsl-min-w-0 qsl-flex-wrap qsl-justify-end qsl-gap-2"
+          class="qsl-batch-actions qsl-ml-auto qsl-flex qsl-min-w-0 qsl-flex-wrap qsl-justify-end qsl-gap-2"
         >
           <VButton v-if="selectedIds.length" type="secondary" @click="selected.clear()"
             >清除勾选</VButton
