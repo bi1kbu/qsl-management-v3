@@ -71,17 +71,19 @@ def run():
         grant = call('POST', a + '/grants', {'requestId': key(), 'username': operator['name'],
                      'p01': 'OPERATE', 'p02': 'OPERATE', 'p03': 'OPERATE'}, old, (201,), 'grant native operator')
         call('GET', a, actor=operator, label='existing operator session has access')
-        for roles in ([], ['qsl-management-operator']):
-            change_roles(operator, roles)
-            call('GET', a, actor=operator, expected=(403,), label='role change leaves previous grant ineffective')
-        grant = next(row for row in call('GET', a + '/grants', actor=old)['items'] if row['grantId'] == grant['grantId'])
-        check(not grant['effective'], 'restoring operator role does not silently restore sharing')
-        grant = call('PUT', a + '/grants/' + grant['grantId'], {'version': grant['version'], 'active': True,
-                     'p01': 'OPERATE', 'p02': 'OPERATE', 'p03': 'OPERATE'}, old, label='owner explicitly renews sharing')
-        call('GET', a, actor=operator, label='renewed sharing works')
+        change_roles(operator, [])
+        call('GET', a, actor=operator, expected=(403,), label='loss of operator role suspends sharing')
+        change_roles(operator, ['qsl-management-operator'])
+        call('GET', a, actor=operator, label='restoring operator role resumes active sharing')
+        restored = next(row for row in call('GET', a + '/grants', actor=old)['items'] if row['grantId'] == grant['grantId'])
+        check(restored['effective'] and restored['version'] == grant['version'],
+              'restoring the same QSL group does not require a grant update')
         call('PUT', a + '/grants/' + grant['grantId'], {'version': grant['version'], 'active': False,
              'p01': 'OPERATE', 'p02': 'OPERATE', 'p03': 'OPERATE'}, old, label='owner revokes sharing')
         call('GET', a, actor=operator, expected=(403,), label='revoked sharing denied in existing login session')
+        change_roles(operator, [])
+        change_roles(operator, ['qsl-management-operator'])
+        call('GET', a, actor=operator, expected=(403,), label='role restoration cannot reactivate an explicit revocation')
         grant = next(row for row in call('GET', a + '/grants', actor=old)['items'] if row['grantId'] == grant['grantId'])
         call('PUT', a + '/grants/' + grant['grantId'], {'version': grant['version'], 'active': True,
              'p01': 'OPERATE', 'p02': 'OPERATE', 'p03': 'OPERATE'}, old)

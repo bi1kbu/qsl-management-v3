@@ -117,16 +117,25 @@ def make_card(base, batch, qso, user):
                 "qsoIds": [qso["qsoId"]]}, user, (201,), "create Card from owner QSO")
 
 
-def roles_require_regrant(base, owner, admin, user, value, custom_role):
-    """Current decision: every native role change requires explicit grant renewal."""
-    for roles in ([], [OPERATOR_ROLE], [custom_role]):
+def check_qsl_group_changes(base, owner, admin, user, value, custom_role):
+    """Compare the current QSL group with the one recorded at grant time."""
+    for roles, effective, label in (
+        ([], False, "removing operator access suspends sharing"),
+        ([OPERATOR_ROLE], True, "restoring the same QSL group restores active sharing"),
+        ([custom_role], True, "an inherited operator role retains the same QSL group"),
+        ([ADMIN_ROLE], False, "a different QSL group cannot reuse an operator grant"),
+    ):
         change_roles(admin, user, roles)
-        denied("GET", base, None, user, "native role revision invalidates previous grant")
-        if roles:
-            value = current_grant(base, owner, user["name"])
-            check(not value["effective"], "role-changed grant reports ineffective")
-            value = edit_grant(base, owner, value, active=True)
-            call("GET", base, user=user, label="explicit renewal restores access")
+        call("GET", base, user=user, statuses=(200,) if effective else (403,), label=label)
+        current = current_grant(base, owner, user["name"])
+        check(current["effective"] is effective and current["active"]
+              and current["version"] == value["version"], label + " without changing the grant")
+    value = edit_grant(base, owner, current, active=True)
+    call("GET", base, user=user, label="explicit renewal binds the callsign administrator group")
+    change_roles(admin, user, [OPERATOR_ROLE])
+    denied("GET", base, None, user, "downgrade cannot reuse the renewed administrator grant")
+    value = edit_grant(base, owner, value, active=True)
+    call("GET", base, user=user, label="explicit renewal restores access for the operator")
     return value
 
 
@@ -263,7 +272,7 @@ def smoke(state):
     renewed = edit_grant(base, owner, revoked, active=True)
     call("POST", base + "/grants/" + renewed["grantId"] + "/revoke",
          {"version": revoked["version"]}, owner, (409,), "old revoke cannot overwrite renewed grant")
-    op_grant = roles_require_regrant(base, owner, admin, operator, op_grant, custom_role)
+    op_grant = check_qsl_group_changes(base, owner, admin, operator, op_grant, custom_role)
     profile_user = call("GET", "/api/v1alpha1/users/" + operator["name"], user=admin,
                         label="read dedicated user for display-name correction")
     profile_user["spec"]["displayName"] = "M201 display name only"

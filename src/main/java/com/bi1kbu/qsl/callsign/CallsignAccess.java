@@ -62,12 +62,11 @@ public class CallsignAccess {
             .filter(grant -> grant.getSpec().active()
                 && grant.getSpec().grantGeneration() == instance.getSpec().grantGeneration()
                 && grant.getSpec().callsignId().equals(instance.getMetadata().getName())
-                && grant.getSpec().username().equals(actor.username()))
+                && grant.getSpec().username().equals(actor.username())
+                && actor.sharedRoleRevision().equals(grant.getSpec().roleRevision()))
             .flatMap(grant -> client.fetch(User.class, actor.username())
                 .filter(user -> matchesAccount(grant, user))
-                .flatMap(user -> access.roleRevision(actor.username())
-                    .filter(revision -> revision.equals(grant.getSpec().roleRevision()))
-                    .map(revision -> fromGrant(grant))))
+                .map(user -> fromGrant(grant)))
             .switchIfEmpty(Mono.error(forbidden()));
     }
 

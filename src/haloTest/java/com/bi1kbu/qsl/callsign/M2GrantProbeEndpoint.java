@@ -116,7 +116,7 @@ public class M2GrantProbeEndpoint implements CustomEndpoint {
         expectStatus(409, () -> await(harness.grants().create(owner, instanceId, command())));
         var raw = await(client.get(CallsignGrant.class, created.grantId()));
         ensure(raw.getSpec().accountCreatedAt() != null
-            && raw.getSpec().roleRevision().equals(await(access.roleRevision(TARGET))), "账号或角色修订未绑定");
+            && raw.getSpec().roleRevision().equals(target.sharedRoleRevision()), "账号或角色修订未绑定");
         ensure(count(instanceId) == 1, "同一实例与用户出现多份授权");
         await(harness.callsigns().requireOperation(target, instanceId, PermissionNode.P03));
         expectStatus(403, () -> await(harness.callsigns().requireOperation(target, instanceId, PermissionNode.P01)));

@@ -74,7 +74,6 @@ class GrantServiceTest {
         when(roles.actorFor("alice")).thenReturn(Mono.just(owner));
         when(roles.actorFor("administrator")).thenReturn(Mono.just(administrator));
         when(roles.actorFor("bob")).thenReturn(Mono.just(operator));
-        when(roles.roleRevision(anyString())).thenReturn(Mono.just("roles-initial"));
         when(audit.append(any(AuditEvent.class))).thenAnswer(call -> Mono.fromRunnable(() -> {
             AuditEvent event = call.getArgument(0);
             var existing = events.putIfAbsent(event.id(), event);
@@ -152,17 +151,73 @@ class GrantServiceTest {
     }
 
     @Test
-    void anyRoleRevisionRequiresExplicitReauthorizationEvenAfterOperatorRoleReturns() {
+    void grantFollowsCurrentQslGroupAndReauthorizationBindsTheNewGroup() {
         var grant = create(CallsignGrant.Level.READ, CallsignGrant.Level.READ, CallsignGrant.Level.OPERATE);
-        when(roles.roleRevision("bob")).thenReturn(Mono.just("roles-adjusted"));
+        var manager = new Actor("bob", false, true, true);
+        when(roles.actorFor("bob")).thenReturn(Mono.just(manager));
         status(403, () -> callsigns.requireAccessible(operator, "instance-a").block());
-        when(roles.roleRevision("bob")).thenReturn(Mono.just("roles-restored-new-version"));
-        status(403, () -> callsigns.requireAccessible(operator, "instance-a").block());
+        status(403, () -> callsigns.requireCardAccessible(operator, "instance-a").block());
+        assertThat(service.retryAudit(owner, "instance-a", grant.grantId()).block().effective()).isFalse();
+
+        when(roles.actorFor("bob")).thenReturn(Mono.just(operator));
+        callsigns.requireCardContinuation(manager, "instance-a").block();
+        assertThat(service.retryAudit(owner, "instance-a", grant.grantId()).block().effective()).isTrue();
+
+        when(roles.actorFor("bob")).thenReturn(Mono.just(manager));
         var refreshed = service.edit(owner, "instance-a", grant.grantId(), new GrantModels.Edit(grant.version(),
             true, grant.p01(), grant.p02(), grant.p03())).block();
         assertThat(refreshed.effective()).isTrue();
+        callsigns.requireOperation(manager, "instance-a", PermissionNode.P03).block();
+        when(roles.actorFor("bob")).thenReturn(Mono.just(operator));
+        status(403, () -> callsigns.requireAccessible(manager, "instance-a").block());
+    }
+
+    @Test
+    void adjustmentsAndRevocationOnlyAffectTheSelectedCallsignWhenTheGroupReturns() {
+        var second = new CallsignInstance();
+        second.setMetadata(RequestIdentity.metadata("instance-b"));
+        var first = instance.getSpec();
+        second.setSpec(new CallsignInstance.Spec("BI1ABC", owner.username(), "default-b", true, false,
+            owner.username(), first.createdAt(), owner.username(), first.createdAt(), first.ownerAccountCreatedAt(), 0));
+        when(client.fetch(CallsignInstance.class, "instance-b")).thenReturn(Mono.just(second));
+        var grant = create(CallsignGrant.Level.READ, CallsignGrant.Level.READ, CallsignGrant.Level.OPERATE);
+        service.create(owner, "instance-b",
+            command(CallsignGrant.Level.READ, CallsignGrant.Level.READ, CallsignGrant.Level.OPERATE)).block();
+
+        var readOnly = service.edit(owner, "instance-a", grant.grantId(), new GrantModels.Edit(grant.version(),
+            true, grant.p01(), grant.p02(), CallsignGrant.Level.READ)).block();
+        callsigns.requireAccessible(operator, "instance-a").block();
+        status(403, () -> callsigns.requireCardContinuation(operator, "instance-a").block());
+        callsigns.requireCardContinuation(operator, "instance-b").block();
+
+        service.revoke(owner, "instance-a", grant.grantId(), new GrantModels.Revoke(readOnly.version())).block();
+        when(roles.actorFor("bob")).thenReturn(Mono.just(new Actor("bob", false, false, false)));
+        status(403, () -> callsigns.requireAccessible(operator, "instance-b").block());
+        when(roles.actorFor("bob")).thenReturn(Mono.just(operator));
+        status(403, () -> callsigns.requireAccessible(operator, "instance-a").block());
+        callsigns.requireCardContinuation(operator, "instance-b").block();
+    }
+
+    @Test
+    void aLegacyRevisionNeedsExplicitRenewalAndCannotBeUpgradedByReplayingCreation() {
+        var input = command(CallsignGrant.Level.READ, CallsignGrant.Level.READ, CallsignGrant.Level.OPERATE);
+        var grant = service.create(owner, "instance-a", input).block();
+        var stored = grants.get(grant.grantId());
+        var spec = stored.getSpec();
+        stored.setSpec(new CallsignGrant.Spec(spec.callsignId(), spec.username(), spec.accountCreatedAt(),
+            "legacy-role-revision", true, spec.p01(), spec.p02(), spec.p03(), spec.createdBy(), spec.createdAt(),
+            spec.updatedBy(), spec.updatedAt(), spec.grantGeneration()));
+        var replay = service.create(owner, "instance-a", input).block();
+        assertThat(replay.active()).isTrue();
+        assertThat(replay.effective()).isFalse();
+        status(403, () -> callsigns.requireAccessible(operator, "instance-a").block());
+
+        var renewed = service.edit(owner, "instance-a", grant.grantId(), new GrantModels.Edit(grant.version(),
+            true, grant.p01(), grant.p02(), grant.p03())).block();
+        assertThat(renewed.effective()).isTrue();
         callsigns.requireOperation(operator, "instance-a", PermissionNode.P03).block();
-        assertThat(grants.get(grant.grantId()).getSpec().roleRevision()).isEqualTo("roles-restored-new-version");
+        assertThat(events.values()).anyMatch(event -> event.action().equals("GRANT_ADJUST")
+            && event.changes().stream().anyMatch(change -> change.field().equals("roleRevision")));
     }
 
     @Test
@@ -220,9 +275,9 @@ class GrantServiceTest {
         var original = grants.get(created.grantId()).getSpec();
         reassignInstance();
         status(403, () -> callsigns.requireAccessible(operator, "instance-a").block());
-        when(roles.roleRevision("bob")).thenReturn(Mono.just("roles-adjusted"));
+        when(roles.actorFor("bob")).thenReturn(Mono.just(new Actor("bob", false, true, true)));
         status(403, () -> callsigns.requireAccessible(operator, "instance-a").block());
-        when(roles.roleRevision("bob")).thenReturn(Mono.just("roles-initial"));
+        when(roles.actorFor("bob")).thenReturn(Mono.just(operator));
         status(403, () -> callsigns.requireAccessible(operator, "instance-a").block());
         var replayed = service.create(administrator, "instance-a", input).block();
         assertThat(replayed.active()).isTrue();

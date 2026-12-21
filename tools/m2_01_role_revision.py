@@ -1,11 +1,9 @@
 """Bounded HTTP role-revision checks using the existing M2-01 synthetic fixture.
 
-Run `versions` against the current package, or `all` only after installing the final
-package containing the final role-revision fixes. Does not provision users,
-install plugins, restart Halo, or modify original M0 users/plugin role templates.
-Only the fixture's m201 custom Role and its existing m201 RoleBinding are changed.
-Role metadata version changes preserve grants; real declared rule/dependency changes
-invalidate them. RoleBinding version changes still require explicit renewal.
+Does not provision users, install plugins, restart Halo, or modify original M0
+users/plugin role templates. Only the dedicated M2-01 fixtures are changed.
+Role metadata, rules, dependencies and binding versions can change while the
+current QSL group remains the same. Explicit revocation survives group restoration.
 Credentials are loaded by shared helpers; evidence stays in ignored .dev files.
 """
 
@@ -20,8 +18,8 @@ from urllib.parse import quote
 
 from m0_smoke import BASE, ROOT, STATE
 from m1_01_smoke import write_json
-from m2_01_smoke import (CHECKS, FIXTURE, OPERATOR_ROLE, call, check, current_grant,
-                          denied, edit_grant, roles_require_regrant)
+from m2_01_smoke import (CHECKS, FIXTURE, OPERATOR_ROLE, call, check, check_qsl_group_changes,
+                         current_grant, denied, edit_grant)
 
 
 NATIVE = "/api/v1alpha1"
@@ -54,7 +52,7 @@ def creation_document(role):
 
 def grant_state(base, owner, target, effective):
     value = current_grant(base, owner, target["name"])
-    check(value["effective"] is effective, "grant effectiveness matches current native role identity")
+    check(value["effective"] is effective, "grant effectiveness matches the current QSL group and active flag")
     return value
 
 
@@ -71,8 +69,14 @@ def invalidate(base, owner, target, label):
     return grant_state(base, owner, target, False)
 
 
+def unchanged(base, owner, target, before, label):
+    call("GET", base, user=target, label=label)
+    check(grant_state(base, owner, target, True)["version"] == before["version"],
+          label + " without renewing the grant")
+
+
 def version_changes(base, owner, target, admin, role_path, binding_path, evidence):
-    renew(base, owner, target)
+    grant = renew(base, owner, target)
     for resource, path in (("Role", role_path), ("RoleBinding", binding_path)):
         before = call("GET", path, user=admin, label="read dedicated " + resource)
         changed = deepcopy(before)
@@ -83,19 +87,15 @@ def version_changes(base, owner, target, admin, role_path, binding_path, evidenc
             "GET", path, user=admin, label="read adjusted dedicated RoleBinding")
         check(after["metadata"]["version"] != before["metadata"]["version"],
               resource + " metadata edit advances its real native version")
-        if resource == "Role":
-            call("GET", base, user=target, label="Role metadata version alone preserves shared access")
-            renewed = grant_state(base, owner, target, True)
-        else:
-            invalidate(base, owner, target, resource + " version invalidates old shared grant")
-            renewed = renew(base, owner, target)
+        unchanged(base, owner, target, grant, resource + " metadata version alone preserves shared access")
         evidence.append({"resource": resource, "name": after["metadata"]["name"],
                          "beforeVersion": before["metadata"]["version"],
                          "afterVersion": after["metadata"]["version"],
-                         "renewedGrantVersion": renewed["version"]})
+                         "unchangedGrantVersion": grant["version"]})
 
 
 def permission_changes(base, owner, target, admin, role_path, additional_dependency, evidence):
+    grant = grant_state(base, owner, target, True)
     original = stable_role(role_path, admin)
     dependency_key = "rbac.authorization.halo.run/dependencies"
     original_rules = deepcopy(original.get("rules", []))
@@ -106,16 +106,14 @@ def permission_changes(base, owner, target, admin, role_path, additional_depende
             "resources": ["callsigninstances"], "verbs": ["get"]}]
         call("PUT", role_path, changed, admin, label="adjust dedicated Role declared policy rule")
         stable_role(role_path, admin)
-        invalidate(base, owner, target, "declared Role policy change invalidates old grant")
-        renew(base, owner, target)
+        unchanged(base, owner, target, grant, "adding an API rule preserves the operator grant")
         changed = call("GET", role_path, user=admin, label="read Role for dependency adjustment")
         dependencies = json.loads(changed["metadata"]["annotations"].get(dependency_key, "[]"))
         assert additional_dependency not in dependencies, "additional dependency must be a new declaration"
         changed["metadata"]["annotations"][dependency_key] = json.dumps(dependencies + [additional_dependency])
         call("PUT", role_path, changed, admin, label="adjust dedicated Role declared dependency")
         stable_role(role_path, admin)
-        invalidate(base, owner, target, "declared Role dependency change invalidates old grant")
-        renew(base, owner, target)
+        unchanged(base, owner, target, grant, "a dependency with the same QSL group preserves access")
         evidence.append({"resource": "Role", "declaredRulesAndDependenciesChanged": True})
     finally:
         current = call("GET", role_path, user=admin, label="read dedicated Role for semantic restoration")
@@ -126,12 +124,11 @@ def permission_changes(base, owner, target, admin, role_path, additional_depende
             current["metadata"].setdefault("annotations", {})[dependency_key] = original_dependencies
         call("PUT", role_path, current, admin, label="restore dedicated Role declared permissions")
         stable_role(role_path, admin)
-    invalidate(base, owner, target, "restoring declared permissions invalidates last renewed configuration")
-    renew(base, owner, target)
+    unchanged(base, owner, target, grant, "restoring the original role definition preserves access")
 
 
 def missing_role(base, owner, target, admin, role_path, binding_path, evidence):
-    renew(base, owner, target)
+    grant = renew(base, owner, target)
     original = stable_role(role_path, admin)
     restore = creation_document(original)
     removed = False
@@ -156,8 +153,7 @@ def missing_role(base, owner, target, admin, role_path, binding_path, evidence):
         call("POST", NATIVE + "/roles", restore, admin, (200, 201),
              "restore first missing custom Role identity")
         stable_role(role_path, admin)
-        invalidate(base, owner, target, "recreated Role cannot revive an active old grant")
-        renew(base, owner, target)
+        unchanged(base, owner, target, grant, "recreating the same operator group restores active sharing")
         # A second bounded removal separately exercises revoke/view with a missing root.
         call("DELETE", role_path, user=admin, statuses=(200, 202, 204),
              label="remove dedicated Role for missing-root revoke")
@@ -170,7 +166,7 @@ def missing_role(base, owner, target, admin, role_path, binding_path, evidence):
             break
         else:
             raise AssertionError("dedicated Role second removal exceeded five seconds")
-        value = invalidate(base, owner, target, "second missing Role invalidates renewed grant")
+        value = invalidate(base, owner, target, "second missing Role suspends the active grant")
         revoked = call("POST", base + "/grants/" + value["grantId"] + "/revoke",
                        {"version": value["version"]}, owner, label="revoke grant while direct Role is missing")
         check(not revoked["active"] and not revoked["effective"],
@@ -187,15 +183,14 @@ def missing_role(base, owner, target, admin, role_path, binding_path, evidence):
                 call("POST", NATIVE + "/roles", restore, admin, (200, 201),
                      "restore dedicated custom Role definition")
             stable_role(role_path, admin)
-    # Restoring the same name must neither reverse revocation nor reuse the old grant identity.
+    # Restoring the same QSL group must not reverse an explicit revocation.
     invalidate(base, owner, target, "restored custom Role cannot revive revoked grant")
     renew(base, owner, target)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("versions", "missing-role", "all"),
-                        help="missing-role/all requires the final role-revision implementation")
+    parser.add_argument("command", choices=("versions", "missing-role", "all"))
     args = parser.parse_args()
     state = json.loads(STATE.read_text(encoding="utf-8"))
     fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
@@ -229,18 +224,15 @@ def main():
             permission_changes(base, owner, target, admin, role_path, fixture["rawRole"], evidence)
         if args.command in ("missing-role", "all"):
             missing_role(base, owner, target, admin, role_path, binding_path, evidence)
-        # The smoke's operator may also use this custom Role. Explicitly renew any
-        # previously effective fixture grants affected by its identity adjustments.
+        # Other accounts sharing this role must not require renewal after restoration.
         for username in sorted(preserve):
             current = current_grant(base, owner, username)
-            if not current["effective"]:
-                refreshed = edit_grant(base, owner, current, active=True)
-                check(refreshed["effective"], "restore previously effective synthetic shared grant")
+            check(current["effective"], "previously effective synthetic shared grant remains effective")
         if args.command == "all":
             operator = fixture["users"]["operator"]
             assert operator["name"].startswith("m201-operator-"), "dedicated operator fixture required"
             value = renew(base, owner, operator)
-            value = roles_require_regrant(base, owner, admin, operator, value, name)
+            value = check_qsl_group_changes(base, owner, admin, operator, value, name)
             profile_user = call("GET", object_path("users", operator["name"]), user=admin,
                                 label="read dedicated operator for ordinary nickname edit")
             profile_user["spec"]["displayName"] = "M201 display name only " + uuid.uuid4().hex[:8]
@@ -250,7 +242,7 @@ def main():
             after_profile = grant_state(base, owner, operator, True)
             check(after_profile["version"] == value["version"],
                   "ordinary nickname edit needs no stored grant mutation or renewal")
-            evidence.append({"resource": "User", "nativeRoleAdjustmentsRequireRegrant": True,
+            evidence.append({"resource": "User", "sharingFollowsCurrentQslGroup": True,
                              "ordinaryNicknamePreservesGrant": True,
                              "unchangedGrantVersionAfterNickname": after_profile["version"]})
         write_json(report, {"origin": BASE, "command": args.command, "passed": True,

@@ -72,11 +72,11 @@ public class GrantService {
                 }
                 // A create replay returns the current configuration; it never revives a revoked grant.
                 return savePendingAudit(grant);
-            }).switchIfEmpty(Mono.defer(() -> eligibleUser(username).flatMap(user -> access.roleRevision(username).flatMap(revision -> {
+            }).switchIfEmpty(Mono.defer(() -> eligibleAccount(username).flatMap(binding -> {
                 Instant now = Instant.now();
                 var grant = new CallsignGrant();
                 grant.setMetadata(RequestIdentity.metadata(id));
-                grant.setSpec(new CallsignGrant.Spec(callsignId, username, accountCreatedAt(user), revision, true,
+                grant.setSpec(new CallsignGrant.Spec(callsignId, username, binding.createdAt(), binding.roleRevision(), true,
                     input.p01(), input.p02(), input.p03(), actor.username(), now, actor.username(), now,
                     instance.getSpec().grantGeneration()));
                 grant.setCreationRequest(request);
@@ -84,7 +84,7 @@ public class GrantService {
                 grant.setPendingAudit(event(grant, actor.username(), now, "GRANT_CREATE", "create",
                     changes(null, grant.getSpec())));
                 return operations.write(client.create(grant)).flatMap(this::savePendingAudit);
-            })))).flatMap(this::view);
+            }))).flatMap(this::view);
         }));
     }
 
@@ -95,9 +95,7 @@ public class GrantService {
                 requireNoPending(grant);
                 levels(input.p01(), input.p02(), input.p03());
                 if (input.active() == null) { return Mono.error(InputText.invalid("须明确授权是否启用")); }
-                Mono<AccountBinding> account = input.active() ? eligibleUser(grant.getSpec().username())
-                    .flatMap(user -> access.roleRevision(grant.getSpec().username())
-                        .map(revision -> new AccountBinding(accountCreatedAt(user), revision)))
+                Mono<AccountBinding> account = input.active() ? eligibleAccount(grant.getSpec().username())
                     : Mono.just(new AccountBinding(grant.getSpec().accountCreatedAt(), grant.getSpec().roleRevision()));
                 return account.flatMap(binding -> {
                     var before = grant.getSpec();
@@ -148,10 +146,11 @@ public class GrantService {
             .switchIfEmpty(Mono.error(InputText.invalid("用户不存在，请核对准确用户名")));
     }
 
-    private Mono<User> eligibleUser(String username) {
-        return user(username).flatMap(user -> access.actorFor(username).flatMap(target ->
-            target.operator() && !Boolean.TRUE.equals(user.getSpec().getDisabled()) ? Mono.just(user)
-                : Mono.error(InputText.invalid("共享对象须为当前有效的操作员或以上用户"))));
+    private Mono<AccountBinding> eligibleAccount(String username) {
+        return user(username).flatMap(user -> access.actorFor(username)
+            .filter(target -> target.operator() && !Boolean.TRUE.equals(user.getSpec().getDisabled()))
+            .map(target -> new AccountBinding(accountCreatedAt(user), target.sharedRoleRevision()))
+            .switchIfEmpty(Mono.error(InputText.invalid("共享对象须为当前有效的操作员或以上用户"))));
     }
 
     private Instant accountCreatedAt(User user) {
@@ -163,13 +162,14 @@ public class GrantService {
     private Mono<GrantModels.GrantView> view(CallsignGrant grant) {
         var spec = grant.getSpec();
         return client.fetch(User.class, spec.username()).flatMap(user -> access.actorFor(spec.username())
-            .flatMap(target -> access.roleRevision(spec.username()).map(revision -> {
+            .map(target -> {
                 String reason = !spec.active() ? "授权已撤销"
                     : !CallsignAccess.matchesAccount(grant, user) ? "目标账号已失效或账号身份已改变"
                     : !target.operator() ? "目标用户当前不具备操作员身份"
-                    : !revision.equals(spec.roleRevision()) ? "Halo角色配置已调整，须重新授权" : null;
+                    : !target.sharedRoleRevision().equals(spec.roleRevision())
+                        ? "当前 QSL 身份与授权记录不匹配，须重新授权" : null;
                 return grantView(grant, user.getSpec() == null ? null : user.getSpec().getDisplayName(), reason);
-            }))).switchIfEmpty(Mono.fromSupplier(() -> grantView(grant, null, "目标账号不存在")))
+            })).switchIfEmpty(Mono.fromSupplier(() -> grantView(grant, null, "目标账号不存在")))
             .flatMap(value -> client.fetch(CallsignInstance.class, spec.callsignId())
                 .map(instance -> instance.getSpec().grantGeneration() != spec.grantGeneration()
                     ? grantView(grant, value.displayName(), "实例已重新分配，原共享授权已撤销，须重新授权")

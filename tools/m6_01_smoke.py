@@ -570,20 +570,20 @@ def blocked_flow(f, a, mixed):
     ids = next(group['cardIds'] for group in mixed['groups'] if group['groupId'] == scope_b['body']['groupId'])
     confirm(f, scope_b, ids)
 
-    f.step = 'native role revocation is independent of blocking and requires explicit regrant'
+    f.step = 'the current QSL group controls existing Card access independently of blocking'
     change_role(f, [])
     f.call('GET', f.path('cards', a[5]['cardId']), statuses=(403,), label='revoked operator cannot continue an old Card even while blocking is ignored', user=f.operator)
     f.call('POST', PUBLIC + '/view', row['body'], public=True, label='anonymous confirmed capability does not inherit a staff role revocation')
     change_role(f, ['qsl-management-operator'])
-    f.call('GET', f.path('cards', a[5]['cardId']), statuses=(403,), label='restoring native operator role alone does not restore its previous grant', user=f.operator)
+    f.call('GET', f.path('cards', a[5]['cardId']), label='restoring the operator group restores existing Card access while blocked', user=f.operator)
     state = f.call('GET', gov, admin=True, label='reread blocked A governance')
     f.call('PUT', gov + '/block', {'version': state['version'], 'blocked': False}, admin=True,
            label='unblock the dedicated A instance')
-    f.call('GET', f.path('cards', a[5]['cardId']), statuses=(403,), label='unblocking does not resurrect a grant invalidated by native role changes', user=f.operator)
+    f.call('GET', f.path('cards', a[5]['cardId']), label='the same operator retains access after unblocking', user=f.operator)
     current = next(value for value in f.call('GET', f.path('grants') + '?size=100', label='read only the dedicated A grant')['items']
                    if value['username'] == f.operator['name'])
-    f.saved['grant'] = grant(f, 'OPERATE', current)
-    f.get('cards', a[5]['cardId'], user=f.operator)
+    f.check(current['effective'] and current['version'] == f.saved['grant']['version'],
+            'blocking and group restoration do not rewrite the active grant')
     f.save()
     return old
 

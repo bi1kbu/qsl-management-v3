@@ -362,11 +362,10 @@ class CallsignServiceTest {
         var grant = new CallsignGrant();
         String id = instance.getMetadata().getName();
         grant.setMetadata(RequestIdentity.metadata(CallsignGrant.name(id, "alice")));
-        grant.setSpec(new CallsignGrant.Spec(id, "alice", ACCOUNT_CREATED, "roles-current", true,
+        grant.setSpec(new CallsignGrant.Spec(id, "alice", ACCOUNT_CREATED, alice.sharedRoleRevision(), true,
             CallsignGrant.Level.READ, CallsignGrant.Level.READ, CallsignGrant.Level.READ,
             "administrator", spec.createdAt(), "administrator", spec.createdAt(), spec.grantGeneration()));
         when(client.fetch(CallsignGrant.class, grant.getMetadata().getName())).thenReturn(Mono.just(grant));
-        when(roles.roleRevision("alice")).thenReturn(Mono.just("roles-current"));
     }
 
     @Test
