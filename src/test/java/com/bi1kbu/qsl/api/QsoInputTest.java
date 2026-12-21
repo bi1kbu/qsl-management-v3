@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.bi1kbu.qsl.qso.QsoFieldMerge;
 import java.nio.charset.StandardCharsets;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
@@ -40,6 +41,28 @@ class QsoInputTest {
         assertThat(fields.rxPwr()).isEqualTo(BigDecimal.ZERO);
     }
 
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"H", "M", "L"})
+    void levelsSurviveHistoricalEditingAndMergeWithoutInventingWatts(String level) {
+        var atLevel = QsoInput.validate(equipment(Map.of("txPwr", level.toLowerCase(java.util.Locale.ROOT),
+            "rxPwr", level)));
+        assertThat(atLevel.txPwr()).isNull();
+        assertThat(atLevel.rxPwr()).isNull();
+        assertThat(atLevel.txPowerText()).isEqualTo(level);
+        assertThat(atLevel.rxPowerText()).isEqualTo(level);
+        assertThat(QsoInput.validateHistorical(QsoInput.from(atLevel))).isEqualTo(atLevel);
+        var watts = QsoInput.validate(equipment(Map.of("txPwr", "5", "rxPwr", "0")));
+        var conflicts = QsoFieldMerge.preview(atLevel, watts);
+        assertThat(conflicts.differences()).extracting(QsoFieldMerge.Diff::field)
+            .containsExactlyInAnyOrder("txPwr", "rxPwr");
+        var selected = QsoFieldMerge.resolve(atLevel, watts, Map.of(
+            "txPwr", QsoFieldMerge.Choice.EXISTING, "rxPwr", QsoFieldMerge.Choice.INCOMING));
+        assertThat(selected.txPowerText()).isEqualTo(level);
+        assertThat(selected.rxPwr()).isEqualByComparingTo("0");
+        assertThat(selected.rxLevel()).isNull();
+        assertThat(QsoFieldMerge.fillEmpty(atLevel, watts)).isEqualTo(atLevel);
+    }
+
     @Test
     void missingEquipmentAndHistoricalProfileIdentityRemainUnknown() {
         var fields = QsoInput.validate(equipment(Map.of("call", "JA1/BG4ABC/P", "myRig", " ", "rxPwr", " ")));
@@ -59,7 +82,7 @@ class QsoInputTest {
     }
 
     @ParameterizedTest
-    @org.junit.jupiter.params.provider.ValueSource(strings = {"-1", "+1", "1e2", "NaN", "1 W", ".5", "1.", "1,000", "123456789012345678901234567890123"})
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"HH", "HIGH", "H W", "X", "-1", "+1", "1e2", "NaN", "1 W", ".5", "1.", "1,000", "123456789012345678901234567890123"})
     void rejectsInvalidOrUnboundedPowerForEitherStation(String value) {
         for (String field : new String[] {"txPwr", "rxPwr"}) {
             assertThatThrownBy(() -> QsoInput.validate(equipment(Map.of(field, value))))

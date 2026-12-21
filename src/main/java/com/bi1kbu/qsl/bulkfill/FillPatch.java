@@ -52,7 +52,7 @@ public final class FillPatch {
             validated.myGridsquare(), validated.qth(), validated.address(), validated.gridsquare(),
             validated.callSubject(), validated.myRig(), validated.myAntenna(), validated.myFeedline(),
             validated.txPwr(), validated.rig(), validated.antenna(), validated.feedline(),
-            validated.rxPwr(), validated.details());
+            validated.rxPwr(), validated.details(), validated.txLevel(), validated.rxLevel());
     }
 
     private static void requireValue(Object raw, String name) {

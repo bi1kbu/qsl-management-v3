@@ -279,6 +279,35 @@ class QsoServiceTest {
     }
 
     @Test
+    void regularPowerLevelsSurvivePresetAndFullFormsWithoutBecomingAdifWatts() {
+        var activity = activity("regular-a", "instance-a", "常规");
+        activity.getMetadata().setVersion(3L);
+        activity.setDetails(new Activity.Details(null, null, null, null, Activity.Template.empty(), false,
+            Activity.Candidates.empty(), null, Activity.Mode.REGULAR, null, null, ContestPreset.standardFields()));
+        var body = new LinkedHashMap<String, Object>(Map.of(
+            "requestId", UUID.randomUUID().toString(), "activityId", "regular-a", "activityVersion", 3,
+            "qsoDate", "2026-11-27", "timeOn", "09:30", "call", "BG4ABC", "mode", "FM", "freq", "438.45",
+            "regularValues", Map.of("TX_PWR", "h", "RX_PWR", "M")));
+        var saved = service.create(alice, "instance-a", createRequest(body)).block();
+        assertThat(saved.txPwr()).isEqualTo("H");
+        assertThat(saved.rxPwr()).isEqualTo("M");
+        assertThat(AdifExport.sourceFields(records.get(saved.qsoId()).getSpec().fields()))
+            .doesNotContainKeys("TX_PWR", "RX_PWR");
+
+        body.put("requestId", UUID.randomUUID().toString());
+        body.put("timeOn", "09:31");
+        body.put("regularValues", Map.of());
+        body.put("txPwr", "2.5");
+        body.put("rxPwr", "L");
+        var full = service.create(alice, "instance-a", createRequest(body)).block();
+        assertThat(full.txPwr()).isEqualTo("2.5");
+        assertThat(full.rxPwr()).isEqualTo("L");
+        body.put("requestId", UUID.randomUUID().toString());
+        body.put("regularValues", Map.of("TX_PWR", "H"));
+        assertStatus(400, () -> service.create(alice, "instance-a", createRequest(body)).block());
+    }
+
+    @Test
     void regularFullFormPreservesNativeTextLimitsUnlessPresetSpecifiesOne() {
         var activity = activity("regular-a", "instance-a", "常规");
         activity.getMetadata().setVersion(3L);

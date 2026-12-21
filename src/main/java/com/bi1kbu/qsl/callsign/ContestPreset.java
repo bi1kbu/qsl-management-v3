@@ -204,8 +204,13 @@ public record ContestPreset(int version, List<Field> fields) {
             if (field.type == Type.SYSTEM) continue;
             String raw = provided.remove(field.adifKey);
             boolean nativeValue = (raw == null || raw.isEmpty()) && AdifMapper.isMappedField(field.adifKey);
-            String value = validateValue(field, nativeValue ? typed.get(field.adifKey) : raw,
-                field.required, nativeValue);
+            String input = nativeValue ? typed.get(field.adifKey) : raw;
+            // A level cannot attest to an explicit wattage range. Defaults still use ADIF validation.
+            boolean level = ("TX_PWR".equals(field.adifKey) || "RX_PWR".equals(field.adifKey))
+                && (field.type == Type.NUMBER || field.type == Type.TEXT) && field.min == null && field.max == null
+                && input != null && input.matches("[HhMmLl]");
+            String value = level ? input.toUpperCase(Locale.ROOT)
+                : validateValue(field, input, field.required, nativeValue);
             if (value != null) result.put(field.adifKey, value);
         }
         if (!provided.isEmpty()) throw InputText.invalid("通联提交了活动预设之外的字段：" + provided.keySet());

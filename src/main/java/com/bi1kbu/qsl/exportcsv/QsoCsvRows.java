@@ -15,7 +15,7 @@ final class QsoCsvRows {
         "通联编号", "呼号实例编号", "活动编号", "活动名称", "通联日期（UTC）", "开始时间（UTC）",
         "我方完整呼号", "对方完整呼号", "对方呼号主体", "模式", "波段", "频率（MHz）",
         "我方QTH", "我方网格", "对方QTH", "对方地址", "对方网格", "我方设备", "我方天线", "我方馈线",
-        "我方功率（W）", "对方设备", "对方天线", "对方馈线", "对方功率（W）",
+        "我方功率（W 或档位）", "对方设备", "对方天线", "对方馈线", "对方功率（W 或档位）",
         "操作员呼号", "所有者呼号", "结束日期（UTC）", "结束时间（UTC）", "子模式", "接收频率（MHz）", "接收波段",
         "发送信号报告", "接收信号报告", "对方姓名", "对方年龄", "通联评论", "通联备注", "QSL留言", "QSL途径",
         "传播方式", "卫星模式", "卫星名称", "比赛编号", "接收序号", "发送序号", "ARRL分区", "县", "洲",
@@ -31,7 +31,7 @@ final class QsoCsvRows {
         var values = new ArrayList<Object>(Arrays.asList(qso.getMetadata().getName(), s.callsignId(), s.activityId(),
             qso.getActivityName(), f.qsoDate(), f.timeOn(), f.stationCallsign(), f.call(), CallsignSubject.recorded(f),
             f.mode(), f.band(), f.freq(), f.myCity(), f.myGridsquare(), f.qth(), f.address(), f.gridsquare(),
-            f.myRig(), f.myAntenna(), f.myFeedline(), f.txPwr(), f.rig(), f.antenna(), f.feedline(), f.rxPwr()));
+            f.myRig(), f.myAntenna(), f.myFeedline(), f.txPowerText(), f.rig(), f.antenna(), f.feedline(), f.rxPowerText()));
         var d = f.details();
         values.addAll(d == null ? Collections.nCopies(45, null) : Arrays.asList(
             d.operator(), d.ownerCallsign(), d.qsoDateOff(), d.timeOff(), d.submode(), d.freqRx(), d.bandRx(),

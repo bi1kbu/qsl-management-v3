@@ -161,8 +161,8 @@ public final class ApiModels {
                 spec.createdBy(), spec.createdAt(), qso.getMetadata().getVersion(),
                 spec.updatedBy(), spec.updatedAt(), qso.getPendingAudit() != null, fields.callSubject(),
                 fields.myRig(), fields.myAntenna(), fields.myFeedline(),
-                fields.txPwr() == null ? null : fields.txPwr().toPlainString(), fields.rig(),
-                fields.antenna(), fields.feedline(), fields.rxPwr() == null ? null : fields.rxPwr().toPlainString(),
+                fields.txPowerText(), fields.rig(),
+                fields.antenna(), fields.feedline(), fields.rxPowerText(),
                 qso.getPendingReference() != null, qso.getReferenceWarnings(), qso.getContactProfileId(),
                 qso.getActivityName(), qso.getDeleted(), qso.getCardSuppressed(), qso.cardSuppressionPending(), QsoDetails.Input.from(fields.details()),
                 qso.getImportOrigin());

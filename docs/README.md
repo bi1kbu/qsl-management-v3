@@ -1,5 +1,7 @@
 # QSL Management System 3.0.0 文档导航
 
+2026-12-19 [第三方结构化日志导入与功率档位](design/structured-log-import.md)记录独立插件「QSL 第三方接口助手」的同站接口、场次去重与 H/M/L 功率支持。
+
 2026-12-15 已在 Halo 2.27.2／H2 验证 2.3.36 与 3.0.46 双向启动互斥，停用后可免重启切换。见[操作与实测边界](operations/installation-and-maintenance.md#独立插件安装与切换)。
 
 2026-12-15 自 3.0.45 起，独立插件标识改为 `qsl-management-v3`，显示名为「业余无线电管理系统v3」。请先停用旧标识插件，再单独安装新版。见[安装与切换](operations/installation-and-maintenance.md#独立插件安装与切换)。

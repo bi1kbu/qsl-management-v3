@@ -11,6 +11,7 @@ import {
   missingSystemFields,
 } from '../contest-preset-form'
 import QsoReferenceField from './QsoReferenceField.vue'
+import QsoPowerField from './QsoPowerField.vue'
 import QsoAdditionalFields from './QsoAdditionalFields.vue'
 import QsoContestFields from './QsoContestFields.vue'
 import QsoCoreField from './QsoCoreField.vue'
@@ -365,7 +366,7 @@ function selectActivityCandidate(field: ActivityCandidateField, value: unknown) 
     :title="edition === 'standard' ? '设备、天线与功率' : '双方设备与功率'"
   >
     <p class="qsl-mb-4 qsl-text-xs qsl-text-gray-500">
-      按本次通联实际情况填写，未知留空；功率单位为 W，0 为有效值。
+      功率可填写瓦数（含 0），或选择 H、M、L 档。未知请留空。
     </p>
     <p v-if="referenceEnabled" class="qsl-mb-4 qsl-text-xs qsl-text-gray-500">
       未匹配的设备和天线型号会保留在通联，并进入待整理列表。馈线可直接填写。
@@ -407,32 +408,26 @@ function selectActivityCandidate(field: ActivityCandidateField, value: unknown) 
           @update:model-value="selectActivityCandidate('myFeedline', $event)"
         />
       </div>
-      <FormKit
-        v-model="form.txPwr"
-        outer-class="!qsl-py-0"
-        type="text"
-        label="我方发射功率（W）"
-        inputmode="decimal"
-        :delay="0"
-      />
-      <FormKit
-        v-if="activityCandidates?.powers.length"
-        :model-value="''"
-        type="select"
-        label="活动功率候选"
-        :options="candidateOptions('powers')"
-        :disabled="disabled"
-        :delay="0"
-        @update:model-value="selectActivityCandidate('txPwr', $event)"
-      />
-      <QsoReferenceField
+      <div class="qsl-space-y-2">
+        <QsoPowerField v-model="form.txPwr" label="我方发射功率" :disabled="disabled" />
+        <FormKit
+          v-if="activityCandidates?.powers.length"
+          :model-value="''"
+          type="select"
+          label="活动功率候选（W）"
+          :options="candidateOptions('powers')"
+          :disabled="disabled"
+          :delay="0"
+          @update:model-value="selectActivityCandidate('txPwr', $event)"
+        />
+      </div>
+      <QsoPowerField
         v-model="form.rxPwr"
-        label="对方发射功率（W）"
-        field="POWER"
+        label="对方发射功率"
         :call="form.call"
         :subject="form.callSubject"
         :disabled="disabled"
-        :enabled="referenceEnabled"
+        :reference-enabled="referenceEnabled"
       />
     </fieldset>
   </VCard>

@@ -43,6 +43,9 @@ public final class QsoFieldMerge {
     }
 
     private static QsoFields merge(QsoFields current, QsoFields incoming, Merge merge) {
+        // Watts and level are mutually exclusive representations of the same fact.
+        var tx = merge.power("txPwr", current, incoming, QsoFields::txPowerText);
+        var rx = merge.power("rxPwr", current, incoming, QsoFields::rxPowerText);
         return new QsoFields(
             merge.value("qsoDate", current.qsoDate(), incoming.qsoDate()),
             merge.value("timeOn", current.timeOn(), incoming.timeOn()),
@@ -60,12 +63,12 @@ public final class QsoFieldMerge {
             merge.value("myRig", current.myRig(), incoming.myRig()),
             merge.value("myAntenna", current.myAntenna(), incoming.myAntenna()),
             merge.value("myFeedline", current.myFeedline(), incoming.myFeedline()),
-            merge.value("txPwr", current.txPwr(), incoming.txPwr()),
+            tx.txPwr(),
             merge.value("rig", current.rig(), incoming.rig()),
             merge.value("antenna", current.antenna(), incoming.antenna()),
             merge.value("feedline", current.feedline(), incoming.feedline()),
-            merge.value("rxPwr", current.rxPwr(), incoming.rxPwr()),
-            merge.details(current.details(), incoming.details())
+            rx.rxPwr(),
+            merge.details(current.details(), incoming.details()), tx.txLevel(), rx.rxLevel()
         );
     }
 
@@ -73,6 +76,12 @@ public final class QsoFieldMerge {
         private final Map<String, Choice> choices;
         private final List<Diff> differences = new ArrayList<>();
         private Merge(Map<String, Choice> choices) { this.choices = choices; }
+
+        private QsoFields power(String field, QsoFields before, QsoFields after,
+                                java.util.function.Function<QsoFields, String> text) {
+            String existing = text.apply(before);
+            return Objects.equals(existing, value(field, existing, text.apply(after))) ? before : after;
+        }
 
         private <T> T value(String field, T before, T incoming) {
             if (before == null && incoming != null) {

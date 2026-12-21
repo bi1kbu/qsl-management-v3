@@ -92,11 +92,11 @@ public final class QsoChanges {
         values.put("myRig", fields.myRig());
         values.put("myAntenna", fields.myAntenna());
         values.put("myFeedline", fields.myFeedline());
-        values.put("txPwr", fields.txPwr() == null ? null : fields.txPwr().toPlainString());
+        values.put("txPwr", fields.txPowerText());
         values.put("rig", fields.rig());
         values.put("antenna", fields.antenna());
         values.put("feedline", fields.feedline());
-        values.put("rxPwr", fields.rxPwr() == null ? null : fields.rxPwr().toPlainString());
+        values.put("rxPwr", fields.rxPowerText());
         if (fields.details() != null) { values.putAll(fields.details().values()); }
         return values;
     }

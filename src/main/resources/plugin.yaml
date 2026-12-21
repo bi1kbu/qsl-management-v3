@@ -4,7 +4,7 @@ metadata:
   name: qsl-management-v3
 spec:
   enabled: true
-  version: 3.0.51
+  version: 3.0.56
   requires: ">=2.23.2"
   author:
     name: bi1kbu

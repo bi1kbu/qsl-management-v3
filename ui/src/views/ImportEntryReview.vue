@@ -14,6 +14,7 @@ import {
   type RetainedValue,
 } from '../import-api'
 import { qsoDetailFields } from '../qso-details'
+import { formatFieldValue } from '../power'
 import { useScopedRequest } from '../use-scoped-request'
 
 const props = defineProps<{ instance: CallsignInstance }>()
@@ -55,11 +56,11 @@ const mainLabels: Record<string, string> = {
   myRig: '我方设备',
   myAntenna: '我方天线',
   myFeedline: '我方馈线',
-  txPwr: '我方功率（W）',
+  txPwr: '我方功率',
   rig: '对方设备',
   antenna: '对方天线',
   feedline: '对方馈线',
-  rxPwr: '对方功率（W）',
+  rxPwr: '对方功率',
 }
 const labels = {
   ...mainLabels,
@@ -479,7 +480,11 @@ async function continueDecision() {
               <strong>{{ label(diff.field) }}</strong> ·
               {{ diff.kind === 'FILL' ? '原记录未填写，将补入' : '已有值与导入值冲突' }}
             </p>
-            <p>已有：{{ diff.before ?? '空' }} · 导入：{{ diff.incoming ?? '空' }}</p>
+            <p>
+              已有：{{ formatFieldValue(diff.field, diff.before) }} · 导入：{{
+                formatFieldValue(diff.field, diff.incoming)
+              }}
+            </p>
             <div v-if="diff.kind === 'CONFLICT'" class="qsl-mt-2 qsl-flex qsl-gap-4">
               <label
                 ><input

@@ -19,6 +19,7 @@ public class ImportBatch extends AbstractExtension {
     private String sourceLabel;
     private String sourceLibrary;
     private String sourceIdField;
+    private String structuredDigest;
     private String runner;
     private Instant runnerIdentity;
     private Instant confirmedAt;
@@ -49,6 +50,8 @@ public class ImportBatch extends AbstractExtension {
     public void setSourceLibrary(String value) { sourceLibrary = value; }
     public String getSourceIdField() { return sourceIdField; }
     public void setSourceIdField(String value) { sourceIdField = value; }
+    public String getStructuredDigest() { return structuredDigest; }
+    public void setStructuredDigest(String value) { structuredDigest = value; }
     public String getRunner() { return runner; }
     public void setRunner(String value) { runner = value; }
     public Instant getRunnerIdentity() { return runnerIdentity; }

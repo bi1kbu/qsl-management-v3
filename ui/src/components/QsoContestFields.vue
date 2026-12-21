@@ -8,6 +8,7 @@ import { contestOptions, contestInputHint } from '../contest-entry-fields'
 import { isSystemPresetKey, type SystemPresetKey } from '../contest-preset-form'
 import QsoReferenceField from './QsoReferenceField.vue'
 import QsoModeInput from './QsoModeInput.vue'
+import QsoPowerField from './QsoPowerField.vue'
 
 const values = defineModel<Record<string, string>>({ required: true })
 defineSlots<{ 'system-field'(props: { fieldKey: SystemPresetKey }): unknown }>()
@@ -106,6 +107,21 @@ function change(key: string, value: unknown) {
             :mode-catalog="modeCatalog"
             :parent-mode="mode"
             :rule="field"
+            :disabled="disabled"
+            @update:model-value="change(field.adifKey, $event)"
+          />
+          <QsoPowerField
+            v-else-if="
+              (field.adifKey === 'TX_PWR' || field.adifKey === 'RX_PWR') &&
+              (field.type === 'NUMBER' || field.type === 'TEXT') &&
+              field.min == null &&
+              field.max == null
+            "
+            :model-value="values[field.adifKey] ?? ''"
+            :label="field.name"
+            :maxlength="field.maxLength ?? undefined"
+            :help="contestInputHint(field)"
+            :required="field.required"
             :disabled="disabled"
             @update:model-value="change(field.adifKey, $event)"
           />

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { VDescription, VDescriptionItem } from '@halo-dev/components'
 import type { QsoSnapshot } from '../card-api'
+import { formatPower } from '../power'
 import QsoAdditionalFacts from './QsoAdditionalFacts.vue'
 import { displayQsoTime, displayTimeText } from '../time-display'
 import { useTimeDisplay } from '../use-time-display'
@@ -31,14 +32,8 @@ const { timeZone } = useTimeDisplay()
     <VDescriptionItem label="对方天线" :content="qso.antenna || '未知'" />
     <VDescriptionItem label="我方馈线" :content="qso.myFeedline || '未知'" />
     <VDescriptionItem label="对方馈线" :content="qso.feedline || '未知'" />
-    <VDescriptionItem
-      label="我方发射功率"
-      :content="qso.txPwr != null && qso.txPwr !== '' ? `${qso.txPwr} W` : '未知'"
-    />
-    <VDescriptionItem
-      label="对方发射功率"
-      :content="qso.rxPwr != null && qso.rxPwr !== '' ? `${qso.rxPwr} W` : '未知'"
-    />
+    <VDescriptionItem label="我方发射功率" :content="formatPower(qso.txPwr)" />
+    <VDescriptionItem label="对方发射功率" :content="formatPower(qso.rxPwr)" />
     <VDescriptionItem label="对方邮寄地址"
       ><span class="qsl-whitespace-pre-line qsl-break-words">{{
         qso.address || '未知'

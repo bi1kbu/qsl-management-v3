@@ -149,8 +149,8 @@ public final class CardModels {
                 fields.mode(), fields.band(), fields.freq() == null ? null : fields.freq().toPlainString(),
                 fields.myCity(), fields.myGridsquare(), fields.qth(), fields.address(), fields.gridsquare(),
                 fields.callSubject(), fields.myRig(), fields.myAntenna(), fields.myFeedline(),
-                fields.txPwr() == null ? null : fields.txPwr().toPlainString(), fields.rig(),
-                fields.antenna(), fields.feedline(), fields.rxPwr() == null ? null : fields.rxPwr().toPlainString(),
+                fields.txPowerText(), fields.rig(),
+                fields.antenna(), fields.feedline(), fields.rxPowerText(),
                 snapshot.activityName(), QsoDetails.Input.from(fields.details()));
         }
     }

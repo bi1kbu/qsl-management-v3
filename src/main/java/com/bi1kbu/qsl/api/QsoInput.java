@@ -41,11 +41,11 @@ public final class QsoInput {
             @Override public String myRig() { return value.myRig(); }
             @Override public String myAntenna() { return value.myAntenna(); }
             @Override public String myFeedline() { return value.myFeedline(); }
-            @Override public String txPwr() { return value.txPwr() == null ? null : value.txPwr().toPlainString(); }
+            @Override public String txPwr() { return value.txPowerText(); }
             @Override public String rig() { return value.rig(); }
             @Override public String antenna() { return value.antenna(); }
             @Override public String feedline() { return value.feedline(); }
-            @Override public String rxPwr() { return value.rxPwr() == null ? null : value.rxPwr().toPlainString(); }
+            @Override public String rxPwr() { return value.rxPowerText(); }
             @Override public QsoDetails.Input details() { return QsoDetails.Input.from(value.details()); }
         };
     }
@@ -123,15 +123,17 @@ public final class QsoInput {
         if (callSubject != null && call == null) {
             throw invalid("填写对方档案主体前必须提供实际完整呼号");
         }
+        var tx = power(input.txPwr(), "我方发射功率");
+        var rx = power(input.rxPwr(), "对方发射功率");
         return new QsoFields(qsoDate, time, station, call, mode, band,
             freq == null ? null : new BigDecimal(freq),
             myCity, myGridsquare, qth, address, gridsquare,
             callSubject == null ? null : CallsignSubject.resolve(call, callSubject),
             optional(input.myRig(), "我方设备", 500), optional(input.myAntenna(), "我方天线", 500),
-            optional(input.myFeedline(), "我方馈线", 500), power(input.txPwr(), "我方发射功率"),
+            optional(input.myFeedline(), "我方馈线", 500), tx.watts(),
             optional(input.rig(), "对方设备", 500), optional(input.antenna(), "对方天线", 500),
-            optional(input.feedline(), "对方馈线", 500), power(input.rxPwr(), "对方发射功率"),
-            details);
+            optional(input.feedline(), "对方馈线", 500), rx.watts(),
+            details, tx.level(), rx.level());
     }
 
     public static List<String> missingRequiredFields(QsoFields fields) {
@@ -213,15 +215,18 @@ public final class QsoInput {
         return frequency != null && band != null && !AdifValues.frequencyWithinBand(frequency, band);
     }
 
-    private static BigDecimal power(String value, String label) {
+    private record Power(BigDecimal watts, QsoFields.PowerLevel level) { }
+
+    private static Power power(String value, String label) {
         String text = optional(value, label, 32);
-        if (text == null) {
-            return null;
+        if (text == null) return new Power(null, null);
+        if (text.matches("[HhMmLl]")) {
+            return new Power(null, QsoFields.PowerLevel.valueOf(text.toUpperCase(Locale.ROOT)));
         }
         if (!text.matches("[0-9]+(\\.[0-9]+)?")) {
-            throw invalid(label + "须为非负 W 十进制数");
+            throw invalid(label + "须为非负 W 十进制数或 H、M、L 档位");
         }
-        return new BigDecimal(text);
+        return new Power(new BigDecimal(text), null);
     }
 
     public interface Fields {

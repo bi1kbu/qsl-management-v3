@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import * as vue from 'vue'
 import { compileScript, parse } from 'vue/compiler-sfc'
 import type { ImportBatch, ImportEntry, ImportFormat } from './import-api'
+import { formatFieldValue } from './power'
 import { requestFailure, type RequestFailure } from './request-failure'
 import { useListExpansion } from './use-list-expansion'
 import { useScopedRequest } from './use-scoped-request'
@@ -19,6 +20,9 @@ type ProgressRow = Pick<ImportEntry, 'number' | 'state' | 'decisionPending'>
 
 interface Panel {
   format: vue.Ref<ImportFormat>
+  formats: { value: ImportFormat; label: string }[]
+  sourceRowLabel: (entry: Pick<ImportEntry, 'mapping'>) => string
+  rowFacts: (mapping: { fields: Record<string, string> }) => { label: string; value: string }[]
   confirmImport: () => Promise<void>
   canConfirm: vue.ComputedRef<boolean>
   batch: vue.ComputedRef<ImportBatch | undefined>
@@ -46,7 +50,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-async function openPanel(state = 'RUNNING', format: ImportFormat = 'ADI') {
+async function openPanel(state = 'RUNNING', format: ImportBatch['format'] = 'ADI') {
   vi.useFakeTimers()
   const api = {
     get: vi.fn().mockResolvedValue({ ...batch(state), format, version: 1 }),
@@ -78,6 +82,7 @@ async function openPanel(state = 'RUNNING', format: ImportFormat = 'ADI') {
     '../use-time-display': { useTimeDisplay: () => ({ timeZone: vue.ref('UTC') }) },
     '../time-display': {},
     '../qso-details': { qsoDetailFields: [] },
+    '../power': { formatFieldValue },
     '@halo-dev/components': { Toast: { success: vi.fn() } },
   }
   const exports = {} as { default: { setup: (props: unknown, context: unknown) => Panel } }
@@ -179,3 +184,35 @@ it.each(['CABRILLO_RST', 'CABRILLO_GRID'] as const)(
     )
   },
 )
+
+it('结构化导入仅展示已提交的结果，保留文档中实际行号，不开放文件上传或再次确认', async () => {
+  const { panel, api } = await openPanel('COMPLETED', 'STRUCTURED')
+  expect(panel.formats.map(({ value }) => value)).not.toContain('STRUCTURED')
+  expect(api.preview).not.toHaveBeenCalled()
+  expect(api.entries).toHaveBeenCalledWith('radio-a', 'batch-a', 1, 20)
+  expect(
+    panel.sourceRowLabel({
+      mapping: {
+        fields: null,
+        issues: [],
+        missing: [],
+        definitions: [],
+        sourceFields: [
+          { name: '工作表', value: 'Sheet1 (2)', type: null, attributes: {} },
+          { name: '原始序号', value: '22', type: null, attributes: {} },
+          { name: '原始行号', value: '27', type: null, attributes: {} },
+        ],
+      },
+    }),
+  ).toBe('Sheet1 (2) · 第 27 行')
+  await panel.confirmImport()
+  expect(api.confirm).not.toHaveBeenCalled()
+})
+
+it('导入预览按实际功率单位区分档位和瓦数', async () => {
+  const { panel } = await openPanel('DRAFT')
+  expect(panel.rowFacts({ fields: { txPwr: 'H', rxPwr: '2.5' } })).toEqual([
+    { label: '我方功率', value: 'H 档' },
+    { label: '对方功率', value: '2.5 W' },
+  ])
+})

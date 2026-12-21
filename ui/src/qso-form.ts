@@ -1,5 +1,6 @@
 import type { Qso, QsoInput } from './api'
 import type { ActivityMode } from './activity-api'
+import { powerLevel } from './power'
 
 export function emptyQso(stationCallsign: string): QsoInput {
   return {
@@ -103,8 +104,8 @@ export function qsoFormErrors(
     ['我方发射功率', input.txPwr],
     ['对方发射功率', input.rxPwr],
   ]) {
-    if (value && !/^\d+(\.\d+)?$/.test(value)) {
-      errors.push(`${label}应为大于或等于 0 的十进制数，单位 W；未知请留空。`)
+    if (value && !powerLevel(value) && !/^\d+(\.\d+)?$/.test(value)) {
+      errors.push(`${label}请填写非负瓦数或选择 H、M、L 档，未知请留空。`)
     }
   }
   return errors

@@ -1393,7 +1393,7 @@ public class CardService {
         return new QsoFields(edited.qsoDate(), edited.timeOn(), edited.stationCallsign(), edited.call(), edited.mode(),
             edited.band(), edited.freq(), edited.myCity(), edited.myGridsquare(), edited.qth(), edited.address(),
             edited.gridsquare(), previous.callSubject(), edited.myRig(), edited.myAntenna(), edited.myFeedline(),
-            edited.txPwr(), edited.rig(), edited.antenna(), edited.feedline(), edited.rxPwr(), edited.details());
+            edited.txPwr(), edited.rig(), edited.antenna(), edited.feedline(), edited.rxPwr(), edited.details(), edited.txLevel(), edited.rxLevel());
     }
 
 }

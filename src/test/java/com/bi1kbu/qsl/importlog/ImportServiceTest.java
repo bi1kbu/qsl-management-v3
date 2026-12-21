@@ -15,15 +15,20 @@ import static org.mockito.Mockito.when;
 
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
+import com.bi1kbu.qsl.backup.BackupJson;
 import com.bi1kbu.qsl.callsign.Activity;
+import com.bi1kbu.qsl.callsign.ActivityModels;
 import com.bi1kbu.qsl.callsign.ActivityService;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.callsign.PermissionNode;
 import com.bi1kbu.qsl.security.AccessControl;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
+import com.bi1kbu.qsl.spi.QsoImportService;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +39,7 @@ import java.util.function.Function;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.core.io.buffer.DefaultDataBufferFactory;
@@ -104,6 +110,211 @@ class ImportServiceTest {
     @AfterEach
     void stop() {
         service.stop();
+    }
+
+    @Test
+    void structuredImportPreservesTheSelectedSourceAndUsesTheCurrentOperator() throws Exception {
+        var completed = stubStructuredWorker();
+        var adapter = new QsoImportServiceProvider(access, callsigns, activities, service);
+        var input = submission(ACTIVITY_ID, "周五活动", false, sourceRow(17, "BI1KBU/P", "438.5"));
+        var result = adapter.submitConfirmed(input).block();
+        assertThat(result.reused()).isFalse();
+        assertThat(completed.await(3, TimeUnit.SECONDS)).isTrue();
+
+        var batch = service.get(alice, CALLSIGN_ID, result.batchId()).block();
+        assertThat(batch.format()).isEqualTo(ImportFormat.STRUCTURED);
+        assertThat(batch.state()).isEqualTo("COMPLETED");
+        assertThat(batch.runner()).isEqualTo("alice");
+        assertThat(batch.activityId()).isEqualTo(ACTIVITY_ID);
+        assertThat(batch.attachmentName()).isNull();
+        assertThat(batch.sourceMetadata()).anyMatch(field -> field.value().equals("本地时间转 UTC"));
+        assertThat(uploadedEntries.values()).singleElement().satisfies(entry -> {
+            var fields = entry.getSpec().mapping().fields();
+            assertThat(fields.stationCallsign()).isEqualTo("BI1KBU/P");
+            assertThat(fields.call()).isEqualTo("BG1ABC/MM");
+            assertThat(fields.timeOn()).isEqualTo("16:45");
+            assertThat(fields.qsoDate()).isEqualTo(LocalDate.of(2026, 11, 5));
+            assertThat(fields.band()).isEqualTo("70cm");
+            assertThat(fields.rxPowerText()).isEqualTo("H");
+            assertThat(fields.rxPwr()).isNull();
+            assertThat(fields.details().operator()).isEqualTo("BI1XYZ");
+            assertThat(fields.details().propMode()).isEqualTo("RPT");
+            assertThat(fields.details().freqRx()).isEqualByComparingTo("438.5");
+            assertThat(entry.getSourceIdentity()).isNull();
+            assertThat(entry.getRetainedValues()).isEmpty();
+            var origin = ImportSources.origin(batches.get(result.batchId()), entry);
+            assertThat(origin.recordNumber()).isEqualTo(1);
+            assertThat(origin.sourceSoftware()).isEqualTo("日志工具 V1");
+            assertThat(origin.fields()).extracting(field -> field.value())
+                .contains("原表", "17", "009", " 海淀 ", "请复核时间");
+        });
+        var replay = adapter.submitConfirmed(input).block();
+        assertThat(replay.reused()).isTrue();
+        assertThat(replay.batchId()).isEqualTo(result.batchId());
+        assertThatThrownBy(() -> adapter.submitConfirmed(submission(null, "周五活动", false,
+            sourceRow(17, "BI1KBU/P", "438.6"))).block())
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("不能重传覆盖");
+        verify(activities, never()).create(any(), anyString(), any());
+        verify(client, times(1)).create(any(ImportEntry.class));
+        verifyNoInteractions(originals);
+    }
+
+    @Test
+    void structuredRetryRequiresTheExactSelectionAndReusesTheActivityRequestAfterInterruption(
+            @TempDir Path directory) throws Exception {
+        var completed = stubStructuredWorker();
+        var activity = activity("新活动");
+        var requestIds = new java.util.ArrayList<String>();
+        when(activities.create(eq(alice), eq(CALLSIGN_ID), any())).thenAnswer(invocation -> {
+            ActivityModels.Input input = invocation.getArgument(2);
+            requestIds.add(input.requestId());
+            return Mono.just(ActivityModels.View.from(activity));
+        });
+        var attempts = new AtomicInteger();
+        when(client.create(any(ImportEntry.class))).thenAnswer(invocation -> {
+            ImportEntry entry = invocation.getArgument(0);
+            if (attempts.incrementAndGet() == 2) {
+                return Mono.error(new org.springframework.dao.DuplicateKeyException("interrupted source upload"));
+            }
+            return Mono.fromSupplier(() -> storeUploadedEntry(entry));
+        });
+        var first = sourceRow(7, "BY1BJ", "438.5");
+        var input = submission(null, "新活动", true, first, sourceRow(11, "BY1BJ", "438.5"));
+        assertThatThrownBy(() -> service.submitStructured(alice, input).block())
+            .isInstanceOf(ResponseStatusException.class);
+        assertThat(batches.values()).singleElement().satisfies(batch -> {
+            assertThat(batch.getState()).isEqualTo(ImportBatch.State.UPLOADING);
+            assertThat(batch.getRunnerIdentity()).isEqualTo(ACCOUNT_CREATED);
+        });
+        assertThat(uploadedEntries).hasSize(1);
+        service.stop();
+        // Restore via the same bounded JSON files used in a standalone QSL backup.
+        var interrupted = batches.values().iterator().next();
+        var entry = uploadedEntries.values().iterator().next();
+        Path batchFile = directory.resolve("batch.json");
+        Path entryFile = directory.resolve("entry.json");
+        BackupJson.write(batchFile, interrupted);
+        BackupJson.write(entryFile, entry);
+        var restored = BackupJson.read(batchFile, ImportBatch.class);
+        var restoredEntry = BackupJson.read(entryFile, ImportEntry.class);
+        assertThat(restored.getStructuredDigest()).isEqualTo(interrupted.getStructuredDigest());
+        assertThat(restoredEntry.getRetainedValues()).isEmpty();
+        assertThat(restoredEntry.getSpec().mapping().sourceFields())
+            .extracting(field -> field.value()).contains(" 海淀 ", "请复核时间");
+        batches.put(restored.getMetadata().getName(), restored);
+        uploadedEntries.put(restoredEntry.getMetadata().getName(), restoredEntry);
+        service = new ImportService(client, callsigns, activities, access, reviews, originals, operations, audit);
+        service.start();
+        assertThatThrownBy(() -> service.submitStructured(alice, submission(null, "新活动", true,
+            first, sourceRow(12, "BY1BJ", "438.5"))).block())
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("不能重传覆盖");
+        assertThat(uploadedEntries).hasSize(1);
+        var result = service.submitStructured(alice, input).block();
+        assertThat(result.reused()).isTrue();
+        assertThat(completed.await(3, TimeUnit.SECONDS)).isTrue();
+        assertThat(requestIds).hasSize(2).containsOnly(requestIds.getFirst());
+        assertThat(attempts).hasValue(3);
+        assertThat(uploadedEntries.values()).extracting(value -> value.getSpec().number())
+            .containsExactlyInAnyOrder(1, 2);
+        assertThat(batches.get(result.batchId()).getActivityId()).isEqualTo(ACTIVITY_ID);
+        assertThat(uploadedEntries.values()).allMatch(row -> row.getSpec().mapping().fields()
+            .stationCallsign().equals("BY1BJ"));
+    }
+
+    @Test
+    void structuredRetryRechecksTheCurrentInstanceAfterCallsignCorrection() throws Exception {
+        var completed = stubStructuredWorker();
+        var row = sourceRow(17, "BI1KBU", "438.5");
+        var initial = submission(ACTIVITY_ID, "周五活动", false, row);
+        when(client.create(any(ImportEntry.class)))
+            .thenReturn(Mono.error(new org.springframework.dao.DuplicateKeyException("interrupted")))
+            .thenAnswer(call -> Mono.fromSupplier(() -> storeUploadedEntry(call.getArgument(0))));
+        assertThatThrownBy(() -> service.submitStructured(alice, initial).block())
+            .isInstanceOf(ResponseStatusException.class);
+        assertThat(batches.values()).singleElement().satisfies(batch ->
+            assertThat(batch.getState()).isEqualTo(ImportBatch.State.UPLOADING));
+
+        instance.setSpec(new CallsignInstance.Spec("BY1BJ", "alice", ACTIVITY_ID, true, false,
+            "alice", ACCOUNT_CREATED, "alice", ACCOUNT_CREATED, ACCOUNT_CREATED, 0));
+        assertThatThrownBy(() -> service.submitStructured(alice, initial).block())
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("请再次确认");
+        var confirmed = submission(ACTIVITY_ID, "周五活动", true, row);
+        var result = service.submitStructured(alice, confirmed).block();
+        assertThat(result.reused()).isTrue();
+        assertThat(completed.await(3, TimeUnit.SECONDS)).isTrue();
+        var batch = service.get(alice, CALLSIGN_ID, result.batchId()).block();
+        assertThat(batch.sourceMetadata()).anyMatch(field ->
+            field.name().equals("确认我方呼号不一致") && field.value().equals("是"));
+        assertThat(uploadedEntries.values()).singleElement().satisfies(entry ->
+            assertThat(entry.getSpec().mapping().fields().stationCallsign()).isEqualTo("BI1KBU"));
+    }
+
+    @Test
+    void structuredSubmissionRejectsInvalidOrUnreviewedRequestsBeforeAnyWrites() {
+        stubStructuredWorker();
+        var valid = sourceRow(8, "BI1KBU", "438.5");
+        assertThatThrownBy(() -> service.upload(alice, CALLSIGN_ID, filePart("a.adi", SAMPLE_ADI),
+            ImportFormat.STRUCTURED).block()).isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("接入插件");
+        assertThatThrownBy(() -> service.submitStructured(alice, submission(null, "新活动", false,
+            valid, sourceRow(25, "BI1KBU", "0"))).block())
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("第 25 行").hasMessageContaining("频率");
+        assertThatThrownBy(() -> service.submitStructured(alice, submission(null, "新活动", false,
+            valid, valid)).block()).isInstanceOf(ResponseStatusException.class).hasMessageContaining("行号重复");
+        assertThatThrownBy(() -> service.submitStructured(alice, submission(null, "新活动", false,
+            sourceRow(5, "BY1BJ", "438.5"))).block())
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("请再次确认");
+        assertThatThrownBy(() -> service.submitStructured(alice, submission(ACTIVITY_ID, "旧名称", false,
+            valid)).block()).isInstanceOf(ResponseStatusException.class).hasMessageContaining("名称已变化");
+        when(callsigns.requireOperation(alice, CALLSIGN_ID, PermissionNode.P02))
+            .thenReturn(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN)));
+        assertThatThrownBy(() -> service.submitStructured(alice, submission(null, "新活动", false, valid)).block())
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("403");
+        verify(activities, never()).create(any(), anyString(), any());
+        verify(client, never()).create(any(ImportBatch.class));
+        verify(client, never()).create(any(ImportEntry.class));
+    }
+
+    private CountDownLatch stubStructuredWorker() {
+        stubUploadedEntries();
+        when(access.currentActor()).thenReturn(Mono.just(alice));
+        doAnswer(invocation -> {
+            Function<Activity, Mono<ImportBatch>> action = invocation.getArgument(3);
+            return action.apply(activity("周五活动"));
+        }).when(activities).useForQso(eq(alice), eq(CALLSIGN_ID), eq(ACTIVITY_ID), any());
+        when(client.get(eq(ImportEntry.class), anyString())).thenAnswer(call ->
+            Mono.just(uploadedEntries.get(call.getArgument(1))));
+        when(client.update(any(ImportEntry.class))).thenAnswer(call -> Mono.just(call.getArgument(0)));
+        when(reviews.process(any(), eq(alice), any(ImportEntry.class)))
+            .thenAnswer(call -> Mono.just(call.getArgument(2)));
+        var completed = new CountDownLatch(1);
+        when(client.update(any(ImportBatch.class))).thenAnswer(call -> Mono.fromSupplier(() -> {
+            var saved = persist(call.getArgument(0), false);
+            if (saved.getState() == ImportBatch.State.COMPLETED && saved.getPendingAudit() == null) completed.countDown();
+            return saved;
+        }));
+        return completed;
+    }
+
+    private static Activity activity(String name) {
+        var activity = new Activity();
+        activity.setMetadata(com.bi1kbu.qsl.api.RequestIdentity.metadata(ACTIVITY_ID));
+        activity.getMetadata().setVersion(1L);
+        activity.setSpec(new Activity.Spec(CALLSIGN_ID, name, false, "alice", ACCOUNT_CREATED, "alice", ACCOUNT_CREATED));
+        return activity;
+    }
+
+    private static QsoImportService.Row sourceRow(int number, String station, String frequency) {
+        return new QsoImportService.Row(number, "009", LocalDate.of(2026, 11, 5), "16:45",
+            station, "BG1ABC/MM", null, "BI1XYZ", frequency, frequency, "FM", "RPT", "海淀", "手台",
+            "原配", "H", Map.of("地点", " 海淀 ", "APP_TEST_ID", "009"), List.of("请复核时间"));
+    }
+
+    private static QsoImportService.Submission submission(String id, String name, boolean acknowledged,
+                                                          QsoImportService.Row... rows) {
+        return new QsoImportService.Submission(CALLSIGN_ID, id, name, LocalDate.of(2026, 11, 6), acknowledged,
+            "日志工具", "V1", "source.xlsx", ImportFiles.sha256(SAMPLE_ADI), "原表",
+            Map.of("转换", "本地时间转 UTC"), List.of(rows));
     }
 
     @Test

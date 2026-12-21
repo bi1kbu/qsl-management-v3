@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Qso } from './api'
 import { emptyQso, qsoFormErrors, qsoMissingFields, qsoToForm } from './qso-form'
+import { formatFieldValue, formatPower } from './power'
 
 const valid = () => ({
   ...emptyQso('BI1KBU/P'),
@@ -275,12 +276,25 @@ describe('双方设备和功率', () => {
     expect(qsoFormErrors(input)).toEqual([])
     expect(qsoToForm(input)).toEqual(input)
   })
-  it.each(['-1', '1e2', 'unknown', '1 W'])('拒绝非标准功率 %s', (value) => {
+  it.each(['H', 'M', 'L', 'h', 'm', 'l'])('保留功率档位 %s，详情与合并不拼接瓦数', (value) => {
+    const input = { ...valid(), txPwr: value, rxPwr: value }
+    expect(qsoFormErrors(input)).toEqual([])
+    expect(qsoToForm(input)).toEqual(input)
+    expect(formatPower(value)).toBe(`${value.toUpperCase()} 档`)
+    expect(formatFieldValue('rxPwr', value)).toBe(`${value.toUpperCase()} 档`)
+  })
+  it('区分未知功率、零瓦、非整数瓦数和无关字段', () => {
+    expect(formatPower(null)).toBe('未知')
+    expect(formatPower('0')).toBe('0 W')
+    expect(formatFieldValue('txPwr', '2.5')).toBe('2.5 W')
+    expect(formatFieldValue('rig', 'H')).toBe('H')
+  })
+  it.each(['-1', '1e2', 'unknown', '1 W', 'HH', 'H5', 'X'])('拒绝非标准功率 %s', (value) => {
     expect(qsoFormErrors({ ...valid(), txPwr: value })).toContain(
-      '我方发射功率应为大于或等于 0 的十进制数，单位 W；未知请留空。',
+      '我方发射功率请填写非负瓦数或选择 H、M、L 档，未知请留空。',
     )
     expect(qsoFormErrors({ ...valid(), rxPwr: value })).toContain(
-      '对方发射功率应为大于或等于 0 的十进制数，单位 W；未知请留空。',
+      '对方发射功率请填写非负瓦数或选择 H、M、L 档，未知请留空。',
     )
   })
 })

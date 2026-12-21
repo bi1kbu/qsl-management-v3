@@ -9,12 +9,15 @@ import com.bi1kbu.qsl.api.InputText;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.audit.AuditWriter;
+import com.bi1kbu.qsl.callsign.ActivityModels;
 import com.bi1kbu.qsl.callsign.ActivityService;
 import com.bi1kbu.qsl.callsign.CallsignService;
 import com.bi1kbu.qsl.callsign.PermissionNode;
 import com.bi1kbu.qsl.qso.QsoService;
 import com.bi1kbu.qsl.security.AccessControl;
 import com.bi1kbu.qsl.security.AccessControl.Actor;
+import com.bi1kbu.qsl.spi.QsoImportService;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -82,6 +85,7 @@ public class ImportService {
 
     public Mono<ImportModels.Batch> upload(Actor actor, String callsignId, FilePart part,
                                            ImportFormat format) {
+        format.requireFileFormat();
         return callsigns.requireOperation(actor, callsignId, PermissionNode.P02)
             .then(DataBufferUtils.join(part.content(), ImportFiles.MAX_BYTES)
                 .onErrorMap(DataBufferLimitException.class, error -> ImportFiles.tooLarge()).map(buffer -> {
@@ -115,6 +119,85 @@ public class ImportService {
                     });
                 })).flatMap(this::view);
             }));
+    }
+
+    Mono<QsoImportService.Result> submitStructured(Actor actor, QsoImportService.Submission input) {
+        return operations.run(() -> {
+            if (input == null) { throw InputText.invalid("请提供已核对的通联记录"); }
+            String callsignId = InputText.required(input.callsignId(), "呼号实例", 100);
+            return callsigns.requireOperation(actor, callsignId, PermissionNode.P02).flatMap(instance -> {
+                var plan = StructuredImport.prepare(input, callsignId, instance.getSpec().callsign());
+                return client.fetch(ImportBatch.class, plan.batchId()).flatMap(batch -> {
+                    if (batch.getFormat() != ImportFormat.STRUCTURED || !plan.digest().equals(batch.getStructuredDigest())
+                        || !callsignId.equals(batch.getSpec().callsignId())) {
+                        return Mono.error(conflict("此实例同日同名活动已有导入批次，请在系统内核对更正，不能重传覆盖"));
+                    }
+                    if (batch.getState() != ImportBatch.State.UPLOADING) {
+                        return view(batch).map(saved -> structuredResult(saved, true));
+                    }
+                    return confirmedRunner(batch).flatMap(runner -> finishStructured(runner, plan, batch))
+                        .map(saved -> structuredResult(saved, true));
+                }).switchIfEmpty(Mono.defer(() -> accountIdentity(actor)
+                    .flatMap(identity -> reserveStructured(actor, identity, plan))
+                    .flatMap(batch -> finishStructured(actor, plan, batch))
+                    .map(saved -> structuredResult(saved, false))));
+            });
+        });
+    }
+
+    private static QsoImportService.Result structuredResult(ImportModels.Batch batch, boolean reused) {
+        return new QsoImportService.Result(batch.id(), batch.callsignId(), batch.state(), batch.total(), reused);
+    }
+
+    private Mono<ImportBatch> reserveStructured(Actor actor, Instant identity, StructuredImport plan) {
+        Instant now = Instant.now();
+        var batch = new ImportBatch();
+        batch.setMetadata(RequestIdentity.metadata(plan.batchId()));
+        batch.setSpec(new ImportBatch.Spec(plan.callsignId(), null, plan.fileSha256(), plan.filename(),
+            actor.username(), now));
+        batch.setFormat(ImportFormat.STRUCTURED);
+        batch.setStructuredDigest(plan.digest());
+        batch.setState(ImportBatch.State.UPLOADING);
+        batch.setSourceLabel(plan.software());
+        batch.setHeaderFields(plan.headers());
+        batch.setActivityId(plan.activityId());
+        batch.setRunner(actor.username());
+        batch.setRunnerIdentity(identity);
+        batch.setConfirmedAt(now);
+        batch.setTotal(plan.rows().size());
+        batch.setPendingAudit(event(batch, actor, "UPLOAD_IMPORT", "upload", List.of(
+            new AuditEvent.Change("sha256", null, plan.fileSha256()),
+            new AuditEvent.Change("structuredDigest", null, plan.digest()))));
+        // Reserve before creating an activity so a retry cannot create a second activity under a new actor.
+        if (plan.activityId() == null) { return operations.write(client.create(batch)); }
+        return activities.useForQso(actor, plan.callsignId(), plan.activityId(), activity -> {
+            if (!plan.activityName().equals(activity.getSpec().name())) {
+                return Mono.error(conflict("所选活动名称已变化，请重新选择"));
+            }
+            return operations.write(client.create(batch));
+        });
+    }
+
+    private Mono<ImportModels.Batch> finishStructured(Actor actor, StructuredImport plan, ImportBatch batch) {
+        return flushAudit(batch).flatMap(saved -> {
+            if (plan.activityId() != null) { return Mono.just(saved); }
+            String requestId = UUID.nameUUIDFromBytes(plan.batchId().getBytes(StandardCharsets.UTF_8)).toString();
+            return activities.create(actor, plan.callsignId(), new ActivityModels.Input(requestId, null,
+                plan.activityName(), null, null, null, null, null)).map(activity -> {
+                    if (activity.deleted() || activity.auditPending() || !activity.name().equals(plan.activityName())) {
+                        throw conflict("新建活动已变化或尚有待补审计，请先核对");
+                    }
+                    saved.setActivityId(activity.id());
+                    return saved;
+                });
+        }).flatMap(saved -> Flux.range(0, plan.rows().size()).concatMap(index -> {
+            var row = preparedRow(index + 1, plan.rows().get(index));
+            // The sheet cells are immutable provenance, never exportable ADIF extensions.
+            return saveEntry(saved, row, List.of(), null);
+        }).then(Mono.defer(() -> {
+            saved.setHeaderFields(plan.headers());
+            return startConfirmed(saved, actor);
+        })));
     }
 
     private Mono<DraftInput> parseUpload(byte[] bytes, ImportFormat format) {
@@ -208,6 +291,7 @@ public class ImportService {
             version(batch, input.version());
             if (batch.getState() != ImportBatch.State.DRAFT) { return Mono.error(conflict("此批次当前不可确认")); }
             if (input.format() == null) { return Mono.error(InputText.invalid("请选择文件格式")); }
+            input.format().requireFileFormat();
             return callsigns.requireOperation(actor, callsignId, PermissionNode.P02).flatMap(instance -> {
                 String selection = InputText.optional(input.activityId(), "活动ID", 100);
                 String activityId = selection == null ? instance.getSpec().defaultActivityId() : selection;
@@ -230,23 +314,27 @@ public class ImportService {
                             batch.setSourceIdField(source == null ? null : source.field());
                             batch.setRunner(actor.username()); batch.setRunnerIdentity(identity);
                             batch.setConfirmedAt(Instant.now()); batch.setTotal(rows.size());
-                            batch.setDeriveBands(true);
                             batch.setHeaderFields(document.headerFields()); batch.setDefinitions(document.definitions());
-                            batch.setPrepared(batch.getSpec().attachmentName() == null);
-                            batch.setState(batch.getPrepared() ? ImportBatch.State.RUNNING : ImportBatch.State.PREPARING);
-                            batch.setSession(session);
-                            batch.setPendingAudit(event(batch, actor, "CONFIRM_IMPORT", "confirm",
-                                List.of(new AuditEvent.Change("activityId", null, activityId),
-                                    new AuditEvent.Change("format", null, input.format().name()),
-                                    new AuditEvent.Change("sourceLabel", null, batch.getSourceLabel()),
-                                    new AuditEvent.Change("sourceLibrary", null, batch.getSourceLibrary()),
-                                    new AuditEvent.Change("sourceIdField", null, batch.getSourceIdField()))));
-                            return operations.write(client.update(batch)).flatMap(this::flushAudit)
-                                .doOnNext(this::launch).flatMap(this::view);
+                            return startConfirmed(batch, actor);
                         });
                     }));
             });
         }));
+    }
+
+    private Mono<ImportModels.Batch> startConfirmed(ImportBatch batch, Actor actor) {
+        batch.setDeriveBands(true);
+        batch.setPrepared(batch.getSpec().attachmentName() == null);
+        batch.setState(batch.getPrepared() ? ImportBatch.State.RUNNING : ImportBatch.State.PREPARING);
+        batch.setSession(session);
+        batch.setPendingAudit(event(batch, actor, "CONFIRM_IMPORT", "confirm",
+            List.of(new AuditEvent.Change("activityId", null, batch.getActivityId()),
+                new AuditEvent.Change("format", null, batch.getFormat().name()),
+                new AuditEvent.Change("sourceLabel", null, batch.getSourceLabel()),
+                new AuditEvent.Change("sourceLibrary", null, batch.getSourceLibrary()),
+                new AuditEvent.Change("sourceIdField", null, batch.getSourceIdField()))));
+        return operations.write(client.update(batch)).flatMap(this::flushAudit)
+            .doOnNext(this::launch).flatMap(this::view);
     }
 
     public Mono<ImportModels.Batch> resume(Actor actor, String callsignId, String id, Long version) {
@@ -344,7 +432,7 @@ public class ImportService {
             return Mono.just(entry);
         }
         Mono<ImportEntry> begun = entry.getAttemptedAt() == null ? Mono.defer(() -> {
-            if (batch.getSpec().attachmentName() == null) {
+            if (batch.getSpec().attachmentName() == null && batch.getFormat() != ImportFormat.STRUCTURED) {
                 entry.setSourceIdentity(SourceIdConfig.identity(batch, entry.getSpec().number(),
                     entry.getSpec().mapping().sourceFields()));
             }
@@ -477,7 +565,9 @@ public class ImportService {
             .then(Mono.fromSupplier(() -> {
                 String state = batch.getState().name(); String reason = batch.getReason();
                 if (batch.getState() == ImportBatch.State.UPLOADING) {
-                    reason = "上传尚未保存完整，请选择原格式重新上传同一文件";
+                    reason = batch.getFormat() == ImportFormat.STRUCTURED
+                        ? "来源尚未保存完整，请通过原接入插件使用同一文件及相同选择重新提交"
+                        : "上传尚未保存完整，请选择原格式重新上传同一文件";
                 }
                 if ((batch.getState() == ImportBatch.State.RUNNING || batch.getState() == ImportBatch.State.PREPARING)
                     && (!session.equals(batch.getSession()) || !jobs.contains(batch.getMetadata().getName()))) {
@@ -489,7 +579,8 @@ public class ImportService {
                     state, reason, batch.getActivityId(), batch.getSourceLabel(), batch.getSourceLibrary(),
                     batch.getSourceIdField(), spec.createdBy(), spec.createdAt(),
                     batch.getRunner(), batch.getConfirmedAt(), batch.getTotal(), batch.getPrepared(),
-                    batch.getPendingAudit() != null, counts);
+                    batch.getPendingAudit() != null, counts,
+                    batch.getFormat() == ImportFormat.STRUCTURED ? batch.getHeaderFields() : List.of());
             }));
     }
     private Mono<Void> readAudit(ImportBatch batch, Actor actor, String action) {

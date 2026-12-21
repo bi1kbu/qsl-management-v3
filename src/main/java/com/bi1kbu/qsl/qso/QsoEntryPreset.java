@@ -55,6 +55,8 @@ record QsoEntryPreset(Activity.Mode mode, Long activityVersion, Map<String, Stri
     Prepared prepare(QsoFields base, ContestPreset preset) {
         boolean contest = mode == Activity.Mode.CONTEST;
         var existing = AdifExport.sourceFields(base);
+        if (base.txLevel() != null) existing.put("TX_PWR", base.txLevel().name());
+        if (base.rxLevel() != null) existing.put("RX_PWR", base.rxLevel().name());
         boolean presetDefinesSubmode = preset.fields().stream().anyMatch(field -> field.adifKey().equals("SUBMODE"));
         if (contest && existing.keySet().stream().anyMatch(key ->
             !ContestPreset.CORE_KEYS.contains(key) && !key.equals("CALL_SUBJECT")
@@ -81,6 +83,9 @@ record QsoEntryPreset(Activity.Mode mode, Long activityVersion, Map<String, Stri
             var definition = field.definition(definitions.size() + 1);
             if (definition != null) definitions.add(definition);
         }
+        // Device levels are local QSO facts. Never pass them through ADIF's numeric watt fields.
+        var txLevel = takeLevel(canonical, "TX_PWR");
+        var rxLevel = takeLevel(canonical, "RX_PWR");
         var values = canonical.entrySet().stream().filter(entry -> entry.getValue() != null)
             .map(entry -> new AdifDocument.Field(entry.getKey(), entry.getValue(), null, Map.of())).toList();
         var record = new AdifDocument.Record(1, values, List.of());
@@ -94,11 +99,18 @@ record QsoEntryPreset(Activity.Mode mode, Long activityVersion, Map<String, Stri
                 + issue.message());
         }
 
-        var merged = QsoFieldMerge.preview(base, mapping.fields());
+        var merged = QsoFieldMerge.preview(base, mapping.fields().withPowerLevels(txLevel, rxLevel));
         merged.differences().stream().filter(diff -> diff.kind() == QsoFieldMerge.DiffKind.CONFLICT)
             .findFirst().ifPresent(diff -> {
                 throw InputText.invalid("活动预设与完整表单重复提交了不同的值：" + diff.field());
             });
         return new Prepared(merged.fields(), mapper.retainedValues(document, record, AdifParser.Format.ADI_UTF8));
+    }
+
+    private static QsoFields.PowerLevel takeLevel(Map<String, String> values, String key) {
+        String value = values.get(key);
+        if (value == null || !value.matches("[HML]")) return null;
+        values.remove(key);
+        return QsoFields.PowerLevel.valueOf(value);
     }
 }

@@ -126,7 +126,8 @@ export interface ImportBatch {
   filename: string
   sha256: string
   attachmentName?: string | null
-  format: ImportFormat | null
+  format: ImportFormat | 'STRUCTURED' | null
+  sourceMetadata?: AdifField[] | null
   state: string
   reason: string | null
   activityId: string | null

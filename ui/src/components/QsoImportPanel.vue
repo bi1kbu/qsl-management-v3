@@ -22,6 +22,7 @@ import { useListExpansion } from '../use-list-expansion'
 import { displayInstant, displayTimeText } from '../time-display'
 import { useTimeDisplay } from '../use-time-display'
 import { qsoDetailFields } from '../qso-details'
+import { formatFieldValue } from '../power'
 
 const props = defineProps<{ instance: CallsignInstance; batchId?: string; embedded?: boolean }>()
 const emit = defineEmits<{
@@ -85,7 +86,8 @@ const failure = computed(() =>
     : listRequest.failure.value,
 )
 const error = ref('')
-const isDraft = computed(() => batch.value?.state === 'DRAFT')
+const isStructured = computed(() => batch.value?.format === 'STRUCTURED')
+const isDraft = computed(() => batch.value?.state === 'DRAFT' && !isStructured.value)
 const processing = computed(
   () => batch.value?.state === 'PREPARING' || batch.value?.state === 'RUNNING',
 )
@@ -121,15 +123,19 @@ async function loadDetail() {
   error.value = ''
   const result = await detailRequest.run(async () => {
     const loadedBatch = await importApi.get(callsignId, id)
-    const selectedFormat =
-      formatBatchId.value === loadedBatch.id ? format.value : (loadedBatch.format ?? 'ADI')
     const cachedOriginal = originalBatchId.value === loadedBatch.id ? original.value : undefined
     const [originalInfo, previewResult, entriesResult] = await Promise.all([
       loadedBatch.attachmentName
         ? (cachedOriginal ?? importApi.original(callsignId, id))
         : undefined,
-      loadedBatch.state === 'DRAFT'
-        ? importApi.preview(callsignId, id, selectedFormat, currentPage, 20)
+      loadedBatch.state === 'DRAFT' && loadedBatch.format !== 'STRUCTURED'
+        ? importApi.preview(
+            callsignId,
+            id,
+            formatBatchId.value === id ? format.value : (loadedBatch.format ?? 'ADI'),
+            currentPage,
+            20,
+          )
         : Promise.resolve(undefined),
       loadedBatch.state === 'DRAFT' || loadedBatch.state === 'UPLOADING'
         ? Promise.resolve(undefined)
@@ -144,7 +150,7 @@ async function loadDetail() {
   })
   if (!result) return
   if (formatBatchId.value !== result.batch.id) {
-    format.value = result.batch.format ?? 'ADI'
+    if (result.batch.format !== 'STRUCTURED') format.value = result.batch.format ?? 'ADI'
     selectedActivity.value = result.batch.activityId ?? props.instance.defaultActivity.activityId
     selectedActivityName.value = result.batch.activityId ? '' : props.instance.defaultActivity.name
     sourceLabel.value = result.batch.sourceLabel ?? ''
@@ -370,6 +376,13 @@ function canReviewEntry(entry: ImportEntry) {
   )
 }
 
+function sourceRowLabel(entry: ImportEntry) {
+  const fields = entry.mapping.sourceFields
+  const row = fields.find((field) => field.name === '原始行号')?.value
+  const sheet = fields.find((field) => field.name === '工作表')?.value
+  return [sheet, row && `第 ${row} 行`].filter(Boolean).join(' · ')
+}
+
 function rowFacts(mapping: ImportPreview['items'][number]['mapping']) {
   if (!mapping.fields) return []
   const labels: Record<string, string> = {
@@ -392,8 +405,8 @@ function rowFacts(mapping: ImportPreview['items'][number]['mapping']) {
     antenna: '对方天线',
     myFeedline: '我方馈线',
     feedline: '对方馈线',
-    txPwr: '我方功率（W）',
-    rxPwr: '对方功率（W）',
+    txPwr: '我方功率',
+    rxPwr: '对方功率',
     ...Object.fromEntries(qsoDetailFields.map(({ key, label }) => [`details.${key}`, label])),
   }
   const facts: Array<[string, unknown]> = []
@@ -409,7 +422,10 @@ function rowFacts(mapping: ImportPreview['items'][number]['mapping']) {
   return facts
     .filter(([, value]) => typeof value === 'string' || typeof value === 'number')
     .filter(([, value]) => value !== '')
-    .map(([key, value]) => ({ label: labels[key] ?? key, value: String(value) }))
+    .map(([key, value]) => ({
+      label: labels[key] ?? key,
+      value: formatFieldValue(key, String(value)),
+    }))
 }
 
 function attributesText(field: { attributes: Record<string, string> }) {
@@ -454,7 +470,7 @@ async function previewFormat(value: ImportFormat) {
     />
 
     <VAlert
-      v-if="isCabrillo"
+      v-if="isCabrillo && !isStructured"
       :closable="false"
       type="info"
       description="Cabrillo 仅支持 RST＋单项交换、无 RST 网格交换两类布局，其他布局不支持。PH／DG 保留来源模式，不推断具体模式；上传后请核对逐条预览。"
@@ -575,7 +591,7 @@ async function previewFormat(value: ImportFormat) {
               <dt class="qsl-text-xs qsl-text-gray-500">来源标识</dt>
               <dd class="qsl-text-sm">{{ batch.sourceLabel || '未填写' }}</dd>
             </div>
-            <div>
+            <div v-if="!isStructured">
               <dt class="qsl-text-xs qsl-text-gray-500">稳定来源记录 ID</dt>
               <dd class="qsl-text-sm">
                 {{
@@ -588,6 +604,10 @@ async function previewFormat(value: ImportFormat) {
             <div>
               <dt class="qsl-text-xs qsl-text-gray-500">条目总数</dt>
               <dd class="qsl-text-sm">{{ batch.total || preview?.total || 0 }}</dd>
+            </div>
+            <div v-for="(field, index) in batch.sourceMetadata" :key="index">
+              <dt class="qsl-text-xs qsl-text-gray-500">{{ field.name }}</dt>
+              <dd class="qsl-whitespace-pre-wrap qsl-break-words qsl-text-sm">{{ field.value }}</dd>
             </div>
           </dl>
           <VAlert
@@ -874,6 +894,9 @@ async function previewFormat(value: ImportFormat) {
                 <strong class="qsl-text-sm"
                   >第 {{ entry.number }} 条 · {{ entryStateLabel(entry.state) }}</strong
                 >
+                <span v-if="isStructured" class="qsl-text-xs qsl-text-gray-600">
+                  {{ sourceRowLabel(entry) }}
+                </span>
                 <VButton
                   v-if="canReviewEntry(entry)"
                   size="sm"
@@ -898,6 +921,17 @@ async function previewFormat(value: ImportFormat) {
                 >
               </div>
               <p v-if="entry.error" class="qsl-text-sm qsl-text-red-700">{{ entry.error }}</p>
+              <template v-if="isStructured">
+                <p
+                  v-for="(hint, index) in entry.mapping.sourceFields.filter(
+                    (f) => f.name === '提示',
+                  )"
+                  :key="index"
+                  class="qsl-text-xs qsl-text-amber-700"
+                >
+                  {{ hint.value }}
+                </p>
+              </template>
               <ul
                 v-if="entry.mapping.issues.length"
                 class="qsl-list-disc qsl-pl-5 qsl-text-xs qsl-text-red-700"

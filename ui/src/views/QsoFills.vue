@@ -6,9 +6,11 @@ import { requestFailure, type CallsignInstance, type RequestFailure } from '../a
 import ActivityPicker from '../components/ActivityPicker.vue'
 import ClockTimePicker from '../components/ClockTimePicker.vue'
 import ListPagination from '../components/ListPagination.vue'
+import QsoPowerField from '../components/QsoPowerField.vue'
 import RequestState from '../components/RequestState.vue'
 import { fillApi, type FillFields, type FillItem, type FillScope, type FillTask } from '../fill-api'
 import { qsoDetailFields } from '../qso-details'
+import { formatFieldValue } from '../power'
 import { displayInstant, displayTimeText } from '../time-display'
 import { useScopedRequest } from '../use-scoped-request'
 import { useTimeDisplay } from '../use-time-display'
@@ -44,7 +46,11 @@ const taskValues = computed(() => {
   if (details && typeof details === 'object') {
     entries.push(...Object.entries(details).filter(([, value]) => value != null))
   }
-  return entries.map(([key, value]) => ({ key, label: fieldLabel(key), value: String(value) }))
+  return entries.map(([key, value]) => ({
+    key,
+    label: fieldLabel(key),
+    value: formatFieldValue(key, String(value)),
+  }))
 })
 const scopeKind = ref<FillScope['kind']>('SELECTED')
 const batchId = ref('')
@@ -70,11 +76,11 @@ const mainFields = [
   { key: 'myRig', label: '我方设备', type: 'text' },
   { key: 'myAntenna', label: '我方天线', type: 'text' },
   { key: 'myFeedline', label: '我方馈线', type: 'text' },
-  { key: 'txPwr', label: '我方功率（W）', type: 'text' },
+  { key: 'txPwr', label: '我方功率', type: 'power' },
   { key: 'rig', label: '对方设备', type: 'text' },
   { key: 'antenna', label: '对方天线', type: 'text' },
   { key: 'feedline', label: '对方馈线', type: 'text' },
-  { key: 'rxPwr', label: '对方功率（W）', type: 'text' },
+  { key: 'rxPwr', label: '对方功率', type: 'power' },
 ] as const
 const fieldLabels = Object.fromEntries([
   ...mainFields.map((field) => [field.key, field.label]),
@@ -357,7 +363,7 @@ async function changeTask(action: 'confirm' | 'continue') {
       </VCard>
       <VCard v-if="canWrite" title="统一补入的真实值">
         <p class="qsl-mb-4 qsl-text-sm qsl-text-gray-600">
-          仅填写有资料依据的字段。日期与时间按 UTC 填写；频率单位 MHz，功率单位 W。
+          仅填写有资料依据的字段。日期与时间按 UTC，频率按 MHz，功率可填瓦数或选择档位。
         </p>
         <fieldset
           :disabled="busy"
@@ -370,6 +376,13 @@ async function changeTask(action: 'confirm' | 'continue') {
               v-model="values[field.key]"
               :label="field.label"
               :disabled="busy"
+            />
+            <QsoPowerField
+              v-else-if="field.type === 'power'"
+              :model-value="values[field.key] ?? ''"
+              :label="field.label"
+              :disabled="busy"
+              @update:model-value="values[field.key] = $event"
             />
             <FormKit
               v-else
@@ -555,7 +568,8 @@ async function changeTask(action: 'confirm' | 'continue') {
               <span :class="diff.kind === 'CONFLICT' ? 'qsl-text-amber-700' : 'qsl-text-green-700'">
                 {{ diff.kind === 'FILL' ? '补入' : '冲突 · 保留已有值' }}
               </span>
-              · {{ fieldLabel(diff.field) }}：{{ diff.before ?? '空' }} → {{ diff.incoming }}
+              · {{ fieldLabel(diff.field) }}：{{ formatFieldValue(diff.field, diff.before) }} →
+              {{ formatFieldValue(diff.field, diff.incoming) }}
             </div>
             <p v-if="item.changedFields.length" class="qsl-text-xs qsl-text-gray-600">
               实际补入：{{ item.changedFields.map(fieldLabel).join('、') }}

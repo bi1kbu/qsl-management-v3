@@ -1,0 +1,19 @@
+apiVersion: plugin.halo.run/v1alpha1
+kind: ExtensionPointDefinition
+metadata:
+  name: qsl-management-qso-imports
+spec:
+  className: com.bi1kbu.qsl.spi.QsoImportService
+  displayName: 通联日志导入服务
+  description: 以当前操作员身份提交结构化历史日志，由主插件核验权限、通联字段和批次归属。
+  type: MULTI_INSTANCE
+---
+apiVersion: plugin.halo.run/v1alpha1
+kind: ExtensionDefinition
+metadata:
+  name: qsl-management-qso-import-service
+spec:
+  className: com.bi1kbu.qsl.importlog.QsoImportServiceProvider
+  extensionPointName: qsl-management-qso-imports
+  displayName: QSL 通联日志导入服务
+  description: 由 QSL 主插件保存导入批次、逐条来源、处理结果及业务审计。

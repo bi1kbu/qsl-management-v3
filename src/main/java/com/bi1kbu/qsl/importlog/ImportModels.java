@@ -3,6 +3,7 @@ package com.bi1kbu.qsl.importlog;
 import com.bi1kbu.qsl.adif.AdifDocument;
 import com.bi1kbu.qsl.adif.AdifMapper;
 import com.bi1kbu.qsl.qso.SourceIdentity;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -25,7 +26,8 @@ public final class ImportModels {
                         String activityId, String sourceLabel, String sourceLibrary,
                         String sourceIdField, String createdBy, Instant createdAt,
                         String runner, Instant confirmedAt, int total, boolean prepared,
-                        boolean auditPending, Map<String, Long> counts) { }
+                        boolean auditPending, Map<String, Long> counts,
+                        @JsonInclude(JsonInclude.Include.NON_EMPTY) List<AdifDocument.Field> sourceMetadata) { }
     public record Batches(List<Batch> items, int page, int size, long total) { }
     public record Mapping(Map<String, Object> fields, List<AdifDocument.Issue> issues, List<String> missing,
                           List<AdifDocument.Field> sourceFields, List<AdifDocument.Definition> definitions) {
@@ -42,9 +44,9 @@ public final class ImportModels {
                 values.put("address", fields.address()); values.put("gridsquare", fields.gridsquare());
                 values.put("callSubject", fields.callSubject()); values.put("myRig", fields.myRig());
                 values.put("myAntenna", fields.myAntenna()); values.put("myFeedline", fields.myFeedline());
-                values.put("txPwr", decimal(fields.txPwr())); values.put("rig", fields.rig());
+                values.put("txPwr", fields.txPowerText()); values.put("rig", fields.rig());
                 values.put("antenna", fields.antenna()); values.put("feedline", fields.feedline());
-                values.put("rxPwr", decimal(fields.rxPwr()));
+                values.put("rxPwr", fields.rxPowerText());
                 values.put("details", QsoDetails.Input.from(fields.details()));
             }
             return new Mapping(values, source.issues(), source.missing(), source.sourceFields(), source.definitions());

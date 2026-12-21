@@ -8,6 +8,7 @@ import * as activityLayout from './activity-field-layout'
 import * as activityDefaults from './activity-form-defaults'
 import * as contestFields from './contest-entry-fields'
 import * as presetForm from './contest-preset-form'
+import * as power from './power'
 import { emptyQso } from './qso-form'
 
 const empty = () => null
@@ -27,6 +28,7 @@ const modules: Record<string, unknown> = {
   '../activity-form-defaults': activityDefaults,
   '../contest-entry-fields': contestFields,
   '../contest-preset-form': presetForm,
+  '../power': power,
   './QsoReferenceField.vue': { default: empty },
   './QsoAdditionalFields.vue': { default: empty },
   './QsoCoreField.vue': {
@@ -49,8 +51,47 @@ function compileComponent(filename: string) {
 }
 
 modules['./QsoModeInput.vue'] = compileComponent('QsoModeInput.vue')
+modules['./QsoPowerField.vue'] = compileComponent('QsoPowerField.vue')
 modules['./QsoContestFields.vue'] = compileComponent('QsoContestFields.vue')
 const formComponent = compileComponent('QsoFieldsForm.vue').default
+
+it.each(['standard', 'contest', 'full'] as const)(
+  '在 %s 录入中分开呈现瓦数与功率档位，并保留活动数字候选',
+  async (edition) => {
+    const app = vue.createSSRApp(formComponent, {
+      modelValue: { ...emptyQso('BY1BJ'), txPwr: '2.5', rxPwr: 'L' },
+      contestValues: { TX_PWR: '2.5', RX_PWR: 'L' },
+      activityCandidates: { powers: ['10'], cities: [], gridsquares: [], feedlines: [] },
+      contestFields: ['TX_PWR', 'RX_PWR'].map((adifKey) => ({
+        adifKey,
+        name: `${adifKey}（W）`,
+        type: 'NUMBER',
+        required: false,
+      })),
+      disabled: false,
+      newEntry: true,
+      edition,
+    })
+    app.component(
+      'FormKit',
+      vue.defineComponent({
+        props: { label: String, modelValue: String, type: String, options: Array },
+        setup: (props) => () =>
+          vue.h('input', {
+            'aria-label': props.label,
+            'data-value': props.modelValue,
+            'data-choices': props.options?.map((o) => (o as { value: string }).value).join(','),
+          }),
+      }),
+    )
+    const html = await renderToString(app)
+    expect(html).toContain('data-value="2.5"')
+    expect(html).toContain('data-value="W" data-choices="W,H,M,L"')
+    expect(html).toContain('data-value="L" data-choices="W,H,M,L"')
+    expect(html).toContain('data-choices=",10"')
+    expect(html).not.toContain('RX_PWR（W）')
+  },
+)
 
 it('联想候选使用内置目录，子模式仅显示所选模式对应的值', async () => {
   const { default: input } = compileComponent('QsoModeInput.vue')

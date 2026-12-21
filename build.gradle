@@ -104,6 +104,16 @@ tasks.register('profileApiJar', Jar) {
     manifest.attributes('Implementation-Version': project.version.toString())
 }
 
+// File adapters compile against this contract and use the main plugin's runtime types.
+tasks.register('qsoImportApiJar', Jar) {
+    archiveFileName = 'qsl-management-import-api.jar'
+    destinationDirectory = layout.buildDirectory.dir('api')
+    from(sourceSets.main.output.classesDirs) {
+        include 'com/bi1kbu/qsl/spi/QsoImportService*.class'
+    }
+    manifest.attributes('Implementation-Version': project.version.toString())
+}
+
 tasks.register('processUiResources', Sync) {
     from project(':ui').layout.buildDirectory.dir('dist')
     into layout.buildDirectory.dir('resources/main/console')
