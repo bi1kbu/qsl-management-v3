@@ -584,7 +584,7 @@ public class ParcelService {
         return List.copyOf(contacts.values());
     }
     private static String cardScope(Parcel parcel, String cardId) { return parcel.cardScope(cardId); }
-    private static Parcel.Route route(String input) {
+    static Parcel.Route route(String input) {
         try { return Parcel.Route.valueOf(input); }
         catch (IllegalArgumentException error) { throw InputText.invalid("路线须为DIRECT或BUREAU"); }
     }

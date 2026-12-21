@@ -178,6 +178,102 @@ class ParcelMultiServiceTest {
     }
 
     @Test
+    void printListAndEnvelopeOnlyShowActiveRecipientsOfTheChosenInstance() {
+        var printing = new PrintParcelService(client, callsigns, operations, audit);
+        var parcel = mixed();
+        var before = JsonUtils.objectToJson(parcels);
+        events.clear();
+        var page = printing.list(alice, "a", " bg4y/mm ", "DIRECT", 1, 1).block();
+        assertThat(page.total()).isEqualTo(1);
+        assertThat(page.items().getFirst().recipientCallsigns()).containsExactly("BG4X", "BG4Y");
+        assertThat(JsonUtils.objectToJson(page)).doesNotContain("address", "phone", "email", "groupId", "token");
+        assertThat(printing.list(admin, "b", "BG4Y", null, 1, 20).block().total()).isZero();
+        assertThat(printing.list(admin, "b", parcel.parcelId(), null, 1, 20).block().total()).isEqualTo(1);
+        assertThat(printing.list(admin, "b", null, null, 2, 1).block().items()).isEmpty();
+        assertThat(events).isEmpty();
+
+        var envelope = printing.get(admin, "b", parcel.parcelId()).block();
+        assertThat(envelope.parcel().recipientCallsigns()).containsExactly("BG4X");
+        assertThat(envelope.address()).isEqualTo("共同实际地址");
+        var json = JsonUtils.objectToJson(envelope);
+        assertThat(json).contains(parcel.parcelId(), "parcelId", "共同收件人")
+            .doesNotContain("BG4Y", "groupId", "email", "@example.test", "token", "cardIds", "createdBy");
+        assertThat(events.values()).singleElement().satisfies(event -> {
+            assertThat(event.callsignId()).isEqualTo("b");
+            assertThat(event.actor()).isEqualTo(admin.username());
+            assertThat(event.action()).isEqualTo("READ_CONTACT");
+            assertThat(event.objectId()).isEqualTo(parcel.parcelId());
+        });
+        assertThat(JsonUtils.objectToJson(parcels)).isEqualTo(before);
+    }
+
+    @Test
+    void envelopeBatchRespectsSelectionOrderAndUsesParcelSnapshotEvenAfterBureauChanges() {
+        var printing = new PrintParcelService(client, callsigns, operations, audit);
+        var first = mixed();
+        bureau = new Bureau();
+        bureau.setMetadata(RequestIdentity.metadata("bureau"));
+        bureau.getMetadata().setVersion(4L);
+        bureau.setSpec(new Bureau.Spec("原中转局", "中国", "名录收件人", "名录地址", null, "地区", null, null,
+            null, NOW, true, false, "root", NOW, "root", NOW));
+        var second = service.create(alice, "a", new ParcelModels.CreateParcel(UUID.randomUUID().toString(),
+            Parcel.Route.BUREAU, "bureau", 4L, "收件人", "本次中转地址", "010000", "中国", "010 1234",
+            List.of(group("a", "BG4X", "a@example.test", "a3")))).block();
+        bureau = null;
+        events.clear();
+
+        var page = printing.list(alice, "a", null, "BUREAU", 1, 1).block();
+        assertThat(page.total()).isEqualTo(1);
+        assertThat(page.items().getFirst().parcelId()).isEqualTo(second.parcelId());
+        var ids = List.of(second.parcelId(), first.parcelId());
+        var batch = printing.envelopes(alice, "a", ids).block();
+        assertThat(batch.items()).extracting(item -> item.parcel().parcelId()).containsExactlyElementsOf(ids);
+        var envelope = batch.items().getFirst();
+        assertThat(envelope.parcel().bureauName()).isEqualTo("原中转局");
+        assertThat(envelope.address()).isEqualTo("本次中转地址");
+        assertThat(envelope.postalCode()).isEqualTo("010000");
+        assertThat(envelope.country()).isEqualTo("中国");
+        assertThat(envelope.phone()).isEqualTo("010 1234");
+        assertThat(events.values()).extracting(AuditEvent::objectId).containsExactlyElementsOf(ids);
+        status(400, () -> printing.list(alice, "a", null, "AIR", 1, 20).block());
+        status(400, () -> printing.list(alice, "a", "a".repeat(254), null, 1, 20).block());
+    }
+
+    @Test
+    void envelopeReadsRejectNoAccessEmptyMembershipTerminatedParcelsAndCompletedShipments() {
+        var printing = new PrintParcelService(client, callsigns, operations, audit);
+        var mixed = mixed();
+        var id = mixed.parcelId();
+        status(403, () -> printing.list(alice, "b", null, null, 1, 20).block());
+        status(403, () -> printing.get(alice, "b", id).block());
+        var reduced = service.removeCard(admin, null, id, returning(mixed, "b1")).block();
+        assertThat(printing.list(admin, "b", null, null, 1, 20).block().total()).isZero();
+        status(404, () -> printing.get(admin, "b", id).block());
+        assertThat(printing.get(alice, "a", id).block().parcel().version()).isEqualTo(reduced.version());
+
+        var empty = service.create(alice, "a", command(group("a", "BG4X", null, "a3"))).block();
+        service.removeCard(alice, "a", empty.parcelId(), returning(empty, "a3")).block();
+        status(404, () -> printing.get(alice, "a", empty.parcelId()).block());
+        status(404, () -> printing.envelopes(alice, "a", List.of(id, empty.parcelId())).block());
+        dispatch(admin, null, reduced);
+        assertThat(printing.list(alice, "a", null, null, 1, 20).block().total()).isZero();
+        status(404, () -> printing.get(alice, "a", id).block());
+    }
+
+    @Test
+    void envelopeShowsPendingBusinessAuditButReadAuditFailureWithholdsContents() {
+        var printing = new PrintParcelService(client, callsigns, operations, audit);
+        failAuditScope = "b";
+        status(503, this::mixed);
+        var id = parcels.keySet().iterator().next();
+        assertThat(printing.get(alice, "a", id).block().parcel().auditPending()).isTrue();
+        failAuditScope = "a";
+        assertThat(printing.list(alice, "a", null, null, 1, 20).block().items().getFirst().auditPending()).isTrue();
+        status(503, () -> printing.get(alice, "a", id).block());
+        status(503, () -> printing.envelopes(alice, "a", List.of(id)).block());
+    }
+
+    @Test
     void threeMixedGroupsHaveSeparateReceiptsAndScopedProjectionsNeverExposeOtherCardsOrEmails() {
         var created = mixed();
         var own = service.get(alice, "a", created.parcelId()).block();

@@ -121,7 +121,7 @@ public record CardQuery(String cardDesignId, Card.Stage stage,
         return options.build();
     }
 
-    private static Card.Stage stage(String value) {
+    static Card.Stage stage(String value) {
         if (value == null) { return null; }
         try {
             return Card.Stage.valueOf(value);

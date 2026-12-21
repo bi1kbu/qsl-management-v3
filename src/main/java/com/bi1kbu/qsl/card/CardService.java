@@ -669,6 +669,27 @@ public class CardService {
             .flatMap(card -> readContent(actor, card)).flatMap(this::cardView);
     }
 
+    Mono<PrintCards.Page<PrintCards.Summary>> printCandidates(Actor actor, String callsignId, PrintCardQuery query) {
+        return operations.run(() -> callsigns.requireCardAccessible(actor, callsignId).flatMap(instance ->
+            client.listBy(Card.class, query.options(callsignId),
+                    PageRequestImpl.of(query.page(), query.size(), query.order()))
+                .onErrorMap(CardService::unavailableCardList)
+                .map(result -> new PrintCards.Page<>(result.getItems().stream()
+                    .filter(card -> callsignId.equals(card.getSpec().callsignId()) && PrintCards.eligible(card))
+                    .map(PrintCards.Summary::from).toList(), query.page(), query.size(), result.getTotal()))));
+    }
+
+    Mono<PrintCards.Content> printContent(Actor actor, String callsignId, String cardId) {
+        return callsigns.requireCardAccessible(actor, callsignId)
+            .flatMap(instance -> requireCard(callsignId, cardId)
+                .filter(PrintCards::eligible)
+                .switchIfEmpty(Mono.error(notFound("本实例中不存在此卡片"))))
+            .flatMap(card -> readContent(actor, card))
+            .flatMap(card -> images.view(card.getImage())
+                .map(image -> PrintCards.Content.from(card, image))
+                .switchIfEmpty(Mono.fromSupplier(() -> PrintCards.Content.from(card, null))));
+    }
+
     public Mono<CardModels.CardSummary> status(Actor actor, String callsignId, String cardId) {
         // A direct summary remains readable when an index or audit write failed.
         return callsigns.requireCardAccessible(actor, callsignId)

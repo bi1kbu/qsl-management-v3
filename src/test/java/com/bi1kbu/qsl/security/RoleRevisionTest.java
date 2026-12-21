@@ -61,6 +61,18 @@ class RoleRevisionTest {
     }
 
     @Test
+    void removingPrintPermissionDoesNotInvalidateAnOperatorsSharedGrants() {
+        when(roles.listDependenciesFlux(anySet())).thenReturn(Flux.just(operator, role(AccessControl.PRINT_ROLE)));
+        var withPrinting = access.actorFor("alice").block();
+        when(roles.listDependenciesFlux(anySet())).thenReturn(Flux.just(operator));
+        var withoutPrinting = access.actorFor("alice").block();
+
+        assertThat(withPrinting.printRead()).isTrue();
+        assertThat(withoutPrinting.printRead()).isFalse();
+        assertThat(withoutPrinting.sharedRoleRevision()).isEqualTo(withPrinting.sharedRoleRevision());
+    }
+
+    @Test
     void currentGroupDistinguishesInheritedAdministrationSuperuserAndLossOfAccess() {
         var initial = revision();
         when(roles.listDependenciesFlux(anySet())).thenReturn(Flux.just(operator, role(AccessControl.CALLSIGN_ADMIN_ROLE)));

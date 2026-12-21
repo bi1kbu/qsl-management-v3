@@ -1,5 +1,7 @@
 # QSL Management System 3.0.0 文档导航
 
+2026-12-21 3.0.58 [打印工具（只读）接口 v1](design/print-tool-api.md)供独立客户端通过 Halo 个人令牌获取卡片、包裹、寄件人及共享通信资料。见[权限、升级和接口验证](delivery/print-tool-verification.md)。
+
 2026-12-21 用户确认[共享授权按当前 QSL 身份校验](design/m2-01-roles-and-grants.md#授权记录与恢复)。无关角色调整不影响共享，恢复授权时的身份可能使原授权再次生效。开发环境的旧摘要不迁移，需按[升级说明](operations/installation-and-maintenance.md#版本与安装)核对后重授。
 
 2026-12-19 [第三方结构化日志导入与功率档位](design/structured-log-import.md)记录独立插件「QSL 第三方接口助手」的同站接口、场次去重与 H/M/L 功率支持。

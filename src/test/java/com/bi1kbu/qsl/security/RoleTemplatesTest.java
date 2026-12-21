@@ -63,7 +63,7 @@ class RoleTemplatesTest {
         var annotations = (Map<?, ?>) metadata.get("annotations");
         assertThat(metadata.get("name")).isEqualTo(AccessControl.CALLSIGN_ADMIN_ROLE);
         assertThat(annotations.get("rbac.authorization.halo.run/dependencies"))
-            .isEqualTo("[\"qsl-management-operator\"]");
+            .isEqualTo("[\"qsl-management-operator\",\"qsl-management-print-read\"]");
         assertThat(annotations.get("rbac.authorization.halo.run/ui-permissions"))
             .isEqualTo("[\"plugin:qsl-management-v3:use\", \"plugin:qsl-management-v3:claim-review\", \"plugin:qsl-management-v3:mail-send\"]");
         assertThat(allows(admin, "profile-claims", "list")).isTrue();
@@ -76,6 +76,31 @@ class RoleTemplatesTest {
         assertThat(allows(admin, "instances/grants/revoke", "create")).isTrue();
         assertThat(allows(admin, "instances/grants/retry-audit", "create")).isTrue();
         assertThat(allows(admin, "instances/grant-target", "create")).isTrue();
+    }
+
+    @Test
+    void printTemplateIsIndependentlySelectableAndLimitedToPrintReads() throws IOException {
+        var roles = templates();
+        var printer = roles.stream().filter(role -> AccessControl.PRINT_ROLE.equals(
+            ((Map<?, ?>) role.get("metadata")).get("name"))).findFirst().orElseThrow();
+        var metadata = (Map<?, ?>) printer.get("metadata");
+        assertThat(metadata.get("labels")).isEqualTo(Map.of("halo.run/role-template", "true"));
+        var annotations = (Map<?, ?>) metadata.get("annotations");
+        assertThat(annotations.get("rbac.authorization.halo.run/display-name")).isEqualTo("打印工具（只读）");
+        assertThat(annotations.get("rbac.authorization.halo.run/dependencies")).isNull();
+        assertThat(annotations.get("rbac.authorization.halo.run/ui-permissions")).isNull();
+        var resources = List.of("print-info", "print-instances", "print-instances/sender",
+            "print-instances/designs", "print-instances/cards", "print-instances/card-contents",
+            "print-instances/parcels", "print-instances/envelopes", "print-addresses", "print-bureaus");
+        assertThat(printer.get("rules")).isEqualTo(List.of(Map.of(
+            "apiGroups", List.of("console.api.qsl.halo.run"),
+            "resources", resources, "verbs", List.of("get", "list"))));
+        for (var role : roles) {
+            if (role == printer) { continue; }
+            for (String resource : resources) {
+                assertThat(allows(role, resource, "list") || allows(role, resource, "get")).isFalse();
+            }
+        }
     }
 
     @Test

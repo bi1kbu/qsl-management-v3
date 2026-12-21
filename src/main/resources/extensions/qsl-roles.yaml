@@ -5,7 +5,7 @@ metadata:
   labels:
     halo.run/role-template: "true"
   annotations:
-    rbac.authorization.halo.run/dependencies: '["qsl-management-operator"]'
+    rbac.authorization.halo.run/dependencies: '["qsl-management-operator","qsl-management-print-read"]'
     rbac.authorization.halo.run/module: "QSL 管理"
     rbac.authorization.halo.run/display-name: "呼号管理员"
     rbac.authorization.halo.run/ui-permissions: '["plugin:qsl-management-v3:use", "plugin:qsl-management-v3:claim-review", "plugin:qsl-management-v3:mail-send"]'
@@ -410,3 +410,27 @@ rules:
       - "/apis/api.qsl.halo.run/v1alpha1/public-card-query/entry"
       - "/apis/api.qsl.halo.run/v1alpha1/public-card-query/records"
     verbs: ["create"]
+---
+apiVersion: v1alpha1
+kind: Role
+metadata:
+  name: qsl-management-print-read
+  labels:
+    halo.run/role-template: "true"
+  annotations:
+    rbac.authorization.halo.run/module: "QSL 管理"
+    rbac.authorization.halo.run/display-name: "打印工具（只读）"
+rules:
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources:
+      - "print-info"
+      - "print-instances"
+      - "print-instances/sender"
+      - "print-instances/designs"
+      - "print-instances/cards"
+      - "print-instances/card-contents"
+      - "print-instances/parcels"
+      - "print-instances/envelopes"
+      - "print-addresses"
+      - "print-bureaus"
+    verbs: ["get", "list"]

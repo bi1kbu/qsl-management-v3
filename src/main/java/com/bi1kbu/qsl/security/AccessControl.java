@@ -17,6 +17,7 @@ import run.halo.app.extension.ReactiveExtensionClient;
 public class AccessControl {
     public static final String CALLSIGN_ADMIN_ROLE = "qsl-management-callsign-admin";
     public static final String OPERATOR_ROLE = "qsl-management-operator";
+    public static final String PRINT_ROLE = "qsl-management-print-read";
     private final RoleService roles;
     private final ReactiveExtensionClient client;
 
@@ -56,7 +57,8 @@ public class AccessControl {
                     boolean superuser = roleNames.contains("super-role");
                     boolean callsignAdmin = superuser || roleNames.contains(CALLSIGN_ADMIN_ROLE);
                     boolean operator = callsignAdmin || roleNames.contains(OPERATOR_ROLE);
-                    return new Actor(username, superuser, callsignAdmin, operator);
+                    return new Actor(username, superuser, callsignAdmin, operator,
+                        superuser || roleNames.contains(PRINT_ROLE));
                 }))
             .defaultIfEmpty(new Actor(username, false, false, false));
     }
@@ -75,7 +77,11 @@ public class AccessControl {
     }
 
     public record Actor(String username, boolean superuser, boolean callsignAdmin,
-                        boolean operator) {
+                        boolean operator, boolean printRead) {
+        public Actor(String username, boolean superuser, boolean callsignAdmin, boolean operator) {
+            this(username, superuser, callsignAdmin, operator, superuser);
+        }
+
         /** Grants follow the current QSL group, including an eventual return to that group. */
         public String sharedRoleRevision() {
             String group = superuser ? "super-role" : callsignAdmin ? CALLSIGN_ADMIN_ROLE

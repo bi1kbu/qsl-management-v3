@@ -36,7 +36,7 @@ class ApplicationRoleResourcesTest {
             }
         }
         assertThat(map(map(admin, "metadata"), "annotations").get("rbac.authorization.halo.run/dependencies"))
-            .isEqualTo("[\"qsl-management-operator\"]");
+            .isEqualTo("[\"qsl-management-operator\",\"qsl-management-print-read\"]");
     }
 
     @Test
