@@ -2,6 +2,10 @@
 
 2026-12-19 [第三方结构化日志导入与功率档位](design/structured-log-import.md)记录独立插件「QSL 第三方接口助手」的同站接口、场次去重与 H/M/L 功率支持。
 
+**[3.x 开发总表](delivery/development-register.md)**　按全局编号查阅从 M0 工程起步到未来计划的功能、完成情况、验收进度和建议优先级，可用原编号追溯来源。
+
+2026-12-16 用户将 20 项主要功能和 16 项远期建议纳入[3.x 未来开发计划（FUT-12～47）](delivery/future-development-plan.md)。按四个建议阶段和待分期事项组织，版本及日期待定。[原有待办（FUT-01～11）](delivery/future-feature-backlog.md#待办总览)继续按原编号跟踪。
+
 2026-12-15 已在 Halo 2.27.2／H2 验证 2.3.36 与 3.0.46 双向启动互斥，停用后可免重启切换。见[操作与实测边界](operations/installation-and-maintenance.md#独立插件安装与切换)。
 
 2026-12-15 自 3.0.45 起，独立插件标识改为 `qsl-management-v3`，显示名为「业余无线电管理系统v3」。请先停用旧标识插件，再单独安装新版。见[安装与切换](operations/installation-and-maintenance.md#独立插件安装与切换)。
