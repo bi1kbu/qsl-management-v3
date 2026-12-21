@@ -1,0 +1,302 @@
+{
+  "version": "3.0.54",
+  "statusCounts": {
+    "200": 76,
+    "404": 3
+  },
+  "changesFrom3.0.52": [],
+  "direct": [
+    "/apis/api.qsl-management.bi1kbu.com/v1alpha1/cards/page?cs=BA1XYZ",
+    "/apis/api.qsl-management.bi1kbu.com/v1alpha1/cards/page?callSign=BA1XYZ%2FP",
+    "/qsl_card?cs=BA1XYZ",
+    "/oe?cs=BA1XYZ&r=A%2BB%20%26%20C",
+    "/online_eyeball?callSign=BA1XYZ&remarks=hello",
+    "/eb",
+    "/rp?cs=BA1XYZ",
+    "/oe/C1001",
+    "/eb/C1001",
+    "/rp/C1001",
+    "/rp?cid=C1001",
+    "/receipt_public?cardId=C1001",
+    "/qsl/invite",
+    "/apis/api.qsl.halo.run/v1alpha1/application-progress",
+    "/apis/api.qsl.halo.run/v1alpha1/application-correction",
+    "/apis/api.qsl-management.bi1kbu.com/v1alpha1/receipt-public?cid=C1001",
+    "/cards/page?cs=BA1REC",
+    "/qsl_card?callsignId=missing"
+  ],
+  "layout": {
+    "posts320": {
+      "width": 320,
+      "frameWidth": 256,
+      "count": 6,
+      "httpErrors": []
+    },
+    "posts390": {
+      "width": 390,
+      "frameWidth": 326,
+      "count": 6,
+      "httpErrors": []
+    },
+    "posts1366": {
+      "width": 1366,
+      "frameWidth": 888,
+      "count": 6,
+      "httpErrors": []
+    },
+    "pages390": {
+      "width": 390,
+      "frameWidth": 326,
+      "count": 6,
+      "httpErrors": []
+    },
+    "pages1366": {
+      "width": 1366,
+      "frameWidth": 888,
+      "count": 6,
+      "httpErrors": []
+    },
+    "editor-posts390": {
+      "width": 390,
+      "frameWidth": 326,
+      "count": 6,
+      "httpErrors": []
+    },
+    "editor-single-pages390": {
+      "width": 390,
+      "frameWidth": 326,
+      "count": 6,
+      "httpErrors": []
+    },
+    "legacy390": {
+      "width": 390,
+      "frameWidth": 326,
+      "count": 5,
+      "httpErrors": []
+    },
+    "attrs390": {
+      "width": 390,
+      "frameWidth": 326,
+      "count": 13,
+      "httpErrors": [
+        [
+          404,
+          "/apis/api.qsl.halo.run/v1alpha1/public-applications/entry"
+        ],
+        [
+          404,
+          "/apis/api.qsl.halo.run/v1alpha1/receipt/entry"
+        ],
+        [
+          404,
+          "/apis/api.qsl.halo.run/v1alpha1/public-card-query/entry"
+        ]
+      ]
+    }
+  },
+  "editor-posts390": [
+    {
+      "src": "/apis/api.qsl.halo.run/v1alpha1/cards/page",
+      "params": {},
+      "title": "QSL 前台查询 输入呼号，汇总显示与本站的通联和",
+      "prefill": {}
+    },
+    {
+      "src": "/receipt_public",
+      "params": {},
+      "title": "收卡确认 发卡呼号：BY1ABC",
+      "prefill": {}
+    },
+    {
+      "src": "/online_eyeball",
+      "params": {},
+      "title": "QSL 线上换卡申请",
+      "prefill": {
+        "call": "",
+        "message": ""
+      }
+    },
+    {
+      "src": "/eyeball",
+      "params": {},
+      "title": "线下眼球换卡暂未开放 如需办理或核对线下换卡，请联",
+      "prefill": {}
+    },
+    {
+      "src": "/online_eyeball",
+      "params": {
+        "cs": "BA1XYZ",
+        "r": "A+B & C"
+      },
+      "title": "QSL 线上换卡申请",
+      "prefill": {
+        "call": "BA1XYZ",
+        "message": "A+B & C"
+      }
+    },
+    {
+      "src": "/online_eyeball",
+      "params": {
+        "cardId": "C1002"
+      },
+      "title": "此旧版卡片链接已停用 卡片系统已升级至 3.0。请",
+      "prefill": {}
+    }
+  ],
+  "editor-single-pages390": [
+    {
+      "src": "/apis/api.qsl.halo.run/v1alpha1/cards/page",
+      "params": {},
+      "title": "QSL 前台查询 输入呼号，汇总显示与本站的通联和",
+      "prefill": {}
+    },
+    {
+      "src": "/receipt_public",
+      "params": {},
+      "title": "收卡确认 发卡呼号：BY1ABC",
+      "prefill": {}
+    },
+    {
+      "src": "/online_eyeball",
+      "params": {},
+      "title": "QSL 线上换卡申请",
+      "prefill": {
+        "call": "",
+        "message": ""
+      }
+    },
+    {
+      "src": "/eyeball",
+      "params": {},
+      "title": "线下眼球换卡暂未开放 如需办理或核对线下换卡，请联",
+      "prefill": {}
+    },
+    {
+      "src": "/online_eyeball",
+      "params": {
+        "cs": "BA1XYZ",
+        "r": "A+B & C"
+      },
+      "title": "QSL 线上换卡申请",
+      "prefill": {
+        "call": "BA1XYZ",
+        "message": "A+B & C"
+      }
+    },
+    {
+      "src": "/online_eyeball",
+      "params": {
+        "cardId": "C1002"
+      },
+      "title": "此旧版卡片链接已停用 卡片系统已升级至 3.0。请",
+      "prefill": {}
+    }
+  ],
+  "legacy390": [
+    {
+      "src": "/online_eyeball",
+      "params": {
+        "cs": "BA1XYZ",
+        "cardId": "C1002"
+      },
+      "title": "此旧版卡片链接已停用 卡片系统已升级至 3.0。请",
+      "prefill": {}
+    },
+    {
+      "src": "/receipt_public",
+      "params": {
+        "cardId": "C1002"
+      },
+      "title": "收卡确认 此旧版卡片链接已停用。请联系发卡方获取新",
+      "prefill": {}
+    },
+    {
+      "src": "/eyeball",
+      "params": {
+        "cardId": "C1003"
+      },
+      "title": "此旧版卡片链接已停用 卡片系统已升级至 3.0。请",
+      "prefill": {}
+    },
+    {
+      "src": "/online_eyeball",
+      "params": {
+        "r": "A+B"
+      },
+      "title": "QSL 线上换卡申请",
+      "prefill": {
+        "call": "",
+        "message": "A+B"
+      }
+    },
+    {
+      "src": "/online_eyeball",
+      "params": {
+        "r": "A & B"
+      },
+      "title": "QSL 线上换卡申请",
+      "prefill": {
+        "call": "",
+        "message": "A & B"
+      }
+    }
+  ],
+  "receipt": {
+    "fragment": {
+      "result": "尚未确认收到",
+      "message": "",
+      "visible": true,
+      "count": "（1 张）",
+      "heightDiff": 0,
+      "overflow": 0,
+      "errors": []
+    },
+    "wrong": {
+      "result": "",
+      "message": "未找到可确认的卡片，请核对收件方呼号和虚拟包裹编号。",
+      "visible": false,
+      "count": "",
+      "heightDiff": 0,
+      "overflow": 0,
+      "errors": [
+        404
+      ]
+    },
+    "match": {
+      "result": "尚未确认收到",
+      "message": "",
+      "visible": true,
+      "count": "（1 张）",
+      "heightDiff": 0,
+      "overflow": 0,
+      "errors": []
+    },
+    "confirmed": {
+      "result": "已确认收到 · 2026/12/18 GMT+00:00 02:37:28（UTC）",
+      "message": "",
+      "visible": true,
+      "count": "（1 张）",
+      "heightDiff": 0,
+      "overflow": 0,
+      "errors": []
+    },
+    "fragmentWithOldCid": {
+      "result": "已确认收到 · 2026/12/18 GMT+00:00 02:37:28（UTC）",
+      "message": "",
+      "visible": true,
+      "count": "（1 张）",
+      "heightDiff": 0,
+      "overflow": 0,
+      "errors": []
+    },
+    "reopen": {
+      "result": "已确认收到 · 2026/12/18 GMT+00:00 02:37:28（UTC）",
+      "message": "",
+      "visible": true,
+      "count": "（1 张）",
+      "heightDiff": 0,
+      "overflow": 0,
+      "errors": []
+    }
+  }
+}

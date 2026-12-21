@@ -17,6 +17,25 @@ class ApplicationEmbedTransformerTest {
     }
 
     @Test
+    void onlineLegacyReferenceSelectsTheSameNoticeAsTheOldLink() {
+        String result = transformer.transform("[qsl-online-exchange-card callSign=BA1XYZ cardId=&quot; C1002 &quot;]");
+        assertThat(result).contains("/online_eyeball?cs=BA1XYZ&amp;cardId=C1002&amp;embed=1")
+            .doesNotContain("/C1002");
+        assertThat(transformer.transform("[qsl-card cardId=C1002]")).doesNotContain("cardId=", "r=C1002");
+    }
+
+    @Test
+    void onlineRemarksRoundTripThroughHtmlAndFormDecoding() {
+        String result = transformer.transform("[qsl-online-exchange-card remarks=&quot;中文 A+B &amp; C %2B #1 cardId=C1002&quot;]");
+        String encoded = result.split("[?]r=")[1].split("&amp;embed=")[0];
+        assertThat(java.net.URLDecoder.decode(encoded, java.nio.charset.StandardCharsets.UTF_8))
+            .isEqualTo("中文 A+B & C %2B #1 cardId=C1002");
+        assertThat(result).doesNotContain("&amp;cardId=");
+        assertThat(transformer.transform("[qsl-online-exchange-card remarks='&amp;amp;']"))
+            .contains("?r=%26amp;");
+    }
+
+    @Test
     void attributesCannotInjectMarkupAndOldCardIdsDoNotBecomeAnApplicationPath() {
         String result = transformer.transform("[qsl-online-exchange-card callSign='BG1ABC\" onload=\"bad' cardId=C1001]");
         assertThat(result).doesNotContain("onload=\"bad", "<script>", "/C1001")
@@ -74,7 +93,7 @@ class ApplicationEmbedTransformerTest {
         String offline = transformer.transform("[qsl-offline-exchange-card cardId='OLD-1']");
         assertThat(offline).contains("/eyeball?cardId=OLD-1&amp;embed=1&amp;eid=")
             .doesNotContain("/OLD-1", "#");
-        for (String name : new String[] {"qsl-receipt-card", "qsl-offline-exchange-card"}) {
+        for (String name : new String[] {"qsl-receipt-card", "qsl-offline-exchange-card", "qsl-online-exchange-card"}) {
             assertThat(transformer.transform("[" + name + " cardId='x\" onload=\"bad']"))
                 .contains("?embed=1&amp;eid=").doesNotContain("cardId=", "onload=");
             assertThat(transformer.transform("[" + name + " data-cardId=C1001 cardId=" + "x".repeat(129) + "]"))

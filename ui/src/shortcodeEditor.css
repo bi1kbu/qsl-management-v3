@@ -1,0 +1,47 @@
+/* Keep a text position for the caret after the non-editable preview. */
+.ProseMirror .qsl-shortcode-source {
+    font-size: 0;
+    line-height: 0;
+    opacity: 0;
+}
+
+.ProseMirror[contenteditable='false'] .qsl-shortcode-preview button {
+    display: none;
+}
+
+.ProseMirror .qsl-shortcode-preview {
+    display: inline-flex;
+    box-sizing: border-box;
+    width: 100%;
+    vertical-align: middle;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid #d6e4ff;
+    border-radius: 0.5rem;
+    background: #f8fbff;
+    color: #0f172a;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.ProseMirror .qsl-shortcode-preview small {
+    display: block;
+    color: #475569;
+    font-size: 0.75rem;
+    font-weight: 400;
+}
+
+.ProseMirror .qsl-shortcode-preview button {
+    flex-shrink: 0;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.375rem;
+    background: white;
+    color: #dc2626;
+    font-size: 0.75rem;
+    cursor: pointer;
+}

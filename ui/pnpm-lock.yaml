@@ -14,6 +14,9 @@ importers:
       '@halo-dev/components':
         specifier: 2.23.0
         version: 2.23.0(vue-router@5.0.4(@rsbuild/core@1.7.5)(@rspack/core@1.7.12(@swc/helpers@0.5.23))(@vue/compiler-sfc@3.5.32)(rolldown@1.2.14)(vite@8.3.4(@types/node@22.13.10)(jiti@1.21.7)(yaml@2.9.1))(vue@3.5.32(typescript@5.8.3)))(vue@3.5.32(typescript@5.8.3))
+      '@halo-dev/richtext-editor':
+        specifier: 2.23.0
+        version: 2.23.0(@tiptap/extension-collaboration@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@tiptap/pm@3.32.0)(@tiptap/y-tiptap@3.0.10(prosemirror-model@1.25.12)(prosemirror-state@1.4.4)(prosemirror-view@1.42.6)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(yjs@13.6.33))(@tiptap/extension-node-range@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@tiptap/pm@3.32.0))(@tiptap/y-tiptap@3.0.10(prosemirror-model@1.25.12)(prosemirror-state@1.4.4)(prosemirror-view@1.42.6)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(axios@1.15.0)(vue-router@5.0.4(@rsbuild/core@1.7.5)(@rspack/core@1.7.12(@swc/helpers@0.5.23))(@vue/compiler-sfc@3.5.32)(rolldown@1.2.14)(vite@8.3.4(@types/node@22.13.10)(jiti@1.21.7)(yaml@2.9.1))(vue@3.5.32(typescript@5.8.3)))(vue@3.5.32(typescript@5.8.3))
       '@halo-dev/ui-shared':
         specifier: 2.23.0
         version: 2.23.0(@tiptap/extension-collaboration@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@tiptap/pm@3.32.0)(@tiptap/y-tiptap@3.0.10(prosemirror-model@1.25.12)(prosemirror-state@1.4.4)(prosemirror-view@1.42.6)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(yjs@13.6.33))(@tiptap/extension-node-range@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@tiptap/pm@3.32.0))(@tiptap/y-tiptap@3.0.10(prosemirror-model@1.25.12)(prosemirror-state@1.4.4)(prosemirror-view@1.42.6)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(axios@1.15.0)(vue-router@5.0.4(@rsbuild/core@1.7.5)(@rspack/core@1.7.12(@swc/helpers@0.5.23))(@vue/compiler-sfc@3.5.32)(rolldown@1.2.14)(vite@8.3.4(@types/node@22.13.10)(jiti@1.21.7)(yaml@2.9.1))(vue@3.5.32(typescript@5.8.3)))(vue@3.5.32(typescript@5.8.3))
@@ -39,6 +42,9 @@ importers:
       '@rsbuild/plugin-vue':
         specifier: 1.2.7
         version: 1.2.7(@rsbuild/core@1.7.5)(@rspack/core@1.7.12(@swc/helpers@0.5.23))(@vue/compiler-sfc@3.5.32)(vue@3.5.32(typescript@5.8.3))
+      '@tiptap/pm':
+        specifier: 3.32.0
+        version: 3.32.0
       '@types/node':
         specifier: 22.13.10
         version: 22.13.10

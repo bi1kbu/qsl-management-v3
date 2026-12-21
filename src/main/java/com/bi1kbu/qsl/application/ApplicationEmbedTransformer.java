@@ -12,9 +12,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 @Component
 public class ApplicationEmbedTransformer {
     private static final Pattern SHORTCODE = Pattern.compile("(?is)\\[(qsl-online-exchange-card|qsl-offline-exchange-card|qsl-receipt-card|qsl-card)(?=\\s|\\])([^\\]]*)\\]");
-    private static final Pattern ATTRIBUTE = Pattern.compile("(?i)(?:^|\\s)(callsignId|callSign|remarks)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s]+))");
-    private static final Pattern LEGACY_ATTRIBUTE = Pattern.compile("(?i)(?:^|\\s)(cardId)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s]+))");
-    private static final Pattern RECEIPT_ATTRIBUTE = Pattern.compile("(?i)(?:^|\\s)(callsignId|cardId)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s]+))");
+    private static final Pattern ATTRIBUTE = Pattern.compile("(?i)(?:^|\\s)(callsignId|callSign|remarks|cardId)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s]+))");
     private static final Pattern LEGACY_CARD_ID = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,127}");
     private static final Pattern QUERY_CALL = Pattern.compile("[A-Z0-9/-]{3,64}");
 
@@ -34,14 +32,17 @@ public class ApplicationEmbedTransformer {
                 default -> "/apis/api.qsl.halo.run/v1alpha1/cards/page";
             };
             var uri = UriComponentsBuilder.fromPath(path);
-            String attributeText = matcher.group(2);
-            var attributes = (online || query ? ATTRIBUTE : receipt ? RECEIPT_ATTRIBUTE : LEGACY_ATTRIBUTE)
-                .matcher(online ? attributeText : HtmlUtils.htmlUnescape(attributeText));
+            var attributes = ATTRIBUTE.matcher(HtmlUtils.htmlUnescape(matcher.group(2)));
             while (attributes.find()) {
                 String name = attributes.group(1);
                 String value = attributes.group(2) != null ? attributes.group(2)
                     : attributes.group(3) != null ? attributes.group(3) : attributes.group(4);
-                if (online) {
+                if (name.equalsIgnoreCase("cardId")) {
+                    // Only the public page filter interprets a legacy reference, never as a credential.
+                    if (!query && LEGACY_CARD_ID.matcher(value.strip()).matches()) {
+                        uri.queryParam("cardId", value.strip());
+                    }
+                } else if (online) {
                     int limit = name.equalsIgnoreCase("remarks") ? 2000 : name.equalsIgnoreCase("callsignId") ? 128 : 64;
                     if (value.isBlank() || value.length() > limit) { continue; }
                     uri.queryParam(name.equalsIgnoreCase("callsignId") ? "callsignId"
@@ -54,13 +55,12 @@ public class ApplicationEmbedTransformer {
                 } else if (receipt && name.equalsIgnoreCase("callsignId")) {
                     // The entry service resolves a blank default and rejects unavailable explicit instances.
                     uri.queryParam("callsignId", value);
-                } else if (!query && LEGACY_CARD_ID.matcher(value.strip()).matches()) {
-                    // Old card identifiers select the upgrade notice; they never grant receipt access.
-                    uri.queryParam("cardId", value.strip());
                 }
             }
             String embedId = "qsl-application-" + UUID.randomUUID();
-            String src = uri.queryParam("embed", "1").queryParam("eid", embedId).build().encode().toUriString();
+            // URI components allow literal '+', but URLSearchParams decodes it as a space.
+            String src = uri.queryParam("embed", "1").queryParam("eid", embedId)
+                .build().encode().toUriString().replace("+", "%2B");
             String title = switch (shortcode) {
                 case "qsl-online-exchange-card" -> "线上换卡申请";
                 case "qsl-offline-exchange-card" -> "线下换卡确认";

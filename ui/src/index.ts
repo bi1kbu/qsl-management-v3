@@ -37,6 +37,12 @@ const manualRoute = {
 }
 
 export default definePlugin({
+  extensionPoints: {
+    'default:editor:extension:create': async () => {
+      const { qslShortcodeExtension } = await import('./shortcodeEditor')
+      return [qslShortcodeExtension]
+    },
+  },
   // UC Root supplies its login guard; hidden API roles do not expose UI permissions.
   ucRoutes: [
     {
