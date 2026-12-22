@@ -354,7 +354,7 @@ public class M1ParcelProbeEndpoint implements CustomEndpoint {
 
     private static ParcelModels.CreateParcel command(CardModels.CardView card) {
         return new ParcelModels.CreateParcel(key(), card.cardId(), card.version(), "BG4ABC", "寄送测试接收人",
-            "本次独立寄送地址", null, null, null, null);
+            null, "本次独立寄送地址", null, null, null, null);
     }
 
     private ParcelModels.ParcelView sent(Actor actor, Fixture fixture) {

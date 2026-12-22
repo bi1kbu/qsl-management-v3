@@ -205,7 +205,7 @@ public class M0CardProbeEndpoint implements CustomEndpoint {
         var group = new com.bi1kbu.qsl.parcel.Parcel.ConfirmationGroup(requestId(), fixture.callsignId(),
             "BI1M404", "BG4ABC", List.of(first.getMetadata().getName()), requestId(), null);
         parcel.setSpec(new com.bi1kbu.qsl.parcel.Parcel.Spec(
-            new com.bi1kbu.qsl.parcel.Parcel.Contact("测试", "测试地址", null, null, null, null), requestId(),
+            new com.bi1kbu.qsl.parcel.Parcel.Contact("测试", null, "测试地址", null, null, null, null), requestId(),
             List.of(group), null, actor.username(), now, actor.username(), now));
         String movementId = requestId();
         parcel.setRemovals(List.of(new com.bi1kbu.qsl.parcel.Parcel.Removal(movementId, first.getMetadata().getName(),

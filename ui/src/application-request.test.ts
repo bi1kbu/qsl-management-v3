@@ -146,7 +146,7 @@ function page(
         verificationRequired,
         receiving: {
           recipient: '本站',
-          address: '本站公开地址',
+          addressLine2: '本站公开地址',
           country: null,
           postalCode: null,
           phone: null,
@@ -154,7 +154,8 @@ function page(
         },
         receivingEn: {
           recipient: 'English recipient',
-          address: 'English address <script>text</script>',
+          addressLine1: 'London',
+          addressLine2: 'English address <script>text</script>',
           country: 'English country',
           postalCode: 'EN-123',
           phone: '+44 123',
@@ -177,9 +178,9 @@ function page(
           {
             id: 'PRIVATE_BUREAU_ID',
             name: '公开卡片局',
-            country: '中国',
+            country: null,
             recipient: '收件名称',
-            address: '中转地址',
+            addressLine2: '中转地址',
             postalCode: null,
           },
         ],
@@ -226,7 +227,8 @@ function page(
     for (const [id, value] of Object.entries({
       call: 'BG1ABC',
       recipient: '申请人',
-      address: '私人收件地址',
+      'address-line1': '北京市海淀区',
+      'address-line2': '私人收件地址',
       email: 'visitor@example.test',
     }))
       element(id).value = value
@@ -288,7 +290,10 @@ it('眼球申请使用新引用与安全32字节token，成功只展示专属链
     call: 'BG1ABC',
     email: 'visitor@example.test',
     selections: [{ qsoRef: null, designRef: 'd'.repeat(64) }],
-    delivery: { route: 'DIRECT', contact: { recipient: '申请人', address: '私人收件地址' } },
+    delivery: {
+      route: 'DIRECT',
+      contact: { recipient: '申请人', addressLine1: '北京市海淀区', addressLine2: '私人收件地址' },
+    },
   })
   expect(submitted.application.progressToken).toMatch(/^[A-Za-z0-9_-]{43}$/)
   expect(Buffer.from(submitted.application.progressToken, 'base64url')).toHaveLength(32)
@@ -304,7 +309,7 @@ it('眼球申请使用新引用与安全32字节token，成功只展示专属链
     .map((node) => node.text)
   expect(details).toContain('本站\n本站公开地址\nstation@example.test')
   expect(details).toContain(
-    'English recipient\nEnglish address <script>text</script>\nEnglish country\nEN-123\n+44 123\nenglish@example.test',
+    'English recipient\nLondon\nEnglish address <script>text</script>\nEnglish country\nEN-123\n+44 123\nenglish@example.test',
   )
   expect(
     view
@@ -444,8 +449,8 @@ it('验证码默认开关由entry决定，发送与验证绑定同一申请身�
   await view.fire('send-code')
   view.element('email-code').value = '123456'
   await view.fire('verify-code')
-  view.element('address').value = '验证后修改地址'
-  await view.fire('address', 'input')
+  view.element('address-line2').value = '验证后修改地址'
+  await view.fire('address-line2', 'input')
   await view.chooseOnline(1)
   await view.fire('request-form', 'submit')
   const sent = view.requests('email/send')[0]
@@ -461,7 +466,7 @@ it('验证码默认开关由entry决定，发送与验证绑定同一申请身�
   expect(submitted.verificationProof).toBe('PRIVATE_PROOF')
   expect(submitted.application.requestId).toBe(sent.requestId)
   expect(submitted.application.progressToken).toBe(sent.progressToken)
-  expect(submitted.application.delivery.contact.address).toBe('验证后修改地址')
+  expect(submitted.application.delivery.contact.addressLine2).toBe('验证后修改地址')
   expect(submitted.application.selections).toHaveLength(2)
   expect(view.randomUUID).toHaveBeenCalledTimes(1)
 })
@@ -602,8 +607,8 @@ it('未知提交锁定原命令，核对不会采用后改字段、生成新身�
   expect(view.element('verify-submission').hidden).toBe(false)
   expect(view.element('verify-submission').disabled).toBe(false)
   expect(view.element('submit-status').text).not.toContain('PRIVATE_FAILURE')
-  view.element('address').value = '不能替换原命令'
-  await view.fire('address', 'input')
+  view.element('address-line2').value = '不能替换原命令'
+  await view.fire('address-line2', 'input')
   await view.fire('reload-entry')
   await view.fire('request-form', 'submit')
   expect(view.requests('entry')).toHaveLength(1)
@@ -623,8 +628,8 @@ it('明确拒绝后修改原输入会生成新请求身份，原样重放则保�
   await view.fire('request-form', 'submit')
   await view.fire('request-form', 'submit')
   expect(view.requests('submit')[1]).toEqual(view.requests('submit')[0])
-  view.element('address').value = '新的地址'
-  await view.fire('address', 'input')
+  view.element('address-line2').value = '新的地址'
+  await view.fire('address-line2', 'input')
   await view.fire('request-form', 'submit')
   expect(view.requests('submit')[2].application.requestId).not.toBe(
     view.requests('submit')[0].application.requestId,
@@ -657,7 +662,9 @@ it('未知提交核对遇到429时保留原命令与邮箱验证，等待后仍�
   expect(view.element('verify-submission').hidden).toBe(false)
   expect(view.element('verify-submission').disabled).toBe(false)
   expect(view.element('submit-status').text).toContain('稍后')
-  expect(view.element('address').value).toBe(original.application.delivery.contact.address)
+  expect(view.element('address-line2').value).toBe(
+    original.application.delivery.contact.addressLine2,
+  )
   expect(view.element('email').value).toBe(original.application.email)
   await view.fire('request-form', 'submit')
   await view.fire('send-code')
@@ -828,6 +835,7 @@ it('正式局公开查询用固定实例，选择值不显示为内部编号', a
     page: 1,
     size: 20,
   })
+  expect(view.element('bureau-options').text).not.toContain(' · null')
   expect(view.element('bureau-options').text).not.toContain('PRIVATE_BUREAU_ID')
   await view.fireNode(view.element('bureau-options').all('input')[0], 'change')
   await view.fire('request-form', 'submit')
@@ -850,7 +858,8 @@ it('新局四必填字段完整进入独立delivery，通知邮箱不随路线�
     name: '新局',
     country: '中国',
     recipient: '收件人',
-    address: '公开中转地址',
+    'address-line1': '北京市',
+    'address-line2': '公开中转地址',
     email: 'bureau@example.test',
   }))
     view.element(`proposal-${id}`).value = value
@@ -865,13 +874,14 @@ it('新局四必填字段完整进入独立delivery，通知邮箱不随路线�
         name: '新局',
         country: '中国',
         recipient: '收件人',
-        address: '公开中转地址',
+        addressLine1: '北京市',
+        addressLine2: '公开中转地址',
         email: 'bureau@example.test',
       },
     },
   })
   expect(view.element('direct-fields').disabled).toBe(true)
-  for (const id of ['name', 'country', 'recipient', 'address'])
+  for (const id of ['name', 'country', 'recipient', 'address-line2'])
     expect(resource('application-online.html')).toMatch(
       new RegExp(`id="proposal-${id}"[^>]*required`),
     )

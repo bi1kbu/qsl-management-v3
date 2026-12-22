@@ -19,3 +19,23 @@ rules:
     file:
       directory: static
       filename: application-public.css
+  - path: /application-postal.js
+    file:
+      directory: static
+      filename: application-postal.js
+  - path: /postal-suggestions.js
+    file:
+      directory: static
+      filename: postal-suggestions.js
+  - path: /postal-suggestions.css
+    file:
+      directory: static
+      filename: postal-suggestions.css
+  - path: /postal/countries.json
+    file:
+      directory: static/postal
+      filename: countries.json
+  - path: /postal/regions.json
+    file:
+      directory: static/postal
+      filename: regions.json

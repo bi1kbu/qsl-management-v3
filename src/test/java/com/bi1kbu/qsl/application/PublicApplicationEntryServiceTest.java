@@ -70,13 +70,15 @@ class PublicApplicationEntryServiceTest {
         assertThat(result.callsignId()).isEqualTo("a");
         assertThat(result.call()).isEqualTo("BI1AAA");
         assertThat(result.maxEyeballDesigns()).isEqualTo(2);
-        assertThat(result.receiving()).isEqualTo(new PublicApplicationEntryService.Receiving("公开收件人", "公开地址",
+        assertThat(result.receiving()).isEqualTo(new PublicApplicationEntryService.Receiving("公开收件人",
+            "北京市海淀区", "公开地址",
             "中国", "100000", "+86 123456", "public@example.test"));
-        assertThat(result.receivingEn()).isEqualTo(new PublicApplicationEntryService.Receiving("English recipient", "English address", "English country", "EN-123", "+44 987654", "english@example.test"));
+        assertThat(result.receivingEn()).isEqualTo(new PublicApplicationEntryService.Receiving("English recipient",
+            "Haidian, Beijing", "English address", "English country", "EN-123", "+44 987654", "english@example.test"));
         String json = JSON.writeValueAsString(result);
         assertThat(JSON.readTree(json).propertyNames()).containsExactlyInAnyOrder("callsignId", "call", "maxEyeballDesigns", "receiving", "receivingEn", "verificationRequired");
         assertThat(JSON.readTree(json).get("receiving").propertyNames())
-            .containsExactlyInAnyOrder("recipient", "address", "country", "postalCode", "phone", "email");
+            .containsExactlyInAnyOrder("recipient", "addressLine1", "addressLine2", "country", "postalCode", "phone", "email");
         assertThat(json).doesNotContain("PRIVATE_", "grid", "owner", "createdAt", "creationDigest", "metadata");
         verify(client, never()).fetch(CallsignInstance.class, "b");
     }
@@ -135,11 +137,12 @@ class PublicApplicationEntryServiceTest {
     void missingProfileFieldsStayNullWithoutInventingARecipientFromTheCallsign(boolean absentProfile) {
         instances.get("a").setProfile(absentProfile ? null : CallsignProfile.empty());
         var result = service.entry("a", CardApplication.Kind.QSL).block();
-        assertThat(result.receiving()).isEqualTo(new PublicApplicationEntryService.Receiving(null, null, null, null, null, null));
-        assertThat(result.receivingEn()).isEqualTo(new PublicApplicationEntryService.Receiving(null, null, null, null, null, null));
+        assertThat(result.receiving()).isEqualTo(new PublicApplicationEntryService.Receiving(null, null, null, null, null, null, null));
+        assertThat(result.receivingEn()).isEqualTo(new PublicApplicationEntryService.Receiving(null, null, null, null, null, null, null));
         var json = JSON.readTree(JSON.writeValueAsString(result)).get("receiving");
         assertThat(json.get("recipient").isNull()).isTrue();
-        assertThat(json.get("address").isNull()).isTrue();
+        assertThat(json.get("addressLine1").isNull()).isTrue();
+        assertThat(json.get("addressLine2").isNull()).isTrue();
     }
 
     @Test
@@ -164,8 +167,8 @@ class PublicApplicationEntryServiceTest {
         value.setMetadata(RequestIdentity.metadata(id));
         value.setSpec(new CallsignInstance.Spec(call, "PRIVATE_OWNER", "PRIVATE_ACTIVITY", true, false,
             "PRIVATE_CREATOR", Instant.EPOCH, "PRIVATE_UPDATER", Instant.EPOCH, Instant.EPOCH, 19));
-        value.setProfile(new CallsignProfile("PRIVATE_GRID", "公开地址", "公开收件人", "100000", "中国",
-            "+86 123456", "public@example.test", "English address", "English recipient", "EN-123", "English country",
+        value.setProfile(new CallsignProfile("PRIVATE_GRID", "北京市海淀区", "公开地址", "公开收件人", "100000", "中国",
+            "+86 123456", "public@example.test", "Haidian, Beijing", "English address", "English recipient", "EN-123", "English country",
             "+44 987654", "english@example.test"));
         value.setCreationDigest("PRIVATE_DIGEST");
         return value;

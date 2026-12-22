@@ -43,7 +43,7 @@ class ApplicationStationNotificationResourcesTest {
             "recipientCallsign", "BG1ABC/QRP", "applicationType", type.text(), "approvedAt", "2026-12-07T10:00:00Z",
             "reviewUrl", "https://radio.example/console/qsl-cards/applications/app?callsignId=scope&x=y",
             "progressUrl", "PRIVATE_PROGRESS_TOKEN", "correctionUrl", "PRIVATE_CORRECTION_TOKEN",
-            "address", "PRIVATE_ADDRESS", "message", "PRIVATE_MESSAGE");
+            "addressLine1", "PRIVATE_REGION", "addressLine2", "PRIVATE_ADDRESS", "message", "PRIVATE_MESSAGE");
         var engine = new SpringTemplateEngine();
         engine.setTemplateResolver(new StringTemplateResolver());
         var context = new Context(Locale.SIMPLIFIED_CHINESE, values);

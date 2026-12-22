@@ -84,7 +84,8 @@ final class ParcelAudits {
                     changes.add(new AuditEvent.Change("groups." + group.groupId() + ".email", null, parcel.groupEmail(group.groupId())));
                 });
                 changes.add(new AuditEvent.Change("route", null, parcel.route().name()));
-                changes.addAll(ParcelService.contactChanges(new Parcel.Contact(null, null, null, null, null, null), parcel.getSpec().contact()));
+                changes.addAll(ParcelService.contactChanges(
+                    new Parcel.Contact(null, null, null, null, null, null, null), parcel.getSpec().contact()));
             }
             return event(parcel, owner, actor, at, action, parcel.callsignIds().size() == 1 ? suffix : suffix + ":" + owner, changes);
         }).toList();

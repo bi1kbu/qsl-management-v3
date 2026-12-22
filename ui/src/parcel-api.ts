@@ -28,7 +28,8 @@ export interface ParcelContactInput {
   bureauId: string | null
   bureauVersion: number | null
   recipient: string
-  address: string
+  addressLine1: string | null
+  addressLine2: string
   postalCode: string | null
   country: string | null
   phone: string | null
@@ -36,7 +37,8 @@ export interface ParcelContactInput {
 
 export interface PostalContact {
   recipient: string
-  address: string
+  addressLine1: string | null
+  addressLine2: string
   postalCode: string | null
   country: string | null
   phone: string | null

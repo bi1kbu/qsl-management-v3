@@ -152,7 +152,7 @@ class SharedProfileServiceTest {
     void followUpsKeepEitherMissingContactFieldAndFilterDeletedProfilesSeparately() {
         var addressProfile = create();
         addressProfile = service.address(alice, addressProfile.id(), null, new AddressInput(addressProfile.version(),
-            "收件人", null, "地址", null, null, "address@example.test", null, null, null)).block();
+            "收件人", null, null, "地址", null, null, "address@example.test", null, null, null)).block();
         var contactProfile = service.create(alice, profileInput("BG2XYZ", null, "station@example.test")).block();
         var subjects = Set.of("BA1ABC", "BG2XYZ", "BI1ABC");
         doAnswer(call -> Flux.fromIterable(records.values())).when(client).listAll(SharedProfile.class,
@@ -301,7 +301,7 @@ class SharedProfileServiceTest {
             new DefaultAddress(profile.version(), profile.addresses().getFirst().id())).block();
         var original = profile;
         var input = new CompleteContactInput(UUID.randomUUID().toString(), original.subject(), original.id(),
-            new AddressInput(original.version(), "新收件人", "国家", "新地址", "100000", "12345",
+            new AddressInput(original.version(), "新收件人", "国家", null, "新地址", "100000", "12345",
                 "address@example.test", "寄送说明", "QRZ.com 网页", null));
         var saved = service.completeContact(bob, input, Mono.empty()).block();
         assertThat(saved.addresses()).hasSize(2);
@@ -318,7 +318,7 @@ class SharedProfileServiceTest {
         assertStatus(409, () -> service.completeContact(bob, new CompleteContactInput(input.requestId(),
             original.subject(), original.id(), addressInput(saved.version(), "更换收件人", "另一地址")), Mono.empty()).block());
         assertThat(service.completeContact(bob, new CompleteContactInput(UUID.randomUUID().toString(), original.subject(),
-            original.id(), new AddressInput(saved.version(), "新收件人", "国家", "新地址", "100000", "12345",
+            original.id(), new AddressInput(saved.version(), "新收件人", "国家", null, "新地址", "100000", "12345",
                 "address@example.test", "寄送说明", "QRZ.com 网页", null)), Mono.empty()).block()).isEqualTo(saved);
         assertThat(service.get(alice, original.id()).block()).isEqualTo(saved);
     }
@@ -327,7 +327,7 @@ class SharedProfileServiceTest {
     void completeContactPreservesAnIdenticalUnverifiedAddressAndAddsTheFirstConfirmationOnce() {
         var profile = create();
         profile = service.address(alice, profile.id(), null, new AddressInput(profile.version(),
-            "收件人", null, "待核实地址", null, null, null, null, "对方提供", null)).block();
+            "收件人", null, null, "待核实地址", null, null, null, null, "对方提供", null)).block();
         profile = service.defaultAddress(alice, profile.id(),
             new DefaultAddress(profile.version(), profile.addresses().getFirst().id())).block();
         var original = profile;
@@ -410,6 +410,37 @@ class SharedProfileServiceTest {
             .satisfies(error -> assertThat(((ResponseStatusException) error.getCause()).getStatusCode().value()).isEqualTo(409));
         assertThat(service.get(alice, original.id()).block().addresses()).extracting(SharedProfile.Address::recipient)
             .containsExactly("第一位收件人");
+    }
+
+    @Test
+    void copyingTheUnchangedTwoLineTextFromThePluginApiKeepsTheAddressGroup() {
+        var profile = create();
+        var current = service.address(alice, profile.id(), null, new AddressInput(profile.version(),
+            "收件人", "中国", "北京市海淀区", "示例路  12号", null, null, null, null, "原资料", null)).block();
+        var source = SharedProfileService.addressProfile(current).addresses().getFirst();
+        assertThat(source.fields().address()).isEqualTo("北京市海淀区\n示例路  12号");
+        var input = new ProfileAddressService.CopyInput(UUID.randomUUID().toString(), current.id(),
+            current.version(), List.of(new ProfileAddressService.CopyItem(source.addressId(), source.fields())));
+        var result = service.addConfirmedCopies(bob, input).block();
+        assertThat(result.items().getFirst().status()).isEqualTo(ProfileAddressService.CopyStatus.DUPLICATE);
+        assertThat(service.get(alice, profile.id()).block()).isEqualTo(current);
+    }
+
+    @Test
+    void replayingATwoLineCopyAfterEditingItsSourceKeepsTheSavedCopy() {
+        var profile = create();
+        var current = service.address(alice, profile.id(), null, new AddressInput(profile.version(),
+            "收件人", "中国", "北京市海淀区", "示例路12号", null, null, null, null, "原资料", null)).block();
+        var source = SharedProfileService.addressProfile(current).addresses().getFirst();
+        var item = new ProfileAddressService.CopyItem(source.addressId(), copyFields(source.fields().address()));
+        var input = new ProfileAddressService.CopyInput(UUID.randomUUID().toString(), current.id(),
+            current.version(), List.of(item));
+        var added = service.addConfirmedCopies(bob, input).block();
+        assertThat(added.items().getFirst().status()).isEqualTo(ProfileAddressService.CopyStatus.ADDED);
+        var updated = service.address(alice, profile.id(), source.addressId(),
+            addressInput(added.profile().version(), "收件人", "另一条街")).block();
+        assertThat(service.addConfirmedCopies(bob, input).block().items()).isEqualTo(added.items());
+        assertThat(service.get(alice, profile.id()).block()).isEqualTo(updated);
     }
 
     @Test
@@ -510,7 +541,7 @@ class SharedProfileServiceTest {
     void duplicateCopiesIgnoreSourceAndVerificationAndNeedNoCurrentVersionOrWrite() {
         var original = create();
         original = service.address(alice, original.id(), null, new AddressInput(original.version(), "收件人", null,
-            "通信地址", null, null, null, null, "旧来源", null)).block();
+            null, "通信地址", null, null, null, null, "旧来源", null)).block();
         var source = original.addresses().getFirst();
         var fields = new ProfileAddressService.AddressFields(" 收件人 ", "  ", " 通信地址 ", " ", null,
             "  ", " ", "AI 整理来源");
@@ -530,7 +561,7 @@ class SharedProfileServiceTest {
     void everyMailingFieldParticipatesInDuplicateComparison() {
         var original = create();
         original = service.address(alice, original.id(), null, new AddressInput(original.version(), "收件人", "国家",
-            "地址", "100000", "12345", "old@example.test", "说明", "来源", Instant.EPOCH)).block();
+            null, "地址", "100000", "12345", "old@example.test", "说明", "来源", Instant.EPOCH)).block();
         var sourceId = original.addresses().getFirst().id();
         var variants = List.of(
             new ProfileAddressService.AddressFields("另一收件人", "国家", "地址", "100000", "12345", "old@example.test", "说明", "来源"),
@@ -619,7 +650,7 @@ class SharedProfileServiceTest {
     void aiWebConfirmationUsesWholeAddressDeduplicationWithoutChangingTheManualFlow() {
         var original = create();
         original = service.address(alice, original.id(), null, new AddressInput(original.version(), "收件人", null,
-            "通信地址", null, null, null, null, "旧来源", null)).block();
+            null, "通信地址", null, null, null, null, "旧来源", null)).block();
         var input = new ProfileAddressService.WebAddressInput(UUID.randomUUID().toString(), original.subject(), original.id(),
             0L, copyFields("通信地址"));
         var result = service.completeAiContact(bob, input, Mono.empty()).block();
@@ -831,7 +862,7 @@ class SharedProfileServiceTest {
         assertThat(address.createdAt()).isEqualTo(original.createdAt());
         assertThat(address.createdBy()).isEqualTo("alice");
         assertThat(address.updatedBy()).isEqualTo("bob");
-        assertThat(address.address()).isEqualTo("中文新地址");
+        assertThat(address.addressLine2()).isEqualTo("中文新地址");
         assertThat(address.country()).isNull();
         assertThat(address.postalCode()).isNull();
         assertThat(address.phone()).isNull();
@@ -843,14 +874,14 @@ class SharedProfileServiceTest {
         var saved = create();
         var record = records.get(saved.id());
         var before = record.getSpec();
-        var address = new SharedProfile.Address("historical-address", null, null, "原地址", null,
+        var address = new SharedProfile.Address("historical-address", null, null, null, "原地址", null,
             null, null, "原备注", null, null, false, null, null, null, null);
         record.setSpec(new SharedProfile.Spec(before.subject(), null, null, false, List.of(), List.of(address),
             null, null, null, null, null));
         assertStatus(400, () -> service.address(bob, saved.id(), address.id(),
             addressInput(saved.version(), "", "原地址")).block());
         var corrected = service.address(bob, saved.id(), address.id(), new AddressInput(saved.version(),
-            "已核对收件人", null, "原地址", null, null, null, "原备注", null, null)).block();
+            "已核对收件人", null, null, "原地址", null, null, null, "原备注", null, null)).block();
         var next = corrected.addresses().getFirst();
         assertThat(next.id()).isEqualTo(address.id());
         assertThat(next.recipient()).isEqualTo("已核对收件人");
@@ -868,7 +899,7 @@ class SharedProfileServiceTest {
         var saved = create();
         var record = records.get(saved.id());
         var before = record.getSpec();
-        var address = new SharedProfile.Address("historical-address", "甲", null, null, null,
+        var address = new SharedProfile.Address("historical-address", "甲", null, null, null, null,
             null, null, null, null, null, false, null, null, null, null);
         record.setSpec(new SharedProfile.Spec(before.subject(), null, null, false, List.of(), List.of(address),
             null, null, null, null, null));
@@ -876,7 +907,7 @@ class SharedProfileServiceTest {
             addressInput(saved.version(), "甲", "")).block());
         var corrected = service.address(bob, saved.id(), address.id(),
             addressInput(saved.version(), "甲", "已核对地址")).block();
-        assertThat(corrected.addresses().getFirst().address()).isEqualTo("已核对地址");
+        assertThat(corrected.addresses().getFirst().addressLine2()).isEqualTo("已核对地址");
         assertThat(corrected.addresses().getFirst().createdBy()).isNull();
         assertThat(corrected.addresses().getFirst().createdAt()).isNull();
     }
@@ -978,7 +1009,7 @@ class SharedProfileServiceTest {
     }
 
     private static AddressInput addressInput(Long version, String recipient, String address) {
-        return new AddressInput(version, recipient, null, address, null, null, null, null, "对方提供",
+        return new AddressInput(version, recipient, null, null, address, null, null, null, null, "对方提供",
             Instant.parse("2026-10-20T10:00:00Z"));
     }
 

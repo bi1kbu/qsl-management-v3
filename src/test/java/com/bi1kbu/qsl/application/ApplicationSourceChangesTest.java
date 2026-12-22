@@ -418,7 +418,7 @@ class ApplicationSourceChangesTest {
             List.of(new CardApplication.Selection("qso-a", "revision-a", null, "design", "卡款", "初版"),
                 new CardApplication.Selection("qso-b", "revision-b", null, "design", "卡款", "初版")),
             new CardApplication.Delivery(CardApplication.Route.DIRECT,
-                new CardApplication.Contact("PRIVATE_RECIPIENT", "PRIVATE_ADDRESS", null, null, null), null, null),
+                new CardApplication.Contact("PRIVATE_RECIPIENT", null, "PRIVATE_ADDRESS", null, null, null), null, null),
             "PRIVATE_EMAIL@example.test", "PRIVATE_MESSAGE", "PRIVATE_DIGEST"));
         value.setAllocations(List.of(new ApplicationAllocation(1, "design", List.of())));
         value.setProgressToken("PRIVATE_TOKEN");

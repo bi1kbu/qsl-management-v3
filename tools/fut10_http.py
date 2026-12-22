@@ -204,7 +204,8 @@ def claims():
                          "value": value, "source": "FUT10 INTERNAL SOURCE"})
     if not p["addresses"]:
         p = a.call("POST", path + "/addresses", {"version": p["version"], "recipient": "虚构收件人",
-            "country": "CN", "address": "仅用于本机测试的旧地址", "postalCode": "000000", "phone": "00000000000",
+            "country": "CN", "addressLine1": "北京市海淀区", "addressLine2": "仅用于本机测试的旧地址",
+            "postalCode": "000000", "phone": "00000000000",
             "email": "oldaddress@example.invalid", "instructions": "测试投递说明", "source": "FUT10 INTERNAL ADDRESS SOURCE",
             "verifiedAt": "2026-01-01T00:00:00Z"})
     for label, key in (("alice", "alice"), ("alice", "alice2"), ("bob", "bob"), ("charlie", "charlie")):
@@ -257,7 +258,8 @@ def own_edits():
     write(c, "POST", path + "/candidates", {"version": p["version"], "field": "RIG", "value": "forbidden"}, expected=(400,))
     address = p["addresses"][0]
     p = write(c, "PUT", path + "/addresses/" + address["id"], {"version": p["version"], "recipient": "本人更正收件人",
-        "country": "CN", "address": "本人更正的测试地址", "postalCode": "000001", "phone": "00000000001",
+        "country": "CN", "addressLine1": "北京市东城区", "addressLine2": "本人更正的测试地址",
+        "postalCode": "000001", "phone": "00000000001",
         "email": "newaddress@example.invalid", "instructions": "新的投递说明"})
     p = write(c, "PUT", path + "/default-address", {"version": p["version"], "addressId": address["id"]})
     check(p["defaultAddressId"] == address["id"], "owner can set default address")
@@ -269,6 +271,9 @@ def own_edits():
     check(backend["note"] == "FUT10 INTERNAL NOTE MUST STAY PRIVATE", "internal profile note unchanged")
     check(any(item["field"] == "RIG" and item["value"] == "FUT10 private rig" for item in backend["candidates"]), "internal equipment unchanged")
     check(all(item["source"] == "FUT10 INTERNAL SOURCE" for item in backend["candidates"]), "candidate source retained")
+    check(backend["addresses"][0]["addressLine1"] == "北京市东城区"
+          and backend["addresses"][0]["addressLine2"] == "本人更正的测试地址",
+          "owner changes to both address lines survived disabling and restoring the address")
     check(backend["addresses"][0]["source"] == "FUT10 INTERNAL ADDRESS SOURCE" and backend["addresses"][0].get("verifiedAt") is None,
           "address source retained and old verification not reused for changed address")
     check(True, "unsupported equipment and nonboolean state rejected")

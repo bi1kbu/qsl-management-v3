@@ -70,7 +70,7 @@ class ApplicationNotificationServiceTest {
         stored.setSpec(new CardApplication.Spec("scope-a", CardApplication.Kind.EYEBALL, "BI1KBU/P", "JA1ABC/QRP", NOW,
             List.of(new CardApplication.Selection(null, null, null, "design", "款名", "v1")),
             new CardApplication.Delivery(CardApplication.Route.DIRECT,
-                new CardApplication.Contact("private-recipient", "private-address", "中国", "100000", "private-phone"), null, null),
+                new CardApplication.Contact("private-recipient", null, "private-address", "中国", "100000", "private-phone"), null, null),
             "fixed@example.test", "private-message", "private-digest"));
         when(client.fetch(eq(CardApplication.class), eq("application-a")))
             .thenAnswer(call -> Mono.fromSupplier(() -> copy(stored)));

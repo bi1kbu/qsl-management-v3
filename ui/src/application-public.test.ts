@@ -83,7 +83,14 @@ const correction = () => ({
   email: 'fixed@example.test',
   delivery: {
     route: 'DIRECT',
-    contact: { recipient: '张三', address: '原地址', country: null, postalCode: null, phone: null },
+    contact: {
+      recipient: '张三',
+      addressLine1: '上海市',
+      addressLine2: '原地址',
+      country: null,
+      postalCode: null,
+      phone: null,
+    },
     bureauId: null,
     proposedBureau: null,
   },
@@ -142,7 +149,7 @@ it('只读页仅按fragment发POST，明确投影不展示额外私密字段或�
     response({
       ...progress(),
       email: 'PRIVATE_EMAIL',
-      address: 'PRIVATE_ADDRESS',
+      addressLine2: 'PRIVATE_ADDRESS',
       actor: 'PRIVATE_ACTOR',
       applicationId: 'PRIVATE_ID',
     }),
@@ -203,7 +210,7 @@ it('补正显示固定邮箱但不在提交中修改，按服务器返回进度�
   const view = page('correction', `#application/round/${token}`, fetch)
   await settle()
   expect(view.element('email').text).toBe('fixed@example.test')
-  view.element('address').value = '补正后的地址'
+  view.element('address-line2').value = '补正后的地址'
   view.element('explanation').value = '已核对'
   await view.fire('correction-form', 'submit')
   const body = JSON.parse(fetch.mock.calls[1][1].body)
@@ -214,7 +221,8 @@ it('补正显示固定邮箱但不在提交中修改，按服务器返回进度�
       route: 'DIRECT',
       contact: {
         recipient: '张三',
-        address: '补正后的地址',
+        addressLine1: '上海市',
+        addressLine2: '补正后的地址',
         country: null,
         postalCode: null,
         phone: null,
@@ -237,7 +245,7 @@ it('取消补正提交不创建提交身份或锁定表单，后续确认采用�
     .mockResolvedValueOnce(response({ ...progress(), state: 'PENDING' }))
   const view = page('correction', `#application/round/${token}`, fetch)
   await settle()
-  view.element('address').value = '尚未确认的地址'
+  view.element('address-line2').value = '尚未确认的地址'
   view.element('explanation').value = '继续核对资料'
   view.confirm.mockResolvedValueOnce(false)
 
@@ -245,18 +253,18 @@ it('取消补正提交不创建提交身份或锁定表单，后续确认采用�
 
   expect(fetch).toHaveBeenCalledTimes(1)
   expect(view.randomUUID).not.toHaveBeenCalled()
-  expect(view.element('address').value).toBe('尚未确认的地址')
+  expect(view.element('address-line2').value).toBe('尚未确认的地址')
   expect(view.element('explanation').value).toBe('继续核对资料')
   expect(view.element('fields').disabled).toBe(false)
   expect(view.element('verify-submission').hidden).toBe(true)
   await view.fire('verify-submission')
   expect(fetch).toHaveBeenCalledTimes(1)
 
-  view.element('address').value = '重新核对后的地址'
+  view.element('address-line2').value = '重新核对后的地址'
   await view.fire('correction-form', 'submit')
   expect(fetch).toHaveBeenCalledTimes(2)
   expect(view.randomUUID).toHaveBeenCalledTimes(1)
-  expect(JSON.parse(fetch.mock.calls[1][1].body).content.delivery.contact.address).toBe(
+  expect(JSON.parse(fetch.mock.calls[1][1].body).content.delivery.contact.addressLine2).toBe(
     '重新核对后的地址',
   )
 })
@@ -319,7 +327,7 @@ it('未知提交锁定原命令，人工核对重用相同UUID与内容且不自
   expect(view.element('fields').disabled).toBe(true)
   expect(view.element('verify-submission').hidden).toBe(false)
   expect(view.element('submit-message').text).not.toContain('private connection info')
-  view.element('address').value = '外部篡改不能替换原命令'
+  view.element('address-line2').value = '外部篡改不能替换原命令'
   await view.fire('verify-submission')
   expect(fetch).toHaveBeenCalledTimes(3)
   expect(fetch.mock.calls[2][1].body).toBe(fetch.mock.calls[1][1].body)
@@ -340,7 +348,8 @@ it('确定无效输入保留表单可修改，新局四项与局邮箱进入deli
     name: '新卡片局',
     country: '中国',
     recipient: '收件名称',
-    address: '公开中转地址',
+    'address-line1': '北京市',
+    'address-line2': '公开中转地址',
     email: 'bureau@example.test',
   }))
     view.element(`proposal-${id}`).value = value
@@ -354,7 +363,8 @@ it('确定无效输入保留表单可修改，新局四项与局邮箱进入deli
       name: '新卡片局',
       country: '中国',
       recipient: '收件名称',
-      address: '公开中转地址',
+      addressLine1: '北京市',
+      addressLine2: '公开中转地址',
       email: 'bureau@example.test',
     },
   })
@@ -385,9 +395,9 @@ it('正式局目录只用本轮凭据POST且分页，选择ID不显示在文本�
           {
             id: 'NEW_BUREAU_ID',
             name: '正式卡片局',
-            country: '中国',
+            country: null,
             recipient: '公开收件名',
-            address: '公开地址',
+            addressLine2: '公开地址',
             postalCode: '100000',
           },
         ],
@@ -413,6 +423,7 @@ it('正式局目录只用本轮凭据POST且分页，选择ID不显示在文本�
     query: '中国',
   })
   expect(view.element('bureau-options').text).toContain('公开收件名')
+  expect(view.element('bureau-options').text).not.toContain(' · null')
   expect(view.element('bureau-options').text).not.toContain('NEW_BUREAU_ID')
   const radio = view.element('bureau-options').querySelectorAll('input')[0]
   for (const handler of radio.listeners.get('change') || [])
@@ -439,13 +450,13 @@ it('重新读取需确认放弃已改表单，取消时保留全部输入与路�
   for (const [id, value] of Object.entries({
     recipient: '补正收件人',
     country: '中国',
-    address: '尚未保存的地址',
+    'address-line2': '尚未保存的地址',
     'postal-code': '100000',
     phone: '123456',
     'proposal-name': '候选局',
     'proposal-country': '中国',
     'proposal-recipient': '候选局收件人',
-    'proposal-address': '公开地址',
+    'proposal-address-line2': '公开地址',
     'proposal-postal-code': '200000',
     'proposal-phone': '654321',
     'proposal-email': 'bureau@example.test',
@@ -468,7 +479,7 @@ it('补正重读等待确认时不发请求，重复点击确认后只读取一�
   const fetch = vi.fn().mockResolvedValue(response(correction()))
   const view = page('correction', `#application/round/${token}`, fetch)
   await settle()
-  view.element('address').value = '等待确认的地址'
+  view.element('address-line2').value = '等待确认的地址'
   let finish: ((confirmed: boolean) => void) | undefined
   view.confirm.mockResolvedValue(false).mockReturnValueOnce(
     new Promise<boolean>((resolve) => {
@@ -480,10 +491,10 @@ it('补正重读等待确认时不发请求，重复点击确认后只读取一�
   await settle()
   expect(view.confirm).toHaveBeenCalledTimes(2)
   expect(fetch).toHaveBeenCalledTimes(1)
-  expect(view.element('address').value).toBe('等待确认的地址')
+  expect(view.element('address-line2').value).toBe('等待确认的地址')
 
   finish?.(true)
   await Promise.all([first, repeated])
   expect(fetch).toHaveBeenCalledTimes(2)
-  expect(view.element('address').value).toBe('原地址')
+  expect(view.element('address-line2').value).toBe('原地址')
 })

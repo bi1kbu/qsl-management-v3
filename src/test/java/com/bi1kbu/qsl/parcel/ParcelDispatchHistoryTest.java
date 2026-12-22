@@ -73,7 +73,7 @@ class ParcelDispatchHistoryTest {
     private static Parcel parcel(String id, Instant dispatch, Parcel.ConfirmationGroup... groups) {
         var value = new Parcel();
         value.setMetadata(RequestIdentity.metadata(id));
-        value.setSpec(new Parcel.Spec(new Parcel.Contact("姓名", "地址", null, "CN", null, null), "digest",
+        value.setSpec(new Parcel.Spec(new Parcel.Contact("姓名", null, "地址", null, "CN", null, null), "digest",
             List.of(groups), dispatch == null ? null : new Parcel.Dispatch("邮寄", null, "manager", dispatch),
             "manager", FIRST, "manager", FIRST));
         return value;

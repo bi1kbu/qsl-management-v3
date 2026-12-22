@@ -69,14 +69,18 @@ public class PrintEndpoint implements CustomEndpoint {
     record Instance(String callsignId, String callsign, boolean blocked) { }
 
     @JsonInclude(JsonInclude.Include.ALWAYS)
-    record Sender(String callsignId, String callsign, long version, String recipient, String address,
-                  String postalCode, String country, String phone, String recipientEn, String addressEn,
+    record Sender(String callsignId, String callsign, long version, String recipient,
+                  String addressLine1, String addressLine2,
+                  String postalCode, String country, String phone,
+                  String recipientEn, String addressLine1En, String addressLine2En,
                   String postalCodeEn, String countryEn, String phoneEn) {
         static Sender from(ApiModels.Instance instance) {
             var profile = instance.profile();
             return new Sender(instance.callsignId(), instance.callsign(), instance.version(),
-                profile.recipient(), profile.address(), profile.postalCode(), profile.country(), profile.phone(),
-                profile.recipientEn(), profile.addressEn(), profile.postalCodeEn(), profile.countryEn(), profile.phoneEn());
+                profile.recipient(), profile.addressLine1(), profile.addressLine2(),
+                profile.postalCode(), profile.country(), profile.phone(),
+                profile.recipientEn(), profile.addressLine1En(), profile.addressLine2En(),
+                profile.postalCodeEn(), profile.countryEn(), profile.phoneEn());
         }
     }
 }

@@ -1,6 +1,6 @@
 # 使用手册：开源项目与许可
 
-更新日期：2026-11-26。
+更新日期：2026-12-22。
 
 <!-- manual:start -->
 
@@ -11,6 +11,13 @@
 插件内置 Noto Sans Mono CJK SC Regular 2.004，作为电子卡默认字体。英文字母和数字各占 1 格，常用汉字各占 2 格。字体版权为 © 2014–2021 Adobe，按 SIL Open Font License 1.1 分发。
 
 超管可在「系统设置 → 电子卡字体」上传有权使用的其他字体。卡图预览与制卡使用同一份字体。
+
+### 离线邮寄地址联想
+
+插件随包提供国家或地区代码、省州和城市候选。输入地址时在本地检索，不会向数据源发送地址。名录无法覆盖所有地名，区县和街道门牌由用户填写。
+
+- [GeoNames](https://www.geonames.org/export/) 提供全球地名数据，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。取自 2026-12-22 下载的 [GeoNames Gazetteer](https://download.geonames.org/export/dump/readme.txt) 中的 `countryInfo.txt`、`admin1CodesASCII.txt` 和 `cities5000.zip`。整理时剔除停用的国家代码，选取一级行政区和主要居民点，按归属组合名称、排序并去重。保留部分转写名称用于检索。数据按原样提供，准确性、时效性及完整性不作保证。
+- 中国大陆中文名称取自 [yescallop/areacodes 的 2025 年末区划表](https://github.com/yescallop/areacodes/blob/325ae56384fd00cb7debd1889e6118449d11e66b/data/2025.txt)，按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 提供。选取 31 个省级、333 个地级单位，直辖市仅列一次。关联 GeoNames 并补充部分英文名称与拼音检索词。
 
 ### 随插件分发的第三方组件
 

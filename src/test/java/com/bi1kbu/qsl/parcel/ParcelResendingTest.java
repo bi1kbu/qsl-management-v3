@@ -61,7 +61,7 @@ class ParcelResendingTest {
 
     private static Parcel dispatched(String id, String... cards) {
         var parcel = new Parcel(); parcel.setMetadata(RequestIdentity.metadata(id));
-        parcel.setSpec(new Parcel.Spec(new Parcel.Contact("recipient", "address", null, null, null, null), "digest",
+        parcel.setSpec(new Parcel.Spec(new Parcel.Contact("recipient", null, "address", null, null, null, null), "digest",
             List.of(new Parcel.ConfirmationGroup("g-" + id, "scope", "BI1ABC", "BG1DEF", List.of(cards), "token", null)),
             new Parcel.Dispatch("post", null, "owner", NOW), "owner", NOW, "owner", NOW));
         parcel.setAssignments(ParcelAssignments.capture(parcel));

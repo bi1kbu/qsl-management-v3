@@ -370,7 +370,7 @@ class ApplicationSelectionReaderTest {
         return new ApplicationSubmission("request-a", "A".repeat(43), kind, call,
             List.of(new ApplicationSubmission.Selection(qsoId, "design-a")),
             new CardApplication.Delivery(CardApplication.Route.DIRECT,
-                new CardApplication.Contact("PRIVATE_RECIPIENT", "PRIVATE_DELIVERY_ADDRESS", null, null, null),
+                new CardApplication.Contact("PRIVATE_RECIPIENT", null, "PRIVATE_DELIVERY_ADDRESS", null, null, null),
                 null, null), "private@example.test", "PRIVATE_APPLICATION_MESSAGE");
     }
 

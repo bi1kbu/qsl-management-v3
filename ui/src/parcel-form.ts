@@ -26,7 +26,8 @@ export function parcelAddressCandidates(card: {
 export function emptyPostalContact(): PostalContact {
   return {
     recipient: '',
-    address: '',
+    addressLine1: null,
+    addressLine2: '',
     postalCode: null,
     country: null,
     phone: null,
@@ -37,7 +38,8 @@ export function emptyPostalContact(): PostalContact {
 export function postalContact(value: PostalContact): PostalContact {
   return {
     recipient: value.recipient,
-    address: value.address,
+    addressLine1: value.addressLine1 || null,
+    addressLine2: value.addressLine2,
     postalCode: value.postalCode || null,
     country: value.country || null,
     phone: value.phone || null,

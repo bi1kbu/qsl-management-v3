@@ -33,7 +33,7 @@ public final class V2BureauConversion {
         bureau.setMetadata(RequestIdentity.metadata(targetId));
         // The old card-issuing UI used bureauName as the recipient and had no enabled switch.
         // syncStatus is not a disable decision; no verification time or historical editor is inferred.
-        bureau.setSpec(new Bureau.Spec(name, text(raw, "/spec/destinationCountry", 200), name, address,
+        bureau.setSpec(new Bureau.Spec(name, text(raw, "/spec/destinationCountry", 200), name, null, address,
             text(raw, "/spec/postalCode", 40), null, text(raw, "/spec/telephone", 100), null,
             text(raw, "/spec/addressRemarks", 2000), null, true, false,
             null, creationTime(raw), null, null));

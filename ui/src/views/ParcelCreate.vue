@@ -202,8 +202,10 @@ async function save() {
             :content="
               postalRoute === 'DIRECT' ? '个人直邮' : `卡片局中转 · ${bureau?.name || '未选择'}`
             " /><VDescriptionItem label="收件人" :content="contact.recipient" /><VDescriptionItem
-            label="通信地址"
-            :content="contact.address" /><VDescriptionItem
+            label="行政区"
+            :content="contact.addressLine1 || '未填写'" /><VDescriptionItem
+            label="详细地址"
+            :content="contact.addressLine2" /><VDescriptionItem
             label="国家/地区"
             :content="contact.country || '未填写'" /><VDescriptionItem
             label="邮编"

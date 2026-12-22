@@ -21,11 +21,14 @@ const { timeZone } = useTimeDisplay()
         :label="`${section.title} · 收件人`"
         :content="instance.profile[section.recipient] || '未记录'"
       />
-      <VDescriptionItem :label="`${section.title} · 地址`"
-        ><span class="qsl-whitespace-pre-line qsl-break-words">{{
-          instance.profile[section.address] || '未记录'
-        }}</span></VDescriptionItem
-      >
+      <VDescriptionItem
+        :label="`${section.title} · 行政区`"
+        :content="instance.profile[section.addressLine1] || '未记录'"
+      />
+      <VDescriptionItem
+        :label="`${section.title} · 详细地址`"
+        :content="instance.profile[section.addressLine2] || '未记录'"
+      />
       <VDescriptionItem
         :label="`${section.title} · 国家或地区`"
         :content="instance.profile[section.country] || '未记录'"

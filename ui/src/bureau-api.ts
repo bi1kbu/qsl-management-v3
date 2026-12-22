@@ -7,7 +7,8 @@ export interface BureauInput {
   name: string
   country: string
   recipient: string
-  address: string
+  addressLine1: string | null
+  addressLine2: string
   postalCode: string | null
   serviceArea: string | null
   phone: string | null

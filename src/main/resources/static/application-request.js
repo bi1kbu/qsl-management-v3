@@ -386,7 +386,7 @@
         radio.name = 'bureau'
         radio.checked = selectedBureau === bureau.id
         const facts = document.createElement('span')
-        facts.append(text('strong', `${bureau.name} · ${bureau.country}`), text('p', `${bureau.recipient} · ${bureau.address}`))
+        facts.append(text('strong', [bureau.name, bureau.country].filter(Boolean).join(' · ')), text('p', [bureau.recipient, bureau.addressLine1, bureau.addressLine2].filter(Boolean).join(' · ')))
         if (bureau.postalCode) facts.append(text('p', words(`邮编：${bureau.postalCode}`, `Postal code: ${bureau.postalCode}`)))
         radio.addEventListener('change', () => {
           selectedBureau = bureau.id
@@ -403,9 +403,9 @@
   }
   function delivery() {
     const route = textValue('route')
-    if (route === 'DIRECT') return { route, contact: { recipient: textValue('recipient'), country: optional('country'), address: textValue('address'), postalCode: optional('postal-code'), phone: optional('phone') }, bureauId: null, proposedBureau: null }
+    if (route === 'DIRECT') return { route, contact: { recipient: textValue('recipient'), country: optional('country'), addressLine1: optional('address-line1'), addressLine2: textValue('address-line2'), postalCode: optional('postal-code'), phone: optional('phone') }, bureauId: null, proposedBureau: null }
     if (route === 'BUREAU') return { route, contact: null, bureauId: selectedBureau, proposedBureau: null }
-    return { route, contact: null, bureauId: null, proposedBureau: { name: textValue('proposal-name'), country: textValue('proposal-country'), recipient: textValue('proposal-recipient'), address: textValue('proposal-address'), postalCode: optional('proposal-postal-code'), phone: optional('proposal-phone'), email: optional('proposal-email'), instructions: optional('proposal-instructions') } }
+    return { route, contact: null, bureauId: null, proposedBureau: { name: textValue('proposal-name'), country: textValue('proposal-country'), recipient: textValue('proposal-recipient'), addressLine1: optional('proposal-address-line1'), addressLine2: textValue('proposal-address-line2'), postalCode: optional('proposal-postal-code'), phone: optional('proposal-phone'), email: optional('proposal-email'), instructions: optional('proposal-instructions') } }
   }
   function onlineCallStatus(message, error = false) {
     el('call-status').hidden = !message
@@ -490,7 +490,7 @@
       [words('英文收件资料', 'Receiving Details in English'), entry.receivingEn],
     ]) {
       result.append(text('h4', label))
-      const lines = receiving ? [receiving.recipient, receiving.address, receiving.country, receiving.postalCode, receiving.phone, receiving.email].filter(Boolean) : []
+      const lines = receiving ? [receiving.recipient, receiving.addressLine1, receiving.addressLine2, receiving.country, receiving.postalCode, receiving.phone, receiving.email].filter(Boolean) : []
       result.append(text('p', lines.length ? lines.join('\n') : words('此组收件资料尚未填写，请联系办理人员。', 'This set of receiving details is not configured. Contact the station.'), 'request-status'))
     }
     result.hidden = false

@@ -34,7 +34,8 @@ public class CardApplication extends AbstractExtension {
     public enum State { PENDING, WAITING_CORRECTION, APPROVED, REJECTED, COMPLETED }
     public enum Route { DIRECT, BUREAU, PROPOSED_BUREAU }
 
-    public record Contact(@Schema(nullable = true) String recipient, @Schema(nullable = true) String address,
+    public record Contact(@Schema(nullable = true) String recipient,
+                          @Schema(nullable = true) String addressLine1, @Schema(nullable = true) String addressLine2,
                           @Schema(nullable = true) String country, @Schema(nullable = true) String postalCode,
                           @Schema(nullable = true) String phone) { }
     public record Delivery(Route route, Contact contact, String bureauId,

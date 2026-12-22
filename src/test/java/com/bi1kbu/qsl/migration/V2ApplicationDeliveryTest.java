@@ -28,7 +28,7 @@ class V2ApplicationDeliveryTest {
         var delivery = V2ApplicationDelivery.resolve(application, emptySources());
 
         assertThat(delivery.route()).isEqualTo(Route.DIRECT);
-        assertThat(delivery.contact()).isEqualTo(new Contact(" 合成收件人 ", "合成地址第一行\n第二行",
+        assertThat(delivery.contact()).isEqualTo(new Contact(" 合成收件人 ", null, "合成地址第一行\n第二行",
             null, "000001", "synthetic-phone"));
         assertThat(delivery.bureauId()).isNull();
         assertThat(delivery.proposedBureau()).isNull();
@@ -37,7 +37,7 @@ class V2ApplicationDeliveryTest {
         spec(application).remove("name");
         spec(application).remove("telephone");
         assertThat(V2ApplicationDelivery.resolve(application, emptySources()).contact())
-            .isEqualTo(new Contact(null, "合成地址第一行\n第二行", null, "000001", null));
+            .isEqualTo(new Contact(null, null, "合成地址第一行\n第二行", null, "000001", null));
     }
 
     @Test
@@ -52,7 +52,7 @@ class V2ApplicationDeliveryTest {
         var delivery = V2ApplicationDelivery.resolve(application, sources);
 
         assertThat(delivery.route()).isEqualTo(Route.DIRECT);
-        assertThat(delivery.contact()).isEqualTo(new Contact(null, "合成地址", null, "000002", null));
+        assertThat(delivery.contact()).isEqualTo(new Contact(null, null, "合成地址", null, "000002", null));
         assertThat(JsonUtils.objectToJson(address.getData())).isEqualTo(before);
     }
 
@@ -63,7 +63,7 @@ class V2ApplicationDeliveryTest {
 
         var delivery = V2ApplicationDelivery.resolve(qsl("PERSONAL", "address-1"), sources);
 
-        assertThat(delivery.contact()).isEqualTo(new Contact(null, null, "合成国家", null, null));
+        assertThat(delivery.contact()).isEqualTo(new Contact(null, null, null, "合成国家", null, null));
     }
 
     @Test

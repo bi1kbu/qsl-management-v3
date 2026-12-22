@@ -2,6 +2,7 @@ package com.bi1kbu.qsl.application;
 
 import com.bi1kbu.qsl.api.IntegerInput;
 import com.bi1kbu.qsl.api.InputText;
+import com.bi1kbu.qsl.api.PostalAddress;
 import com.bi1kbu.qsl.reference.ReferenceText;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
@@ -12,14 +13,15 @@ public final class BureauProposalModels {
     private BureauProposalModels() { }
 
     /** Public bureau contact facts, never the applicant's private contact information. */
-    public record Details(String name, String country, String recipient, String address,
+    public record Details(String name, String country, String recipient, String addressLine1, String addressLine2,
                           String postalCode, String phone, String email, String instructions) {
         static Details validate(Details input) {
             if (input == null) { throw InputText.invalid("须提供新卡片局资料"); }
+            var address = PostalAddress.required(input.addressLine1(), input.addressLine2());
             return new Details(InputText.required(input.name(), "卡片局名称", 200),
-                InputText.required(input.country(), "国家或地区", 200),
+                PostalAddress.requiredCountry(input.country()),
                 InputText.required(input.recipient(), "收件名称", 200),
-                InputText.required(input.address(), "完整中转地址", 2000),
+                address.addressLine1(), address.addressLine2(),
                 InputText.optional(input.postalCode(), "邮政编码", 40),
                 InputText.optional(input.phone(), "电话", 100), ReferenceText.email(input.email()),
                 InputText.optional(input.instructions(), "接收说明", 2000));

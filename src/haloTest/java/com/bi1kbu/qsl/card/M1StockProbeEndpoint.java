@@ -389,7 +389,7 @@ public class M1StockProbeEndpoint implements CustomEndpoint {
         application.setMetadata(RequestIdentity.metadata("m1-stock-application-" + key()));
         application.setSpec(new CardApplication.Spec(scope, CardApplication.Kind.QSL, "TEST-M102", "BG1TEST/P",
             Instant.now(), choices, new CardApplication.Delivery(CardApplication.Route.DIRECT,
-                new CardApplication.Contact("平台探针", "隔离测试地址", null, null, null), null, null),
+                new CardApplication.Contact("平台探针", null, "隔离测试地址", null, null, null), null, null),
             null, "仅用于真实平台索引核验的持久样本", RequestIdentity.digest(scope, design.cardDesignId(), key())));
         byte[] token = new byte[32];
         new SecureRandom().nextBytes(token);

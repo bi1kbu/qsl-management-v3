@@ -327,7 +327,7 @@ public class Fut08ApplicationProbeEndpoint implements CustomEndpoint {
         return new ApplicationSubmission(key(), Base64.getUrlEncoder().withoutPadding().encodeToString(token), kind, CALL,
             List.of(new ApplicationSubmission.Selection(fixture.qsoId(), fixture.designId())),
             new CardApplication.Delivery(CardApplication.Route.DIRECT,
-                new CardApplication.Contact("FUT08 合成收件人", "FUT08 合成测试地址", null, null, null), null, null),
+                new CardApplication.Contact("FUT08 合成收件人", null, "FUT08 合成测试地址", null, null, null), null, null),
             "fut08-probe@example.invalid", "仅用于8096平台验证");
     }
 

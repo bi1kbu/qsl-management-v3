@@ -246,7 +246,8 @@ async def main(run, version, pool_from=None, continue_from=None, finish_from=Non
             await button('移除此组本次选择').nth(1).click()
             await page.get_by_label('本组本次邮箱（选填）', exact=True).fill('ui-a@example.invalid')
             await page.get_by_label(re.compile(r'^收件人\s*\*?$')).fill('M601桌面人工收件人')
-            await page.get_by_label(re.compile(r'^通信地址\s*\*?$')).fill('M601桌面人工选定共同地址')
+            await page.get_by_label('地址第一行 · 行政区').fill('北京市海淀区')
+            await page.get_by_label('地址第二行 · 街道、门牌号等').fill('M601桌面人工选定共同地址')
             direct = await finish_create()
             check(len(direct['groups']) == 1 and set(direct['groups'][0]['cardIds']) == {a[0]['cardId'], ea['cardId']},
                   'actual UI creates one same-instance group containing QSL and online eye Cards')
@@ -329,10 +330,12 @@ async def main(run, version, pool_from=None, continue_from=None, finish_from=Non
             await button('查询可用卡片局').click()
             await button('选用并核对此卡片局').click()
             await button('使用中转快照').click()
-            await page.get_by_label(re.compile(r'^通信地址\s*\*?$')).fill('M601桌面本次人工修改中转地址')
+            await page.get_by_label('地址第二行 · 街道、门牌号等').fill('M601桌面本次人工修改中转地址')
             mixed = await finish_create(site=True)
             check(len(mixed['groups']) == 2 and len({row['callsignId'] for row in mixed['groups']}) == 2
-                  and mixed['route'] == 'BUREAU' and mixed['address'] != bureau['address'], 'site UI saves distinct scoped groups with a manually adjusted Bureau snapshot')
+                  and mixed['route'] == 'BUREAU' and mixed['addressLine1'] == bureau['addressLine1']
+                  and mixed['addressLine2'] == 'M601桌面本次人工修改中转地址',
+                  'site UI saves distinct scoped groups with a manually adjusted Bureau snapshot')
             unchanged = f.call('GET', API + '/bureaus/' + bureau['id'], label='read dedicated directory after UI snapshot edit')
             check(unchanged == bureau, 'editing this physical parcel never writes back to the formal Bureau')
             await shot('site-complete-bureau')

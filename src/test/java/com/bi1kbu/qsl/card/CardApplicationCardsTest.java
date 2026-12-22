@@ -491,7 +491,7 @@ class CardApplicationCardsTest {
         value.setMetadata(RequestIdentity.metadata(APPLICATION));
         value.setSpec(new CardApplication.Spec(SCOPE, kind, "BI1ABC/P", "BG1ABC/QRP", SUBMITTED, selections,
             new CardApplication.Delivery(CardApplication.Route.DIRECT,
-                new CardApplication.Contact("收件人", "PRIVATE_ADDRESS", "中国", null, null), null, null),
+                new CardApplication.Contact("收件人", null, "PRIVATE_ADDRESS", "中国", null, null), null, null),
             "private@example.test", "来自申请的留言", "digest"));
         value.setState(CardApplication.State.APPROVED);
         value.setAllocations(List.of(new ApplicationAllocation(1, DESIGN, hints)));

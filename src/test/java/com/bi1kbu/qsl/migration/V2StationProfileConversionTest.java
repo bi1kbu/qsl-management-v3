@@ -37,9 +37,9 @@ class V2StationProfileConversionTest {
         assertThat(result.sourceCallsign()).isEqualTo(" bi1kbu/P ");
         assertThat(result.remarks()).isEqualTo(" 原台站备注\n仅用于核对 ");
         assertThat(result.profile()).isEqualTo(new CallsignProfile(null,
-            " 原中文地址\n第二行 ", " 中文收件人 ", " 100000 ", null,
+            null, " 原中文地址\n第二行 ", " 中文收件人 ", " 100000 ", null,
             " +86 010-1234 ", " station@example.invalid ",
-            " Original Address\nLine 2 ", " Recipient A ", " 100000 ", null,
+            null, " Original Address\nLine 2 ", " Recipient A ", " 100000 ", null,
             " +86 010-1234 ", " station@example.invalid "));
         assertThat(JSON.<JsonNode>valueToTree(source.getData())).isEqualTo(before);
     }
@@ -48,16 +48,16 @@ class V2StationProfileConversionTest {
     void missingLanguageAndUnrecordedCountryGridRemainUnknownInsteadOfFallingBack() {
         var result = V2StationProfileConversion.convert(source(Map.of("myName", "中文姓名", "myAddress", "中文地址")));
         var profile = result.profile();
-        assertThat(profile).isEqualTo(new CallsignProfile(null, "中文地址", "中文姓名",
-            null, null, null, null, null, null, null, null, null, null));
+        assertThat(profile).isEqualTo(new CallsignProfile(null, null, "中文地址", "中文姓名",
+            null, null, null, null, null, null, null, null, null, null, null));
         assertThat(result.sourceCallsign()).isNull();
         assertThat(result.remarks()).isNull();
         assertThat(JsonUtils.jsonToObject(JsonUtils.objectToJson(profile), CallsignProfile.class)).isEqualTo(profile);
 
         var englishOnly = V2StationProfileConversion.convert(source(Map.of("myNameEn", "Recipient", "myAddressEn", "Address"))).profile();
-        assertThat(englishOnly.address()).isNull();
+        assertThat(englishOnly.addressLine2()).isNull();
         assertThat(englishOnly.recipient()).isNull();
-        assertThat(englishOnly.addressEn()).isEqualTo("Address");
+        assertThat(englishOnly.addressLine2En()).isEqualTo("Address");
         assertThat(englishOnly.recipientEn()).isEqualTo("Recipient");
     }
 
@@ -67,11 +67,11 @@ class V2StationProfileConversionTest {
             "myAddress", "中文地址", "myPostalCode", "100000", "myTelephone", "1234",
             "myEmail", "station@example.invalid"))).profile();
         var edited = CallsignProfile.validate(new ApiModels.EditProfile(1L, "BI1KBU",
-            profile.grid(), profile.address(), profile.recipient(), profile.postalCode(), profile.country(),
-            profile.phone(), profile.email(), "New Address", "Another Recipient", "200000", "New Country",
+            profile.grid(), null, profile.addressLine2(), profile.recipient(), profile.postalCode(), profile.country(),
+            profile.phone(), profile.email(), null, "New Address", "Another Recipient", "200000", "New Country",
             "5678", "english@example.invalid"));
 
-        assertThat(edited.address()).isEqualTo("中文地址");
+        assertThat(edited.addressLine2()).isEqualTo("中文地址");
         assertThat(edited.recipient()).isEqualTo("收件人");
         assertThat(edited.postalCode()).isEqualTo("100000");
         assertThat(edited.phone()).isEqualTo("1234");
@@ -79,7 +79,7 @@ class V2StationProfileConversionTest {
         assertThat(edited.postalCodeEn()).isEqualTo("200000");
         assertThat(edited.phoneEn()).isEqualTo("5678");
         assertThat(edited.emailEn()).isEqualTo("english@example.invalid");
-        assertThat(profile.addressEn()).isNull();
+        assertThat(profile.addressLine2En()).isNull();
     }
 
     @ParameterizedTest

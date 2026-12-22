@@ -25,8 +25,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 class ApplicationSubmissionTest {
     private static final String TOKEN = Base64.getUrlEncoder().withoutPadding().encodeToString(new byte[32]);
-    private static final Contact CONTACT = new Contact("收件人", "完整地址", null, null, null);
-    private static final Details BUREAU = new Details("合成卡片局", "中国", "卡片局收件人", "完整中转地址",
+    private static final Contact CONTACT = new Contact("收件人", null, "完整地址", null, null, null);
+    private static final Details BUREAU = new Details("合成卡片局", "中国", "卡片局收件人", null, "完整中转地址",
         null, null, null, null);
 
     @Test
@@ -109,17 +109,17 @@ class ApplicationSubmissionTest {
     }
 
     @Test
-    void directDeliveryRequiresOnlyRecipientAndAddressAndPreservesTheirChineseText() {
-        var contact = new Contact(" 收件人张三 ", " 北京市合成测试地址 ", " ", null, "\t");
+    void directDeliveryKeepsDistrictAndStreetSeparateAndPreservesTheirChineseText() {
+        var contact = new Contact(" 收件人张三 ", " 北京市海淀区 ", " 合成路1号  501室 ", " ", null, "\t");
         var result = validate(submission(Kind.EYEBALL, "BG1ABC", eyeballSelections(1), direct(contact)));
 
-        assertThat(result.delivery()).isEqualTo(direct(new Contact("收件人张三", "北京市合成测试地址",
+        assertThat(result.delivery()).isEqualTo(direct(new Contact("收件人张三", "北京市海淀区", "合成路1号  501室",
             null, null, null)));
     }
 
     @ParameterizedTest
-    @MethodSource("missingDirectContact")
-    void directDeliveryRequiresRecipientAndAddress(Contact contact, String label) {
+    @MethodSource("invalidDirectContact")
+    void directDeliveryRequiresRecipientStreetAndSingleLines(Contact contact, String label) {
         invalid(label, () -> validate(submission(Kind.EYEBALL, "BG1ABC", eyeballSelections(1), direct(contact))));
     }
 
@@ -154,7 +154,7 @@ class ApplicationSubmissionTest {
 
     @Test
     void proposedBureauAcceptsFourRequiredFactsWithTheOtherFactsAbsent() {
-        var proposed = new Details(" 合成卡片局 ", " 中国 ", " 卡片局收件人 ", " 完整中转地址 ",
+        var proposed = new Details(" 合成卡片局 ", " 中国 ", " 卡片局收件人 ", null, " 完整中转地址 ",
             " ", null, " ", null);
         var result = validate(submission(Kind.QSL, "BG1ABC", qslSelections(1),
             new Delivery(Route.PROPOSED_BUREAU, null, null, proposed)));
@@ -166,9 +166,9 @@ class ApplicationSubmissionTest {
     @ValueSource(ints = {0, 1, 2, 3})
     void proposedBureauRequiresAllFourFactsAndDoesNotInventRecipientFromName(int missing) {
         String[] fields = {"合成卡片局", "中国", "卡片局收件人", "完整中转地址"};
-        String[] labels = {"卡片局名称", "国家或地区", "收件名称", "完整中转地址"};
+        String[] labels = {"卡片局名称", "国家或地区", "收件名称", "详细地址"};
         fields[missing] = null;
-        var proposed = new Details(fields[0], fields[1], fields[2], fields[3], null, null, null, null);
+        var proposed = new Details(fields[0], fields[1], fields[2], null, fields[3], null, null, null, null);
 
         invalid(labels[missing], () -> validate(submission(Kind.QSL, "BG1ABC", qslSelections(1),
             new Delivery(Route.PROPOSED_BUREAU, null, null, proposed))));
@@ -233,12 +233,15 @@ class ApplicationSubmissionTest {
             Arguments.of(Kind.QSL, new Selection(" ", "design-a"), "通联编号"));
     }
 
-    private static Stream<Arguments> missingDirectContact() {
+    private static Stream<Arguments> invalidDirectContact() {
         return Stream.of(
-            Arguments.of(new Contact(null, "完整地址", null, null, null), "收件人"),
-            Arguments.of(new Contact(" ", "完整地址", null, null, null), "收件人"),
-            Arguments.of(new Contact("收件人", null, null, null, null), "完整地址"),
-            Arguments.of(new Contact("收件人", " ", null, null, null), "完整地址"));
+            Arguments.of(new Contact("收件人", "北京\n海淀", "路1号", null, null, null), "行政区"),
+            Arguments.of(new Contact("收件人", null, "路1号\r楼2层", null, null, null), "详细地址"),
+            Arguments.of(new Contact("收件人", null, "路1号", "中\r\n国", null, null), "国家或地区"),
+            Arguments.of(new Contact(null, null, "完整地址", null, null, null), "收件人"),
+            Arguments.of(new Contact(" ", null, "完整地址", null, null, null), "收件人"),
+            Arguments.of(new Contact("收件人", "北京市", null, null, null, null), "详细地址"),
+            Arguments.of(new Contact("收件人", null, " ", null, null, null), "详细地址"));
     }
 
     private static Stream<Arguments> invalidRoutes() {

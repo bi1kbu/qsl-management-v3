@@ -334,7 +334,7 @@ class EyeballCardServiceTest {
         var card = service.createEyeball(alice, INSTANCE, request()).block();
         var parcel = new Parcel();
         parcel.setMetadata(RequestIdentity.metadata("parcel-a"));
-        parcel.setSpec(new Parcel.Spec(new Parcel.Contact("对方", "地址", null, null, null, null), "digest",
+        parcel.setSpec(new Parcel.Spec(new Parcel.Contact("对方", null, "地址", null, null, null, null), "digest",
             List.of(new Parcel.ConfirmationGroup("group-a", INSTANCE, "BI1KBU", "BG4ABC",
                 List.of(card.cardId()), "token", null)), null, "alice", AT, "alice", AT));
         when(client.listAll(eq(Parcel.class), any(ListOptions.class), any(Sort.class)))

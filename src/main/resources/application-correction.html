@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="/plugins/qsl-management-v3/assets/application-public.css?v=@qslPluginVersion@">
   <link rel="stylesheet" href="/plugins/qsl-management-v3/assets/application-confirm.css?v=@qslPluginVersion@">
   <script src="/plugins/qsl-management-v3/assets/application-confirm.js?v=@qslPluginVersion@" defer></script>
+  <link rel="stylesheet" href="/plugins/qsl-management-v3/assets/postal-suggestions.css?v=@qslPluginVersion@">
+  <script type="module" src="/plugins/qsl-management-v3/assets/application-postal.js?v=@qslPluginVersion@"></script>
   <script src="/plugins/qsl-management-v3/assets/application-public.js?v=@qslPluginVersion@" defer></script>
 </head>
 <body data-page="correction">
@@ -39,8 +41,9 @@
           <fieldset id="direct-fields" class="grid">
             <legend>个人收件资料</legend>
             <label>收件人<span class="required"> *</span><input id="recipient" maxlength="200" required autocomplete="name"></label>
-            <label>国家／地区<input id="country" maxlength="200" autocomplete="country-name"></label>
-            <label class="full">完整收件地址<span class="required"> *</span><textarea id="address" maxlength="2000" required autocomplete="street-address"></textarea></label>
+            <label class="qsl-postal-field full">国家／地区<input placeholder="中文名、英文名或代码" id="country" maxlength="200" autocomplete="country-name"></label>
+            <label class="qsl-postal-field full">行政区（省、州、市、区县等）<input placeholder="省、州或市，可补写区县" id="address-line1" maxlength="2000" autocomplete="address-level1" type="text"></label>
+            <label class="full">街道、门牌号等<span class="required"> *</span><input id="address-line2" maxlength="2000" required autocomplete="address-line1" type="text"></label>
             <label>邮编<input id="postal-code" maxlength="32" autocomplete="postal-code"></label>
             <label>电话<input id="phone" maxlength="64" autocomplete="tel"></label>
           </fieldset>
@@ -64,9 +67,10 @@
             <legend>新卡片局资料</legend>
             <p class="hint full">新局资料须经核实后才能采用，请填写该局公开的中转联系资料。</p>
             <label>卡片局名称<span class="required"> *</span><input id="proposal-name" maxlength="200" required></label>
-            <label>国家／地区<span class="required"> *</span><input id="proposal-country" maxlength="200" required></label>
+            <label class="qsl-postal-field full">国家／地区<span class="required"> *</span><input placeholder="中文名、英文名或代码" id="proposal-country" maxlength="200" required></label>
             <label>收件名称<span class="required"> *</span><input id="proposal-recipient" maxlength="200" required></label>
-            <label class="full">完整中转地址<span class="required"> *</span><textarea id="proposal-address" maxlength="2000" required></textarea></label>
+            <label class="qsl-postal-field full">行政区（省、州、市、区县等）<input placeholder="省、州或市，可补写区县" id="proposal-address-line1" maxlength="2000" autocomplete="address-level1" type="text"></label>
+            <label class="full">街道、门牌号等<span class="required"> *</span><input id="proposal-address-line2" maxlength="2000" required autocomplete="address-line1" type="text"></label>
             <label>邮编<input id="proposal-postal-code" maxlength="40"></label>
             <label>电话<input id="proposal-phone" maxlength="100"></label>
             <label class="full">卡片局公开联系邮箱<input id="proposal-email" type="email" maxlength="320"><span class="hint">这是卡片局资料，不会更改本申请的固定通知邮箱。</span></label>

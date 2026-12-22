@@ -291,13 +291,15 @@ public class CallsignService {
         var changes = new ArrayList<AuditEvent.Change>();
         change(changes, "callsign", oldCallsign, callsign);
         change(changes, "grid", before.grid(), after.grid());
-        change(changes, "address", before.address(), after.address());
+        change(changes, "addressLine1", before.addressLine1(), after.addressLine1());
+        change(changes, "addressLine2", before.addressLine2(), after.addressLine2());
         change(changes, "recipient", before.recipient(), after.recipient());
         change(changes, "postalCode", before.postalCode(), after.postalCode());
         change(changes, "country", before.country(), after.country());
         change(changes, "phone", before.phone(), after.phone());
         change(changes, "email", before.email(), after.email());
-        change(changes, "addressEn", before.addressEn(), after.addressEn());
+        change(changes, "addressLine1En", before.addressLine1En(), after.addressLine1En());
+        change(changes, "addressLine2En", before.addressLine2En(), after.addressLine2En());
         change(changes, "recipientEn", before.recipientEn(), after.recipientEn());
         change(changes, "postalCodeEn", before.postalCodeEn(), after.postalCodeEn());
         change(changes, "countryEn", before.countryEn(), after.countryEn());

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PostalAddressFields from './PostalAddressFields.vue'
+import { postalAddressText } from '../postal-address'
 import { Dialog, IconClose, VAlert, VButton, VModal } from '@halo-dev/components'
 import { computed, onMounted } from 'vue'
 import type { BasicProfileContact } from '../reference-api'
@@ -123,7 +125,7 @@ function closeOnEscape(event: KeyboardEvent) {
             <div v-for="address in addresses" :key="address.id" class="qsl-space-y-1 qsl-text-sm">
               <p class="qsl-whitespace-pre-wrap qsl-break-words">
                 {{ address.recipient }} · {{ address.country }}
-                {{ address.address }}
+                {{ postalAddressText(address) }}
                 {{ address.postalCode }}
               </p>
               <p v-if="address.phone || address.email">{{ address.phone }} {{ address.email }}</p>
@@ -138,22 +140,12 @@ function closeOnEscape(event: KeyboardEvent) {
               :disabled="busy || profile?.deleted || profile?.auditPending || failure?.forbidden"
               class="qsl-space-y-4"
             >
-              <div class="qsl-grid qsl-gap-4 sm:qsl-grid-cols-2">
-                <FormKit
-                  v-model="form.recipient"
-                  type="text"
-                  label="收件人 *"
-                  required
-                  :delay="0"
-                />
-                <FormKit v-model="form.country" type="text" label="国家/地区" :delay="0" />
-              </div>
-              <FormKit
-                v-model="form.address"
-                type="textarea"
-                label="完整地址 *"
-                required
-                :delay="0"
+              <FormKit v-model="form.recipient" type="text" label="收件人 *" required :delay="0" />
+              <PostalAddressFields
+                v-model:country="form.country"
+                v-model:address-line1="form.addressLine1"
+                v-model:address-line2="form.addressLine2"
+                detail-help="请按 QRZ 原文核对，按需把行政区移到第一行。"
               />
               <div class="qsl-grid qsl-gap-4 sm:qsl-grid-cols-2">
                 <FormKit v-model="form.postalCode" type="text" label="邮编" :delay="0" />

@@ -116,7 +116,7 @@ class ApplicationSchemaTest {
     void historicalContactKeepsKnownAddressAndUnknownRecipientWithoutBreakingStorage() {
         var application = application(new PublicQsoFields(null, null, null, null, null, null, null, null));
         var spec = application.getSpec();
-        var contact = new CardApplication.Contact(null, "原有完整地址", null, "100000", null);
+        var contact = new CardApplication.Contact(null, null, "原有完整地址", null, "100000", null);
         application.setSpec(new CardApplication.Spec(spec.callsignId(), spec.kind(), spec.stationCallsign(),
             spec.call(), spec.submittedAt(), spec.selections(), new CardApplication.Delivery(
                 CardApplication.Route.DIRECT, contact, null, null), spec.email(), spec.message(), spec.submissionDigest()));
@@ -126,7 +126,7 @@ class ApplicationSchemaTest {
         JsonNode specSchema = resolve(schema, resolve(schema, schema).path("properties").path("spec"));
         JsonNode delivery = resolve(schema, specSchema.path("properties").path("delivery"));
         JsonNode contactSchema = resolve(schema, delivery.path("properties").path("contact"));
-        for (String field : List.of("recipient", "address", "country", "postalCode", "phone")) {
+        for (String field : List.of("recipient", "addressLine1", "addressLine2", "country", "postalCode", "phone")) {
             assertThat(contactSchema.path("properties").path(field).path("nullable").asBoolean()).as(field).isTrue();
         }
     }
@@ -166,7 +166,7 @@ class ApplicationSchemaTest {
         value.setSpec(new CardApplication.Spec("instance", CardApplication.Kind.QSL, "BI1KBU", "BG1TEST/P",
             Instant.parse("2026-11-11T01:02:03Z"), List.of(new CardApplication.Selection("qso", "revision", qso,
                 "design", "测试卡款", null)), new CardApplication.Delivery(CardApplication.Route.DIRECT,
-                new CardApplication.Contact("收件人", "完整地址", null, null, null), null, null),
+                new CardApplication.Contact("收件人", null, "完整地址", null, null, null), null, null),
             null, null, "digest"));
         return value;
     }

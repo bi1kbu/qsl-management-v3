@@ -124,7 +124,7 @@ public class Parcel extends AbstractExtension {
     public record Dispatch(String method, String trackingNumber, String actor, Instant at) { }
     public record Receipt(String method, Instant at) { }
 
-    public record Contact(String recipient, String address, String postalCode, String country,
+    public record Contact(String recipient, String addressLine1, String addressLine2, String postalCode, String country,
                           String phone, String email) { }
 
     public record ConfirmationGroup(String groupId, String callsignId, String senderCallsign,

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { postalAddressText } from '../postal-address'
 import { Dialog, VAlert, VButton, VEmpty } from '@halo-dev/components'
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import type { PostalContact } from '../parcel-api'
@@ -60,7 +61,8 @@ async function load() {
 function postal(address: ProfileAddress): PostalContact {
   return {
     recipient: address.recipient ?? '',
-    address: address.address ?? '',
+    addressLine1: address.addressLine1,
+    addressLine2: address.addressLine2 ?? '',
     country: address.country,
     postalCode: address.postalCode,
     phone: address.phone,
@@ -69,7 +71,8 @@ function postal(address: ProfileAddress): PostalContact {
 }
 const labels: Record<keyof PostalContact, string> = {
   recipient: '收件人',
-  address: '地址',
+  addressLine1: '行政区',
+  addressLine2: '详细地址',
   country: '国家/地区',
   postalCode: '邮编',
   phone: '电话',
@@ -125,11 +128,11 @@ async function choose(displayed: ProfileAddress) {
     if (replacements.length || changed) {
       const details = replacements.length ? `将替换已有内容：${replacements.join('；')}。` : ''
       const updated = changed
-        ? `此地址组刚有更新，请核对最新资料。收件人：${address.recipient || '未记录'}；地址：${address.address || '未记录'}；国家/地区：${address.country || '未填写'}；邮编：${address.postalCode || '未填写'}；电话：${address.phone || '未填写'}；邮箱：${address.email || '未填写'}；说明：${address.instructions || '未填写'}；来源：${address.source || '未填写'}；核实时间：${address.verifiedAt ? displayTimeText(displayInstant(address.verifiedAt, timeZone.value)) : '未核实'}。`
+        ? `此地址组刚有更新，请核对最新资料。收件人：${address.recipient || '未记录'}；地址：${postalAddressText(address, ' · ') || '未记录'}；国家/地区：${address.country || '未填写'}；邮编：${address.postalCode || '未填写'}；电话：${address.phone || '未填写'}；邮箱：${address.email || '未填写'}；说明：${address.instructions || '未填写'}；来源：${address.source || '未填写'}；核实时间：${address.verifiedAt ? displayTimeText(displayInstant(address.verifiedAt, timeZone.value)) : '未核实'}。`
         : ''
       if (
         !(await confirm(
-          `${updated}${details}本次按整组带入六项收件字段，仍须核对实际寄送资料；共享说明、来源和核实时间只供核对。`,
+          `${updated}${details}本次按整组带入收件字段，仍须核对实际寄送资料；共享说明、来源和核实时间只供核对。`,
         ))
       )
         return
@@ -206,7 +209,7 @@ async function choose(displayed: ProfileAddress) {
             }}
           </p>
           <p class="qsl-whitespace-pre-wrap qsl-break-words qsl-text-sm">
-            {{ address.address || '未记录地址' }}
+            {{ postalAddressText(address) || '未记录地址' }}
           </p>
           <dl class="qsl-grid qsl-gap-2 qsl-text-xs qsl-text-gray-500 sm:qsl-grid-cols-2">
             <div>国家/地区：{{ address.country || '未填写' }}</div>

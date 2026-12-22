@@ -101,7 +101,8 @@ def seed():
                               'aliases': ['恢复型号-' + suffix], 'ratedPower': '100'}, True)
     profile = create('shared-profiles', {'subject': 'JA1R' + suffix.upper(), 'note': '恢复中文档案', 'email': None}, True)
     create('bureaus', {'name': 'M605恢复卡片局', 'country': '中国', 'recipient': '验收收件组',
-                       'address': '北京市恢复样本地址', 'enabled': True, 'verifiedAt': None}, True)
+                       'addressLine1': '北京市', 'addressLine2': '恢复样本地址',
+                       'enabled': True, 'verifiedAt': None}, True)
     profile_path = API + '/shared-profiles/' + profile['id']
     call('POST', profile_path + '/candidates', admin,
          {'version': profile['version'], 'field': 'QTH', 'value': '北京恢复候选', 'source': 'M605'})

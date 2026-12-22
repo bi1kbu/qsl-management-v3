@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PostalAddressFields from './PostalAddressFields.vue'
+import { postalAddressText } from '../postal-address'
 import { Dialog, VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import {
@@ -66,7 +68,8 @@ const candidate = ref<{ field: 'QTH' | 'GRID'; value: string }>({ field: 'QTH', 
 const emptyAddress = () => ({
   recipient: '',
   country: '',
-  address: '',
+  addressLine1: '',
+  addressLine2: '',
   postalCode: '',
   phone: '',
   email: '',
@@ -90,7 +93,7 @@ const disabled = computed(
 )
 const activeAddresses = computed(() => profile.value.addresses.filter((item) => !item.deleted))
 const completeAddresses = computed(() =>
-  activeAddresses.value.filter((item) => item.recipient?.trim() && item.address?.trim()),
+  activeAddresses.value.filter((item) => item.recipient?.trim() && item.addressLine2?.trim()),
 )
 const directAddress = computed(() =>
   activeAddresses.value.find((item) => item.id === profile.value.defaultAddressId),
@@ -142,11 +145,12 @@ async function edit(kind: NonNullable<typeof mode.value>, item?: SelfCandidate |
       ? { field: item.field, value: item.value }
       : { field: 'QTH', value: '' }
   address.value =
-    kind === 'address' && item && 'address' in item
+    kind === 'address' && item && 'addressLine2' in item
       ? {
           recipient: item.recipient || '',
           country: item.country || '',
-          address: item.address || '',
+          addressLine1: item.addressLine1 || '',
+          addressLine2: item.addressLine2 || '',
           postalCode: item.postalCode || '',
           phone: item.phone || '',
           email: item.email || '',
@@ -204,8 +208,8 @@ async function save() {
       return
     }
     const directInput = method === 'DIRECT' && !receivingAddressId.value
-    if (directInput && (!address.value.recipient.trim() || !address.value.address.trim())) {
-      error.value = '请填写收件人和完整通信地址。'
+    if (directInput && (!address.value.recipient.trim() || !address.value.addressLine2.trim())) {
+      error.value = '请填写收件人和街道、门牌号等详细地址。'
       return
     }
     await perform(() =>
@@ -234,8 +238,8 @@ async function save() {
       ),
     )
   } else if (mode.value === 'address') {
-    if (!address.value.recipient.trim() || !address.value.address.trim()) {
-      error.value = '请填写收件人和完整通信地址。'
+    if (!address.value.recipient.trim() || !address.value.addressLine2.trim()) {
+      error.value = '请填写收件人和街道、门牌号等详细地址。'
       return
     }
     await perform(() =>
@@ -287,9 +291,6 @@ function state(kind: 'candidate' | 'address', item: SelfCandidate | SelfAddress)
   })
 }
 const addressFields = [
-  { name: 'recipient', label: '收件人 *', type: 'text' },
-  { name: 'country', label: '国家／地区（中国大陆范围内留空）', type: 'text' },
-  { name: 'address', label: '完整通信地址 *', type: 'textarea' },
   { name: 'postalCode', label: '邮编', type: 'text' },
   { name: 'phone', label: '电话', type: 'tel' },
   { name: 'email', label: '电子邮箱', type: 'email' },
@@ -339,7 +340,7 @@ const addressFields = [
               :closable="false"
               type="warning"
               title="请完善收件地址"
-              description="请填写收件人和完整通信地址。"
+              description="请填写收件人和街道、门牌号等详细地址。"
             />
             <VButton
               size="sm"
@@ -399,7 +400,7 @@ const addressFields = [
                   { value: '', label: '填写新地址' },
                   ...completeAddresses.map((item) => ({
                     value: item.id,
-                    label: `${item.recipient} · ${item.address}`,
+                    label: `${item.recipient} · ${postalAddressText(item, ' · ')}`,
                   })),
                 ]"
                 :delay="0"
@@ -455,6 +456,12 @@ const addressFields = [
                 (mode === 'receiving' && receivingMethod === 'DIRECT' && !receivingAddressId)
               "
             >
+              <FormKit v-model="address.recipient" type="text" label="收件人 *" :delay="0" />
+              <PostalAddressFields
+                v-model:country="address.country"
+                v-model:address-line1="address.addressLine1"
+                v-model:address-line2="address.addressLine2"
+              />
               <FormKit
                 v-for="field in addressFields"
                 :key="field.name"
@@ -556,7 +563,7 @@ const addressFields = [
               }}{{ profile.defaultAddressId === item.id ? ' · 当前地址' : '' }}
             </p>
             <p class="qsl-whitespace-pre-wrap qsl-break-words qsl-text-sm">
-              {{ item.address || '地址未填写' }}
+              {{ postalAddressText(item) || '地址未填写' }}
             </p>
             <p class="qsl-break-words qsl-text-xs qsl-text-gray-500">
               邮编：{{ item.postalCode || '未填写' }} · 电话：{{ item.phone || '未填写' }} ·

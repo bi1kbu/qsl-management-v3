@@ -6,6 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { requestFailure, writeFailure } from './request-failure'
 import { useScopedRequest } from './use-scoped-request'
 import { createSubmission } from './submission'
+import { postalAddressText } from './postal-address'
 import {
   selfWriteUnknown,
   invitationCommand,
@@ -51,6 +52,7 @@ function setup<T>(
     },
     '../request-failure': { requestFailure, writeFailure },
     '../use-scoped-request': { useScopedRequest },
+    '../postal-address': { postalAddressText },
     '../use-unsaved-form': { useUnsavedForm: () => {} },
     ...extra,
   }
@@ -99,7 +101,8 @@ it('本人邮箱和地址冲突后冻结修改，重新读取核对前不会重�
   page.address.value = {
     recipient: '本人',
     country: null,
-    address: '完整地址',
+    addressLine1: null,
+    addressLine2: '完整地址',
     postalCode: null,
     phone: null,
     email: null,
@@ -230,7 +233,8 @@ it('缺少可用收件地址时提示，保存完整地址后提醒消失', asyn
     id: 'address',
     recipient: null,
     country: null,
-    address: '已填写街道地址',
+    addressLine1: null,
+    addressLine2: '已填写街道地址',
     postalCode: null,
     phone: null,
     email: null,

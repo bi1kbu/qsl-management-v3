@@ -523,11 +523,8 @@ function added() {
       <template v-else>
         <VDescription>
           <VDescriptionItem label="收件人" :content="content.data.value.recipient" />
-          <VDescriptionItem label="通信地址"
-            ><span class="qsl-whitespace-pre-wrap">{{
-              content.data.value.address
-            }}</span></VDescriptionItem
-          >
+          <VDescriptionItem label="行政区" :content="content.data.value.addressLine1 || '未记录'" />
+          <VDescriptionItem label="详细地址" :content="content.data.value.addressLine2" />
           <VDescriptionItem label="邮编" :content="content.data.value.postalCode || '未记录'" />
           <VDescriptionItem label="国家/地区" :content="content.data.value.country || '未记录'" />
           <VDescriptionItem label="电话" :content="content.data.value.phone || '未记录'" />

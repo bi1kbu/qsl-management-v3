@@ -39,7 +39,7 @@ class V2BureauConversionTest {
         assertThat(spec.name()).isEqualTo(" 原卡片局 ");
         assertThat(spec.recipient()).isEqualTo(spec.name());
         assertThat(spec.country()).isEqualTo("中国");
-        assertThat(spec.address()).isEqualTo(" 原地址\n第二行 ");
+        assertThat(spec.addressLine2()).isEqualTo(" 原地址\n第二行 ");
         assertThat(spec.phone()).isEqualTo(" 010-1234 ");
         assertThat(spec.postalCode()).isEqualTo("100000");
         assertThat(spec.instructions()).isEqualTo(" 原接收说明\n不要替换中文 ");

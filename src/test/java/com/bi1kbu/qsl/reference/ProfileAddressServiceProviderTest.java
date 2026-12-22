@@ -66,7 +66,7 @@ class ProfileAddressServiceProviderTest {
             new AddressRef("profile", "one"))).block();
         assertThat(sources).extracting(ProfileAddressService.SourceAddress::version).containsExactly(7L, 7L);
         assertThat(sources).extracting(item -> item.address().addressId()).containsExactly("two", "one");
-        assertThat(sources.getFirst().address().fields().address()).isEqualTo("第二处地址");
+        assertThat(sources.getFirst().address().fields().address()).isEqualTo("测试市\n第二处地址");
         verify(profiles, times(1)).get(actor, "profile");
 
         assertStatus(400, () -> service.readSources(List.of(new AddressRef("profile", "one"),
@@ -168,7 +168,7 @@ class ProfileAddressServiceProviderTest {
     }
 
     private static SharedProfile.Address address(String id, String text, boolean deleted) {
-        return new SharedProfile.Address(id, "收件人", null, text, null, null, null, null, "对方提供",
+        return new SharedProfile.Address(id, "收件人", null, "测试市", text, null, null, null, null, "对方提供",
             Instant.EPOCH, deleted, "alice", Instant.EPOCH, "alice", Instant.EPOCH);
     }
 

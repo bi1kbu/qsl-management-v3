@@ -53,8 +53,8 @@ public final class ReferenceModels {
     public record CandidateInput(@JsonDeserialize(using = IntegerInput.class) Long version,
                                  SharedProfile.Field field, String value, String source) { }
     public record AddressInput(@JsonDeserialize(using = IntegerInput.class) Long version,
-                               String recipient, String country, String address, String postalCode,
-                               String phone, String email, String instructions, String source,
+                               String recipient, String country, String addressLine1, String addressLine2,
+                               String postalCode, String phone, String email, String instructions, String source,
                                Instant verifiedAt) { }
     public record CompleteContactInput(String requestId, String subject, String profileId, AddressInput address) { }
     public record DefaultAddress(@JsonDeserialize(using = IntegerInput.class) Long version, String addressId) { }

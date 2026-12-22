@@ -218,8 +218,8 @@ class GridMapQueryServiceTest {
         value.getMetadata().setVersion(1L);
         value.setSpec(new CallsignInstance.Spec(call, "owner", "default-" + id, ready, blocked, "owner",
             Instant.EPOCH, "owner", Instant.EPOCH, Instant.EPOCH, 0));
-        value.setProfile(new CallsignProfile("OM80ab", null, null, null, null, null, null,
-            null, null, null, null, null, null));
+        value.setProfile(new CallsignProfile("OM80ab", null, null, null, null, null, null, null,
+            null, null, null, null, null, null, null));
         value.setGridMapEnabled(enabled);
         instances.put(id, value);
     }

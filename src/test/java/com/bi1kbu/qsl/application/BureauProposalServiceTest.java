@@ -112,7 +112,7 @@ class BureauProposalServiceTest {
         var original = submit();
         var rejected = service.reject(admin, original.id(), new Reject(
             proposals.get(original.id()).getMetadata().getVersion(), "原地址不可用")).block();
-        var corrected = new Details("新卡片局", "CN", "接收组", "新中转地址", null, null, null, null);
+        var corrected = new Details("新卡片局", "CN", "接收组", null, "新中转地址", null, null, null, null);
         var next = service.submit("instance", "application-1", "correction-1", corrected, SUBMITTED.plusSeconds(60)).block();
 
         assertThat(next.id()).isNotEqualTo(original.id());
@@ -150,7 +150,7 @@ class BureauProposalServiceTest {
     void allFourPostalFactsAreRequiredAndRecipientIsNeverInferredFromName(int missing) {
         String[] values = {"卡片局", "中国", "收件组", "完整地址"};
         values[missing] = " ";
-        var input = new Details(values[0], values[1], values[2], values[3], null, null, null, null);
+        var input = new Details(values[0], values[1], values[2], null, values[3], null, null, null, null);
         assertStatus(400, () -> service.submit("instance", "application-1", input, SUBMITTED).block());
         assertThat(proposals).isEmpty();
         assertThat(directory).isEmpty();
@@ -162,10 +162,10 @@ class BureauProposalServiceTest {
         String[] values = {"卡片局", "中国", "收件组", "完整地址"};
         int limit = field == 3 ? 2000 : 200;
         values[field] = "字".repeat(limit);
-        var valid = new Details(values[0], values[1], values[2], values[3], null, null, null, null);
+        var valid = new Details(values[0], values[1], values[2], null, values[3], null, null, null, null);
         service.submit("instance", "valid", valid, SUBMITTED).block();
         values[field] += "字";
-        var invalid = new Details(values[0], values[1], values[2], values[3], null, null, null, null);
+        var invalid = new Details(values[0], values[1], values[2], null, values[3], null, null, null, null);
         assertStatus(400, () -> service.submit("instance", "invalid", invalid, SUBMITTED).block());
         assertThat(proposals).hasSize(1);
     }
@@ -198,6 +198,8 @@ class BureauProposalServiceTest {
         assertThat(directory).hasSize(1);
         var bureau = directory.get(result.status().bureauId());
         assertThat(bureau.getSpec().name()).isEqualTo("核对后名称");
+        assertThat(bureau.getSpec().addressLine1()).isEqualTo("北京市西城区");
+        assertThat(bureau.getSpec().addressLine2()).isEqualTo("中转路二号");
         assertThat(bureau.getSpec().enabled()).isTrue();
         assertThat(bureau.getSpec().verifiedAt()).isNull();
         assertThat(bureau.getSpec().createdBy()).isEqualTo(admin.username());
@@ -316,16 +318,16 @@ class BureauProposalServiceTest {
     private BureauModels.View createBureau(boolean enabled) {
         var d = details();
         return bureaus.create(admin, new BureauModels.Input(UUID.randomUUID().toString(), null, d.name(),
-            d.country(), d.recipient(), d.address(), d.postalCode(), null, d.phone(), d.email(),
+            d.country(), d.recipient(), d.addressLine1(), d.addressLine2(), d.postalCode(), null, d.phone(), d.email(),
             d.instructions(), null, enabled)).block();
     }
 
     private static Details details() {
-        return new Details("测试卡片局", "中国", "收件组", "中转路一号\n二层", null, null, null, null);
+        return new Details("测试卡片局", "中国", "收件组", "北京市海淀区", "中转路一号二层", null, null, null, null);
     }
 
     private static Details corrected() {
-        return new Details("核对后名称", "中国", "收件组", "中转路二号", "100000", null, null, "接收说明");
+        return new Details("核对后名称", "中国", "收件组", "北京市西城区", "中转路二号", "100000", null, null, "接收说明");
     }
 
     private static <T extends AbstractExtension> T persist(T source, Map<String, T> records, Class<T> type,

@@ -313,7 +313,7 @@ class PaperMailServiceTest {
         var event = new PaperMailEvent("dispatch-a", "scope-a", PaperMailEvent.Scene.DISPATCHED, "parcel-a", "BI1KBU", "JA1ABC",
             group.cardIds(), "recipient@example.test", NOW, null, null, "/receipt#parcel-a/group-a/token", session);
         var parcel = new Parcel(); parcel.setMetadata(RequestIdentity.metadata("parcel-a"));
-        parcel.setSpec(new Parcel.Spec(new Parcel.Contact("name", "address", null, null, null, "other@example.test"), "digest", List.of(group),
+        parcel.setSpec(new Parcel.Spec(new Parcel.Contact("name", null, "address", null, null, null, "other@example.test"), "digest", List.of(group),
             new Parcel.Dispatch("post", null, "operator", NOW), "operator", NOW, "operator", NOW));
         parcel.setPaperMailEvents(List.of(event)); parcels.put("parcel-a", parcel);
         service.recordEvent(operator, event).block(TIMEOUT); service.recordEvent(operator, event).block(TIMEOUT);

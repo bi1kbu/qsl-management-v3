@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { postalAddressText } from '../postal-address'
 import { Dialog, VButton, VEmpty } from '@halo-dev/components'
 import { onScopeDispose, ref, watch } from 'vue'
 import { bureauApi, type Bureau, type BureauPage } from '../bureau-api'
@@ -57,7 +58,7 @@ async function select(displayed: Bureau) {
     }
     Dialog.warning({
       title: '使用此卡片局的中转资料？',
-      description: `${current.name}；${current.recipient}；${current.address}。将替换本次包裹的收件资料，选用后仍可更正。每组最终收卡人的邮箱请分别填写。`,
+      description: `${current.name}；${current.recipient}；${postalAddressText(current, ' · ')}。将替换本次包裹的收件资料，选用后仍可更正。每组最终收卡人的邮箱请分别填写。`,
       confirmText: '使用中转资料',
       cancelText: '保留当前填写',
       showCancel: true,
@@ -65,7 +66,8 @@ async function select(displayed: Bureau) {
         if (currentRevision !== revision || props.disabled) return
         emit('selected', current, {
           recipient: current.recipient,
-          address: current.address,
+          addressLine1: current.addressLine1,
+          addressLine2: current.addressLine2,
           postalCode: current.postalCode,
           country: current.country,
           phone: current.phone,
@@ -112,7 +114,9 @@ async function select(displayed: Bureau) {
           {{ bureau.name }} · {{ bureau.country || '国家/地区未记录' }} ·
           {{ bureau.serviceArea || '服务范围未记录' }}
         </p>
-        <p class="qsl-whitespace-pre-wrap">{{ bureau.recipient }} · {{ bureau.address }}</p>
+        <p class="qsl-whitespace-pre-wrap">
+          {{ bureau.recipient }} · {{ postalAddressText(bureau) }}
+        </p>
         <p v-if="bureau.instructions">说明：{{ bureau.instructions }}</p>
         <VButton :disabled="disabled || checking || bureau.auditPending" @click="select(bureau)"
           >选用并核对此卡片局</VButton

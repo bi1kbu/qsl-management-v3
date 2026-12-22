@@ -1187,7 +1187,7 @@ class StockServiceTest {
         value.setMetadata(RequestIdentity.metadata(id));
         value.setSpec(new CardApplication.Spec("instance-a", kind, "BI1KBU", "BG1TEST/P", Instant.now(), choices,
             new CardApplication.Delivery(CardApplication.Route.DIRECT,
-                new CardApplication.Contact("收件人", "完整地址", null, null, null), null, null), null, null, "digest"));
+                new CardApplication.Contact("收件人", null, "完整地址", null, null, null), null, null), null, null, "digest"));
         value.setAllocations(allocations);
         return value;
     }

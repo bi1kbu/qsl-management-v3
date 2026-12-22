@@ -146,7 +146,7 @@ class SelfProfileMutationTest {
         assertThat(changed.id()).isEqualTo(original.id()); assertThat(changed.createdBy()).isEqualTo(original.createdBy());
         assertThat(changed.createdAt()).isEqualTo(original.createdAt()); assertThat(changed.updatedBy()).isEqualTo(SELF);
         assertThat(changed.source()).isEqualTo(original.source()); assertThat(changed.verifiedAt()).isNull();
-        assertThat(changed.address()).isEqualTo("新地址"); assertThat(changed.instructions()).isEqualTo("新寄送说明");
+        assertThat(changed.addressLine2()).isEqualTo("新地址"); assertThat(changed.instructions()).isEqualTo("新寄送说明");
         assertThat(result.getSpec().note()).isEqualTo("后台内部备注");
         assertThat(result.getSpec().defaultAddressId()).isEqualTo("address");
     }
@@ -171,7 +171,7 @@ class SelfProfileMutationTest {
         assertThat(result.getSpec().defaultAddressId()).isEqualTo("address");
         fails(400, () -> mutate(profile -> service.selfAddress(SELF, profile, null, addressInput(version(profile), " ", null))));
         fails(400, () -> mutate(profile -> service.selfAddress(SELF, profile, null,
-            new AddressInput(version(profile), "", null, "地址", null, null, null, null, null, null))));
+            new AddressInput(version(profile), "", null, null, "地址", null, null, null, null, null, null))));
         assertThat(stored.getSpec().addresses()).hasSize(2);
     }
 
@@ -252,7 +252,7 @@ class SelfProfileMutationTest {
     }
     private static long version(SharedProfile profile) { return profile.getMetadata().getVersion(); }
     private static AddressInput addressInput(long version, String address, String instructions) {
-        return new AddressInput(version, "本人", "中国", address, "100000", "12345", "old@example.test", instructions,
+        return new AddressInput(version, "本人", "中国", null, address, "100000", "12345", "old@example.test", instructions,
             "forged internal source", Instant.parse("2030-01-01T00:00:00Z"));
     }
     private void successfulAudit() {
@@ -265,7 +265,7 @@ class SelfProfileMutationTest {
         value.setSpec(new SharedProfile.Spec("AA1AA", "后台内部备注", "old@example.test", false,
             List.of(candidate("qth", SharedProfile.Field.QTH, "北京"), candidate("grid", SharedProfile.Field.GRID, "OM89"),
                 candidate("rig", SharedProfile.Field.RIG, "IC-7300")),
-            List.of(new SharedProfile.Address("address", "本人", "中国", "旧地址", "100000", "12345", "old@example.test", "旧说明",
+            List.of(new SharedProfile.Address("address", "本人", "中国", null, "旧地址", "100000", "12345", "old@example.test", "旧说明",
                 " 内部地址来源 ", VERIFIED, false, "operator", CREATED, "operator", CREATED)),
             "address", "operator", CREATED, "operator", CREATED));
         return value;

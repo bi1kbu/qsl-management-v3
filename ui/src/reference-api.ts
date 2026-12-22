@@ -58,7 +58,8 @@ export interface ProfileCandidate extends ReferenceHistory {
 export interface AddressInput {
   recipient: string
   country: string | null
-  address: string
+  addressLine1: string | null
+  addressLine2: string
   postalCode: string | null
   phone: string | null
   email: string | null
@@ -67,10 +68,10 @@ export interface AddressInput {
   verifiedAt: string | null
 }
 export interface ProfileAddress
-  extends Omit<AddressInput, 'recipient' | 'address'>, ReferenceHistory {
+  extends Omit<AddressInput, 'recipient' | 'addressLine2'>, ReferenceHistory {
   id: string
   recipient: string | null
-  address: string | null
+  addressLine2: string | null
   deleted: boolean
 }
 export interface SharedProfile extends ReferenceHistory {

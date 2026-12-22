@@ -145,7 +145,7 @@ function sortProfiles(direction: OrderDirection) {
 }
 function hasMailingAddress(item: SharedProfile) {
   return item.addresses.some(
-    (address) => !address.deleted && address.recipient?.trim() && address.address?.trim(),
+    (address) => !address.deleted && address.recipient?.trim() && address.addressLine2?.trim(),
   )
 }
 function search() {

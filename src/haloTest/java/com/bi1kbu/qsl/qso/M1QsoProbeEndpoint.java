@@ -212,7 +212,7 @@ public class M1QsoProbeEndpoint implements CustomEndpoint {
     }
 
     private static ApiModels.EditProfile profile(Long version, String callsign, String address) {
-        return new ApiModels.EditProfile(version, callsign, "OM89", address, null, null, null, null, null, null, null, null, null, null, null);
+        return new ApiModels.EditProfile(version, callsign, "OM89", null, address, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     private Map<String, Object> concurrentEdit(Actor actor) {

@@ -28,27 +28,28 @@ final class ReferenceTransferFile {
 
     record Catalog<T>(Integer version, String kind, List<T> entries) { }
 
-    record BureauEntry(String name, String country, String recipient, String address, String postalCode,
-                       String serviceArea, String phone, String email, String instructions, String verifiedAt,
-                       Boolean enabled) {
+    record BureauEntry(String name, String country, String recipient, String addressLine1, String addressLine2,
+                       String postalCode, String serviceArea, String phone, String email, String instructions,
+                       String verifiedAt, Boolean enabled) {
         static BureauEntry from(Bureau.Spec spec) {
-            return new BureauEntry(spec.name(), spec.country(), spec.recipient(), spec.address(), spec.postalCode(),
-                spec.serviceArea(), spec.phone(), spec.email(), spec.instructions(), time(spec.verifiedAt()), spec.enabled());
+            return new BureauEntry(spec.name(), spec.country(), spec.recipient(), spec.addressLine1(),
+                spec.addressLine2(), spec.postalCode(), spec.serviceArea(), spec.phone(), spec.email(),
+                spec.instructions(), time(spec.verifiedAt()), spec.enabled());
         }
 
         BureauModels.Input input() {
-            return new BureauModels.Input(null, null, name, country, recipient, address, postalCode, serviceArea,
-                phone, email, instructions, parseTime(verifiedAt), enabled);
+            return new BureauModels.Input(null, null, name, country, recipient, addressLine1, addressLine2,
+                postalCode, serviceArea, phone, email, instructions, parseTime(verifiedAt), enabled);
         }
     }
 
-    record BureauKey(String name, String country, String address) {
+    record BureauKey(String name, String country, String addressLine1, String addressLine2) {
         static BureauKey from(Bureau.Spec spec) {
-            return new BureauKey(spec.name(), spec.country(), spec.address());
+            return new BureauKey(spec.name(), spec.country(), spec.addressLine1(), spec.addressLine2());
         }
 
         BureauKey normalized() {
-            return new BureauKey(key(name), key(country), key(address));
+            return new BureauKey(key(name), key(country), key(addressLine1), key(addressLine2));
         }
 
         private static String key(String value) { return value == null ? null : ReferenceText.key(value); }
@@ -60,11 +61,13 @@ final class ReferenceTransferFile {
 
     record CandidateEntry(SharedProfile.Field field, String value, String model, String source) { }
 
-    record AddressEntry(String recipient, String country, String address, String postalCode, String phone,
-                        String email, String instructions, String source, String verifiedAt, Boolean preferred) {
+    record AddressEntry(String recipient, String country, String addressLine1, String addressLine2,
+                        String postalCode, String phone, String email, String instructions, String source,
+                        String verifiedAt, Boolean preferred) {
         static AddressEntry from(SharedProfile.Address address, boolean preferred) {
-            return new AddressEntry(address.recipient(), address.country(), address.address(), address.postalCode(),
-                address.phone(), address.email(), address.instructions(), address.source(), time(address.verifiedAt()), preferred);
+            return new AddressEntry(address.recipient(), address.country(), address.addressLine1(),
+                address.addressLine2(), address.postalCode(), address.phone(), address.email(),
+                address.instructions(), address.source(), time(address.verifiedAt()), preferred);
         }
     }
 

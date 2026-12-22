@@ -4,6 +4,7 @@ import static run.halo.app.extension.index.query.Queries.contains;
 import static run.halo.app.extension.index.query.Queries.equal;
 
 import com.bi1kbu.qsl.api.InputText;
+import com.bi1kbu.qsl.api.PostalAddress;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.qso.CallsignSubject;
 import com.bi1kbu.qsl.reference.ReferenceTransferFile.AddressEntry;
@@ -100,8 +101,9 @@ public class ReferenceDataTransfer {
 
     private Mono<String> importBureau(Actor actor, BureauEntry entry) {
         var data = BureauService.data(entry.input());
-        var key = new BureauKey(data.name(), data.country(), data.address()).normalized();
-        String id = ReferenceText.id("bureau-import", RequestIdentity.digest(key.name(), key.country(), key.address()));
+        var key = new BureauKey(data.name(), data.country(), data.addressLine1(), data.addressLine2()).normalized();
+        String id = ReferenceText.id("bureau-import", RequestIdentity.digest(
+            key.name(), key.country(), key.addressLine1(), key.addressLine2()));
         return bureauMatches(key).next().switchIfEmpty(Mono.defer(() -> client.fetch(Bureau.class, id)))
             .flatMap(existing -> {
                 String reason = existing.getSpec().deleted() ? "相同卡片局已删除，请人工恢复" : "卡片局已存在";
@@ -165,9 +167,9 @@ public class ReferenceDataTransfer {
         String preferred = null;
         for (AddressEntry address : entry.addresses()) {
             if (address == null) { throw InputText.invalid("地址组含空条目"); }
-            var input = new ReferenceModels.AddressInput(null, address.recipient(), address.country(), address.address(),
-                address.postalCode(), address.phone(), address.email(), address.instructions(), address.source(),
-                ReferenceTransferFile.parseTime(address.verifiedAt()));
+            var input = new ReferenceModels.AddressInput(null, address.recipient(), address.country(),
+                address.addressLine1(), address.addressLine2(), address.postalCode(), address.phone(), address.email(),
+                address.instructions(), address.source(), ReferenceTransferFile.parseTime(address.verifiedAt()));
             var value = SharedProfileService.addressValue(username, null, input,
                 InputText.optional(address.source(), "资料来源", 500), input.verifiedAt(), now);
             addresses.add(value);
@@ -196,9 +198,9 @@ public class ReferenceDataTransfer {
         }
         var key = entry.receivingBureau();
         if (key == null) { throw InputText.invalid("缺少关联卡片局，请补全局名、国家或地区和地址"); }
+        var address = PostalAddress.required(key.addressLine1(), key.addressLine2());
         var normalized = new BureauKey(InputText.required(key.name(), "卡片局名称", 200),
-            InputText.required(key.country(), "国家或地区", 200), InputText.required(key.address(), "完整中转地址", 2000))
-            .normalized();
+            PostalAddress.requiredCountry(key.country()), address.addressLine1(), address.addressLine2()).normalized();
         return bureauMatches(normalized).filter(value -> value.getSpec().enabled() && !value.getSpec().deleted()
             && value.getPendingAudit() == null).take(2).collectList().map(matches -> {
                 if (matches.size() != 1) { throw InputText.invalid("关联卡片局未匹配到唯一可用记录，请先导入或核对卡片局名录"); }

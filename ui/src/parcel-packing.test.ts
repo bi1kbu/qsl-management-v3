@@ -120,7 +120,8 @@ it('多实例多卡提交保留每张版本与每组邮箱，空草稿不形成�
 it('物理快照与组邮箱分开，直邮不能夹带卡片局来源', () => {
   const contact = {
     recipient: '姓名',
-    address: '地址',
+    addressLine1: '北京市海淀区',
+    addressLine2: '示例路  1 号',
     postalCode: '',
     country: 'CN',
     phone: null,
@@ -131,7 +132,8 @@ it('物理快照与组邮箱分开，直邮不能夹带卡片局来源', () => {
     bureauId: null,
     bureauVersion: null,
     recipient: '姓名',
-    address: '地址',
+    addressLine1: '北京市海淀区',
+    addressLine2: '示例路  1 号',
     postalCode: null,
     country: 'CN',
     phone: null,
@@ -140,7 +142,37 @@ it('物理快照与组邮箱分开，直邮不能夹带卡片局来源', () => {
     '请选用正式卡片局，并核对本次中转快照。',
   )
   expect(packingErrors(groups, packingContact('BUREAU', contact, 'bureau', 3))).toEqual([])
+  const bureau = packingContact('BUREAU', contact, 'bureau', 3)
+  expect(bureau).toMatchObject({
+    addressLine1: contact.addressLine1,
+    addressLine2: contact.addressLine2,
+  })
+  expect(packingErrors(groups, { ...bureau, addressLine1: null })).toEqual([])
+  expect(packingErrors(groups, { ...bureau, addressLine2: ' ' })).toContain(
+    '请填写物理包裹收件人和街道、门牌号等详细地址。',
+  )
   expect(packingErrors([])).toContain('请至少选择一张卡片。')
+})
+it('复核包裹时提示整理多行卡面原文，地址长度合计以两行内容为准', () => {
+  const contact = packingContact(
+    'DIRECT',
+    {
+      recipient: '收件人',
+      addressLine1: '市区',
+      addressLine2: 'A'.repeat(1998),
+      country: '中国',
+      postalCode: '123456',
+      email: null,
+      phone: null,
+    },
+    null,
+    null,
+  )
+  expect(packingErrors(groups, contact)).toEqual([])
+  expect(
+    packingErrors(groups, { ...contact, addressLine2: contact.addressLine2 + 'B' })[0],
+  ).toContain('2000')
+  expect(packingErrors(groups, { ...contact, addressLine2: '街道\n门牌号' })[0]).toContain('换行')
 })
 it('未知响应一旦发生，之后403或409仍冻结原请求；首次明确校验错误可更正', () => {
   expect(parcelCommandUncertain(false, undefined)).toBe(true)

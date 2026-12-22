@@ -1031,7 +1031,7 @@ class ApplicationSubmissionServiceTest {
 
     private static ApplicationSubmission command(Kind kind, String call, List<Selection> selections) {
         return new ApplicationSubmission(UUID.randomUUID().toString(), TOKEN, kind, call, selections,
-            new Delivery(Route.DIRECT, new Contact("收件人", "完整地址", null, null, null), null, null),
+            new Delivery(Route.DIRECT, new Contact("收件人", null, "完整地址", null, null, null), null, null),
             "visitor@example.test", "申请留言");
     }
 
@@ -1043,7 +1043,7 @@ class ApplicationSubmissionServiceTest {
     private static ApplicationSubmission proposedBureau(ApplicationSubmission input) {
         return new ApplicationSubmission(input.requestId(), input.progressToken(), input.kind(), input.call(), input.selections(),
             new Delivery(Route.PROPOSED_BUREAU, null, null, new BureauProposalModels.Details("测试局", "中国",
-                "收件组", "中转路一号", null, null, null, null)), input.email(), input.message());
+                "收件组", null, "中转路一号", null, null, null, null)), input.email(), input.message());
     }
 
     private static void assertStatus(int expected, Runnable operation) {

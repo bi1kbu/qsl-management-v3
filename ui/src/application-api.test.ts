@@ -79,7 +79,8 @@ it('补正要求保留默认期限和稳定请求编号，代录仅发送允许�
     route: 'DIRECT',
     contact: {
       recipient: '收件人',
-      address: '完整地址',
+      addressLine1: null,
+      addressLine2: '完整地址',
       country: null,
       postalCode: null,
       phone: null,

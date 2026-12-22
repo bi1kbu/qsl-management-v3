@@ -15,7 +15,12 @@ it('档案列表显示档案联系邮箱，只把有效的完整地址组标为�
   const compiled = transpileModule(script.content, {
     compilerOptions: { module: ModuleKind.CommonJS },
   }).outputText
-  const address = { recipient: '测试收件人', address: '测试地址', deleted: false }
+  const address = {
+    recipient: '测试收件人',
+    addressLine1: '某行政区',
+    addressLine2: '测试地址',
+    deleted: false,
+  }
   const items = [
     { id: 'one', subject: 'BI1ABC', email: 'ham@example.test', addresses: [address] },
     { id: 'two', subject: 'BI1DEF', email: null, addresses: [{ ...address, deleted: true }] },
@@ -81,5 +86,6 @@ it('档案列表显示档案联系邮箱，只把有效的完整地址组标为�
     expect(withoutAddress).toContain('缺少电子邮箱')
     expect(withoutAddress).toContain('缺少通信地址')
   }
-  expect(html).not.toContain(address.address)
+  expect(html).not.toContain(address.addressLine1)
+  expect(html).not.toContain(address.addressLine2)
 })

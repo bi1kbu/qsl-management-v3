@@ -303,12 +303,12 @@ public class M2BureauProbeEndpoint implements CustomEndpoint {
     }
 
     private static Input input(String name, boolean enabled) {
-        return new Input(UUID.randomUUID().toString(), null, name, "中国", "测试收件组", "北京市测试中转地址",
+        return new Input(UUID.randomUUID().toString(), null, name, "中国", "测试收件组", "北京市", "测试中转地址",
             null, "测试范围", null, null, "M2-04真实Halo探针", null, enabled);
     }
 
     private static Input edit(View value, boolean enabled, String name) {
-        return new Input(null, value.version(), name, value.country(), value.recipient(), value.address(),
+        return new Input(null, value.version(), name, value.country(), value.recipient(), value.addressLine1(), value.addressLine2(),
             value.postalCode(), value.serviceArea(), value.phone(), value.email(), value.instructions(), value.verifiedAt(), enabled);
     }
 

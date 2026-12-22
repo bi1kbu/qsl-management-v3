@@ -59,7 +59,8 @@ it('状态明确传false，默认地址可明确清空，地址只传本人可�
   const address = {
     recipient: '本人',
     country: null,
-    address: '地址',
+    addressLine1: null,
+    addressLine2: '地址',
     postalCode: null,
     phone: null,
     email: null,

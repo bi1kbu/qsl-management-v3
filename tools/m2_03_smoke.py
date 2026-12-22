@@ -180,7 +180,7 @@ def smoke(admin):
     check(candidates(p, "RIG")[0]["id"] == rig["id"], "manual restore preserves candidate identity")
     for address in ("第一组完整地址", "第二组完整地址"):
         p = call("POST", path + "/addresses", {"version": p["version"], "recipient": "测试收件人",
-                                             "address": address, "country": "中国"}, operator)
+                                             "country": "中国", "addressLine1": "北京市", "addressLine2": address}, operator)
     addresses = p["addresses"]
     p = call("PUT", path + "/default-address", {"version": p["version"], "addressId": addresses[0]["id"]}, operator)
     stale = p["version"]

@@ -1,6 +1,6 @@
 # 打印工具（只读）接口 v1
 
-2026-12-21 确认并实现，供独立打印程序 `qsl-print` 接入。联调请使用 `3.0.58`，该包同时包含打印接口和按当前 QSL 身份校验的共享授权。本篇覆盖 3.x 服务端取数，验证范围和升级注意事项见[实测记录](../delivery/print-tool-verification.md)。
+2026-12-21 确认并实现，供独立打印程序 `qsl-print` 接入。2026-12-22 起联调请使用 `3.0.61` 的独立邮寄字段。开发版协议仍为 `apiVersion = 1`，客户端与服务端须同步更新。本篇覆盖 3.x 服务端取数，验证范围和升级注意事项见[实测记录](../delivery/print-tool-verification.md)。
 
 ## 权限和数据范围
 
@@ -32,7 +32,7 @@ Accept: application/json
 ```
 
 ```json
-{"username":"print-owner","pluginVersion":"3.0.58","apiVersion":1}
+{"username":"print-owner","pluginVersion":"3.0.61","apiVersion":1}
 ```
 
 ### 共同约定
@@ -53,9 +53,38 @@ Accept: application/json
 | `{I}/sender` | 实例当前资料，含 `callsignId, callsign, version` 和中英文邮寄字段 |
 | `{I}/designs` | 当前未删除卡款，分页。返回 `cardDesignId, name, designVersion, qsoCapacity, enabled, image`，不含库存 |
 
-寄件人中文字段为 `recipient, address, postalCode, country, phone`，英文为 `recipientEn, addressEn, postalCodeEn, countryEn, phoneEn`。其中 `recipient` 表示我方在本实例资料中填写的姓名。寄件人由客户端选择实例和语言，包裹收件资料另取快照。
+寄件人中文字段为 `recipient, country, addressLine1, addressLine2, postalCode, phone`，英文为 `recipientEn, countryEn, addressLine1En, addressLine2En, postalCodeEn, phoneEn`。其中 `recipient` 表示我方在本实例资料中填写的姓名。寄件人由客户端选择实例和语言，包裹收件资料另取快照。
 
 实例封锁后，普通账号仍可按有效授权续办已有卡片和包裹。寄件资料和当前卡款遵循普通实例访问规则，可能返回 403。对封锁实例不要依赖这两项加载成功才展示已有卡片。
+
+## 两行邮寄地址
+
+国家或地区在信封上单列，下面两个地址框各绑定一个字符串。详情中的字段始终存在，缺值为 JSON `null`。独立通讯录地址与卡片局、单个包裹、批量信封的每个 `items[]` 都按同一规则返回。列表保持原有摘要范围。
+
+| 模板位置 | 中文寄件资料或收件资料 | 英文寄件资料 | 示例 |
+| --- | --- | --- | --- |
+| 国家或地区 | `country` | `countryEn` | 中国 |
+| 地址第一行，行政区 | `addressLine1` | `addressLine1En` | 北京市海淀区 |
+| 地址第二行，街道、门牌号或邮政信箱 | `addressLine2` | `addressLine2En` | 虚构示例路60号  合成楼601室 |
+
+- 国家或地区可按中英文名称或两位、三位代码检索。选定后，行政区联想限该国或地区的省、州和城市。区县在第一行手工补写。两栏均允许自由录入，客户端只需读取最终保存的文字，无需加载地名库。
+- 行政区选填。实例两行均可空。新建或修改通讯录地址、卡片局、直邮申请、提报新局和包裹时，必须填写第二行。卡片局及提报新局仍要求国家或地区，其他入口沿用各自的必填规则。
+- 国家或地区最多 200 字符，两行地址去除各自首尾空白后合计最多 2,000 字符，保留行内空格。三项均为单行，含内部换行的输入须人工整理。保存的是用户最终确认的文字。邮编、收件人、电话、QTH 和网格各自独立。
+- 开发阶段取消旧邮寄字段 `address`、`addressEn`，不提供地址数组，也不批量重写旧开发数据。套打工具直接读取同一组的固定字段，缺值清空相应文本框，第二行不会上移。字段缺失或类型不符时提示核对协议和插件版本，不从其他语言、目录或卡面补值。
+- 提交打印前逐框检查字形宽度、换行和模板容量。溢出时指出包裹、收寄方及具体行，暂停提交，交由用户调整排版或换模板。不得静默截断、缩字、覆盖或挤入其他行。预览中的排版调整只在本次套打生效。
+
+以下是 `{I}/sender` 的字段节选。包裹及独立信封样例见[联调记录](../delivery/print-tool-verification.md)。
+
+```json
+{
+  "country": "中国",
+  "addressLine1": "北京市海淀区",
+  "addressLine2": "虚构示例路60号  合成楼601室",
+  "countryEn": "China",
+  "addressLine1En": "Haidian, Beijing",
+  "addressLine2En": "Room 601, 60 Synthetic Example Road"
+}
+```
 
 ## 卡片
 
@@ -121,7 +150,7 @@ Accept: application/json
 | `/print-bureaus/{bureauId}` | 返回 `bureauId, version, name` 和邮寄字段 |
 
 - 包裹只返回本实例仍有卡片的未投递实物包裹。列表含 `parcelId, version, callsignId, route, bureauName, recipientCallsigns, createdAt, auditPending`。合包仅展示当前实例的收件呼号，不给出其他实例、确认组或确认链接。
-- 信封详情在上述字段同层增加 `recipient, address, postalCode, country, phone`。直寄和经局都用包裹保存的收件快照。共享目录用于独立信封，不能用今天的目录覆盖历史包裹快照。
+- 信封详情在上述字段同层增加 `recipient, country, addressLine1, addressLine2, postalCode, phone`。直寄和经局都用包裹保存的收件快照。共享目录用于独立信封，不能用今天的目录覆盖历史包裹快照。
 - 共享通讯录仅列有通信地址、未删除的地址组，排除已删除或待补审计的档案。缺姓名时保留未知。卡片局仅返回已启用、未删除且无待补审计的记录。
 
 ## 失败与审计

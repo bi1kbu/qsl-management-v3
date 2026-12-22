@@ -579,12 +579,15 @@ class ApplicationCorrectionServiceTest {
         var content = JSON.readValue("""
             {"requestId":"00000000-0000-4000-8000-000000000001",
               "delivery":{"route":"PROPOSED_BUREAU","proposedBureau":{
-                "name":"更正卡片局","country":"中国","recipient":"收件组","address":"完整中转地址",
+                "name":"更正卡片局","country":"中国","recipient":"收件组",
+                "addressLine1":"北京市海淀区","addressLine2":"中转路3号",
                 "email":"bureau-contact@example.test"}},"explanation":"已向卡片局核实资料"}
             """, Content.class);
 
         service.submit(new PublicSubmit(access(link), content)).block(TIMEOUT);
 
+        assertThat(saved().currentDelivery().proposedBureau().addressLine1()).isEqualTo("北京市海淀区");
+        assertThat(saved().currentDelivery().proposedBureau().addressLine2()).isEqualTo("中转路3号");
         assertThat(saved().currentDelivery().proposedBureau().email()).isEqualTo("bureau-contact@example.test");
         assertThat(preparedProposals.get(saved().currentBureauProposalId()).details().email())
             .isEqualTo("bureau-contact@example.test");
@@ -773,13 +776,13 @@ class ApplicationCorrectionServiceTest {
         return new Content(UUID.randomUUID().toString(), delivery, "已补充核对");
     }
 
-    private static Delivery direct(String recipient, String address) {
-        return new Delivery(Route.DIRECT, new Contact(recipient, address, null, null, null), null, null);
+    private static Delivery direct(String recipient, String addressLine2) {
+        return new Delivery(Route.DIRECT, new Contact(recipient, "上海市浦东新区", addressLine2, null, null, null), null, null);
     }
 
     private static Delivery proposed(String name) {
         return new Delivery(Route.PROPOSED_BUREAU, null, null,
-            new BureauProposalModels.Details(name, "中国", "收件组", "完整中转地址", null, null, null, null));
+            new BureauProposalModels.Details(name, "中国", "收件组", null, "完整中转地址", null, null, null, null));
     }
 
     private static CardApplication initial() {

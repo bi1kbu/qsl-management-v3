@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PostalAddressFields from './PostalAddressFields.vue'
+import { postalAddressText } from '../postal-address'
 import { Dialog, VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
 import ListFilterToggle from './ListFilterToggle.vue'
 import { computed, ref } from 'vue'
@@ -23,7 +25,8 @@ function empty() {
   return {
     recipient: '',
     country: '',
-    address: '',
+    addressLine1: '',
+    addressLine2: '',
     postalCode: '',
     phone: '',
     email: '',
@@ -53,7 +56,8 @@ function begin(item?: ProfileAddress) {
     ? {
         recipient: item.recipient ?? '',
         country: item.country || '',
-        address: item.address ?? '',
+        addressLine1: item.addressLine1 ?? '',
+        addressLine2: item.addressLine2 ?? '',
         postalCode: item.postalCode || '',
         phone: item.phone || '',
         email: item.email || '',
@@ -78,7 +82,7 @@ function edit(item?: ProfileAddress) {
   else begin(item)
 }
 async function save() {
-  if (disabled.value || !form.value.recipient.trim() || !form.value.address.trim()) return
+  if (disabled.value || !form.value.recipient.trim() || !form.value.addressLine2.trim()) return
   let verifiedAt: string | null
   timeError.value = ''
   try {
@@ -90,6 +94,7 @@ async function save() {
   const input: AddressInput = {
     ...form.value,
     country: form.value.country || null,
+    addressLine1: form.value.addressLine1 || null,
     postalCode: form.value.postalCode || null,
     phone: form.value.phone || null,
     email: form.value.email || null,
@@ -110,7 +115,7 @@ async function save() {
 function state(item: ProfileAddress) {
   Dialog.warning({
     title: item.deleted ? '恢复地址组？' : '删除地址组？',
-    description: `${item.recipient || '未记录收件人'}：${item.address || '未记录地址'}。${item.deleted ? '恢复后可重新选为默认地址，不自动设为默认。' : '新寄送时将不再推荐此地址。若它是默认地址，请重新指定。已有寄送记录保留原资料。'}`,
+    description: `${item.recipient || '未记录收件人'}：${postalAddressText(item, ' · ') || '未记录地址'}。${item.deleted ? '恢复后可重新选为默认地址，不自动设为默认。' : '新寄送时将不再推荐此地址。若它是默认地址，请重新指定。已有寄送记录保留原资料。'}`,
     confirmText: item.deleted ? '恢复地址' : '删除',
     confirmType: item.deleted ? 'primary' : 'danger',
     cancelText: '取消',
@@ -155,7 +160,7 @@ function state(item: ProfileAddress) {
           }}
         </p>
         <p class="qsl-whitespace-pre-wrap qsl-break-words qsl-text-sm">
-          {{ item.address || '未记录地址' }}
+          {{ postalAddressText(item) || '未记录地址' }}
         </p>
         <dl class="qsl-grid qsl-gap-2 qsl-text-xs qsl-text-gray-500 sm:qsl-grid-cols-2">
           <div>国家/地区：{{ item.country || '未填写' }}</div>
@@ -203,16 +208,12 @@ function state(item: ProfileAddress) {
         :description="timeError"
       />
       <fieldset :disabled="disabled" class="qsl-space-y-4">
-        <div class="qsl-grid qsl-gap-4 sm:qsl-grid-cols-2">
-          <FormKit
-            v-model="form.recipient"
-            type="text"
-            label="收件人 *"
-            required
-            :delay="0"
-          /><FormKit v-model="form.country" type="text" label="国家/地区" :delay="0" />
-        </div>
-        <FormKit v-model="form.address" type="textarea" label="完整地址 *" required :delay="0" />
+        <FormKit v-model="form.recipient" type="text" label="收件人 *" required :delay="0" />
+        <PostalAddressFields
+          v-model:country="form.country"
+          v-model:address-line1="form.addressLine1"
+          v-model:address-line2="form.addressLine2"
+        />
         <div class="qsl-grid qsl-gap-4 sm:qsl-grid-cols-2">
           <FormKit v-model="form.postalCode" type="text" label="邮编" :delay="0" /><FormKit
             v-model="form.phone"
@@ -233,7 +234,7 @@ function state(item: ProfileAddress) {
         />
         <VButton
           type="secondary"
-          :disabled="!dirty || !form.recipient.trim() || !form.address.trim()"
+          :disabled="!dirty || !form.recipient.trim() || !form.addressLine2.trim()"
           @click="save"
           >保存完整地址组</VButton
         >

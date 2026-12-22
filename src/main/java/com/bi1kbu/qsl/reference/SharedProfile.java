@@ -28,7 +28,7 @@ public class SharedProfile extends AbstractExtension {
                             boolean deleted, String createdBy, Instant createdAt,
                             String updatedBy, Instant updatedAt) { }
 
-    public record Address(String id, String recipient, String country, String address,
+    public record Address(String id, String recipient, String country, String addressLine1, String addressLine2,
                           String postalCode, String phone, String email, String instructions,
                           String source, Instant verifiedAt, boolean deleted,
                           String createdBy, Instant createdAt, String updatedBy, Instant updatedAt) { }

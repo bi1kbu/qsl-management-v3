@@ -35,7 +35,8 @@ export const applicationRoutes: Record<ApplicationRoute, string> = {
 
 export interface ApplicationContact {
   recipient: string | null
-  address: string | null
+  addressLine1: string | null
+  addressLine2: string | null
   country: string | null
   postalCode: string | null
   phone: string | null
@@ -44,7 +45,8 @@ export interface ApplicationBureau {
   name: string
   country: string
   recipient: string
-  address: string
+  addressLine1: string | null
+  addressLine2: string
   postalCode: string | null
   phone: string | null
   email: string | null

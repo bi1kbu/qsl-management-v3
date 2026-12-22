@@ -82,7 +82,7 @@ public final class V2AddressBookConversion {
                 addresses.add(new SharedProfile.Address(target.addressIdsBySource().get(row.id()),
                     text(raw, row.position(), "/spec/name", 200),
                     text(raw, row.position(), "/spec/destinationCountry", 200),
-                    text(raw, row.position(), "/spec/address", 2000),
+                    null, text(raw, row.position(), "/spec/address", 2000),
                     text(raw, row.position(), "/spec/postalCode", 32),
                     text(raw, row.position(), "/spec/telephone", 64),
                     text(raw, row.position(), "/spec/email", 320),

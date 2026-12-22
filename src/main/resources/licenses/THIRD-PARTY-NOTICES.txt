@@ -1,8 +1,23 @@
 THIRD-PARTY COMPONENTS AND LICENSE NOTICES
 
-This file covers third-party code distributed with this plugin.
+This file covers third-party code and data distributed with this plugin.
 Noto Sans Mono CJK SC is bundled with its separate license in eqsl/fonts.
 Host-provided libraries and operator-uploaded fonts are not bundled here.
+
+GeoNames Gazetteer | CC BY 4.0
+Attribution: GeoNames, https://www.geonames.org/
+Source: https://download.geonames.org/export/dump/ (downloaded 2026-12-22)
+License: https://creativecommons.org/licenses/by/4.0/
+Included: offline postal suggestions in static/postal
+Adapted countryInfo.txt, admin1CodesASCII.txt and cities5000.zip by filtering,
+joining subdivision and place names, sorting and deduplicating suggestions.
+The data is provided as is without warranty of accuracy, timeliness or completeness.
+
+yescallop/areacodes | CC0 1.0
+Source: https://github.com/yescallop/areacodes/blob/325ae56384fd00cb7debd1889e6118449d11e66b/data/2025.txt
+License: https://creativecommons.org/publicdomain/zero/1.0/
+Included: mainland province and prefecture names in static/postal/regions.json
+Selected the first two levels and added English names and search aliases.
 
 pinyin 0.4.0 | Apache-2.0
 Project: https://github.com/houbb/pinyin

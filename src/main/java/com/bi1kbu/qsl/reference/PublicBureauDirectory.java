@@ -28,7 +28,8 @@ public class PublicBureauDirectory {
     }
 
     @JsonInclude(JsonInclude.Include.ALWAYS)
-    public record Item(String id, String name, String country, String recipient, String address, String postalCode) { }
+    public record Item(String id, String name, String country, String recipient,
+                       String addressLine1, String addressLine2, String postalCode) { }
     public record Page(List<Item> items, int page, int size, long total) { }
 
     public Mono<Page> query(int page, int size, String query) {
@@ -66,8 +67,8 @@ public class PublicBureauDirectory {
         if (!available(bureau)) {
             throw unavailable("卡片局名录暂不可用，请稍后重试");
         }
-        return new Item(bureau.getMetadata().getName(), spec.name(), spec.country(), spec.recipient(), spec.address(),
-            spec.postalCode());
+        return new Item(bureau.getMetadata().getName(), spec.name(), spec.country(), spec.recipient(),
+            spec.addressLine1(), spec.addressLine2(), spec.postalCode());
     }
 
     private static boolean available(Bureau bureau) {

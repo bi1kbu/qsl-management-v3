@@ -203,7 +203,7 @@ class ApplicationConsoleEndpointTest {
 
     @Test
     void bureauProposalDecisionsDecodeIntegerVersionsAndKeepThePathId() {
-        var details = new BureauProposalModels.Details("合成局", "中国", "收件人", "完整中转地址",
+        var details = new BureauProposalModels.Details("合成局", "中国", "收件人", null, "完整中转地址",
             null, null, null, null);
         var newBureau = new BureauProposalModels.ApproveNew(7L, details);
         var existingBureau = new BureauProposalModels.ApproveExisting(7L, "bureau-a");
@@ -217,7 +217,7 @@ class ApplicationConsoleEndpointTest {
 
         http.post().uri("/bureau-proposals/proposal-a/approve-new?id=other-proposal")
             .contentType(MediaType.APPLICATION_JSON).bodyValue("""
-                {"version":7,"details":{"name":"合成局","country":"中国","recipient":"收件人","address":"完整中转地址"}}
+                {"version":7,"details":{"name":"合成局","country":"中国","recipient":"收件人","addressLine2":"完整中转地址"}}
                 """).exchange().expectStatus().isForbidden().expectHeader().valueEquals("Cache-Control", "no-store");
         http.post().uri("/bureau-proposals/proposal-a/approve-existing?id=other-proposal")
             .contentType(MediaType.APPLICATION_JSON).bodyValue("{\"version\":7,\"bureauId\":\"bureau-a\"}")

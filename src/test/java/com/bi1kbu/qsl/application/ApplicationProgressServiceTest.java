@@ -57,7 +57,7 @@ class ApplicationProgressServiceTest {
                 new CardApplication.Selection("PRIVATE_QSO_ID_1", "PRIVATE_REVISION", null, "PRIVATE_DESIGN_ID", "比赛卡", "首版"),
                 new CardApplication.Selection("PRIVATE_QSO_ID_2", "PRIVATE_REVISION", null, "PRIVATE_DESIGN_ID", "比赛卡", "首版")),
             new CardApplication.Delivery(CardApplication.Route.DIRECT,
-                new CardApplication.Contact("PRIVATE_RECIPIENT", "PRIVATE_ADDRESS", "PRIVATE_COUNTRY", "PRIVATE_POSTAL", "PRIVATE_PHONE"),
+                new CardApplication.Contact("PRIVATE_RECIPIENT", null, "PRIVATE_ADDRESS", "PRIVATE_COUNTRY", "PRIVATE_POSTAL", "PRIVATE_PHONE"),
                 null, null), "PRIVATE_EMAIL@example.test", "PRIVATE_MESSAGE", "PRIVATE_DIGEST"));
         application.setProgressToken(TOKEN);
         application.decide(new CardApplication.Decision(CardApplication.State.APPROVED,
@@ -441,7 +441,7 @@ class ApplicationProgressServiceTest {
     private static Parcel parcel(Card card) {
         var parcel = new Parcel();
         parcel.setMetadata(RequestIdentity.metadata("PRIVATE_PARCEL"));
-        parcel.setSpec(new Parcel.Spec(new Parcel.Contact("PRIVATE_RECIPIENT", "PRIVATE_ADDRESS", "PRIVATE_POSTAL",
+        parcel.setSpec(new Parcel.Spec(new Parcel.Contact("PRIVATE_RECIPIENT", null, "PRIVATE_ADDRESS", "PRIVATE_POSTAL",
             "PRIVATE_COUNTRY", "PRIVATE_PHONE", "PRIVATE_EMAIL@example.test"), "PRIVATE_PARCEL_DIGEST",
             List.of(new Parcel.ConfirmationGroup("PRIVATE_GROUP", "PRIVATE_INSTANCE_ID", "BI1ABC/P", "BG1ABC",
                 List.of(card.getMetadata().getName()), "PRIVATE_RECEIPT_TOKEN", null)), null,

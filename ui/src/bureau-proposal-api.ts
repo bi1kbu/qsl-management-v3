@@ -3,7 +3,15 @@ import type { BureauInput } from './bureau-api'
 
 export type BureauProposalDetails = Pick<
   BureauInput,
-  'name' | 'country' | 'recipient' | 'address' | 'postalCode' | 'phone' | 'email' | 'instructions'
+  | 'name'
+  | 'country'
+  | 'recipient'
+  | 'addressLine1'
+  | 'addressLine2'
+  | 'postalCode'
+  | 'phone'
+  | 'email'
+  | 'instructions'
 >
 export interface BureauProposal {
   status: {

@@ -63,16 +63,17 @@ export interface SelfCandidate {
 export interface SelfAddressInput {
   recipient: string
   country: string | null
-  address: string
+  addressLine1: string | null
+  addressLine2: string
   postalCode: string | null
   phone: string | null
   email: string | null
   instructions: string | null
 }
-export interface SelfAddress extends Omit<SelfAddressInput, 'recipient' | 'address'> {
+export interface SelfAddress extends Omit<SelfAddressInput, 'recipient' | 'addressLine2'> {
   id: string
   recipient: string | null
-  address: string | null
+  addressLine2: string | null
   deleted: boolean
 }
 export const receivingMethods = {

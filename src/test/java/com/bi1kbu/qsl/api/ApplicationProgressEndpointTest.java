@@ -66,7 +66,7 @@ class ApplicationProgressEndpointTest {
                 assertThat(json.get("cards").isEmpty()).isTrue();
                 assertThat(json.get("choices").get(0).get("qsoCount").asInt()).isEqualTo(2);
                 assertThat(body).doesNotContain(TOKEN, "private-application", "token", "applicationId", "delivery",
-                    "email", "address", "instructions", "receipt", "parcel", "cardId");
+                    "email", "addressLine1", "addressLine2", "instructions", "receipt", "parcel", "cardId");
             });
         verify(progress).get(access);
         verifyNoMoreInteractions(progress);
@@ -108,7 +108,7 @@ class ApplicationProgressEndpointTest {
                 assertThat(items.get(2).get("stage").isNull()).isTrue();
                 assertThat(items.get(2).get("delivery").isNull()).isTrue();
                 assertThat(body).doesNotContain(TOKEN, "private-application", "applicationId", "cardId", "commandId",
-                    "qsoId", "actor", "address", "email", "token", "tracking", "note", "parcelId");
+                    "qsoId", "actor", "addressLine1", "addressLine2", "email", "token", "tracking", "note", "parcelId");
             });
         verify(progress).get(access);
         verifyNoMoreInteractions(progress);

@@ -73,7 +73,8 @@ public class SelfProfileService {
         return authorized(account, claimId, profile -> {
             if (input == null) { throw InputText.invalid("须提供完整地址组内容"); }
             return profiles.selfAddress(account.username(), profile, addressId, new ReferenceModels.AddressInput(input.version(),
-                input.recipient(), input.country(), input.address(), input.postalCode(), input.phone(), input.email(), input.instructions(), null, null));
+                input.recipient(), input.country(), input.addressLine1(), input.addressLine2(),
+                input.postalCode(), input.phone(), input.email(), input.instructions(), null, null));
         });
     }
     public Mono<SelfProfileModels.Profile> addressState(Account account, String claimId, String addressId, ReferenceModels.State input) {

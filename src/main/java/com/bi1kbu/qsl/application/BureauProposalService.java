@@ -252,7 +252,8 @@ public class BureauProposalService {
     private static BureauModels.Input bureauInput(BureauProposal.Creation command) {
         var d = command.details();
         return new BureauModels.Input(command.requestId(), null, d.name(), d.country(), d.recipient(),
-            d.address(), d.postalCode(), null, d.phone(), d.email(), d.instructions(), null, true);
+            d.addressLine1(), d.addressLine2(), d.postalCode(), null, d.phone(), d.email(),
+            d.instructions(), null, true);
     }
 
 }

@@ -48,13 +48,15 @@ export interface IncompleteInstance {
 
 export interface CallsignProfile {
   grid: string | null
-  address: string | null
+  addressLine1: string | null
+  addressLine2: string | null
   recipient: string | null
   postalCode: string | null
   country: string | null
   phone: string | null
   email: string | null
-  addressEn: string | null
+  addressLine1En: string | null
+  addressLine2En: string | null
   recipientEn: string | null
   postalCodeEn: string | null
   countryEn: string | null
@@ -65,13 +67,15 @@ export interface CallsignProfile {
 export interface ProfileInput {
   callsign: string
   grid: string
-  address: string
+  addressLine1: string
+  addressLine2: string
   recipient: string
   postalCode: string
   country: string
   phone: string
   email: string
-  addressEn: string
+  addressLine1En: string
+  addressLine2En: string
   recipientEn: string
   postalCodeEn: string
   countryEn: string

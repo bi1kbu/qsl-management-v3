@@ -34,7 +34,8 @@ import run.halo.app.extension.ReactiveExtensionClient;
 
 class ReferenceDataTransferTest {
     private static final String BUREAU_NAME = "测试卡片局";
-    private static final String FIRST_ADDRESS = "测试路一号\n二层";
+    private static final String AREA = "北京市西城区";
+    private static final String FIRST_ADDRESS = "测试路一号二层";
     private static final String SECOND_ADDRESS = "测试路二号";
     private static final String SUBJECT = "BA1ABC";
     private static final Instant VERIFIED = Instant.parse("2026-10-20T12:30:00Z");
@@ -105,7 +106,8 @@ class ReferenceDataTransferTest {
         assertThat(events).hasSize(1);
         var exported = ReferenceTransferFile.read(service.exportBureaus(admin).block(), "qsl-bureaus", ReferenceTransferFile.BureauEntry.class);
         assertThat(exported).singleElement().satisfies(entry -> {
-            assertThat(entry.address()).isEqualTo(FIRST_ADDRESS);
+            assertThat(entry.addressLine1()).isEqualTo(AREA);
+            assertThat(entry.addressLine2()).isEqualTo(FIRST_ADDRESS);
             assertThat(entry.verifiedAt()).isEqualTo(VERIFIED.toString());
         });
     }
@@ -117,7 +119,7 @@ class ReferenceDataTransferTest {
         when(equipment.approved("old-model-id")).thenReturn(Mono.just(sourceModel));
         var source = new SharedProfile();
         source.setMetadata(RequestIdentity.metadata("original-profile"));
-        var address = new SharedProfile.Address("old-address-id", "收件人", "中国", FIRST_ADDRESS,
+        var address = new SharedProfile.Address("old-address-id", "收件人", "中国", AREA, FIRST_ADDRESS,
             "100000", "123456", "parcel@example.test", "投递备注", "档案核实", VERIFIED, false,
             SOURCE_ACCOUNT, VERIFIED, SOURCE_ACCOUNT, VERIFIED);
         var candidate = new SharedProfile.Candidate("old-candidate-id", SharedProfile.Field.RIG, "IC-705",
@@ -153,7 +155,8 @@ class ReferenceDataTransferTest {
         assertThat(imported.receivingBureauId()).isEqualTo("current-bureau-id");
         assertThat(imported.addresses()).singleElement().satisfies(group -> {
             assertThat(group.id()).isEqualTo(imported.defaultAddressId()).isNotEqualTo(address.id());
-            assertThat(group.address()).isEqualTo(FIRST_ADDRESS);
+            assertThat(group.addressLine1()).isEqualTo(AREA);
+            assertThat(group.addressLine2()).isEqualTo(FIRST_ADDRESS);
             assertThat(group.verifiedAt()).isEqualTo(VERIFIED);
         });
         assertThat(imported.candidates()).singleElement().satisfies(item -> {
@@ -165,6 +168,18 @@ class ReferenceDataTransferTest {
             new ReferenceDataTransfer.Skipped(1, SUBJECT, "同主体档案已存在"));
         assertThat(events).hasSize(1);
         verifyNoInteractions(claims);
+    }
+
+    @Test
+    void rejectsUnknownSingleAddressFieldInsteadOfDroppingItOnImport() {
+        var file = """
+            {"version":1,"kind":"qsl-bureaus","entries":[{"name":"示例卡片局","country":"中国",
+              "recipient":"局收件人","address":"旧字段","addressLine2":"新详细地址","enabled":true}]}
+            """.getBytes(StandardCharsets.UTF_8);
+        assertThatThrownBy(() -> service.importBureaus(admin, file).block())
+            .isInstanceOfSatisfying(ResponseStatusException.class, failure ->
+                assertThat(failure.getStatusCode().value()).isEqualTo(400));
+        assertThat(bureauRecords).isEmpty();
     }
 
     @Test
@@ -188,7 +203,7 @@ class ReferenceDataTransferTest {
     private static Bureau bureau(String id, String address, boolean deleted) {
         var bureau = new Bureau();
         if (id != null) { bureau.setMetadata(RequestIdentity.metadata(id)); }
-        bureau.setSpec(new Bureau.Spec(BUREAU_NAME, "中国", "收件人", address, null, null, null, null,
+        bureau.setSpec(new Bureau.Spec(BUREAU_NAME, "中国", "收件人", AREA, address, null, null, null, null,
             null, VERIFIED, true, deleted, SOURCE_ACCOUNT, VERIFIED, SOURCE_ACCOUNT, VERIFIED));
         return bureau;
     }

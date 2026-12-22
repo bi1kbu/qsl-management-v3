@@ -20,7 +20,7 @@ public class Bureau extends AbstractExtension {
     public String getCreationDigest() { return creationDigest; }
     public void setCreationDigest(String value) { creationDigest = value; }
 
-    public record Spec(String name, String country, String recipient, String address,
+    public record Spec(String name, String country, String recipient, String addressLine1, String addressLine2,
                        String postalCode, String serviceArea, String phone, String email,
                        String instructions, Instant verifiedAt, boolean enabled, boolean deleted,
                        String createdBy, Instant createdAt, String updatedBy, Instant updatedAt) { }

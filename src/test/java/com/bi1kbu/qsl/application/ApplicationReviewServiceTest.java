@@ -690,19 +690,19 @@ class ApplicationReviewServiceTest {
     }
 
     private static Delivery direct() {
-        return new Delivery(Route.DIRECT, new CardApplication.Contact("PRIVATE_RECIPIENT", "PRIVATE_ADDRESS",
+        return new Delivery(Route.DIRECT, new CardApplication.Contact("PRIVATE_RECIPIENT", null, "PRIVATE_ADDRESS",
             null, null, null), null, null);
     }
 
     private static Delivery proposed() {
         return new Delivery(Route.PROPOSED_BUREAU, null, null, new BureauProposalModels.Details("候选局", "中国",
-            "收件组", "完整中转地址", null, null, null, null));
+            "收件组", null, "完整中转地址", null, null, null, null));
     }
 
     private static Bureau bureau(String status) {
         var value = new Bureau();
         value.setMetadata(RequestIdentity.metadata("bureau-a"));
-        value.setSpec(new Bureau.Spec("正式局", "中国", "收件组", "完整地址", null, null, null, null,
+        value.setSpec(new Bureau.Spec("正式局", "中国", "收件组", null, "完整地址", null, null, null, null,
             null, null, !status.equals("disabled"), status.equals("deleted"), "manager", NOW, "manager", NOW));
         if (status.equals("audit")) { value.setPendingAudit(event("UPDATE")); }
         return value;

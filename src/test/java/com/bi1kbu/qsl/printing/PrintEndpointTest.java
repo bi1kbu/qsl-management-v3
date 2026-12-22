@@ -55,8 +55,8 @@ class PrintEndpointTest {
 
     @Test
     void instancesAreMinimalAndOnlyTheAuditedSenderIncludesPostalData() {
-        var profile = new CallsignProfile(null, "北京", "张三", "010000", "中国", "101",
-            "hidden@example.invalid", "Beijing", "Zhang", "010000", "China", null, "secret@example.invalid");
+        var profile = new CallsignProfile(null, "北京市海淀区", "示例路  12号", "张三", "010000", "中国", "101",
+            "hidden@example.invalid", null, "18 Test Road", "Zhang", "010000", "China", null, "secret@example.invalid");
         var instance = new ApiModels.Instance("a", "BI1AAA", "private", null, null, null, 3L,
             profile, null, null, false, false);
         when(callsigns.listCardInstances(actor)).thenReturn(Mono.just(new ApiModels.Instances(
@@ -64,6 +64,8 @@ class PrintEndpointTest {
         http.get().uri("/print-instances").exchange().expectStatus().isOk().expectBody()
             .jsonPath("$.items[0].callsignId").isEqualTo("a")
             .jsonPath("$.items[0].profile").doesNotExist()
+            .jsonPath("$.items[0].addressLine1").doesNotHaveJsonPath()
+            .jsonPath("$.items[0].addressLine2En").doesNotHaveJsonPath()
             .jsonPath("$.items[0].ownerUsername").doesNotExist();
         verifyNoInteractions(audit);
 
@@ -78,11 +80,17 @@ class PrintEndpointTest {
         }).thenReturn(Mono.error(new IllegalStateException("offline")));
         String path = "/print-instances/a/sender";
         http.get().uri(path).exchange().expectStatus().isOk().expectBody()
-            .jsonPath("$.recipient").isEqualTo("张三").jsonPath("$.addressEn").isEqualTo("Beijing")
+            .jsonPath("$.recipient").isEqualTo("张三")
+            .jsonPath("$.addressLine1").isEqualTo("北京市海淀区")
+            .jsonPath("$.addressLine2").isEqualTo("示例路  12号")
+            .jsonPath("$.addressLine1En").hasJsonPath().jsonPath("$.addressLine1En").isEmpty()
+            .jsonPath("$.addressLine2En").isEqualTo("18 Test Road")
+            .jsonPath("$.country").isEqualTo("中国").jsonPath("$.countryEn").isEqualTo("China")
+            .jsonPath("$.address").doesNotHaveJsonPath().jsonPath("$.addressEn").doesNotHaveJsonPath()
             .jsonPath("$.phone").isEqualTo("101").jsonPath("$.postalCode").isEqualTo("010000")
             .jsonPath("$.email").doesNotExist().jsonPath("$.emailEn").doesNotExist();
         http.get().uri(path).exchange().expectStatus().isEqualTo(503).expectBody()
-            .jsonPath("$.address").doesNotExist();
+            .jsonPath("$.addressLine1").doesNotHaveJsonPath().jsonPath("$.addressLine2En").doesNotHaveJsonPath();
     }
 
     private final WebTestClient batch = WebTestClient.bindToRouterFunction(RouterFunctions.route()

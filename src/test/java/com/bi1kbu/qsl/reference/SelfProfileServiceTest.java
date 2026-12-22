@@ -14,12 +14,14 @@ class SelfProfileServiceTest extends ProfileClaimFixture {
         var claim = approve(apply(alice, "BI1KBU"));
         var view = self.get(alice, claim.claimId()).block();
         var contact = self.contact(alice, claim.claimId(), new SelfProfileModels.Contact(view.version(), null, "owner@example.test")).block();
-        var postal = new SelfProfileModels.PostalAddress("收件人", null, "通信地址", null, "123456", "post@example.test", null);
+        var postal = new SelfProfileModels.PostalAddress("收件人", null, "北京市海淀区", "通信地址", null, "123456", "post@example.test", null);
         var direct = self.receiving(alice, claim.claimId(), new SelfProfileModels.Receiving(contact.version(), DIRECT, null, null, postal)).block();
         assertThat(direct.phone()).isEqualTo("123456");
         assertThat(direct.email()).isEqualTo("owner@example.test");
         assertThat(direct.addresses()).singleElement().satisfies(address -> {
             assertThat(address.id()).isEqualTo(direct.defaultAddressId());
+            assertThat(address.addressLine1()).isEqualTo("北京市海淀区");
+            assertThat(address.addressLine2()).isEqualTo("通信地址");
             assertThat(address.email()).isEqualTo("post@example.test");
         });
         var noPostal = self.receiving(alice, claim.claimId(), new SelfProfileModels.Receiving(direct.version(), EQSL, null, null, null)).block();
@@ -40,7 +42,7 @@ class SelfProfileServiceTest extends ProfileClaimFixture {
             new SelfProfileModels.Receiving(view.version(), BURO, null, "test-bureau", null)).block()).hasMessageContaining("400");
         var bureau = new Bureau();
         bureau.setMetadata(RequestIdentity.metadata("test-bureau"));
-        bureau.setSpec(new Bureau.Spec("示例卡片局", "中国", "收件人", "通信地址", null, null, null, null,
+        bureau.setSpec(new Bureau.Spec("示例卡片局", "中国", "收件人", "北京市海淀区", "通信地址", null, null, null, null,
             null, null, true, false, "manager", NOW, "manager", NOW));
         objects.put("test-bureau", bureau);
         var input = new SelfProfileModels.Receiving(view.version(), BURO, null, "test-bureau", null);
@@ -59,7 +61,7 @@ class SelfProfileServiceTest extends ProfileClaimFixture {
         shared.setSpec(new SharedProfile.Spec("BI1KBU", "后台内部说明", "original@example.test", false,
             List.of(new SharedProfile.Candidate("rig", SharedProfile.Field.RIG, "IC-7300", "model", "私密来源", false, "manager", NOW, "manager", NOW),
                 new SharedProfile.Candidate("qth", SharedProfile.Field.QTH, "北京", null, "内部来源", false, "manager", NOW, "manager", NOW)),
-            List.of(new SharedProfile.Address("address", "收件人", "中国", "通信地址", "100000", "123", "address@example.test", "投递说明",
+            List.of(new SharedProfile.Address("address", "收件人", "中国", "北京市海淀区", "通信地址", "100000", "123", "address@example.test", "投递说明",
                 "地址内部来源", NOW, false, "manager", NOW, "manager", NOW)), "address", "manager", NOW, "manager", NOW));
         objects.put("existing", copy(shared)); var approved = approve(apply(alice, "BI1KBU"));
         var view = self.get(alice, approved.claimId()).block();

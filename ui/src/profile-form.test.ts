@@ -4,13 +4,15 @@ import type { CallsignProfile } from './api'
 
 const profile: CallsignProfile = {
   grid: 'OM89AA',
-  address: '中文地址',
+  addressLine1: '北京市海淀区',
+  addressLine2: '中文地址',
   recipient: '中文收件人',
   postalCode: '100000',
   country: '中国',
   phone: '+86 123',
   email: 'zh@example.test',
-  addressEn: 'English address',
+  addressLine1En: 'Haidian, Beijing',
+  addressLine2En: 'English address',
   recipientEn: 'English recipient',
   postalCodeEn: 'EN123',
   countryEn: 'English country',
@@ -22,9 +24,11 @@ it('keeps both complete mailing sets separate when reading and editing', () => {
   const original = JSON.stringify(profile)
   const form = profileToForm({ callsign: 'BA1ABC', profile })
   expect(form).toEqual({ callsign: 'BA1ABC', ...profile })
-  form.addressEn = ''
+  form.addressLine1En = ''
+  form.addressLine2En = ''
   form.phoneEn = '+44 999'
-  expect(form.address).toBe('中文地址')
+  expect(form.addressLine1).toBe('北京市海淀区')
+  expect(form.addressLine2).toBe('中文地址')
   expect(form.phone).toBe('+86 123')
   expect(JSON.stringify(profile)).toBe(original)
 })
@@ -34,7 +38,8 @@ it('does not copy Chinese fields into missing English fields or translate them',
     callsign: 'BA1ABC',
     profile: {
       ...profile,
-      addressEn: null,
+      addressLine1En: null,
+      addressLine2En: null,
       recipientEn: null,
       postalCodeEn: null,
       countryEn: null,
@@ -42,7 +47,8 @@ it('does not copy Chinese fields into missing English fields or translate them',
       emailEn: null,
     },
   })
-  expect(form.addressEn).toBe('')
+  expect(form.addressLine1En).toBe('')
+  expect(form.addressLine2En).toBe('')
   expect(form.recipientEn).toBe('')
   expect(form.postalCodeEn).toBe('')
   expect(form.countryEn).toBe('')

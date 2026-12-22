@@ -966,7 +966,7 @@ class ApplicationFulfilmentServiceTest {
             List.of(new CardApplication.Selection(null, null, null, A, "A", "v1"),
                 new CardApplication.Selection(null, null, null, B, "B", "v1")),
             new CardApplication.Delivery(CardApplication.Route.DIRECT,
-                new CardApplication.Contact("收件人", "PRIVATE_ADDRESS", "中国", null, null), null, null),
+                new CardApplication.Contact("收件人", null, "PRIVATE_ADDRESS", "中国", null, null), null, null),
             "private@example.test", null, "digest"));
         value.setAllocations(List.of(new ApplicationAllocation(1, A, List.of()), new ApplicationAllocation(2, B, List.of())));
         value.decide(new CardApplication.Decision(CardApplication.State.APPROVED, "reviewer", SUBMITTED.plusSeconds(30), null));

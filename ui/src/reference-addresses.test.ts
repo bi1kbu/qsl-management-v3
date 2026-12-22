@@ -5,6 +5,7 @@ import { ModuleKind, transpileModule } from 'typescript'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { ProfileAddress, SharedProfile } from './reference-api'
 import { verifiedAtUtc } from './reference-form'
+import { postalAddressText } from './postal-address'
 
 const filename = 'ReferenceAddresses.vue'
 const source = readFileSync(new URL(`./components/${filename}`, import.meta.url), 'utf8')
@@ -21,7 +22,8 @@ it.each([null, ''])(
     const address: ProfileAddress = {
       id: 'address-one',
       recipient,
-      address: '原始地址',
+      addressLine1: '行政区',
+      addressLine2: '原始地址',
       country: null,
       postalCode: null,
       phone: null,
@@ -61,16 +63,18 @@ it.each([null, ''])(
       '@halo-dev/components': { Dialog: {} },
       '../reference-api': { referenceApi: { saveAddress } },
       '../reference-form': { verifiedAtUtc },
+      '../postal-address': { postalAddressText },
       '../time-display': {},
       '../use-time-display': { useTimeDisplay: () => ({ timeZone: vue.ref('UTC') }) },
       '../use-unsaved-form': { useUnsavedForm: () => {} },
       './ListFilterToggle.vue': {},
       './UtcDateTimePicker.vue': {},
+      './PostalAddressFields.vue': {},
     }
     type Setup = {
       edit(value: ProfileAddress): void
       save(): Promise<void>
-      form: vue.Ref<{ recipient: string; address: string }>
+      form: vue.Ref<{ recipient: string; addressLine1: string; addressLine2: string }>
     }
     const exports = {} as { default: { setup: (props: unknown, context: unknown) => Setup } }
     new Function('require', 'exports', compiled)((name: string) => {
@@ -97,13 +101,18 @@ it.each([null, ''])(
     await page.save()
     expect(saveAddress).not.toHaveBeenCalled()
     page.form.value.recipient = '已核对收件人'
+    page.form.value.addressLine2 = ' '
+    await page.save()
+    expect(saveAddress).not.toHaveBeenCalled()
+    page.form.value.addressLine2 = '原始地址'
     await page.save()
     expect(saveAddress).toHaveBeenCalledWith(
       'profile-one',
       'address-one',
       expect.objectContaining({
         recipient: '已核对收件人',
-        address: '原始地址',
+        addressLine1: '行政区',
+        addressLine2: '原始地址',
         email: 'original@example.invalid',
         instructions: '原备注',
         version: 3,

@@ -148,7 +148,8 @@ def smoke(admin, source):
     activity = call("POST", activity_path + "/state", {"version": activity["version"], "deleted": False}, operator)
 
     bureau_input = {"requestId": key(), "name": "M204卡片局 " + key(), "country": "中国", "recipient": "人工收件组",
-                    "address": "北京市完整中转地址\n二层", "enabled": True, "verifiedAt": None}
+                    "addressLine1": "北京市", "addressLine2": "测试路12号二层",
+                    "enabled": True, "verifiedAt": None}
     bureau = call("POST", API + "/bureaus", bureau_input, owner, (201,), "native callsign-admin may create bureau")
     bureau_path = API + "/bureaus/" + bureau["id"]
     for actor in (viewer, None):
@@ -158,7 +159,7 @@ def smoke(admin, source):
                                  ("POST", "/" + bureau["id"] + "/state", {"version": bureau["version"], "deleted": True}),
                                  ("POST", "/" + bureau["id"] + "/retry-audit", None)):
         call(method, API + "/bureaus" + suffix, body, operator, (403,), "operator cannot maintain formal bureaus")
-    for field in ("name", "country", "recipient", "address", "enabled"):
+    for field in ("name", "country", "recipient", "addressLine2", "enabled"):
         invalid = {**bureau_input, "requestId": key(), "enabled": False, field: None}
         call("POST", API + "/bureaus", invalid, owner, (400,), "every bureau save requires explicit postal facts and state")
         call("PUT", bureau_path, {**invalid, "version": bureau["version"]}, owner, (400,),

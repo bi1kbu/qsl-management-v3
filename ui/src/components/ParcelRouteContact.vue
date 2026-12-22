@@ -36,12 +36,15 @@ function selected(value: Bureau, next: PostalContact) {
 function chooseAddress(address: string) {
   if (props.disabled) return
   const apply = () => {
-    contact.value = { ...contact.value, address }
+    contact.value = { ...contact.value, addressLine1: null, addressLine2: address }
   }
-  if (contact.value.address && contact.value.address !== address)
+  if (
+    contact.value.addressLine1 ||
+    (contact.value.addressLine2 && contact.value.addressLine2 !== address)
+  )
     Dialog.warning({
       title: '替换本次寄送地址？',
-      description: '将采用所选卡面地址。请核对其他收件资料。',
+      description: '将清空行政区，并把卡面原文带入第二行。请核对两行地址及其他收件资料。',
       confirmText: '采用此地址',
       cancelText: '保留输入',
       showCancel: true,

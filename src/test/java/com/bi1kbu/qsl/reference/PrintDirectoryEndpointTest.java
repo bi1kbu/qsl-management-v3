@@ -64,7 +64,9 @@ class PrintDirectoryEndpointTest {
             .expectHeader().valueEquals("Cache-Control", "no-store").expectBody()
             .jsonPath("total").isEqualTo(4).jsonPath("items.length()").isEqualTo(1)
             .jsonPath("items[0].addressId").isEqualTo("home").jsonPath("items[0].defaultAddress").isEqualTo(true)
-            .jsonPath("items[0].address").doesNotExist().jsonPath("items[0].phone").doesNotExist()
+            .jsonPath("items[0].addressLine1").doesNotHaveJsonPath()
+            .jsonPath("items[0].addressLine2").doesNotHaveJsonPath()
+            .jsonPath("items[0].address").doesNotHaveJsonPath().jsonPath("items[0].phone").doesNotExist()
             .jsonPath("items[0].email").doesNotExist();
         http.get().uri("/print-addresses?keyword=BI1ABC&page=3&size=1").exchange().expectStatus().isOk()
             .expectBody().jsonPath("items[0].profileId").isEqualTo("second");
@@ -75,14 +77,18 @@ class PrintDirectoryEndpointTest {
     void selectedAddressKeepsItsOwnPhonePostalCodeAndUnknownsAndAuditsOnlyIdentifiers() {
         when(client.fetch(SharedProfile.class, "p")).thenReturn(Mono.just(profile("p", false)));
         http.get().uri("/print-addresses/home?profileId=p").exchange().expectStatus().isOk()
+            .expectHeader().valueEquals("Cache-Control", "no-store")
             .expectBody().jsonPath("version").isEqualTo(3).jsonPath("recipient").isEqualTo("收件人")
-            .jsonPath("address").isEqualTo("测试街道\n二层").jsonPath("phone").isEqualTo("01234")
+            .jsonPath("country").isEqualTo("中国").jsonPath("addressLine1").isEqualTo("北京市海淀区")
+            .jsonPath("addressLine2").isEqualTo("测试街道  二层").jsonPath("phone").isEqualTo("01234")
+            .jsonPath("address").doesNotHaveJsonPath()
             .jsonPath("postalCode").isEqualTo("010000").jsonPath("email").doesNotExist()
             .jsonPath("instructions").doesNotExist().jsonPath("note").doesNotExist()
             .jsonPath("addresses").doesNotExist().jsonPath("createdBy").doesNotExist();
         http.get().uri("/print-addresses/old?profileId=p").exchange().expectStatus().isOk()
             .expectBody().jsonPath("recipient").isEmpty().jsonPath("phone").isEmpty()
-            .jsonPath("address").isEqualTo("旧址");
+            .jsonPath("addressLine1").hasJsonPath().jsonPath("addressLine1").isEmpty()
+            .jsonPath("addressLine2").isEqualTo("旧址");
         assertThat(reads).hasSize(2).allSatisfy(event -> {
             assertThat(event.actor()).isEqualTo("operator");
             assertThat(event.callsignId()).isNull();
@@ -115,13 +121,18 @@ class PrintDirectoryEndpointTest {
         when(client.fetch(Bureau.class, "b")).thenReturn(Mono.just(value));
         http.get().uri("/print-bureaus").exchange().expectStatus().isOk().expectBody()
             .jsonPath("items[0].bureauId").isEqualTo("b").jsonPath("items[0].name").isEqualTo("卡片局")
-            .jsonPath("items[0].phone").doesNotExist().jsonPath("items[0].address").doesNotExist();
-        http.get().uri("/print-bureaus/b").exchange().expectStatus().isOk().expectBody()
+            .jsonPath("items[0].addressLine1").doesNotHaveJsonPath()
+            .jsonPath("items[0].addressLine2").doesNotHaveJsonPath()
+            .jsonPath("items[0].phone").doesNotExist().jsonPath("items[0].address").doesNotHaveJsonPath();
+        http.get().uri("/print-bureaus/b").exchange().expectStatus().isOk()
+            .expectHeader().valueEquals("Cache-Control", "no-store").expectBody()
             .jsonPath("country").isEmpty().jsonPath("phone").isEqualTo("05678")
-            .jsonPath("address").isEqualTo("转寄地址").jsonPath("email").doesNotExist()
+            .jsonPath("addressLine1").isEqualTo("北京市朝阳区").jsonPath("addressLine2").isEqualTo("转寄地址")
+            .jsonPath("address").doesNotHaveJsonPath().jsonPath("email").doesNotExist()
             .jsonPath("instructions").doesNotExist().jsonPath("canManage").doesNotExist();
         assertThat(reads).singleElement().satisfies(event -> {
             assertThat(event.resource()).isEqualTo("Bureau");
+            assertThat(event.action()).isEqualTo("READ_CONTACT");
             assertThat(event.objectId()).isEqualTo("b");
             assertThat(event.changes()).isEmpty();
         });
@@ -152,16 +163,20 @@ class PrintDirectoryEndpointTest {
         when(audit.append(any())).thenReturn(Mono.error(new IllegalStateException("offline")));
         for (String path : List.of("/print-addresses/home?profileId=p", "/print-bureaus/b")) {
             http.get().uri(path).exchange().expectStatus().isEqualTo(503)
-                .expectBody().jsonPath("address").doesNotExist().jsonPath("phone").doesNotExist();
+                .expectBody().jsonPath("addressLine1").doesNotHaveJsonPath()
+                .jsonPath("addressLine2").doesNotHaveJsonPath().jsonPath("phone").doesNotExist();
         }
     }
 
     @Test
     void operatorWithoutPrintingPermissionCannotReadAddresses() {
         when(roles.currentActor()).thenReturn(Mono.just(new Actor("operator", false, false, true, false)));
-        http.get().uri("/print-addresses/home?profileId=p").exchange().expectStatus().isForbidden();
-        http.get().uri("/print-bureaus/b").exchange().expectStatus().isForbidden();
-        verifyNoInteractions(client);
+        for (String path : List.of("/print-addresses/home?profileId=p", "/print-bureaus/b")) {
+            http.get().uri(path).exchange().expectStatus().isForbidden()
+                .expectBody().jsonPath("addressLine1").doesNotHaveJsonPath()
+                .jsonPath("addressLine2").doesNotHaveJsonPath();
+        }
+        verifyNoInteractions(client, audit);
     }
 
     @Test
@@ -191,17 +206,18 @@ class PrintDirectoryEndpointTest {
         var value = new SharedProfile();
         value.setMetadata(RequestIdentity.metadata(id));
         value.getMetadata().setVersion(3L);
-        var addresses = List.of(address("removed", "已删除", "已删除", null, true),
-            address("old", null, "旧址", null, false), address("emailOnly", "无地址", null, null, false),
-            address("home", "收件人", "测试街道\n二层", "01234", false));
+        var addresses = List.of(address("removed", "已删除", null, "已删除", null, true),
+            address("old", null, null, "旧址", null, false),
+            address("emailOnly", "无地址", null, null, null, false),
+            address("home", "收件人", "北京市海淀区", "测试街道  二层", "01234", false));
         value.setSpec(new SharedProfile.Spec(subject, "内部备注", "hidden@example.test", deleted, List.of(),
             addresses, "home", "creator", null, null, null, "其他号码", null, null));
         return value;
     }
 
-    private static SharedProfile.Address address(String id, String recipient, String address, String phone,
-                                                 boolean deleted) {
-        return new SharedProfile.Address(id, recipient, "中国", address, "010000", phone, "private@example.test",
+    private static SharedProfile.Address address(String id, String recipient, String line1, String line2,
+                                                 String phone, boolean deleted) {
+        return new SharedProfile.Address(id, recipient, "中国", line1, line2, "010000", phone, "private@example.test",
             "寄送说明", "资料来源", null, deleted, "creator", null, null, null);
     }
 
@@ -209,7 +225,7 @@ class PrintDirectoryEndpointTest {
         var value = new Bureau();
         value.setMetadata(RequestIdentity.metadata("b"));
         value.getMetadata().setVersion(4L);
-        value.setSpec(new Bureau.Spec("卡片局", null, "局收件人", "转寄地址", "000012", "内部服务范围",
+        value.setSpec(new Bureau.Spec("卡片局", null, "局收件人", "北京市朝阳区", "转寄地址", "000012", "内部服务范围",
             "05678", "private@example.test", "内部说明", null, enabled, deleted, "creator", null, null, null));
         return value;
     }

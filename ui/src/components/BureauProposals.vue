@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PostalAddressFields from './PostalAddressFields.vue'
+import { postalAddressText } from '../postal-address'
 import { Dialog, VAlert, VButton, VCard, VEmpty, VModal } from '@halo-dev/components'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import {
@@ -72,9 +74,7 @@ const fields: {
   type?: string
 }[] = [
   { name: 'name', label: '卡片局名称', limit: 200, required: true },
-  { name: 'country', label: '国家／地区', limit: 200, required: true },
   { name: 'recipient', label: '收件名称', limit: 200, required: true },
-  { name: 'address', label: '完整中转地址', limit: 2000, required: true, type: 'textarea' },
   { name: 'postalCode', label: '邮编', limit: 40 },
   { name: 'phone', label: '电话', limit: 100 },
   { name: 'email', label: '邮箱', limit: 320 },
@@ -159,8 +159,12 @@ function approveNew() {
   if (!selected.value || !form.value || !editable.value || busy.value) return
   const value = selected.value
   const details = { ...form.value }
-  if (fields.some((field) => field.required && !details[field.name]?.trim())) {
-    error.value = '请填齐名称、国家／地区、收件名称和完整中转地址。'
+  if (
+    !details.country.trim() ||
+    !details.addressLine2.trim() ||
+    fields.some((field) => field.required && !details[field.name]?.trim())
+  ) {
+    error.value = '请填齐名称、国家／地区、收件名称和详细地址。'
     return
   }
   Dialog.warning({
@@ -248,7 +252,7 @@ function turnExistingPage(value: number) {
               {{ displayTimeText(displayInstant(item.submittedAt, timeZone)) }}
             </p>
             <p class="qsl-mt-1 qsl-break-words qsl-text-xs qsl-text-gray-500">
-              {{ item.details.address }}
+              {{ postalAddressText(item.details, ' · ') }}
             </p>
           </div>
           <VButton size="sm" @click="open(item)">查看与审核</VButton>
@@ -287,9 +291,19 @@ function turnExistingPage(value: number) {
           :maxlength="field.limit"
           :delay="0"
         />
+        <PostalAddressFields
+          v-model:country="form.country"
+          v-model:address-line1="form.addressLine1"
+          v-model:address-line2="form.addressLine2"
+          country-required
+        />
       </fieldset>
       <div v-if="selected.approvedDetails" class="qsl-space-y-1 qsl-text-sm">
         <h3 class="qsl-font-medium">原始提报资料</h3>
+        <p>国家或地区：{{ selected.details.country }}</p>
+        <p class="qsl-whitespace-pre-wrap qsl-break-words">
+          中转地址：{{ postalAddressText(selected.details) }}
+        </p>
         <p
           v-for="field in fields"
           :key="field.name"
@@ -329,7 +343,7 @@ function turnExistingPage(value: number) {
                 <div>
                   <strong class="qsl-text-sm">{{ bureau.name }}</strong>
                   <p class="qsl-mt-1 qsl-text-xs qsl-text-gray-500">
-                    {{ bureau.recipient }} · {{ bureau.address }}
+                    {{ bureau.recipient }} · {{ postalAddressText(bureau, ' · ') }}
                   </p>
                 </div>
                 <VButton

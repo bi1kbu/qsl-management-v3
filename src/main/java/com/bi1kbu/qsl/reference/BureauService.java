@@ -5,6 +5,7 @@ import static run.halo.app.extension.index.query.Queries.contains;
 import static run.halo.app.extension.index.query.Queries.equal;
 
 import com.bi1kbu.qsl.api.InputText;
+import com.bi1kbu.qsl.api.PostalAddress;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.reference.BureauModels.Input;
 import com.bi1kbu.qsl.reference.BureauModels.Page;
@@ -155,38 +156,40 @@ public class BureauService {
 
     public static String search(Bureau value) {
         var s = value.getSpec();
-        return ReferenceText.key(Stream.of(s.name(), s.country(), s.recipient(), s.address(), s.serviceArea())
+        return ReferenceText.key(Stream.of(s.name(), s.country(), s.recipient(),
+            s.addressLine1(), s.addressLine2(), s.serviceArea())
             .filter(Objects::nonNull).reduce("", (left, right) -> left + " " + right));
     }
 
     static Data data(Input input) {
         if (input.enabled() == null) { throw InputText.invalid("enabled 不能为空"); }
+        var address = PostalAddress.required(input.addressLine1(), input.addressLine2());
         return new Data(InputText.required(input.name(), "卡片局名称", 200),
-            InputText.required(input.country(), "国家或地区", 200),
+            PostalAddress.requiredCountry(input.country()),
             InputText.required(input.recipient(), "收件名称", 200),
-            InputText.required(input.address(), "完整中转地址", 2000),
+            address.addressLine1(), address.addressLine2(),
             InputText.optional(input.postalCode(), "邮政编码", 40),
             InputText.optional(input.serviceArea(), "服务范围", 1000),
             InputText.optional(input.phone(), "电话", 100), ReferenceText.email(input.email()),
             InputText.optional(input.instructions(), "接收说明", 2000), input.verifiedAt(), input.enabled());
     }
 
-    record Data(String name, String country, String recipient, String address,
+    record Data(String name, String country, String recipient, String addressLine1, String addressLine2,
                         String postalCode, String serviceArea, String phone, String email,
                         String instructions, Instant verifiedAt, boolean enabled) {
         static Data from(Bureau.Spec s) {
-            return new Data(s.name(), s.country(), s.recipient(), s.address(), s.postalCode(), s.serviceArea(),
-                s.phone(), s.email(), s.instructions(), s.verifiedAt(), s.enabled());
+            return new Data(s.name(), s.country(), s.recipient(), s.addressLine1(), s.addressLine2(),
+                s.postalCode(), s.serviceArea(), s.phone(), s.email(), s.instructions(), s.verifiedAt(), s.enabled());
         }
 
         String digest() {
-            return RequestIdentity.digest(name, country, recipient, address, postalCode, serviceArea,
+            return RequestIdentity.digest(name, country, recipient, addressLine1, addressLine2, postalCode, serviceArea,
                 phone, email, instructions, Objects.toString(verifiedAt, null), Boolean.toString(enabled));
         }
 
         Bureau.Spec spec(boolean deleted, String creator, Instant created,
                          String editor, Instant updated) {
-            return new Bureau.Spec(name, country, recipient, address, postalCode, serviceArea, phone,
+            return new Bureau.Spec(name, country, recipient, addressLine1, addressLine2, postalCode, serviceArea, phone,
                 email, instructions, verifiedAt, enabled, deleted, creator, created, editor, updated);
         }
     }

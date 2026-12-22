@@ -225,7 +225,8 @@ class ApplicationReadServiceTest {
         var detail = service.get(superuser, "a", "application-a").block();
 
         assertThat(page.items()).singleElement().satisfies(item -> assertThat(item.callsignId()).isEqualTo("a"));
-        assertThat(detail.delivery().contact().address()).isEqualTo("private-marker-address");
+        assertThat(detail.delivery().contact().addressLine1()).isEqualTo("private-marker-region");
+        assertThat(detail.delivery().contact().addressLine2()).isEqualTo("private-marker-address");
         assertThat(events).singleElement().satisfies(event -> {
             assertThat(event.actor()).isEqualTo("superuser");
             assertThat(event.action()).isEqualTo("READ_CONTENT");
@@ -257,7 +258,8 @@ class ApplicationReadServiceTest {
 
         assertThat(detail.summary().id()).isEqualTo("application-a");
         assertThat(detail.summary().version()).isEqualTo(4);
-        assertThat(detail.delivery().contact().address()).isEqualTo("private-marker-address");
+        assertThat(detail.delivery().contact().addressLine1()).isEqualTo("private-marker-region");
+        assertThat(detail.delivery().contact().addressLine2()).isEqualTo("private-marker-address");
         assertThat(detail.email()).isEqualTo("private-marker@example.test");
         assertThat(detail.message()).isEqualTo("private-marker-message");
         assertThat(detail.originalDelivery()).isEqualTo(detail.delivery());
@@ -309,7 +311,8 @@ class ApplicationReadServiceTest {
         var previousDelivery = new CardApplication.Delivery(CardApplication.Route.BUREAU, null,
             "previous-bureau", null);
         var currentDelivery = new CardApplication.Delivery(CardApplication.Route.DIRECT,
-            new CardApplication.Contact("current-recipient", "current-address", "中国", "200000", "current-phone"),
+            new CardApplication.Contact("current-recipient", "current-region", "current-address", "中国",
+                "200000", "current-phone"),
             null, null);
         application.setState(CardApplication.State.WAITING_CORRECTION);
         application.setCorrections(List.of(correction("first", new ApplicationCorrection.Submission(
@@ -476,7 +479,8 @@ class ApplicationReadServiceTest {
                 "BG1ABC/P", "2026-11-11", "030405", "SSB", "20m", "14.2", "北京"),
                 "design-a", "卡款名称", "design-version-a")),
             new CardApplication.Delivery(CardApplication.Route.DIRECT,
-                new CardApplication.Contact("private-marker-recipient", "private-marker-address", "中国", "100000",
+                new CardApplication.Contact("private-marker-recipient", "private-marker-region",
+                    "private-marker-address", "中国", "100000",
                     "private-marker-phone"), null, null), "private-marker@example.test", "private-marker-message",
             "digest-marker"));
         value.decide(new CardApplication.Decision(CardApplication.State.APPROVED, "reviewer",

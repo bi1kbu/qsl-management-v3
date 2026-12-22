@@ -46,14 +46,15 @@ public class PrintDirectoryService {
 
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record Address(String profileId, String addressId, long version, String subject,
-                          String recipient, String country, String address, String postalCode, String phone) { }
+                          String recipient, String country, String addressLine1, String addressLine2,
+                          String postalCode, String phone) { }
 
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record BureauChoice(String bureauId, long version, String name, String country) { }
 
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record BureauAddress(String bureauId, long version, String name, String recipient, String country,
-                                String address, String postalCode, String phone) { }
+                                String addressLine1, String addressLine2, String postalCode, String phone) { }
 
     Mono<Page<AddressChoice>> addresses(Actor actor, String keyword, int page, int size) {
         return operations.run(() -> reader(actor).flatMap(current -> {
@@ -88,8 +89,8 @@ public class PrintDirectoryService {
             .flatMap(profile -> Mono.justOrEmpty(profile.getSpec().addresses().stream()
                 .filter(item -> item.id().equals(addressId) && printable(item)).findFirst())
                 .map(item -> new Address(profileId, addressId, profile.getMetadata().getVersion(),
-                    profile.getSpec().subject(), item.recipient(), item.country(), item.address(),
-                    item.postalCode(), item.phone())))
+                    profile.getSpec().subject(), item.recipient(), item.country(),
+                    item.addressLine1(), item.addressLine2(), item.postalCode(), item.phone())))
             .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "未找到可打印的通信地址")))
             .delayUntil(value -> recordRead(current, "SharedProfile", profileId,
                 List.of(new AuditEvent.Change("addressId", null, addressId))))));
@@ -107,7 +108,7 @@ public class PrintDirectoryService {
 
     private static boolean printable(SharedProfile.Address address) {
         // Some migrated addresses lack a recipient. Preserve the unknown name without mixing contact groups.
-        return !address.deleted() && address.address() != null && !address.address().isBlank();
+        return !address.deleted() && address.addressLine2() != null && !address.addressLine2().isBlank();
     }
 
     Mono<Page<BureauChoice>> bureaus(Actor actor, String keyword, int page, int size) {
@@ -124,7 +125,7 @@ public class PrintDirectoryService {
             .filter(item -> item.enabled() && !item.deleted() && !item.auditPending())
             .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "未找到可打印的卡片局")))
             .map(item -> new BureauAddress(item.id(), item.version(), item.name(), item.recipient(), item.country(),
-                item.address(), item.postalCode(), item.phone()))
+                item.addressLine1(), item.addressLine2(), item.postalCode(), item.phone()))
             .delayUntil(value -> recordRead(actor, "Bureau", bureauId, List.of()));
     }
 

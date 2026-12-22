@@ -16,13 +16,13 @@ public final class ParcelModels {
     public record GroupEmail(String groupId, String email) { }
     public record CreateParcel(String requestId, Parcel.Route route, String bureauId,
                                @JsonDeserialize(using = IntegerInput.class) Long bureauVersion,
-                               String recipient, String address, String postalCode, String country,
-                               String phone, List<GroupInput> groups) {
+                               String recipient, String addressLine1, String addressLine2,
+                               String postalCode, String country, String phone, List<GroupInput> groups) {
         // Real single-card Java callers (old integration probes) use the same business command.
         public CreateParcel(String requestId, String cardId, Long cardVersion, String recipientCallsign,
-                            String recipient, String address, String postalCode, String country,
-                            String phone, String email) {
-            this(requestId, Parcel.Route.DIRECT, null, null, recipient, address, postalCode, country,
+                            String recipient, String addressLine1, String addressLine2,
+                            String postalCode, String country, String phone, String email) {
+            this(requestId, Parcel.Route.DIRECT, null, null, recipient, addressLine1, addressLine2, postalCode, country,
                 phone, List.of(new GroupInput(null, recipientCallsign, email,
                     List.of(new CardReference(cardId, cardVersion)))));
         }
@@ -34,11 +34,11 @@ public final class ParcelModels {
     public record EditParcel(@JsonDeserialize(using = IntegerInput.class) Long version,
                              Parcel.Route route, String bureauId,
                              @JsonDeserialize(using = IntegerInput.class) Long bureauVersion,
-                             String recipient, String address, String postalCode, String country,
-                             String phone, List<GroupEmail> groupEmails) {
-        public EditParcel(Long version, String recipient, String address, String postalCode,
+                             String recipient, String addressLine1, String addressLine2,
+                             String postalCode, String country, String phone, List<GroupEmail> groupEmails) {
+        public EditParcel(Long version, String recipient, String addressLine1, String addressLine2, String postalCode,
                           String country, String phone, String email) {
-            this(version, null, null, null, recipient, address, postalCode, country, phone,
+            this(version, null, null, null, recipient, addressLine1, addressLine2, postalCode, country, phone,
                 List.of(new GroupEmail(null, email)));
         }
     }
@@ -71,8 +71,8 @@ public final class ParcelModels {
 
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record ParcelView(String parcelId, Long version, List<GroupView> groups, String route,
-                             String recipient, String address, String postalCode, String country,
-                             String phone, String email, Parcel.Dispatch dispatch,
+                             String recipient, String addressLine1, String addressLine2,
+                             String postalCode, String country, String phone, String email, Parcel.Dispatch dispatch,
                              String createdBy, Instant createdAt, String updatedBy,
                              Instant updatedAt, boolean auditPending, boolean terminated,
                              String bureauId, String bureauName,
@@ -85,7 +85,8 @@ public final class ParcelModels {
             return new ParcelView(parcel.getMetadata().getName(), parcel.getMetadata().getVersion(),
                 spec.groups().stream().filter(group -> scope == null || scope.equals(group.callsignId()))
                     .map(group -> GroupView.from(parcel, group, true)).toList(), parcel.route().name(),
-                contact.recipient(), contact.address(), contact.postalCode(), contact.country(), contact.phone(),
+                contact.recipient(), contact.addressLine1(), contact.addressLine2(),
+                contact.postalCode(), contact.country(), contact.phone(),
                 parcel.getRoute() == null && spec.groups().size() == 1
                     ? parcel.groupEmail(spec.groups().getFirst().groupId()) : null,
                 spec.dispatch(), spec.createdBy(), spec.createdAt(), spec.updatedBy(),

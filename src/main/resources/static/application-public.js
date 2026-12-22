@@ -162,9 +162,9 @@
     element('email').textContent = value.email || '首次申请未填写'
     element('route').value = value.delivery.route
     const contact = value.delivery.contact || {}
-    for (const [id, key] of [['recipient', 'recipient'], ['country', 'country'], ['address', 'address'], ['postal-code', 'postalCode'], ['phone', 'phone']]) element(id).value = contact[key] || ''
+    for (const [id, key] of [['recipient', 'recipient'], ['country', 'country'], ['address-line1', 'addressLine1'], ['address-line2', 'addressLine2'], ['postal-code', 'postalCode'], ['phone', 'phone']]) element(id).value = contact[key] || ''
     const proposal = value.delivery.proposedBureau || {}
-    for (const [id, key] of [['name', 'name'], ['country', 'country'], ['recipient', 'recipient'], ['address', 'address'], ['postal-code', 'postalCode'], ['phone', 'phone'], ['email', 'email'], ['instructions', 'instructions']]) element(`proposal-${id}`).value = proposal[key] || ''
+    for (const [id, key] of [['name', 'name'], ['country', 'country'], ['recipient', 'recipient'], ['address-line1', 'addressLine1'], ['address-line2', 'addressLine2'], ['postal-code', 'postalCode'], ['phone', 'phone'], ['email', 'email'], ['instructions', 'instructions']]) element(`proposal-${id}`).value = proposal[key] || ''
     selectedBureau = value.delivery.bureauId || ''
     originalBureau = selectedBureau
     bureauName = ''
@@ -225,7 +225,7 @@
         radio.value = bureau.id
         radio.checked = bureau.id === selectedBureau
         const facts = document.createElement('div')
-        facts.append(text('strong', `${bureau.name} · ${bureau.country}`), text('p', `${bureau.recipient} · ${bureau.address}`, 'preserve'))
+        facts.append(text('strong', [bureau.name, bureau.country].filter(Boolean).join(' · ')), text('p', [bureau.recipient, bureau.addressLine1, bureau.addressLine2].filter(Boolean).join(' · '), 'preserve'))
         if (bureau.postalCode) facts.append(text('p', `邮编：${bureau.postalCode}`))
         radio.addEventListener('change', () => {
           if (busy || pendingSubmission) return
@@ -251,9 +251,9 @@
   const optional = (id) => value(id) || null
   function delivery() {
     const route = value('route')
-    if (route === 'DIRECT') return { route, contact: { recipient: value('recipient'), country: optional('country'), address: value('address'), postalCode: optional('postal-code'), phone: optional('phone') }, bureauId: null, proposedBureau: null }
+    if (route === 'DIRECT') return { route, contact: { recipient: value('recipient'), country: optional('country'), addressLine1: optional('address-line1'), addressLine2: value('address-line2'), postalCode: optional('postal-code'), phone: optional('phone') }, bureauId: null, proposedBureau: null }
     if (route === 'BUREAU') return { route, contact: null, bureauId: selectedBureau, proposedBureau: null }
-    return { route, contact: null, bureauId: null, proposedBureau: { name: value('proposal-name'), country: value('proposal-country'), recipient: value('proposal-recipient'), address: value('proposal-address'), postalCode: optional('proposal-postal-code'), phone: optional('proposal-phone'), email: optional('proposal-email'), instructions: optional('proposal-instructions') } }
+    return { route, contact: null, bureauId: null, proposedBureau: { name: value('proposal-name'), country: value('proposal-country'), recipient: value('proposal-recipient'), addressLine1: optional('proposal-address-line1'), addressLine2: value('proposal-address-line2'), postalCode: optional('proposal-postal-code'), phone: optional('proposal-phone'), email: optional('proposal-email'), instructions: optional('proposal-instructions') } }
   }
   function formSnapshot() { return JSON.stringify({ delivery: delivery(), explanation: value('explanation') }) }
   function isDirty() { return !!currentCorrection && formSnapshot() !== originalForm }

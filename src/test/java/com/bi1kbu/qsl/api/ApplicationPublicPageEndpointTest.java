@@ -41,7 +41,7 @@ class ApplicationPublicPageEndpointTest {
             .expectBody(String.class).value(body -> assertThat(body)
                 .contains("data-page=\"progress\"", "申请进度")
                 .doesNotContain("application-confirm.js", "application-confirm.css")
-                .doesNotContain("<form", "id=\"email\"", "id=\"address\"", "id=\"submit\"", "确认收件"));
+                .doesNotContain("<form", "id=\"email\"", "id=\"address-line1\"", "id=\"address-line2\"", "id=\"submit\"", "确认收件"));
     }
 
     @Test
@@ -50,7 +50,7 @@ class ApplicationPublicPageEndpointTest {
             .expectBody(String.class).value(body -> {
                 assertThat(body).contains("<span id=\"email\"></span>", "id=\"proposal-email\"", "UTC",
                     "application-confirm.js", "application-confirm.css");
-                for (String id : new String[] {"name", "country", "recipient", "address"}) {
+                for (String id : new String[] {"name", "country", "recipient", "address-line2"}) {
                     assertThat(body).containsPattern("id=\"proposal-" + id + "\"[^>]*required");
                 }
                 assertThat(body).doesNotContain("<input id=\"email\"", "id=\"token\"");

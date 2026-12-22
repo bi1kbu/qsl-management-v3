@@ -64,7 +64,8 @@ class BureauServiceTest {
         var first = service.create(admin, input()).block();
         var second = service.create(admin, input()).block();
         assertThat(first.name()).isEqualTo("测试卡片局");
-        assertThat(first.address()).isEqualTo("北京市测试路一号\n二层");
+        assertThat(first.addressLine1()).isEqualTo("北京市");
+        assertThat(first.addressLine2()).isEqualTo("测试路一号二层");
         assertThat(first.verifiedAt()).isNull();
         assertThat(first.postalCode()).isNull();
         assertThat(first.enabled()).isTrue();
@@ -81,7 +82,7 @@ class BureauServiceTest {
     void createReplayReturnsCurrentRecordAfterEditingAndDifferentPayloadCannotReuseRequestId() {
         var input = input();
         var created = service.create(admin, input).block();
-        var edit = new Input(null, created.version(), "新名称", "中国", "新收件人", "新地址",
+        var edit = new Input(null, created.version(), "新名称", "中国", "新收件人", null, "新地址",
             "100000", "全国", "123", "desk@example.test", "接收说明",
             Instant.parse("2026-10-21T12:00:00Z"), false);
         var edited = service.edit(admin, created.id(), edit).block();
@@ -89,11 +90,11 @@ class BureauServiceTest {
         assertThat(edited.createdBy()).isEqualTo(created.createdBy());
         assertThat(service.create(admin, input).block()).isEqualTo(edited);
         assertThat(service.edit(admin, created.id(), new Input(null, edited.version(), edit.name(),
-            edit.country(), edit.recipient(), edit.address(), edit.postalCode(), edit.serviceArea(),
+            edit.country(), edit.recipient(), edit.addressLine1(), edit.addressLine2(), edit.postalCode(), edit.serviceArea(),
             edit.phone(), edit.email(), edit.instructions(), edit.verifiedAt(), edit.enabled())).block())
             .isEqualTo(edited);
         assertStatus(409, () -> service.create(admin, new Input(input.requestId(), null, "另一名称",
-            input.country(), input.recipient(), input.address(), null, null, null, null, null, null, true)).block());
+            input.country(), input.recipient(), input.addressLine1(), input.addressLine2(), null, null, null, null, null, null, true)).block());
         assertThat(records).hasSize(1);
         assertThat(events).hasSize(2);
     }
@@ -103,7 +104,7 @@ class BureauServiceTest {
     void requiredPostalFactsRemainRequiredWhenDisabled(int field) {
         String[] fields = {"名称", "国家", "收件人", "地址"};
         fields[field] = " \n ";
-        var invalid = new Input(UUID.randomUUID().toString(), null, fields[0], fields[1], fields[2], fields[3],
+        var invalid = new Input(UUID.randomUUID().toString(), null, fields[0], fields[1], fields[2], null, fields[3],
             null, null, null, null, null, null, false);
         assertStatus(400, () -> service.create(admin, invalid).block());
         assertThat(records).isEmpty();
@@ -113,11 +114,11 @@ class BureauServiceTest {
     void requiresExplicitEnabledAndRejectsOverlongOrMalformedContactFields() {
         var input = input();
         assertStatus(400, () -> service.create(admin, new Input(input.requestId(), null, input.name(),
-            input.country(), input.recipient(), input.address(), null, null, null, null, null, null, null)).block());
+            input.country(), input.recipient(), input.addressLine1(), input.addressLine2(), null, null, null, null, null, null, null)).block());
         assertStatus(400, () -> service.create(admin, new Input(input.requestId(), null, "名".repeat(201),
-            input.country(), input.recipient(), input.address(), null, null, null, null, null, null, true)).block());
+            input.country(), input.recipient(), input.addressLine1(), input.addressLine2(), null, null, null, null, null, null, true)).block());
         assertStatus(400, () -> service.create(admin, new Input(input.requestId(), null, input.name(),
-            input.country(), input.recipient(), input.address(), null, null, null, "invalid email", null,
+            input.country(), input.recipient(), input.addressLine1(), input.addressLine2(), null, null, null, "invalid email", null,
             null, true)).block());
         assertThat(records).isEmpty();
     }
@@ -125,10 +126,10 @@ class BureauServiceTest {
     @Test
     void acceptsRequiredFieldsAtTheirLengthBoundaries() {
         var value = service.create(admin, new Input(UUID.randomUUID().toString(), null, "名".repeat(200),
-            "国".repeat(200), "收".repeat(200), "址".repeat(2000), "1".repeat(40), "区".repeat(1000),
+            "国".repeat(200), "收".repeat(200), null, "址".repeat(2000), "1".repeat(40), "区".repeat(1000),
             "1".repeat(100), null, "说".repeat(2000), null, false)).block();
         assertThat(value.name()).hasSize(200);
-        assertThat(value.address()).hasSize(2000);
+        assertThat(value.addressLine2()).hasSize(2000);
         assertThat(value.enabled()).isFalse();
     }
 
@@ -160,7 +161,8 @@ class BureauServiceTest {
         var created = service.create(admin, input()).block();
         var deleted = service.state(admin, created.id(), new State(created.version(), true)).block();
         assertThat(deleted.deleted()).isTrue();
-        assertThat(deleted.address()).isEqualTo(created.address());
+        assertThat(deleted.addressLine1()).isEqualTo(created.addressLine1());
+        assertThat(deleted.addressLine2()).isEqualTo(created.addressLine2());
         assertThat(deleted.enabled()).isEqualTo(created.enabled());
         assertThat(service.get(operator, created.id()).block().id()).isEqualTo(created.id());
         assertStatus(409, () -> service.state(admin, created.id(), new State(created.version(), false)).block());
@@ -239,7 +241,7 @@ class BureauServiceTest {
 
     private static Input input() {
         return new Input(UUID.randomUUID().toString(), null, "测试卡片局", "中国", "卡片局收件组",
-            "北京市测试路一号\n二层", null, null, null, null, null, null, true);
+            "北京市", "测试路一号二层", null, null, null, null, null, null, true);
     }
 
     private static void assertStatus(int status, Runnable action) {

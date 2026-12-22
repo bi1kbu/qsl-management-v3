@@ -3,6 +3,7 @@ import { ModuleKind, ScriptTarget, transpileModule } from 'typescript'
 import { expect, it, vi } from 'vitest'
 import * as vue from 'vue'
 import { compileScript, parse } from 'vue/compiler-sfc'
+import { postalAddressText } from './postal-address'
 
 it('关闭、跳过或重新获取前确认放弃编辑，Escape 不得先隐藏未保存表单', () => {
   const filename = 'ProfileContactReviewDialog.vue'
@@ -19,6 +20,8 @@ it('关闭、跳过或重新获取前确认放弃编辑，Escape 不得先隐藏
   const dependencies: Record<string, unknown> = {
     vue: { ...vue, onMounted() {} },
     '@halo-dev/components': { Dialog: { warning } },
+    './PostalAddressFields.vue': { default: {} },
+    '../postal-address': { postalAddressText },
     '../use-unsaved-form': { useUnsavedForm: leaveGuard },
     '../use-profile-contact-review': { useProfileContactReview: () => ({ dirty, busy }) },
   }

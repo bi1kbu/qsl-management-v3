@@ -45,7 +45,7 @@ public class PrintParcelService {
                           boolean auditPending) { }
 
     @JsonInclude(JsonInclude.Include.ALWAYS)
-    public record Envelope(@JsonUnwrapped Summary parcel, String recipient, String address,
+    public record Envelope(@JsonUnwrapped Summary parcel, String recipient, String addressLine1, String addressLine2,
                            String postalCode, String country, String phone) { }
 
     public record Page(List<Summary> items, int page, int size, long total) { }
@@ -76,8 +76,8 @@ public class PrintParcelService {
                 .delayUntil(item -> audits.read(actor, parcel, "READ_CONTACT", scope))
                 .map(item -> {
                     var contact = parcel.getSpec().contact();
-                    return new Envelope(item, contact.recipient(), contact.address(), contact.postalCode(),
-                        contact.country(), contact.phone());
+                    return new Envelope(item, contact.recipient(), contact.addressLine1(), contact.addressLine2(),
+                        contact.postalCode(), contact.country(), contact.phone());
                 }))
             .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND,
                 "本实例中不存在此待投递包裹")));

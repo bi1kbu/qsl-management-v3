@@ -392,13 +392,15 @@ class CallsignServiceTest {
         assertThat(event.changes()).containsExactly(
             new AuditEvent.Change("callsign", "BI1KBU", "BG4ABC"),
             new AuditEvent.Change("grid", null, profile.grid()),
-            new AuditEvent.Change("address", null, profile.address()),
+            new AuditEvent.Change("addressLine1", null, profile.addressLine1()),
+            new AuditEvent.Change("addressLine2", null, profile.addressLine2()),
             new AuditEvent.Change("recipient", null, profile.recipient()),
             new AuditEvent.Change("postalCode", null, profile.postalCode()),
             new AuditEvent.Change("country", null, profile.country()),
             new AuditEvent.Change("phone", null, profile.phone()),
             new AuditEvent.Change("email", null, profile.email()),
-            new AuditEvent.Change("addressEn", null, profile.addressEn()),
+            new AuditEvent.Change("addressLine1En", null, profile.addressLine1En()),
+            new AuditEvent.Change("addressLine2En", null, profile.addressLine2En()),
             new AuditEvent.Change("recipientEn", null, profile.recipientEn()),
             new AuditEvent.Change("postalCodeEn", null, profile.postalCodeEn()),
             new AuditEvent.Change("countryEn", null, profile.countryEn()),
@@ -417,7 +419,7 @@ class CallsignServiceTest {
         assertThat(empty.profile()).isEqualTo(CallsignProfile.empty());
         assertThat(empty.createdAt()).isEqualTo(original.createdAt());
         assertThat(lastEvent(empty.callsignId(), "MANUAL_UPDATE").changes())
-            .hasSize(13).allSatisfy(change -> {
+            .hasSize(15).allSatisfy(change -> {
                 assertThat(change.before()).isNotNull();
                 assertThat(change.after()).isNull();
             });
@@ -429,15 +431,15 @@ class CallsignServiceTest {
         var before = contact();
         var populated = service.editProfile(alice, original.callsignId(),
             edit(original.version(), "BI1KBU", before)).block();
-        var corrected = new CallsignProfile(before.grid(), before.address(), before.recipient(),
+        var corrected = new CallsignProfile(before.grid(), before.addressLine1(), before.addressLine2(), before.recipient(),
             before.postalCode(), before.country(), before.phone(), before.email(),
-            "Corrected Address", "Recipient B", null, null, null, "new@example.invalid");
+            before.addressLine1En(), "Corrected Address", "Recipient B", null, null, null, "new@example.invalid");
         var result = service.editProfile(alice, original.callsignId(),
             edit(populated.version(), "BI1KBU", corrected)).block();
 
         assertThat(result.profile()).isEqualTo(corrected);
         assertThat(lastEvent(original.callsignId(), "MANUAL_UPDATE").changes()).containsExactly(
-            new AuditEvent.Change("addressEn", before.addressEn(), corrected.addressEn()),
+            new AuditEvent.Change("addressLine2En", before.addressLine2En(), corrected.addressLine2En()),
             new AuditEvent.Change("recipientEn", before.recipientEn(), corrected.recipientEn()),
             new AuditEvent.Change("postalCodeEn", before.postalCodeEn(), null),
             new AuditEvent.Change("countryEn", before.countryEn(), null),
@@ -468,7 +470,7 @@ class CallsignServiceTest {
             assertStatus(400, () -> service.editProfile(alice, original.callsignId(),
                 edit(original.version(), callsign, contact())).block());
         }
-        var invalid = new CallsignProfile("ZZ99", null, null, null, null, null, "invalid", null, null, null, null, null, null);
+        var invalid = new CallsignProfile("ZZ99", null, null, null, null, null, null, "invalid", null, null, null, null, null, null, null);
         assertStatus(400, () -> service.editProfile(alice, original.callsignId(),
             edit(original.version(), "BG4ABC", invalid)).block());
         assertThat(service.get(alice, original.callsignId()).block()).isEqualTo(original);
@@ -925,15 +927,15 @@ class CallsignServiceTest {
     }
 
     private static ApiModels.EditProfile edit(Long version, String callsign, CallsignProfile profile) {
-        return new ApiModels.EditProfile(version, callsign, profile.grid(), profile.address(), profile.recipient(),
+        return new ApiModels.EditProfile(version, callsign, profile.grid(), profile.addressLine1(), profile.addressLine2(), profile.recipient(),
             profile.postalCode(), profile.country(), profile.phone(), profile.email(),
-            profile.addressEn(), profile.recipientEn(), profile.postalCodeEn(), profile.countryEn(), profile.phoneEn(), profile.emailEn());
+            profile.addressLine1En(), profile.addressLine2En(), profile.recipientEn(), profile.postalCodeEn(), profile.countryEn(), profile.phoneEn(), profile.emailEn());
     }
 
     private static CallsignProfile contact() {
-        return new CallsignProfile("OM89EX", "北京市测试路18号", "测试收件人", "100000",
+        return new CallsignProfile("OM89EX", "北京市", "测试路18号", "测试收件人", "100000",
             "中国 / 测试地区", "分机 010-1234 #8", "test@example.invalid",
-            "18 Test Road", "Test Recipient", "200000", "Test Region", "+86 010-1234", "english@example.invalid");
+            "Beijing", "18 Test Road", "Test Recipient", "200000", "Test Region", "+86 010-1234", "english@example.invalid");
     }
 
     private static ApiModels.CreateInstance request(String callsign) {

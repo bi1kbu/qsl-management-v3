@@ -95,7 +95,7 @@ class V2RealReferenceSampleTest {
                 var raw = sourceById.get(mapping.getKey());
                 var address = profile.getSpec().addresses().stream().filter(a -> a.id().equals(mapping.getValue())).findFirst().orElseThrow();
                 require(Objects.equals(rawText(raw, "/spec/name"), address.recipient())
-                    && Objects.equals(rawText(raw, "/spec/address"), address.address())
+                    && Objects.equals(rawText(raw, "/spec/address"), address.addressLine2())
                     && Objects.equals(rawText(raw, "/spec/email"), address.email())
                     && Objects.equals(rawText(raw, "/spec/telephone"), address.phone())
                     && Objects.equals(rawText(raw, "/spec/postalCode"), address.postalCode())
@@ -154,7 +154,7 @@ class V2RealReferenceSampleTest {
             var spec = bureau.getSpec();
             require(Objects.equals(spec.name(), rawText(raw, "/spec/bureauName"))
                 && Objects.equals(spec.name(), spec.recipient())
-                && Objects.equals(spec.address(), rawText(raw, "/spec/address"))
+                && Objects.equals(spec.addressLine2(), rawText(raw, "/spec/address"))
                 && spec.enabled() && !spec.deleted() && spec.verifiedAt() == null, "BUREAU_FIELDS_CHANGED");
             String sourceCountry = rawText(raw, "/spec/destinationCountry");
             if (sourceCountry == null || sourceCountry.isBlank()) {
@@ -260,9 +260,9 @@ class V2RealReferenceSampleTest {
         var result = V2StationProfileConversion.convert(sources.getFirst());
         var profile = result.profile();
         require(Objects.equals(profile.recipient(), stationText(raw, "/spec/myName"))
-            && Objects.equals(profile.address(), stationText(raw, "/spec/myAddress"))
+            && Objects.equals(profile.addressLine2(), stationText(raw, "/spec/myAddress"))
             && Objects.equals(profile.recipientEn(), stationText(raw, "/spec/myNameEn"))
-            && Objects.equals(profile.addressEn(), stationText(raw, "/spec/myAddressEn")), "STATION_LANGUAGE_FIELDS_CHANGED");
+            && Objects.equals(profile.addressLine2En(), stationText(raw, "/spec/myAddressEn")), "STATION_LANGUAGE_FIELDS_CHANGED");
         require(Objects.equals(profile.postalCode(), stationText(raw, "/spec/myPostalCode"))
             && Objects.equals(profile.phone(), stationText(raw, "/spec/myTelephone"))
             && Objects.equals(profile.email(), stationText(raw, "/spec/myEmail"))

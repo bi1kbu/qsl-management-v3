@@ -1,0 +1,41 @@
+.qsl-postal-field {
+  position: relative;
+  min-width: 0;
+}
+.qsl-postal-field .qsl-postal-options:not([hidden]) {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: block;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-height: min(14rem, 40vh);
+  border: 1px solid #e5e7eb;
+  border-radius: 0.375rem;
+  background: #fff;
+  box-shadow: 0 4px 12px rgb(15 23 42 / 10%);
+  color: #374151;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.qsl-postal-options [role="option"],
+.qsl-postal-field .qsl-postal-options[role="status"] {
+  display: block;
+  padding: 0.5rem 0.75rem;
+}
+.qsl-postal-field .qsl-postal-options[hidden] {
+  display: none;
+}
+.qsl-postal-options [role="option"] {
+  cursor: pointer;
+}
+.qsl-postal-options [role="option"]:hover,
+.qsl-postal-options [aria-selected="true"] {
+  background: #f1f5f9;
+  color: #111827;
+}

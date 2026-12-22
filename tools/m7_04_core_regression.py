@@ -184,7 +184,8 @@ class Regression:
             and made['production']['method'] == 'HANDWRITTEN'
             and made['qsoSnapshots'] == second['qsoSnapshots'])
         parcel_command = {'route': 'DIRECT', 'bureauId': None, 'bureauVersion': None,
-            'recipient': 'M7-04恢复后收件人', 'address': 'M7-04人工核对本次完整邮寄地址',
+            'recipient': 'M7-04恢复后收件人', 'addressLine1': '北京市海淀区',
+            'addressLine2': 'M7-04人工核对本次详细地址',
             'postalCode': None, 'country': None, 'phone': None,
             'groups': [{'callsignId': fixture['callsignId'],
                         'recipientCallsign': made['qsoSnapshots'][0]['call'], 'email': None,

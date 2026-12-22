@@ -24,8 +24,8 @@ public class PublicApplicationEntryService {
                         boolean verificationRequired) { }
 
     @JsonInclude(JsonInclude.Include.ALWAYS)
-    public record Receiving(String recipient, String address, String country, String postalCode,
-                            String phone, String email) { }
+    public record Receiving(String recipient, String addressLine1, String addressLine2, String country,
+                            String postalCode, String phone, String email) { }
 
     public Mono<Entry> entry(String explicitId, CardApplication.Kind kind) {
         return operations.run(() -> {
@@ -37,10 +37,11 @@ public class PublicApplicationEntryService {
                     var instance = open.instance();
                     var profile = instance.getProfile() == null ? CallsignProfile.empty() : instance.getProfile();
                     return new Entry(scope, instance.getSpec().callsign(), open.maxEyeballDesigns(),
-                        new Receiving(profile.recipient(), profile.address(), profile.country(), profile.postalCode(),
-                            profile.phone(), profile.email()),
-                        new Receiving(profile.recipientEn(), profile.addressEn(), profile.countryEn(), profile.postalCodeEn(),
-                            profile.phoneEn(), profile.emailEn()), open.verifyEmailEnabled());
+                        new Receiving(profile.recipient(), profile.addressLine1(), profile.addressLine2(),
+                            profile.country(), profile.postalCode(), profile.phone(), profile.email()),
+                        new Receiving(profile.recipientEn(), profile.addressLine1En(), profile.addressLine2En(),
+                            profile.countryEn(), profile.postalCodeEn(), profile.phoneEn(), profile.emailEn()),
+                        open.verifyEmailEnabled());
                 }));
         });
     }

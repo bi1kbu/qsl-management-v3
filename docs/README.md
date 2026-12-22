@@ -1,5 +1,7 @@
 # QSL Management System 3.0.0 文档导航
 
+2026-12-22 [两行邮寄地址与打印接口](design/print-tool-api.md#两行邮寄地址)将行政区与街道门牌分别保存，国家或地区单列。支持离线检索国家、省州和城市，区县可手工补写。实例中英文各自独立，直寄和经局信封均读取包裹快照。开发版移除旧邮寄字段，详见[联调验证](delivery/print-tool-verification.md)。
+
 2026-12-21 3.0.58 [打印工具（只读）接口 v1](design/print-tool-api.md)供独立客户端通过 Halo 个人令牌获取卡片、包裹、寄件人及共享通信资料。见[权限、升级和接口验证](delivery/print-tool-verification.md)。
 
 2026-12-21 用户确认[共享授权按当前 QSL 身份校验](design/m2-01-roles-and-grants.md#授权记录与恢复)。无关角色调整不影响共享，恢复授权时的身份可能使原授权再次生效。开发环境的旧摘要不迁移，需按[升级说明](operations/installation-and-maintenance.md#版本与安装)核对后重授。

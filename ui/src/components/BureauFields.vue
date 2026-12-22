@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PostalAddressFields from './PostalAddressFields.vue'
 import type { BureauInput } from '../bureau-api'
 import UtcDateTimePicker from './UtcDateTimePicker.vue'
 
@@ -12,15 +13,6 @@ const form = defineModel<BureauInput>({ required: true })
       v-model="form.name"
       type="text"
       label="卡片局名称 *"
-      required
-      :maxlength="200"
-      :delay="0"
-    />
-    <FormKit
-      outer-class="!qsl-py-0"
-      v-model="form.country"
-      type="text"
-      label="国家/地区 *"
       required
       :maxlength="200"
       :delay="0"
@@ -43,14 +35,11 @@ const form = defineModel<BureauInput>({ required: true })
       :delay="0"
     />
   </div>
-  <FormKit
-    outer-class="!qsl-py-0"
-    v-model="form.address"
-    type="textarea"
-    label="完整中转地址 *"
-    required
-    :maxlength="2000"
-    :delay="0"
+  <PostalAddressFields
+    v-model:country="form.country"
+    v-model:address-line1="form.addressLine1"
+    v-model:address-line2="form.addressLine2"
+    country-required
   />
   <FormKit
     outer-class="!qsl-py-0"

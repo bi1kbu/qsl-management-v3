@@ -194,9 +194,11 @@ class ParcelMultiServiceTest {
 
         var envelope = printing.get(admin, "b", parcel.parcelId()).block();
         assertThat(envelope.parcel().recipientCallsigns()).containsExactly("BG4X");
-        assertThat(envelope.address()).isEqualTo("共同实际地址");
+        assertThat(envelope.addressLine1()).isNull();
+        assertThat(envelope.addressLine2()).isEqualTo("共同实际地址");
         var json = JsonUtils.objectToJson(envelope);
-        assertThat(json).contains(parcel.parcelId(), "parcelId", "共同收件人")
+        assertThat(json).contains(parcel.parcelId(), "parcelId", "共同收件人", "addressLine1", "addressLine2")
+            .doesNotContain("\"address\"")
             .doesNotContain("BG4Y", "groupId", "email", "@example.test", "token", "cardIds", "createdBy");
         assertThat(events.values()).singleElement().satisfies(event -> {
             assertThat(event.callsignId()).isEqualTo("b");
@@ -214,10 +216,10 @@ class ParcelMultiServiceTest {
         bureau = new Bureau();
         bureau.setMetadata(RequestIdentity.metadata("bureau"));
         bureau.getMetadata().setVersion(4L);
-        bureau.setSpec(new Bureau.Spec("原中转局", "中国", "名录收件人", "名录地址", null, "地区", null, null,
+        bureau.setSpec(new Bureau.Spec("原中转局", "中国", "名录收件人", "名录区", "名录地址", null, "地区", null, null,
             null, NOW, true, false, "root", NOW, "root", NOW));
         var second = service.create(alice, "a", new ParcelModels.CreateParcel(UUID.randomUUID().toString(),
-            Parcel.Route.BUREAU, "bureau", 4L, "收件人", "本次中转地址", "010000", "中国", "010 1234",
+            Parcel.Route.BUREAU, "bureau", 4L, "收件人", "本次中转区", "本次中转地址", "010000", "中国", "010 1234",
             List.of(group("a", "BG4X", "a@example.test", "a3")))).block();
         bureau = null;
         events.clear();
@@ -230,11 +232,14 @@ class ParcelMultiServiceTest {
         assertThat(batch.items()).extracting(item -> item.parcel().parcelId()).containsExactlyElementsOf(ids);
         var envelope = batch.items().getFirst();
         assertThat(envelope.parcel().bureauName()).isEqualTo("原中转局");
-        assertThat(envelope.address()).isEqualTo("本次中转地址");
+        assertThat(envelope.addressLine1()).isEqualTo("本次中转区");
+        assertThat(envelope.addressLine2()).isEqualTo("本次中转地址");
         assertThat(envelope.postalCode()).isEqualTo("010000");
         assertThat(envelope.country()).isEqualTo("中国");
         assertThat(envelope.phone()).isEqualTo("010 1234");
         assertThat(events.values()).extracting(AuditEvent::objectId).containsExactlyElementsOf(ids);
+        assertThat(batch.items()).containsExactly(printing.get(alice, "a", second.parcelId()).block(),
+            printing.get(alice, "a", first.parcelId()).block());
         status(400, () -> printing.list(alice, "a", null, "AIR", 1, 20).block());
         status(400, () -> printing.list(alice, "a", "a".repeat(254), null, 1, 20).block());
     }
@@ -246,6 +251,7 @@ class ParcelMultiServiceTest {
         var id = mixed.parcelId();
         status(403, () -> printing.list(alice, "b", null, null, 1, 20).block());
         status(403, () -> printing.get(alice, "b", id).block());
+        status(403, () -> printing.envelopes(alice, "b", List.of(id)).block());
         var reduced = service.removeCard(admin, null, id, returning(mixed, "b1")).block();
         assertThat(printing.list(admin, "b", null, null, 1, 20).block().total()).isZero();
         status(404, () -> printing.get(admin, "b", id).block());
@@ -278,7 +284,7 @@ class ParcelMultiServiceTest {
         var created = mixed();
         var own = service.get(alice, "a", created.parcelId()).block();
         assertThat(own.groups()).hasSize(2).allSatisfy(group -> assertThat(group.callsignId()).isEqualTo("a"));
-        assertThat(own.address()).isEqualTo("共同实际地址");
+        assertThat(own.addressLine2()).isEqualTo("共同实际地址");
         assertThat(own.partial()).isTrue(); assertThat(own.canManage()).isFalse();
         assertThat(own.groups()).flatExtracting(ParcelModels.GroupView::cardIds).containsExactly("a1", "a2");
         assertThat(own.groups()).extracting(ParcelModels.GroupView::email).doesNotContain("b@example.test");
@@ -411,20 +417,26 @@ class ParcelMultiServiceTest {
     void bureauSnapshotCanBeCorrectedAfterDirectoryChangesWithoutRewritingTheDirectory() {
         eyeCall("a2", "BG4Y");
         bureau = new Bureau(); bureau.setMetadata(RequestIdentity.metadata("bureau")); bureau.getMetadata().setVersion(4L);
-        bureau.setSpec(new Bureau.Spec("正式中转局", "中国", "名录收件人", "名录地址", null, "地区", null, null, null,
+        bureau.setSpec(new Bureau.Spec("正式中转局", "中国", "名录收件人", "名录区", "名录地址", null, "地区", null, null, null,
             NOW, true, false, "root", NOW, "root", NOW));
         var input = new ParcelModels.CreateParcel(UUID.randomUUID().toString(), Parcel.Route.BUREAU, "bureau", 4L,
-            "本次收件人", "本次中转地址", null, "中国", null, List.of(group("a", "BG4X", null, "a1"), group("a", "BG4Y", null, "a2")));
+            "本次收件人", "本次中转区", "本次中转地址", null, "中国", null, List.of(group("a", "BG4X", null, "a1"), group("a", "BG4Y", null, "a2")));
         var created = service.create(alice, "a", input).block();
-        var s = bureau.getSpec(); bureau.setSpec(new Bureau.Spec("改后名录", s.country(), s.recipient(), "另一地址", null,
+        var s = bureau.getSpec(); bureau.setSpec(new Bureau.Spec("改后名录", s.country(), s.recipient(), null, "另一地址", null,
             s.serviceArea(), null, null, null, NOW, false, false, "root", NOW, "root", NOW)); bureau.getMetadata().setVersion(5L);
         var before = JsonUtils.objectToJson(bureau);
         var edited = service.edit(alice, "a", created.parcelId(), new ParcelModels.EditParcel(created.version(), Parcel.Route.BUREAU,
-            "bureau", 4L, "修正本次收件人", "修正本次地址", null, null, null, List.of())).block();
+            "bureau", 4L, "修正本次收件人", "修正本次区", "修正本次地址", null, null, null, List.of())).block();
         assertThat(edited.bureauName()).isEqualTo("正式中转局"); assertThat(edited.bureauVersion()).isEqualTo(4L);
-        assertThat(edited.address()).isEqualTo("修正本次地址"); assertThat(JsonUtils.objectToJson(bureau)).isEqualTo(before);
+        var envelope = new PrintParcelService(client, callsigns, operations, audit)
+            .get(alice, "a", created.parcelId()).block();
+        assertThat(edited.addressLine1()).isEqualTo("修正本次区");
+        assertThat(edited.addressLine2()).isEqualTo("修正本次地址");
+        assertThat(envelope.addressLine1()).isEqualTo(edited.addressLine1());
+        assertThat(envelope.addressLine2()).isEqualTo(edited.addressLine2());
+        assertThat(JsonUtils.objectToJson(bureau)).isEqualTo(before);
         status(409, () -> service.create(alice, "a", new ParcelModels.CreateParcel(UUID.randomUUID().toString(), Parcel.Route.BUREAU,
-            "bureau", 5L, "人", "地址", null, null, null, List.of(group("a", "BG4X", null, "a3")))).block());
+            "bureau", 5L, "人", null, "地址", null, null, null, List.of(group("a", "BG4X", null, "a3")))).block());
     }
 
     @Test
@@ -457,7 +469,7 @@ class ParcelMultiServiceTest {
     void aPublishedSingleParcelKeepsItsOldMailTokenAndDispatchThroughNewReadAndConfirmation() {
         var old = new Parcel(); old.setMetadata(RequestIdentity.metadata("legacy-parcel")); old.getMetadata().setVersion(5L);
         String token = "L".repeat(43);
-        old.setSpec(new Parcel.Spec(new Parcel.Contact("旧收件人", "旧地址", null, null, null, "legacy@example.test"), "old-digest",
+        old.setSpec(new Parcel.Spec(new Parcel.Contact("旧收件人", null, "旧地址", null, null, null, "legacy@example.test"), "old-digest",
             List.of(new Parcel.ConfirmationGroup("legacy-group", "a", "BI1A", "BG4X", List.of("a1"), token, null)),
             new Parcel.Dispatch("旧投递", null, "original-actor", NOW), "original-actor", NOW, "original-actor", NOW));
         parcels.put("legacy-parcel", copy(old, Parcel.class));
@@ -492,7 +504,7 @@ class ParcelMultiServiceTest {
     void aPublishedReturnedSingleCardKeepsTheOriginalGroupEvenWhenTheSnapshotNowHasAKnownSubject() {
         qslCall("a1", "JA1/BG4X/P", "BG4X");
         var old = new Parcel(); old.setMetadata(RequestIdentity.metadata("legacy-returned")); old.getMetadata().setVersion(5L);
-        old.setSpec(new Parcel.Spec(new Parcel.Contact("旧人", "旧地址", null, null, null, null), "old", List.of(
+        old.setSpec(new Parcel.Spec(new Parcel.Contact("旧人", null, "旧地址", null, null, null, null), "old", List.of(
             new Parcel.ConfirmationGroup("legacy-group", "a", "BI1A", "BG4Y", List.of(), "L".repeat(43), null)),
             null, "old", NOW, "old", NOW));
         old.setAssignments(List.of(new Parcel.Assignment("a1", "legacy-group")));
@@ -506,7 +518,7 @@ class ParcelMultiServiceTest {
     void extendingALegacySingleParcelMaterializesItsMailBeforeAddingAnotherInstance() {
         String originalMail = "legacy-a@example.test";
         var old = new Parcel(); old.setMetadata(RequestIdentity.metadata("legacy-expansion")); old.getMetadata().setVersion(5L);
-        old.setSpec(new Parcel.Spec(new Parcel.Contact("旧共用收件人", "旧共用地址", null, null, null, originalMail), "old",
+        old.setSpec(new Parcel.Spec(new Parcel.Contact("旧共用收件人", null, "旧共用地址", null, null, null, originalMail), "old",
             List.of(new Parcel.ConfirmationGroup("old-a-group", "a", "BI1A", "BG4X", List.of("a1"), "L".repeat(43), null)),
             null, "old", NOW, "old", NOW));
         parcels.put("legacy-expansion", copy(old, Parcel.class));
@@ -644,7 +656,7 @@ class ParcelMultiServiceTest {
     }
     private ParcelModels.CreateParcel command(ParcelModels.GroupInput... groups) {
         return new ParcelModels.CreateParcel(UUID.randomUUID().toString(), Parcel.Route.DIRECT, null, null,
-            "共同收件人", "共同实际地址", null, null, null, List.of(groups));
+            "共同收件人", null, "共同实际地址", null, null, null, List.of(groups));
     }
     private ParcelModels.GroupInput group(String scope, String recipient, String email, String... ids) {
         return new ParcelModels.GroupInput(scope, recipient, email, java.util.Arrays.stream(ids)

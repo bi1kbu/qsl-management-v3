@@ -7,6 +7,7 @@ import static run.halo.app.extension.index.query.Queries.not;
 import static run.halo.app.extension.index.query.Queries.startsWith;
 
 import com.bi1kbu.qsl.api.InputText;
+import com.bi1kbu.qsl.api.PostalAddress;
 import com.bi1kbu.qsl.api.RequestIdentity;
 import com.bi1kbu.qsl.qso.CallsignSubject;
 import com.bi1kbu.qsl.reference.ReferenceModels.AddressInput;
@@ -122,14 +123,23 @@ public class SharedProfileService {
     }
 
     static ProfileAddressService.Address addressView(SharedProfile.Address address) {
+        var postal = new PostalAddress(address.addressLine1(), address.addressLine2());
         return new ProfileAddressService.Address(address.id(), new ProfileAddressService.AddressFields(
-            address.recipient(), address.country(), address.address(), address.postalCode(), address.phone(),
+            address.recipient(), address.country(), postal.text(), address.postalCode(), address.phone(),
             address.email(), address.instructions(), address.source()), address.verifiedAt());
     }
 
-    static AddressInput addressInput(Long version, ProfileAddressService.AddressFields fields) {
-        return new AddressInput(version, fields.recipient(), fields.country(), fields.address(), fields.postalCode(),
-            fields.phone(), fields.email(), fields.instructions(), fields.source(), null);
+    private static AddressInput addressInput(Long version, ProfileAddressService.AddressFields fields,
+                                             SharedProfile.Address source) {
+        // 外部插件只传整段地址。原文未改时沿用已知分行，不猜测新文本的行政区。
+        var postal = new PostalAddress(null, fields.address());
+        if (source != null) {
+            var original = new PostalAddress(source.addressLine1(), source.addressLine2());
+            if (Objects.equals(original.text(), fields.address())) { postal = original; }
+        }
+        return new AddressInput(version, fields.recipient(), fields.country(),
+            postal.addressLine1(), postal.addressLine2(), fields.postalCode(), fields.phone(), fields.email(),
+            fields.instructions(), fields.source(), null);
     }
 
     Mono<Page<ContactFollowUp>> contactFollowUps(Actor actor, Set<String> subjects,
@@ -257,8 +267,7 @@ public class SharedProfileService {
                 return Mono.error(InputText.invalid("新建档案不能提供既有资料版本"));
             }
             String id = RequestIdentity.name("profile-complete", current.username(), input.requestId());
-            String digest = RequestIdentity.digest(subject, address.recipient(), address.country(), address.address(),
-                address.postalCode(), address.phone(), address.email(), address.instructions(), address.source());
+            String digest = contactDigest(subject, address);
             return fetch(id).flatMap(existing -> {
                 if (!digest.equals(existing.getCreationDigest())) {
                     return Mono.error(ReferenceAudit.conflict("此请求编号已用于其他建档内容，请重新发起"));
@@ -292,29 +301,32 @@ public class SharedProfileService {
                 if (profile.getSpec().deleted()) { throw ReferenceAudit.conflict("此档案已删除，请先恢复档案"); }
                 var before = profile.getSpec();
                 Instant now = Instant.now();
+                var priorCopies = before.addresses().stream()
+                    .filter(item -> item.id().startsWith(requestKey + "-"))
+                    .collect(java.util.stream.Collectors.toMap(SharedProfile.Address::id, Function.identity()));
                 var candidates = new LinkedHashMap<String, SharedProfile.Address>();
                 for (var item : input.items()) {
                     if (item == null || item.fields() == null) { throw InputText.invalid("须提供已核对的完整地址"); }
                     String sourceId = InputText.required(item.sourceAddressId(), "来源地址编号", 128);
                     if (candidates.containsKey(sourceId)) { throw InputText.invalid("不能重复提交同一组来源地址"); }
-                    editableAddress(profile, sourceId);
+                    var source = editableAddress(profile, sourceId);
                     String id = copyAddressId(requestKey, sourceId);
-                    candidates.put(sourceId, confirmedContactAddress(current.username(), id,
-                        addressInput(input.reviewedVersion(), item.fields()), now, now));
+                    // 重放时来源可能已编辑，按此请求保存的副本还原原有分行。
+                    var address = addressInput(input.reviewedVersion(), item.fields(), priorCopies.getOrDefault(id, source));
+                    candidates.put(sourceId, confirmedContactAddress(current.username(), id, address, now, now));
                 }
-                var priorCopies = before.addresses().stream().filter(item -> item.id().startsWith(requestKey + "-")).toList();
                 var proposedIds = candidates.values().stream().map(SharedProfile.Address::id)
                     .collect(java.util.stream.Collectors.toSet());
-                if (priorCopies.stream().anyMatch(item -> !proposedIds.contains(item.id()))) {
+                if (!proposedIds.containsAll(priorCopies.keySet())) {
                     throw ReferenceAudit.conflict("此请求已保存的地址副本与本次确认项不一致，请重新发起");
                 }
                 var addresses = new ArrayList<>(before.addresses());
                 var results = new ArrayList<ProfileAddressService.CopyResult>();
                 for (var entry : candidates.entrySet()) {
                     var candidate = entry.getValue();
-                    var replay = before.addresses().stream().filter(item -> item.id().equals(candidate.id())).findFirst();
-                    if (replay.isPresent()) {
-                        requireUnchangedCopy(replay.get(), candidate);
+                    var replay = priorCopies.get(candidate.id());
+                    if (replay != null) {
+                        requireUnchangedCopy(replay, candidate);
                         results.add(new ProfileAddressService.CopyResult(entry.getKey(), candidate.id(),
                             ProfileAddressService.CopyStatus.ADDED));
                         continue;
@@ -359,9 +371,8 @@ public class SharedProfileService {
             String command = "ai-web:" + addressId;
             Instant now = Instant.now();
             var address = confirmedContactAddress(current.username(), addressId,
-                addressInput(input.reviewedVersion(), input.fields()), now, now);
-            String digest = RequestIdentity.digest(subject, address.recipient(), address.country(), address.address(),
-                address.postalCode(), address.phone(), address.email(), address.instructions(), address.source());
+                addressInput(input.reviewedVersion(), input.fields(), null), now, now);
+            String digest = contactDigest(subject, address);
             if (profileId == null && input.reviewedVersion() != null) {
                 throw InputText.invalid("新建档案不能提供既有资料版本");
             }
@@ -425,7 +436,8 @@ public class SharedProfileService {
     private static boolean sameAiAddress(SharedProfile.Address left, SharedProfile.Address right) {
         return Objects.equals(addressText(left.recipient()), addressText(right.recipient()))
             && Objects.equals(addressText(left.country()), addressText(right.country()))
-            && Objects.equals(addressText(left.address()), addressText(right.address()))
+            && Objects.equals(addressText(left.addressLine1()), addressText(right.addressLine1()))
+            && Objects.equals(addressText(left.addressLine2()), addressText(right.addressLine2()))
             && Objects.equals(addressText(left.postalCode()), addressText(right.postalCode()))
             && Objects.equals(addressText(left.phone()), addressText(right.phone()))
             && Objects.equals(addressText(left.email()), addressText(right.email()))
@@ -451,12 +463,18 @@ public class SharedProfileService {
         return audit.finish(profile);
     }
 
+    private static String contactDigest(String subject, SharedProfile.Address address) {
+        return RequestIdentity.digest(subject, address.recipient(), address.country(), address.addressLine1(),
+            address.addressLine2(), address.postalCode(), address.phone(), address.email(),
+            address.instructions(), address.source());
+    }
+
     private static SharedProfile.Address confirmedContactAddress(String username, String id, AddressInput input,
                                                                  Instant verifiedAt, Instant now) {
         var value = addressValue(username, null, input, InputText.optional(input.source(), "资料来源", 500), verifiedAt, now);
-        return new SharedProfile.Address(id, value.recipient(), value.country(), value.address(), value.postalCode(),
-            value.phone(), value.email(), value.instructions(), value.source(), value.verifiedAt(), false,
-            username, now, username, now);
+        return new SharedProfile.Address(id, value.recipient(), value.country(), value.addressLine1(),
+            value.addressLine2(), value.postalCode(), value.phone(), value.email(), value.instructions(),
+            value.source(), value.verifiedAt(), false, username, now, username, now);
     }
 
     private static boolean hasContactEmail(SharedProfile.Spec profile) {
@@ -467,7 +485,7 @@ public class SharedProfileService {
     private static boolean hasMailingAddress(SharedProfile.Spec profile) {
         return profile.addresses().stream().anyMatch(address -> !address.deleted()
             && address.recipient() != null && !address.recipient().isBlank()
-            && address.address() != null && !address.address().isBlank());
+            && address.addressLine2() != null && !address.addressLine2().isBlank());
     }
 
     private static boolean hasEmail(String value) {
@@ -678,9 +696,9 @@ public class SharedProfileService {
         if (previous.deleted() == input.deleted()) { return Mono.just(profile); }
         Instant now = Instant.now();
         var next = new SharedProfile.Address(previous.id(), previous.recipient(), previous.country(),
-            previous.address(), previous.postalCode(), previous.phone(), previous.email(), previous.instructions(),
-            previous.source(), previous.verifiedAt(), input.deleted(), previous.createdBy(), previous.createdAt(),
-            username, now);
+            previous.addressLine1(), previous.addressLine2(), previous.postalCode(), previous.phone(),
+            previous.email(), previous.instructions(), previous.source(), previous.verifiedAt(),
+            input.deleted(), previous.createdBy(), previous.createdAt(), username, now);
         var addresses = new ArrayList<>(before.addresses());
         addresses.set(addresses.indexOf(previous), next);
         String defaultId = input.deleted() && addressId.equals(before.defaultAddressId())
@@ -760,7 +778,8 @@ public class SharedProfileService {
         }
         var previous = editableAddress(profile, input.addressId());
         var next = input.address() == null ? previous : selfAddressValue(username, previous, input.address().input(input.version()), now);
-        if (next == null || next.recipient() == null || next.recipient().isBlank() || next.address() == null || next.address().isBlank()) {
+        if (next == null || next.recipient() == null || next.recipient().isBlank()
+            || next.addressLine2() == null || next.addressLine2().isBlank()) {
             throw InputText.invalid("请选择或填写含收件人和完整通信地址的直邮地址");
         }
         return saveReceiving(username, profile, input.method(), null, previous, next, now);
@@ -793,9 +812,9 @@ public class SharedProfileService {
             previous == null ? null : previous.verifiedAt(), now);
         if (previous != null && !sameAddress(previous, next)) {
             // The old verification describes old business content; self-service never certifies the replacement.
-            next = new SharedProfile.Address(next.id(), next.recipient(), next.country(), next.address(), next.postalCode(),
-                next.phone(), next.email(), next.instructions(), next.source(), null, next.deleted(), next.createdBy(),
-                next.createdAt(), next.updatedBy(), next.updatedAt());
+            next = new SharedProfile.Address(next.id(), next.recipient(), next.country(), next.addressLine1(),
+                next.addressLine2(), next.postalCode(), next.phone(), next.email(), next.instructions(), next.source(),
+                null, next.deleted(), next.createdBy(), next.createdAt(), next.updatedBy(), next.updatedAt());
         }
         return next;
     }
@@ -822,9 +841,10 @@ public class SharedProfileService {
 
     static SharedProfile.Address addressValue(String username, SharedProfile.Address previous, AddressInput input,
                                                       String source, Instant verifiedAt, Instant now) {
+        var address = PostalAddress.required(input.addressLine1(), input.addressLine2());
         return new SharedProfile.Address(previous == null ? UUID.randomUUID().toString() : previous.id(),
-            InputText.required(input.recipient(), "收件人", 200), InputText.optional(input.country(), "国家/地区", 200),
-            InputText.required(input.address(), "完整通信地址", 2000), InputText.optional(input.postalCode(), "邮编", 32),
+            InputText.required(input.recipient(), "收件人", 200), PostalAddress.country(input.country()),
+            address.addressLine1(), address.addressLine2(), InputText.optional(input.postalCode(), "邮编", 32),
             InputText.optional(input.phone(), "电话", 64), ReferenceText.email(input.email()),
             InputText.optional(input.instructions(), "寄送说明", 2000), source, verifiedAt, false,
             previous == null ? username : previous.createdBy(), previous == null ? now : previous.createdAt(), username, now);
@@ -934,7 +954,9 @@ public class SharedProfileService {
 
     private static boolean sameAddress(SharedProfile.Address before, SharedProfile.Address after) {
         return Objects.equals(before.recipient(), after.recipient()) && Objects.equals(before.country(), after.country())
-            && Objects.equals(before.address(), after.address()) && Objects.equals(before.postalCode(), after.postalCode())
+            && Objects.equals(before.addressLine1(), after.addressLine1())
+            && Objects.equals(before.addressLine2(), after.addressLine2())
+            && Objects.equals(before.postalCode(), after.postalCode())
             && Objects.equals(before.phone(), after.phone()) && Objects.equals(before.email(), after.email())
             && Objects.equals(before.instructions(), after.instructions()) && Objects.equals(before.source(), after.source())
             && Objects.equals(before.verifiedAt(), after.verifiedAt());

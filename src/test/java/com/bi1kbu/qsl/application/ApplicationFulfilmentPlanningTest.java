@@ -283,7 +283,7 @@ class ApplicationFulfilmentPlanningTest {
         value.setMetadata(RequestIdentity.metadata(ID));
         value.setSpec(new CardApplication.Spec(SCOPE, CardApplication.Kind.QSL, "BI1ABC/P", "BG1ABC", Instant.EPOCH,
             List.of(), new CardApplication.Delivery(CardApplication.Route.DIRECT,
-                new CardApplication.Contact("收件人", "完整地址", null, null, null), null, null), null, null, "digest"));
+                new CardApplication.Contact("收件人", null, "完整地址", null, null, null), null, null), null, null, "digest"));
         value.setState(CardApplication.State.APPROVED);
         value.setAllocations(List.of(allocations));
         return value;

@@ -181,7 +181,8 @@ def group(f, index, recipient, cards, email=None):
 def command(groups, route='DIRECT', bureau=None):
     return {'requestId': token(), 'route': route, 'bureauId': bureau['id'] if bureau else None,
             'bureauVersion': bureau['version'] if bureau else None, 'recipient': 'M601人工合并收件人',
-            'address': 'M601人工确认本次完整地址', 'postalCode': None, 'country': None, 'phone': None, 'groups': groups}
+            'addressLine1': '北京市海淀区', 'addressLine2': 'M601人工确认本次详细地址',
+            'postalCode': None, 'country': None, 'phone': None, 'groups': groups}
 
 
 def create_parcel(f, body, index=0, site=False, user=None, statuses=(201,)):
@@ -333,7 +334,7 @@ def pool(f):
 def edit_command(parcel, **changes):
     return {'version': parcel['version'], 'route': parcel['route'], 'bureauId': parcel['bureauId'],
             'bureauVersion': parcel['bureauVersion'], **{key: parcel[key] for key in
-            ('recipient', 'address', 'postalCode', 'country', 'phone')},
+            ('recipient', 'addressLine1', 'addressLine2', 'postalCode', 'country', 'phone')},
             'groupEmails': [{'groupId': row['groupId'], 'email': row['email']} for row in parcel['groups'] if row['active']],
             **changes}
 
@@ -373,10 +374,10 @@ def direct_flow(f, a, ea):
             'ordinary instance packing permits QSL and online eye cards in one group')
     add(f, parcel, [group(f, 0, X, [a[1]], 'chosen-manually@example.invalid')], statuses=(409,))
     parcel = f.call('PUT', f.path('parcels', parcel['parcelId']), edit_command(parcel,
-        recipient='M601人工选用收件人', address='M601人工合并的本次地址',
+        recipient='M601人工选用收件人', addressLine1='北京市东城区', addressLine2='M601人工合并的本次地址',
         groupEmails=[{'groupId': parcel['groups'][0]['groupId'], 'email': 'chosen-manually@example.invalid'}]),
         label='explicitly choose a merged physical address and one conflicting group email')
-    f.check(parcel['address'] == 'M601人工合并的本次地址'
+    f.check(parcel['addressLine1'] == '北京市东城区' and parcel['addressLine2'] == 'M601人工合并的本次地址'
             and parcel['groups'][0]['email'] == 'chosen-manually@example.invalid' and parcel['email'] is None,
             'manual physical contact and selected group email are stored separately without an automatic winner')
     f.check(f.call('POST', f.path('parcels'), original, (201,), 'replay original packing after manual contact correction') == parcel,
@@ -429,7 +430,8 @@ def direct_flow(f, a, ea):
 
 
 def bureau_fields(**changes):
-    return {'name': 'M601正式局', 'country': 'CN', 'recipient': 'M601正式局收件人', 'address': 'M601正式名录地址',
+    return {'name': 'M601正式局', 'country': 'CN', 'recipient': 'M601正式局收件人',
+            'addressLine1': '北京市海淀区', 'addressLine2': 'M601正式名录地址',
             'postalCode': None, 'serviceArea': None, 'phone': None, 'email': 'bureau@example.invalid',
             'instructions': None, 'verifiedAt': None, 'enabled': True, **changes}
 
@@ -460,18 +462,19 @@ def mixed_flow(f, a, b, eb, direct_eye, direct):
     create_parcel(f, old_command, user=f.owner, statuses=(403,))
     create_parcel(f, old_command, site=True, user=f.owner, statuses=(403,))
     updated = f.call('PUT', API + '/bureaus/' + bureau['id'], {'version': bureau['version'],
-                     **bureau_fields(name='M601更新后的正式局', address='M601更新后的正式名录地址')},
+                     **bureau_fields(name='M601更新后的正式局', addressLine2='M601更新后的正式名录地址')},
                      label='change only the dedicated Bureau before final manual selection')
     create_parcel(f, old_command, site=True, statuses=(409,))
     body = command(selected, 'BUREAU', updated)
-    body.update(recipient='M601本次人工中转收件人', address='M601本次人工核对中转地址')
+    body.update(recipient='M601本次人工中转收件人', addressLine1='北京市朝阳区', addressLine2='M601本次人工核对中转地址')
     mixed = create_parcel(f, body, site=True)
     f.check(len(mixed['groups']) == 3 and len({(row['callsignId'], row['recipientCallsign']) for row in mixed['groups']}) == 3,
             'same-name instances A to X, A to Y and B to X retain three distinct current group identities')
     f.check(mixed['route'] == 'BUREAU' and mixed['bureauId'] == updated['id'] and mixed['bureauVersion'] == updated['version']
-            and mixed['address'] == body['address'], 'Bureau selection and explicitly chosen physical contact form an independent snapshot')
+            and mixed['addressLine1'] == body['addressLine1'] and mixed['addressLine2'] == body['addressLine2'],
+            'Bureau selection and explicitly chosen physical contact form an independent snapshot')
     f.call('PUT', API + '/bureaus/' + bureau['id'], {'version': updated['version'], **bureau_fields(
-           name='M601后来停用的局', address='M601后来修改的名录地址', enabled=False)}, label='disable the selected directory entry after packing')
+           name='M601后来停用的局', addressLine2='M601后来修改的名录地址', enabled=False)}, label='disable the selected directory entry after packing')
     f.compare(f.get('parcels', mixed['parcelId'], site=True), mixed, 'later directory edits and disablement never rewrite a packed route snapshot')
     create_parcel(f, command([group(f, 1, X, [b[1]])], 'BUREAU', updated), site=True, statuses=(409,))
     original_return = {'requestId': token(), 'version': mixed['version'], **ref(b[0])}
@@ -491,7 +494,8 @@ def mixed_flow(f, a, b, eb, direct_eye, direct):
     for suffix in ('', '/status'):
         value = f.call('GET', target + suffix, user=f.operator, label='read only instance A inside the mixed physical parcel')
         private_view(f, value, mixed, b, eb)
-    f.check(f.get('parcels', mixed['parcelId'], user=f.operator)['address'] == body['address'],
+    scoped = f.get('parcels', mixed['parcelId'], user=f.operator)
+    f.check(scoped['addressLine1'] == body['addressLine1'] and scoped['addressLine2'] == body['addressLine2'],
             'authorized instance A may inspect the shared physical postal contact')
     value = f.call('GET', f.path('cards', a[3]['cardId']) + '/delivery', user=f.operator,
                    label='read scoped Card delivery without exposing the other sender')

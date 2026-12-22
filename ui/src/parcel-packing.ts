@@ -1,5 +1,6 @@
 import type { Card } from './card-api'
 import type { ParcelContactInput, ParcelGroupInput, ParcelRoute, PostalContact } from './parcel-api'
+import { postalAddressIssue } from './postal-address'
 
 export type PackingCard = Card & { packingRecipientCallsign: string | null }
 
@@ -80,7 +81,8 @@ export function packingContact(
     bureauId: route === 'BUREAU' ? bureauId : null,
     bureauVersion: route === 'BUREAU' ? bureauVersion : null,
     recipient: contact.recipient,
-    address: contact.address,
+    addressLine1: contact.addressLine1 || null,
+    addressLine2: contact.addressLine2,
     postalCode: contact.postalCode || null,
     country: contact.country || null,
     phone: contact.phone || null,
@@ -93,8 +95,10 @@ export function packingErrors(groups: PackingGroupDraft[], contact?: ParcelConta
   if (active.some((group) => !group.recipientCallsign.trim()))
     errors.push('请为每个确认组填写收件呼号。')
   if (contact) {
-    if (!contact.recipient.trim() || !contact.address.trim())
-      errors.push('请填写物理包裹收件人和完整通信地址。')
+    if (!contact.recipient.trim() || !contact.addressLine2.trim())
+      errors.push('请填写物理包裹收件人和街道、门牌号等详细地址。')
+    const issue = postalAddressIssue(contact)
+    if (issue) errors.push(issue)
     if (contact.route === 'BUREAU' && (!contact.bureauId || contact.bureauVersion === null))
       errors.push('请选用正式卡片局，并核对本次中转快照。')
   }

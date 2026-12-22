@@ -77,11 +77,11 @@ class PublicBureauDirectoryTest {
         assertThat(result.size()).isEqualTo(10);
         assertThat(result.total()).isEqualTo(19);
         assertThat(result.items()).containsExactly(new PublicBureauDirectory.Item("bureau-a", "中国卡片局", "中国",
-            "公开收件人", "公开中转地址", "100000"));
+            "公开收件人", "北京市西城区", "公开中转地址", "100000"));
         String json = JSON.writeValueAsString(result);
         assertThat(JSON.readTree(json).propertyNames()).containsExactlyInAnyOrder("items", "page", "size", "total");
         assertThat(JSON.readTree(json).get("items").get(0).propertyNames())
-            .containsExactlyInAnyOrder("id", "name", "country", "recipient", "address", "postalCode");
+            .containsExactlyInAnyOrder("id", "name", "country", "recipient", "addressLine1", "addressLine2", "postalCode");
         assertThat(json).doesNotContain("PRIVATE_", "phone", "email", "serviceArea", "instructions", "verifiedAt",
             "createdBy", "metadata", "creationDigest", "pendingAudit");
         verify(client, never()).listAll(eq(Bureau.class), any(ListOptions.class), any(Sort.class));
@@ -120,7 +120,7 @@ class PublicBureauDirectoryTest {
     void anInconsistentIndexCannotExposeAnUnavailableFormalBureau(String state) {
         var value = values.getFirst();
         var spec = value.getSpec();
-        value.setSpec(new Bureau.Spec(spec.name(), spec.country(), spec.recipient(), spec.address(), spec.postalCode(),
+        value.setSpec(new Bureau.Spec(spec.name(), spec.country(), spec.recipient(), spec.addressLine1(), spec.addressLine2(), spec.postalCode(),
             spec.serviceArea(), spec.phone(), spec.email(), spec.instructions(), spec.verifiedAt(),
             !state.equals("disabled"), state.equals("deleted"), spec.createdBy(), spec.createdAt(), spec.updatedBy(), spec.updatedAt()));
         if (state.equals("audit")) {
@@ -181,7 +181,7 @@ class PublicBureauDirectoryTest {
     private static Bureau bureau(String id, String name, String country, String area) {
         var value = new Bureau();
         value.setMetadata(RequestIdentity.metadata(id));
-        value.setSpec(new Bureau.Spec(name, country, "公开收件人", "公开中转地址", "100000", area,
+        value.setSpec(new Bureau.Spec(name, country, "公开收件人", "北京市西城区", "公开中转地址", "100000", area,
             "PRIVATE_PHONE", "PRIVATE_EMAIL", "PRIVATE_INSTRUCTIONS", Instant.EPOCH, true, false,
             "PRIVATE_CREATOR", Instant.EPOCH, "PRIVATE_UPDATER", Instant.EPOCH));
         value.setCreationDigest("PRIVATE_DIGEST");

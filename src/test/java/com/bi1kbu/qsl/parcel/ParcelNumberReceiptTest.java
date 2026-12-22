@@ -64,7 +64,7 @@ class ParcelNumberReceiptTest {
         var parcel = new Parcel();
         parcel.setMetadata(RequestIdentity.metadata("physical-parcel"));
         parcel.getMetadata().setVersion(1L);
-        parcel.setSpec(new Parcel.Spec(new Parcel.Contact("private-recipient", "private-address", null, null, null, null),
+        parcel.setSpec(new Parcel.Spec(new Parcel.Contact("private-recipient", null, "private-address", null, null, null, null),
             "private-digest", List.of(
                 new Parcel.ConfirmationGroup(NUMBER, "a", "BI1AAA", "BG4ABC", List.of("card-a"), TOKEN, null),
                 new Parcel.ConfirmationGroup(OTHER, "b", "BI1BBB", "BG4ABC", List.of("card-b"), "u".repeat(43), null)),

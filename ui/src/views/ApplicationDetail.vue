@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PostalAddressFields from '../components/PostalAddressFields.vue'
+import { postalAddressText } from '../postal-address'
 import TableSortHeader from '../components/TableSortHeader.vue'
 import { useTableSort } from '../table-order'
 import { Dialog, Toast, VAlert, VButton, VCard, VEmpty } from '@halo-dev/components'
@@ -65,13 +67,21 @@ const explanation = ref('')
 const itemNumber = ref<number>()
 const requestId = ref('')
 const deliveryRoute = ref<ApplicationRoute>('DIRECT')
-const contact = ref({ recipient: '', address: '', country: '', postalCode: '', phone: '' })
+const contact = ref({
+  recipient: '',
+  addressLine1: '',
+  addressLine2: '',
+  country: '',
+  postalCode: '',
+  phone: '',
+})
 const bureauId = ref('')
 const proposed = ref({
   name: '',
   country: '',
   recipient: '',
-  address: '',
+  addressLine1: '',
+  addressLine2: '',
   postalCode: '',
   phone: '',
   email: '',
@@ -278,7 +288,8 @@ function openForm(next: FormMode, number?: number) {
   deliveryRoute.value = delivery.route
   contact.value = {
     recipient: delivery.contact?.recipient || '',
-    address: delivery.contact?.address || '',
+    addressLine1: delivery.contact?.addressLine1 || '',
+    addressLine2: delivery.contact?.addressLine2 || '',
     country: delivery.contact?.country || '',
     postalCode: delivery.contact?.postalCode || '',
     phone: delivery.contact?.phone || '',
@@ -289,7 +300,8 @@ function openForm(next: FormMode, number?: number) {
     name: candidate?.name || '',
     country: candidate?.country || '',
     recipient: candidate?.recipient || '',
-    address: candidate?.address || '',
+    addressLine1: candidate?.addressLine1 || '',
+    addressLine2: candidate?.addressLine2 || '',
     postalCode: candidate?.postalCode || '',
     phone: candidate?.phone || '',
     email: candidate?.email || '',
@@ -324,7 +336,8 @@ function deliveryInput(): ApplicationDelivery {
       route: 'DIRECT',
       contact: {
         recipient: contact.value.recipient.trim(),
-        address: contact.value.address.trim(),
+        addressLine1: optional(contact.value.addressLine1),
+        addressLine2: contact.value.addressLine2.trim(),
         country: optional(contact.value.country),
         postalCode: optional(contact.value.postalCode),
         phone: optional(contact.value.phone),
@@ -342,7 +355,8 @@ function deliveryInput(): ApplicationDelivery {
       name: proposed.value.name.trim(),
       country: proposed.value.country.trim(),
       recipient: proposed.value.recipient.trim(),
-      address: proposed.value.address.trim(),
+      addressLine1: optional(proposed.value.addressLine1),
+      addressLine2: proposed.value.addressLine2.trim(),
       postalCode: optional(proposed.value.postalCode),
       phone: optional(proposed.value.phone),
       email: optional(proposed.value.email),
@@ -489,8 +503,9 @@ function deliveryLines(value: ApplicationDelivery): string[] {
   return [
     value.proposedBureau?.name,
     data.recipient,
-    data.address,
     data.country,
+    data.addressLine1,
+    data.addressLine2,
     data.postalCode ? `邮编：${data.postalCode}` : '',
     data.phone ? `电话：${data.phone}` : '',
     value.proposedBureau?.email ? `卡片局邮箱：${value.proposedBureau.email}` : '',
@@ -699,14 +714,10 @@ const selectionOrder = useTableSort(() => detail.value?.selections ?? [], {
                 validation="required"
                 maxlength="200"
               />
-              <FormKit v-model="contact.country" type="text" label="国家 / 地区" maxlength="200" />
-              <FormKit
-                v-model="contact.address"
-                outer-class="md:qsl-col-span-2"
-                type="textarea"
-                label="完整收件地址"
-                validation="required"
-                maxlength="2000"
+              <PostalAddressFields
+                v-model:country="contact.country"
+                v-model:address-line1="contact.addressLine1"
+                v-model:address-line2="contact.addressLine2"
               />
               <FormKit v-model="contact.postalCode" type="text" label="邮编" maxlength="32" />
               <FormKit v-model="contact.phone" type="text" label="电话" maxlength="64" />
@@ -728,7 +739,7 @@ const selectionOrder = useTableSort(() => detail.value?.selections ?? [], {
                   class="qsl-list-item qsl-border-b qsl-text-sm"
                 >
                   <p>{{ bureau.name }} · {{ bureau.country || '国家/地区未记录' }}</p>
-                  <p>{{ bureau.recipient }} · {{ bureau.address }}</p>
+                  <p>{{ bureau.recipient }} · {{ postalAddressText(bureau, ' · ') }}</p>
                   <VButton :disabled="busy" @click="bureauId = bureau.id">{{
                     bureauId === bureau.id ? '已选择' : '选择此卡片局'
                   }}</VButton>
@@ -756,25 +767,17 @@ const selectionOrder = useTableSort(() => detail.value?.selections ?? [], {
                 maxlength="200"
               />
               <FormKit
-                v-model="proposed.country"
-                type="text"
-                label="国家 / 地区"
-                validation="required"
-                maxlength="200"
-              />
-              <FormKit
                 v-model="proposed.recipient"
                 type="text"
                 label="卡片局收件名称"
                 validation="required"
                 maxlength="200"
               />
-              <FormKit
-                v-model="proposed.address"
-                type="textarea"
-                label="完整中转地址"
-                validation="required"
-                maxlength="2000"
+              <PostalAddressFields
+                v-model:country="proposed.country"
+                v-model:address-line1="proposed.addressLine1"
+                v-model:address-line2="proposed.addressLine2"
+                country-required
               />
               <FormKit v-model="proposed.postalCode" type="text" label="邮编" maxlength="40" />
               <FormKit v-model="proposed.phone" type="text" label="电话" maxlength="100" />

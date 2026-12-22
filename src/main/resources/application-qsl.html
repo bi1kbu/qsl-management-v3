@@ -4,6 +4,8 @@
 <link rel="stylesheet" href="/plugins/qsl-management-v3/assets/application-qsl.css?v=@qslPluginVersion@">
 <link rel="stylesheet" href="/plugins/qsl-management-v3/assets/application-confirm.css?v=@qslPluginVersion@">
 <script src="/plugins/qsl-management-v3/assets/application-confirm.js?v=@qslPluginVersion@" defer></script>
+<link rel="stylesheet" href="/plugins/qsl-management-v3/assets/postal-suggestions.css?v=@qslPluginVersion@">
+<script type="module" src="/plugins/qsl-management-v3/assets/application-postal.js?v=@qslPluginVersion@"></script>
 <script src="/plugins/qsl-management-v3/assets/application-request.js?v=@qslPluginVersion@" defer></script></head>
 <body data-kind="QSL"><main id="page" class="page"><section class="panel">
  <h1 class="bilingual"><span class="zh">申请实体QSL卡片</span><span class="en" lang="en">Physical QSL Card Request</span></h1>
@@ -22,9 +24,10 @@
  <fieldset id="direct-fields" class="request-subfields full grid">
  <label class=""><span class="field-label bilingual"><span class="zh">收件人姓名 *</span><span class="en" lang="en">Recipient Name *</span></span><input id="recipient" maxlength="200" required autocomplete="name" type="text"></label>
  <label class=""><span class="field-label bilingual"><span class="zh">联系电话</span><span class="en" lang="en">Telephone</span></span><input id="phone" maxlength="64" autocomplete="tel" type="text"></label>
- <label class=""><span class="field-label bilingual"><span class="zh">国家／地区</span><span class="en" lang="en">Country / Region</span></span><input id="country" maxlength="200" autocomplete="country-name" type="text"></label>
+ <label class="qsl-postal-field full"><span class="field-label bilingual"><span class="zh">国家／地区</span><span class="en" lang="en">Country / Region</span></span><input placeholder="中文名、英文名或代码 / Name or country code" id="country" maxlength="200" autocomplete="country-name" type="text"></label>
+ <label class="qsl-postal-field full"><span class="field-label bilingual"><span class="zh">行政区（省、州、市、区县等）</span><span class="en" lang="en">Administrative Area (State, City, District)</span></span><input placeholder="省、州或市，可补写区县 / State or city, add district if needed" id="address-line1" maxlength="2000" autocomplete="address-level1" type="text"></label>
+ <label class="full"><span class="field-label bilingual"><span class="zh">街道、门牌号等 *</span><span class="en" lang="en">Street, Building or P.O. Box *</span></span><input id="address-line2" maxlength="2000" required autocomplete="address-line1" type="text"></label>
  <label class=""><span class="field-label bilingual"><span class="zh">邮政编码</span><span class="en" lang="en">Postal Code</span></span><input id="postal-code" maxlength="32" autocomplete="postal-code" type="text"></label>
- <label class="full"><span class="field-label bilingual"><span class="zh">完整通信地址 *</span><span class="en" lang="en">Mailing Address *</span></span><textarea id="address" maxlength="2000" required autocomplete="street-address"></textarea></label>
  </fieldset>
  <fieldset id="bureau-fields" class="request-subfields full" hidden disabled>
  <legend><span class="zh">选择正式卡片局</span><span class="en" lang="en">Select a QSL Bureau</span></legend>
@@ -38,10 +41,11 @@
  <legend><span class="zh">提报新卡片局</span><span class="en" lang="en">Propose a New QSL Bureau</span></legend>
  <p class="hint full"><span class="zh">请填写该局公开中转资料。新局须经核实后才能采用。</span><span class="en" lang="en">Provide the bureau’s public forwarding details. Approval is required before use.</span></p>
  <label class=""><span class="field-label bilingual"><span class="zh">卡片局名称 *</span><span class="en" lang="en">Bureau Name *</span></span><input id="proposal-name" maxlength="200" required type="text"></label>
- <label class=""><span class="field-label bilingual"><span class="zh">国家／地区 *</span><span class="en" lang="en">Country / Region *</span></span><input id="proposal-country" maxlength="200" required type="text"></label>
+ <label class="qsl-postal-field full"><span class="field-label bilingual"><span class="zh">国家／地区 *</span><span class="en" lang="en">Country / Region *</span></span><input placeholder="中文名、英文名或代码 / Name or country code" id="proposal-country" maxlength="200" required type="text"></label>
  <label class=""><span class="field-label bilingual"><span class="zh">收件名称 *</span><span class="en" lang="en">Recipient Name *</span></span><input id="proposal-recipient" maxlength="200" required type="text"></label>
  <label class=""><span class="field-label bilingual"><span class="zh">邮编</span><span class="en" lang="en">Postal Code</span></span><input id="proposal-postal-code" maxlength="40" type="text"></label>
- <label class="full"><span class="field-label bilingual"><span class="zh">完整中转地址 *</span><span class="en" lang="en">Forwarding Address *</span></span><textarea id="proposal-address" maxlength="2000" required></textarea></label>
+ <label class="qsl-postal-field full"><span class="field-label bilingual"><span class="zh">行政区（省、州、市、区县等）</span><span class="en" lang="en">Administrative Area (State, City, District)</span></span><input placeholder="省、州或市，可补写区县 / State or city, add district if needed" id="proposal-address-line1" maxlength="2000" autocomplete="address-level1" type="text"></label>
+ <label class="full"><span class="field-label bilingual"><span class="zh">街道、门牌号等 *</span><span class="en" lang="en">Street, Building or P.O. Box *</span></span><input id="proposal-address-line2" maxlength="2000" required autocomplete="address-line1" type="text"></label>
  <label class=""><span class="field-label bilingual"><span class="zh">电话</span><span class="en" lang="en">Telephone</span></span><input id="proposal-phone" maxlength="100" type="text"></label>
  <label class=""><span class="field-label bilingual"><span class="zh">卡片局公开联系邮箱</span><span class="en" lang="en">Bureau Contact Email</span></span><input id="proposal-email" maxlength="320" type="email"></label>
  <label class="full"><span class="field-label bilingual"><span class="zh">接收说明</span><span class="en" lang="en">Receiving Instructions</span></span><textarea id="proposal-instructions" maxlength="2000"></textarea></label>

@@ -46,7 +46,7 @@ class V2AddressBookConversionTest {
         var b = profile.getSpec().addresses().get(1);
         assertThat(a.id()).isEqualTo("address-one");
         assertThat(a.recipient()).isEqualTo(" 甲 ");
-        assertThat(a.address()).isEqualTo(" 第一行\r\n第二行 ");
+        assertThat(a.addressLine2()).isEqualTo(" 第一行\r\n第二行 ");
         assertThat(a.email()).isEqualTo("first@example.invalid");
         assertThat(a.phone()).isEqualTo(" 001 ");
         assertThat(a.postalCode()).isEqualTo("000012");
@@ -96,7 +96,7 @@ class V2AddressBookConversionTest {
         fields.put("addressRemarks", "\r\n 原备注 \n");
         var address = convert(source("old", "BA1ABC", fields)).getSpec().addresses().getFirst();
         assertThat(address.recipient()).isNull();
-        assertThat(address.address()).isEqualTo(" 原地址 ");
+        assertThat(address.addressLine2()).isEqualTo(" 原地址 ");
         assertThat(address.phone()).isEmpty();
         assertThat(address.email()).isEqualTo(" 原邮箱文本 ");
         assertThat(address.instructions()).isEqualTo("\r\n 原备注 \n");
@@ -106,7 +106,7 @@ class V2AddressBookConversionTest {
         assertThat(address.verifiedAt()).isNull();
         var empty = convert(source("old", "BA1ABC", Map.of("name", ""))).getSpec().addresses().getFirst();
         assertThat(empty.recipient()).isEmpty();
-        assertThat(empty.address()).isNull();
+        assertThat(empty.addressLine2()).isNull();
     }
 
     @Test

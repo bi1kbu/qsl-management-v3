@@ -77,7 +77,8 @@ def seed(client, count):
         lambda card: card['stage'] == 'MADE' and card['production']['method'] == 'HANDWRITTEN')
     scope = base.env.API + '/instances/' + fixture['callsignId']
     parcel = command('parcel', scope + '/parcels', {'route': 'DIRECT', 'bureauId': None,
-        'bureauVersion': None, 'recipient': 'M703收件人', 'address': 'M703验收地址',
+        'bureauVersion': None, 'recipient': 'M703收件人',
+        'addressLine1': '北京市海淀区', 'addressLine2': 'M703验收地址',
         'postalCode': None, 'country': None, 'phone': None,
         'groups': [{'callsignId': fixture['callsignId'], 'recipientCallsign': 'JA1M703', 'email': None,
                     'cards': [{'cardId': made['cardId'], 'cardVersion': made['version']}]}]}, (201,))

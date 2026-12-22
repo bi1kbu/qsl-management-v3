@@ -105,7 +105,7 @@ class SelfProfileEndpointTest {
         var view = profileView();
         var email = new SelfProfileModels.Email(4L, "owner@example.test");
         var candidate = new SelfProfileModels.CandidateInput(4L, SharedProfile.Field.GRID, "OM89AA");
-        var address = new SelfProfileModels.AddressInput(4L, "收件人", "中国", "完整地址", "100000", "123456",
+        var address = new SelfProfileModels.AddressInput(4L, "收件人", "中国", "北京市海淀区", "完整地址", "100000", "123456",
             "post@example.test", "寄送说明");
         when(profiles.email(ACCOUNT, "claim", email)).thenReturn(Mono.just(view));
         when(profiles.candidate(ACCOUNT, "claim", null, candidate)).thenReturn(Mono.just(view));
@@ -134,6 +134,8 @@ class SelfProfileEndpointTest {
             .jsonPath("email").isEqualTo("owner@example.test").jsonPath("candidates.length()").isEqualTo(1)
             .jsonPath("candidates[0].field").isEqualTo("QTH").jsonPath("candidates[0].source").doesNotExist()
             .jsonPath("candidates[0].createdBy").doesNotExist().jsonPath("addresses[0].instructions").isEqualTo("寄送说明")
+            .jsonPath("addresses[0].addressLine1").isEqualTo("北京市海淀区")
+            .jsonPath("addresses[0].addressLine2").isEqualTo("完整地址")
             .jsonPath("addresses[0].source").doesNotExist().jsonPath("addresses[0].verifiedAt").doesNotExist()
             .jsonPath("addresses[0].updatedBy").doesNotExist().jsonPath("note").doesNotExist()
             .jsonPath("createdBy").doesNotExist().jsonPath("updatedBy").doesNotExist().jsonPath("profileId").doesNotExist()
@@ -210,7 +212,7 @@ class SelfProfileEndpointTest {
                     "operator", Instant.EPOCH, "operator", Instant.EPOCH),
                 new SharedProfile.Candidate("rig", SharedProfile.Field.RIG, "IC-7300", "equipment", "内部来源", false,
                     "operator", Instant.EPOCH, "operator", Instant.EPOCH)),
-            List.of(new SharedProfile.Address("address", "收件人", "中国", "完整地址", "100000", "123456", "post@example.test",
+            List.of(new SharedProfile.Address("address", "收件人", "中国", "北京市海淀区", "完整地址", "100000", "123456", "post@example.test",
                 "寄送说明", "内部来源", Instant.EPOCH, false, "operator", Instant.EPOCH, "operator", Instant.EPOCH)),
             "address", "operator", Instant.EPOCH, "operator", Instant.EPOCH));
         return SelfProfileModels.Profile.from("claim", profile, null);

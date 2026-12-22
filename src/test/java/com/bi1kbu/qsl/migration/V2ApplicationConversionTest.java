@@ -29,7 +29,7 @@ class V2ApplicationConversionTest {
     private static final String SCOPE = "instance";
     private static final Instant SUBMITTED = Instant.parse("2026-10-01T04:00:00Z");
     private static final CardApplication.Delivery DELIVERY = new CardApplication.Delivery(CardApplication.Route.DIRECT,
-        new CardApplication.Contact("测试收件人", "测试地址", null, null, null), null, null);
+        new CardApplication.Contact("测试收件人", null, "测试地址", null, null, null), null, null);
 
     @Test
     void historicalDeclarationCompletesWithoutCreatingPlansCardsPublicAccessOrNotifications() {

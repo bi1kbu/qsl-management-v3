@@ -160,7 +160,7 @@ class ApplicationCorrectionEndpointTest {
     private static String contentWithEmail(String email) {
         return """
             {"requestId":"00000000-0000-4000-8000-000000000001",
-              "delivery":{"route":"DIRECT","contact":{"recipient":"更正收件人","address":"更正地址"}},
+              "delivery":{"route":"DIRECT","contact":{"recipient":"更正收件人","addressLine2":"更正地址"}},
               "explanation":"已核实地址","email":%s}
             """.formatted(email);
     }

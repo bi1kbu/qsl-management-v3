@@ -38,9 +38,9 @@ public final class V2StationProfileConversion {
         String email = text(raw, "/spec/myEmail", 320);
         // Explicitly approved migration mapping; later profile edits do not synchronize the groups.
         var profile = new CallsignProfile(null,
-            text(raw, "/spec/myAddress", 2000), text(raw, "/spec/myName", 200),
+            null, text(raw, "/spec/myAddress", 2000), text(raw, "/spec/myName", 200),
             postalCode, null, phone, email,
-            text(raw, "/spec/myAddressEn", 2000), text(raw, "/spec/myNameEn", 200),
+            null, text(raw, "/spec/myAddressEn", 2000), text(raw, "/spec/myNameEn", 200),
             postalCode, null, phone, email);
         return new Result(sourceId, text(raw, "/spec/myCallSign", 64), profile,
             text(raw, "/spec/stationRemarks", Integer.MAX_VALUE));

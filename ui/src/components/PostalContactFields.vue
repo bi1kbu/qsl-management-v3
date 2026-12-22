@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PostalAddressFields from './PostalAddressFields.vue'
 import type { PostalContact } from '../parcel-api'
 
 const model = defineModel<PostalContact>({ required: true })
@@ -15,24 +16,13 @@ withDefaults(defineProps<{ disabled?: boolean; showEmail?: boolean }>(), { showE
       maxlength="200"
       :disabled="disabled"
     />
-    <FormKit
-      v-model="model.country"
-      type="text"
-      label="国家/地区"
-      maxlength="200"
+    <PostalAddressFields
+      v-model:country="model.country"
+      v-model:address-line1="model.addressLine1"
+      v-model:address-line2="model.addressLine2"
+      detail-help="请核对本次实际寄送地址，保存后不随通联记录或其他资料变化。"
       :disabled="disabled"
     />
-    <div class="md:qsl-col-span-2">
-      <FormKit
-        v-model="model.address"
-        type="textarea"
-        label="通信地址"
-        validation="required"
-        maxlength="2000"
-        help="请核对本次实际寄送地址，保存后不随通联记录或其他资料变化。"
-        :disabled="disabled"
-      />
-    </div>
     <FormKit
       v-model="model.postalCode"
       type="text"

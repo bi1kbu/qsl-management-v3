@@ -117,7 +117,8 @@ class ApplicationNotificationResourcesTest {
             "status", status.text(),
             "occurredAt", "2026-11-11T02:03:04Z",
             "progressUrl", "https://example.test/application?one=1&two=2#private-token",
-            "address", "PRIVATE_ADDRESS_SENTINEL",
+            "addressLine1", "PRIVATE_ADDRESS_SENTINEL_1",
+            "addressLine2", "PRIVATE_ADDRESS_SENTINEL_2",
             "reviewReason", "PRIVATE_REVIEW_REASON_SENTINEL"));
     }
 

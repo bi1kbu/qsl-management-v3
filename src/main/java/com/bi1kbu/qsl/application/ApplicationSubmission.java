@@ -1,6 +1,7 @@
 package com.bi1kbu.qsl.application;
 
 import com.bi1kbu.qsl.api.InputText;
+import com.bi1kbu.qsl.api.PostalAddress;
 import com.bi1kbu.qsl.application.CardApplication.Contact;
 import com.bi1kbu.qsl.application.CardApplication.Delivery;
 import com.bi1kbu.qsl.application.CardApplication.Kind;
@@ -80,8 +81,9 @@ public record ApplicationSubmission(String requestId, String progressToken, Kind
                 throw InputText.invalid("直邮须填写收件资料，不能同时选择卡片局");
             }
             var c = input.contact();
+            var address = PostalAddress.required(c.addressLine1(), c.addressLine2());
             return new Delivery(Route.DIRECT, new Contact(InputText.required(c.recipient(), "收件人", 200),
-                InputText.required(c.address(), "完整地址", 2000), InputText.optional(c.country(), "国家／地区", 200),
+                address.addressLine1(), address.addressLine2(), PostalAddress.country(c.country()),
                 InputText.optional(c.postalCode(), "邮编", 32), InputText.optional(c.phone(), "电话", 64)), null, null);
         }
         if (input.contact() != null) { throw InputText.invalid("卡片局路线不能同时填写直邮收件资料"); }

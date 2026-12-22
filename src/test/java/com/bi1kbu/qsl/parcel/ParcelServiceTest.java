@@ -153,7 +153,7 @@ class ParcelServiceTest {
     @Test
     void dispatchPersistsOneMailEventPerContactGroupAndDoesNotCreateItOnPacking() {
         var created = service.create(alice, INSTANCE, new ParcelModels.CreateParcel(UUID.randomUUID().toString(),
-            "card-a", 9L, "bg4abc", "接收人", "地址", null, null, null, "recipient@example.test")).block();
+            "card-a", 9L, "bg4abc", "接收人", null, "地址", null, null, null, "recipient@example.test")).block();
         assertThat(mailEvents).isEmpty();
         var sent = dispatch(created);
         var parcel = parcels.get(sent.parcelId());
@@ -171,7 +171,8 @@ class ParcelServiceTest {
     void createRetainsIndependentContactAndOnlyOneCurrentMembership() {
         var created = create();
         assertThat(created.recipient()).isEqualTo("接收人");
-        assertThat(created.address()).isEqualTo("本次寄送地址");
+        assertThat(created.addressLine1()).isEqualTo("北京市海淀区");
+        assertThat(created.addressLine2()).isEqualTo("本次寄送地址");
         assertThat(created.email()).isNull();
         assertThat(created.groups()).singleElement().satisfies(group -> {
             assertThat(group.recipientCallsign()).isEqualTo("BG4ABC");
@@ -190,10 +191,18 @@ class ParcelServiceTest {
         var request = request();
         var created = service.create(alice, INSTANCE, request).block();
         var edited = service.edit(alice, INSTANCE, created.parcelId(),
-            new ParcelModels.EditParcel(created.version(), "新收件人", "新地址", null, null, null, null)).block();
+            new ParcelModels.EditParcel(created.version(), "新收件人", "北京市东城区", "新地址", null, null, null, null)).block();
         assertThat(service.create(alice, INSTANCE, request).block()).isEqualTo(edited);
+        var envelope = new PrintParcelService(client, callsigns, operations, audit)
+            .get(alice, INSTANCE, created.parcelId()).block();
+        assertThat(envelope.addressLine1()).isEqualTo("北京市东城区");
+        assertThat(envelope.addressLine2()).isEqualTo("新地址");
+        assertThat(events.values()).filteredOn(event -> event.action().equals("EDIT_CONTACT"))
+            .singleElement().satisfies(event -> assertThat(event.changes()).contains(
+                new AuditEvent.Change("addressLine1", "北京市海淀区", "北京市东城区"),
+                new AuditEvent.Change("addressLine2", "本次寄送地址", "新地址")));
         assertStatus(409, () -> service.create(alice, INSTANCE, new ParcelModels.CreateParcel(
-            request.requestId(), request.cardId(), 9L, "BG4ABC", "其他人", "本次寄送地址",
+            request.requestId(), request.cardId(), 9L, "BG4ABC", "接收人", "北京市东城区", "本次寄送地址",
             null, null, null, null)).block());
         assertThat(parcels).hasSize(1);
     }
@@ -202,10 +211,10 @@ class ParcelServiceTest {
     void staleCardAndParcelVersionsAreRejected() {
         var request = request();
         assertStatus(409, () -> service.create(alice, INSTANCE, new ParcelModels.CreateParcel(
-            request.requestId(), "card-a", 8L, "BG4ABC", "接收人", "地址", null, null, null, null)).block());
+            request.requestId(), "card-a", 8L, "BG4ABC", "接收人", null, "地址", null, null, null, null)).block());
         var created = create();
         assertStatus(409, () -> service.edit(alice, INSTANCE, created.parcelId(),
-            new ParcelModels.EditParcel(0L, "人", "地址", null, null, null, null)).block());
+            new ParcelModels.EditParcel(0L, "人", null, "地址", null, null, null, null)).block());
         assertStatus(409, () -> service.dispatch(alice, INSTANCE, created.parcelId(),
             new ParcelModels.DispatchParcel(0L, "邮寄", null)).block());
         assertThat(parcels.get(created.parcelId()).getSpec().dispatch()).isNull();
@@ -237,7 +246,7 @@ class ParcelServiceTest {
         assertStatus(409, () -> service.dispatch(alice, INSTANCE, created.parcelId(),
             new ParcelModels.DispatchParcel(sent.version(), "快递", "ABC123")).block());
         assertStatus(409, () -> service.edit(alice, INSTANCE, created.parcelId(),
-            new ParcelModels.EditParcel(sent.version(), "人", "地址", null, null, null, null)).block());
+            new ParcelModels.EditParcel(sent.version(), "人", null, "地址", null, null, null, null)).block());
     }
 
     @Test
@@ -370,10 +379,13 @@ class ParcelServiceTest {
 
     @Test
     void contactRequiresRecipientAndAddressButAllowsAllOptionalValuesUnknown() {
-        assertStatus(400, () -> ParcelService.contact(null, "地址", null, null, null, null));
-        assertStatus(400, () -> ParcelService.contact("人", "  ", null, null, null, null));
-        assertThat(ParcelService.contact(" 人 ", " 地址 ", " ", null, null, null))
-            .isEqualTo(new Parcel.Contact("人", "地址", null, null, null, null));
+        assertStatus(400, () -> ParcelService.contact(null, null, "地址", null, null, null, null));
+        assertStatus(400, () -> ParcelService.contact("人", "北京市", "  ", null, null, null, null));
+        assertStatus(400, () -> ParcelService.contact("人", "省\n市", "地址", null, null, null, null));
+        assertStatus(400, () -> ParcelService.contact("人", null, "街道\r楼号", null, null, null, null));
+        assertStatus(400, () -> ParcelService.contact("人", null, "地址", null, "甲\r\n乙", null, null));
+        assertThat(ParcelService.contact(" 人 ", null, " 地址 ", " ", null, null, null))
+            .isEqualTo(new Parcel.Contact("人", null, "地址", null, null, null, null));
         assertThat(ParcelService.recipientCallsign(" bg4abc ")).isEqualTo("BG4ABC");
     }
 
@@ -399,7 +411,7 @@ class ParcelServiceTest {
         assertThat(card.currentQsoIds()).containsExactly("qso-a");
         assertStatus(409, () -> service.dispatch(alice, INSTANCE, created.parcelId(), new ParcelModels.DispatchParcel(removed.version(), "post", null)).block());
         var repacked = service.create(alice, INSTANCE, new ParcelModels.CreateParcel(UUID.randomUUID().toString(),
-            "card-a", card.getMetadata().getVersion(), "BG4ABC", "收件人", "新地址", null, null, null, null)).block();
+            "card-a", card.getMetadata().getVersion(), "BG4ABC", "收件人", "北京市东城区", "新地址", null, null, null, null)).block();
         assertThat(service.removeCard(alice, INSTANCE, created.parcelId(), command).block()).isEqualTo(removed);
         assertThat(repacked.parcelId()).isNotEqualTo(created.parcelId());
         assertThat(cardService().actions(alice, INSTANCE, "card-a").block().allowed()).doesNotContain("EDIT", "RELEASE");
@@ -713,7 +725,7 @@ class ParcelServiceTest {
     }
     private static ParcelModels.CreateParcel request() {
         return new ParcelModels.CreateParcel(UUID.randomUUID().toString(), "card-a", 9L, "bg4abc",
-            "接收人", "本次寄送地址", null, null, null, null);
+            "接收人", "北京市海淀区", "本次寄送地址", null, null, null, null);
     }
     private void successfulAudit() {
         doAnswer(value -> Mono.fromRunnable(() -> {

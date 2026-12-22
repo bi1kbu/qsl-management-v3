@@ -17,6 +17,8 @@ tasks.register('pnpmBuild', com.github.gradle.node.pnpm.task.PnpmTask) {
     args = ['build']
     inputs.dir('src')
     inputs.file('../src/main/resources/plugin.yaml')
+    inputs.file('../src/main/resources/static/postal-suggestions.js')
+    inputs.file('../src/main/resources/static/postal-suggestions.css')
     inputs.file('../docs/operations/workflow-manual.md')
     inputs.file('../docs/operations/open-source-licenses.md')
     inputs.file('../src/main/resources/eqsl/fonts/OFL-NotoSansMonoCJKsc.txt')

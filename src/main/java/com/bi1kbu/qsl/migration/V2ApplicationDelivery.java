@@ -97,7 +97,7 @@ public final class V2ApplicationDelivery {
     }
 
     private static Contact contact(JsonNode source, boolean addressBook) {
-        return new Contact(text(source, "/spec/name"), text(source, "/spec/address"),
+        return new Contact(text(source, "/spec/name"), null, text(source, "/spec/address"),
             addressBook ? text(source, "/spec/destinationCountry") : null,
             text(source, "/spec/postalCode"), text(source, "/spec/telephone"));
     }

@@ -12,12 +12,12 @@ class ApiModelsTest {
     @Test
     void profileReadKeepsBothOptionalContactGroupsExplicitWithoutFallingBack() throws Exception {
         var profile = JsonUtils.jsonToObject("""
-            {"address":"原中文地址","recipient":"收件人","email":"zh@example.invalid"}
+            {"addressLine2":"原中文地址","recipient":"收件人","email":"zh@example.invalid"}
             """, CallsignProfile.class);
         var json = JsonUtils.mapper().readTree(JsonUtils.objectToJson(profile));
 
-        assertThat(json.get("address").asText()).isEqualTo("原中文地址");
-        for (String field : List.of("addressEn", "recipientEn", "postalCodeEn", "countryEn", "phoneEn", "emailEn")) {
+        assertThat(json.get("addressLine2").asText()).isEqualTo("原中文地址");
+        for (String field : List.of("addressLine1", "addressLine1En", "addressLine2En", "recipientEn", "postalCodeEn", "countryEn", "phoneEn", "emailEn")) {
             assertThat(json.has(field)).as(field + " is explicitly present").isTrue();
             assertThat(json.get(field).isNull()).as(field + " stays unknown").isTrue();
         }

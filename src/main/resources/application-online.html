@@ -4,6 +4,8 @@
 <link rel="stylesheet" href="/plugins/qsl-management-v3/assets/application-online.css?v=@qslPluginVersion@">
 <link rel="stylesheet" href="/plugins/qsl-management-v3/assets/application-confirm.css?v=@qslPluginVersion@">
 <script src="/plugins/qsl-management-v3/assets/application-confirm.js?v=@qslPluginVersion@" defer></script>
+<link rel="stylesheet" href="/plugins/qsl-management-v3/assets/postal-suggestions.css?v=@qslPluginVersion@">
+<script type="module" src="/plugins/qsl-management-v3/assets/application-postal.js?v=@qslPluginVersion@"></script>
 <script src="/plugins/qsl-management-v3/assets/application-request.js?v=@qslPluginVersion@" defer></script></head>
 <body data-kind="EYEBALL"><main id="page" class="qsl-page"><section class="qsl-card">
  <h1 class="qsl-title">QSL 线上换卡申请</h1><p class="qsl-desc">请填写本次换卡使用的呼号、选择卡款并核对收件资料。通知邮箱始终必填，提交后保持固定。</p>
@@ -19,9 +21,10 @@
  <fieldset id="direct-fields" class="request-subfields full qsl-subgrid">
  <label class="qsl-field "><span class="qsl-label">收件人姓名 *</span><input id="recipient" maxlength="200" required autocomplete="name" class="qsl-input" type="text"></label>
  <label class="qsl-field "><span class="qsl-label">联系电话</span><input id="phone" maxlength="64" autocomplete="tel" class="qsl-input" type="text"></label>
- <label class="qsl-field "><span class="qsl-label">国家／地区</span><input id="country" maxlength="200" autocomplete="country-name" class="qsl-input" type="text"></label>
+ <label class="qsl-postal-field qsl-field full"><span class="qsl-label">国家／地区</span><input placeholder="中文名、英文名或代码" id="country" maxlength="200" autocomplete="country-name" class="qsl-input" type="text"></label>
+ <label class="qsl-postal-field qsl-field full"><span class="qsl-label">行政区（省、州、市、区县等）</span><input placeholder="省、州或市，可补写区县" id="address-line1" maxlength="2000" autocomplete="address-level1" class="qsl-input" type="text"></label>
+ <label class="qsl-field full"><span class="qsl-label">街道、门牌号等 *</span><input id="address-line2" maxlength="2000" required autocomplete="address-line1" class="qsl-input" type="text"></label>
  <label class="qsl-field "><span class="qsl-label">邮政编码</span><input id="postal-code" maxlength="32" autocomplete="postal-code" class="qsl-input" type="text"></label>
- <label class="qsl-field full"><span class="qsl-label">完整通信地址 *</span><textarea id="address" maxlength="2000" required autocomplete="street-address" class="qsl-textarea"></textarea></label>
  </fieldset>
  <fieldset id="bureau-fields" class="request-subfields full" hidden disabled>
  <legend>选择正式卡片局</legend>
@@ -35,10 +38,11 @@
  <legend>提报新卡片局</legend>
  <p class="qsl-field qsl-hint full">请填写该局公开中转资料。新局须经核实后才能采用。</p>
  <label class="qsl-field "><span class="qsl-label">卡片局名称 *</span><input id="proposal-name" maxlength="200" required class="qsl-input" type="text"></label>
- <label class="qsl-field "><span class="qsl-label">国家／地区 *</span><input id="proposal-country" maxlength="200" required class="qsl-input" type="text"></label>
+ <label class="qsl-postal-field qsl-field full"><span class="qsl-label">国家／地区 *</span><input placeholder="中文名、英文名或代码" id="proposal-country" maxlength="200" required class="qsl-input" type="text"></label>
  <label class="qsl-field "><span class="qsl-label">收件名称 *</span><input id="proposal-recipient" maxlength="200" required class="qsl-input" type="text"></label>
  <label class="qsl-field "><span class="qsl-label">邮编</span><input id="proposal-postal-code" maxlength="40" class="qsl-input" type="text"></label>
- <label class="qsl-field full"><span class="qsl-label">完整中转地址 *</span><textarea id="proposal-address" maxlength="2000" required class="qsl-textarea"></textarea></label>
+ <label class="qsl-postal-field qsl-field full"><span class="qsl-label">行政区（省、州、市、区县等）</span><input placeholder="省、州或市，可补写区县" id="proposal-address-line1" maxlength="2000" autocomplete="address-level1" class="qsl-input" type="text"></label>
+ <label class="qsl-field full"><span class="qsl-label">街道、门牌号等 *</span><input id="proposal-address-line2" maxlength="2000" required autocomplete="address-line1" class="qsl-input" type="text"></label>
  <label class="qsl-field "><span class="qsl-label">电话</span><input id="proposal-phone" maxlength="100" class="qsl-input" type="text"></label>
  <label class="qsl-field "><span class="qsl-label">卡片局公开联系邮箱</span><input id="proposal-email" maxlength="320" class="qsl-input" type="email"></label>
  <label class="qsl-field full"><span class="qsl-label">接收说明</span><textarea id="proposal-instructions" maxlength="2000" class="qsl-textarea"></textarea></label>

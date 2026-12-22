@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { postalAddressText } from '../postal-address'
 import {
   Dialog,
   IconBookRead,
@@ -41,7 +42,8 @@ function empty(): BureauInput {
     name: '',
     country: '',
     recipient: '',
-    address: '',
+    addressLine1: '',
+    addressLine2: '',
     postalCode: '',
     serviceArea: '',
     phone: '',
@@ -74,7 +76,8 @@ function resetForm(item?: Bureau) {
         name: item.name,
         country: item.country || '',
         recipient: item.recipient,
-        address: item.address,
+        addressLine1: item.addressLine1 ?? '',
+        addressLine2: item.addressLine2,
         postalCode: item.postalCode || '',
         serviceArea: item.serviceArea || '',
         phone: item.phone || '',
@@ -110,11 +113,11 @@ async function save() {
   if (disabled.value) return
   error.value = ''
   if (
-    ![form.value.name, form.value.country, form.value.recipient, form.value.address].every(
+    ![form.value.name, form.value.country, form.value.recipient, form.value.addressLine2].every(
       (value) => value.trim(),
     )
   ) {
-    error.value = '请填写卡片局名称、国家/地区、收件名称和完整中转地址；停用时也须填写完整。'
+    error.value = '请填写卡片局名称、国家/地区、收件名称和详细地址，停用时也须填写完整。'
     return
   }
   let verifiedAt: string | null
@@ -126,6 +129,7 @@ async function save() {
   }
   const input: BureauInput = {
     ...form.value,
+    addressLine1: form.value.addressLine1 || null,
     postalCode: form.value.postalCode || null,
     serviceArea: form.value.serviceArea || null,
     phone: form.value.phone || null,
@@ -265,7 +269,7 @@ function state() {
             </div>
             <div class="sm:qsl-col-span-2">
               <dt class="qsl-text-gray-500">完整中转地址</dt>
-              <dd class="qsl-whitespace-pre-wrap">{{ detail.data.value.address }}</dd>
+              <dd class="qsl-whitespace-pre-wrap">{{ postalAddressText(detail.data.value) }}</dd>
             </div>
             <div>
               <dt class="qsl-text-gray-500">邮编</dt>

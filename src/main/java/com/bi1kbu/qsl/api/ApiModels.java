@@ -22,8 +22,8 @@ public final class ApiModels {
 
     public record EditProfile(
         @tools.jackson.databind.annotation.JsonDeserialize(using = IntegerInput.class) Long version,
-        String callsign, String grid, String address, String recipient, String postalCode,
-        String country, String phone, String email, String addressEn, String recipientEn,
+        String callsign, String grid, String addressLine1, String addressLine2, String recipient, String postalCode,
+        String country, String phone, String email, String addressLine1En, String addressLine2En, String recipientEn,
         String postalCodeEn, String countryEn, String phoneEn, String emailEn) {
     }
 

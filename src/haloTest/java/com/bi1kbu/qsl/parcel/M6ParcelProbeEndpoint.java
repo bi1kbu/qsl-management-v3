@@ -137,13 +137,13 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
         var f = fixture(actor); var service = services(client).service();
         String mail = "legacy-m601-a@example.invalid";
         var single = await(service.create(actor, f.a(), new ParcelModels.CreateParcel(requestId(), Parcel.Route.DIRECT, null, null,
-            "隔离旧包", "隔离旧地址", null, null, null, List.of(new ParcelModels.GroupInput(f.a(), "BG4X", mail,
+            "隔离旧包", null, "隔离旧地址", null, null, null, List.of(new ParcelModels.GroupInput(f.a(), "BG4X", mail,
                 List.of(reference(f.cardsA().getFirst())))))));
         // Only this new isolated fixture is converted into the exact published single-group storage shape.
         var raw = await(client.get(Parcel.class, single.parcelId())); var before = raw.getSpec();
         String token = before.groups().getFirst().token();
         raw.setRoute(null); raw.setGroupContacts(List.of()); raw.setAssignments(List.of());
-        raw.setSpec(new Parcel.Spec(new Parcel.Contact(before.contact().recipient(), before.contact().address(), null, null, null, mail),
+        raw.setSpec(new Parcel.Spec(new Parcel.Contact(before.contact().recipient(), before.contact().addressLine1(), before.contact().addressLine2(), null, null, null, mail),
             before.creationDigest(), before.groups(), before.dispatch(), before.createdBy(), before.createdAt(), before.updatedBy(), before.updatedAt()));
         raw = await(client.update(raw));
         var expanded = await(service.addCards(actor, null, single.parcelId(), new ParcelModels.AddCards(requestId(), raw.getMetadata().getVersion(),
@@ -167,12 +167,12 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
         for (boolean qsl : List.of(false, true)) {
             var simple = qsl ? qslScope(actor, "JA1M601/P") : scope(actor, "JA1M601/P");
             var service = services(client).service();
-            var wrong = new ParcelModels.CreateParcel(requestId(), Parcel.Route.DIRECT, null, null, "主体核对", "测试地址", null, null, null,
+            var wrong = new ParcelModels.CreateParcel(requestId(), Parcel.Route.DIRECT, null, null, "主体核对", null, "测试地址", null, null, null,
                 List.of(new ParcelModels.GroupInput(simple.id(), "JA9WRONG", null, List.of(reference(simple.cards().getFirst())))));
             expectStatus(409, () -> await(service.create(actor, simple.id(), wrong)));
             ensure(await(client.countBy(Parcel.class, ListOptions.builder().andQuery(equal("callsignIds", simple.id())).build())) == 0,
                 "可确定主体不一致仍创建了包裹");
-            var correct = new ParcelModels.CreateParcel(requestId(), Parcel.Route.DIRECT, null, null, "主体核对", "测试地址", null, null, null,
+            var correct = new ParcelModels.CreateParcel(requestId(), Parcel.Route.DIRECT, null, null, "主体核对", null, "测试地址", null, null, null,
                 List.of(new ParcelModels.GroupInput(simple.id(), "JA1M601", null, List.of(reference(simple.cards().getFirst())))));
             var made = await(service.create(actor, simple.id(), correct));
             expectStatus(409, () -> await(service.addCards(actor, simple.id(), made.parcelId(), new ParcelModels.AddCards(requestId(), made.version(),
@@ -182,7 +182,7 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
                 List.of(new ParcelModels.GroupInput(simple.id(), "JA1M601", null, List.of(reference(simple.cards().get(1))))))));
             var complex = qsl ? qslScope(actor, "JA1/BI1M601/P") : scope(actor, "JA1/BI1M601/P");
             var manual = await(service.create(actor, complex.id(), new ParcelModels.CreateParcel(requestId(), Parcel.Route.DIRECT, null, null,
-                "复杂人工核对", "测试地址", null, null, null, List.of(new ParcelModels.GroupInput(complex.id(), "MANUAL9", null,
+                "复杂人工核对", null, "测试地址", null, null, null, List.of(new ParcelModels.GroupInput(complex.id(), "MANUAL9", null,
                     List.of(reference(complex.cards().getFirst())))))));
             await(service.addCards(actor, complex.id(), manual.parcelId(), new ParcelModels.AddCards(requestId(), manual.version(),
                 List.of(new ParcelModels.GroupInput(complex.id(), "MANUAL9", null, List.of(reference(complex.cards().get(1))))))));
@@ -195,10 +195,10 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
         var f = fixture(actor); var service = services(client).service(); var made = await(service.create(actor, null, command(f)));
         var stale = await(client.get(Parcel.class, made.parcelId()));
         var edited = await(service.edit(actor, null, made.parcelId(), new ParcelModels.EditParcel(made.version(), Parcel.Route.DIRECT,
-            null, null, "本次更正", "本次更正地址", null, null, null, List.of())));
-        stale.setSpec(stale.getSpec().edited(new Parcel.Contact("过期", "过期", null, null, null, null), actor.username(), Instant.now()));
+            null, null, "本次更正", null, "本次更正地址", null, null, null, List.of())));
+        stale.setSpec(stale.getSpec().edited(new Parcel.Contact("过期", null, "过期", null, null, null, null), actor.username(), Instant.now()));
         expect(OptimisticLockingFailureException.class, () -> await(client.update(stale)));
-        ensure(await(client.get(Parcel.class, made.parcelId())).getSpec().contact().address().equals(edited.address()), "版本冲突覆盖了新资料");
+        ensure(await(client.get(Parcel.class, made.parcelId())).getSpec().contact().addressLine2().equals(edited.addressLine2()), "版本冲突覆盖了新资料");
         return Map.of("staleRejected", true, "newerContactPreserved", true);
     }
     private Map<String, Object> failedWrite(Actor actor, boolean dispatch, boolean after) {
@@ -362,7 +362,7 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
     }
 
     private ParcelModels.CreateParcel single(Fixture f, List<String> ids) {
-        return new ParcelModels.CreateParcel(requestId(), Parcel.Route.DIRECT, null, null, "M603隔离收件", "M603隔离地址", null, null, null,
+        return new ParcelModels.CreateParcel(requestId(), Parcel.Route.DIRECT, null, null, "M603隔离收件", null, "M603隔离地址", null, null, null,
             List.of(new ParcelModels.GroupInput(f.a(), "BG4X", null, ids.stream().map(this::reference).toList())));
     }
 
@@ -434,7 +434,7 @@ public class M6ParcelProbeEndpoint implements CustomEndpoint {
             });
     }
     private ParcelModels.CreateParcel command(Fixture f) {
-        return new ParcelModels.CreateParcel(requestId(), Parcel.Route.DIRECT, null, null, "隔离探针", "隔离测试地址", null, null, null,
+        return new ParcelModels.CreateParcel(requestId(), Parcel.Route.DIRECT, null, null, "隔离探针", null, "隔离测试地址", null, null, null,
             List.of(new ParcelModels.GroupInput(f.a(), "BG4X", null, List.of(reference(f.cardsA().getFirst()))),
                 new ParcelModels.GroupInput(f.b(), "BG4X", "probe@example.invalid", List.of(reference(f.cardsB().getFirst())))));
     }

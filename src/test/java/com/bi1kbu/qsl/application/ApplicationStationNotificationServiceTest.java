@@ -222,7 +222,7 @@ class ApplicationStationNotificationServiceTest {
         stored.setSpec(new CardApplication.Spec("scope-a", kind, "BI1KBU/P", "JA1ABC/QRP", NOW,
             List.of(new CardApplication.Selection(null, null, null, "design", "卡款", "v1")),
             new CardApplication.Delivery(CardApplication.Route.DIRECT,
-                new CardApplication.Contact("private-recipient", "private-address", null, null, null), null, null),
+                new CardApplication.Contact("private-recipient", null, "private-address", null, null, null), null, null),
             "applicant@example.test", "private-message", "private-digest"));
     }
 

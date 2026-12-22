@@ -14,15 +14,16 @@ public final class SelfProfileModels {
     public record Contact(@JsonDeserialize(using = IntegerInput.class) Long version, String phone, String email) { }
     public record Receiving(@JsonDeserialize(using = IntegerInput.class) Long version, SharedProfile.ReceivingMethod method,
                             String addressId, String bureauId, PostalAddress address) { }
-    public record PostalAddress(String recipient, String country, String address, String postalCode,
+    public record PostalAddress(String recipient, String country, String addressLine1, String addressLine2, String postalCode,
                                 String phone, String email, String instructions) {
         ReferenceModels.AddressInput input(Long version) {
-            return new ReferenceModels.AddressInput(version, recipient, country, address, postalCode, phone, email,
-                instructions, null, null);
+            return new ReferenceModels.AddressInput(version, recipient, country, addressLine1, addressLine2,
+                postalCode, phone, email, instructions, null, null);
         }
     }
     public record CandidateInput(@JsonDeserialize(using = IntegerInput.class) Long version, SharedProfile.Field field, String value) { }
-    public record AddressInput(@JsonDeserialize(using = IntegerInput.class) Long version, String recipient, String country, String address,
+    public record AddressInput(@JsonDeserialize(using = IntegerInput.class) Long version,
+                               String recipient, String country, String addressLine1, String addressLine2,
                                String postalCode, String phone, String email, String instructions) { }
     public record SettingsInput(@JsonDeserialize(using = IntegerInput.class) Long version, String reviewEmail) { }
     @JsonInclude(JsonInclude.Include.ALWAYS)
@@ -43,8 +44,8 @@ public final class SelfProfileModels {
     public record OwnClaimsPage(List<ClaimView> items, int page, int size, long total, SoleMaintainable soleMaintainable) { }
     public record Candidate(String id, SharedProfile.Field field, String value, boolean deleted) { }
     @JsonInclude(JsonInclude.Include.ALWAYS)
-    public record Address(String id, String recipient, String country, String address, String postalCode, String phone,
-                          String email, String instructions, boolean deleted) { }
+    public record Address(String id, String recipient, String country, String addressLine1, String addressLine2,
+                          String postalCode, String phone, String email, String instructions, boolean deleted) { }
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record Profile(String claimId, String subject, Long version, String email, List<Candidate> candidates,
                           List<Address> addresses, String defaultAddressId, boolean auditPending, String phone,
@@ -54,8 +55,9 @@ public final class SelfProfileModels {
             return new Profile(claimId, spec.subject(), profile.getMetadata().getVersion(), spec.email(), spec.candidates().stream()
                 .filter(value -> value.field() == SharedProfile.Field.QTH || value.field() == SharedProfile.Field.GRID)
                 .map(value -> new Candidate(value.id(), value.field(), value.value(), value.deleted())).toList(), spec.addresses().stream()
-                .map(value -> new Address(value.id(), value.recipient(), value.country(), value.address(), value.postalCode(),
-                    value.phone(), value.email(), value.instructions(), value.deleted())).toList(), spec.defaultAddressId(),
+                .map(value -> new Address(value.id(), value.recipient(), value.country(), value.addressLine1(),
+                    value.addressLine2(), value.postalCode(), value.phone(), value.email(), value.instructions(),
+                    value.deleted())).toList(), spec.defaultAddressId(),
                 profile.getPendingAudit() != null, spec.phone(), spec.receivingMethod(), spec.receivingBureauId(), bureauName);
         }
     }

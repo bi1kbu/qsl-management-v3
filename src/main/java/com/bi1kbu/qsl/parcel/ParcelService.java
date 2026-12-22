@@ -4,6 +4,7 @@ import com.bi1kbu.qsl.api.TableOrder;
 import static run.halo.app.extension.index.query.Queries.equal;
 
 import com.bi1kbu.qsl.api.InputText;
+import com.bi1kbu.qsl.api.PostalAddress;
 import com.bi1kbu.qsl.papermail.PaperMailRecorder;
 import com.bi1kbu.qsl.papermail.PaperMailSourceEvents;
 import com.bi1kbu.qsl.api.RequestIdentity;
@@ -74,11 +75,12 @@ public class ParcelService {
             var selections = packing.selections(scope, input.groups());
             if (input.route() == null) { throw InputText.invalid("须选择DIRECT或BUREAU路线"); }
             String id = RequestIdentity.name("parcel", (scope == null ? "site" : scope) + ":" + actor.username(), input.requestId());
-            var contact = contact(input.recipient(), input.address(), input.postalCode(), input.country(), input.phone(), null);
+            var contact = contact(input.recipient(), input.addressLine1(), input.addressLine2(),
+                input.postalCode(), input.country(), input.phone(), null);
             String digest = RequestIdentity.digest(input.route().name(), input.bureauId(),
                 input.bureauVersion() == null ? null : input.bureauVersion().toString(),
-                contact.recipient(), contact.address(), contact.postalCode(), contact.country(), contact.phone(),
-                ParcelPacking.digest(selections));
+                contact.recipient(), contact.addressLine1(), contact.addressLine2(), contact.postalCode(),
+                contact.country(), contact.phone(), ParcelPacking.digest(selections));
             return requireSelections(actor, scope, selections).then(client.fetch(Parcel.class, id))
                 .flatMap(parcel -> {
                     if (!parcel.getSpec().createdBy().equals(actor.username())
@@ -217,7 +219,8 @@ public class ParcelService {
                 requireUsable(parcel); requireVersion(input.version()); requireNoPending(parcel);
                 if (parcel.getSpec().dispatch() != null) { throw conflict("包裹已投递，不能修改本次收件快照"); }
                 matchVersion(parcel, input.version());
-                var next = contact(input.recipient(), input.address(), input.postalCode(), input.country(), input.phone(), null);
+                var next = contact(input.recipient(), input.addressLine1(), input.addressLine2(),
+                    input.postalCode(), input.country(), input.phone(), null);
                 var nextRoute = input.route() == null ? parcel.route() : input.route();
                 var bureauId = input.route() == null && parcel.getBureau() != null ? parcel.getBureau().id() : input.bureauId();
                 var bureauVersion = input.route() == null && parcel.getBureau() != null ? parcel.getBureau().version() : input.bureauVersion();
@@ -287,8 +290,9 @@ public class ParcelService {
                     // Published single-card parcels stored their only group email in the physical contact.
                     // Materialize that exact group before adding another, then remove the legacy copy.
                     var previousContact = before.contact();
-                    var physical = new Parcel.Contact(previousContact.recipient(), previousContact.address(),
-                        previousContact.postalCode(), previousContact.country(), previousContact.phone(), null);
+                    var physical = new Parcel.Contact(previousContact.recipient(), previousContact.addressLine1(),
+                        previousContact.addressLine2(), previousContact.postalCode(), previousContact.country(),
+                        previousContact.phone(), null);
                     var legacyGroup = parcel.getRoute() == null && before.groups().size() == 1
                         && previousContact.email() != null ? before.groups().getFirst() : null;
                     boolean materialized = legacyGroup != null && parcel.getGroupContacts().stream()
@@ -598,21 +602,24 @@ public class ParcelService {
         return normalized;
     }
 
-    static Parcel.Contact contact(String recipient, String address, String postalCode, String country,
-                                  String phone, String email) {
+    static Parcel.Contact contact(String recipient, String addressLine1, String addressLine2,
+                                  String postalCode, String country, String phone, String email) {
         String checkedEmail = InputText.optional(email, "邮箱", 320);
         if (checkedEmail != null && !checkedEmail.matches("[^\\s@]+@[^\\s@]+")) {
             throw InputText.invalid("邮箱须包含完整的用户名和域名，且不能含空白");
         }
+        var address = PostalAddress.required(addressLine1, addressLine2);
         return new Parcel.Contact(InputText.required(recipient, "收件人", 200),
-            InputText.required(address, "通信地址", 2000), InputText.optional(postalCode, "邮编", 32),
-            InputText.optional(country, "国家或地区", 200), InputText.optional(phone, "电话", 64), checkedEmail);
+            address.addressLine1(), address.addressLine2(), InputText.optional(postalCode, "邮编", 32),
+            PostalAddress.country(country), InputText.optional(phone, "电话", 64), checkedEmail);
     }
 
     static List<AuditEvent.Change> contactChanges(Parcel.Contact old, Parcel.Contact next) {
-        String[] names = {"recipient", "address", "postalCode", "country", "phone", "email"};
-        String[] before = {old.recipient(), old.address(), old.postalCode(), old.country(), old.phone(), old.email()};
-        String[] after = {next.recipient(), next.address(), next.postalCode(), next.country(), next.phone(), next.email()};
+        String[] names = {"recipient", "addressLine1", "addressLine2", "postalCode", "country", "phone", "email"};
+        String[] before = {old.recipient(), old.addressLine1(), old.addressLine2(), old.postalCode(),
+            old.country(), old.phone(), old.email()};
+        String[] after = {next.recipient(), next.addressLine1(), next.addressLine2(), next.postalCode(),
+            next.country(), next.phone(), next.email()};
         var changes = new ArrayList<AuditEvent.Change>();
         for (int i = 0; i < names.length; i++) {
             if (!Objects.equals(before[i], after[i])) {

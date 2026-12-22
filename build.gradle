@@ -40,7 +40,8 @@ tasks.withType(JavaCompile).configureEach {
 tasks.named('processResources') {
     inputs.property('qslPluginVersion', project.version.toString())
     filteringCharset = 'UTF-8'
-    filesMatching(['application-*.html', 'invitation-registration.html', 'receipt.html']) {
+    exclude('static/postal-suggestions.d.ts')
+    filesMatching(['application-*.html', 'invitation-registration.html', 'receipt.html', 'static/application-postal.js']) {
         filter(org.apache.tools.ant.filters.ReplaceTokens,
             tokens: [qslPluginVersion: project.version.toString()])
     }

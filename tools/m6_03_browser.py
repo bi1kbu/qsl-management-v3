@@ -47,7 +47,7 @@ async def main(run, fixture_run=None, *, source=None, user=None, base=BASE,
         return call('POST', prefix + '/' + resource, {'requestId': token(), **body})
 
     def create_parcel(card, dispatch=False):
-        parcel = create('parcels', route='DIRECT', recipient='界面验收', address='界面验收地址',
+        parcel = create('parcels', route='DIRECT', recipient='界面验收', addressLine2='界面验收地址',
             groups=[{'callsignId': scope, 'recipientCallsign': 'BG4M603UI', 'email': None,
                      'cards': [{'cardId': card['cardId'], 'cardVersion': card['version']}]}])
         if dispatch:

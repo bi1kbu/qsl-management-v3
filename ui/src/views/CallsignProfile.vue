@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PostalAddressFields from '../components/PostalAddressFields.vue'
 import { Dialog, VAlert, VButton, VCard } from '@halo-dev/components'
 import { computed, nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -216,25 +217,14 @@ async function retryAudit() {
             :delay="0"
             outer-class="!qsl-py-0"
           />
-          <FormKit
-            v-model="form[section.country]"
-            maxlength="200"
-            type="text"
-            label="国家或地区"
-            :delay="0"
-            outer-class="!qsl-py-0"
+          <PostalAddressFields
+            v-model:country="form[section.country]"
+            v-model:address-line1="form[section.addressLine1]"
+            v-model:address-line2="form[section.addressLine2]"
+            :english="section.id === 'en'"
+            detail-optional
+            detail-help="与架台位置分开保存，不自动写入通联记录。"
           />
-          <div class="sm:qsl-col-span-2">
-            <FormKit
-              v-model="form[section.address]"
-              maxlength="2000"
-              type="textarea"
-              label="通信地址"
-              :delay="0"
-              outer-class="!qsl-py-0"
-              help="与架台位置分开保存，不自动写入通联记录。"
-            />
-          </div>
           <FormKit
             v-model="form[section.postalCode]"
             maxlength="32"

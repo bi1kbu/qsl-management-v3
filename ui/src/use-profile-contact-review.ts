@@ -7,6 +7,7 @@ import {
 } from './reference-api'
 import { requestFailure, writeFailure, type RequestFailure } from './request-failure'
 import { createSubmission } from './submission'
+import { postalAddressIssue } from './postal-address'
 
 export function useProfileContactReview(
   subjects: readonly string[],
@@ -42,7 +43,8 @@ export function useProfileContactReview(
       !busy.value &&
       !finished.value &&
       !blocked.value &&
-      Boolean(form.value.recipient.trim() && form.value.address.trim()),
+      !postalAddressIssue(form.value) &&
+      Boolean(form.value.recipient.trim() && form.value.addressLine2.trim()),
   )
   let active = true
   let lastQueryAt = 0
@@ -70,7 +72,8 @@ export function useProfileContactReview(
     form.value = {
       recipient: details.recipient ?? '',
       country: details.country ?? '',
-      address: details.address ?? '',
+      addressLine1: '',
+      addressLine2: details.address ?? '',
       postalCode: details.postalCode ?? '',
       phone: details.phone ?? '',
       email: contact.value?.email ?? profile.value?.email ?? '',
@@ -204,6 +207,7 @@ export function useProfileContactReview(
       ...form.value,
       version: profile.value?.version ?? null,
       country: form.value.country || null,
+      addressLine1: form.value.addressLine1 || null,
       postalCode: form.value.postalCode || null,
       phone: form.value.phone || null,
       email: form.value.email || null,
@@ -263,7 +267,8 @@ function emptyAddress() {
   return {
     recipient: '',
     country: '',
-    address: '',
+    addressLine1: '',
+    addressLine2: '',
     postalCode: '',
     phone: '',
     email: '',
