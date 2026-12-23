@@ -172,15 +172,16 @@ public class PreissuedCardService {
         card.setEyeball(new Card.EyeballSnapshot(null,
             new EyeballFields(null, null, null, null, null, null), EyeballExchange.Kind.OFFLINE, null, null));
         card.setHandover(new Card.Handover(Card.HandoverStatus.NOT_HANDED_OVER, null, null, actor.username(), now));
-        card.setImage(design.getImage());
-        card.setPendingAudit(event(card, actor, now, "PREISSUE", "preissue", List.of(
+        var changes = new ArrayList<>(List.of(
             new AuditEvent.Change("preissue.requestId", null, input.requestId()),
             new AuditEvent.Change("preissue.quantity", null, input.quantity().toString()),
             new AuditEvent.Change("preissue.index", null, Integer.toString(entry.index())),
             new AuditEvent.Change("cardDesignId", null, design.getMetadata().getName()),
             new AuditEvent.Change("type", null, Card.Type.EYEBALL_OFFLINE.name()),
             new AuditEvent.Change("stage", null, Card.Stage.CREATION.name()),
-            new AuditEvent.Change("handover.status", null, Card.HandoverStatus.NOT_HANDED_OVER.name()))));
+            new AuditEvent.Change("handover.status", null, Card.HandoverStatus.NOT_HANDED_OVER.name())));
+        card.captureDesign(design, changes);
+        card.setPendingAudit(event(card, actor, now, "PREISSUE", "preissue", changes));
         return operations.write(client.create(card)).flatMap(this::finishAudit);
     }
 

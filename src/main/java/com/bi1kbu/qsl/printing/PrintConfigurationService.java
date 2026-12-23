@@ -46,14 +46,18 @@ final class PrintConfigurationService {
     @JsonInclude(JsonInclude.Include.ALWAYS)
     record Summary(String id, String callsignId, long version, String name, int formatVersion,
                    String printerModel, double widthMm, double heightMm, String orientation, String paperSource,
-                   String feedMode, Instant updatedAt, String updatedBy, boolean auditPending, boolean deleted) {
+                   String feedMode, Instant updatedAt, String updatedBy, boolean auditPending, boolean deleted,
+                   @JsonInclude(JsonInclude.Include.NON_NULL) String templateRevision,
+                   @JsonInclude(JsonInclude.Include.NON_NULL) PrintTemplateMetadata.BindingHints bindingHints) {
         static Summary of(PrintConfiguration item) {
             var spec = item.getSpec();
             var document = spec.document();
+            var template = spec.kind() == Kind.TEMPLATE ? PrintTemplateMetadata.of(item) : null;
             return new Summary(item.getMetadata().getName(), spec.callsignId(), item.getMetadata().getVersion(),
                 document.name(), document.formatVersion(), document.printerModel(), document.widthMm(),
                 document.heightMm(), document.orientation(), document.paperSource(), document.feedMode(),
-                spec.updatedAt(), spec.updatedBy(), item.getPendingAudit() != null, spec.deleted());
+                spec.updatedAt(), spec.updatedBy(), item.getPendingAudit() != null, spec.deleted(),
+                template == null ? null : template.templateRevision(), template == null ? null : template.bindingHints());
         }
     }
 

@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { axiosInstance } from '@halo-dev/api-client'
 import { cardApi } from './card-api'
+import { designPhotos, photoInput } from './card-design-photos'
 import { emptyQso } from './qso-form'
 import { eyeballApi } from './eyeball-api'
 
@@ -116,6 +117,32 @@ it('库存摘要以重复 cardDesignId 参数批量读取，保留服务端零�
   )
 })
 
+it('卡款默认正面显示、反面打印，两面可以独立清空或选作同一用途', () => {
+  const photos = designPhotos()
+  expect(photoInput(photos)).toEqual({
+    frontImageAttachmentName: null,
+    backImageAttachmentName: null,
+    displaySide: 'FRONT',
+    printSide: 'BACK',
+  })
+  photos.frontImage = { attachmentName: 'front', url: '/front.jpg', unavailableReason: null }
+  photos.backImage = { attachmentName: 'back', url: null, unavailableReason: '无法读取' }
+  photos.displaySide = 'BACK'
+  expect(photoInput(photos)).toEqual({
+    frontImageAttachmentName: 'front',
+    backImageAttachmentName: 'back',
+    displaySide: 'BACK',
+    printSide: 'BACK',
+  })
+  photos.backImage = null
+  expect(photoInput(photos)).toEqual({
+    frontImageAttachmentName: 'front',
+    backImageAttachmentName: null,
+    displaySide: 'BACK',
+    printSide: 'BACK',
+  })
+})
+
 it.each([
   { qsl: false, eyeballOnline: false, eyeballOffline: false },
   { qsl: true, eyeballOnline: false, eyeballOffline: true },
@@ -127,7 +154,10 @@ it.each([
     usages,
     designVersion: null,
     enabled: true,
-    imageAttachmentName: null,
+    frontImageAttachmentName: 'front-1',
+    backImageAttachmentName: null,
+    displaySide: 'BACK' as const,
+    printSide: 'BACK' as const,
   }
   post.mockResolvedValue({ data: { cardDesignId: 'design-1', ...fields } })
   put.mockResolvedValue({ data: { cardDesignId: 'design-1', ...fields } })

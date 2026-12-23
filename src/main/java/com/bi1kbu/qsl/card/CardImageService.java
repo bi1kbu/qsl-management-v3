@@ -80,6 +80,18 @@ public class CardImageService {
         }
     }
 
+    /** 同一张图兼作显示和打印时只读取一次，两个空位仍按原顺序保留。 */
+    record Views(ImageView first, ImageView second) {
+        static Mono<Views> load(CardImageService images, CardImage first, CardImage second) {
+            return Mono.justOrEmpty(first).flatMap(images::view).singleOptional().flatMap(a -> {
+                var view = a.orElse(null);
+                if (java.util.Objects.equals(first, second)) { return Mono.just(new Views(view, view)); }
+                return Mono.justOrEmpty(second).flatMap(images::view).singleOptional()
+                    .map(b -> new Views(view, b.orElse(null)));
+            });
+        }
+    }
+
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record ImageView(String attachmentName, String path, String url, String unavailableReason) {
     }

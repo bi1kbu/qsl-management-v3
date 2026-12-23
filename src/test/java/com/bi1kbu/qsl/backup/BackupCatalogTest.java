@@ -17,6 +17,7 @@ import com.bi1kbu.qsl.cardbuild.CardBuildTask;
 import com.bi1kbu.qsl.eqsl.template.EqslTemplate;
 import com.bi1kbu.qsl.importlog.ImportBatch;
 import com.bi1kbu.qsl.printing.PrintConfiguration;
+import com.bi1kbu.qsl.printing.PrintTemplateBinding;
 import com.bi1kbu.qsl.received.ReceivedImage;
 import com.bi1kbu.qsl.received.ReceivedItem;
 import java.time.Instant;
@@ -30,11 +31,11 @@ class BackupCatalogTest {
 
     @Test
     void kindsAreUniqueAndMatchHaloSchemes() {
-        assertThat(BackupCatalog.types()).hasSize(52).doesNotHaveDuplicates();
-        assertThat(BackupCatalog.businessTypes()).hasSize(49).contains(com.bi1kbu.qsl.papermail.PaperMailNotice.class,
+        assertThat(BackupCatalog.types()).hasSize(53).doesNotHaveDuplicates();
+        assertThat(BackupCatalog.businessTypes()).hasSize(50).contains(com.bi1kbu.qsl.papermail.PaperMailNotice.class,
             com.bi1kbu.qsl.teammail.TeamMailMessage.class, com.bi1kbu.qsl.teammail.TeamMailTemplate.class,
             com.bi1kbu.qsl.papermail.PaperMailSettings.class, com.bi1kbu.qsl.papermail.PaperMailSiteSettings.class,
-            com.bi1kbu.qsl.eyeball.EyeballActivity.class, PrintConfiguration.class, EqslTemplate.class,
+            com.bi1kbu.qsl.eyeball.EyeballActivity.class, PrintConfiguration.class, PrintTemplateBinding.class, EqslTemplate.class,
             SharedContestPreset.class, com.bi1kbu.qsl.reference.EquipmentBrand.class).doesNotContain(
             com.bi1kbu.qsl.migration.V2MigrationJob.class, com.bi1kbu.qsl.migration.V2MigrationItem.class,
             com.bi1kbu.qsl.migration.V2MigrationSourceRecord.class);
@@ -58,8 +59,13 @@ class BackupCatalogTest {
     void gathersCurrentAndHistoricalAttachmentReferences() {
         var design = new CardDesign();
         design.setImage(new CardImage("current", "/a"));
+        design.setBackImage(new CardImage("reverse", "/c"));
         design.setRetainedImages(List.of(new CardImage("old", "/b"), new CardImage("current", "/a")));
-        assertThat(BackupCatalog.collectAttachmentNames(design)).containsExactlyInAnyOrder("current", "old");
+        assertThat(BackupCatalog.collectAttachmentNames(design)).containsExactlyInAnyOrder("current", "old", "reverse");
+        var snapshot = new com.bi1kbu.qsl.card.Card();
+        snapshot.setImage(design.displayImage());
+        snapshot.setPrintImage(design.printImage());
+        assertThat(BackupCatalog.collectAttachmentNames(snapshot)).containsExactlyInAnyOrder("current", "reverse");
         var template = new EqslTemplate();
         template.setImage(new CardImage("current", "/a"));
         template.setRetainedImages(List.of(new CardImage("old", "/b"), new CardImage("current", "/a")));

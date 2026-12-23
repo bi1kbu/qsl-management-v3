@@ -42,21 +42,21 @@ final class PrintUpload {
     static Mono<Update> update(ServerRequest request, PrintConfiguration.Kind kind) {
         return body(request, MAX_REQUEST_BYTES).map(root -> {
             PrintDocument.object(root, "更新请求", "version", "printerModel", "content");
-            return new Update(version(root), document(root, kind));
+            return new Update(version(root, "version"), document(root, kind));
         });
     }
 
     static Mono<Long> version(ServerRequest request) {
         return body(request, 4096).map(root -> {
             PrintDocument.object(root, "操作请求", "version");
-            return version(root);
+            return version(root, "version");
         });
     }
 
-    private static long version(JsonNode root) {
-        var version = root.path("version");
+    static long version(JsonNode root, String field) {
+        var version = root.path(field);
         if (!version.isIntegralNumber() || !version.canConvertToLong() || version.longValue() < 0) {
-            throw invalid("须提供当前打印配置版本");
+            throw invalid("须提供有效的当前版本 " + field);
         }
         return version.longValue();
     }
@@ -67,17 +67,17 @@ final class PrintUpload {
         return kind.parse(root.path("content"), model == null ? null : model.textValue());
     }
 
-    private static Mono<JsonNode> body(ServerRequest request, int limit) {
+    static Mono<JsonNode> body(ServerRequest request, int limit) {
         if (request.headers().contentType().filter(MediaType.APPLICATION_JSON::isCompatibleWith).isEmpty()) {
             return Mono.error(new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "请提交 JSON 请求"));
         }
-        if (request.headers().contentLength().orElse(0) > limit) { return Mono.error(tooLarge()); }
+        if (request.headers().contentLength().orElse(0) > limit) { return Mono.error(tooLarge(limit)); }
         return DataBufferUtils.join(request.bodyToFlux(DataBuffer.class), limit)
-            .onErrorMap(DataBufferLimitException.class, error -> tooLarge())
+            .onErrorMap(DataBufferLimitException.class, error -> tooLarge(limit))
             .switchIfEmpty(Mono.error(invalid("缺少打印配置请求")))
             .map(buffer -> {
                 try {
-                    if (buffer.readableByteCount() > limit) { throw tooLarge(); }
+                    if (buffer.readableByteCount() > limit) { throw tooLarge(limit); }
                     var bytes = new byte[buffer.readableByteCount()];
                     buffer.read(bytes);
                     return bytes;
@@ -116,6 +116,11 @@ final class PrintUpload {
         if (stored > 16 * 1024 * 1024 - 65536) {
             throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "打印配置转义后过大，请精简内容");
         }
+    }
+
+    private static ResponseStatusException tooLarge(int limit) {
+        return limit == MAX_REQUEST_BYTES ? tooLarge()
+            : new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "请求不能超过 " + limit + " 字节");
     }
 
     static ResponseStatusException tooLarge() {

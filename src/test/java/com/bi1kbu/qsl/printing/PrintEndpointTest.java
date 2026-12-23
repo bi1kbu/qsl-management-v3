@@ -48,7 +48,8 @@ class PrintEndpointTest {
             .jsonPath("$.printConfigCapabilities.systemFields").isEqualTo(true)
             .jsonPath("$.printConfigCapabilities.maxImagePixels").isEqualTo(25_000_000)
             .jsonPath("$.printConfigCapabilities.maxVerificationSheets").isEqualTo(10)
-            .jsonPath("$.printConfigCapabilities.numericPaperSource").isEqualTo(true);
+            .jsonPath("$.printConfigCapabilities.numericPaperSource").isEqualTo(true)
+            .jsonPath("$.printConfigCapabilities.cardTemplateBindings").isEqualTo(true);
         when(accounts.currentActor()).thenReturn(Mono.just(new AccessControl.Actor("owner", false, false, true)));
         for (var route : List.of("/print-info", "/print-instances", "/print-instances/a/sender")) {
             http.get().uri(route).exchange().expectStatus().isForbidden()

@@ -1,6 +1,6 @@
 # 打印工具 v1 · 同呼号实例共享模板和标定
 
-2026-12-23，3.0.63 起供 3.x 控制台与独立套打程序 `qsl-print` 接入。业务取数见[卡片、信封和寄件资料](print-tool-api.md)，实测范围见[验证记录](../delivery/print-tool-verification.md)。本次仅修改 3.x。网页负责文件管理，套打程序负责选择本机队列、预检、试打和正式打印。
+2026-12-23，3.0.63 起供 3.x 控制台与独立套打程序 `qsl-print` 接入。业务取数见[卡片、信封和寄件资料](print-tool-api.md)，实测范围见[验证记录](../delivery/print-tool-verification.md)。本次仅修改 3.x。网页负责文件和卡款关联管理，套打程序负责选择本机队列、预检、试打和正式打印。
 
 ## 能力协商
 
@@ -12,6 +12,8 @@
 | `maxImagePixels` | 16777216 | 25000000 | 每个 PNG 或 JPEG 的最大宽高乘积 |
 | `maxVerificationSheets` | 2 | 10 | 一份实测标定可带的复测页数上限 |
 | `numericPaperSource` | false | true | 驱动快照可带规范的十进制纸源字符串 |
+
+3.0.65 追加 `cardTemplateBindings: true`，原四项保持不变。缺少该属性或其值为 false 时继续手选，不调用关联接口。
 
 旧站遇到系统字段、过大的图片或过多复测页时，提示用户升级站点，保留原文件。不能删除字段、缩图、裁页后静默提交。旧站不能接收数字纸源时，客户端可明确提示仅在本次上传副本中省略可选的 `driverSnapshot.effectivePaperSource`，不得改写本地文件、实际纸源或唯一键。
 
@@ -67,6 +69,51 @@
 - 服务器 `id` 唯一标识共享记录。取详情后核对 `summary.id`、`callsignId` 和 `summary.version`。详情版本变动先提示重新确认。下载时只将 `content` 保存为 UTF-8 JSON。
 - `summary.version` 是并发控制用的整数，更新、删除和补记必须原样回传。操作后使用新响应，不能自行加一。`content.version` 是文件格式版本，对应 `summary.formatVersion`。
 - 新增使用新的标准小写 UUID 作 `requestId`。响应丢失时同一操作者在同一实例、同一类文件重发原请求可取得当前摘要。改过内容须换编号，已删除记录不能靠重放复活。更新使用完整文件，不做局部合并。更新超时先重新读取比对。
+
+## 卡款与模板关联
+
+3.0.65 起在同一呼号实例内，每个卡款的每个用途最多关联一个共享模板。每款只维护一个 QSO 容量。三种用途分别为 `QSL`、`EYEBALL_ONLINE` 和 `EYEBALL_OFFLINE`。不同卡款可共用同一模板。选项以服务端的 `summary.id` 区分，同名或相同文件 ID 也不合并。本功能不涉及信封和标签。
+
+### 模板摘要和容量
+
+模板列表与详情使用同一份摘要。新增的 `templateRevision` 和 `bindingHints` 仅用于模板，标定不返回这两项。老模板读取时计算，无需重写。示例见[合成双通联的完整往返](../delivery/print-shared-samples/card-bindings.json)。
+
+- `bindingHints.supportedTypes` 是可关联的用途数组，`bindingHints.qsoCapacity` 是 QSL 容量或 null。只统计打开打印且真正被文本框引用的系统字段，重复引用只计一次。自定义字段仍须在客户端做必填检查。
+- 使用 `qsos[n].*` 的模板仅适合 QSL。不同索引必须从 0 连续，容量为不同索引数。例如 0、0、1 算两条。自动关联要求模板与卡款容量**完全相等**。一款双通联卡即使本次只填一条，也使用原来的双通联模板，未用的框清空。
+- 只有 `card.*` 的系统字段时，三种用途都支持，QSL 容量为 1。使用 `eyeball.*` 时支持两种眼球卡，容量为 null。眼球卡关联只检查用途。
+- 使用了邮寄字段、通联与眼球混排、通联下标有缺口、仅固定内容或仅自定义字段时返回空用途数组和 null 容量，保留手动使用。
+- `templateRevision` 是清理后的文件修订标识。忽略顶层 `id`、`name` 和对象属性顺序，保留数组顺序、系统键、字体、位置、打印开关、素材及历史背景。仅改显示名称不影响自动关联。恢复相同内容后可以重新匹配。模板仍可由有打印资格的普通成员更新，更新排版会影响所有引用该模板的卡款。服务端不保留历史模板正文。
+
+### 关联操作
+
+以下 `{B}` 为 `/print-instances/{callsignId}/template-bindings`。沿用原打印节点、JSON 与 `no-store`。读取按卡款可见范围校验。封锁时普通成员可能得到 403，已有卡片仍走原有手选流程。写入和补记均要求当前实例未封锁且具备 P03 管理资格。只有打印工具 PAT 的普通成员可以查看，不能设置默认关联。请求体上限 4096 字节，使用 UTF-8 JSON 对象。
+
+| 方法和路径 | 请求 | 成功返回 |
+| --- | --- | --- |
+| GET `{B}` | 无 | `{canManage, items}`，本实例全部可见关联，不分页 |
+| POST `{B}` | `requestId, cardDesignId, cardType, designLayoutKey, templateId, templateVersion` | 新增或重放的关联摘要 |
+| PUT `{B}/{id}` | `version, designLayoutKey, templateId, templateVersion` | 更换模板或重新确认后的摘要 |
+| POST `{B}/{id}/delete` | `{"version":4}` | 解除后的摘要 |
+| POST `{B}/{id}/retry-audit` | `{"version":4}` | 补记后的摘要 |
+
+使用卡款列表中的 `designLayoutKey` 和模板摘要中的 `id, version` 提交。另生成标准小写 UUID 作为 `requestId`。服务端复核目标、版本、用途和容量。同一实例、账号、请求编号与原新增内容重放只返回原记录的当前状态。解除完成返回 `deleted=true, state=DELETED`，不会复活。更换卡款或用途先解除再新增。更新成功后采用响应的实际 `version`，不能自行加一。
+
+关联摘要包含 `id, callsignId, cardDesignId, cardType, templateId, version, templateVersion, templateRevision, designLayoutKey, state, deleted, auditPending, updatedBy, updatedAt`。其中 `version` 是关联自身版本，`templateVersion` 是当前目标的并发版本，目标不可读时为 null。`templateRevision` 和 `designLayoutKey` 记录管理员上次确认的内容和版式。卡片版本、设计版本文字及文件格式版本各自独立。
+
+| 按优先级计算的列表状态 | 客户端处理 |
+| --- | --- |
+| `AUDIT_PENDING` | 暂停使用。关联自身 `auditPending=true` 时从关联补记，其他情况检查卡款、模板各自的待办。解除待补仅管理者可见，仍占用该用途 |
+| `DESIGN_UNAVAILABLE` | 卡款停用、删除或关闭该用途。保留记录，可解除 |
+| `TEMPLATE_UNAVAILABLE` | 模板已删除或不可用。可改绑或解除，不能自动匹配同名文件 |
+| `DESIGN_CHANGED` | 卡款打印面、所用图片、设计版本文字或容量已变。核对并重新确认 |
+| `TEMPLATE_CHANGED` | 模板修订变化或不再匹配用途、容量。重新选择或确认 |
+| `READY` | 仍须核对[卡片版式、历史底图和设备](print-tool-api.md#卡片版式与套打底图) |
+
+成功为 HTTP 200。非法字段或类型返回 400，认证或授权失败为 401/403，不可见的卡款、模板、关联及误传标定编号为 404。重用编号改内容、重复关联、过期版本、容量或用途冲突为 409。超过请求大小返回 413。审计失败为 503，超时或返回错误时先刷新核对，不能显示成功。新增、更换、确认、解除记录目标和变更前后标识。补记沿用原事件。关联不改变卡片、投递、制卡、库存或模板文件。
+
+### 关联与备份
+
+独立备份格式仍为 3。新增 `PrintTemplateBinding`，收录卡款正反面、保留的历史图片和卡片两种快照引用。缺少附件按原缺失文件流程复核。恢复时检查确认标识、实例归属、模板类型、引用完整性和有效关联唯一性。允许目标在同实例内逻辑删除或已换版，恢复后依现状计算失效原因。旧备份没有关联与卡片版式标识也可恢复。恢复可能重设对象的并发版本，须刷新列表。不要仅因并发版本变动取消确认，也不能把未知版式视为匹配。
 
 ## 上传套打模板
 

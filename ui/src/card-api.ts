@@ -74,6 +74,21 @@ export interface CardUsages {
   eyeballOffline: boolean
 }
 
+export type CardSide = 'FRONT' | 'BACK'
+
+export interface CardDesignInput {
+  name: string
+  qsoCapacity: number
+  totalQuantity: number
+  usages: CardUsages
+  designVersion: string | null
+  enabled: boolean
+  frontImageAttachmentName: string | null
+  backImageAttachmentName: string | null
+  displaySide: CardSide
+  printSide: CardSide
+}
+
 export interface CardDesign {
   cardDesignId: string
   callsignId: string
@@ -90,6 +105,12 @@ export interface CardDesign {
   updatedBy: string
   updatedAt: string
   auditPending: boolean
+  designLayoutKey: string
+  frontImage: CardImage | null
+  backImage: CardImage | null
+  displaySide: CardSide
+  printSide: CardSide
+  printImage: CardImage | null
   image: CardImage | null
 }
 
@@ -295,34 +316,13 @@ export const cardApi = {
       )
     ).data
   },
-  async createDesign(
-    callsignId: string,
-    input: {
-      requestId: string
-      name: string
-      qsoCapacity: number
-      totalQuantity: number
-      usages: CardUsages
-      designVersion: string | null
-      enabled: boolean
-      imageAttachmentName: string | null
-    },
-  ) {
+  async createDesign(callsignId: string, input: CardDesignInput & { requestId: string }) {
     return (await axiosInstance.post<CardDesign>(`${scope(callsignId)}/carddesigns`, input)).data
   },
   async updateDesign(
     callsignId: string,
     designId: string,
-    input: {
-      version: number
-      name: string
-      qsoCapacity: number
-      totalQuantity: number
-      usages: CardUsages
-      designVersion: string | null
-      enabled: boolean
-      imageAttachmentName: string | null
-    },
+    input: CardDesignInput & { version: number },
   ) {
     return (
       await axiosInstance.put<CardDesign>(

@@ -141,7 +141,7 @@ public class PublicQsoQueryService {
                 }).flatMapMany(Flux::fromIterable).concatMap(design -> stock.inventory(design).flatMap(inventory -> {
                     if (inventory.anomaly()) { return Mono.error(unavailable("卡款库存待核对，暂不可申请")); }
                     var spec = design.getSpec();
-                    return images.view(design.getImage()).map(image -> new PublicModels.Image(image.url(), image.unavailableReason()))
+                    return images.view(design.displayImage()).map(image -> new PublicModels.Image(image.url(), image.unavailableReason()))
                         .map(image -> new PublicModels.Design(PublicReferences.design(scope, design.getMetadata().getName()),
                             spec.name(), spec.designVersion(), spec.effectiveQsoCapacity(), image, inventory.available()))
                         .defaultIfEmpty(new PublicModels.Design(PublicReferences.design(scope, design.getMetadata().getName()),

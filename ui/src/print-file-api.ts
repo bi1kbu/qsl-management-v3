@@ -1,4 +1,5 @@
 import { axiosInstance } from '@halo-dev/api-client'
+import type { CardType } from './card-api'
 import type { PrintFileKind, PrintContent, PrintUpload } from './print-files'
 
 export interface PrintFileSummary {
@@ -17,6 +18,8 @@ export interface PrintFileSummary {
   updatedBy: string
   auditPending: boolean
   deleted: boolean
+  templateRevision?: string | null
+  bindingHints?: { supportedTypes: CardType[]; qsoCapacity: number | null } | null
 }
 export interface PrintFileList {
   items: PrintFileSummary[]
@@ -28,8 +31,11 @@ export interface PrintFileDetail {
   content: PrintContent
 }
 
+export const printInstancePath = (callsignId: string) =>
+  `/apis/console.api.qsl.halo.run/v1alpha1/print-instances/${encodeURIComponent(callsignId)}`
+
 export function printFileApi(callsignId: string, kind: PrintFileKind) {
-  const base = `/apis/console.api.qsl.halo.run/v1alpha1/print-instances/${encodeURIComponent(callsignId)}/${kind}`
+  const base = `${printInstancePath(callsignId)}/${kind}`
   const path = (id: string) => `${base}/${encodeURIComponent(id)}`
   return {
     async list() {

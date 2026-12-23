@@ -182,6 +182,86 @@ class StockServiceTest {
     }
 
     @Test
+    void twoSidesAreSelectedIndependentlyAndOnlyThePrintLayoutChangesItsKey() {
+        var front = registerImage("front");
+        var back = registerImage("back");
+        var replacement = registerImage("new-front");
+        var usages = new CardDesign.Usages(true, true, true);
+        String requestId = UUID.randomUUID().toString();
+        var input = new StockModels.CreateDesign(requestId, "双面卡", null, usages, "初版", true, 2L, 20L,
+            "front", "back", null, null);
+        var created = service.createDesign(alice, "instance-a", input).block();
+        assertThat(created.frontImage()).isEqualTo(front);
+        assertThat(created.backImage()).isEqualTo(back);
+        assertThat(created.image()).isEqualTo(front);
+        assertThat(created.printImage()).isEqualTo(back);
+        assertThat(created.displaySide()).isEqualTo(CardDesign.Side.FRONT);
+        assertThat(created.printSide()).isEqualTo(CardDesign.Side.BACK);
+        assertThat(created.designLayoutKey()).matches("dl1-[0-9a-f]{64}");
+        assertThat(service.createDesign(alice, "instance-a", input).block()).isEqualTo(created);
+        var conflicting = new StockModels.CreateDesign(requestId, "双面卡", null, usages, "初版", true, 2L, 20L,
+            "front", "back", "FRONT", "FRONT");
+        assertThatThrownBy(() -> service.createDesign(alice, "instance-a", conflicting).block()).hasMessageContaining("409");
+        String id = created.cardDesignId();
+        var changed = service.updateDesign(alice, "instance-a", id, new StockModels.UpdateDesign(
+            created.version(), "更名", usages, "初版", true, null, 2L, 30L,
+            "new-front", "back", "BACK", "BACK")).block();
+        assertThat(changed.designLayoutKey()).isEqualTo(created.designLayoutKey());
+        assertThat(changed.frontImage()).isEqualTo(replacement);
+        assertThat(changed.image()).isEqualTo(back);
+        assertThat(changed.printImage()).isEqualTo(back);
+        assertThat(designs.get(id).imagesForRetention()).extracting(CardImage::attachmentName)
+            .containsExactlyInAnyOrder("front", "back", "new-front");
+
+        var oldClient = service.updateDesign(alice, "instance-a", id, new StockModels.UpdateDesign(
+            changed.version(), "再次更名", usages, "初版", true, null, 2L, 30L)).block();
+        assertThat(oldClient.frontImage()).isEqualTo(replacement);
+        assertThat(oldClient.image()).isEqualTo(back);
+        assertThat(oldClient.designLayoutKey()).isEqualTo(created.designLayoutKey());
+        var switched = service.updateDesign(alice, "instance-a", id, new StockModels.UpdateDesign(
+            oldClient.version(), "再次更名", usages, "初版", true, null, 2L, 30L,
+            "new-front", "back", "BACK", "FRONT")).block();
+        assertThat(switched.printImage()).isEqualTo(replacement);
+        assertThat(switched.designLayoutKey()).isNotEqualTo(created.designLayoutKey());
+        var cleared = service.updateDesign(alice, "instance-a", id, new StockModels.UpdateDesign(
+            switched.version(), "再次更名", usages, "初版", true, null, 2L, 30L,
+            null, "back", "BACK", "FRONT")).block();
+        assertThat(cleared.printImage()).isNull();
+        assertThat(cleared.image()).isEqualTo(back);
+        assertThat(cleared.designLayoutKey()).isNotEqualTo(switched.designLayoutKey());
+        verify(images, times(1)).select(alice, "back");
+    }
+
+    @Test
+    void missingDisplaySideDoesNotExposeThePrintImageAndInvalidSidesOrImagesCannotBeSaved() {
+        var back = registerImage("back");
+        var usages = new CardDesign.Usages(true, false, false);
+        var created = service.createDesign(alice, "instance-a", new StockModels.CreateDesign(
+            UUID.randomUUID().toString(), "反面", null, usages, null, true, 1L, 20L,
+            null, "back", null, null)).block();
+        assertThat(created.image()).isNull();
+        assertThat(created.printImage()).isEqualTo(back);
+        String id = created.cardDesignId();
+        var invalid = new StockModels.UpdateDesign(created.version(), "反面", usages, null, true, null, 1L, 20L,
+            null, "back", "FRONT", "SIDEWAYS");
+        assertThatThrownBy(() -> service.updateDesign(alice, "instance-a", id, invalid).block()).hasMessageContaining("400");
+        when(images.select(alice, "private")).thenReturn(Mono.error(
+            new ResponseStatusException(HttpStatus.BAD_REQUEST, "拒绝访问")));
+        var denied = new StockModels.UpdateDesign(created.version(), "反面", usages, null, true, null, 1L, 20L,
+            "back", "private", "BACK", "FRONT");
+        assertThatThrownBy(() -> service.updateDesign(alice, "instance-a", id, denied).block()).hasMessageContaining("400");
+        assertThat(service.getDesign(alice, "instance-a", id).block()).isEqualTo(created);
+    }
+
+    private CardImageService.ImageView registerImage(String name) {
+        var image = new CardImage(name, "/" + name + ".png");
+        var view = new CardImageService.ImageView(name, image.path(), "https://example.test" + image.path(), null);
+        when(images.select(alice, name)).thenReturn(Mono.just(image));
+        when(images.view(image)).thenReturn(Mono.just(view));
+        return view;
+    }
+
+    @Test
     void sameDesignRequestCannotChangeOrRemoveImage() {
         var image = new CardImage("attachment-a", "2026/card-a.png");
         when(images.select(alice, "attachment-a")).thenReturn(Mono.just(image));

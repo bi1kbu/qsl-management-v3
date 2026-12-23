@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Dialog, Toast, VAlert, VButton, VCard } from '@halo-dev/components'
-import type { Attachment } from '@halo-dev/api-client'
 import { utils } from '@halo-dev/ui-shared'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -9,8 +8,8 @@ import { cardApi, type CardDesign, type DesignInventory } from '../card-api'
 import { parseQsoCapacity } from '../card-capacity'
 import { cardUsageLabel, cardUsageOptions } from '../card-design-usages'
 import AuditPendingNotice from '../components/AuditPendingNotice.vue'
-import ImagePreview from '../components/ImagePreview.vue'
-import MyImageSelector from '../components/MyImageSelector.vue'
+import CardDesignPhotos from '../components/CardDesignPhotos.vue'
+import { designPhotos, photoInput } from '../card-design-photos'
 import RequestState from '../components/RequestState.vue'
 import { stockQuantity } from '../stock-form'
 import { useScopedRequest } from '../use-scoped-request'
@@ -20,6 +19,8 @@ const props = defineProps<{ instance: CallsignInstance }>()
 const emit = defineEmits<{ 'access-denied': [failure: RequestFailure] }>()
 const route = useRoute()
 const designId = computed(() => String(route.params.designId))
+const canPrint =
+  utils.permission.getUserPermissions() && utils.permission.has(['plugin:qsl-management-v3:print'])
 const design = useScopedRequest<CardDesign>()
 const stock = useScopedRequest<DesignInventory>()
 const stockItem = computed(() => stock.data.value)
@@ -31,11 +32,9 @@ const designForm = ref({
   usages: { qsl: true, eyeballOnline: false, eyeballOffline: false },
   designVersion: '',
   enabled: true,
-  imageAttachmentName: null as string | null,
+  photos: designPhotos(),
 })
 const originalDesignForm = ref('')
-const selectedImage = ref<Attachment>()
-const imageSelectorVisible = ref(false)
 const saving = ref(false)
 const retrying = ref('')
 const error = ref('')
@@ -73,10 +72,9 @@ function editDesign() {
     usages: { ...current.usages },
     designVersion: current.designVersion || '',
     enabled: current.enabled,
-    imageAttachmentName: current.image?.attachmentName || null,
+    photos: designPhotos(current),
   }
   originalDesignForm.value = JSON.stringify(designForm.value)
-  selectedImage.value = undefined
   editingDesign.value = true
 }
 
@@ -116,12 +114,12 @@ async function saveDesign() {
       usages: { ...designForm.value.usages },
       designVersion: designForm.value.designVersion.trim() || null,
       enabled: designForm.value.enabled,
-      imageAttachmentName: designForm.value.imageAttachmentName,
+      ...photoInput(designForm.value.photos),
     })
     editingDesign.value = false
-    selectedImage.value = undefined
     await loadStock()
-    Toast.success(design.data.value.auditPending ? '卡款已保存，审计待补记。' : '卡款已保存。')
+    if (design.data.value.auditPending) Toast.warning('卡款已保存，审计待补记。')
+    else Toast.success('卡款已保存。')
   } catch (cause) {
     failed(cause)
   } finally {
@@ -165,16 +163,6 @@ function confirmDelete() {
       }
     },
   })
-}
-
-function clearDesignImage() {
-  designForm.value.imageAttachmentName = null
-  selectedImage.value = undefined
-}
-
-function chooseDesignImage(attachment: Attachment) {
-  selectedImage.value = attachment
-  designForm.value.imageAttachmentName = attachment.metadata.name
 }
 
 function reloadCurrent() {
@@ -246,9 +234,19 @@ async function retryAudit() {
       />
       <VCard :title="design.data.value.name">
         <template #actions>
-          <div v-if="!design.data.value.deleted" class="qsl-flex qsl-gap-2">
+          <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
             <VButton
-              v-if="instance.permissions.p03Operate && !editingDesign"
+              v-if="canPrint"
+              size="sm"
+              :disabled="busy || dirty"
+              :route="{
+                name: 'QslPrintTools',
+                query: { callsignId: instance.callsignId, cardDesignId: designId },
+              }"
+              >套打模板</VButton
+            >
+            <VButton
+              v-if="!design.data.value.deleted && instance.permissions.p03Operate && !editingDesign"
               size="sm"
               type="secondary"
               :disabled="busy || dirty || design.data.value.auditPending"
@@ -256,7 +254,7 @@ async function retryAudit() {
               >编辑卡款</VButton
             >
             <VButton
-              v-if="instance.permissions.p03Manage"
+              v-if="!design.data.value.deleted && instance.permissions.p03Manage"
               type="danger"
               size="sm"
               :disabled="busy || dirty || design.data.value.auditPending"
@@ -265,11 +263,7 @@ async function retryAudit() {
             >
           </div>
         </template>
-        <ImagePreview
-          :image="design.data.value.image"
-          :alt="design.data.value.name"
-          class="qsl-mb-4"
-        />
+        <CardDesignPhotos :model-value="design.data.value" readonly class="qsl-mb-4" />
         <p class="qsl-break-all qsl-text-xs qsl-text-gray-500">卡款 ID：{{ designId }}</p>
         <p class="qsl-mt-2 qsl-text-sm qsl-text-gray-700">
           每张卡最多 {{ design.data.value.qsoCapacity }} 条 QSO · 可用类型：{{
@@ -347,27 +341,10 @@ async function retryAudit() {
             label="上架（供已开启的类型使用）"
             :delay="0"
           />
-          <p class="qsl-text-sm qsl-font-medium qsl-text-gray-700">展示图</p>
-          <ImagePreview
-            :image="
-              selectedImage
-                ? { url: utils.attachment.getUrl(selectedImage) || null, unavailableReason: null }
-                : designForm.imageAttachmentName
-                  ? design.data.value.image
-                  : null
-            "
-            :alt="designForm.name"
-          />
-          <div class="qsl-flex qsl-gap-2">
-            <VButton :disabled="busy" @click="imageSelectorVisible = true">选择本人图片</VButton>
-            <VButton
-              v-if="designForm.imageAttachmentName"
-              :disabled="busy"
-              @click="clearDesignImage"
-              >移除展示图</VButton
-            >
-          </div>
-          <p class="qsl-text-xs qsl-text-gray-500">移除引用不会删除 Halo 附件。</p>
+          <CardDesignPhotos v-model="designForm.photos" :disabled="busy" />
+          <p class="qsl-text-xs qsl-text-gray-500">
+            版式变化时请更新设计版本，再到打印工具核对模板关联。已有卡片保留原卡面。
+          </p>
         </fieldset>
         <template #footer
           ><div class="qsl-flex qsl-gap-2">
@@ -387,10 +364,5 @@ async function retryAudit() {
       :route="{ name: 'QslStock', query: { callsignId: instance.callsignId } }"
       >返回库存管理</VButton
     >
-    <MyImageSelector
-      v-if="imageSelectorVisible"
-      @select="chooseDesignImage"
-      @close="imageSelectorVisible = false"
-    />
   </div>
 </template>

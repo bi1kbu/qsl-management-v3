@@ -297,6 +297,23 @@ class PublicQsoQueryServiceTest {
     }
 
     @Test
+    void publicDesignsOnlyReadTheChosenDisplaySideWithoutFallingBackToThePrintSide() {
+        var design = design("PRIVATE_DESIGN", Instant.EPOCH);
+        var front = new CardImage("private-print", "/private-print.png");
+        var back = new CardImage("selected-display", "/chosen.png");
+        design.setImage(front);
+        design.setPrintSide(CardDesign.Side.FRONT);
+        design.setDisplaySide(CardDesign.Side.BACK);
+        designs.add(design);
+        assertThat(service.designs(SCOPE, CardApplication.Kind.QSL).block().items().getFirst().image()).isNull();
+        design.setBackImage(back);
+        assertThat(service.designs(SCOPE, CardApplication.Kind.QSL).block().items().getFirst().image().url())
+            .isEqualTo("https://example.test/card.png");
+        verify(images).view(back);
+        verify(images, never()).view(front);
+    }
+
+    @Test
     void failedInventoryDoesNotMasqueradeAsSoldOutOrAnEmptyDesignList() {
         designs.add(design("PRIVATE_DESIGN_A", Instant.EPOCH));
         var failure = new IllegalStateException("PRIVATE_STOCK_FAILURE");

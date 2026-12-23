@@ -1,5 +1,7 @@
 # M6-05 完整备份恢复
 
+2026-12-23 3.0.65 在独立备份格式 3 中加入[卡款套打关联与双面图片](print-configuration-api.md#关联与备份)。旧备份不补写版式。恢复时按编号校验同实例卡款与共享模板，重新读取对象版本。见[新旧备份空站实测](../delivery/print-tool-verification.md#3065-双面卡款和套打关联)。
+
 更新：2026-11-01。状态：已完成。用户已确认完整停机冷备为主线；正常停用、升级、卸载保留业务数据及附件，不新增清空入口。完整冷备、独立恢复、停用/升级/卸载重装、恢复后继续办理及源站回查均通过，见[验证报告](../delivery/m6-05-verification.md)。
 
 [开发计划](../delivery/phase-1-plan.md) · [业务约束](implementation-contracts.md) · [恢复原文](10-halo-architecture.md#性能-任务与恢复) · [M0恢复契约](m0-recovery.md) · [M5恢复证据](../delivery/m5-05-verification.md)

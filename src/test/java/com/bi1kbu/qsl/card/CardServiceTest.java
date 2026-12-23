@@ -926,18 +926,29 @@ class CardServiceTest {
     void cardKeepsOriginalImageWhenDesignChangesAndSourceDisappears() {
         var image = new CardImage("image-a", "/upload/original.png");
         design.setImage(image);
+        var print = new CardImage("back", "/upload/back.png");
+        design.setBackImage(print);
+        var layout = design.designLayoutKey();
         var attachment = CardImageServiceTest.attachment("alice", "image/png", image.path());
         when(client.fetch(run.halo.app.core.extension.attachment.Attachment.class, "image-a"))
             .thenReturn(Mono.just(attachment));
         var request = request();
         var created = service.create(alice, INSTANCE, request).block();
         assertThat(created.image().path()).isEqualTo(image.path());
-        assertThat(cards.get(created.cardId()).getImage()).isEqualTo(image);
+        var frozen = cards.get(created.cardId());
+        assertThat(frozen.getImage()).isEqualTo(image);
+        assertThat(frozen.getPrintImage()).isEqualTo(print);
+        assertThat(frozen.getPrintSide()).isEqualTo(CardDesign.Side.BACK);
+        assertThat(frozen.getDesignLayoutKey()).isEqualTo(layout);
+        assertThat(frozen.imagesForRetention()).containsExactly(image, print);
         assertThat(events.get(created.cardId() + ":create").changes()).contains(
             new AuditEvent.Change("imageAttachmentName", null, "image-a"),
             new AuditEvent.Change("imagePath", null, image.path()));
 
         design.setImage(new CardImage("image-b", "/upload/new.png"));
+        design.setBackImage(null);
+        design.setPrintSide(CardDesign.Side.FRONT);
+        assertThat(design.designLayoutKey()).isNotEqualTo(layout);
         assertThat(service.create(alice, INSTANCE, request).block()).isEqualTo(created);
         var deleted = service.softDelete(alice, INSTANCE, created.cardId(),
             new CardModels.ChangeCard(created.version())).block();
@@ -945,6 +956,8 @@ class CardServiceTest {
         var released = service.release(alice, INSTANCE, created.cardId(),
             new CardModels.ChangeCard(deleted.version())).block();
         assertThat(released.image()).isEqualTo(created.image());
+        assertThat(cards.get(created.cardId()).getPrintImage()).isEqualTo(print);
+        assertThat(cards.get(created.cardId()).getDesignLayoutKey()).isEqualTo(layout);
 
         when(client.fetch(run.halo.app.core.extension.attachment.Attachment.class, "image-a"))
             .thenReturn(Mono.empty());

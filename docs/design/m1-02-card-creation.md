@@ -1,5 +1,7 @@
 # M1-02 最小建卡执行契约
 
+2026-12-23 3.0.65 [双面卡款和套打底图](print-tool-api.md#卡片版式与套打底图)替代下文 M1 阶段的单图约定。卡款正反面各有一张可选图，独立选择显示和打印面。旧卡款的 image 作为正面，卡片原有 image 保留建卡时的展示图。新卡在所有建卡路径同时保存 printImage、printSide 和 designLayoutKey，预制后首次发放不重算。两面及历史引用均受附件保护，前台选卡只展示当前显示面。
+
 更新：2026-10-19。状态：**功能完成，窄屏验收按用户决定暂缓**。M1.4完整构建、接口/平台、桌面图片建卡及实际重启验证通过，具体证据见阶段报告；计划保留未勾选，暂缓不表示已通过。后续[M1-03](m1-03-card-production.md)也已功能完成、窄屏验收暂缓，证据单独记录。本文件记录既定业务规则、本轮范围与用户确认的选择，不修改V0.48原文和D01–D14。
 
 [文档导航](../README.md) · [阶段验证报告](../delivery/m1-02-verification.md) · [开发计划](../delivery/phase-1-plan.md) · [卡片原文](../requirements/07-card-workflows.md) · [业务约束](implementation-contracts.md) · [界面规范](ui-and-navigation.md) · [既有卡片契约](m0-cards-and-stock.md) · [审计契约](m0-audit.md)

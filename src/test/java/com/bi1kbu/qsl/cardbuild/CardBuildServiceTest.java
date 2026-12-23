@@ -518,7 +518,8 @@ class CardBuildServiceTest {
     private static StockService.CardBuildStock stock(long version, long capacity) {
         var design = new StockModels.DesignView("design-a", INSTANCE, version, "design",
             new CardDesign.Usages(true, false, false), "v1", true, false, capacity,
-            "alice", IDENTITY, "alice", IDENTITY, false, null, 100L);
+            "alice", IDENTITY, "alice", IDENTITY, false, null, 100L, null, null,
+            CardDesign.Side.FRONT, CardDesign.Side.BACK, null, "layout");
         var inventory = new StockModels.DesignInventory(DESIGN, 100, 0, 0, 0, 0, 0, 100, 100, false);
         return new StockService.CardBuildStock(design, inventory, "design-" + version);
     }

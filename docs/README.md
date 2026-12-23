@@ -1,5 +1,7 @@
 # QSL Management System 3.0.0 文档导航
 
+2026-12-23 3.0.65 [卡款与套打模板关联](design/print-configuration-api.md#卡款与模板关联)按卡款和用途设置一个默认模板，QSL 容量须一致。卡款可独立指定[显示面和打印面](design/print-tool-api.md#卡片版式与套打底图)，新卡保存打印面快照。见[控制台和恢复实测](delivery/print-tool-verification.md#3065-双面卡款和套打关联)。
+
 2026-12-23 3.0.64 [打印共享能力声明](design/print-configuration-api.md#能力协商)覆盖模板系统字段、发射地点优先级、单图 2,500 万像素、最多十页复测和驱动数字纸源。v3 派生标定仅在本机使用。见[联调样例和恢复验证](delivery/print-tool-verification.md#3064-共享文件能力与恢复)。
 
 2026-12-23 [打印工具共享配置](design/print-configuration-api.md)按呼号实例保存套打模板和各纸型标定。沿用原打印节点，已有打印资格的成员可新增和更新，删除另需 P03 管理。见[操作手册](operations/workflow-manual.md#74-共享套打模板和打印机标定)和[验证记录](delivery/print-tool-verification.md)。

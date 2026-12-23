@@ -5,6 +5,7 @@ const props = defineProps<{
   image: { url: string | null; unavailableReason: string | null } | null
   alt: string
   previewOnly?: boolean
+  emptyText?: string
 }>()
 const failed = ref(false)
 watch(
@@ -36,7 +37,9 @@ const linkAttrs = computed(() =>
 
 <template>
   <component :is="previewOnly ? 'span' : 'figure'" class="qsl-block qsl-min-w-0">
-    <span v-if="!image" class="qsl-block qsl-text-xs qsl-text-gray-500">未设置展示图</span>
+    <span v-if="!image" class="qsl-block qsl-text-xs qsl-text-gray-500">{{
+      emptyText || '未设置展示图'
+    }}</span>
     <span
       v-else-if="error"
       role="status"

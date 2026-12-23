@@ -2,7 +2,7 @@
 
 2026-12-23 起原权限节点改名为「打印工具」，保留技术名称。已有账号和令牌也将获得[模板与标定共享接口](print-configuration-api.md)对应的写入能力，请在升级前复核授权。本文列出的业务取数接口继续只读。
 
-2026-12-21 确认并实现，供独立打印程序 `qsl-print` 接入。2026-12-22 起采用 `3.0.61` 引入的独立邮寄字段。模板和标定从 `3.0.63` 起可共享。新版联调使用 `3.0.64` 及其[能力声明](print-configuration-api.md#能力协商)。开发版协议仍为 `apiVersion = 1`，客户端与服务端须同步更新。本篇覆盖 3.x 服务端取数，验证范围和升级注意事项见[实测记录](../delivery/print-tool-verification.md)。
+2026-12-21 确认并实现，供独立打印程序 `qsl-print` 接入。2026-12-22 起采用 `3.0.61` 引入的独立邮寄字段。模板和标定从 `3.0.63` 起可共享。新版联调使用 `3.0.65` 及其[能力声明](print-configuration-api.md#能力协商)。开发版协议仍为 `apiVersion = 1`，客户端与服务端须同步更新。本篇覆盖 3.x 服务端取数，验证范围和升级注意事项见[实测记录](../delivery/print-tool-verification.md)。
 
 ## 权限和数据范围
 
@@ -36,18 +36,19 @@ Accept: application/json
 ```json
 {
   "username": "print-settings-member-62",
-  "pluginVersion": "3.0.64",
+  "pluginVersion": "3.0.65",
   "apiVersion": 1,
   "printConfigCapabilities": {
     "systemFields": true,
     "maxImagePixels": 25000000,
     "maxVerificationSheets": 10,
-    "numericPaperSource": true
+    "numericPaperSource": true,
+    "cardTemplateBindings": true
   }
 }
 ```
 
-上例为 3.0.64 普通操作员在测试站点的响应。新增对象只说明共享文件支持的内容。3.0.63 缺少 `printConfigCapabilities` 时依次采用 `false`、`16777216`、`2`、`false`。连接或刷新文件列表时重新获取。插件版本、取数协议号、模板或标定的文件版本和并发版本均相互独立。下列业务接口和原权限不变。
+上例为 3.0.65 普通操作员在测试站点的响应。3.0.64 及以前未声明 `cardTemplateBindings`，按 false 处理。3.0.63 缺少 `printConfigCapabilities` 时原四项依次采用 `false`、`16777216`、`2`、`false`。连接或刷新文件列表时重新获取。插件版本、取数协议号、模板或标定的文件版本和并发版本均相互独立。下列业务接口和原权限不变。
 
 ### 共同约定
 
@@ -65,7 +66,7 @@ Accept: application/json
 | `/print-info` | `username, pluginVersion, apiVersion` |
 | `/print-instances` | 可读取已有卡片的实例，每项为 `callsignId, callsign, blocked` |
 | `{I}/sender` | 实例当前资料，含 `callsignId, callsign, version` 和中英文邮寄字段 |
-| `{I}/designs` | 当前未删除卡款，分页。返回 `cardDesignId, name, designVersion, qsoCapacity, enabled, image`，不含库存 |
+| `{I}/designs` | 当前未删除卡款，分页。返回 `cardDesignId, name, designVersion, qsoCapacity, enabled, image, auditPending, usages, designLayoutKey` 及[双面图片](#卡片版式与套打底图)，不含库存 |
 
 寄件人中文字段为 `recipient, country, addressLine1, addressLine2, postalCode, phone`，英文为 `recipientEn, countryEn, addressLine1En, addressLine2En, postalCodeEn, phoneEn`。其中 `recipient` 表示我方在本实例资料中填写的姓名。寄件人由客户端选择实例和语言，包裹收件资料另取快照。
 
@@ -117,7 +118,22 @@ Accept: application/json
 | `from`、`to` | 卡片创建日期，UTC 的 `YYYY-MM-DD`，含首尾，可仅给一端。指定日期范围时不含创建日期未知的卡 |
 | `idOrder` | `ASC` 或 `DESC` 按编号排序。省略时按创建时间倒序 |
 
-列表和详情均有 `cardId, version, callsignId, cardDesignId, designName, type, stage, createdAt, auditPending`。列表另有 `calls`（对方呼号主体）和 `qsoCount`。详情另有 `image, qsos, eyeball`。图片对象包含 `attachmentName, path, url, unavailableReason`，可为空。卡面使用保存的图片引用，不能用当前卡款图片覆盖。
+列表和详情均有 `cardId, version, callsignId, cardDesignId, designName, type, stage, createdAt, auditPending, designLayoutKey`。列表另有 `calls`（对方呼号主体）和 `qsoCount`。详情另有 `image, printImage, printSide, qsos, eyeball`。图片对象包含 `attachmentName, path, url, unavailableReason`，可为空。卡面使用保存的图片引用，不能用当前卡款图片覆盖。
+
+### 卡片版式与套打底图
+
+`cardTemplateBindings=true` 时按[同实例卡款关联](print-configuration-api.md#卡款与模板关联)工作，未声明则沿用手选。卡款 `usages` 包含 `qsl, eyeballOnline, eyeballOffline`。卡款管理沿用 `/instances/{callsignId}/carddesigns` 的新增和更新入口，维护卡款需要原业务权限，打印令牌不能上传卡款图片。网页从本人 Halo 附件选择或上传，保存时同时提交 `frontImageAttachmentName, backImageAttachmentName, displaySide, printSide`，清空某面传 null。两面均可选填，选择值为 `FRONT` 或 `BACK`，可选同一面。单图旧卡款保留为正面，默认显示正面、打印反面。公开申请选卡只投影所选显示图。Halo 公开附件的链接本身不受插件鉴权保护。
+
+| 场景 | 图片来源 |
+| --- | --- |
+| 打印卡款列表 | `frontImage, backImage` 为当前两面，`displaySide, printSide` 指定角色，`image, printImage` 分别是所选显示图和打印图 |
+| 单条和批量卡片详情 | `image` 保留建卡时的显示图，`printSide, printImage` 为建卡时的打印面和底图。卡片列表不带图片 |
+| 历史卡片及 2.x 迁入 | 未记录的 `designLayoutKey, printSide, printImage` 为 null，保留原图引用，由操作者手动核对。不能用当前卡款补填 |
+
+1. 站点、账号、实例分别隔离。每实例取一次关联表，用 `cardDesignId + type` 匹配。仅在状态为 `READY` 且卡片与关联的非空 `designLayoutKey` 相等时自动选择。否则只提示或手选，历史核对仅本次生效。版式由卡款 ID、设计版本文字、有效容量、打印面及其附件编号与路径决定，不含库存、卡款名、展示选择、临时 URL。换版沿用同一路径时请主动修改设计版本文字。
+2. 按共享模板 ID 和当前版本去重下载，检查详情的实例、ID、版本和修订标识。**自动关联预览用卡片的 `printImage` 覆盖模板 `background`**，按实体纸面与模板旋转对应显示，背景不送印。无图时留白，引用不可用时提示并要求核对，不借用显示图、当前卡款或模板旧背景。模板中的独立图片元素仍按各自打印开关处理。新建共享卡片版式建议 `background: null`，不必内嵌卡款照片。原始模板文件、信封及手动打印仍保留独立背景。不能向附件的外部域名转发 PAT。
+3. 核对 `qsoCount` 与 `qsos.length`，逐张检查容量、必填值、文字宽度和可打印范围。禁止截断或自动拆卡。按模板、标定、队列和进纸条件分组，保留组内勾选顺序，每张独立使用自己的打印图。首次选本机队列，核对型号、物理宽高、方向、纸源、进纸方式、DPI 和驱动范围。
+4. 操作者确认后、实际提交前复查卡片、关联、模板版本和设备，变化则停止未提交部分并重新预览，已提交组不得自动重打。以上是桌面端接入约定。本次服务端和网页只维护配置与提供数据。
 
 一张卡始终对应一份内容。多条 QSO 共用一张卡，按保存顺序排版。以下为批量响应的**字段节选**。
 

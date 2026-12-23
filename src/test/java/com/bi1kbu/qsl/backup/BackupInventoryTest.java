@@ -13,6 +13,8 @@ import com.bi1kbu.qsl.audit.DailyAudit;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.ContestPreset;
 import com.bi1kbu.qsl.callsign.SharedContestPreset;
+import com.bi1kbu.qsl.card.Card;
+import com.bi1kbu.qsl.card.CardDesign;
 import com.bi1kbu.qsl.card.CardImage;
 import com.bi1kbu.qsl.cardbuild.CardBuildTask;
 import com.bi1kbu.qsl.eqsl.render.EqslFont;
@@ -24,6 +26,7 @@ import com.bi1kbu.qsl.eqsl.template.EqslTemplate;
 import com.bi1kbu.qsl.eqsl.template.EqslTemplateModels;
 import com.bi1kbu.qsl.importlog.ImportBatch;
 import com.bi1kbu.qsl.printing.PrintConfiguration;
+import com.bi1kbu.qsl.printing.PrintTemplateBinding;
 import com.bi1kbu.qsl.printing.PrintConfigurationFixtures;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -90,6 +93,8 @@ class BackupInventoryTest {
                 batch.setSpec(new ImportBatch.Spec("instance", "missing-original", "digest", "log.adi",
                     "actor", Instant.EPOCH));
             }
+            if (object instanceof CardDesign) { object = design("sample", name); }
+            if (object instanceof PrintTemplateBinding) { object = binding("sample", name, name, name, false); }
             if (object instanceof PrintConfiguration) {
                 object = printConfiguration("sample", name, PrintConfiguration.Kind.TEMPLATE, false);
             }
@@ -350,6 +355,54 @@ class BackupInventoryTest {
                 assertThat(error.getStatusCode().value()).isEqualTo(409);
                 assertThat(error.getReason()).contains("打印配置无效", "invalid");
             });
+    }
+
+    private static CardDesign design(String scope, String id) {
+        var design = new CardDesign();
+        design.setMetadata(RequestIdentity.metadata(id));
+        design.setSpec(new CardDesign.Spec(scope, "合成卡款", new CardDesign.Usages(true, true, true),
+            null, true, false, 1L, 10, "owner", Instant.EPOCH, "owner", Instant.EPOCH));
+        return design;
+    }
+
+    private static PrintTemplateBinding binding(String scope, String id, String design, String template, boolean deleted) {
+        var item = new PrintTemplateBinding();
+        item.setMetadata(RequestIdentity.metadata(id));
+        item.setSpec(new PrintTemplateBinding.Spec(scope, design, Card.Type.QSL, "dl1-" + "a".repeat(64),
+            template, "tr1-" + "b".repeat(64), "owner", Instant.EPOCH, "owner", Instant.EPOCH, deleted));
+        item.setCreationDigest(RequestIdentity.digest(id));
+        return item;
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {
+        "otherDesign", "otherTemplate", "missing", "calibration", "duplicate", "invalid", "deleted"
+    })
+    void restoresStaleAndDeletedBindingsButRejectsBrokenReferencesAndDuplicates(String scenario) throws Exception {
+        var first = binding("first", "binding", "design", "target", false);
+        var second = binding("first", "old", "design", "target", !"duplicate".equals(scenario));
+        if ("invalid".equals(scenario)) { first.setCreationDigest(null); }
+        var design = design("otherDesign".equals(scenario) ? "second" : "first", "design");
+        var target = printConfiguration("otherTemplate".equals(scenario) ? "second" : "first",
+            "missing".equals(scenario) ? "same-name" : "target", "calibration".equals(scenario)
+                ? PrintConfiguration.Kind.CALIBRATION : PrintConfiguration.Kind.TEMPLATE, true);
+        when(client.listAll(any(), any(), any())).thenReturn(Flux.empty());
+        when(client.listAll(org.mockito.ArgumentMatchers.eq(CallsignInstance.class), any(), any()))
+            .thenReturn(Flux.just(instance("first", "BI1ABC"), instance("second", "BG4DEF")));
+        when(client.listAll(org.mockito.ArgumentMatchers.eq(PrintConfiguration.class), any(), any()))
+            .thenReturn(Flux.just(target));
+        when(client.listAll(org.mockito.ArgumentMatchers.eq(CardDesign.class), any(), any()))
+            .thenReturn(Flux.just(design));
+        when(client.listAll(org.mockito.ArgumentMatchers.eq(PrintTemplateBinding.class), any(), any()))
+            .thenReturn(Flux.just(first, second));
+        var exported = stage.resolve("bindings");
+        inventory.export(exported, () -> { });
+        if ("deleted".equals(scenario)) {
+            assertThat(inventory.validate(exported).records()).hasSize(6);
+        } else {
+            assertThatThrownBy(() -> inventory.validate(exported))
+                .isInstanceOf(ResponseStatusException.class).hasMessageContaining("套打关联");
+        }
     }
 
     private Path exportPrintConfigurations(PrintConfiguration... configurations) throws Exception {

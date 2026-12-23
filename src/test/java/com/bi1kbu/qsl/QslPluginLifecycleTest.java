@@ -35,6 +35,7 @@ import com.bi1kbu.qsl.parcel.Parcel;
 import com.bi1kbu.qsl.papermail.PaperMailNotice;
 import com.bi1kbu.qsl.papermail.PaperMailOperations;
 import com.bi1kbu.qsl.printing.PrintConfiguration;
+import com.bi1kbu.qsl.printing.PrintTemplateBinding;
 import com.bi1kbu.qsl.teammail.TeamMailOperations;
 import com.bi1kbu.qsl.teammail.TeamMailMessage;
 import com.bi1kbu.qsl.received.ReceivedOperations;
@@ -147,8 +148,10 @@ class QslPluginLifecycleTest {
 
         var order = inOrder(schemes, backups);
         order.verify(schemes).register(eq(PrintConfiguration.class), any());
+        order.verify(schemes).register(eq(PrintTemplateBinding.class), any());
         order.verify(backups).start();
         order.verify(backups).stop();
+        order.verify(schemes).fetch(GroupVersionKind.fromExtension(PrintTemplateBinding.class));
         order.verify(schemes).fetch(GroupVersionKind.fromExtension(PrintConfiguration.class));
     }
 

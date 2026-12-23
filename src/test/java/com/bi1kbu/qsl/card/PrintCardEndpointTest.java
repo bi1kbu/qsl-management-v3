@@ -88,9 +88,13 @@ class PrintCardEndpointTest {
             new Card.QsoSnapshot("second", null, first, "通联活动"),
             new Card.QsoSnapshot("first", null, second, null)));
         made.setImage(new CardImage("old", "/old.png"));
+        made.setPrintImage(new CardImage("old-back", "/old-back.png"));
+        made.setPrintSide(CardDesign.Side.BACK);
+        made.setDesignLayoutKey("dl1-original");
         made.setNote(new Card.Note("PRIVATE", "admin", CREATED));
         made.setProduction(new Card.Production(Card.ProductionMethod.EXTERNAL_PRINT, "admin", CREATED));
         when(client.fetch(Attachment.class, "old")).thenReturn(Mono.empty());
+        when(client.fetch(Attachment.class, "old-back")).thenReturn(Mono.empty());
         var eye = card("a", "home", Card.Stage.CREATION, List.of());
         eye.setEyeball(new Card.EyeballSnapshot("exchange", new EyeballFields("BI1ABC", "BG2XYZ/P",
             "2026-12-21", "22:23", "会场", "欢迎", "北京", "Beijing"),
@@ -103,6 +107,14 @@ class PrintCardEndpointTest {
             .jsonPath("$.items[0].stage").isEqualTo("MADE")
             .jsonPath("$.items[0].image.path").isEqualTo("/old.png")
             .jsonPath("$.items[0].image.unavailableReason").isNotEmpty()
+            .jsonPath("$.items[0].printImage.path").isEqualTo("/old-back.png")
+            .jsonPath("$.items[0].printImage.unavailableReason").isNotEmpty()
+            .jsonPath("$.items[0].printSide").isEqualTo("BACK")
+            .jsonPath("$.items[0].designLayoutKey").isEqualTo("dl1-original")
+            .jsonPath("$.items[1].designLayoutKey").hasJsonPath()
+            .jsonPath("$.items[1].designLayoutKey").isEmpty()
+            .jsonPath("$.items[1].printSide").isEmpty()
+            .jsonPath("$.items[1].printImage").isEmpty()
             .jsonPath("$.items[0].qsos.length()").isEqualTo(2)
             .jsonPath("$.items[0].qsos[0].stationCallsign").isEqualTo("BI1ABC/P")
             .jsonPath("$.items[0].qsos[0].call").isEqualTo("BG1XYZ/MM")
@@ -162,12 +174,15 @@ class PrintCardEndpointTest {
             {"call":"BG1XYZ/MM","stationCallsign":"BI1ABC/P","mode":"SSB"}
             """, QsoFields.class);
         var row = card("c", "home", Card.Stage.CREATION, List.of(new Card.QsoSnapshot("id", null, fields, null)));
+        row.setDesignLayoutKey("dl1-c");
         when(client.listBy(eq(Card.class), any(ListOptions.class), any(PageRequest.class)))
             .thenReturn(Mono.just(new ListResult<>(1, 20, 1, List.of(row))));
         http.get().uri(ROOT + "cards?from=2026-12-21&to=2026-12-21&keyword=BG1XYZ")
             .exchange().expectStatus().isOk().expectBody()
             .jsonPath("$.items[0].calls[0]").isEqualTo("BG1XYZ")
             .jsonPath("$.items[0].qsoCount").isEqualTo(1)
+            .jsonPath("$.items[0].designLayoutKey").isEqualTo("dl1-c")
+            .jsonPath("$.items[0].printImage").doesNotExist()
             .jsonPath("$.items[0].qsos").doesNotExist()
             .jsonPath("$.items[0].createdBy").doesNotExist();
         verifyNoInteractions(audit);
@@ -187,12 +202,22 @@ class PrintCardEndpointTest {
 
     @Test
     void designSelectorDoesNotExposeInventoryOrAdministration() {
-        var design = new StockModels.DesignView("d", "home", 1L, "保留旧版", null, "v1", false,
-            false, 2, "admin", CREATED, "admin", CREATED, false, null, 700);
+        var usages = new CardDesign.Usages(true, false, true);
+        var design = new StockModels.DesignView("d", "home", 1L, "保留旧版", usages, "v1", false,
+            false, 2, "admin", CREATED, "admin", CREATED, true, null, 700, null, null,
+            CardDesign.Side.FRONT, CardDesign.Side.BACK, null, "dl1-example");
         when(stock.listDesigns(actor, "home", 1, 20)).thenReturn(Mono.just(
             new StockModels.Designs(List.of(design), 1, 20, 1)));
         http.get().uri(ROOT + "designs").exchange().expectStatus().isOk().expectBody()
             .jsonPath("$.items[0].name").isEqualTo("保留旧版")
+            .jsonPath("$.items[0].usages.qsl").isEqualTo(true)
+            .jsonPath("$.items[0].usages.eyeballOnline").isEqualTo(false)
+            .jsonPath("$.items[0].usages.eyeballOffline").isEqualTo(true)
+            .jsonPath("$.items[0].auditPending").isEqualTo(true)
+            .jsonPath("$.items[0].displaySide").isEqualTo("FRONT")
+            .jsonPath("$.items[0].printSide").isEqualTo("BACK")
+            .jsonPath("$.items[0].printImage").hasJsonPath()
+            .jsonPath("$.items[0].designLayoutKey").isEqualTo("dl1-example")
             .jsonPath("$.items[0].totalQuantity").doesNotExist()
             .jsonPath("$.items[0].createdBy").doesNotExist();
     }

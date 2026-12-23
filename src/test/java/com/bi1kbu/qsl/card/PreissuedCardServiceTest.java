@@ -259,9 +259,18 @@ class PreissuedCardServiceTest {
     void issuingBindsActualCallAndUniqueDateActivityAndRecordsHandoverWithoutMoreStock() {
         activity("activity-a", SCOPE, "2026-12-07", "当天活动");
         activity("other-instance", "instance-b", "2026-12-07", "不应匹配");
+        var original = new CardImage("back", "/back.png");
+        design.setBackImage(original);
+        var layout = design.designLayoutKey();
         var blank = service.create(alice, SCOPE, create(1)).block().items().getFirst();
+        design.setBackImage(null);
+        design.setPrintSide(CardDesign.Side.FRONT);
         var input = issue(blank, "bg1abc/p", null, null, null);
         var issued = service.issue(alice, SCOPE, blank.cardId(), input).block();
+        var saved = stored.get(blank.cardId());
+        assertThat(saved.getDesignLayoutKey()).isEqualTo(layout);
+        assertThat(saved.getPrintImage()).isEqualTo(original);
+        assertThat(saved.getPrintSide()).isEqualTo(CardDesign.Side.BACK);
         assertThat(issued.eyeball().fields().call()).isEqualTo("BG1ABC/P");
         assertThat(issued.eyeball().fields().callSubject()).isEqualTo("BG1ABC");
         assertThat(issued.eyeball().activity().id()).isEqualTo("activity-a");

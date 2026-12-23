@@ -159,7 +159,7 @@ class ApplicationFulfilmentServiceTest {
             }
             var design = designs.get(id);
             return design == null ? Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND))
-                : Mono.just(StockModels.DesignView.from(copy(design, CardDesign.class), null));
+                : Mono.just(StockModels.DesignView.from(copy(design, CardDesign.class), null, null));
         }));
         when(client.listAll(eq(Card.class), any(ListOptions.class), any(Sort.class)))
             .thenAnswer(call -> Flux.defer(() -> {

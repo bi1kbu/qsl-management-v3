@@ -1,0 +1,295 @@
+{
+  "printInfo": {
+    "username": "print-settings-member-62",
+    "pluginVersion": "3.0.65",
+    "apiVersion": 1,
+    "printConfigCapabilities": {
+      "systemFields": true,
+      "maxImagePixels": 25000000,
+      "maxVerificationSheets": 10,
+      "numericPaperSource": true,
+      "cardTemplateBindings": true
+    }
+  },
+  "designs": {
+    "items": [
+      {
+        "cardDesignId": "card-design-f441bd5f-c8de-33b0-8767-61be14084e81",
+        "name": "合成双面卡",
+        "designVersion": "A",
+        "qsoCapacity": 2,
+        "enabled": true,
+        "image": {
+          "attachmentName": "14ee4684-9750-4054-8fb8-92ac98c50ca1",
+          "path": "/upload/sample-front-d875f4c4-5156-4997-a6de-2a8316122011.png",
+          "url": "/upload/sample-front-d875f4c4-5156-4997-a6de-2a8316122011.png",
+          "unavailableReason": null
+        },
+        "usages": {
+          "qsl": true,
+          "eyeballOnline": true,
+          "eyeballOffline": true
+        },
+        "auditPending": false,
+        "frontImage": {
+          "attachmentName": "14ee4684-9750-4054-8fb8-92ac98c50ca1",
+          "path": "/upload/sample-front-d875f4c4-5156-4997-a6de-2a8316122011.png",
+          "url": "/upload/sample-front-d875f4c4-5156-4997-a6de-2a8316122011.png",
+          "unavailableReason": null
+        },
+        "backImage": {
+          "attachmentName": "a8ff6e38-3679-4230-a5ad-203cfe272b8e",
+          "path": "/upload/sample-back-efbf1985-9e70-4230-a90e-41e06b61b1e1.png",
+          "url": "/upload/sample-back-efbf1985-9e70-4230-a90e-41e06b61b1e1.png",
+          "unavailableReason": null
+        },
+        "displaySide": "FRONT",
+        "printSide": "BACK",
+        "printImage": {
+          "attachmentName": "a8ff6e38-3679-4230-a5ad-203cfe272b8e",
+          "path": "/upload/sample-back-efbf1985-9e70-4230-a90e-41e06b61b1e1.png",
+          "url": "/upload/sample-back-efbf1985-9e70-4230-a90e-41e06b61b1e1.png",
+          "unavailableReason": null
+        },
+        "designLayoutKey": "dl1-69646db87c2c44b5c62875318cd5ab8ace7d7573c32a86a2c90838dfea5a5729"
+      }
+    ],
+    "size": 20,
+    "page": 1,
+    "total": 1
+  },
+  "cards": {
+    "items": [
+      {
+        "cardId": "card-d17fcfc4-a5e6-3f07-8bbf-ceda7006cc9e",
+        "version": 2,
+        "callsignId": "instance-4faee371-a0fa-30a9-bc11-0c0d80c580ff",
+        "cardDesignId": "card-design-f441bd5f-c8de-33b0-8767-61be14084e81",
+        "designName": "合成双面卡",
+        "type": "QSL",
+        "stage": "CREATION",
+        "createdAt": "2026-12-23T15:16:11.540042684Z",
+        "auditPending": false,
+        "calls": [
+          "ZZ9TES"
+        ],
+        "qsoCount": 2,
+        "designLayoutKey": "dl1-69646db87c2c44b5c62875318cd5ab8ace7d7573c32a86a2c90838dfea5a5729"
+      }
+    ],
+    "page": 1,
+    "size": 20,
+    "total": 1
+  },
+  "cardContents": {
+    "items": [
+      {
+        "cardId": "card-d17fcfc4-a5e6-3f07-8bbf-ceda7006cc9e",
+        "version": 2,
+        "callsignId": "instance-4faee371-a0fa-30a9-bc11-0c0d80c580ff",
+        "cardDesignId": "card-design-f441bd5f-c8de-33b0-8767-61be14084e81",
+        "designName": "合成双面卡",
+        "type": "QSL",
+        "stage": "CREATION",
+        "createdAt": "2026-12-23T15:16:11.540042684Z",
+        "auditPending": false,
+        "image": {
+          "attachmentName": "14ee4684-9750-4054-8fb8-92ac98c50ca1",
+          "path": "/upload/sample-front-d875f4c4-5156-4997-a6de-2a8316122011.png",
+          "url": "/upload/sample-front-d875f4c4-5156-4997-a6de-2a8316122011.png",
+          "unavailableReason": null
+        },
+        "qsos": [
+          {
+            "activityName": "默认活动",
+            "qsoDate": "2026-12-22",
+            "timeOn": "09:20",
+            "stationCallsign": "ZZ9PFA",
+            "call": "ZZ9TES/P",
+            "mode": "SSB",
+            "band": "20m",
+            "freq": "14.25",
+            "myCity": null,
+            "myGridsquare": "OM89AA",
+            "qth": "合成地点",
+            "gridsquare": null,
+            "myRig": null,
+            "myAntenna": null,
+            "myFeedline": null,
+            "txPwr": null,
+            "rig": null,
+            "antenna": null,
+            "feedline": null,
+            "rxPwr": null,
+            "operator": null,
+            "ownerCallsign": null,
+            "qsoDateOff": null,
+            "timeOff": null,
+            "submode": null,
+            "freqRx": null,
+            "bandRx": null,
+            "rstSent": "59",
+            "rstRcvd": null,
+            "name": null,
+            "qslmsg": null,
+            "qslVia": null,
+            "propMode": null,
+            "satMode": null,
+            "satName": null,
+            "contestId": null,
+            "srx": null,
+            "stx": null,
+            "arrlSect": null,
+            "cnty": null,
+            "cont": null,
+            "cqz": null,
+            "dxcc": null,
+            "iota": null,
+            "ituz": null,
+            "pfx": null,
+            "state": null,
+            "tenTen": null,
+            "qthIntl": null,
+            "myCityIntl": null,
+            "myRigIntl": null,
+            "myAntennaIntl": null,
+            "rigIntl": null,
+            "nameIntl": null,
+            "qslmsgIntl": null,
+            "myAntennaLength": null,
+            "myFeedlineLength": null,
+            "antennaLength": null,
+            "feedlineLength": null
+          },
+          {
+            "activityName": "默认活动",
+            "qsoDate": "2026-12-22",
+            "timeOn": "09:21",
+            "stationCallsign": "ZZ9PFA",
+            "call": "ZZ9TES/P",
+            "mode": "SSB",
+            "band": "20m",
+            "freq": "14.25",
+            "myCity": null,
+            "myGridsquare": "OM89AA",
+            "qth": "合成地点",
+            "gridsquare": null,
+            "myRig": null,
+            "myAntenna": null,
+            "myFeedline": null,
+            "txPwr": null,
+            "rig": null,
+            "antenna": null,
+            "feedline": null,
+            "rxPwr": null,
+            "operator": null,
+            "ownerCallsign": null,
+            "qsoDateOff": null,
+            "timeOff": null,
+            "submode": null,
+            "freqRx": null,
+            "bandRx": null,
+            "rstSent": "59",
+            "rstRcvd": null,
+            "name": null,
+            "qslmsg": null,
+            "qslVia": null,
+            "propMode": null,
+            "satMode": null,
+            "satName": null,
+            "contestId": null,
+            "srx": null,
+            "stx": null,
+            "arrlSect": null,
+            "cnty": null,
+            "cont": null,
+            "cqz": null,
+            "dxcc": null,
+            "iota": null,
+            "ituz": null,
+            "pfx": null,
+            "state": null,
+            "tenTen": null,
+            "qthIntl": null,
+            "myCityIntl": null,
+            "myRigIntl": null,
+            "myAntennaIntl": null,
+            "rigIntl": null,
+            "nameIntl": null,
+            "qslmsgIntl": null,
+            "myAntennaLength": null,
+            "myFeedlineLength": null,
+            "antennaLength": null,
+            "feedlineLength": null
+          }
+        ],
+        "eyeball": null,
+        "printImage": {
+          "attachmentName": "a8ff6e38-3679-4230-a5ad-203cfe272b8e",
+          "path": "/upload/sample-back-efbf1985-9e70-4230-a90e-41e06b61b1e1.png",
+          "url": "/upload/sample-back-efbf1985-9e70-4230-a90e-41e06b61b1e1.png",
+          "unavailableReason": null
+        },
+        "printSide": "BACK",
+        "designLayoutKey": "dl1-69646db87c2c44b5c62875318cd5ab8ace7d7573c32a86a2c90838dfea5a5729"
+      }
+    ]
+  },
+  "template": {
+    "id": "print-config-26598956-a82b-3d5c-9dc0-43cebcf9e1c0",
+    "callsignId": "instance-4faee371-a0fa-30a9-bc11-0c0d80c580ff",
+    "version": 1,
+    "name": "合成双通联",
+    "formatVersion": 1,
+    "printerModel": null,
+    "widthMm": 175.0,
+    "heightMm": 125.0,
+    "orientation": null,
+    "paperSource": null,
+    "feedMode": null,
+    "updatedAt": "2026-12-23T15:16:12.252133028Z",
+    "updatedBy": "print-settings-member-62",
+    "auditPending": false,
+    "deleted": false,
+    "templateRevision": "tr1-7aecb13e2dc59ed11c196575559f528db06eeb258680ad2041b2a91f1c3a35ee",
+    "bindingHints": {
+      "supportedTypes": [
+        "QSL"
+      ],
+      "qsoCapacity": 2
+    }
+  },
+  "create": {
+    "requestId": "af3a2096-7fcc-4926-ad8a-b3f65a459069",
+    "cardDesignId": "card-design-f441bd5f-c8de-33b0-8767-61be14084e81",
+    "cardType": "QSL",
+    "designLayoutKey": "dl1-69646db87c2c44b5c62875318cd5ab8ace7d7573c32a86a2c90838dfea5a5729",
+    "templateId": "print-config-26598956-a82b-3d5c-9dc0-43cebcf9e1c0",
+    "templateVersion": 1
+  },
+  "bindings": {
+    "canManage": false,
+    "items": [
+      {
+        "id": "print-binding-7624a278-1dd5-393f-a4f2-ffc8afbc9349",
+        "callsignId": "instance-4faee371-a0fa-30a9-bc11-0c0d80c580ff",
+        "cardDesignId": "card-design-f441bd5f-c8de-33b0-8767-61be14084e81",
+        "cardType": "QSL",
+        "designLayoutKey": "dl1-69646db87c2c44b5c62875318cd5ab8ace7d7573c32a86a2c90838dfea5a5729",
+        "templateId": "print-config-26598956-a82b-3d5c-9dc0-43cebcf9e1c0",
+        "templateVersion": 1,
+        "templateRevision": "tr1-7aecb13e2dc59ed11c196575559f528db06eeb258680ad2041b2a91f1c3a35ee",
+        "version": 1,
+        "state": "READY",
+        "deleted": false,
+        "auditPending": false,
+        "updatedBy": "print-settings-owner-62",
+        "updatedAt": "2026-12-23T15:16:12.709717099Z"
+      }
+    ]
+  },
+  "capacityError": {
+    "status": 409,
+    "message": "模板不支持该卡片用途，或模板与卡款的 QSO 容量不一致"
+  }
+}

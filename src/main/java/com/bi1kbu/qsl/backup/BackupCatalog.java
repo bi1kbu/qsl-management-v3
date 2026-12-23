@@ -36,6 +36,7 @@ import com.bi1kbu.qsl.papermail.PaperMailNotice;
 import com.bi1kbu.qsl.papermail.PaperMailSettings;
 import com.bi1kbu.qsl.papermail.PaperMailSiteSettings;
 import com.bi1kbu.qsl.printing.PrintConfiguration;
+import com.bi1kbu.qsl.printing.PrintTemplateBinding;
 import com.bi1kbu.qsl.teammail.TeamMailMessage;
 import com.bi1kbu.qsl.teammail.TeamMailTemplate;
 import com.bi1kbu.qsl.qso.Qso;
@@ -71,7 +72,7 @@ public final class BackupCatalog {
         CallsignInstance.class, Activity.class, SharedContestPreset.class, Qso.class, EqslFont.class,
         PrintConfiguration.class, EqslTemplate.class, EqslMailTemplate.class, QrzSettings.class,
         EqslCard.class, EqslSendTask.class, EqslSendItem.class, EqslSendAttempt.class, CardDesignOrder.class,
-        CardDesign.class, ReceivedItem.class, EyeballActivity.class, EyeballExchange.class,
+        CardDesign.class, PrintTemplateBinding.class, ReceivedItem.class, EyeballActivity.class, EyeballExchange.class,
         Card.class, Parcel.class, PaperMailSettings.class, PaperMailSiteSettings.class, PaperMailNotice.class,
         TeamMailTemplate.class, TeamMailMessage.class, TelemetrySettings.class, TelemetryReportLog.class);
     private static final List<Class<? extends Extension>> TYPES = java.util.stream.Stream.concat(
@@ -123,8 +124,8 @@ public final class BackupCatalog {
             task.imagesForRetention().forEach(image -> names.add(requiredName(image.attachmentName())));
         } else if (extension instanceof EqslSendAttempt attempt) {
             attempt.imagesForRetention().forEach(image -> names.add(requiredName(image.attachmentName())));
-        } else if (extension instanceof Card card && card.getImage() != null) {
-            names.add(requiredName(card.getImage().attachmentName()));
+        } else if (extension instanceof Card card) {
+            card.imagesForRetention().forEach(image -> names.add(requiredName(image.attachmentName())));
         } else if (extension instanceof ReceivedItem received) {
             Objects.requireNonNull(received.getImages(), "Received images").forEach(
                 image -> names.add(requiredName(Objects.requireNonNull(image).attachmentName())));

@@ -94,10 +94,37 @@ class PrintConfigurationEndpointTest {
     }
 
     @Test
+    void templateListingAndDetailGiveTheSameRevisionAndCapacityWithoutLeakingTheLayout() {
+        var content = """
+            {"format":"qsl-print-template","version":1,"id":"local","name":"单通联","unit":"mm",
+             "page":{"width":175,"height":125},"assets":{},"background":null,
+             "fields":[{"name":"对方","type":"string","systemKey":"qsos[0].call"}],
+             "elements":[{"id":"call","type":"text","x":5,"y":10,"width":50,"height":15,
+                          "font":{"family":"Sample","sizePt":12},"binding":"对方"}]}
+            """;
+        post(TEMPLATES, createBody(content)).expectStatus().isOk();
+        var record = records.values().iterator().next();
+        var revision = PrintTemplateMetadata.of(record).templateRevision();
+        http.get().uri(TEMPLATES).exchange().expectStatus().isOk().expectBody()
+            .jsonPath("items[0].templateRevision").isEqualTo(revision)
+            .jsonPath("items[0].bindingHints.supportedTypes[0]").isEqualTo("QSL")
+            .jsonPath("items[0].bindingHints.qsoCapacity").isEqualTo(1)
+            .jsonPath("items[0].content").doesNotHaveJsonPath()
+            .jsonPath("items[0].assets").doesNotHaveJsonPath();
+        http.get().uri(TEMPLATES + "/" + record.getMetadata().getName()).exchange().expectStatus().isOk().expectBody()
+            .jsonPath("summary.templateRevision").isEqualTo(revision)
+            .jsonPath("summary.bindingHints.supportedTypes[0]").isEqualTo("QSL")
+            .jsonPath("summary.bindingHints.qsoCapacity").isEqualTo(1)
+            .jsonPath("content.elements[0].binding").isEqualTo("对方");
+    }
+
+    @Test
     void printReaderMayShareAndEditButOnlyManagerCanDelete() {
         var json = template().json();
         var request = createBody(json);
-        post(TEMPLATES, request).expectStatus().isOk().expectBody().jsonPath("content").doesNotHaveJsonPath();
+        post(TEMPLATES, request).expectStatus().isOk().expectBody().jsonPath("content").doesNotHaveJsonPath()
+            .jsonPath("bindingHints.supportedTypes").isArray().jsonPath("bindingHints.supportedTypes").isEmpty()
+            .jsonPath("bindingHints.qsoCapacity").hasJsonPath().jsonPath("bindingHints.qsoCapacity").isEmpty();
         String id = records.keySet().iterator().next();
         String path = TEMPLATES + "/" + id;
         post(TEMPLATES, request).expectStatus().isOk().expectBody().jsonPath("id").isEqualTo(id);
@@ -128,12 +155,17 @@ class PrintConfigurationEndpointTest {
         var json = calibration().json();
         post(PROFILES, createBody(json)).expectStatus().isOk();
         String path = PROFILES + "/" + records.keySet().iterator().next();
+        http.get().uri(PROFILES).exchange().expectStatus().isOk().expectBody()
+            .jsonPath("items[0].templateRevision").doesNotHaveJsonPath()
+            .jsonPath("items[0].bindingHints").doesNotHaveJsonPath();
         post(PROFILES, createBody(json.replace("Test Printer", "test printer"))).expectStatus().isEqualTo(409);
         post(PROFILES.replace("station", "foreign"), createBody(json)).expectStatus().isOk();
         post(PROFILES, createBody(json.replace("driver-default", "Manual"))).expectStatus().isOk();
         update(path, json.replace("landscape", "portrait"), 2).expectStatus().isEqualTo(409);
         update(path, json.replace("0.25", "0.35"), 2).expectStatus().isOk();
         http.get().uri(path).exchange().expectStatus().isOk().expectBody()
+            .jsonPath("summary.templateRevision").doesNotHaveJsonPath()
+            .jsonPath("summary.bindingHints").doesNotHaveJsonPath()
             .jsonPath("content.calibration.correctionMm.x").isEqualTo(0.35)
             .jsonPath("content.printer").doesNotHaveJsonPath();
         manager = true;

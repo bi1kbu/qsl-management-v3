@@ -15,11 +15,16 @@ final class PrintCards {
 
     @JsonInclude(JsonInclude.Include.ALWAYS)
     record Design(String cardDesignId, String name, String designVersion, long qsoCapacity,
-                  boolean enabled, CardImageService.ImageView image) { }
+                  boolean enabled, CardImageService.ImageView image, CardDesign.Usages usages, boolean auditPending,
+                  CardImageService.ImageView frontImage, CardImageService.ImageView backImage,
+                  CardDesign.Side displaySide, CardDesign.Side printSide, CardImageService.ImageView printImage,
+                  String designLayoutKey) { }
 
     static Page<Design> designs(StockModels.Designs source) {
         var items = source.items().stream().map(design -> new Design(design.cardDesignId(),
-            design.name(), design.designVersion(), design.qsoCapacity(), design.enabled(), design.image())).toList();
+            design.name(), design.designVersion(), design.qsoCapacity(), design.enabled(), design.image(),
+            design.usages(), design.auditPending(), design.frontImage(), design.backImage(), design.displaySide(),
+            design.printSide(), design.printImage(), design.designLayoutKey())).toList();
         return new Page<>(items, source.page(), source.size(), source.total());
     }
 
@@ -30,26 +35,28 @@ final class PrintCards {
     @JsonInclude(JsonInclude.Include.ALWAYS)
     record Summary(String cardId, Long version, String callsignId, String cardDesignId, String designName,
                    Card.Type type, Card.Stage stage, Instant createdAt, boolean auditPending,
-                   List<String> calls, int qsoCount) {
+                   List<String> calls, int qsoCount, String designLayoutKey) {
         static Summary from(Card card) {
             var spec = card.getSpec();
             return new Summary(card.getMetadata().getName(), card.getMetadata().getVersion(), spec.callsignId(),
                 spec.cardDesignId(), spec.designName(), card.type(), spec.stage(), spec.createdAt(),
                 card.getPendingAudit() != null, card.counterpartSubjects().stream().sorted().toList(),
-                spec.qsoSnapshots().size());
+                spec.qsoSnapshots().size(), card.getDesignLayoutKey());
         }
     }
 
     @JsonInclude(JsonInclude.Include.ALWAYS)
     record Content(String cardId, Long version, String callsignId, String cardDesignId, String designName,
                    Card.Type type, Card.Stage stage, Instant createdAt, boolean auditPending,
-                   CardImageService.ImageView image, List<Map<String, String>> qsos, Eyeball eyeball) {
-        static Content from(Card card, CardImageService.ImageView image) {
+                   CardImageService.ImageView image, List<Map<String, String>> qsos, Eyeball eyeball,
+                   CardImageService.ImageView printImage, CardDesign.Side printSide, String designLayoutKey) {
+        static Content from(Card card, CardImageService.Views views) {
             var spec = card.getSpec();
             return new Content(card.getMetadata().getName(), card.getMetadata().getVersion(), spec.callsignId(),
                 spec.cardDesignId(), spec.designName(), card.type(), spec.stage(), spec.createdAt(),
-                card.getPendingAudit() != null, image, spec.qsoSnapshots().stream().map(PrintCards::qso).toList(),
-                card.getEyeball() == null ? null : Eyeball.from(card.getEyeball()));
+                card.getPendingAudit() != null, views.first(), spec.qsoSnapshots().stream().map(PrintCards::qso).toList(),
+                card.getEyeball() == null ? null : Eyeball.from(card.getEyeball()),
+                views.second(), card.getPrintSide(), card.getDesignLayoutKey());
         }
     }
 

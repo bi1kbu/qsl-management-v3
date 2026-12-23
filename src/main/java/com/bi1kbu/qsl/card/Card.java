@@ -163,6 +163,9 @@ public class Card extends AbstractExtension {
 
     private AuditEvent pendingAudit;
     private CardImage image;
+    private CardImage printImage;
+    private CardDesign.Side printSide;
+    private String designLayoutKey;
     private Production production;
     private Note note;
     private PostalDelivery postalDelivery;
@@ -210,6 +213,35 @@ public class Card extends AbstractExtension {
 
     public void setProduction(Production production) {
         this.production = production;
+    }
+
+    // 仅新建时冻结卡面。旧卡缺失的打印图和版式标识不能从当前卡款推断。
+    void captureDesign(CardDesign design, List<AuditEvent.Change> changes) {
+        image = design.displayImage();
+        printImage = design.printImage();
+        printSide = design.getPrintSide();
+        designLayoutKey = design.designLayoutKey();
+        changes.add(new AuditEvent.Change("designLayoutKey", null, designLayoutKey));
+        changes.add(new AuditEvent.Change("printSide", null, printSide.name()));
+        if (image != null) {
+            changes.add(new AuditEvent.Change("imageAttachmentName", null, image.attachmentName()));
+            changes.add(new AuditEvent.Change("imagePath", null, image.path()));
+        }
+        if (printImage != null) {
+            changes.add(new AuditEvent.Change("printImageAttachmentName", null, printImage.attachmentName()));
+            changes.add(new AuditEvent.Change("printImagePath", null, printImage.path()));
+        }
+    }
+
+    public CardImage getPrintImage() { return printImage; }
+    public void setPrintImage(CardImage value) { printImage = value; }
+    public CardDesign.Side getPrintSide() { return printSide; }
+    public void setPrintSide(CardDesign.Side value) { printSide = value; }
+    public String getDesignLayoutKey() { return designLayoutKey; }
+    public void setDesignLayoutKey(String value) { designLayoutKey = value; }
+
+    public List<CardImage> imagesForRetention() {
+        return java.util.stream.Stream.of(image, printImage).filter(Objects::nonNull).distinct().toList();
     }
 
     public CardImage getImage() {

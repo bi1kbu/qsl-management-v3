@@ -65,6 +65,7 @@ import com.bi1kbu.qsl.papermail.PaperMailSettings;
 import com.bi1kbu.qsl.papermail.PaperMailSiteSettings;
 import com.bi1kbu.qsl.papermail.PaperMailOperations;
 import com.bi1kbu.qsl.printing.PrintConfiguration;
+import com.bi1kbu.qsl.printing.PrintTemplateBinding;
 import com.bi1kbu.qsl.teammail.TeamMailMessage;
 import com.bi1kbu.qsl.teammail.TeamMailTemplate;
 import com.bi1kbu.qsl.teammail.TeamMailOperations;
@@ -479,6 +480,12 @@ public class QslPlugin extends BasePlugin {
             indexes.add(IndexSpecs.<PrintConfiguration, String>single("spec.calibrationKey", String.class)
                 .unique(true).indexFunc(value -> value.getSpec().calibrationKey()));
         });
+        schemes.register(PrintTemplateBinding.class, indexes -> {
+            indexes.add(IndexSpecs.<PrintTemplateBinding, String>single("spec.callsignId", String.class)
+                .indexFunc(value -> value.getSpec().callsignId()));
+            indexes.add(IndexSpecs.<PrintTemplateBinding, String>single("activeKey", String.class)
+                .unique(true).indexFunc(PrintTemplateBinding::activeKey));
+        });
         schemes.register(EqslTemplate.class, indexes -> {
             indexes.add(IndexSpecs.<EqslTemplate, String>single("spec.callsignId", String.class)
                 .indexFunc(value -> value.getSpec().callsignId()));
@@ -613,8 +620,9 @@ public class QslPlugin extends BasePlugin {
                 .indexFunc(card -> card.type().name()));
             indexes.add(IndexSpecs.<Card, String>single("exchangeId", String.class)
                 .indexFunc(card -> card.getEyeball() == null ? null : card.getEyeball().exchangeId()));
-            indexes.add(IndexSpecs.<Card, String>single("imageAttachmentName", String.class)
-                .indexFunc(value -> value.getImage() == null ? null : value.getImage().attachmentName()));
+            indexes.add(IndexSpecs.<Card, String>multi("imageAttachmentName", String.class)
+                .indexFunc(value -> value.imagesForRetention().stream()
+                    .map(com.bi1kbu.qsl.card.CardImage::attachmentName).collect(java.util.stream.Collectors.toSet())));
             indexes.add(IndexSpecs.<Card, String>single("auditPending", String.class)
                 .indexFunc(card -> Boolean.toString(card.getPendingAudit() != null)));
             indexes.add(IndexSpecs.<Card, String>single("spec.callsignId", String.class)
@@ -713,6 +721,7 @@ public class QslPlugin extends BasePlugin {
         unregisterIfRegistered(DailyAudit.class);
         unregisterIfRegistered(AuditRetention.class);
         unregisterIfRegistered(CardDesign.class);
+        unregisterIfRegistered(PrintTemplateBinding.class);
         unregisterIfRegistered(PrintConfiguration.class);
         unregisterIfRegistered(EqslTemplate.class);
         unregisterIfRegistered(EqslFont.class);

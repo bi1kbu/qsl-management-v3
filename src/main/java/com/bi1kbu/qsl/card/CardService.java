@@ -304,17 +304,13 @@ public class CardService {
                     card.setSpec(new Card.Spec(callsignId, design.getMetadata().getName(),
                         design.getSpec().name(), snapshots, Card.Stage.CREATION,
                         false, false, null, null, actor.username(), now, actor.username(), now));
-                    card.setImage(design.getImage());
                     var changes = new ArrayList<>(List.of(
                         new AuditEvent.Change("cardDesignId", null, design.getMetadata().getName()),
                         new AuditEvent.Change("qsoIds", null, String.join(",", qsoIds)),
                         new AuditEvent.Change("stage", null, Card.Stage.CREATION.name()),
                         new AuditEvent.Change("released", null, "false"),
                         new AuditEvent.Change("deleted", null, "false")));
-                    if (card.getImage() != null) {
-                        changes.add(new AuditEvent.Change("imageAttachmentName", null, card.getImage().attachmentName()));
-                        changes.add(new AuditEvent.Change("imagePath", null, card.getImage().path()));
-                    }
+                    card.captureDesign(design, changes);
                     card.setPendingAudit(event(card, actor, now, "CREATE", "create", changes));
                     return Mono.just(card);
                 });
@@ -379,7 +375,6 @@ public class CardService {
                 card.setEyeball(new Card.EyeballSnapshot(source.exchangeId(), fields, source.kind(), occasion, source.activity()));
                 card.setHandover(new Card.Handover(Card.HandoverStatus.NOT_HANDED_OVER,
                     null, null, actor.username(), now));
-                card.setImage(design.getImage());
                 var changes = new ArrayList<>(List.of(
                     new AuditEvent.Change("type", null, card.type().name()),
                     new AuditEvent.Change("cardDesignId", null, card.getSpec().cardDesignId()),
@@ -398,10 +393,7 @@ public class CardService {
                     changes.add(new AuditEvent.Change("eyeball.activity.id", null, source.activity().id()));
                     changes.add(new AuditEvent.Change("eyeball.activity.name", null, source.activity().name()));
                 }
-                if (card.getImage() != null) {
-                    changes.add(new AuditEvent.Change("imageAttachmentName", null, card.getImage().attachmentName()));
-                    changes.add(new AuditEvent.Change("imagePath", null, card.getImage().path()));
-                }
+                card.captureDesign(design, changes);
                 card.setPendingAudit(event(card, actor, now, "CREATE", "create", changes));
                 return card;
             });
@@ -685,9 +677,8 @@ public class CardService {
                 .filter(PrintCards::eligible)
                 .switchIfEmpty(Mono.error(notFound("本实例中不存在此卡片"))))
             .flatMap(card -> readContent(actor, card))
-            .flatMap(card -> images.view(card.getImage())
-                .map(image -> PrintCards.Content.from(card, image))
-                .switchIfEmpty(Mono.fromSupplier(() -> PrintCards.Content.from(card, null))));
+            .flatMap(card -> CardImageService.Views.load(images, card.getImage(), card.getPrintImage())
+                .map(views -> PrintCards.Content.from(card, views)));
     }
 
     public Mono<CardModels.CardSummary> status(Actor actor, String callsignId, String cardId) {

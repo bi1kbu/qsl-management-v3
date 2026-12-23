@@ -11,6 +11,8 @@ import {
 } from '@halo-dev/components'
 import { computed, onMounted, onScopeDispose, ref, shallowRef } from 'vue'
 import type { CallsignInstance, RequestFailure } from '../api'
+import { printBindingApi, type PrintBindingCatalog } from '../print-binding-api'
+import { referenceCounts, templateUsage } from '../print-bindings'
 import {
   printFileApi,
   type PrintFileList,
@@ -32,6 +34,7 @@ import { useScopedRequest } from '../use-scoped-request'
 import { useTimeDisplay } from '../use-time-display'
 import { useUnsavedForm } from '../use-unsaved-form'
 import ListCardHeader from './ListCardHeader.vue'
+import PrintTemplateBindings from './PrintTemplateBindings.vue'
 import RequestState from './RequestState.vue'
 
 const props = defineProps<{ instance: CallsignInstance; kind: PrintFileKind }>()
@@ -40,6 +43,8 @@ const isTemplate = props.kind === 'templates'
 const label = isTemplate ? '套打模板' : '打印机标定'
 const api = printFileApi(props.instance.callsignId, props.kind)
 const records = useScopedRequest<PrintFileList>()
+const bindings = useScopedRequest<PrintBindingCatalog>()
+const references = computed(() => bindings.data.value && referenceCounts(bindings.data.value.items))
 const { timeZone } = useTimeDisplay()
 const fileInput = ref<HTMLInputElement>()
 const target = shallowRef<PrintFileSummary>()
@@ -49,7 +54,8 @@ const model = ref('')
 const error = ref('')
 const busy = ref(false)
 const submission = createSubmission()
-const locked = computed(() => busy.value || records.loading.value)
+const loading = computed(() => records.loading.value || bindings.loading.value)
+const locked = computed(() => busy.value || loading.value)
 const canWrite = computed(() => !props.instance.blocked && !!records.data.value?.canWrite)
 const canDelete = computed(() => !props.instance.blocked && !!records.data.value?.canDelete)
 const canSubmit = computed(
@@ -69,7 +75,10 @@ useUnsavedForm(
 
 async function load() {
   error.value = ''
-  await records.run(api.list)
+  await Promise.all([
+    records.run(api.list),
+    isTemplate && bindings.run(printBindingApi(props.instance.callsignId).catalog),
+  ])
   const failure = records.failure.value
   if (failure?.forbidden) emit('access-denied', failure)
 }
@@ -78,6 +87,11 @@ onMounted(load)
 function closeOnEscape(event: KeyboardEvent) {
   event.stopImmediatePropagation()
   close()
+}
+
+function referenceText(item: PrintFileSummary) {
+  if (!references.value) return '暂无法核对卡款关联数'
+  return `关联 ${references.value.get(item.id) ?? 0} 项卡款用途`
 }
 
 function close() {
@@ -205,7 +219,7 @@ function upload() {
 function remove(item: PrintFileSummary) {
   Dialog.warning({
     title: `删除${label}“${item.name}”？`,
-    description: `记录编号为 ${item.id}。删除后，${props.instance.callsign} 的所有成员都无法再下载这份文件。已下载的本地文件保留。`,
+    description: `记录编号为 ${item.id}。${isTemplate ? referenceText(item) + '，删除后相关关联将失效。' : ''}删除后，${props.instance.callsign} 的所有成员都无法再下载这份文件。已下载的本地文件保留。`,
     confirmText: '删除',
     confirmType: 'danger',
     showCancel: true,
@@ -223,6 +237,17 @@ function retry(item: PrintFileSummary) {
 </script>
 
 <template>
+  <PrintTemplateBindings
+    v-if="isTemplate"
+    :instance="instance"
+    :catalog="bindings.data.value"
+    :templates="records.data.value?.items"
+    :loading="loading"
+    :locked="locked"
+    :failure="bindings.failure.value || records.failure.value"
+    @refresh="load"
+    @access-denied="$emit('access-denied', $event)"
+  />
   <VCard :body-class="['!qsl-p-0']">
     <template #header>
       <ListCardHeader :title="label">
@@ -253,6 +278,9 @@ function retry(item: PrintFileSummary) {
             }}</strong>
             <p class="qsl-mt-1 qsl-text-xs qsl-text-gray-600">
               {{ printPaperText(item) }} · 格式 v{{ item.formatVersion }}
+            </p>
+            <p v-if="isTemplate" class="qsl-mt-1 qsl-text-xs qsl-text-gray-600">
+              {{ templateUsage(item) }} · {{ referenceText(item) }}
             </p>
             <p class="qsl-mt-1 qsl-break-all qsl-text-xs qsl-text-gray-500">
               记录编号：{{ item.id }}
@@ -330,6 +358,11 @@ function retry(item: PrintFileSummary) {
         </p>
         <p v-if="target && !isTemplate">上述条件有变化时，请另行上传新标定。</p>
         <p v-if="target" class="qsl-break-all">记录编号：{{ target.id }}</p>
+        <p v-if="isTemplate && target" class="qsl-text-amber-700">
+          {{
+            referenceText(target)
+          }}。更改版式或内容后，相关关联会暂停自动使用，须由管理员重新确认。
+        </p>
         <VAlert
           :type="target ? 'warning' : 'info'"
           :closable="false"
@@ -348,6 +381,9 @@ function retry(item: PrintFileSummary) {
       <template v-else-if="detail">
         <p class="qsl-break-all">记录编号：{{ detail.summary.id }}</p>
         <p>{{ printPaperText(detail.summary) }} · 格式 v{{ detail.summary.formatVersion }}</p>
+        <p v-if="isTemplate">
+          {{ templateUsage(detail.summary) }} · {{ referenceText(detail.summary) }}
+        </p>
         <p>
           {{ detail.summary.updatedBy }} ·
           {{ displayTimeText(displayInstant(detail.summary.updatedAt, timeZone)) }}

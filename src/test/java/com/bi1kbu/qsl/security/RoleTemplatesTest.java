@@ -97,11 +97,13 @@ class RoleTemplatesTest {
             "apiGroups", List.of("console.api.qsl.halo.run"),
             "resources", resources, "verbs", List.of("get", "list")), Map.of(
             "apiGroups", List.of("console.api.qsl.halo.run"),
-            "resources", List.of("print-instances/templates", "print-instances/printer-profiles"),
+            "resources", List.of("print-instances/templates", "print-instances/printer-profiles", "print-instances/template-bindings"),
             "verbs", List.of("get", "list", "create", "update")), Map.of(
             "apiGroups", List.of("console.api.qsl.halo.run"),
             "resources", List.of("print-instances/templates/delete", "print-instances/templates/retry-audit",
-                "print-instances/printer-profiles/delete", "print-instances/printer-profiles/retry-audit"),
+                "print-instances/printer-profiles/delete", "print-instances/printer-profiles/retry-audit",
+                "print-instances/template-bindings/delete",
+                "print-instances/template-bindings/retry-audit"),
             "verbs", List.of("create"))));
         for (var role : roles) {
             if (role == printer) { continue; }

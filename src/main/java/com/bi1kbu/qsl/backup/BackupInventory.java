@@ -10,12 +10,15 @@ import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.callsign.CallsignProfile;
 import com.bi1kbu.qsl.callsign.ContestPreset;
 import com.bi1kbu.qsl.callsign.SharedContestPreset;
+import com.bi1kbu.qsl.card.Card;
+import com.bi1kbu.qsl.card.CardDesign;
 import com.bi1kbu.qsl.eqsl.render.EqslFont;
 import com.bi1kbu.qsl.eqsl.render.EqslFontFiles;
 import com.bi1kbu.qsl.eqsl.render.EqslFonts;
 import com.bi1kbu.qsl.eqsl.template.EqslTemplate;
 import com.bi1kbu.qsl.eqsl.template.EqslTemplateLayout;
 import com.bi1kbu.qsl.printing.PrintConfiguration;
+import com.bi1kbu.qsl.printing.PrintTemplateBinding;
 import com.bi1kbu.qsl.telemetry.TelemetryReportLog;
 import com.bi1kbu.qsl.telemetry.TelemetrySettings;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -119,6 +122,10 @@ public final class BackupInventory {
         var instanceIds = new HashSet<String>();
         var printInstances = new HashMap<String, String>();
         var calibrationKeys = new HashSet<String>();
+        var printTemplates = new HashSet<String>();
+        var designInstances = new HashMap<String, String>();
+        var bindings = new ArrayList<PrintTemplateBinding.Spec>();
+        var bindingKeys = new HashSet<String>();
         var templateInstances = new HashMap<String, String>();
         var templateImages = new HashMap<String, String>();
         var eqslInstances = new HashMap<String, String>();
@@ -202,6 +209,27 @@ public final class BackupInventory {
                     throw invalid("备份中的电子卡字体文件无效: " + record.name());
                 }
             }
+            if (value instanceof CardDesign design && design.getSpec() != null) {
+                designInstances.put(record.name(), design.getSpec().callsignId());
+            }
+            if (value instanceof Card card) {
+                String key = card.getDesignLayoutKey();
+                if (key == null ? card.getPrintSide() != null || card.getPrintImage() != null
+                    : card.getPrintSide() == null || !key.matches("dl1-[a-f0-9]{64}")) {
+                    throw invalid("备份中的卡片打印版式快照不完整: " + record.name());
+                }
+            }
+            if (value instanceof PrintTemplateBinding binding) {
+                try { binding.validateStored(); }
+                catch (ResponseStatusException | IllegalArgumentException error) {
+                    throw invalid("备份中的套打关联无效: " + record.name());
+                }
+                String key = binding.activeKey();
+                if (key != null && !bindingKeys.add(key)) {
+                    throw invalid("同一卡款用途的套打关联重复: " + record.name());
+                }
+                bindings.add(binding.getSpec());
+            }
             if (value instanceof PrintConfiguration configuration) {
                 try { configuration.validateStored(); }
                 catch (ResponseStatusException | IllegalArgumentException invalidConfiguration) {
@@ -209,6 +237,7 @@ public final class BackupInventory {
                 }
                 var spec = configuration.getSpec();
                 printInstances.put(record.name(), spec.callsignId());
+                if (spec.kind() == PrintConfiguration.Kind.TEMPLATE) { printTemplates.add(record.name()); }
                 String key = spec.calibrationKey();
                 if (key != null && !calibrationKeys.add(key)) {
                     throw invalid("同一呼号实例中打印机标定重复: " + record.name());
@@ -264,6 +293,14 @@ public final class BackupInventory {
         for (var entry : printInstances.entrySet()) {
             if (!instanceIds.contains(entry.getValue())) {
                 throw invalid("打印配置所属呼号实例不在备份中: " + entry.getKey());
+            }
+        }
+        // 允许保留已删除的目标和过期的确认依据，恢复后按当前内容重新判断状态。
+        for (var binding : bindings) {
+            if (!binding.callsignId().equals(designInstances.get(binding.cardDesignId()))
+                || !printTemplates.contains(binding.templateId())
+                || !binding.callsignId().equals(printInstances.get(binding.templateId()))) {
+                throw invalid("套打关联缺少同一实例的卡款或模板: " + binding.cardDesignId());
             }
         }
         for (var template : templateInstances.entrySet()) {

@@ -23,7 +23,7 @@ import run.halo.app.plugin.PluginContext;
 @Component
 public class PrintEndpoint implements CustomEndpoint {
     private static final PrintConfigCapabilities CAPABILITIES = new PrintConfigCapabilities(
-        true, PrintTemplateParser.MAX_PIXELS, PrintCalibrationParser.MAX_VERIFICATION_SHEETS, true);
+        true, PrintTemplateParser.MAX_PIXELS, PrintCalibrationParser.MAX_VERIFICATION_SHEETS, true, true);
 
     private final PrintAccess access;
     private final CallsignService callsigns;
@@ -68,7 +68,8 @@ public class PrintEndpoint implements CustomEndpoint {
     }
 
     record PrintConfigCapabilities(boolean systemFields, int maxImagePixels,
-                                   int maxVerificationSheets, boolean numericPaperSource) { }
+                                   int maxVerificationSheets, boolean numericPaperSource,
+                                   boolean cardTemplateBindings) { }
     record Info(String username, String pluginVersion, int apiVersion,
                 PrintConfigCapabilities printConfigCapabilities) { }
     record Instances(List<Instance> items) { }

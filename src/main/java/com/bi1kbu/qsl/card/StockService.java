@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
@@ -62,13 +63,14 @@ public class StockService {
         return operations.run(() -> callsigns.requireOperation(actor, callsignId, PermissionNode.P03)
             .flatMap(instance -> {
                 String name = InputText.required(input.name(), "卡款名称", 128);
-                String imageAttachmentName = InputText.optional(input.imageAttachmentName(), "图片附件编号", 253);
+                var selection = DesignImageSelection.of(null, input.imageAttachmentName(), input.frontImageAttachmentName(),
+                    input.backImageAttachmentName(), input.displaySide(), input.printSide());
                 var usages = requireUsages(input.usages());
                 String designVersion = InputText.optional(input.designVersion(), "设计版本", 128);
                 boolean enabled = input.enabled() == null || input.enabled();
                 long qsoCapacity = qsoCapacity(input.qsoCapacity(), 1);
                 long totalQuantity = totalQuantity(input.totalQuantity());
-                String digest = designDigest(name, usages, designVersion, enabled, imageAttachmentName,
+                String digest = designDigest(name, usages, designVersion, enabled, selection,
                     qsoCapacity, totalQuantity);
                 String id = RequestIdentity.name("card-design",
                     callsignId + ":" + actor.username(), input.requestId());
@@ -92,12 +94,7 @@ public class StockService {
                             enabled, false, qsoCapacity, totalQuantity, actor.username(), now, actor.username(), now));
                         design.setCreationDigest(digest);
                         design.setBusinessRevision(UUID.randomUUID().toString());
-                        Mono<CardDesign> selected = imageAttachmentName == null ? Mono.just(design)
-                            : images.select(actor, imageAttachmentName).map(image -> {
-                                design.setImage(image);
-                                return design;
-                            });
-                        return selected.flatMap(draft -> {
+                        return applyImages(actor, design, selection).flatMap(imageChanges -> {
                             var changes = new ArrayList<AuditEvent.Change>();
                             changes.add(new AuditEvent.Change("name", null, name));
                             addUsageChanges(changes, null, usages);
@@ -105,14 +102,10 @@ public class StockService {
                             changes.add(new AuditEvent.Change("enabled", null, Boolean.toString(enabled)));
                             changes.add(new AuditEvent.Change("qsoCapacity", null, Long.toString(qsoCapacity)));
                             changes.add(new AuditEvent.Change("totalQuantity", null, Long.toString(totalQuantity)));
-                            if (draft.getImage() != null) {
-                                changes.add(new AuditEvent.Change("imageAttachmentName", null,
-                                    draft.getImage().attachmentName()));
-                                changes.add(new AuditEvent.Change("imagePath", null, draft.getImage().path()));
-                            }
-                            draft.setPendingAudit(new AuditEvent(id + ":create", now, actor.username(),
+                            changes.addAll(imageChanges);
+                            design.setPendingAudit(new AuditEvent(id + ":create", now, actor.username(),
                                 callsignId, "CardDesign", id, "CREATE", changes));
-                            return operations.write(client.create(draft)).flatMap(this::savePendingAudit);
+                            return operations.write(client.create(design)).flatMap(this::savePendingAudit);
                         });
                     }))
                     .flatMap(this::designView);
@@ -138,29 +131,18 @@ public class StockService {
                 var usages = requireUsages(input.usages());
                 String designVersion = InputText.optional(input.designVersion(), "设计版本", 128);
                 boolean enabled = input.enabled() == null || input.enabled();
-                String attachment = InputText.optional(input.imageAttachmentName(), "图片附件编号", 253);
+                var selection = DesignImageSelection.of(design, input.imageAttachmentName(), input.frontImageAttachmentName(),
+                    input.backImageAttachmentName(), input.displaySide(), input.printSide());
                 var previous = design.getSpec();
                 long qsoCapacity = qsoCapacity(input.qsoCapacity(), previous.effectiveQsoCapacity());
                 long totalQuantity = totalQuantity(input.totalQuantity());
-                CardImage oldImage = design.getImage();
-                Mono<CardImage> chosen = oldImage != null && oldImage.attachmentName().equals(attachment)
-                    ? Mono.just(oldImage) : attachment == null ? Mono.empty() : images.select(actor, attachment);
                 return inventory(design).flatMap(current -> {
                     if (totalQuantity < current.occupied() || totalQuantity - current.occupied() < current.reserved()) {
                         return Mono.error(conflict("卡款总数不能小于卡片占用与申请预占之和"));
                     }
                     return requireReservationCompatibility(design, usages, enabled, qsoCapacity)
-                    .then(chosen.map(java.util.Optional::of).defaultIfEmpty(java.util.Optional.empty()))
-                    .flatMap(selected -> {
-                        CardImage nextImage = selected.orElse(null);
-                        if (oldImage != null && nextImage != null && !oldImage.equals(nextImage)
-                            && oldImage.path().equals(nextImage.path())) {
-                            return Mono.error(conflict("更换卡款图片须选择不同路径的文件"));
-                        }
-                        if (!java.util.Objects.equals(oldImage, nextImage)) {
-                            design.retainCurrentImage();
-                            design.setImage(nextImage);
-                        }
+                    .then(Mono.defer(() -> applyImages(actor, design, selection)))
+                    .flatMap(imageChanges -> {
                         Instant now = Instant.now();
                         design.setSpec(new CardDesign.Spec(previous.callsignId(), name, usages,
                             designVersion, enabled, false, qsoCapacity, totalQuantity, previous.createdBy(), previous.createdAt(),
@@ -174,10 +156,7 @@ public class StockService {
                             Long.toString(qsoCapacity));
                         addChange(changes, "totalQuantity", Long.toString(previous.totalQuantity()),
                             Long.toString(totalQuantity));
-                        addChange(changes, "imageAttachmentName", oldImage == null ? null : oldImage.attachmentName(),
-                            nextImage == null ? null : nextImage.attachmentName());
-                        addChange(changes, "imagePath", oldImage == null ? null : oldImage.path(),
-                            nextImage == null ? null : nextImage.path());
+                        changes.addAll(imageChanges);
                         if (changes.isEmpty()) { return Mono.just(design); }
                         design.setBusinessRevision(UUID.randomUUID().toString());
                         design.setPendingAudit(stockEvent(designId, callsignId, "CardDesign", "UPDATE",
@@ -291,8 +270,8 @@ public class StockService {
     }
 
     private Mono<StockModels.DesignView> designView(CardDesign design) {
-        return images.view(design.getImage()).map(image -> StockModels.DesignView.from(design, image))
-            .defaultIfEmpty(StockModels.DesignView.from(design, null));
+        return CardImageService.Views.load(images, design.getImage(), design.getBackImage())
+            .map(views -> StockModels.DesignView.from(design, views.first(), views.second()));
     }
 
     public record CardBuildStock(StockModels.DesignView design, StockModels.DesignInventory inventory,
@@ -482,6 +461,59 @@ public class StockService {
         return usages;
     }
 
+    private Mono<List<AuditEvent.Change>> applyImages(Actor actor, CardDesign design, DesignImageSelection selection) {
+        return selectImage(actor, design, selection.front()).singleOptional().flatMap(front -> {
+            var back = Objects.equals(selection.front(), selection.back())
+                ? Mono.just(front) : selectImage(actor, design, selection.back()).singleOptional();
+            return back.map(selected -> {
+                var a = front.orElse(null);
+                var b = selected.orElse(null);
+                requireDistinctPath(a, b);
+                for (var retained : design.imagesForRetention()) {
+                    requireDistinctPath(retained, a);
+                    requireDistinctPath(retained, b);
+                }
+                var changes = new ArrayList<AuditEvent.Change>();
+                addImageChanges(changes, "image", design.getImage(), a);
+                addImageChanges(changes, "backImage", design.getBackImage(), b);
+                if (!changes.isEmpty()) {
+                    design.retainCurrentImage();
+                    design.setImage(a);
+                    design.setBackImage(b);
+                }
+                boolean creating = design.getMetadata().getVersion() == null;
+                addChange(changes, "displaySide", creating ? null : design.getDisplaySide().name(), selection.displaySide().name());
+                addChange(changes, "printSide", creating ? null : design.getPrintSide().name(), selection.printSide().name());
+                design.setDisplaySide(selection.displaySide());
+                design.setPrintSide(selection.printSide());
+                return changes;
+            });
+        });
+    }
+
+    private Mono<CardImage> selectImage(Actor actor, CardDesign design, String name) {
+        if (name == null) { return Mono.empty(); }
+        if (design.getImage() != null && name.equals(design.getImage().attachmentName())) {
+            return Mono.just(design.getImage());
+        }
+        if (design.getBackImage() != null && name.equals(design.getBackImage().attachmentName())) {
+            return Mono.just(design.getBackImage());
+        }
+        return images.select(actor, name);
+    }
+
+    private static void requireDistinctPath(CardImage a, CardImage b) {
+        if (a != null && b != null && !a.equals(b) && a.path().equals(b.path())) {
+            throw conflict("更换卡款图片须选择不同路径的文件");
+        }
+    }
+
+    private static void addImageChanges(List<AuditEvent.Change> changes, String prefix, CardImage before, CardImage after) {
+        addChange(changes, prefix + "AttachmentName", before == null ? null : before.attachmentName(),
+            after == null ? null : after.attachmentName());
+        addChange(changes, prefix + "Path", before == null ? null : before.path(), after == null ? null : after.path());
+    }
+
     private static void addUsageChanges(List<AuditEvent.Change> changes, CardDesign.Usages before,
                                        CardDesign.Usages after) {
         addChange(changes, "usages.qsl", before == null ? null : Boolean.toString(before.qsl()),
@@ -540,11 +572,15 @@ public class StockService {
     }
 
     private static String designDigest(String name, CardDesign.Usages usages, String designVersion,
-                                       boolean enabled, String imageAttachmentName, long qsoCapacity,
+                                       boolean enabled, DesignImageSelection selection, long qsoCapacity,
                                        long totalQuantity) {
-        return RequestIdentity.digest(name, Boolean.toString(usages.qsl()), Boolean.toString(usages.eyeballOnline()),
+        // 单图默认选面沿用旧摘要，升级前的新增请求仍可安全重试。
+        String base = RequestIdentity.digest(name, Boolean.toString(usages.qsl()), Boolean.toString(usages.eyeballOnline()),
             Boolean.toString(usages.eyeballOffline()), designVersion, Boolean.toString(enabled),
-            imageAttachmentName, Long.toString(qsoCapacity), Long.toString(totalQuantity));
+            selection.front(), Long.toString(qsoCapacity), Long.toString(totalQuantity));
+        if (selection.back() == null && selection.displaySide() == CardDesign.Side.FRONT
+            && selection.printSide() == CardDesign.Side.BACK) { return base; }
+        return RequestIdentity.digest(base, selection.back(), selection.displaySide().name(), selection.printSide().name());
     }
 
     private static long totalQuantity(Long requested) {

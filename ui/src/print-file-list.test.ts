@@ -67,6 +67,8 @@ async function open(canDelete = false, blocked = false) {
       Toast: toast,
     },
     '../print-file-api': { printFileApi },
+    '../print-binding-api': {},
+    '../print-bindings': {},
     '../print-files': printFiles,
     '../request-failure': { requestFailure },
     '../save-download': { saveFile },
@@ -76,6 +78,7 @@ async function open(canDelete = false, blocked = false) {
     '../use-time-display': { useTimeDisplay: () => ({ timeZone: vue.ref('UTC') }) },
     '../use-unsaved-form': { useUnsavedForm: () => {} },
     './ListCardHeader.vue': {},
+    './PrintTemplateBindings.vue': {},
     './RequestState.vue': {},
   }
   type Setup = {

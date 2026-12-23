@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { VAlert, VButton, VCard } from '@halo-dev/components'
-import type { Attachment } from '@halo-dev/api-client'
-import { utils } from '@halo-dev/ui-shared'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { writeFailure, type CallsignInstance, type RequestFailure } from '../api'
@@ -9,8 +7,8 @@ import { cardApi } from '../card-api'
 import { parseQsoCapacity } from '../card-capacity'
 import { cardUsageOptions } from '../card-design-usages'
 import { stockQuantity } from '../stock-form'
-import ImagePreview from '../components/ImagePreview.vue'
-import MyImageSelector from '../components/MyImageSelector.vue'
+import CardDesignPhotos from '../components/CardDesignPhotos.vue'
+import { designPhotos, photoInput } from '../card-design-photos'
 import { createSubmission } from '../submission'
 import { useUnsavedForm } from '../use-unsaved-form'
 
@@ -22,8 +20,7 @@ const qsoCapacity = ref('1')
 const totalQuantity = ref('')
 const usages = ref({ qsl: true, eyeballOnline: false, eyeballOffline: false })
 const designVersion = ref('')
-const image = ref<Attachment>()
-const imageSelectorVisible = ref(false)
+const photos = ref(designPhotos())
 const saving = ref(false)
 const error = ref('')
 const saved = ref(false)
@@ -35,7 +32,10 @@ const dirty = computed(
       totalQuantity.value ||
       qsoCapacity.value !== '1' ||
       designVersion.value ||
-      image.value ||
+      photos.value.frontImage ||
+      photos.value.backImage ||
+      photos.value.displaySide !== 'FRONT' ||
+      photos.value.printSide !== 'BACK' ||
       !usages.value.qsl ||
       usages.value.eyeballOnline ||
       usages.value.eyeballOffline,
@@ -70,7 +70,7 @@ async function save() {
       usages: { ...usages.value },
       designVersion: designVersion.value.trim() || null,
       enabled: true,
-      imageAttachmentName: image.value?.metadata.name || null,
+      ...photoInput(photos.value),
     }
     const result = await cardApi.createDesign(props.instance.callsignId, {
       ...input,
@@ -157,30 +157,8 @@ async function save() {
             maxlength="128"
             :delay="0"
           />
-          <div class="qsl-space-y-3">
-            <p class="qsl-text-sm qsl-font-medium qsl-text-gray-700">展示图（可选）</p>
-            <ImagePreview
-              :image="
-                image
-                  ? { url: utils.attachment.getUrl(image) || null, unavailableReason: null }
-                  : null
-              "
-              :alt="name || '卡款展示图'"
-            />
-            <div class="qsl-flex qsl-flex-wrap qsl-gap-2">
-              <VButton :disabled="saving" @click="imageSelectorVisible = true">{{
-                image ? '重新选择图片' : '选择本人图片'
-              }}</VButton
-              ><VButton v-if="image" :disabled="saving" @click="image = undefined"
-                >移除选择</VButton
-              >
-            </div>
-            <p class="qsl-text-xs qsl-text-gray-500">
-              可保存一张展示图，也可不设置图片。移除选择不会删除 Halo 附件文件。
-            </p>
-          </div>
-        </fieldset></VCard
-      >
+          <CardDesignPhotos v-model="photos" :disabled="saving" /></fieldset
+      ></VCard>
       <div class="qsl-flex qsl-gap-3">
         <VButton type="secondary" :loading="saving" :disabled="saving || !dirty" @click="save"
           >保存卡款</VButton
@@ -191,10 +169,5 @@ async function save() {
         >
       </div>
     </form>
-    <MyImageSelector
-      v-if="imageSelectorVisible"
-      @select="(attachment) => (image = attachment)"
-      @close="imageSelectorVisible = false"
-    />
   </div>
 </template>

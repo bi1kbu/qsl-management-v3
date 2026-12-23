@@ -54,3 +54,12 @@ it('打印配置的读写审计区分操作，显示内容摘要并保留原码'
   expect(auditFieldText('PrintConfiguration', 'kind')).toBe('配置类型（kind）')
   expect(auditFieldText('PrintConfiguration', 'contentDigest')).toBe('内容摘要（contentDigest）')
 })
+
+it('卡款模板关联区分更换和重新确认，保留原动作及版式字段名', () => {
+  expect(auditResourceText('PrintTemplateBinding')).toBe('卡款模板关联（PrintTemplateBinding）')
+  expect(auditActionText('PrintTemplateBinding', 'UPDATE')).toBe('更换模板（UPDATE）')
+  expect(auditActionText('PrintTemplateBinding', 'CONFIRM')).toBe('重新确认关联（CONFIRM）')
+  expect(auditFieldText('PrintTemplateBinding', 'designLayoutKey')).toBe(
+    '卡款版式（designLayoutKey）',
+  )
+})

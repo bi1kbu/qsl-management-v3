@@ -436,7 +436,7 @@ rules:
       - "print-bureaus"
     verbs: ["get", "list"]
   - apiGroups: ["console.api.qsl.halo.run"]
-    resources: ["print-instances/templates", "print-instances/printer-profiles"]
+    resources: ["print-instances/templates", "print-instances/printer-profiles", "print-instances/template-bindings"]
     verbs: ["get", "list", "create", "update"]
   - apiGroups: ["console.api.qsl.halo.run"]
     resources:
@@ -444,4 +444,6 @@ rules:
       - "print-instances/templates/retry-audit"
       - "print-instances/printer-profiles/delete"
       - "print-instances/printer-profiles/retry-audit"
+      - "print-instances/template-bindings/delete"
+      - "print-instances/template-bindings/retry-audit"
     verbs: ["create"]

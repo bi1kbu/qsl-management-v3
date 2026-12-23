@@ -23,6 +23,7 @@ const resources: Record<string, string> = {
   Parcel: '包裹',
   Bureau: '卡片局',
   PrintConfiguration: '打印配置',
+  PrintTemplateBinding: '卡款模板关联',
 }
 
 export function auditResourceText(value: string) {
@@ -38,6 +39,16 @@ export function auditFieldText(resource: string, field: string): string {
   if (resource === 'PrintConfiguration' && field === 'kind') return '配置类型（kind）'
   if (resource === 'PrintConfiguration' && field === 'contentDigest')
     return '内容摘要（contentDigest）'
+  if (resource === 'PrintTemplateBinding') {
+    const fields: Record<string, string> = {
+      cardDesignId: '卡款编号',
+      cardType: '卡片类型',
+      designLayoutKey: '卡款版式',
+      templateId: '共享模板编号',
+      templateRevision: '模板修订标识',
+    }
+    return fields[field] ? `${fields[field]}（${field}）` : field
+  }
   const usage =
     resource === 'CardDesign'
       ? cardUsageOptions.find((option) => field === `usages.${option.key}`)
@@ -56,6 +67,15 @@ export function auditActionText(resource: string, action: string): string {
   if (resource === 'Qso' && action === 'ALLOW_CARD') return '恢复发卡资格（ALLOW_CARD）'
   if (resource === 'Card' && action === 'RECORD_HANDOVER')
     return '记录或核实面交（RECORD_HANDOVER）'
+  if (resource === 'PrintTemplateBinding') {
+    const actions: Record<string, string> = {
+      CREATE: '关联模板',
+      UPDATE: '更换模板',
+      CONFIRM: '重新确认关联',
+      DELETE: '解除关联',
+    }
+    return actions[action] ? `${actions[action]}（${action}）` : action
+  }
   if (resource === 'PrintConfiguration') {
     const actions: Record<string, string> = {
       CREATE: '上传打印配置',
