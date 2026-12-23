@@ -1,0 +1,146 @@
+{
+  "format": "qsl-print-template",
+  "version": 1,
+  "id": "sample-system-address",
+  "name": "合成信封 · 独立地址字段",
+  "unit": "mm",
+  "page": {
+    "width": 175,
+    "height": 125,
+    "printRotation": 0
+  },
+  "fields": [
+    {
+      "name": "收件行政区",
+      "type": "string",
+      "systemKey": "recipient.addressLine1"
+    },
+    {
+      "name": "收件详细地址",
+      "type": "string",
+      "systemKey": "recipient.addressLine2"
+    },
+    {
+      "name": "寄件行政区",
+      "type": "string",
+      "systemKey": "sender.addressLine1"
+    },
+    {
+      "name": "寄件详细地址",
+      "type": "string",
+      "systemKey": "sender.addressLine2"
+    },
+    {
+      "name": "英文寄件行政区",
+      "type": "string",
+      "systemKey": "sender.addressLine1En"
+    },
+    {
+      "name": "英文寄件详细地址",
+      "type": "string",
+      "systemKey": "sender.addressLine2En"
+    }
+  ],
+  "assets": {},
+  "background": null,
+  "elements": [
+    {
+      "type": "text",
+      "id": "text-1",
+      "x": 12,
+      "y": 12,
+      "width": 151,
+      "height": 10,
+      "binding": "收件行政区",
+      "font": {
+        "family": "Microsoft YaHei",
+        "sizePt": 12
+      },
+      "printable": true,
+      "overflow": "error"
+    },
+    {
+      "type": "text",
+      "id": "text-2",
+      "x": 12,
+      "y": 26,
+      "width": 151,
+      "height": 10,
+      "binding": "收件详细地址",
+      "font": {
+        "family": "Microsoft YaHei",
+        "sizePt": 12
+      },
+      "printable": true,
+      "overflow": "error"
+    },
+    {
+      "type": "text",
+      "id": "text-3",
+      "x": 12,
+      "y": 40,
+      "width": 151,
+      "height": 10,
+      "binding": "寄件行政区",
+      "font": {
+        "family": "Microsoft YaHei",
+        "sizePt": 12
+      },
+      "printable": true,
+      "overflow": "error"
+    },
+    {
+      "type": "text",
+      "id": "text-4",
+      "x": 12,
+      "y": 54,
+      "width": 151,
+      "height": 10,
+      "binding": "寄件详细地址",
+      "font": {
+        "family": "Microsoft YaHei",
+        "sizePt": 12
+      },
+      "printable": true,
+      "overflow": "error"
+    },
+    {
+      "type": "text",
+      "id": "text-5",
+      "x": 12,
+      "y": 68,
+      "width": 151,
+      "height": 10,
+      "binding": "英文寄件行政区",
+      "font": {
+        "family": "Microsoft YaHei",
+        "sizePt": 12
+      },
+      "printable": true,
+      "overflow": "error"
+    },
+    {
+      "type": "text",
+      "id": "text-6",
+      "x": 12,
+      "y": 82,
+      "width": 151,
+      "height": 10,
+      "binding": "英文寄件详细地址",
+      "font": {
+        "family": "Microsoft YaHei",
+        "sizePt": 12
+      },
+      "printable": true,
+      "overflow": "error"
+    }
+  ],
+  "elementOrder": [
+    "text-1",
+    "text-2",
+    "text-3",
+    "text-4",
+    "text-5",
+    "text-6"
+  ]
+}

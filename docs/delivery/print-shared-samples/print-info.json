@@ -1,0 +1,11 @@
+{
+  "username": "print-settings-member-62",
+  "pluginVersion": "3.0.64",
+  "apiVersion": 1,
+  "printConfigCapabilities": {
+    "systemFields": true,
+    "maxImagePixels": 25000000,
+    "maxVerificationSheets": 10,
+    "numericPaperSource": true
+  }
+}

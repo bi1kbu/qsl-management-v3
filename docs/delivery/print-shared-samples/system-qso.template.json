@@ -1,0 +1,113 @@
+{
+  "format": "qsl-print-template",
+  "version": 1,
+  "id": "sample-system-qso",
+  "name": "合成卡片 · 两条通联",
+  "unit": "mm",
+  "page": {
+    "width": 125,
+    "height": 175,
+    "printRotation": 90
+  },
+  "fields": [
+    {
+      "name": "对方呼号",
+      "type": "string",
+      "systemKey": "qsos[0].call"
+    },
+    {
+      "name": "发射地址",
+      "type": "string",
+      "systemKey": "qsos[0].stationLocation",
+      "qthPriority": [
+        "myGridsquare",
+        "myCity",
+        "myCityIntl"
+      ]
+    },
+    {
+      "name": "第二条通联的呼号",
+      "type": "string",
+      "systemKey": "qsos[1].call"
+    },
+    {
+      "name": "第二条通联的发射地址",
+      "type": "string",
+      "systemKey": "qsos[1].stationLocation",
+      "qthPriority": [
+        "myCityIntl",
+        "myCity"
+      ]
+    }
+  ],
+  "assets": {},
+  "background": null,
+  "elements": [
+    {
+      "type": "text",
+      "id": "text-1",
+      "x": 12,
+      "y": 12,
+      "width": 101,
+      "height": 10,
+      "binding": "对方呼号",
+      "font": {
+        "family": "Microsoft YaHei",
+        "sizePt": 12
+      },
+      "printable": true,
+      "overflow": "error"
+    },
+    {
+      "type": "text",
+      "id": "text-2",
+      "x": 12,
+      "y": 26,
+      "width": 101,
+      "height": 10,
+      "binding": "发射地址",
+      "font": {
+        "family": "Microsoft YaHei",
+        "sizePt": 12
+      },
+      "printable": true,
+      "overflow": "error"
+    },
+    {
+      "type": "text",
+      "id": "text-3",
+      "x": 12,
+      "y": 40,
+      "width": 101,
+      "height": 10,
+      "binding": "第二条通联的呼号",
+      "font": {
+        "family": "Microsoft YaHei",
+        "sizePt": 12
+      },
+      "printable": true,
+      "overflow": "error"
+    },
+    {
+      "type": "text",
+      "id": "text-4",
+      "x": 12,
+      "y": 54,
+      "width": 101,
+      "height": 10,
+      "binding": "第二条通联的发射地址",
+      "font": {
+        "family": "Microsoft YaHei",
+        "sizePt": 12
+      },
+      "printable": true,
+      "overflow": "error"
+    }
+  ],
+  "elementOrder": [
+    "text-1",
+    "text-2",
+    "text-3",
+    "text-4"
+  ]
+}

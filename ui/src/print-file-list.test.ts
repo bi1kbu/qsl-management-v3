@@ -23,7 +23,15 @@ const compiled = transpileModule(script.content, {
   compilerOptions: { module: ModuleKind.CommonJS, target: ScriptTarget.ES2022 },
 }).outputText
 const base = '/apis/console.api.qsl.halo.run/v1alpha1/print-instances/radio%2Fa/printer-profiles'
-const item = { id: 'config', name: 'LQ', version: 7, auditPending: false, deleted: false }
+const item = {
+  id: 'config',
+  callsignId: 'radio/a',
+  name: 'LQ',
+  version: 7,
+  formatVersion: 2,
+  auditPending: false,
+  deleted: false,
+}
 const content = {
   format: 'qsl-print-printer-profile',
   version: 2,
@@ -51,11 +59,12 @@ afterEach(() => {
 async function open(canDelete = false, blocked = false) {
   const saveFile = vi.fn()
   const emit = vi.fn()
+  const toast = { success: vi.fn(), warning: vi.fn() }
   const modules: Record<string, unknown> = {
     vue: { ...vue, onMounted: () => {} },
     '@halo-dev/components': {
       Dialog: { warning: (options: { onConfirm(): unknown }) => options.onConfirm() },
-      Toast: { success: vi.fn(), warning: vi.fn() },
+      Toast: toast,
     },
     '../print-file-api': { printFileApi },
     '../print-files': printFiles,
@@ -93,7 +102,7 @@ async function open(canDelete = false, blocked = false) {
   )!
   get.mockResolvedValue({ data: { items: [item], canWrite: true, canDelete } })
   await page.load()
-  return { page, scope, saveFile, emit }
+  return { page, scope, saveFile, emit, toast }
 }
 
 it('确认前不上传，冲突不覆盖，选定原记录后才按版本更新同实例标定', async () => {
@@ -133,7 +142,7 @@ it('已删除记录仅管理者可补记，封锁时禁止写入', async () => {
   expect(blocked.page.canWrite.value).toBe(false)
   await blocked.page.retry(pending)
   expect(post).not.toHaveBeenCalled()
-  post.mockResolvedValue({ data: item })
+  post.mockResolvedValue({ data: { ...pending, auditPending: false } })
   await (await open(true)).page.retry(pending)
   expect(post).toHaveBeenCalledWith(base + '/config/retry-audit', { version: 7 })
 })
@@ -148,4 +157,48 @@ it('拒绝访问或已切换实例时不再下载文件', async () => {
   scope.stop()
   await downloading
   expect(saveFile).not.toHaveBeenCalled()
+})
+
+it('详情须与选择的实例、记录、对象版本一致且已记审计，下载文件只含正文', async () => {
+  const { page, saveFile } = await open()
+  for (const change of [
+    { version: 8 },
+    { id: 'other' },
+    { callsignId: 'other' },
+    { auditPending: true },
+    { deleted: true },
+  ]) {
+    get.mockResolvedValueOnce({ data: { summary: { ...item, ...change }, content } })
+    await page.read(item, 'download')
+    expect(page.error.value).toContain('刷新')
+    expect(saveFile).not.toHaveBeenCalled()
+  }
+  get.mockResolvedValueOnce({ data: { summary: item, content } })
+  await page.read(item, 'download')
+  expect(saveFile).toHaveBeenCalledTimes(1)
+  expect(JSON.parse(await saveFile.mock.calls[0][0].text())).toEqual(content)
+})
+
+it('超时、审计失败、缺少状态或待补审计时均不提示成功', async () => {
+  const { page, toast } = await open()
+  await page.readFile({ target: { files: [file], value: '' } })
+  post.mockRejectedValueOnce(new Error('请求超时'))
+  await page.upload()
+  expect(page.error.value).toContain('刷新')
+  post.mockRejectedValueOnce({
+    isAxiosError: true,
+    response: { status: 503, data: { message: '未能记入审计' } },
+  })
+  await page.upload()
+  expect(page.error.value).toContain('未能记入审计')
+  post.mockResolvedValueOnce({ data: { ...item, auditPending: undefined } })
+  await page.upload()
+  expect(page.error.value).toContain('刷新')
+  post.mockResolvedValueOnce({ data: { ...item, auditPending: true } })
+  await page.upload()
+  expect(toast.warning).toHaveBeenCalledTimes(1)
+  expect(toast.success).not.toHaveBeenCalled()
+  expect(
+    new Set(post.mock.calls.map((call) => (call[1] as { requestId: string }).requestId)).size,
+  ).toBe(1)
 })

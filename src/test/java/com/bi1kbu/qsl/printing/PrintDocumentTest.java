@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
@@ -222,6 +223,90 @@ class PrintDocumentTest {
         at(sheet, "/0").remove("queue");
         at(sheet, "/0").putArray("residualMm").add(0).add(0);
         invalid(() -> PrintDocument.calibration(file, null));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "256", "65535", "Auto", "OnlyOne"})
+    void keepsCanonicalPaperSourceCodesOnlyInDriverSnapshot(String value) throws IOException {
+        var file = read(LABEL);
+        at(file, "/driverSnapshot").put("effectivePaperSource", value);
+        var result = PrintDocument.calibration(file, null);
+        assertThat(result.paperSource()).isEqualTo("driver-default");
+        assertThat(read(result.json()).at("/driverSnapshot/effectivePaperSource").textValue()).isEqualTo(value);
+        assertThat(PrintDocument.calibration(read(result.json()), null)).isEqualTo(result);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "-1", "+256", "0256", "00", "２５６", "256 ", "256.0", "65536", "100000", "../256"})
+    void rejectsNonCanonicalDriverSources(String value) throws IOException {
+        invalidCalibration(c -> at(c, "/driverSnapshot").put("effectivePaperSource", value));
+    }
+
+    @Test
+    void doesNotTreatNumericSnapshotCodesAsMediaOrAllowEstimatedBounds() throws IOException {
+        invalidCalibration(c -> at(c, "/media").put("paperSource", "256"));
+        invalidCalibration(c -> at(c, "/driverSnapshot").put("effectivePaperSource", 256));
+        invalidCalibration(c -> {
+            var data = at(c, "/calibration");
+            data.set("estimatedPaperRectMm", data.remove("measuredPaperRectMm"));
+        });
+        var derived = read(LABEL).put("version", 3);
+        var data = at(derived, "/calibration");
+        data.set("estimatedPaperRectMm", data.remove("measuredPaperRectMm"));
+        assertThatThrownBy(() -> PrintDocument.calibration(derived, null))
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("完整重标");
+    }
+
+    private static ObjectNode verifiedProfile(int count) throws IOException {
+        var profile = read(LABEL);
+        var sheets = at(profile, "/calibration").putObject("verification").put("toleranceMm", 0.5)
+            .putArray("sheets");
+        for (int i = 0; i < count; i++) {
+            sheets.add(JSON.readTree("""
+                [{"targetMm":[8,20],"actualMm":[8,20],"residualMm":[0,0]},
+                 {"targetMm":[32,20],"actualMm":[32,20],"residualMm":[0,0]},
+                 {"targetMm":[8,80],"actualMm":[8,80],"residualMm":[0,0]}]
+                """));
+        }
+        return profile;
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 3, 10})
+    void retainsEveryVerifiedSheetInOrder(int count) throws IOException {
+        var profile = verifiedProfile(count);
+        var last = at(profile, "/calibration/verification/sheets/" + (count - 1) + "/2");
+        last.putArray("actualMm").add(8).add(80.5);
+        last.putArray("residualMm").add(0).add(0.5);
+        var result = PrintDocument.calibration(profile, null);
+        assertThat(read(result.json()).at("/calibration")).isEqualTo(profile.at("/calibration"));
+        assertThat(PrintDocument.calibration(read(result.json()), null)).isEqualTo(result);
+    }
+
+    @Test
+    void checksAllSheetsAndFullSpreadEvenWhenEachReadingIsCloseToTheFirst() throws IOException {
+        var profile = verifiedProfile(10);
+        var low = at(profile, "/calibration/verification/sheets/1/2");
+        low.putArray("actualMm").add(8).add(79.7);
+        low.putArray("residualMm").add(0).add(-0.3);
+        var high = at(profile, "/calibration/verification/sheets/5/2");
+        high.putArray("actualMm").add(8).add(80.3);
+        high.putArray("residualMm").add(0).add(0.3);
+        invalid(() -> PrintDocument.calibration(profile, null));
+        high.putArray("actualMm").add(8).add(80);
+        invalid(() -> PrintDocument.calibration(profile, null));
+        high.putArray("residualMm").add(0).add(0);
+        PrintDocument.calibration(profile, null);
+        var sheets = profile.at("/calibration/verification/sheets");
+        ((ArrayNode) sheets.get(2)).remove(1);
+        invalid(() -> PrintDocument.calibration(profile, null));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 11})
+    void rejectsVerificationOutsideTheAllowedSheetCount(int count) throws IOException {
+        var profile = verifiedProfile(count);
+        invalid(() -> PrintDocument.calibration(profile, null));
     }
 
     @Test

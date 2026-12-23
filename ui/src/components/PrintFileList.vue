@@ -144,6 +144,16 @@ async function read(item: PrintFileSummary, action: 'view' | 'download') {
   try {
     const value = await api.detail(item.id)
     if (disposed) return
+    const summary = value?.summary
+    if (
+      summary?.id !== item.id ||
+      summary.callsignId !== props.instance.callsignId ||
+      summary.version !== item.version ||
+      summary.auditPending !== false ||
+      summary.deleted !== false ||
+      value.content?.version !== summary.formatVersion
+    )
+      throw new Error('文件版本或状态已变化，请刷新列表并重新确认。')
     if (action === 'download') download(value)
     else detail.value = value
   } catch (cause) {
@@ -160,9 +170,17 @@ async function write(action: () => Promise<PrintFileSummary>, success: string) {
   try {
     const result = await action()
     if (disposed) return
+    if (
+      result?.callsignId !== props.instance.callsignId ||
+      !result.id ||
+      !Number.isSafeInteger(result.version) ||
+      typeof result.deleted !== 'boolean' ||
+      typeof result.auditPending !== 'boolean'
+    )
+      throw new Error('未能确认操作结果。')
     submission.reset()
     clearModal()
-    if (result.auditPending) Toast.warning('记录已保存，请先补记审计。')
+    if (result.auditPending) Toast.warning('操作记录尚待补记审计，请先核对列表。')
     else Toast.success(success)
     await load()
   } catch (cause) {
@@ -216,7 +234,8 @@ function retry(item: PrintFileSummary) {
     </template>
     <input ref="fileInput" type="file" accept=".json,application/json" hidden @change="readFile" />
     <p v-if="!isTemplate" class="qsl-px-4 qsl-py-2 qsl-text-xs qsl-text-gray-500">
-      共享标定不含本机队列和端口。下载后请在套打程序中选择本机打印队列并核对纸张与驱动。
+      只共享完整实测的 v1、v2 标定。v3
+      派生标定仅限本机使用。下载后请在套打程序中选择本机队列并核对纸张与驱动。
     </p>
     <RequestState
       :loading="records.loading.value || (busy && !content)"
@@ -301,7 +320,7 @@ function retry(item: PrintFileSummary) {
           :disabled="busy"
           help="最多 200 个字符。请核对型号，勿填本机队列名、端口或设备标签。"
         />
-        <p>{{ printPaperText(isTemplate ? content.page : content.media) }}</p>
+        <p>进纸尺寸：{{ printPaperText(isTemplate ? content.page : content.media) }}</p>
         <p>
           {{
             isTemplate

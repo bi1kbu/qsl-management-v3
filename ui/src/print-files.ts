@@ -50,8 +50,10 @@ function object(value: unknown): value is PrintContent {
 
 export function printPaperText(paper: unknown) {
   if (!object(paper)) return ''
-  const width = paper.widthMm ?? paper.width
-  const height = paper.heightMm ?? paper.height
+  // 摘要和标定已给出进纸尺寸，只有模板的 page.width / height 是旋转前的画布。
+  const rotated = paper.printRotation === 90 || paper.printRotation === -90
+  const width = paper.widthMm ?? (rotated ? paper.height : paper.width)
+  const height = paper.heightMm ?? (rotated ? paper.width : paper.height)
   if (typeof width !== 'number' || typeof height !== 'number') return ''
   return [
     `${width} × ${height} mm`,
@@ -112,12 +114,20 @@ export async function readPrintFile(kind: PrintFileKind, file: File): Promise<Pr
   }
   if (doc.format !== 'qsl-print-printer-profile') throw new Error('请选择打印机标定文件。')
   const { format, version, backend, media, driverSnapshot, calibration } = doc
+  // 必须在筛选共享字段之前拦截估算结果，快速复测不能替代纸张范围实测。
+  if (
+    version === 3 ||
+    'derived' in doc ||
+    (object(calibration) && ('derived' in calibration || 'estimatedPaperRectMm' in calibration))
+  )
+    throw new Error('派生标定仅限本机使用。请先完整标定纸张范围并保存为 v1 或 v2，再共享。')
+  if (version !== 1 && version !== 2) throw new Error('仅支持共享 v1 和 v2 标定。')
   if (
     !object(media) ||
     !object(driverSnapshot) ||
     !object(calibration) ||
     !calibration.validatedAt ||
-    !calibration.measuredPaperRectMm
+    !object(calibration.measuredPaperRectMm)
   )
     throw new Error('请选择已完成复测并保存的标定文件。')
   const source = { format, version, backend, media, driverSnapshot, calibration }

@@ -44,7 +44,11 @@ class PrintEndpointTest {
         http.get().uri("/print-info").exchange().expectStatus().isOk()
             .expectHeader().valueEquals("Cache-Control", "no-store").expectBody()
             .jsonPath("$.username").isEqualTo("owner")
-            .jsonPath("$.pluginVersion").isEqualTo("3.0.57").jsonPath("$.apiVersion").isEqualTo(1);
+            .jsonPath("$.pluginVersion").isEqualTo("3.0.57").jsonPath("$.apiVersion").isEqualTo(1)
+            .jsonPath("$.printConfigCapabilities.systemFields").isEqualTo(true)
+            .jsonPath("$.printConfigCapabilities.maxImagePixels").isEqualTo(25_000_000)
+            .jsonPath("$.printConfigCapabilities.maxVerificationSheets").isEqualTo(10)
+            .jsonPath("$.printConfigCapabilities.numericPaperSource").isEqualTo(true);
         when(accounts.currentActor()).thenReturn(Mono.just(new AccessControl.Actor("owner", false, false, true)));
         for (var route : List.of("/print-info", "/print-instances", "/print-instances/a/sender")) {
             http.get().uri(route).exchange().expectStatus().isForbidden()

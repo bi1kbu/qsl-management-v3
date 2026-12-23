@@ -11,6 +11,7 @@ import static com.bi1kbu.qsl.printing.PrintDocument.text;
 
 import com.bi1kbu.qsl.api.InputText;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Base64;
@@ -21,14 +22,24 @@ import javax.imageio.stream.MemoryCacheImageInputStream;
 
 /** qsl-print-template v1。保留绘制顺序、字段和内嵌资源，移除仅适用于原电脑的标定引用。 */
 final class PrintTemplateParser {
-    private static final int MAX_PIXELS = 16_777_216;
+    static final int MAX_PIXELS = 25_000_000;
     private static final int MAX_MM = 10_000;
 
     private PrintTemplateParser() { }
 
     static PrintDocument parse(JsonNode content) {
-        var root = object(content, "模板", "format", "version", "id", "name", "unit", "page", "fields",
+        var template = object(content, "模板", "format", "version", "id", "name", "unit", "page", "fields",
             "assets", "background", "elements", "elementOrder", "printerProfile");
+        ObjectNode root = template.objectNode().setAll(template);
+        // 仅共享版式。内置标定连同本机引用整体丢弃，旧的文件引用仍检查文件名。
+        var local = root.remove("printerProfile");
+        if (local != null && !local.has("embedded")) {
+            var reference = object(local, "printerProfile", "id", "file");
+            text(reference, "id");
+            if (!text(reference, "file").matches("(?i)[^/\\\\:<>\"|?*\\x00-\\x1F]*\\.printer\\.json")) {
+                throw invalid("printerProfile.file 须为标定文件名");
+            }
+        }
         choice(root, "format", "qsl-print-template");
         int version = integer(root, "version");
         if (version != 1) { throw invalid("不支持的套打模板版本"); }
@@ -42,12 +53,14 @@ final class PrintTemplateParser {
         if (rotation != 0 && rotation != 90 && rotation != -90) { throw invalid("整页旋转须为 0、90 或 -90 度"); }
 
         var fields = new HashSet<String>();
+        var systemKeys = new HashSet<String>();
         for (var field : array(root, "fields")) {
-            object(field, "字段", "name", "type", "label", "required");
+            object(field, "字段", "name", "type", "label", "required", "systemKey", "qthPriority");
             if (!fields.add(text(field, "name"))) { throw invalid("模板字段名称重复"); }
             choice(field, "type", "string");
             if (field.has("label")) { text(field, "label"); }
             flags(field, "required");
+            PrintSystemFields.validate(field, systemKeys);
         }
         var assets = root.path("assets");
         if (!assets.isObject()) { throw invalid("assets 须为资源对象"); }
@@ -77,18 +90,9 @@ final class PrintTemplateParser {
             }
             if (!ids.isEmpty()) { throw invalid("元素顺序未包含全部元素"); }
         }
-        if (root.has("printerProfile")) {
-            var reference = object(root.get("printerProfile"), "printerProfile", "id", "file");
-            text(reference, "id");
-            if (!text(reference, "file").matches("(?i)[^/\\\\:<>\"|?*\\x00-\\x1F]*\\.printer\\.json")) {
-                throw invalid("printerProfile.file 须为标定文件名");
-            }
-        }
-        var shared = root.deepCopy();
-        shared.remove("printerProfile");
-        shared.put("name", name);
+        root.put("name", name);
         return new PrintDocument(name, version, null, rotation == 0 ? width : height, rotation == 0 ? height : width,
-            null, null, null, shared.toString());
+            null, null, null, root.toString());
     }
 
     private static void element(JsonNode value, Set<String> fields, JsonNode assets) {

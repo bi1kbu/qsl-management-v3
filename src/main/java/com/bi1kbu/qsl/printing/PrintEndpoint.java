@@ -22,6 +22,9 @@ import run.halo.app.plugin.PluginContext;
 
 @Component
 public class PrintEndpoint implements CustomEndpoint {
+    private static final PrintConfigCapabilities CAPABILITIES = new PrintConfigCapabilities(
+        true, PrintTemplateParser.MAX_PIXELS, PrintCalibrationParser.MAX_VERIFICATION_SHEETS, true);
+
     private final PrintAccess access;
     private final CallsignService callsigns;
     private final AuditWriter audit;
@@ -44,7 +47,7 @@ public class PrintEndpoint implements CustomEndpoint {
     public RouterFunction<ServerResponse> endpoint() {
         return RouterFunctions.route()
             .GET("/print-info", request -> PrintAccess.respond(access.currentActor()
-                .map(actor -> new Info(actor.username(), version, 1))))
+                .map(actor -> new Info(actor.username(), version, 1, CAPABILITIES))))
             .GET("/print-instances", request -> PrintAccess.respond(access.currentActor()
                 .flatMap(callsigns::listCardInstances)
                 .map(result -> new Instances(result.items().stream().map(instance ->
@@ -64,7 +67,10 @@ public class PrintEndpoint implements CustomEndpoint {
             .thenReturn(Sender.from(instance)));
     }
 
-    record Info(String username, String pluginVersion, int apiVersion) { }
+    record PrintConfigCapabilities(boolean systemFields, int maxImagePixels,
+                                   int maxVerificationSheets, boolean numericPaperSource) { }
+    record Info(String username, String pluginVersion, int apiVersion,
+                PrintConfigCapabilities printConfigCapabilities) { }
     record Instances(List<Instance> items) { }
     record Instance(String callsignId, String callsign, boolean blocked) { }
 

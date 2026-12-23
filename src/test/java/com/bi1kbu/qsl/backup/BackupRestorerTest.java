@@ -309,6 +309,74 @@ class BackupRestorerTest {
     }
 
     @Test
+    void restoresPreviousAndCurrentPrintDocumentsWithoutRewritingTheirContents() throws Exception {
+        var legacy = PrintBackupFixtures.template();
+        legacy.withObject("/fields/0").remove(List.of("systemKey", "qthPriority"));
+        legacy.withObject("/fields/1").remove("systemKey");
+        var oldTemplate = PrintBackupFixtures.record("old-template", legacy);
+        var oldProfile = PrintBackupFixtures.record("old-profile", PrintBackupFixtures.calibration(1, 2));
+        var template = PrintBackupFixtures.record("current-template", PrintBackupFixtures.template());
+        var profile = PrintBackupFixtures.record("current-profile", PrintBackupFixtures.calibration(2, 3));
+        BackupJson.write(stage.resolve("manifest.json"), manifest(oldTemplate, oldProfile, template, profile, instance()));
+
+        var checked = inventory.validate(stage);
+        restorer.restore(job("print-documents", true), checked, stage, ignored -> { }, () -> { });
+
+        for (var original : List.of(oldTemplate, oldProfile, template, profile)) {
+            var key = "PrintConfiguration/" + original.getMetadata().getName();
+            var restored = (PrintConfiguration) stored.get(key);
+            assertThat(restored.getSpec()).as(key).isEqualTo(original.getSpec());
+            assertThat(restored.getCreationDigest()).as(key).isEqualTo(original.getCreationDigest());
+        }
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"embedded", "local-reference", "unknown-key",
+        "missing-priority", "duplicate-priority", "duplicate-order", "rotation", "numeric-media",
+        "invalid-driver-source", "numeric-driver-type", "unmeasured", "no-timezone", "derived-v3",
+        "zero-scale", "eleven-pages", "excessive-spread"})
+    void refusesInvalidPrintDocumentsEvenWithMatchingArchiveAndCreationDigests(String problem) throws Exception {
+        var template = PrintBackupFixtures.template();
+        var calibration = PrintBackupFixtures.calibration(2, 3);
+        switch (problem) {
+            case "embedded" -> template.putObject("printerProfile").set("embedded", calibration);
+            case "local-reference" -> template.putObject("printerProfile")
+                .put("id", "local").put("file", "local.printer.json");
+            case "unknown-key" -> template.withObject("/fields/1").put("systemKey", "recipient.unknown");
+            case "missing-priority" -> template.withObject("/fields/0").remove("qthPriority");
+            case "duplicate-priority" -> template.withArray("/fields/0/qthPriority").add("myCity");
+            case "duplicate-order" -> template.putArray("elementOrder").add("a").add("a");
+            case "rotation" -> template.withObject("/page").put("printRotation", 180);
+            case "numeric-media" -> calibration.withObject("/media").put("paperSource", "256");
+            case "invalid-driver-source" -> calibration.withObject("/driverSnapshot").put("effectivePaperSource", "065535");
+            case "numeric-driver-type" -> calibration.withObject("/driverSnapshot").put("effectivePaperSource", 256);
+            case "unmeasured" -> calibration.withObject("/calibration").putNull("measuredPaperRectMm");
+            case "no-timezone" -> calibration.withObject("/calibration").put("validatedAt", "2026-12-23T01:15:00");
+            case "derived-v3" -> calibration.put("version", 3).withObject("/calibration").put("model", "derived");
+            case "zero-scale" -> calibration.withObject("/calibration").put("scaleY", 0);
+            case "eleven-pages" -> calibration = PrintBackupFixtures.calibration(2, 11);
+            case "excessive-spread" -> {
+                // Each page is within 0.5 mm of the target and first page, but the full range is 0.8 mm.
+                var second = calibration.withObject("/calibration/verification/sheets/1/0");
+                var third = calibration.withObject("/calibration/verification/sheets/2/0");
+                second.putArray("actualMm").add(9.6).add(10);
+                second.putArray("residualMm").add(-0.4).add(0);
+                third.putArray("actualMm").add(10.4).add(10);
+                third.putArray("residualMm").add(0.4).add(0);
+            }
+            default -> throw new AssertionError(problem);
+        }
+        BackupJson.write(stage.resolve("manifest.json"), manifest(instance(),
+            PrintBackupFixtures.record("template", template), PrintBackupFixtures.record("profile", calibration)));
+
+        assertThatThrownBy(() -> inventory.validate(stage))
+            .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
+                assertThat(error.getStatusCode().value()).isEqualTo(409);
+                assertThat(error.getReason()).contains("打印配置无效");
+            });
+    }
+
+    @Test
     void resumedRestoreKeepsPrintDocumentAndPendingAuditWhenAccountsAreDetached() throws Exception {
         var original = BackupInventoryTest.printConfiguration("instance", "label", PrintConfiguration.Kind.TEMPLATE, false);
         original.setPendingAudit(new AuditEvent("pending", AT, "editor", "instance", "PrintConfiguration",

@@ -1,0 +1,91 @@
+{
+  "format": "qsl-print-printer-profile",
+  "version": 2,
+  "backend": "qt-native",
+  "printerModel": "Example 300",
+  "media": {
+    "widthMm": 175,
+    "heightMm": 125,
+    "orientation": "landscape",
+    "paperSource": "driver-default",
+    "feedMode": "manual-single"
+  },
+  "driverSnapshot": {
+    "dpiX": 300,
+    "dpiY": 300,
+    "printableCommandRectMm": null,
+    "effectivePaperSource": "256"
+  },
+  "calibration": {
+    "model": "translation-scale-y",
+    "scaleY": 1.003,
+    "correctionMm": {
+      "x": 0.25,
+      "y": -0.2
+    },
+    "safetyInsetMm": 0.5,
+    "measuredPaperRectMm": {
+      "x": 4,
+      "y": 4,
+      "width": 167,
+      "height": 117
+    },
+    "validatedAt": "2026-12-23T01:15:00Z",
+    "verification": {
+      "toleranceMm": 0.5,
+      "sheets": [
+        [
+          {
+            "targetMm": [25, 25],
+            "actualMm": [25, 25],
+            "residualMm": [0, 0]
+          },
+          {
+            "targetMm": [150, 25],
+            "actualMm": [150, 25],
+            "residualMm": [0, 0]
+          },
+          {
+            "targetMm": [25, 100],
+            "actualMm": [25, 100],
+            "residualMm": [0, 0]
+          }
+        ],
+        [
+          {
+            "targetMm": [25, 25],
+            "actualMm": [25, 25.2],
+            "residualMm": [0, 0.2]
+          },
+          {
+            "targetMm": [150, 25],
+            "actualMm": [150, 25.2],
+            "residualMm": [0, 0.2]
+          },
+          {
+            "targetMm": [25, 100],
+            "actualMm": [25, 100.2],
+            "residualMm": [0, 0.2]
+          }
+        ],
+        [
+          {
+            "targetMm": [25, 25],
+            "actualMm": [25, 24.9],
+            "residualMm": [0, -0.1]
+          },
+          {
+            "targetMm": [150, 25],
+            "actualMm": [150, 24.9],
+            "residualMm": [0, -0.1]
+          },
+          {
+            "targetMm": [25, 100],
+            "actualMm": [25, 99.9],
+            "residualMm": [0, -0.1]
+          }
+        ]
+      ]
+    }
+  }
+}

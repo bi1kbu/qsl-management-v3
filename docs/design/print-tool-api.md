@@ -2,7 +2,7 @@
 
 2026-12-23 起原权限节点改名为「打印工具」，保留技术名称。已有账号和令牌也将获得[模板与标定共享接口](print-configuration-api.md)对应的写入能力，请在升级前复核授权。本文列出的业务取数接口继续只读。
 
-2026-12-21 确认并实现，供独立打印程序 `qsl-print` 接入。2026-12-22 起采用 `3.0.61` 引入的独立邮寄字段。模板和标定联调使用 `3.0.63`。开发版协议仍为 `apiVersion = 1`，客户端与服务端须同步更新。本篇覆盖 3.x 服务端取数，验证范围和升级注意事项见[实测记录](../delivery/print-tool-verification.md)。
+2026-12-21 确认并实现，供独立打印程序 `qsl-print` 接入。2026-12-22 起采用 `3.0.61` 引入的独立邮寄字段。模板和标定从 `3.0.63` 起可共享。新版联调使用 `3.0.64` 及其[能力声明](print-configuration-api.md#能力协商)。开发版协议仍为 `apiVersion = 1`，客户端与服务端须同步更新。本篇覆盖 3.x 服务端取数，验证范围和升级注意事项见[实测记录](../delivery/print-tool-verification.md)。
 
 ## 权限和数据范围
 
@@ -34,8 +34,20 @@ Accept: application/json
 ```
 
 ```json
-{"username":"print-owner","pluginVersion":"3.0.63","apiVersion":1}
+{
+  "username": "print-settings-member-62",
+  "pluginVersion": "3.0.64",
+  "apiVersion": 1,
+  "printConfigCapabilities": {
+    "systemFields": true,
+    "maxImagePixels": 25000000,
+    "maxVerificationSheets": 10,
+    "numericPaperSource": true
+  }
+}
 ```
+
+上例为 3.0.64 普通操作员在测试站点的响应。新增对象只说明共享文件支持的内容。3.0.63 缺少 `printConfigCapabilities` 时依次采用 `false`、`16777216`、`2`、`false`。连接或刷新文件列表时重新获取。插件版本、取数协议号、模板或标定的文件版本和并发版本均相互独立。下列业务接口和原权限不变。
 
 ### 共同约定
 

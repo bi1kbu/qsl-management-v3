@@ -17,17 +17,21 @@ import java.time.format.DateTimeParseException;
 
 /** qsl-print-printer-profile 的共享副本。每个保留的对象都限制字段，避免携带原机身份和备注。 */
 final class PrintCalibrationParser {
+    static final int MAX_VERIFICATION_SHEETS = 10;
     private static final double EPSILON = 1e-8;
 
     private PrintCalibrationParser() { }
 
     static PrintDocument parse(JsonNode content, String printerModel) {
+        int version = integer(content, "version");
+        if (version == 3) {
+            throw invalid("v3 派生标定仅限本机使用，分享前请完整重标为 v1 或 v2");
+        }
+        if (version != 1 && version != 2) { throw invalid("不支持的打印标定版本"); }
         var root = object(content, "标定", "format", "version", "backend", "printerModel", "media",
             "driverSnapshot", "calibration", "printer", "name", "id");
         String format = choice(root, "format", "qsl-print-printer-profile");
         String backend = choice(root, "backend", "qt-native");
-        int version = integer(root, "version");
-        if (version != 1 && version != 2) { throw invalid("不支持的打印标定版本"); }
         String model = model(root, printerModel);
         var media = object(root.get("media"), "media", "widthMm", "heightMm", "orientation", "paperSource",
             "feedMode", "insertionNote");
@@ -49,9 +53,14 @@ final class PrintCalibrationParser {
             choice(snapshot, "source", "qt-minimum-margins+win32-dc", "qt-minimum-margins", "win32-dc", "unknown");
         }
         if (snapshot.has("effectivePaperSource")) {
-            choice(snapshot, "effectivePaperSource", "OnlyOne", "Upper", "Lower", "Middle", "Manual", "Envelope",
-                "EnvelopeManual", "Auto", "Tractor", "SmallFormat", "LargeFormat", "LargeCapacity", "Cassette",
-                "FormSource", "CustomSource", "LastPaperSource", "MaxPageSource");
+            String effective = text(snapshot, "effectivePaperSource");
+            if (effective.matches("0|[1-9][0-9]{0,4}")) {
+                if (Integer.parseInt(effective) > 65535) { throw invalid("驱动纸源编号不能超过 65535"); }
+            } else {
+                choice(snapshot, "effectivePaperSource", "OnlyOne", "Upper", "Lower", "Middle", "Manual", "Envelope",
+                    "EnvelopeManual", "Auto", "Tractor", "SmallFormat", "LargeFormat", "LargeCapacity", "Cassette",
+                    "FormSource", "CustomSource", "LastPaperSource", "MaxPageSource");
+            }
         }
 
         var calibration = object(root.get("calibration"), "calibration", "model", "safetyInsetMm", "scaleY",
@@ -157,8 +166,13 @@ final class PrintCalibrationParser {
         double tolerance = positive(verification, "toleranceMm");
         if (tolerance < 0.1 || tolerance > 3) { throw invalid("复测容差须在 0.1 至 3 毫米之间"); }
         var sheets = array(verification, "sheets");
-        if (sheets.isEmpty() || sheets.size() > 2) { throw invalid("标定须包含一至两张复测页"); }
-        for (var sheet : sheets) {
+        if (sheets.isEmpty() || sheets.size() > MAX_VERIFICATION_SHEETS) {
+            throw invalid("标定须包含 1 至 " + MAX_VERIFICATION_SHEETS + " 张复测页");
+        }
+        double[][] min = new double[3][2];
+        double[][] max = new double[3][2];
+        for (int page = 0; page < sheets.size(); page++) {
+            var sheet = sheets.get(page);
             if (!sheet.isArray() || sheet.size() != 3) { throw invalid("每张复测页须包含三个标记点"); }
             for (int i = 0; i < 3; i++) {
                 var row = object(sheet.get(i), "复测点", "targetMm", "actualMm", "residualMm");
@@ -168,10 +182,14 @@ final class PrintCalibrationParser {
                 for (int axis = 0; axis < 2; axis++) {
                     double reading = actual.get(axis).doubleValue();
                     double delta = reading - target.get(axis).doubleValue();
-                    double first = sheets.get(0).get(i).get("actualMm").get(axis).doubleValue();
                     if (Math.abs(delta - residual.get(axis).doubleValue()) > EPSILON
-                        || Math.abs(delta) > tolerance + EPSILON || Math.abs(reading - first) > tolerance + EPSILON) {
-                        throw invalid("复测偏差不一致或超出允许误差");
+                        || Math.abs(delta) > tolerance + EPSILON) {
+                        throw invalid("第 " + (page + 1) + " 张复测页偏差不一致或超出允许误差");
+                    }
+                    min[i][axis] = page == 0 ? reading : Math.min(min[i][axis], reading);
+                    max[i][axis] = page == 0 ? reading : Math.max(max[i][axis], reading);
+                    if (max[i][axis] - min[i][axis] > tolerance + EPSILON) {
+                        throw invalid("复测标记点 " + (i + 1) + " 的进纸波动超出允许误差");
                     }
                 }
             }

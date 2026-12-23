@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { readPrintFile, printDownload } from './print-files'
+import { readPrintFile, printDownload, printPaperText } from './print-files'
 
 const file = (content: unknown) => new File([JSON.stringify(content)], '本机文件.json')
 const template = {
@@ -8,6 +8,15 @@ const template = {
   id: 'envelope',
   name: '三号信封',
   page: { width: 175, height: 125, printRotation: 90 },
+  fields: [
+    { name: '寄件地址', type: 'string', systemKey: 'sender.addressLine1' },
+    {
+      name: '发射地点',
+      type: 'string',
+      systemKey: 'qsos[1].stationLocation',
+      qthPriority: ['myCityIntl', 'myGridsquare', 'myCity'],
+    },
+  ],
   assets: { stamp: { data: 'abc=', encoding: 'base64', mimeType: 'image/png' } },
 }
 const profile = {
@@ -37,7 +46,11 @@ it('套打模板保留原始坐标、旋转和嵌入资源，移除本机标定�
     'templates',
     file({
       ...template,
-      printerProfile: { id: 'private', file: '私人队列.printer.json' },
+      printerProfile: {
+        id: 'private',
+        file: '私人队列.printer.json',
+        embedded: { printer: { queueName: '本机队列' } },
+      },
     }),
   )
   expect(upload).toEqual({ content: template })
@@ -46,6 +59,17 @@ it('套打模板保留原始坐标、旋转和嵌入资源，移除本机标定�
   expect(JSON.parse(await download.blob.text())).toEqual(template)
 })
 
+it.each([90, -90])(
+  '预览显示模板旋转 %i° 后的物理尺寸，摘要及未旋转页面不再换边',
+  (printRotation) => {
+    expect(printPaperText({ ...template.page, printRotation })).toBe(
+      `125 × 175 mm · 旋转 ${printRotation}°`,
+    )
+    expect(printPaperText({ widthMm: 125, heightMm: 175 })).toBe('125 × 175 mm')
+    expect(printPaperText({ width: 175, height: 125 })).toBe('175 × 125 mm')
+  },
+)
+
 it('本机标定只带入允许共享的参数，型号仅从驱动名预填', async () => {
   const upload = await readPrintFile(
     'printer-profiles',
@@ -53,6 +77,7 @@ it('本机标定只带入允许共享的参数，型号仅从驱动名预填', a
       ...profile,
       id: '本机ID',
       name: '私人标签',
+      token: '本机凭据',
       printer: { driverName: '佳博', queueName: '财务室', portName: 'USB1' },
       media: { ...profile.media, insertionNote: '本机操作提示' },
       driverSnapshot: { ...profile.driverSnapshot, portName: 'USB1' },
@@ -69,6 +94,51 @@ it('本机标定只带入允许共享的参数，型号仅从驱动名预填', a
     }),
   )
   expect(noDriver.printerModel).toBe('')
+})
+
+it.each(['0', '65535'])(
+  '保留驱动纸源字符串 %s 和全部十页复测数据，不改动选定纸源',
+  async (effectivePaperSource) => {
+    const sheets = Array.from({ length: 10 }, (_, i) =>
+      [
+        [3, 4],
+        [30, 4],
+        [3, 90],
+      ].map(([x, y]) => ({
+        targetMm: [x, y],
+        actualMm: [x + i / 100, y],
+        residualMm: [i / 100, 0],
+      })),
+    )
+    const content = {
+      ...profile,
+      driverSnapshot: { ...profile.driverSnapshot, effectivePaperSource },
+      calibration: { ...profile.calibration, verification: { toleranceMm: 0.5, sheets } },
+    }
+    const upload = await readPrintFile('printer-profiles', file(content))
+    expect(upload.content).toEqual(content)
+    const download = printDownload('printer-profiles', 'LQ', upload.content)
+    expect(JSON.parse(await download.blob.text())).toEqual(content)
+  },
+)
+
+it('拒绝本机派生标定，快速复测时间不能将估算范围变成实测范围', async () => {
+  const { measuredPaperRectMm, ...calibration } = profile.calibration
+  for (const local of [
+    {
+      ...profile,
+      version: 3,
+      calibration: { ...calibration, estimatedPaperRectMm: measuredPaperRectMm },
+    },
+    { ...profile, version: 3 },
+    { ...profile, calibration: { ...profile.calibration, derived: true } },
+    {
+      ...profile,
+      calibration: { ...profile.calibration, estimatedPaperRectMm: measuredPaperRectMm },
+    },
+  ]) {
+    await expect(readPrintFile('printer-profiles', file(local))).rejects.toThrow('仅限本机')
+  }
 })
 
 it('已共享的标定可重新上传和下载，下载保留内容中的型号', async () => {
