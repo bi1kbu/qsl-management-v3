@@ -64,6 +64,7 @@ import com.bi1kbu.qsl.papermail.PaperMailNotice;
 import com.bi1kbu.qsl.papermail.PaperMailSettings;
 import com.bi1kbu.qsl.papermail.PaperMailSiteSettings;
 import com.bi1kbu.qsl.papermail.PaperMailOperations;
+import com.bi1kbu.qsl.printing.PrintConfiguration;
 import com.bi1kbu.qsl.teammail.TeamMailMessage;
 import com.bi1kbu.qsl.teammail.TeamMailTemplate;
 import com.bi1kbu.qsl.teammail.TeamMailOperations;
@@ -472,6 +473,12 @@ public class QslPlugin extends BasePlugin {
             indexes.add(IndexSpecs.<TeamMailMessage, String>single("state", String.class)
                 .indexFunc(value -> value.getState().name()));
         });
+        schemes.register(PrintConfiguration.class, indexes -> {
+            indexes.add(IndexSpecs.<PrintConfiguration, String>single("spec.callsignId", String.class)
+                .indexFunc(value -> value.getSpec().callsignId()));
+            indexes.add(IndexSpecs.<PrintConfiguration, String>single("spec.calibrationKey", String.class)
+                .unique(true).indexFunc(value -> value.getSpec().calibrationKey()));
+        });
         schemes.register(EqslTemplate.class, indexes -> {
             indexes.add(IndexSpecs.<EqslTemplate, String>single("spec.callsignId", String.class)
                 .indexFunc(value -> value.getSpec().callsignId()));
@@ -706,6 +713,7 @@ public class QslPlugin extends BasePlugin {
         unregisterIfRegistered(DailyAudit.class);
         unregisterIfRegistered(AuditRetention.class);
         unregisterIfRegistered(CardDesign.class);
+        unregisterIfRegistered(PrintConfiguration.class);
         unregisterIfRegistered(EqslTemplate.class);
         unregisterIfRegistered(EqslFont.class);
         unregisterIfRegistered(PaperMailNotice.class);

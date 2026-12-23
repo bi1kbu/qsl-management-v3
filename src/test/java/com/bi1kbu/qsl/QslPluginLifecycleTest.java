@@ -34,6 +34,7 @@ import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.parcel.Parcel;
 import com.bi1kbu.qsl.papermail.PaperMailNotice;
 import com.bi1kbu.qsl.papermail.PaperMailOperations;
+import com.bi1kbu.qsl.printing.PrintConfiguration;
 import com.bi1kbu.qsl.teammail.TeamMailOperations;
 import com.bi1kbu.qsl.teammail.TeamMailMessage;
 import com.bi1kbu.qsl.received.ReceivedOperations;
@@ -137,6 +138,18 @@ class QslPluginLifecycleTest {
         order.verify(applications).indexesReady();
         order.verify(deadlines).start();
         order.verify(fulfilment).start();
+    }
+
+    @Test
+    void printConfigurationsAreAvailableThroughoutBackupAndRestore() {
+        plugin.start();
+        plugin.stop();
+
+        var order = inOrder(schemes, backups);
+        order.verify(schemes).register(eq(PrintConfiguration.class), any());
+        order.verify(backups).start();
+        order.verify(backups).stop();
+        order.verify(schemes).fetch(GroupVersionKind.fromExtension(PrintConfiguration.class));
     }
 
     @Test

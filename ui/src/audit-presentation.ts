@@ -22,6 +22,7 @@ const resources: Record<string, string> = {
   Activity: '活动',
   Parcel: '包裹',
   Bureau: '卡片局',
+  PrintConfiguration: '打印配置',
 }
 
 export function auditResourceText(value: string) {
@@ -34,6 +35,9 @@ export function auditFieldText(resource: string, field: string): string {
   if (resource === 'ApplicationSiteSettings' && field === 'gridMapShowCallsigns')
     return '全站地图显示对方呼号（gridMapShowCallsigns）'
   if (resource === 'ReceivedItem' && field === 'fields.source') return '收到来源（fields.source）'
+  if (resource === 'PrintConfiguration' && field === 'kind') return '配置类型（kind）'
+  if (resource === 'PrintConfiguration' && field === 'contentDigest')
+    return '内容摘要（contentDigest）'
   const usage =
     resource === 'CardDesign'
       ? cardUsageOptions.find((option) => field === `usages.${option.key}`)
@@ -52,6 +56,15 @@ export function auditActionText(resource: string, action: string): string {
   if (resource === 'Qso' && action === 'ALLOW_CARD') return '恢复发卡资格（ALLOW_CARD）'
   if (resource === 'Card' && action === 'RECORD_HANDOVER')
     return '记录或核实面交（RECORD_HANDOVER）'
+  if (resource === 'PrintConfiguration') {
+    const actions: Record<string, string> = {
+      CREATE: '上传打印配置',
+      UPDATE: '更新打印配置',
+      DELETE: '删除打印配置',
+      READ: '读取打印配置',
+    }
+    return actions[action] ? `${actions[action]}（${action}）` : action
+  }
   if (resource === 'ReceivedItem') {
     const actions: Record<string, string> = {
       CREATE: '登记收到实物',

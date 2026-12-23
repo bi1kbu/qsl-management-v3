@@ -77,7 +77,7 @@ public class AccessControl {
     }
 
     public record Actor(String username, boolean superuser, boolean callsignAdmin,
-                        boolean operator, boolean printRead) {
+                        boolean operator, boolean printTools) {
         public Actor(String username, boolean superuser, boolean callsignAdmin, boolean operator) {
             this(username, superuser, callsignAdmin, operator, superuser);
         }

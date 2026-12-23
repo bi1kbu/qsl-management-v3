@@ -419,7 +419,8 @@ metadata:
     halo.run/role-template: "true"
   annotations:
     rbac.authorization.halo.run/module: "QSL 管理"
-    rbac.authorization.halo.run/display-name: "打印工具（只读）"
+    rbac.authorization.halo.run/display-name: "打印工具"
+    rbac.authorization.halo.run/ui-permissions: '["plugin:qsl-management-v3:print"]'
 rules:
   - apiGroups: ["console.api.qsl.halo.run"]
     resources:
@@ -434,3 +435,13 @@ rules:
       - "print-addresses"
       - "print-bureaus"
     verbs: ["get", "list"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources: ["print-instances/templates", "print-instances/printer-profiles"]
+    verbs: ["get", "list", "create", "update"]
+  - apiGroups: ["console.api.qsl.halo.run"]
+    resources:
+      - "print-instances/templates/delete"
+      - "print-instances/templates/retry-audit"
+      - "print-instances/printer-profiles/delete"
+      - "print-instances/printer-profiles/retry-audit"
+    verbs: ["create"]

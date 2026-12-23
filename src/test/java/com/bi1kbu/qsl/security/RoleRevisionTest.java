@@ -67,8 +67,8 @@ class RoleRevisionTest {
         when(roles.listDependenciesFlux(anySet())).thenReturn(Flux.just(operator));
         var withoutPrinting = access.actorFor("alice").block();
 
-        assertThat(withPrinting.printRead()).isTrue();
-        assertThat(withoutPrinting.printRead()).isFalse();
+        assertThat(withPrinting.printTools()).isTrue();
+        assertThat(withoutPrinting.printTools()).isFalse();
         assertThat(withoutPrinting.sharedRoleRevision()).isEqualTo(withPrinting.sharedRoleRevision());
     }
 

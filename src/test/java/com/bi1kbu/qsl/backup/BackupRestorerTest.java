@@ -10,11 +10,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.bi1kbu.qsl.api.RequestIdentity;
+import com.bi1kbu.qsl.audit.AuditEvent;
 import com.bi1kbu.qsl.callsign.CallsignGrant;
 import com.bi1kbu.qsl.callsign.CallsignInstance;
 import com.bi1kbu.qsl.card.CardDesign;
 import com.bi1kbu.qsl.cardbuild.CardBuildTask;
 import com.bi1kbu.qsl.eqsl.template.EqslTemplate;
+import com.bi1kbu.qsl.printing.PrintConfiguration;
 import com.bi1kbu.qsl.qso.Qso;
 import com.bi1kbu.qsl.importlog.ImportEntry;
 import com.bi1kbu.qsl.importlog.ImportReviewModels;
@@ -304,6 +306,25 @@ class BackupRestorerTest {
         assertThat(savedQso.getBusinessRevision()).isEqualTo("later-edit");
         assertThat(savedQso.getMetadata().getVersion()).isEqualTo(2L);
         assertThat(savedEntry.getPendingAudit()).isNull();
+    }
+
+    @Test
+    void resumedRestoreKeepsPrintDocumentAndPendingAuditWhenAccountsAreDetached() throws Exception {
+        var original = BackupInventoryTest.printConfiguration("instance", "label", PrintConfiguration.Kind.TEMPLATE, false);
+        original.setPendingAudit(new AuditEvent("pending", AT, "editor", "instance", "PrintConfiguration",
+            "label", "UPDATE", List.of(new AuditEvent.Change("name", "old", original.getSpec().document().name()))));
+        BackupJson.write(stage.resolve("manifest.json"), manifest(original, instance()));
+        var manifest = inventory.validate(stage);
+        var job = job("restore-print", true);
+
+        restorer.restore(job, manifest, stage, ignored -> { }, () -> { });
+        restorer.restore(job, manifest, stage, ignored -> { }, () -> { });
+
+        var restored = (PrintConfiguration) stored.get("PrintConfiguration/label");
+        assertThat(restored.getSpec()).isEqualTo(original.getSpec());
+        assertThat(restored.getCreationDigest()).isEqualTo(original.getCreationDigest());
+        assertThat(restored.getPendingAudit()).isEqualTo(original.getPendingAudit());
+        verify(client).create(any(PrintConfiguration.class));
     }
 
     @Test

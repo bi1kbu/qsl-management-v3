@@ -23,6 +23,8 @@ import com.bi1kbu.qsl.eqsl.render.EqslPngRenderer.BackgroundFit;
 import com.bi1kbu.qsl.eqsl.template.EqslTemplate;
 import com.bi1kbu.qsl.eqsl.template.EqslTemplateModels;
 import com.bi1kbu.qsl.importlog.ImportBatch;
+import com.bi1kbu.qsl.printing.PrintConfiguration;
+import com.bi1kbu.qsl.printing.PrintConfigurationFixtures;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -87,6 +89,9 @@ class BackupInventoryTest {
             if (object instanceof ImportBatch batch) {
                 batch.setSpec(new ImportBatch.Spec("instance", "missing-original", "digest", "log.adi",
                     "actor", Instant.EPOCH));
+            }
+            if (object instanceof PrintConfiguration) {
+                object = printConfiguration("sample", name, PrintConfiguration.Kind.TEMPLATE, false);
             }
             if (object instanceof EqslTemplate template) {
                 template.setSpec(template("sample").getSpec());
@@ -293,6 +298,80 @@ class BackupInventoryTest {
             .thenReturn(Flux.just(new com.bi1kbu.qsl.qso.Qso()));
         assertThatThrownBy(inventory::requireEmpty).isInstanceOf(ResponseStatusException.class)
             .hasMessageContaining("目标已有QSL业务数据");
+    }
+
+    @Test
+    void printBackupAllowsSeparateInstancesAndDeletedCalibrationsWithoutExternalFiles() throws Exception {
+        var first = printConfiguration("first", "label", PrintConfiguration.Kind.CALIBRATION, false);
+        var second = printConfiguration("second", "other", PrintConfiguration.Kind.CALIBRATION, false);
+        var deleted = printConfiguration("first", "old", PrintConfiguration.Kind.CALIBRATION, true);
+        var template = printConfiguration("first", "template", PrintConfiguration.Kind.TEMPLATE, false);
+        var exported = exportPrintConfigurations(first, second, deleted, template);
+
+        var manifest = inventory.validate(exported);
+        assertThat(manifest.attachments()).isEmpty();
+        var configurations = new ArrayList<PrintConfiguration.Spec>();
+        for (var record : manifest.records()) {
+            if (inventory.read(exported, record) instanceof PrintConfiguration configuration) {
+                configurations.add(configuration.getSpec());
+            }
+        }
+        assertThat(configurations).containsExactlyInAnyOrder(first.getSpec(), second.getSpec(),
+            deleted.getSpec(), template.getSpec());
+    }
+
+    @Test
+    void rejectsDuplicateActivePrinterCalibrationBeforeRestoring() throws Exception {
+        var exported = exportPrintConfigurations(
+            printConfiguration("first", "label", PrintConfiguration.Kind.CALIBRATION, false),
+            printConfiguration("first", "duplicate", PrintConfiguration.Kind.CALIBRATION, false));
+
+        assertThatThrownBy(() -> inventory.validate(exported))
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("打印机标定重复");
+    }
+
+    @Test
+    void rejectsPrintConfigurationWithoutItsInstanceEvenWhenDeleted() throws Exception {
+        var exported = exportPrintConfigurations(
+            printConfiguration("absent", "orphan", PrintConfiguration.Kind.TEMPLATE, true));
+
+        assertThatThrownBy(() -> inventory.validate(exported))
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("打印配置所属呼号实例不在备份中");
+    }
+
+    @Test
+    void rejectsInvalidPrintConfigurationWithValidFileChecksum() throws Exception {
+        var template = printConfiguration("first", "invalid", PrintConfiguration.Kind.TEMPLATE, false);
+        template.setCreationDigest(null);
+        var exported = exportPrintConfigurations(template);
+
+        assertThatThrownBy(() -> inventory.validate(exported))
+            .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
+                assertThat(error.getStatusCode().value()).isEqualTo(409);
+                assertThat(error.getReason()).contains("打印配置无效", "invalid");
+            });
+    }
+
+    private Path exportPrintConfigurations(PrintConfiguration... configurations) throws Exception {
+        when(client.listAll(any(), any(), any())).thenReturn(Flux.empty());
+        when(client.listAll(org.mockito.ArgumentMatchers.eq(CallsignInstance.class), any(), any()))
+            .thenReturn(Flux.just(instance("first", "BI1ABC"), instance("second", "BG4DEF")));
+        when(client.listAll(org.mockito.ArgumentMatchers.eq(PrintConfiguration.class), any(), any()))
+            .thenReturn(Flux.fromArray(configurations));
+        var exported = stage.resolve("print-backup");
+        inventory.export(exported, () -> { });
+        return exported;
+    }
+
+    static PrintConfiguration printConfiguration(String scope, String id, PrintConfiguration.Kind kind, boolean deleted) {
+        var document = kind == PrintConfiguration.Kind.TEMPLATE
+            ? PrintConfigurationFixtures.template() : PrintConfigurationFixtures.calibration();
+        var configuration = new PrintConfiguration();
+        configuration.setMetadata(RequestIdentity.metadata(id));
+        configuration.setSpec(new PrintConfiguration.Spec(scope, kind, document, deleted,
+            "creator", Instant.EPOCH, "editor", Instant.EPOCH.plusSeconds(1)));
+        configuration.setCreationDigest(RequestIdentity.digest(document.json()));
+        return configuration;
     }
 
     @Test

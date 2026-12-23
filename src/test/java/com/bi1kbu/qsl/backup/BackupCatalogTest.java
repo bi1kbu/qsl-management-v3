@@ -16,6 +16,7 @@ import com.bi1kbu.qsl.card.CardImage;
 import com.bi1kbu.qsl.cardbuild.CardBuildTask;
 import com.bi1kbu.qsl.eqsl.template.EqslTemplate;
 import com.bi1kbu.qsl.importlog.ImportBatch;
+import com.bi1kbu.qsl.printing.PrintConfiguration;
 import com.bi1kbu.qsl.received.ReceivedImage;
 import com.bi1kbu.qsl.received.ReceivedItem;
 import java.time.Instant;
@@ -29,12 +30,12 @@ class BackupCatalogTest {
 
     @Test
     void kindsAreUniqueAndMatchHaloSchemes() {
-        assertThat(BackupCatalog.types()).hasSize(51).doesNotHaveDuplicates();
-        assertThat(BackupCatalog.businessTypes()).hasSize(48).contains(com.bi1kbu.qsl.papermail.PaperMailNotice.class,
+        assertThat(BackupCatalog.types()).hasSize(52).doesNotHaveDuplicates();
+        assertThat(BackupCatalog.businessTypes()).hasSize(49).contains(com.bi1kbu.qsl.papermail.PaperMailNotice.class,
             com.bi1kbu.qsl.teammail.TeamMailMessage.class, com.bi1kbu.qsl.teammail.TeamMailTemplate.class,
             com.bi1kbu.qsl.papermail.PaperMailSettings.class, com.bi1kbu.qsl.papermail.PaperMailSiteSettings.class,
-            com.bi1kbu.qsl.eyeball.EyeballActivity.class, EqslTemplate.class, SharedContestPreset.class,
-            com.bi1kbu.qsl.reference.EquipmentBrand.class).doesNotContain(
+            com.bi1kbu.qsl.eyeball.EyeballActivity.class, PrintConfiguration.class, EqslTemplate.class,
+            SharedContestPreset.class, com.bi1kbu.qsl.reference.EquipmentBrand.class).doesNotContain(
             com.bi1kbu.qsl.migration.V2MigrationJob.class, com.bi1kbu.qsl.migration.V2MigrationItem.class,
             com.bi1kbu.qsl.migration.V2MigrationSourceRecord.class);
         assertThat(BackupJob.class.getAnnotation(GVK.class).group()).isEqualTo("qsl-management-v3.bi1kbu.com");

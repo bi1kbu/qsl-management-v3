@@ -49,7 +49,7 @@ public class CallsignOperations {
         }));
     }
 
-    <T extends AbstractExtension> Mono<T> write(Mono<T> write) {
+    public <T extends AbstractExtension> Mono<T> write(Mono<T> write) {
         return write.onErrorMap(error -> {
             if (error instanceof OptimisticLockingFailureException || error instanceof DuplicateKeyException) {
                 return new ResponseStatusException(HttpStatus.CONFLICT,

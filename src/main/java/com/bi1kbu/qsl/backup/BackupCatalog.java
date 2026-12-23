@@ -35,6 +35,7 @@ import com.bi1kbu.qsl.parcel.Parcel;
 import com.bi1kbu.qsl.papermail.PaperMailNotice;
 import com.bi1kbu.qsl.papermail.PaperMailSettings;
 import com.bi1kbu.qsl.papermail.PaperMailSiteSettings;
+import com.bi1kbu.qsl.printing.PrintConfiguration;
 import com.bi1kbu.qsl.teammail.TeamMailMessage;
 import com.bi1kbu.qsl.teammail.TeamMailTemplate;
 import com.bi1kbu.qsl.qso.Qso;
@@ -68,7 +69,7 @@ public final class BackupCatalog {
         Bureau.class, EquipmentBrand.class, EquipmentModel.class, SharedProfile.class, ProfileClaim.class, SelfProfileSettings.class,
         RegistrationInvitation.class, InvitationRegistration.class, InvitationRevocationCommand.class, CallsignGrant.class,
         CallsignInstance.class, Activity.class, SharedContestPreset.class, Qso.class, EqslFont.class,
-        EqslTemplate.class, EqslMailTemplate.class, QrzSettings.class,
+        PrintConfiguration.class, EqslTemplate.class, EqslMailTemplate.class, QrzSettings.class,
         EqslCard.class, EqslSendTask.class, EqslSendItem.class, EqslSendAttempt.class, CardDesignOrder.class,
         CardDesign.class, ReceivedItem.class, EyeballActivity.class, EyeballExchange.class,
         Card.class, Parcel.class, PaperMailSettings.class, PaperMailSiteSettings.class, PaperMailNotice.class,

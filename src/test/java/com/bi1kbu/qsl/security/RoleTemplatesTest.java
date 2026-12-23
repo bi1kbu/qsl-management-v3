@@ -79,22 +79,30 @@ class RoleTemplatesTest {
     }
 
     @Test
-    void printTemplateIsIndependentlySelectableAndLimitedToPrintReads() throws IOException {
+    void printRoleKeepsBusinessReadsSeparateFromConfigurationMaintenance() throws IOException {
         var roles = templates();
         var printer = roles.stream().filter(role -> AccessControl.PRINT_ROLE.equals(
             ((Map<?, ?>) role.get("metadata")).get("name"))).findFirst().orElseThrow();
         var metadata = (Map<?, ?>) printer.get("metadata");
         assertThat(metadata.get("labels")).isEqualTo(Map.of("halo.run/role-template", "true"));
         var annotations = (Map<?, ?>) metadata.get("annotations");
-        assertThat(annotations.get("rbac.authorization.halo.run/display-name")).isEqualTo("打印工具（只读）");
+        assertThat(annotations.get("rbac.authorization.halo.run/display-name")).isEqualTo("打印工具");
         assertThat(annotations.get("rbac.authorization.halo.run/dependencies")).isNull();
-        assertThat(annotations.get("rbac.authorization.halo.run/ui-permissions")).isNull();
+        assertThat(annotations.get("rbac.authorization.halo.run/ui-permissions"))
+            .isEqualTo("[\"plugin:qsl-management-v3:print\"]");
         var resources = List.of("print-info", "print-instances", "print-instances/sender",
             "print-instances/designs", "print-instances/cards", "print-instances/card-contents",
             "print-instances/parcels", "print-instances/envelopes", "print-addresses", "print-bureaus");
         assertThat(printer.get("rules")).isEqualTo(List.of(Map.of(
             "apiGroups", List.of("console.api.qsl.halo.run"),
-            "resources", resources, "verbs", List.of("get", "list"))));
+            "resources", resources, "verbs", List.of("get", "list")), Map.of(
+            "apiGroups", List.of("console.api.qsl.halo.run"),
+            "resources", List.of("print-instances/templates", "print-instances/printer-profiles"),
+            "verbs", List.of("get", "list", "create", "update")), Map.of(
+            "apiGroups", List.of("console.api.qsl.halo.run"),
+            "resources", List.of("print-instances/templates/delete", "print-instances/templates/retry-audit",
+                "print-instances/printer-profiles/delete", "print-instances/printer-profiles/retry-audit"),
+            "verbs", List.of("create"))));
         for (var role : roles) {
             if (role == printer) { continue; }
             for (String resource : resources) {

@@ -23,9 +23,9 @@ public class PrintAccess {
 
     // Halo checks the request's token scope. Recheck the account's current roles after revocation.
     public Mono<AccessControl.Actor> currentActor() {
-        return access.currentActor().filter(AccessControl.Actor::printRead)
+        return access.currentActor().filter(AccessControl.Actor::printTools)
             .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN,
-                "需要打印工具（只读）权限")));
+                "需要打印工具权限")));
     }
 
     public static int page(ServerRequest request) {

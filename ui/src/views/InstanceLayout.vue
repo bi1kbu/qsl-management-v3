@@ -241,22 +241,25 @@ function accessDenied(failure: RequestFailure) {
             :closable="false"
             type="warning"
             :title="
-              route.meta.qslInstance === 'cards'
+              route.meta.qslInstance === 'cards' && route.name !== 'QslPrintTools'
                 ? '此实例已封锁，已有业务按当前授权续办'
                 : '此实例已封锁，当前仅可查看'
             "
             :description="
-              module === 'cards'
-                ? '暂不能新建卡片、调整库存或新增交换记录。已有卡片仍可在当前权限允许时继续制作、更正或寄送。'
-                : module === 'eqsl'
-                  ? '新制电子卡已暂停。已有电子卡和发卡任务可按当前有效授权续办。'
-                  : module === 'eyeball' || module === 'received'
-                    ? '新增登记已暂停，已有记录可按当前有效授权办理。'
-                    : '此模块暂不能添加或修改资料。仍有权限的用户可在实体卡片或电子卡片中继续办理已有记录，原收件确认链接仍可使用。超级管理员可在实例管理中解封。'
+              route.name === 'QslPrintTools'
+                ? '仍可查看与下载共享文件，暂不能上传、更新、删除或补记审计。'
+                : module === 'cards'
+                  ? '暂不能新建卡片、调整库存或新增交换记录。已有卡片仍可在当前权限允许时继续制作、更正或寄送。'
+                  : module === 'eqsl'
+                    ? '新制电子卡已暂停。已有电子卡和发卡任务可按当前有效授权续办。'
+                    : module === 'eyeball' || module === 'received'
+                      ? '新增登记已暂停，已有记录可按当前有效授权办理。'
+                      : '此模块暂不能添加或修改资料。仍有权限的用户可在实体卡片或电子卡片中继续办理已有记录，原收件确认链接仍可使用。超级管理员可在实例管理中解封。'
             "
           />
           <p
             v-if="
+              route.name !== 'QslPrintTools' &&
               !(
                 current.data.value.permissions.p01Operate ||
                 current.data.value.permissions.p02Operate ||

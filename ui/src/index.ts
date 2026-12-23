@@ -639,6 +639,16 @@ export default definePlugin({
             component: () => import('./views/PaperMail.vue'),
             meta: { title: '纸卡邮件', permissions, menu: { name: '纸卡邮件', priority: 70 } },
           },
+          {
+            path: 'print-tools',
+            name: 'QslPrintTools',
+            component: () => import('./views/PrintTools.vue'),
+            meta: {
+              title: '打印工具',
+              permissions: ['plugin:qsl-management-v3:print'],
+              menu: { name: '打印工具', priority: 80 },
+            },
+          },
           // Redirect saved links to the new sections without adding aliases with duplicate menu metadata.
           ...[
             ['eqsl-cards/:cardId', 'QslEqslCardDetail'],

@@ -15,6 +15,7 @@ import com.bi1kbu.qsl.eqsl.render.EqslFontFiles;
 import com.bi1kbu.qsl.eqsl.render.EqslFonts;
 import com.bi1kbu.qsl.eqsl.template.EqslTemplate;
 import com.bi1kbu.qsl.eqsl.template.EqslTemplateLayout;
+import com.bi1kbu.qsl.printing.PrintConfiguration;
 import com.bi1kbu.qsl.telemetry.TelemetryReportLog;
 import com.bi1kbu.qsl.telemetry.TelemetrySettings;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -116,6 +117,8 @@ public final class BackupInventory {
         var references = new HashSet<String>();
         var callsignOwners = new HashMap<String, String>();
         var instanceIds = new HashSet<String>();
+        var printInstances = new HashMap<String, String>();
+        var calibrationKeys = new HashSet<String>();
         var templateInstances = new HashMap<String, String>();
         var templateImages = new HashMap<String, String>();
         var eqslInstances = new HashMap<String, String>();
@@ -199,6 +202,18 @@ public final class BackupInventory {
                     throw invalid("备份中的电子卡字体文件无效: " + record.name());
                 }
             }
+            if (value instanceof PrintConfiguration configuration) {
+                try { configuration.validateStored(); }
+                catch (ResponseStatusException | IllegalArgumentException invalidConfiguration) {
+                    throw invalid("备份中的打印配置无效: " + record.name());
+                }
+                var spec = configuration.getSpec();
+                printInstances.put(record.name(), spec.callsignId());
+                String key = spec.calibrationKey();
+                if (key != null && !calibrationKeys.add(key)) {
+                    throw invalid("同一呼号实例中打印机标定重复: " + record.name());
+                }
+            }
             if (value instanceof EqslTemplate template) {
                 validateTemplateInput(path);
                 validateTemplate(template, templateLayouts, templateImages);
@@ -246,6 +261,11 @@ public final class BackupInventory {
         eqsl.finish(instanceIds);
         selfProfiles.finish();
         paperMail.finish(instanceIds);
+        for (var entry : printInstances.entrySet()) {
+            if (!instanceIds.contains(entry.getValue())) {
+                throw invalid("打印配置所属呼号实例不在备份中: " + entry.getKey());
+            }
+        }
         for (var template : templateInstances.entrySet()) {
             if (!instanceIds.contains(template.getValue())) {
                 throw invalid("电子卡模板所属呼号实例不在备份中: " + template.getKey());

@@ -40,7 +40,12 @@ it('实体卡片和电子卡片是同组一级入口，二级菜单分别归入�
     'QslParcelCreate',
     'QslParcelsSection',
     'QslPaperMail',
+    'QslPrintTools',
   ])
+  expect(paper.children!.find((route) => route.name === 'QslPrintTools')?.meta).toMatchObject({
+    menu: { name: '打印工具' },
+    permissions: ['plugin:qsl-management-v3:print'],
+  })
   expect(electronic.children!.flatMap((route) => (route.meta?.menu ? [route.name] : []))).toEqual([
     'QslEqslRecordsSection',
     'QslEqslBuild',

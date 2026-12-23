@@ -45,3 +45,12 @@ it('收到实物的重要读写审计有独立可读标签', () => {
   expect(auditResourceText('ReceivedItem')).toBe('收到实物（ReceivedItem）')
   expect(auditActionText('ReceivedItem', 'SOFT_DELETE')).toBe('删除实物（SOFT_DELETE）')
 })
+
+it('打印配置的读写审计区分操作，显示内容摘要并保留原码', () => {
+  expect(auditResourceText('PrintConfiguration')).toBe('打印配置（PrintConfiguration）')
+  expect(auditActionText('PrintConfiguration', 'READ')).toBe('读取打印配置（READ）')
+  expect(auditActionText('PrintConfiguration', 'DELETE')).toBe('删除打印配置（DELETE）')
+  expect(auditActionText('PrintConfiguration', 'UNKNOWN')).toBe('UNKNOWN')
+  expect(auditFieldText('PrintConfiguration', 'kind')).toBe('配置类型（kind）')
+  expect(auditFieldText('PrintConfiguration', 'contentDigest')).toBe('内容摘要（contentDigest）')
+})

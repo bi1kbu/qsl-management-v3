@@ -25,7 +25,8 @@ describe('bundled workflow manual', () => {
     const ids = allChapters.flatMap((chapter) => [chapter.id, ...chapter.sectionIds])
     expect(new Set(ids).size).toBe(ids.length)
     const scenarios = [...source.matchAll(/^### (\d+\.\d+ .+)$/gm)].map((match) => match[1])
-    expect(scenarios).toHaveLength(75)
+    expect(scenarios).toHaveLength(76)
+    expect(scenarios).toContain('7.4 共享套打模板和打印机标定')
     expect(scenarios).toContain('12.10 参与用户体验改善计划与查看上报日志')
     for (const scenario of scenarios) expect(html.split(`>${scenario}</h3>`)).toHaveLength(2)
     for (const [, hash] of html.matchAll(/href="#([^"]+)"/g)) {
